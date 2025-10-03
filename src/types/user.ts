@@ -1,0 +1,23 @@
+export interface UserProfile {
+  // Firebase Auth fields
+  uid: string;
+  email: string;
+  displayName: string | null;
+  photoURL: string | null;
+  
+  // Basic profile fields
+  firstName?: string;
+  lastName?: string;
+  company?: string;
+  role?: string;
+  
+  // Metadata
+  createdAt?: Date;
+  updatedAt?: Date;
+}
+
+// Type for creating/updating user profiles (without required Firebase fields)
+export type UserProfileUpdate = Omit<UserProfile, 'uid' | 'email' | 'createdAt' | 'updatedAt'>;
+
+// Type for new user profile creation
+export type NewUserProfile = Pick<UserProfile, 'uid' | 'email' | 'displayName' | 'photoURL'> & Partial<UserProfileUpdate>;

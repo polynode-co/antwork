@@ -1,0 +1,77 @@
+"use client";
+
+import * as React from "react";
+import { X } from "lucide-react";
+import { Input } from "./input";
+import { Badge } from "./badge";
+
+interface ChipInputProps {
+  value: string[];
+  onChange: (value: string[]) => void;
+  placeholder?: string;
+  className?: string;
+}
+
+export function ChipInput({ value, onChange, placeholder, className }: ChipInputProps) {
+  const [inputValue, setInputValue] = React.useState("");
+  const inputRef = React.useRef<HTMLInputElement>(null);
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Enter" && inputValue.trim()) {
+      e.preventDefault();
+      const trimmedValue = inputValue.trim();
+      if (!value.includes(trimmedValue)) {
+        onChange([...value, trimmedValue]);
+      }
+      setInputValue("");
+    } else if (e.key === "Backspace" && !inputValue && value.length > 0) {
+      // Remove last chip if input is empty and backspace is pressed
+      onChange(value.slice(0, -1));
+    }
+  };
+
+  const removeChip = (indexToRemove: number) => {
+    onChange(value.filter((_, index) => index !== indexToRemove));
+  };
+
+  return (
+    <div
+      className={`min-h-[40px] max-h-[200px] overflow-y-auto w-full rounded-md border border-gray-200 bg-gray-50 px-3 py-2 text-sm focus-within:border-transparent focus-within:ring-0 focus-within:shadow-[0_0_0_4px_rgba(0,0,0,0.15)] shadow-none ${className}`}
+      onClick={() => inputRef.current?.focus()}
+      style={{ boxShadow: 'none' }}
+    >
+      <div className="flex flex-wrap gap-2">
+        {value.map((chip, index) => (
+          <Badge
+            key={index}
+            variant="secondary"
+            className="bg-gray-200 text-gray-800 hover:bg-gray-300 pl-2.5 pr-1.5 py-1 flex items-center gap-1 shadow-none"
+          >
+            <span>{chip}</span>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                removeChip(index);
+              }}
+              className="rounded-full hover:bg-gray-400 p-0.5"
+            >
+              <X className="h-3 w-3" />
+            </button>
+          </Badge>
+        ))}
+        <Input
+          ref={inputRef}
+          type="text"
+          value={inputValue}
+          onChange={(e) => setInputValue(e.target.value)}
+          onKeyDown={handleKeyDown}
+          placeholder={value.length === 0 ? placeholder : ""}
+          className="flex-1 min-w-[120px] border-0 bg-transparent p-0 focus-visible:ring-0 focus-visible:ring-offset-0 focus-visible:shadow-none shadow-none placeholder:text-gray-400"
+          style={{ boxShadow: 'none' }}
+        />
+      </div>
+    </div>
+  );
+}
+

@@ -1,0 +1,5 @@
+{
+  "projects": {
+    "default": "insert_gcp_project_id_here"
+  }
+}
