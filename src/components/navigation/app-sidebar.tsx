@@ -13,6 +13,7 @@ import {
   HelpCircleIcon,
   Bug,
   Folder,
+  Megaphone,
 } from "lucide-react"
 
 import { NavUser } from "./nav-user"
@@ -20,6 +21,7 @@ import {
   Sidebar,
   SidebarContent,
   SidebarFooter,
+  useSidebar,
 } from "@/components/ui/sidebar"
 import {
   DropdownMenu,
@@ -27,6 +29,12 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip"
 import { FeatureRequestDialog, SupportDialog, BugReportDialog } from "@/components/forms/action-forms"
 import { CreateTeamDialog, CreateProjectDialog, CreateCampaignDialog } from "@/components/forms/create-forms"
 import { FeedbackService } from "@/services/feedback-service"
@@ -38,6 +46,7 @@ import { Team, Project } from "@/types/database"
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const router = useRouter()
   const { user } = useAuth()
+  const { state } = useSidebar()
   const { 
     currentProject, 
     currentCampaign, 
@@ -49,6 +58,8 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     refreshData,
     loading 
   } = useProject()
+  
+  const isCollapsed = state === "collapsed"
 
   // Get icon from name (first letter or first two letters)
   const getIcon = (name: string) => {
@@ -129,43 +140,34 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
 
   return (
     <Sidebar collapsible="icon" {...props}>
-      <SidebarContent className="p-4">
+      <TooltipProvider delayDuration={0}>
+        <SidebarContent className="p-4">
         {/* Project Selector */}
         <div className="mb-6">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <button className="flex items-center gap-3 w-full p-3 rounded-lg hover:bg-sidebar-accent transition-colors">
-                <div className="w-8 h-8 rounded-lg bg-gradient-to-r from-pink-500 to-purple-500 flex items-center justify-center text-white font-bold text-sm">
+              <button 
+                className={`flex items-center gap-3 w-full p-3 rounded-lg hover:bg-gray-100 hover:shadow-sm transition-all ${isCollapsed ? 'justify-center' : ''}`}
+              >
+                <div className="w-8 h-8 flex-shrink-0 rounded-lg bg-gradient-to-r from-pink-500 to-purple-500 flex items-center justify-center text-white font-bold text-sm">
                   {currentProject ? getIcon(currentProject.name) : user?.displayName ? getIcon(user.displayName) : 'U'}
                 </div>
-                <div className="flex-1 text-left">
-                  <div className="font-semibold text-sidebar-foreground">
-                    {currentProject?.name || user?.displayName || 'My Workspace'}
-                  </div>
-                  <div className="text-sm text-sidebar-foreground/60">
-                    {currentProject ? 'Project' : 'My Workspace'}
-                  </div>
-                </div>
-                <ChevronDown className="h-4 w-4 text-sidebar-foreground/60" />
+                {!isCollapsed && (
+                  <>
+                    <div className="flex-1 text-left min-w-0">
+                      <div className="font-semibold text-sidebar-foreground truncate">
+                        {currentProject?.name || 'Select a project'}
+                      </div>
+                      <div className="text-sm text-sidebar-foreground/60 truncate">
+                        {currentProject ? 'Project' : 'No project selected'}
+                      </div>
+                    </div>
+                    <ChevronDown className="h-4 w-4 text-sidebar-foreground/60" />
+                  </>
+                )}
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="w-64 bg-white border-gray-300">
-              {/* My Workspace Section */}
-              <div className="p-2">
-                <div className="flex items-center justify-between mb-2">
-                  <div className="flex items-center gap-2">
-                    <div className="w-6 h-6 rounded-full bg-gradient-to-r from-pink-500 to-purple-500 flex items-center justify-center text-white font-bold text-xs">
-                      {user?.displayName ? getIcon(user.displayName) : 'U'}
-                    </div>
-                    <span className="text-sm font-medium">My Workspace</span>
-                  </div>
-                  <div className="flex items-center gap-1">
-                    <Settings className="h-4 w-4 text-gray-600 cursor-pointer hover:text-gray-900" />
-                  </div>
-                </div>
-              </div>
-              
-              {/* Teams/Projects Section */}
               <div className="p-2 space-y-2">
                 {loading ? (
                   <div className="text-center py-4 text-sm text-gray-500">Loading...</div>
@@ -176,11 +178,11 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                     const teamProjects = getProjectsByTeam(team.id)
                     return (
                       <div key={team.id}>
-                        <div className="flex items-center gap-2 py-1">
-                          <div className="w-6 h-6 rounded-full bg-blue-600 flex items-center justify-center text-white font-bold text-xs">
+                        <div className="flex items-center gap-2 py-1 min-w-0">
+                          <div className="w-6 h-6 rounded-full bg-blue-600 flex items-center justify-center text-white font-bold text-xs flex-shrink-0">
                             {getIcon(team.name)}
                           </div>
-                          <span className="text-sm font-medium">{team.name}</span>
+                          <span className="text-sm font-medium truncate flex-1">{team.name}</span>
                         </div>
                         
                         {/* Projects under team */}
@@ -192,10 +194,10 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                                 className="flex items-center gap-2 cursor-pointer"
                                 onClick={() => handleProjectClick(project)}
                               >
-                                <Folder className="h-4 w-4 text-gray-600" />
-                                <span className="text-sm">{project.name}</span>
+                                <Folder className="h-4 w-4 text-gray-600 flex-shrink-0" />
+                                <span className="text-sm truncate flex-1">{project.name}</span>
                                 {currentProject?.id === project.id && (
-                                  <Check className="h-3 w-3 ml-auto text-blue-600" />
+                                  <Check className="h-3 w-3 flex-shrink-0 text-blue-600" />
                                 )}
                               </DropdownMenuItem>
                             ))}
@@ -238,91 +240,214 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         {/* Campaigns Section */}
         {currentProject && (
           <div className="mb-6">
-            <h3 className="text-sm font-medium text-sidebar-foreground mb-3">Campaigns</h3>
+            {!isCollapsed && <h3 className="text-sm font-medium text-sidebar-foreground mb-3">Campaigns</h3>}
             <div className="space-y-1">
-              {campaigns.length === 0 ? (
+              {campaigns.length === 0 && !isCollapsed ? (
                 <div className="text-center py-4 text-sm text-gray-500">No campaigns yet</div>
               ) : (
                 campaigns.map((campaign) => (
-                  <div
-                    key={campaign.id}
-                    onClick={() => handleCampaignClick(campaign.id)}
-                    className={`flex items-center gap-3 p-2 rounded-lg transition-colors cursor-pointer ${
-                      currentCampaign?.id === campaign.id
-                        ? 'bg-purple-100 text-purple-900' 
-                        : 'hover:bg-sidebar-accent'
-                    }`}
-                  >
-                    <div className={`w-5 h-5 rounded-full flex items-center justify-center ${
-                      currentCampaign?.id === campaign.id ? 'bg-purple-600' : 'bg-sidebar-foreground/20'
-                    }`}>
-                      {currentCampaign?.id === campaign.id && <Check className="h-3 w-3 text-white" />}
+                  isCollapsed ? (
+                    <Tooltip key={campaign.id}>
+                      <TooltipTrigger asChild>
+                        <div
+                          onClick={() => handleCampaignClick(campaign.id)}
+                          className={`flex items-center gap-3 p-2 rounded-lg transition-all cursor-pointer justify-center hover:bg-gray-100 hover:shadow-sm`}
+                        >
+                          <Megaphone className={`h-4 w-4 flex-shrink-0 ${
+                            currentCampaign?.id === campaign.id ? 'text-purple-600' : 'text-sidebar-foreground/60'
+                          }`} />
+                        </div>
+                      </TooltipTrigger>
+                      <TooltipContent side="right">
+                        <p>{campaign.name}</p>
+                      </TooltipContent>
+                    </Tooltip>
+                  ) : (
+                    <div
+                      key={campaign.id}
+                      onClick={() => handleCampaignClick(campaign.id)}
+                      className={`flex items-center gap-3 p-2 rounded-lg transition-all cursor-pointer ${
+                        currentCampaign?.id === campaign.id
+                          ? 'bg-purple-100 text-purple-900' 
+                          : 'hover:bg-gray-100 hover:shadow-sm'
+                      }`}
+                    >
+                      <Megaphone className={`h-4 w-4 flex-shrink-0 ${
+                        currentCampaign?.id === campaign.id ? 'text-purple-600' : 'text-sidebar-foreground/60'
+                      }`} />
+                      <span className="flex-1 text-sm font-medium truncate">
+                        {campaign.name}
+                      </span>
+                      <MoreHorizontal className="h-4 w-4 text-sidebar-foreground/60" />
                     </div>
-                    <span className="flex-1 text-sm font-medium truncate">
-                      {campaign.name}
-                    </span>
-                    <MoreHorizontal className="h-4 w-4 text-sidebar-foreground/60" />
-                  </div>
+                  )
                 ))
               )}
               
               {/* Create Campaign Button */}
-              <CreateCampaignDialog
-                projectId={currentProject.id}
-                onSuccess={handleCampaignCreated}
-                trigger={
-                  <button className="flex items-center gap-3 p-2 rounded-lg hover:bg-sidebar-accent transition-colors w-full text-sidebar-foreground/60 hover:text-sidebar-foreground">
-                    <Plus className="h-4 w-4" />
-                    <span className="text-sm">Create Campaign</span>
-                  </button>
-                }
-              />
+              {isCollapsed ? (
+                <Tooltip>
+                  <CreateCampaignDialog
+                    projectId={currentProject.id}
+                    onSuccess={handleCampaignCreated}
+                    trigger={
+                      <TooltipTrigger asChild>
+                        <button 
+                          className={`flex items-center gap-3 p-2 rounded-lg hover:bg-gray-100 hover:shadow-sm transition-all w-full text-sidebar-foreground/60 hover:text-sidebar-foreground justify-center`}
+                        >
+                          <Plus className="h-4 w-4 flex-shrink-0" />
+                        </button>
+                      </TooltipTrigger>
+                    }
+                  />
+                  <TooltipContent side="right">
+                    <p>Create Campaign</p>
+                  </TooltipContent>
+                </Tooltip>
+              ) : (
+                <CreateCampaignDialog
+                  projectId={currentProject.id}
+                  onSuccess={handleCampaignCreated}
+                  trigger={
+                    <button 
+                      className={`flex items-center gap-3 p-2 rounded-lg hover:bg-gray-100 hover:shadow-sm transition-all w-full text-sidebar-foreground/60 hover:text-sidebar-foreground`}
+                    >
+                      <Plus className="h-4 w-4 flex-shrink-0" />
+                      <span className="text-sm">Create Campaign</span>
+                    </button>
+                  }
+                />
+              )}
             </div>
           </div>
         )}
 
         {/* Project Settings */}
         <div className="mt-auto">
-          <button className="flex items-center gap-3 p-2 rounded-lg hover:bg-sidebar-accent transition-colors w-full text-sidebar-foreground/60 hover:text-sidebar-foreground">
-            <Settings className="h-4 w-4" />
-            <span className="text-sm">Project Settings</span>
-          </button>
+          {isCollapsed ? (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button 
+                  className={`flex items-center gap-3 p-2 rounded-lg hover:bg-gray-100 hover:shadow-sm transition-all w-full text-sidebar-foreground/60 hover:text-sidebar-foreground justify-center`}
+                >
+                  <Settings className="h-4 w-4 flex-shrink-0" />
+                </button>
+              </TooltipTrigger>
+              <TooltipContent side="right">
+                <p>Project Settings</p>
+              </TooltipContent>
+            </Tooltip>
+          ) : (
+            <button 
+              className={`flex items-center gap-3 p-2 rounded-lg hover:bg-gray-100 hover:shadow-sm transition-all w-full text-sidebar-foreground/60 hover:text-sidebar-foreground`}
+            >
+              <Settings className="h-4 w-4 flex-shrink-0" />
+              <span className="text-sm">Project Settings</span>
+            </button>
+          )}
         </div>
 
         {/* Separator Bar */}
-        <div className="my-4 h-px bg-gray-300"></div>
+        {!isCollapsed && <div className="my-4 h-px bg-gray-300"></div>}
 
         {/* Support Section */}
         <div className="space-y-1">
-          <FeatureRequestDialog 
-            onSubmit={handleFeatureRequest}
-            trigger={
-              <button className="flex items-center gap-3 p-2 rounded-lg hover:bg-sidebar-accent transition-colors w-full text-sidebar-foreground/60 hover:text-sidebar-foreground">
-                <Zap className="h-4 w-4" />
-                <span className="text-sm">Feature Request</span>
-              </button>
-            }
-          />
-          <SupportDialog 
-            onSubmit={handleSupport}
-            trigger={
-              <button className="flex items-center gap-3 p-2 rounded-lg hover:bg-sidebar-accent transition-colors w-full text-sidebar-foreground/60 hover:text-sidebar-foreground">
-                <HelpCircleIcon className="h-4 w-4" />
-                <span className="text-sm">Get Support</span>
-              </button>
-            }
-          />
-          <BugReportDialog 
-            onSubmit={handleBugReport}
-            trigger={
-              <button className="flex items-center gap-3 p-2 rounded-lg hover:bg-sidebar-accent transition-colors w-full text-sidebar-foreground/60 hover:text-sidebar-foreground">
-                <Bug className="h-4 w-4" />
-                <span className="text-sm">Report a Bug</span>
-              </button>
-            }
-          />
+          {isCollapsed ? (
+            <Tooltip>
+              <FeatureRequestDialog 
+                onSubmit={handleFeatureRequest}
+                trigger={
+                  <TooltipTrigger asChild>
+                    <button 
+                      className={`flex items-center gap-3 p-2 rounded-lg hover:bg-gray-100 hover:shadow-sm transition-all w-full text-sidebar-foreground/60 hover:text-sidebar-foreground justify-center`}
+                    >
+                      <Zap className="h-4 w-4 flex-shrink-0" />
+                    </button>
+                  </TooltipTrigger>
+                }
+              />
+              <TooltipContent side="right">
+                <p>Feature Request</p>
+              </TooltipContent>
+            </Tooltip>
+          ) : (
+            <FeatureRequestDialog 
+              onSubmit={handleFeatureRequest}
+              trigger={
+                <button 
+                  className={`flex items-center gap-3 p-2 rounded-lg hover:bg-gray-100 hover:shadow-sm transition-all w-full text-sidebar-foreground/60 hover:text-sidebar-foreground`}
+                >
+                  <Zap className="h-4 w-4 flex-shrink-0" />
+                  <span className="text-sm">Feature Request</span>
+                </button>
+              }
+            />
+          )}
+          {isCollapsed ? (
+            <Tooltip>
+              <SupportDialog 
+                onSubmit={handleSupport}
+                trigger={
+                  <TooltipTrigger asChild>
+                    <button 
+                      className={`flex items-center gap-3 p-2 rounded-lg hover:bg-gray-100 hover:shadow-sm transition-all w-full text-sidebar-foreground/60 hover:text-sidebar-foreground justify-center`}
+                    >
+                      <HelpCircleIcon className="h-4 w-4 flex-shrink-0" />
+                    </button>
+                  </TooltipTrigger>
+                }
+              />
+              <TooltipContent side="right">
+                <p>Get Support</p>
+              </TooltipContent>
+            </Tooltip>
+          ) : (
+            <SupportDialog 
+              onSubmit={handleSupport}
+              trigger={
+                <button 
+                  className={`flex items-center gap-3 p-2 rounded-lg hover:bg-gray-100 hover:shadow-sm transition-all w-full text-sidebar-foreground/60 hover:text-sidebar-foreground`}
+                >
+                  <HelpCircleIcon className="h-4 w-4 flex-shrink-0" />
+                  <span className="text-sm">Get Support</span>
+                </button>
+              }
+            />
+          )}
+          {isCollapsed ? (
+            <Tooltip>
+              <BugReportDialog 
+                onSubmit={handleBugReport}
+                trigger={
+                  <TooltipTrigger asChild>
+                    <button 
+                      className={`flex items-center gap-3 p-2 rounded-lg hover:bg-gray-100 hover:shadow-sm transition-all w-full text-sidebar-foreground/60 hover:text-sidebar-foreground justify-center`}
+                    >
+                      <Bug className="h-4 w-4 flex-shrink-0" />
+                    </button>
+                  </TooltipTrigger>
+                }
+              />
+              <TooltipContent side="right">
+                <p>Report a Bug</p>
+              </TooltipContent>
+            </Tooltip>
+          ) : (
+            <BugReportDialog 
+              onSubmit={handleBugReport}
+              trigger={
+                <button 
+                  className={`flex items-center gap-3 p-2 rounded-lg hover:bg-gray-100 hover:shadow-sm transition-all w-full text-sidebar-foreground/60 hover:text-sidebar-foreground`}
+                >
+                  <Bug className="h-4 w-4 flex-shrink-0" />
+                  <span className="text-sm">Report a Bug</span>
+                </button>
+              }
+            />
+          )}
         </div>
-      </SidebarContent>
+        </SidebarContent>
+      </TooltipProvider>
       
       <SidebarFooter>
         <NavUser />
