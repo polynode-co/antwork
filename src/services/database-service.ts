@@ -30,12 +30,24 @@ import {
   ProjectHierarchy
 } from '@/types/database';
 
-// Helper function to remove undefined values from objects
+// Helper function to remove undefined values from objects (recursively)
 function removeUndefined<T extends Record<string, any>>(obj: T): Partial<T> {
   const result: any = {};
   for (const key in obj) {
-    if (obj[key] !== undefined) {
-      result[key] = obj[key];
+    const value = obj[key];
+    if (value !== undefined) {
+      // If the value is a plain object (not an array, Date, or Timestamp), recursively clean it
+      if (
+        typeof value === 'object' && 
+        value !== null && 
+        !Array.isArray(value) &&
+        value.constructor?.name !== 'Date' &&
+        value.constructor?.name !== 'Timestamp'
+      ) {
+        result[key] = removeUndefined(value);
+      } else {
+        result[key] = value;
+      }
     }
   }
   return result;
@@ -208,13 +220,13 @@ export class DatabaseService {
       updatedAt: Timestamp.now()
     };
     
-    const docRef = await addDoc(collection(db, 'scheduled_posts'), postData);
+    const docRef = await addDoc(collection(db, 'posts'), postData);
     return docRef.id;
   }
 
   static async getScheduledPostsByCampaign(campaignId: string): Promise<ScheduledPost[]> {
     const q = query(
-      collection(db, 'scheduled_posts'),
+      collection(db, 'posts'),
       where('campaignId', '==', campaignId),
       orderBy('scheduledFor', 'asc')
     );
@@ -324,7 +336,7 @@ export class DatabaseService {
   }
 
   static async deleteScheduledPost(postId: string): Promise<void> {
-    const docRef = doc(db, 'scheduled_posts', postId);
+    const docRef = doc(db, 'posts', postId);
     await deleteDoc(docRef);
   }
 }

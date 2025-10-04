@@ -3,7 +3,7 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { useAuth } from '@/components/auth/auth-context';
 import { DatabaseService } from '@/services/database-service';
-import { Team, Project, Campaign } from '@/types/database';
+import { Team, Project, Campaign, ScheduledPost } from '@/types/database';
 
 interface ProjectContextType {
   currentProject: Project | null;
@@ -11,6 +11,7 @@ interface ProjectContextType {
   teams: Team[];
   projects: Project[];
   campaigns: Campaign[];
+  scheduledPosts: ScheduledPost[];
   setCurrentProject: (project: Project | null) => void;
   setCurrentCampaign: (campaign: Campaign | null) => void;
   refreshData: () => Promise<void>;
@@ -26,6 +27,7 @@ export function ProjectProvider({ children }: { children: ReactNode }) {
   const [teams, setTeams] = useState<Team[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
+  const [scheduledPosts, setScheduledPosts] = useState<ScheduledPost[]>([]);
   const [loading, setLoading] = useState(true);
 
   const refreshData = async () => {
@@ -102,12 +104,23 @@ export function ProjectProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  const setCurrentCampaign = (campaign: Campaign | null) => {
+  const setCurrentCampaign = async (campaign: Campaign | null) => {
     setCurrentCampaignState(campaign);
+    
     if (campaign) {
       localStorage.setItem('currentCampaignId', campaign.id);
+      
+      // Fetch scheduled posts for the campaign
+      try {
+        const posts = await DatabaseService.getScheduledPostsByCampaign(campaign.id);
+        setScheduledPosts(posts);
+      } catch (error) {
+        console.error('Error fetching scheduled posts:', error);
+        setScheduledPosts([]);
+      }
     } else {
       localStorage.removeItem('currentCampaignId');
+      setScheduledPosts([]);
     }
   };
 
@@ -117,6 +130,7 @@ export function ProjectProvider({ children }: { children: ReactNode }) {
     teams,
     projects,
     campaigns,
+    scheduledPosts,
     setCurrentProject,
     setCurrentCampaign,
     refreshData,

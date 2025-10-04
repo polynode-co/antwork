@@ -213,15 +213,24 @@ export function CreateCampaignDialog({ trigger, projectId, onSuccess }: CreateCa
     }
 
     try {
+      // Build settings object with only defined values
+      const settings: any = {
+        postingFrequency: (data.postingFrequency as 'daily' | 'weekly' | 'custom') || 'daily'
+      }
+      
+      if (data.targetAudience && data.targetAudience.trim()) {
+        settings.targetAudience = data.targetAudience.trim()
+      }
+      
+      if (data.contentTheme && data.contentTheme.trim()) {
+        settings.contentTheme = data.contentTheme.trim()
+      }
+
       await DatabaseService.createCampaign(user.uid, {
         name: data.name,
         description: data.description || undefined,
         projectId,
-        settings: {
-          targetAudience: data.targetAudience || undefined,
-          contentTheme: data.contentTheme || undefined,
-          postingFrequency: (data.postingFrequency as 'daily' | 'weekly' | 'custom') || 'daily'
-        }
+        settings
       })
       
       toast.success('Campaign created successfully!')
@@ -240,6 +249,109 @@ export function CreateCampaignDialog({ trigger, projectId, onSuccess }: CreateCa
       fields={fields}
       onSubmit={handleSubmit}
       submitLabel="Create Campaign"
+    />
+  )
+}
+
+interface CreatePostDialogProps {
+  trigger: React.ReactNode
+  campaignId: string
+  onSuccess?: () => void
+}
+
+export function CreatePostDialog({ trigger, campaignId, onSuccess }: CreatePostDialogProps) {
+  const { user } = useAuth()
+
+  const fields: FormField[] = [
+    {
+      name: 'content',
+      label: 'Post Content',
+      type: 'textarea',
+      placeholder: 'Write your post content...',
+      required: true,
+      rows: 4,
+      maxLength: 500
+    },
+    {
+      name: 'scheduledDate',
+      label: 'Scheduled Date',
+      type: 'date',
+      placeholder: 'Select date',
+      required: true
+    },
+    {
+      name: 'scheduledTime',
+      label: 'Scheduled Time',
+      type: 'time',
+      placeholder: 'Select time',
+      required: true
+    },
+    {
+      name: 'platforms',
+      label: 'Platforms',
+      type: 'multi-select',
+      placeholder: 'Select platforms',
+      required: true,
+      multiSelectOptions: ['Twitter', 'LinkedIn', 'Instagram', 'Facebook', 'TikTok']
+    },
+    {
+      name: 'hashtags',
+      label: 'Hashtags',
+      type: 'text',
+      placeholder: 'e.g., #ai #startup #tech (comma-separated)',
+      maxLength: 200
+    }
+  ]
+
+  const handleSubmit = async (data: Record<string, string>) => {
+    if (!user?.uid) {
+      toast.error('You must be logged in to create a post')
+      return
+    }
+
+    try {
+      // Parse scheduled date and time
+      const scheduledDate = new Date(data.scheduledDate)
+      const [hours, minutes] = data.scheduledTime.split(':')
+      scheduledDate.setHours(parseInt(hours), parseInt(minutes))
+
+      // Parse platforms
+      const platforms = data.platforms
+        .split(', ')
+        .map(p => p.toLowerCase())
+        .filter(p => ['twitter', 'linkedin', 'instagram', 'facebook', 'tiktok'].includes(p)) as ('twitter' | 'linkedin' | 'instagram' | 'facebook' | 'tiktok')[]
+
+      // Parse hashtags
+      const hashtags = data.hashtags
+        ? data.hashtags.split(',').map(h => h.trim()).filter(h => h.length > 0)
+        : undefined
+
+      await DatabaseService.createScheduledPost(user.uid, {
+        campaignId,
+        content: {
+          text: data.content,
+          hashtags
+        },
+        scheduledFor: scheduledDate,
+        platforms
+      })
+      
+      toast.success('Post scheduled successfully!')
+      onSuccess?.()
+    } catch (error) {
+      console.error('Error creating post:', error)
+      toast.error('Failed to schedule post. Please try again.')
+    }
+  }
+
+  return (
+    <ActionDialog
+      trigger={trigger}
+      title="Schedule New Post"
+      description="Create and schedule a new social media post for this campaign."
+      fields={fields}
+      onSubmit={handleSubmit}
+      submitLabel="Schedule Post"
     />
   )
 }

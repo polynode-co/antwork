@@ -59,8 +59,8 @@ service cloud.firestore {
         isProjectMember(request.resource.data.projectId);
     }
 
-    // Scheduled posts collection
-    match /scheduled_posts/{postId} {
+    // Posts collection
+    match /posts/{postId} {
       allow read, write: if isAuthenticated() && 
         (isOwner(resource.data.ownerId) || isCampaignMember(resource.data.campaignId));
       allow create: if isAuthenticated() && 

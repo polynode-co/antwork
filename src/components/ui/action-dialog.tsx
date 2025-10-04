@@ -13,7 +13,7 @@ import { MultiSelect } from "./multi-select";
 export interface FormField {
   name: string;
   label: string;
-  type: 'text' | 'textarea' | 'select' | 'email' | 'chips' | 'multi-select';
+  type: 'text' | 'textarea' | 'select' | 'email' | 'chips' | 'multi-select' | 'date' | 'time';
   placeholder?: string;
   required?: boolean;
   maxLength?: number;
@@ -143,7 +143,14 @@ export function ActionDialog({
 
   const canSubmit = fields
     .filter(field => field.required)
-    .every(field => formData[field.name]?.trim()) &&
+    .every(field => {
+      // For multi-select and chips fields, check chipData
+      if (field.type === 'multi-select' || field.type === 'chips') {
+        return chipData[field.name] && chipData[field.name].length > 0;
+      }
+      // For other fields, check formData
+      return formData[field.name]?.trim();
+    }) &&
     Object.values(fieldErrors).every(error => !error);
 
   const renderField = (field: FormField) => {
@@ -221,6 +228,28 @@ export function ActionDialog({
               handleInputChange(field.name, newValue);
             }}
             maxLength={field.maxLength}
+          />
+        );
+      
+      case 'date':
+        return (
+          <Input
+            type="date"
+            placeholder={field.placeholder}
+            value={value}
+            className="bg-gray-50 border-gray-200 focus:!border-transparent focus:!ring-0 focus:!shadow-[0_0_0_4px_rgba(0,0,0,0.15)] focus:outline-none focus-visible:!border-transparent focus-visible:!ring-0 focus-visible:!shadow-[0_0_0_4px_rgba(0,0,0,0.15)]"
+            onChange={(e) => handleInputChange(field.name, e.target.value)}
+          />
+        );
+      
+      case 'time':
+        return (
+          <Input
+            type="time"
+            placeholder={field.placeholder}
+            value={value}
+            className="bg-gray-50 border-gray-200 focus:!border-transparent focus:!ring-0 focus:!shadow-[0_0_0_4px_rgba(0,0,0,0.15)] focus:outline-none focus-visible:!border-transparent focus-visible:!ring-0 focus-visible:!shadow-[0_0_0_4px_rgba(0,0,0,0.15)]"
+            onChange={(e) => handleInputChange(field.name, e.target.value)}
           />
         );
       

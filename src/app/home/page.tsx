@@ -2,38 +2,18 @@
 
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '@/components/auth/auth-context';
+import { useProject } from '@/contexts/project-context';
 import { AppSidebar } from '@/components/navigation/app-sidebar';
 import { SidebarInset, SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
-import { Calendar as CalendarIcon, ChevronLeft, ChevronRight, Plus } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-
-interface ScheduledPost {
-  id: string;
-  title: string;
-  time: string;
-  date: Date;
-}
+import { CreatePostDialog } from '@/components/forms/create-forms';
 
 export default function Home() {
   const [mounted, setMounted] = useState(false);
   const { user, loading } = useAuth();
+  const { currentCampaign, scheduledPosts, refreshData } = useProject();
   const [currentDate, setCurrentDate] = useState(new Date());
-  
-  // Mock scheduled posts
-  const [scheduledPosts] = useState<ScheduledPost[]>([
-    { id: '1', title: "Exploring AI's pote...", time: '18:00', date: new Date(2025, 9, 4) },
-    { id: '2', title: 'Unlocking the future o...', time: '18:00', date: new Date(2025, 9, 7) },
-    { id: '3', title: 'Building your AI startu...', time: '18:00', date: new Date(2025, 9, 9) },
-    { id: '4', title: 'From MVP to scaling-...', time: '18:00', date: new Date(2025, 9, 11) },
-    { id: '5', title: 'The key to AI success ...', time: '18:00', date: new Date(2025, 9, 14) },
-    { id: '6', title: 'Are you building a bus...', time: '18:00', date: new Date(2025, 9, 16) },
-    { id: '7', title: 'Explore AI ethics: Mak...', time: '18:00', date: new Date(2025, 9, 18) },
-    { id: '8', title: "Let's talk about meas...", time: '18:00', date: new Date(2025, 9, 21) },
-    { id: '9', title: 'Looking at the impact ...', time: '18:00', date: new Date(2025, 9, 23) },
-    { id: '10', title: 'Leveraging AI to opti...', time: '18:00', date: new Date(2025, 9, 25) },
-    { id: '11', title: 'Creating an AI-powere...', time: '12:00', date: new Date(2025, 9, 28) },
-    { id: '12', title: 'Ready to dive into the...', time: '12:00', date: new Date(2025, 9, 30) },
-  ]);
 
   // Prevent hydration issues
   useEffect(() => {
@@ -89,10 +69,14 @@ export default function Home() {
 
   const getPostsForDate = (date: Date) => {
     return scheduledPosts.filter(post => 
-      post.date.getDate() === date.getDate() &&
-      post.date.getMonth() === date.getMonth() &&
-      post.date.getFullYear() === date.getFullYear()
+      post.scheduledFor.getDate() === date.getDate() &&
+      post.scheduledFor.getMonth() === date.getMonth() &&
+      post.scheduledFor.getFullYear() === date.getFullYear()
     );
+  };
+
+  const handlePostCreated = async () => {
+    await refreshData();
   };
 
   const goToPreviousMonth = () => {
@@ -172,10 +156,23 @@ export default function Home() {
                 </h2>
               </div>
             </div>
-            <Button className="bg-blue-600 hover:bg-blue-700 text-white">
-              <Plus className="h-4 w-4 mr-2" />
-              Create Post
-            </Button>
+            {currentCampaign ? (
+              <CreatePostDialog
+                campaignId={currentCampaign.id}
+                onSuccess={handlePostCreated}
+                trigger={
+                  <Button className="bg-blue-600 hover:bg-blue-700 text-white">
+                    <Plus className="h-4 w-4 mr-2" />
+                    Create Post
+                  </Button>
+                }
+              />
+            ) : (
+              <Button disabled className="bg-gray-400 text-white cursor-not-allowed">
+                <Plus className="h-4 w-4 mr-2" />
+                Select a Campaign
+              </Button>
+            )}
           </header>
 
           {/* Calendar Grid */}
@@ -213,15 +210,22 @@ export default function Home() {
                       </span>
                     </div>
                     <div className="space-y-1">
-                      {posts.map((post) => (
-                        <div
-                          key={post.id}
-                          className="bg-blue-600 text-white text-xs px-2 py-1 rounded truncate cursor-pointer hover:bg-blue-700 transition-colors"
-                        >
-                          <div className="font-medium">{post.time}</div>
-                          <div className="truncate">{post.title}</div>
-                        </div>
-                      ))}
+                      {posts.map((post) => {
+                        const time = post.scheduledFor.toLocaleTimeString('en-US', { 
+                          hour: '2-digit', 
+                          minute: '2-digit',
+                          hour12: false 
+                        });
+                        return (
+                          <div
+                            key={post.id}
+                            className="bg-blue-600 text-white text-xs px-2 py-1 rounded truncate cursor-pointer hover:bg-blue-700 transition-colors"
+                          >
+                            <div className="font-medium">{time}</div>
+                            <div className="truncate">{post.content.text}</div>
+                          </div>
+                        );
+                      })}
                     </div>
                   </div>
                 );
