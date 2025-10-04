@@ -1,44 +1,67 @@
 "use client"
 
 import * as React from "react"
+import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
 import {
-  HelpCircleIcon,
+  ChevronDown,
+  Check,
+  MoreHorizontal,
+  Plus,
+  Settings,
   Zap,
+  HelpCircleIcon,
   Bug,
+  Folder,
 } from "lucide-react"
-import Image from "next/image"
 
-import { NavMain } from "./nav-main"
 import { NavUser } from "./nav-user"
 import {
   Sidebar,
   SidebarContent,
   SidebarFooter,
-  SidebarHeader,
-  SidebarGroup,
-  SidebarGroupContent,
-  SidebarMenu,
-  SidebarMenuButton,
-  SidebarMenuItem,
 } from "@/components/ui/sidebar"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 import { FeatureRequestDialog, SupportDialog, BugReportDialog } from "@/components/forms/action-forms"
+import { CreateTeamDialog, CreateProjectDialog, CreateCampaignDialog } from "@/components/forms/create-forms"
 import { FeedbackService } from "@/services/feedback-service"
 import { useAuth } from "@/components/auth/auth-context"
+import { useProject } from "@/contexts/project-context"
 import { toast } from "sonner"
-
-const data = {
-  navMain: [
-    // Add your main navigation items here
-  ],
-  navSecondary: [],
-}
+import { Team, Project } from "@/types/database"
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const router = useRouter()
   const { user } = useAuth()
+  const { 
+    currentProject, 
+    currentCampaign, 
+    teams, 
+    projects, 
+    campaigns, 
+    setCurrentProject,
+    setCurrentCampaign,
+    refreshData,
+    loading 
+  } = useProject()
 
-  // Handlers for dialogs
+  // Get icon from name (first letter or first two letters)
+  const getIcon = (name: string) => {
+    if (name.length <= 2) return name.toUpperCase()
+    return name.substring(0, 1).toUpperCase()
+  }
+
+  // Group projects by team
+  const getProjectsByTeam = (teamId: string) => {
+    return projects.filter(p => p.teamId === teamId)
+  }
+
+  // Handlers for dialogs with refresh
   const handleFeatureRequest = async (formData: Record<string, string>) => {
     if (!user?.uid || !user?.email) {
       toast.error("You must be logged in to submit a feature request.")
@@ -81,84 +104,226 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     }
   }
 
+  const handleProjectCreated = async () => {
+    await refreshData()
+  }
 
+  const handleTeamCreated = async () => {
+    await refreshData()
+  }
+
+  const handleCampaignCreated = async () => {
+    await refreshData()
+  }
+
+  const handleProjectClick = (project: Project) => {
+    setCurrentProject(project)
+  }
+
+  const handleCampaignClick = (campaignId: string) => {
+    const campaign = campaigns.find(c => c.id === campaignId)
+    if (campaign) {
+      setCurrentCampaign(campaign)
+    }
+  }
 
   return (
     <Sidebar collapsible="icon" {...props}>
-      <SidebarHeader>
-        <SidebarMenu>
-          <SidebarMenuItem>
-            <SidebarMenuButton
-              onClick={() => router.push('/home')}
-              className="data-[slot=sidebar-menu-button]:!p-1.5"
-              title="PostPilot Dashboard"
-            >
-              <div className="flex items-center justify-center w-6 h-6 flex-shrink-0">
-                <Image 
-                  src="/logo.png" 
-                  alt="PostPilot Logo" 
-                  width={24} 
-                  height={24} 
-                  className="h-6 w-6"
+      <SidebarContent className="p-4">
+        {/* Project Selector */}
+        <div className="mb-6">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button className="flex items-center gap-3 w-full p-3 rounded-lg hover:bg-sidebar-accent transition-colors">
+                <div className="w-8 h-8 rounded-lg bg-gradient-to-r from-pink-500 to-purple-500 flex items-center justify-center text-white font-bold text-sm">
+                  {currentProject ? getIcon(currentProject.name) : user?.displayName ? getIcon(user.displayName) : 'U'}
+                </div>
+                <div className="flex-1 text-left">
+                  <div className="font-semibold text-sidebar-foreground">
+                    {currentProject?.name || user?.displayName || 'My Workspace'}
+                  </div>
+                  <div className="text-sm text-sidebar-foreground/60">
+                    {currentProject ? 'Project' : 'My Workspace'}
+                  </div>
+                </div>
+                <ChevronDown className="h-4 w-4 text-sidebar-foreground/60" />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" className="w-64 bg-white border-gray-300">
+              {/* My Workspace Section */}
+              <div className="p-2">
+                <div className="flex items-center justify-between mb-2">
+                  <div className="flex items-center gap-2">
+                    <div className="w-6 h-6 rounded-full bg-gradient-to-r from-pink-500 to-purple-500 flex items-center justify-center text-white font-bold text-xs">
+                      {user?.displayName ? getIcon(user.displayName) : 'U'}
+                    </div>
+                    <span className="text-sm font-medium">My Workspace</span>
+                  </div>
+                  <div className="flex items-center gap-1">
+                    <Settings className="h-4 w-4 text-gray-600 cursor-pointer hover:text-gray-900" />
+                  </div>
+                </div>
+              </div>
+              
+              {/* Teams/Projects Section */}
+              <div className="p-2 space-y-2">
+                {loading ? (
+                  <div className="text-center py-4 text-sm text-gray-500">Loading...</div>
+                ) : teams.length === 0 ? (
+                  <div className="text-center py-4 text-sm text-gray-500">No teams yet</div>
+                ) : (
+                  teams.map((team) => {
+                    const teamProjects = getProjectsByTeam(team.id)
+                    return (
+                      <div key={team.id}>
+                        <div className="flex items-center gap-2 py-1">
+                          <div className="w-6 h-6 rounded-full bg-blue-600 flex items-center justify-center text-white font-bold text-xs">
+                            {getIcon(team.name)}
+                          </div>
+                          <span className="text-sm font-medium">{team.name}</span>
+                        </div>
+                        
+                        {/* Projects under team */}
+                        {teamProjects.length > 0 && (
+                          <div className="ml-8 space-y-1 mb-2">
+                            {teamProjects.map((project) => (
+                              <DropdownMenuItem 
+                                key={project.id} 
+                                className="flex items-center gap-2 cursor-pointer"
+                                onClick={() => handleProjectClick(project)}
+                              >
+                                <Folder className="h-4 w-4 text-gray-600" />
+                                <span className="text-sm">{project.name}</span>
+                                {currentProject?.id === project.id && (
+                                  <Check className="h-3 w-3 ml-auto text-blue-600" />
+                                )}
+                              </DropdownMenuItem>
+                            ))}
+                          </div>
+                        )}
+                        
+                        {/* Create new project for team */}
+                        <CreateProjectDialog
+                          teamId={team.id}
+                          onSuccess={handleProjectCreated}
+                          trigger={
+                            <div className="ml-8 flex items-center gap-2 py-1 cursor-pointer hover:bg-gray-100 rounded px-2 -mx-2 text-gray-600 hover:text-gray-900">
+                              <Plus className="h-3 w-3" />
+                              <span className="text-xs">Create new project</span>
+                            </div>
+                          }
+                        />
+                      </div>
+                    )
+                  })
+                )}
+              </div>
+              
+              {/* Create Team Button */}
+              <div className="border-t border-gray-200 p-2">
+                <CreateTeamDialog
+                  onSuccess={handleTeamCreated}
+                  trigger={
+                    <button className="w-full flex items-center gap-2 py-2 px-2 cursor-pointer hover:bg-gray-100 rounded text-gray-700 hover:text-gray-900">
+                      <Plus className="h-4 w-4" />
+                      <span className="text-sm">Create new team</span>
+                    </button>
+                  }
                 />
               </div>
-              <span className="text-base font-semibold group-data-[collapsible=icon]:hidden">PostPilot</span>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-        </SidebarMenu>
-      </SidebarHeader>
-      <SidebarContent>
-        <NavMain items={data.navMain} />
-        <SidebarGroup className="mt-auto">
-          <SidebarGroupContent>
-            <SidebarMenu>
-              <SidebarMenuItem>
-                <FeatureRequestDialog 
-                  onSubmit={handleFeatureRequest}
-                  className="w-full"
-                  trigger={
-                    <SidebarMenuButton className="w-full" asChild>
-                      <button type="button">
-                        <Zap className="h-4 w-4" />
-                        <span>Feature Request</span>
-                      </button>
-                    </SidebarMenuButton>
-                  }
-                />
-              </SidebarMenuItem>
-              <SidebarMenuItem>
-                <SupportDialog 
-                  onSubmit={handleSupport}
-                  className="w-full"
-                  trigger={
-                    <SidebarMenuButton className="w-full" asChild>
-                      <button type="button">
-                        <HelpCircleIcon className="h-4 w-4" />
-                        <span>Get Support</span>
-                      </button>
-                    </SidebarMenuButton>
-                  }
-                />
-              </SidebarMenuItem>
-              <SidebarMenuItem>
-                <BugReportDialog 
-                  onSubmit={handleBugReport}
-                  className="w-full"
-                  trigger={
-                    <SidebarMenuButton className="w-full" asChild>
-                      <button type="button">
-                        <Bug className="h-4 w-4" />
-                        <span>Report a Bug</span>
-                      </button>
-                    </SidebarMenuButton>
-                  }
-                />
-              </SidebarMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
 
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
+        {/* Campaigns Section */}
+        {currentProject && (
+          <div className="mb-6">
+            <h3 className="text-sm font-medium text-sidebar-foreground mb-3">Campaigns</h3>
+            <div className="space-y-1">
+              {campaigns.length === 0 ? (
+                <div className="text-center py-4 text-sm text-gray-500">No campaigns yet</div>
+              ) : (
+                campaigns.map((campaign) => (
+                  <div
+                    key={campaign.id}
+                    onClick={() => handleCampaignClick(campaign.id)}
+                    className={`flex items-center gap-3 p-2 rounded-lg transition-colors cursor-pointer ${
+                      currentCampaign?.id === campaign.id
+                        ? 'bg-purple-100 text-purple-900' 
+                        : 'hover:bg-sidebar-accent'
+                    }`}
+                  >
+                    <div className={`w-5 h-5 rounded-full flex items-center justify-center ${
+                      currentCampaign?.id === campaign.id ? 'bg-purple-600' : 'bg-sidebar-foreground/20'
+                    }`}>
+                      {currentCampaign?.id === campaign.id && <Check className="h-3 w-3 text-white" />}
+                    </div>
+                    <span className="flex-1 text-sm font-medium truncate">
+                      {campaign.name}
+                    </span>
+                    <MoreHorizontal className="h-4 w-4 text-sidebar-foreground/60" />
+                  </div>
+                ))
+              )}
+              
+              {/* Create Campaign Button */}
+              <CreateCampaignDialog
+                projectId={currentProject.id}
+                onSuccess={handleCampaignCreated}
+                trigger={
+                  <button className="flex items-center gap-3 p-2 rounded-lg hover:bg-sidebar-accent transition-colors w-full text-sidebar-foreground/60 hover:text-sidebar-foreground">
+                    <Plus className="h-4 w-4" />
+                    <span className="text-sm">Create Campaign</span>
+                  </button>
+                }
+              />
+            </div>
+          </div>
+        )}
+
+        {/* Project Settings */}
+        <div className="mt-auto">
+          <button className="flex items-center gap-3 p-2 rounded-lg hover:bg-sidebar-accent transition-colors w-full text-sidebar-foreground/60 hover:text-sidebar-foreground">
+            <Settings className="h-4 w-4" />
+            <span className="text-sm">Project Settings</span>
+          </button>
+        </div>
+
+        {/* Separator Bar */}
+        <div className="my-4 h-px bg-gray-300"></div>
+
+        {/* Support Section */}
+        <div className="space-y-1">
+          <FeatureRequestDialog 
+            onSubmit={handleFeatureRequest}
+            trigger={
+              <button className="flex items-center gap-3 p-2 rounded-lg hover:bg-sidebar-accent transition-colors w-full text-sidebar-foreground/60 hover:text-sidebar-foreground">
+                <Zap className="h-4 w-4" />
+                <span className="text-sm">Feature Request</span>
+              </button>
+            }
+          />
+          <SupportDialog 
+            onSubmit={handleSupport}
+            trigger={
+              <button className="flex items-center gap-3 p-2 rounded-lg hover:bg-sidebar-accent transition-colors w-full text-sidebar-foreground/60 hover:text-sidebar-foreground">
+                <HelpCircleIcon className="h-4 w-4" />
+                <span className="text-sm">Get Support</span>
+              </button>
+            }
+          />
+          <BugReportDialog 
+            onSubmit={handleBugReport}
+            trigger={
+              <button className="flex items-center gap-3 p-2 rounded-lg hover:bg-sidebar-accent transition-colors w-full text-sidebar-foreground/60 hover:text-sidebar-foreground">
+                <Bug className="h-4 w-4" />
+                <span className="text-sm">Report a Bug</span>
+              </button>
+            }
+          />
+        </div>
       </SidebarContent>
+      
       <SidebarFooter>
         <NavUser />
       </SidebarFooter>

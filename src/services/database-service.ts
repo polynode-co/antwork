@@ -1,0 +1,330 @@
+import { 
+  collection, 
+  doc, 
+  addDoc, 
+  updateDoc, 
+  deleteDoc, 
+  getDoc, 
+  getDocs, 
+  query, 
+  where, 
+  orderBy,
+  Timestamp 
+} from 'firebase/firestore';
+import { db } from '@/lib/firebase';
+import {
+  Team,
+  Project,
+  Campaign,
+  ScheduledPost,
+  SocialAccount,
+  CreateTeamData,
+  CreateProjectData,
+  CreateCampaignData,
+  CreateScheduledPostData,
+  TeamWithProjects,
+  ProjectWithCampaigns,
+  CampaignWithPosts,
+  UserHierarchy,
+  TeamHierarchy,
+  ProjectHierarchy
+} from '@/types/database';
+
+// Helper function to remove undefined values from objects
+function removeUndefined<T extends Record<string, any>>(obj: T): Partial<T> {
+  const result: any = {};
+  for (const key in obj) {
+    if (obj[key] !== undefined) {
+      result[key] = obj[key];
+    }
+  }
+  return result;
+}
+
+export class DatabaseService {
+  // Teams (Businesses) operations
+  static async createTeam(userId: string, data: CreateTeamData): Promise<string> {
+    const teamData = removeUndefined({
+      name: data.name,
+      description: data.description,
+      ownerId: userId,
+      members: [userId],
+      createdAt: Timestamp.now(),
+      updatedAt: Timestamp.now(),
+      settings: {
+        allowMemberInvites: true,
+        ...data.settings
+      }
+    });
+    
+    const docRef = await addDoc(collection(db, 'teams'), teamData);
+    return docRef.id;
+  }
+
+  static async getTeamsByUser(userId: string): Promise<Team[]> {
+    const q = query(
+      collection(db, 'teams'),
+      where('members', 'array-contains', userId),
+      orderBy('createdAt', 'desc')
+    );
+    
+    const snapshot = await getDocs(q);
+    return snapshot.docs.map(doc => ({
+      id: doc.id,
+      ...doc.data(),
+      createdAt: doc.data().createdAt.toDate(),
+      updatedAt: doc.data().updatedAt.toDate()
+    } as Team));
+  }
+
+  static async getTeam(teamId: string): Promise<Team | null> {
+    const docRef = doc(db, 'teams', teamId);
+    const docSnap = await getDoc(docRef);
+    
+    if (!docSnap.exists()) return null;
+    
+    return {
+      id: docSnap.id,
+      ...docSnap.data(),
+      createdAt: docSnap.data().createdAt.toDate(),
+      updatedAt: docSnap.data().updatedAt.toDate()
+    } as Team;
+  }
+
+  // Projects operations
+  static async createProject(userId: string, data: CreateProjectData): Promise<string> {
+    const projectData = removeUndefined({
+      name: data.name,
+      description: data.description,
+      teamId: data.teamId,
+      ownerId: userId,
+      members: [userId],
+      createdAt: Timestamp.now(),
+      updatedAt: Timestamp.now(),
+      settings: {
+        socialMediaConnections: {
+          twitter: false,
+          linkedin: false,
+          instagram: false,
+          facebook: false,
+          tiktok: false
+        },
+        ...data.settings
+      }
+    });
+    
+    const docRef = await addDoc(collection(db, 'projects'), projectData);
+    return docRef.id;
+  }
+
+  static async getProjectsByTeam(teamId: string): Promise<Project[]> {
+    const q = query(
+      collection(db, 'projects'),
+      where('teamId', '==', teamId),
+      orderBy('createdAt', 'desc')
+    );
+    
+    const snapshot = await getDocs(q);
+    return snapshot.docs.map(doc => ({
+      id: doc.id,
+      ...doc.data(),
+      createdAt: doc.data().createdAt.toDate(),
+      updatedAt: doc.data().updatedAt.toDate()
+    } as Project));
+  }
+
+  static async getProject(projectId: string): Promise<Project | null> {
+    const docRef = doc(db, 'projects', projectId);
+    const docSnap = await getDoc(docRef);
+    
+    if (!docSnap.exists()) return null;
+    
+    return {
+      id: docSnap.id,
+      ...docSnap.data(),
+      createdAt: docSnap.data().createdAt.toDate(),
+      updatedAt: docSnap.data().updatedAt.toDate()
+    } as Project;
+  }
+
+  // Campaigns operations
+  static async createCampaign(userId: string, data: CreateCampaignData): Promise<string> {
+    const campaignData = removeUndefined({
+      name: data.name,
+      description: data.description,
+      projectId: data.projectId,
+      ownerId: userId,
+      members: [userId],
+      createdAt: Timestamp.now(),
+      updatedAt: Timestamp.now(),
+      status: 'draft' as const,
+      settings: {
+        postingFrequency: 'daily',
+        ...data.settings
+      }
+    });
+    
+    const docRef = await addDoc(collection(db, 'campaigns'), campaignData);
+    return docRef.id;
+  }
+
+  static async getCampaignsByProject(projectId: string): Promise<Campaign[]> {
+    const q = query(
+      collection(db, 'campaigns'),
+      where('projectId', '==', projectId),
+      orderBy('createdAt', 'desc')
+    );
+    
+    const snapshot = await getDocs(q);
+    return snapshot.docs.map(doc => ({
+      id: doc.id,
+      ...doc.data(),
+      createdAt: doc.data().createdAt.toDate(),
+      updatedAt: doc.data().updatedAt.toDate()
+    } as Campaign));
+  }
+
+  static async getCampaign(campaignId: string): Promise<Campaign | null> {
+    const docRef = doc(db, 'campaigns', campaignId);
+    const docSnap = await getDoc(docRef);
+    
+    if (!docSnap.exists()) return null;
+    
+    return {
+      id: docSnap.id,
+      ...docSnap.data(),
+      createdAt: docSnap.data().createdAt.toDate(),
+      updatedAt: docSnap.data().updatedAt.toDate()
+    } as Campaign;
+  }
+
+  // Scheduled Posts operations
+  static async createScheduledPost(userId: string, data: CreateScheduledPostData): Promise<string> {
+    const postData = {
+      ...data,
+      ownerId: userId,
+      status: 'scheduled' as const,
+      createdAt: Timestamp.now(),
+      updatedAt: Timestamp.now()
+    };
+    
+    const docRef = await addDoc(collection(db, 'scheduled_posts'), postData);
+    return docRef.id;
+  }
+
+  static async getScheduledPostsByCampaign(campaignId: string): Promise<ScheduledPost[]> {
+    const q = query(
+      collection(db, 'scheduled_posts'),
+      where('campaignId', '==', campaignId),
+      orderBy('scheduledFor', 'asc')
+    );
+    
+    const snapshot = await getDocs(q);
+    return snapshot.docs.map(doc => ({
+      id: doc.id,
+      ...doc.data(),
+      scheduledFor: doc.data().scheduledFor.toDate(),
+      createdAt: doc.data().createdAt.toDate(),
+      updatedAt: doc.data().updatedAt.toDate(),
+      publishedAt: doc.data().publishedAt?.toDate()
+    } as ScheduledPost));
+  }
+
+  // Hierarchy queries
+  static async getUserHierarchy(userId: string): Promise<UserHierarchy> {
+    const teams = await this.getTeamsByUser(userId);
+    const teamsWithProjects: TeamWithProjects[] = [];
+    
+    for (const team of teams) {
+      const projects = await this.getProjectsByTeam(team.id);
+      teamsWithProjects.push({ ...team, projects });
+    }
+    
+    return {
+      user: { id: userId } as any, // You'll need to fetch user data separately
+      teams: teamsWithProjects
+    };
+  }
+
+  static async getTeamHierarchy(teamId: string): Promise<TeamHierarchy | null> {
+    const team = await this.getTeam(teamId);
+    if (!team) return null;
+    
+    const projects = await this.getProjectsByTeam(teamId);
+    const projectsWithCampaigns: ProjectWithCampaigns[] = [];
+    
+    for (const project of projects) {
+      const campaigns = await this.getCampaignsByProject(project.id);
+      projectsWithCampaigns.push({ ...project, campaigns });
+    }
+    
+    return {
+      team,
+      projects: projectsWithCampaigns
+    };
+  }
+
+  static async getProjectHierarchy(projectId: string): Promise<ProjectHierarchy | null> {
+    const project = await this.getProject(projectId);
+    if (!project) return null;
+    
+    const campaigns = await this.getCampaignsByProject(projectId);
+    const campaignsWithPosts: CampaignWithPosts[] = [];
+    
+    for (const campaign of campaigns) {
+      const scheduledPosts = await this.getScheduledPostsByCampaign(campaign.id);
+      campaignsWithPosts.push({ ...campaign, scheduledPosts });
+    }
+    
+    return {
+      project,
+      campaigns: campaignsWithPosts
+    };
+  }
+
+  // Update operations
+  static async updateTeam(teamId: string, data: Partial<Team>): Promise<void> {
+    const docRef = doc(db, 'teams', teamId);
+    await updateDoc(docRef, {
+      ...data,
+      updatedAt: Timestamp.now()
+    });
+  }
+
+  static async updateProject(projectId: string, data: Partial<Project>): Promise<void> {
+    const docRef = doc(db, 'projects', projectId);
+    await updateDoc(docRef, {
+      ...data,
+      updatedAt: Timestamp.now()
+    });
+  }
+
+  static async updateCampaign(campaignId: string, data: Partial<Campaign>): Promise<void> {
+    const docRef = doc(db, 'campaigns', campaignId);
+    await updateDoc(docRef, {
+      ...data,
+      updatedAt: Timestamp.now()
+    });
+  }
+
+  // Delete operations
+  static async deleteTeam(teamId: string): Promise<void> {
+    const docRef = doc(db, 'teams', teamId);
+    await deleteDoc(docRef);
+  }
+
+  static async deleteProject(projectId: string): Promise<void> {
+    const docRef = doc(db, 'projects', projectId);
+    await deleteDoc(docRef);
+  }
+
+  static async deleteCampaign(campaignId: string): Promise<void> {
+    const docRef = doc(db, 'campaigns', campaignId);
+    await deleteDoc(docRef);
+  }
+
+  static async deleteScheduledPost(postId: string): Promise<void> {
+    const docRef = doc(db, 'scheduled_posts', postId);
+    await deleteDoc(docRef);
+  }
+}

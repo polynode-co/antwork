@@ -1,0 +1,140 @@
+"use client"
+
+import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import { useAuth } from '@/components/auth/auth-context';
+import { DatabaseService } from '@/services/database-service';
+import { Team, Project, Campaign } from '@/types/database';
+
+interface ProjectContextType {
+  currentProject: Project | null;
+  currentCampaign: Campaign | null;
+  teams: Team[];
+  projects: Project[];
+  campaigns: Campaign[];
+  setCurrentProject: (project: Project | null) => void;
+  setCurrentCampaign: (campaign: Campaign | null) => void;
+  refreshData: () => Promise<void>;
+  loading: boolean;
+}
+
+const ProjectContext = createContext<ProjectContextType | undefined>(undefined);
+
+export function ProjectProvider({ children }: { children: ReactNode }) {
+  const { user } = useAuth();
+  const [currentProject, setCurrentProjectState] = useState<Project | null>(null);
+  const [currentCampaign, setCurrentCampaignState] = useState<Campaign | null>(null);
+  const [teams, setTeams] = useState<Team[]>([]);
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [campaigns, setCampaigns] = useState<Campaign[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const refreshData = async () => {
+    if (!user?.uid) {
+      setLoading(false);
+      return;
+    }
+
+    try {
+      setLoading(true);
+      
+      // Fetch all teams for the user
+      const userTeams = await DatabaseService.getTeamsByUser(user.uid);
+      setTeams(userTeams);
+
+      // Fetch all projects for all teams
+      const allProjects: Project[] = [];
+      for (const team of userTeams) {
+        const teamProjects = await DatabaseService.getProjectsByTeam(team.id);
+        allProjects.push(...teamProjects);
+      }
+      setProjects(allProjects);
+
+      // If we have a current project, fetch its campaigns
+      if (currentProject) {
+        const projectCampaigns = await DatabaseService.getCampaignsByProject(currentProject.id);
+        setCampaigns(projectCampaigns);
+      } else if (allProjects.length > 0) {
+        // Auto-select first project if none selected
+        const firstProject = allProjects[0];
+        setCurrentProjectState(firstProject);
+        const projectCampaigns = await DatabaseService.getCampaignsByProject(firstProject.id);
+        setCampaigns(projectCampaigns);
+        
+        // Auto-select first campaign if available
+        if (projectCampaigns.length > 0) {
+          setCurrentCampaignState(projectCampaigns[0]);
+        }
+      }
+    } catch (error) {
+      console.error('Error fetching data:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    refreshData();
+  }, [user?.uid]);
+
+  const setCurrentProject = async (project: Project | null) => {
+    setCurrentProjectState(project);
+    setCurrentCampaignState(null);
+    
+    if (project) {
+      // Save to localStorage for persistence
+      localStorage.setItem('currentProjectId', project.id);
+      
+      // Fetch campaigns for the new project
+      try {
+        const projectCampaigns = await DatabaseService.getCampaignsByProject(project.id);
+        setCampaigns(projectCampaigns);
+        
+        // Auto-select first campaign if available
+        if (projectCampaigns.length > 0) {
+          setCurrentCampaignState(projectCampaigns[0]);
+        }
+      } catch (error) {
+        console.error('Error fetching campaigns:', error);
+      }
+    } else {
+      localStorage.removeItem('currentProjectId');
+      setCampaigns([]);
+    }
+  };
+
+  const setCurrentCampaign = (campaign: Campaign | null) => {
+    setCurrentCampaignState(campaign);
+    if (campaign) {
+      localStorage.setItem('currentCampaignId', campaign.id);
+    } else {
+      localStorage.removeItem('currentCampaignId');
+    }
+  };
+
+  const value: ProjectContextType = {
+    currentProject,
+    currentCampaign,
+    teams,
+    projects,
+    campaigns,
+    setCurrentProject,
+    setCurrentCampaign,
+    refreshData,
+    loading,
+  };
+
+  return (
+    <ProjectContext.Provider value={value}>
+      {children}
+    </ProjectContext.Provider>
+  );
+}
+
+export function useProject() {
+  const context = useContext(ProjectContext);
+  if (context === undefined) {
+    throw new Error('useProject must be used within a ProjectProvider');
+  }
+  return context;
+}
+

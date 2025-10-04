@@ -3,6 +3,7 @@ import type { Metadata } from 'next'
 import { Inter } from 'next/font/google'
 import '@/styles/globals.css'
 import { AuthProvider } from '@/components/auth/auth-context'
+import { ProjectProvider } from '@/contexts/project-context'
 // Error boundary removed - customize as needed
 import { Toaster } from '@/components/ui/sonner'
 
@@ -29,8 +30,10 @@ export default function RootLayout({
     <html lang="en">
       <body className={inter.className}>
         <AuthProvider>
-          {children}
-          <Toaster position="bottom-right" richColors />
+          <ProjectProvider>
+            {children}
+            <Toaster position="bottom-right" richColors />
+          </ProjectProvider>
         </AuthProvider>
       </body>
     </html>
