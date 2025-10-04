@@ -184,7 +184,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                         </div>
                         
                         {/* Projects under team */}
-                        {teamProjects.length > 0 && (
+                        {teamProjects.length > 0 ? (
                           <div className="ml-8 space-y-1 mb-2">
                             {teamProjects.map((project) => (
                               <DropdownMenuItem 
@@ -200,19 +200,19 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                               </DropdownMenuItem>
                             ))}
                           </div>
+                        ) : (
+                          /* Create new project for team - only shown when no projects exist */
+                          <CreateProjectDialog
+                            teamId={team.id}
+                            onSuccess={handleProjectCreated}
+                            trigger={
+                              <div className="ml-8 flex items-center gap-2 py-1 cursor-pointer hover:bg-gray-100 rounded px-2 -mx-2 text-gray-600 hover:text-gray-900">
+                                <Plus className="h-3 w-3" />
+                                <span className="text-xs">Create new project</span>
+                              </div>
+                            }
+                          />
                         )}
-                        
-                        {/* Create new project for team */}
-                        <CreateProjectDialog
-                          teamId={team.id}
-                          onSuccess={handleProjectCreated}
-                          trigger={
-                            <div className="ml-8 flex items-center gap-2 py-1 cursor-pointer hover:bg-gray-100 rounded px-2 -mx-2 text-gray-600 hover:text-gray-900">
-                              <Plus className="h-3 w-3" />
-                              <span className="text-xs">Create new project</span>
-                            </div>
-                          }
-                        />
                       </div>
                     )
                   })
