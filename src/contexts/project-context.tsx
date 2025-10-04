@@ -15,6 +15,7 @@ interface ProjectContextType {
   setCurrentProject: (project: Project | null) => void;
   setCurrentCampaign: (campaign: Campaign | null) => void;
   refreshData: () => Promise<void>;
+  refreshPosts: () => Promise<void>;
   loading: boolean;
 }
 
@@ -55,6 +56,12 @@ export function ProjectProvider({ children }: { children: ReactNode }) {
       if (currentProject) {
         const projectCampaigns = await DatabaseService.getCampaignsByProject(currentProject.id);
         setCampaigns(projectCampaigns);
+        
+        // If we have a current campaign, also refresh its posts
+        if (currentCampaign) {
+          const posts = await DatabaseService.getScheduledPostsByCampaign(currentCampaign.id);
+          setScheduledPosts(posts);
+        }
       } else if (allProjects.length > 0) {
         // Auto-select first project if none selected
         const firstProject = allProjects[0];
@@ -65,12 +72,25 @@ export function ProjectProvider({ children }: { children: ReactNode }) {
         // Auto-select first campaign if available
         if (projectCampaigns.length > 0) {
           setCurrentCampaignState(projectCampaigns[0]);
+          const posts = await DatabaseService.getScheduledPostsByCampaign(projectCampaigns[0].id);
+          setScheduledPosts(posts);
         }
       }
     } catch (error) {
       console.error('Error fetching data:', error);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const refreshPosts = async () => {
+    if (!currentCampaign) return;
+    
+    try {
+      const posts = await DatabaseService.getScheduledPostsByCampaign(currentCampaign.id);
+      setScheduledPosts(posts);
+    } catch (error) {
+      console.error('Error fetching posts:', error);
     }
   };
 
@@ -134,6 +154,7 @@ export function ProjectProvider({ children }: { children: ReactNode }) {
     setCurrentProject,
     setCurrentCampaign,
     refreshData,
+    refreshPosts,
     loading,
   };
 

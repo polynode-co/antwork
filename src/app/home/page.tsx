@@ -12,7 +12,7 @@ import { CreatePostDialog } from '@/components/forms/create-forms';
 export default function Home() {
   const [mounted, setMounted] = useState(false);
   const { user, loading } = useAuth();
-  const { currentCampaign, scheduledPosts, refreshData } = useProject();
+  const { currentCampaign, scheduledPosts, refreshPosts } = useProject();
   const [currentDate, setCurrentDate] = useState(new Date());
 
   // Prevent hydration issues
@@ -76,7 +76,7 @@ export default function Home() {
   };
 
   const handlePostCreated = async () => {
-    await refreshData();
+    await refreshPosts();
   };
 
   const goToPreviousMonth = () => {

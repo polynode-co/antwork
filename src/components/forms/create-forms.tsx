@@ -324,14 +324,20 @@ export function CreatePostDialog({ trigger, campaignId, onSuccess }: CreatePostD
       // Parse hashtags
       const hashtags = data.hashtags
         ? data.hashtags.split(',').map(h => h.trim()).filter(h => h.length > 0)
-        : undefined
+        : []
+
+      // Build content object conditionally
+      const content: any = {
+        text: data.content
+      }
+      
+      if (hashtags.length > 0) {
+        content.hashtags = hashtags
+      }
 
       await DatabaseService.createScheduledPost(user.uid, {
         campaignId,
-        content: {
-          text: data.content,
-          hashtags
-        },
+        content,
         scheduledFor: scheduledDate,
         platforms
       })
