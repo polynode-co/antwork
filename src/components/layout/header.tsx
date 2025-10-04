@@ -5,29 +5,17 @@ import { useAuth } from '@/components/auth/auth-context';
 import { useRouter } from 'next/navigation';
 
 interface HeaderProps {
-  onGetStarted?: () => void;
   onSignIn?: () => void;
-  onViewPricing?: () => void;
-  onBackToLanding?: () => void;
-  showPricing?: boolean;
 }
 
 export function Header({ 
-  onGetStarted, 
-  onSignIn, 
-  onViewPricing, 
-  onBackToLanding,
-  showPricing = true 
+  onSignIn
 }: HeaderProps) {
   const { user, logout } = useAuth();
   const router = useRouter();
   
   const handleLogoClick = () => {
-    if (onBackToLanding) {
-      onBackToLanding();
-    } else {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
+    router.push('/');
   };
 
   const handleHomeClick = () => {
@@ -52,7 +40,7 @@ export function Header({
   };
 
   return (
-    <header className="relative sticky top-0 z-50 shadow-sm backdrop-blur-sm">
+    <header className="fixed top-0 left-0 right-0 z-50 shadow-sm backdrop-blur-sm bg-palette-cream/95">
       <div className="absolute bottom-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-palette-gold/30 to-transparent blur-[0.5px]"></div>
       <div className="container mx-auto px-6 py-4">
         <div className="flex items-center justify-between">
@@ -71,11 +59,6 @@ export function Header({
             </span>
           </div>
           <div className="flex items-center gap-4">
-            {showPricing && onViewPricing && (
-              <Button variant="ghost" onClick={onViewPricing} className="hover:bg-palette-gold/10 text-palette-navy">
-                Pricing
-              </Button>
-            )}
             {user && (
               <Button variant="ghost" onClick={handleHomeClick} className="hover:bg-palette-gold/10 text-palette-navy">
                 Dashboard
@@ -84,14 +67,6 @@ export function Header({
             {onSignIn && (
               <Button variant="ghost" onClick={handleAuthClick} className="hover:bg-palette-gold/10 text-palette-navy">
                 {user ? 'Sign Out' : 'Sign In'}
-              </Button>
-            )}
-            {onGetStarted && !user && (
-              <Button 
-                onClick={onGetStarted} 
-                className="bg-palette-gold hover:bg-palette-gold/90 text-palette-navy font-semibold shadow-sm"
-              >
-                Get Started
               </Button>
             )}
           </div>
