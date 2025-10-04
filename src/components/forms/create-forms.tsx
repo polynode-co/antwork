@@ -5,6 +5,7 @@ import { ActionDialog, FormField } from '@/components/ui/action-dialog'
 import { DatabaseService } from '@/services/database-service'
 import { useAuth } from '@/components/auth/auth-context'
 import { toast } from 'sonner'
+import { Team, Project, Campaign, ScheduledPost } from '@/types/database'
 
 interface CreateTeamDialogProps {
   trigger: React.ReactNode
@@ -61,6 +62,68 @@ export function CreateTeamDialog({ trigger, onSuccess }: CreateTeamDialogProps) 
       fields={fields}
       onSubmit={handleSubmit}
       submitLabel="Create Team"
+    />
+  )
+}
+
+interface UpdateTeamDialogProps {
+  trigger: React.ReactNode
+  team: Team
+  onSuccess?: () => void
+}
+
+export function UpdateTeamDialog({ trigger, team, onSuccess }: UpdateTeamDialogProps) {
+  const { user } = useAuth()
+
+  const fields: FormField[] = [
+    {
+      name: 'name',
+      label: 'Team Name',
+      type: 'text',
+      placeholder: 'Enter team name',
+      required: true,
+      maxLength: 50,
+      defaultValue: team.name
+    },
+    {
+      name: 'description',
+      label: 'Description',
+      type: 'textarea',
+      placeholder: 'Describe your team or business',
+      rows: 3,
+      maxLength: 200,
+      defaultValue: team.description || ''
+    }
+  ]
+
+  const handleSubmit = async (data: Record<string, string>) => {
+    if (!user?.uid) {
+      toast.error('You must be logged in to update a team')
+      return
+    }
+
+    try {
+      await DatabaseService.updateTeam(team.id, {
+        name: data.name,
+        description: data.description || undefined
+      })
+      
+      toast.success('Team updated successfully!')
+      onSuccess?.()
+    } catch (error) {
+      console.error('Error updating team:', error)
+      toast.error('Failed to update team. Please try again.')
+    }
+  }
+
+  return (
+    <ActionDialog
+      trigger={trigger}
+      title="Update Team"
+      description="Update your team's information."
+      fields={fields}
+      onSubmit={handleSubmit}
+      submitLabel="Update Team"
     />
   )
 }
@@ -149,6 +212,101 @@ export function CreateProjectDialog({ trigger, teamId, onSuccess }: CreateProjec
       fields={fields}
       onSubmit={handleSubmit}
       submitLabel="Create Project"
+    />
+  )
+}
+
+interface UpdateProjectDialogProps {
+  trigger: React.ReactNode
+  project: Project
+  onSuccess?: () => void
+}
+
+export function UpdateProjectDialog({ trigger, project, onSuccess }: UpdateProjectDialogProps) {
+  const { user } = useAuth()
+
+  // Get currently enabled platforms
+  const enabledPlatforms = Object.entries(project.settings.socialMediaConnections)
+    .filter(([_, enabled]) => enabled)
+    .map(([platform]) => platform.charAt(0).toUpperCase() + platform.slice(1))
+
+  const fields: FormField[] = [
+    {
+      name: 'name',
+      label: 'Project Name',
+      type: 'text',
+      placeholder: 'Enter project name',
+      required: true,
+      maxLength: 50,
+      defaultValue: project.name
+    },
+    {
+      name: 'description',
+      label: 'Description',
+      type: 'textarea',
+      placeholder: 'Describe your project',
+      rows: 3,
+      maxLength: 200,
+      defaultValue: project.description || ''
+    },
+    {
+      name: 'socialMediaConnections',
+      label: 'Social Media Platforms',
+      type: 'multi-select',
+      placeholder: 'Select platforms',
+      multiSelectOptions: ['Twitter', 'LinkedIn', 'Instagram', 'Facebook', 'TikTok'],
+      defaultChips: enabledPlatforms
+    }
+  ]
+
+  const handleSubmit = async (data: Record<string, string>) => {
+    if (!user?.uid) {
+      toast.error('You must be logged in to update a project')
+      return
+    }
+
+    try {
+      // Parse social media connections
+      const socialConnections = data.socialMediaConnections 
+        ? data.socialMediaConnections.split(', ').reduce((acc, platform) => {
+            const normalizedPlatform = platform.toLowerCase()
+            if (['twitter', 'linkedin', 'instagram', 'facebook', 'tiktok'].includes(normalizedPlatform)) {
+              acc[normalizedPlatform] = true
+            }
+            return acc
+          }, {} as Record<string, boolean>)
+        : {}
+
+      await DatabaseService.updateProject(project.id, {
+        name: data.name,
+        description: data.description || undefined,
+        settings: {
+          socialMediaConnections: {
+            twitter: socialConnections.twitter || false,
+            linkedin: socialConnections.linkedin || false,
+            instagram: socialConnections.instagram || false,
+            facebook: socialConnections.facebook || false,
+            tiktok: socialConnections.tiktok || false
+          }
+        }
+      })
+      
+      toast.success('Project updated successfully!')
+      onSuccess?.()
+    } catch (error) {
+      console.error('Error updating project:', error)
+      toast.error('Failed to update project. Please try again.')
+    }
+  }
+
+  return (
+    <ActionDialog
+      trigger={trigger}
+      title="Update Project"
+      description="Update your project's information and settings."
+      fields={fields}
+      onSubmit={handleSubmit}
+      submitLabel="Update Project"
     />
   )
 }
@@ -249,6 +407,110 @@ export function CreateCampaignDialog({ trigger, projectId, onSuccess }: CreateCa
       fields={fields}
       onSubmit={handleSubmit}
       submitLabel="Create Campaign"
+    />
+  )
+}
+
+interface UpdateCampaignDialogProps {
+  trigger: React.ReactNode
+  campaign: Campaign
+  onSuccess?: () => void
+}
+
+export function UpdateCampaignDialog({ trigger, campaign, onSuccess }: UpdateCampaignDialogProps) {
+  const { user } = useAuth()
+
+  const fields: FormField[] = [
+    {
+      name: 'name',
+      label: 'Campaign Name',
+      type: 'text',
+      placeholder: 'Enter campaign name',
+      required: true,
+      maxLength: 50,
+      defaultValue: campaign.name
+    },
+    {
+      name: 'description',
+      label: 'Description',
+      type: 'textarea',
+      placeholder: 'Describe your campaign goals',
+      rows: 3,
+      maxLength: 200,
+      defaultValue: campaign.description || ''
+    },
+    {
+      name: 'targetAudience',
+      label: 'Target Audience',
+      type: 'text',
+      placeholder: 'e.g., Tech professionals, Small business owners',
+      maxLength: 100,
+      defaultValue: campaign.settings.targetAudience || ''
+    },
+    {
+      name: 'contentTheme',
+      label: 'Content Theme',
+      type: 'text',
+      placeholder: 'e.g., Industry insights, Educational content',
+      maxLength: 100,
+      defaultValue: campaign.settings.contentTheme || ''
+    },
+    {
+      name: 'postingFrequency',
+      label: 'Posting Frequency',
+      type: 'select',
+      placeholder: 'Select frequency',
+      options: [
+        { value: 'daily', label: 'Daily' },
+        { value: 'weekly', label: 'Weekly' },
+        { value: 'custom', label: 'Custom Schedule' }
+      ],
+      defaultValue: campaign.settings.postingFrequency || 'daily'
+    }
+  ]
+
+  const handleSubmit = async (data: Record<string, string>) => {
+    if (!user?.uid) {
+      toast.error('You must be logged in to update a campaign')
+      return
+    }
+
+    try {
+      // Build settings object with only defined values
+      const settings: any = {
+        postingFrequency: (data.postingFrequency as 'daily' | 'weekly' | 'custom') || 'daily'
+      }
+      
+      if (data.targetAudience && data.targetAudience.trim()) {
+        settings.targetAudience = data.targetAudience.trim()
+      }
+      
+      if (data.contentTheme && data.contentTheme.trim()) {
+        settings.contentTheme = data.contentTheme.trim()
+      }
+
+      await DatabaseService.updateCampaign(campaign.id, {
+        name: data.name,
+        description: data.description || undefined,
+        settings
+      })
+      
+      toast.success('Campaign updated successfully!')
+      onSuccess?.()
+    } catch (error) {
+      console.error('Error updating campaign:', error)
+      toast.error('Failed to update campaign. Please try again.')
+    }
+  }
+
+  return (
+    <ActionDialog
+      trigger={trigger}
+      title="Update Campaign"
+      description="Update your campaign's information and settings."
+      fields={fields}
+      onSubmit={handleSubmit}
+      submitLabel="Update Campaign"
     />
   )
 }
@@ -358,6 +620,136 @@ export function CreatePostDialog({ trigger, campaignId, onSuccess }: CreatePostD
       fields={fields}
       onSubmit={handleSubmit}
       submitLabel="Schedule Post"
+    />
+  )
+}
+
+interface UpdatePostDialogProps {
+  trigger: React.ReactNode
+  post: ScheduledPost
+  onSuccess?: () => void
+}
+
+export function UpdatePostDialog({ trigger, post, onSuccess }: UpdatePostDialogProps) {
+  const { user } = useAuth()
+
+  // Format date and time from post.scheduledFor
+  const formatDate = (date: Date) => {
+    const year = date.getFullYear()
+    const month = String(date.getMonth() + 1).padStart(2, '0')
+    const day = String(date.getDate()).padStart(2, '0')
+    return `${year}-${month}-${day}`
+  }
+
+  const formatTime = (date: Date) => {
+    const hours = String(date.getHours()).padStart(2, '0')
+    const minutes = String(date.getMinutes()).padStart(2, '0')
+    return `${hours}:${minutes}`
+  }
+
+  // Get current platforms (capitalize first letter for display)
+  const currentPlatforms = post.platforms.map(p => p.charAt(0).toUpperCase() + p.slice(1))
+
+  const fields: FormField[] = [
+    {
+      name: 'content',
+      label: 'Post Content',
+      type: 'textarea',
+      placeholder: 'Write your post content...',
+      required: true,
+      rows: 4,
+      maxLength: 500,
+      defaultValue: post.content.text
+    },
+    {
+      name: 'scheduledDate',
+      label: 'Scheduled Date',
+      type: 'date',
+      placeholder: 'Select date',
+      required: true,
+      defaultValue: formatDate(post.scheduledFor)
+    },
+    {
+      name: 'scheduledTime',
+      label: 'Scheduled Time',
+      type: 'time',
+      placeholder: 'Select time',
+      required: true,
+      defaultValue: formatTime(post.scheduledFor)
+    },
+    {
+      name: 'platforms',
+      label: 'Platforms',
+      type: 'multi-select',
+      placeholder: 'Select platforms',
+      required: true,
+      multiSelectOptions: ['Twitter', 'LinkedIn', 'Instagram', 'Facebook', 'TikTok'],
+      defaultChips: currentPlatforms
+    },
+    {
+      name: 'hashtags',
+      label: 'Hashtags',
+      type: 'text',
+      placeholder: 'e.g., #ai #startup #tech (comma-separated)',
+      maxLength: 200,
+      defaultValue: post.content.hashtags?.join(', ') || ''
+    }
+  ]
+
+  const handleSubmit = async (data: Record<string, string>) => {
+    if (!user?.uid) {
+      toast.error('You must be logged in to update a post')
+      return
+    }
+
+    try {
+      // Parse scheduled date and time
+      const scheduledDate = new Date(data.scheduledDate)
+      const [hours, minutes] = data.scheduledTime.split(':')
+      scheduledDate.setHours(parseInt(hours), parseInt(minutes))
+
+      // Parse platforms
+      const platforms = data.platforms
+        .split(', ')
+        .map(p => p.toLowerCase())
+        .filter(p => ['twitter', 'linkedin', 'instagram', 'facebook', 'tiktok'].includes(p)) as ('twitter' | 'linkedin' | 'instagram' | 'facebook' | 'tiktok')[]
+
+      // Parse hashtags
+      const hashtags = data.hashtags
+        ? data.hashtags.split(',').map(h => h.trim()).filter(h => h.length > 0)
+        : []
+
+      // Build content object conditionally
+      const content: any = {
+        text: data.content
+      }
+      
+      if (hashtags.length > 0) {
+        content.hashtags = hashtags
+      }
+
+      await DatabaseService.updateScheduledPost(post.id, {
+        content,
+        scheduledFor: scheduledDate,
+        platforms
+      })
+      
+      toast.success('Post updated successfully!')
+      onSuccess?.()
+    } catch (error) {
+      console.error('Error updating post:', error)
+      toast.error('Failed to update post. Please try again.')
+    }
+  }
+
+  return (
+    <ActionDialog
+      trigger={trigger}
+      title="Update Post"
+      description="Update your scheduled social media post."
+      fields={fields}
+      onSubmit={handleSubmit}
+      submitLabel="Update Post"
     />
   )
 }

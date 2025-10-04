@@ -319,6 +319,14 @@ export class DatabaseService {
     });
   }
 
+  static async updateScheduledPost(postId: string, data: Partial<ScheduledPost>): Promise<void> {
+    const docRef = doc(db, 'posts', postId);
+    await updateDoc(docRef, {
+      ...data,
+      updatedAt: Timestamp.now()
+    });
+  }
+
   // Delete operations
   static async deleteTeam(teamId: string): Promise<void> {
     const docRef = doc(db, 'teams', teamId);

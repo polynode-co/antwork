@@ -36,12 +36,12 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip"
 import { FeatureRequestDialog, SupportDialog, BugReportDialog } from "@/components/forms/action-forms"
-import { CreateTeamDialog, CreateProjectDialog, CreateCampaignDialog } from "@/components/forms/create-forms"
+import { CreateTeamDialog, CreateProjectDialog, CreateCampaignDialog, UpdateTeamDialog, UpdateProjectDialog, UpdateCampaignDialog } from "@/components/forms/create-forms"
 import { FeedbackService } from "@/services/feedback-service"
 import { useAuth } from "@/components/auth/auth-context"
 import { useProject } from "@/contexts/project-context"
 import { toast } from "sonner"
-import { Team, Project } from "@/types/database"
+import { Team, Project, Campaign } from "@/types/database"
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const router = useRouter()
@@ -127,6 +127,18 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     await refreshData()
   }
 
+  const handleTeamUpdated = async () => {
+    await refreshData()
+  }
+
+  const handleProjectUpdated = async () => {
+    await refreshData()
+  }
+
+  const handleCampaignUpdated = async () => {
+    await refreshData()
+  }
+
   const handleProjectClick = (project: Project) => {
     setCurrentProject(project)
   }
@@ -186,9 +198,15 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                             <span className="text-sm font-medium truncate flex-1">{team.name}</span>
                           </div>
                           <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                            <button className="hover:bg-gray-200 rounded p-0.5">
-                              <Settings className="h-3.5 w-3.5 text-gray-500 hover:text-gray-700 flex-shrink-0" />
-                            </button>
+                            <UpdateTeamDialog
+                              team={team}
+                              onSuccess={handleTeamUpdated}
+                              trigger={
+                                <button className="hover:bg-gray-200 rounded p-0.5">
+                                  <Settings className="h-3.5 w-3.5 text-gray-500 hover:text-gray-700 flex-shrink-0" />
+                                </button>
+                              }
+                            />
                             <Tooltip>
                               <CreateProjectDialog
                                 teamId={team.id}
@@ -299,20 +317,35 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                   ) : (
                     <div
                       key={campaign.id}
-                      onClick={() => handleCampaignClick(campaign.id)}
-                      className={`flex items-center gap-3 p-2 rounded-lg transition-all cursor-pointer ${
+                      className={`flex items-center gap-3 p-2 rounded-lg transition-all ${
                         currentCampaign?.id === campaign.id
                           ? 'bg-purple-100 text-purple-900' 
                           : 'hover:bg-gray-100 hover:shadow-sm'
                       }`}
                     >
-                      <Megaphone className={`h-4 w-4 flex-shrink-0 ${
-                        currentCampaign?.id === campaign.id ? 'text-purple-600' : 'text-sidebar-foreground/60'
-                      }`} />
-                      <span className="flex-1 text-sm font-medium truncate">
-                        {campaign.name}
-                      </span>
-                      <MoreHorizontal className="h-4 w-4 text-sidebar-foreground/60" />
+                      <div 
+                        onClick={() => handleCampaignClick(campaign.id)}
+                        className="flex items-center gap-3 flex-1 min-w-0 cursor-pointer"
+                      >
+                        <Megaphone className={`h-4 w-4 flex-shrink-0 ${
+                          currentCampaign?.id === campaign.id ? 'text-purple-600' : 'text-sidebar-foreground/60'
+                        }`} />
+                        <span className="flex-1 text-sm font-medium truncate">
+                          {campaign.name}
+                        </span>
+                      </div>
+                      <UpdateCampaignDialog
+                        campaign={campaign}
+                        onSuccess={handleCampaignUpdated}
+                        trigger={
+                          <button 
+                            className="p-1 hover:bg-gray-200 rounded"
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            <MoreHorizontal className="h-4 w-4 text-sidebar-foreground/60" />
+                          </button>
+                        }
+                      />
                     </div>
                   )
                 ))
@@ -357,29 +390,43 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         )}
 
         {/* Project Settings */}
-        <div className="mt-auto">
-          {isCollapsed ? (
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <button 
-                  className={`flex items-center gap-3 p-2 rounded-lg hover:bg-gray-100 hover:shadow-sm transition-all w-full text-sidebar-foreground/60 hover:text-sidebar-foreground justify-center`}
-                >
-                  <Settings className="h-4 w-4 flex-shrink-0" />
-                </button>
-              </TooltipTrigger>
-              <TooltipContent side="right" className="bg-gray-900 text-white border-gray-800">
-                <p>Project Settings</p>
-              </TooltipContent>
-            </Tooltip>
-          ) : (
-            <button 
-              className={`flex items-center gap-3 p-2 rounded-lg hover:bg-gray-100 hover:shadow-sm transition-all w-full text-sidebar-foreground/60 hover:text-sidebar-foreground`}
-            >
-              <Settings className="h-4 w-4 flex-shrink-0" />
-              <span className="text-sm">Project Settings</span>
-            </button>
-          )}
-        </div>
+        {currentProject && (
+          <div className="mt-auto">
+            {isCollapsed ? (
+              <Tooltip>
+                <UpdateProjectDialog
+                  project={currentProject}
+                  onSuccess={handleProjectUpdated}
+                  trigger={
+                    <TooltipTrigger asChild>
+                      <button 
+                        className={`flex items-center gap-3 p-2 rounded-lg hover:bg-gray-100 hover:shadow-sm transition-all w-full text-sidebar-foreground/60 hover:text-sidebar-foreground justify-center`}
+                      >
+                        <Settings className="h-4 w-4 flex-shrink-0" />
+                      </button>
+                    </TooltipTrigger>
+                  }
+                />
+                <TooltipContent side="right" className="bg-gray-900 text-white border-gray-800">
+                  <p>Project Settings</p>
+                </TooltipContent>
+              </Tooltip>
+            ) : (
+              <UpdateProjectDialog
+                project={currentProject}
+                onSuccess={handleProjectUpdated}
+                trigger={
+                  <button 
+                    className={`flex items-center gap-3 p-2 rounded-lg hover:bg-gray-100 hover:shadow-sm transition-all w-full text-sidebar-foreground/60 hover:text-sidebar-foreground`}
+                  >
+                    <Settings className="h-4 w-4 flex-shrink-0" />
+                    <span className="text-sm">Project Settings</span>
+                  </button>
+                }
+              />
+            )}
+          </div>
+        )}
 
         {/* Separator Bar */}
         {!isCollapsed && <div className="my-4 h-px bg-gray-300"></div>}

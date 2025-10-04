@@ -7,7 +7,7 @@ import { AppSidebar } from '@/components/navigation/app-sidebar';
 import { SidebarInset, SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
 import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { CreatePostDialog } from '@/components/forms/create-forms';
+import { CreatePostDialog, UpdatePostDialog } from '@/components/forms/create-forms';
 
 export default function Home() {
   const [mounted, setMounted] = useState(false);
@@ -217,13 +217,17 @@ export default function Home() {
                           hour12: false 
                         });
                         return (
-                          <div
+                          <UpdatePostDialog
                             key={post.id}
-                            className="bg-blue-600 text-white text-xs px-2 py-1 rounded truncate cursor-pointer hover:bg-blue-700 transition-colors"
-                          >
-                            <div className="font-medium">{time}</div>
-                            <div className="truncate">{post.content.text}</div>
-                          </div>
+                            post={post}
+                            onSuccess={handlePostCreated}
+                            trigger={
+                              <div className="bg-blue-600 text-white text-xs px-2 py-1 rounded truncate cursor-pointer hover:bg-blue-700 transition-colors">
+                                <div className="font-medium">{time}</div>
+                                <div className="truncate">{post.content.text}</div>
+                              </div>
+                            }
+                          />
                         );
                       })}
                     </div>
