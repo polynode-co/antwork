@@ -58,7 +58,7 @@ export default function Home() {
               <div className="flex items-center justify-center h-96">
                 <div className="text-center space-y-4">
                   <BarChart3 className="w-16 h-16 text-gray-400 mx-auto" />
-                  <h2 className="text-2xl font-semibold text-gray-600">Welcome to Launchpad</h2>
+                  <h2 className="text-2xl font-semibold text-gray-600">Welcome to PostPilot</h2>
                   <p className="text-gray-500 max-w-md">
                     This is a blank template. Customize this area to build your specific SaaS application features.
                   </p>

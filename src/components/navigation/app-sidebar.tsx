@@ -91,18 +91,18 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
             <SidebarMenuButton
               onClick={() => router.push('/home')}
               className="data-[slot=sidebar-menu-button]:!p-1.5"
-              title="Launchpad Dashboard"
+              title="PostPilot Dashboard"
             >
               <div className="flex items-center justify-center w-6 h-6 flex-shrink-0">
                 <Image 
                   src="/logo.png" 
-                  alt="Launchpad Logo" 
+                  alt="PostPilot Logo" 
                   width={24} 
                   height={24} 
                   className="h-6 w-6"
                 />
               </div>
-              <span className="text-base font-semibold group-data-[collapsible=icon]:hidden">Launchpad</span>
+              <span className="text-base font-semibold group-data-[collapsible=icon]:hidden">PostPilot</span>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>

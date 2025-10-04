@@ -697,7 +697,7 @@ export function UserOnboardingDialogTemplate({
   return (
     <ActionDialog
       trigger={undefined}
-      title="Welcome to Launchpad"
+      title="Welcome to PostPilot"
       description="Let's get to know you better"
       fields={onboardingFields}
       onSubmit={onSubmit}

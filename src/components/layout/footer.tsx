@@ -19,13 +19,13 @@ export function Footer({ className }: FooterProps) {
         <div className="flex items-center justify-between">
           <div>
             <Logo 
-              name="Launchpad" 
+              name="PostPilot" 
               className="text-white"
-              icon={<Image src="/logo.png" alt="Launchpad Logo" width={40} height={40} className="filter brightness-0 invert" />}
+              icon={<Image src="/logo.png" alt="PostPilot Logo" width={40} height={40} className="filter brightness-0 invert" />}
             />
           </div>
           <div className="text-center flex-1">
-            <p className="text-white">© 2025 Launchpad. All rights reserved.</p>
+            <p className="text-white">© 2025 PostPilot. All rights reserved.</p>
           </div>
           <div className="w-24"></div> {/* Spacer to balance the layout */}
         </div>

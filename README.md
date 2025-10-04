@@ -1,4 +1,4 @@
-# 🚀 SaaS Launchpad Template
+# 🚀 PostPilot - AI Social Media Platform
 
 **A production-ready SaaS template built with Next.js, Firebase, and Stripe integration. Perfect for entrepreneurs and developers looking to launch their SaaS quickly.**
 
