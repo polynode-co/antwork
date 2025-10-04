@@ -137,9 +137,9 @@ export default function Home() {
       <SidebarInset>
         <div className="h-screen flex flex-col bg-sidebar">
           {/* Header */}
-          <header className="flex h-16 shrink-0 items-center justify-between px-6 bg-sidebar border-b border-sidebar-border">
+          <header className="flex h-16 shrink-0 items-center justify-between px-6 bg-sidebar border-b border-gray-300">
             <div className="flex items-center gap-4">
-              <SidebarTrigger className="-ml-1 border-0 shadow-none hover:bg-transparent text-white" />
+              <SidebarTrigger className="-ml-1 border-0 shadow-none hover:bg-transparent text-black bg-sidebar" />
               <div className="flex items-center gap-3">
                 <Button
                   variant="ghost"
@@ -179,13 +179,13 @@ export default function Home() {
           </header>
 
           {/* Calendar Grid */}
-          <div className="flex-1 flex flex-col overflow-hidden">
+          <div className="flex-1 flex flex-col overflow-hidden mx-4">
             {/* Days of week header */}
-            <div className="grid grid-cols-7 border-b border-sidebar-border">
+            <div className="grid grid-cols-7 border-b border-gray-300">
               {daysOfWeek.map((day) => (
                 <div
                   key={day}
-                  className="py-3 text-center text-sm font-medium text-sidebar-foreground/60 border-r border-sidebar-border last:border-r-0"
+                  className="py-3 text-center text-sm font-medium text-sidebar-foreground/60 border-r border-gray-300 last:border-r-0"
                 >
                   {day}
                 </div>
@@ -201,7 +201,7 @@ export default function Home() {
                 return (
                   <div
                     key={index}
-                    className="border-r border-b border-sidebar-border last:border-r-0 p-2 overflow-hidden hover:bg-sidebar-accent transition-colors"
+                    className="border-r border-b border-gray-300 last:border-r-0 p-2 overflow-hidden hover:bg-sidebar-accent transition-colors"
                   >
                     <div className="flex items-start justify-between mb-2">
                       <span
