@@ -178,11 +178,34 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                     const teamProjects = getProjectsByTeam(team.id)
                     return (
                       <div key={team.id}>
-                        <div className="flex items-center gap-2 py-1 min-w-0">
-                          <div className="w-6 h-6 rounded-full bg-blue-600 flex items-center justify-center text-white font-bold text-xs flex-shrink-0">
-                            {getIcon(team.name)}
+                        <div className="flex items-center justify-between py-1 min-w-0 group">
+                          <div className="flex items-center gap-2 min-w-0 flex-1">
+                            <div className="w-6 h-6 rounded-full bg-blue-600 flex items-center justify-center text-white font-bold text-xs flex-shrink-0">
+                              {getIcon(team.name)}
+                            </div>
+                            <span className="text-sm font-medium truncate flex-1">{team.name}</span>
                           </div>
-                          <span className="text-sm font-medium truncate flex-1">{team.name}</span>
+                          <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                            <button className="hover:bg-gray-200 rounded p-0.5">
+                              <Settings className="h-3.5 w-3.5 text-gray-500 hover:text-gray-700 flex-shrink-0" />
+                            </button>
+                            <Tooltip>
+                              <CreateProjectDialog
+                                teamId={team.id}
+                                onSuccess={handleProjectCreated}
+                                trigger={
+                                  <TooltipTrigger asChild>
+                                    <button className="hover:bg-gray-200 rounded p-0.5">
+                                      <Plus className="h-3.5 w-3.5 text-gray-500 hover:text-gray-700 flex-shrink-0" />
+                                    </button>
+                                  </TooltipTrigger>
+                                }
+                              />
+                              <TooltipContent side="right" className="bg-gray-900 text-white border-gray-800">
+                                <p>Create new project</p>
+                              </TooltipContent>
+                            </Tooltip>
+                          </div>
                         </div>
                         
                         {/* Projects under team */}
@@ -201,6 +224,17 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                                 )}
                               </DropdownMenuItem>
                             ))}
+                            {/* Add Project button when projects exist */}
+                            <CreateProjectDialog
+                              teamId={team.id}
+                              onSuccess={handleProjectCreated}
+                              trigger={
+                                <div className="flex items-center gap-2 py-1 cursor-pointer hover:bg-gray-100 rounded px-2 -mx-2 text-gray-600 hover:text-gray-900">
+                                  <Plus className="h-3 w-3" />
+                                  <span className="text-xs">Add project</span>
+                                </div>
+                              }
+                            />
                           </div>
                         ) : (
                           /* Create new project for team - only shown when no projects exist */
@@ -258,7 +292,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                           }`} />
                         </div>
                       </TooltipTrigger>
-                      <TooltipContent side="right">
+                      <TooltipContent side="right" className="bg-gray-900 text-white border-gray-800">
                         <p>{campaign.name}</p>
                       </TooltipContent>
                     </Tooltip>
@@ -300,7 +334,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                       </TooltipTrigger>
                     }
                   />
-                  <TooltipContent side="right">
+                  <TooltipContent side="right" className="bg-gray-900 text-white border-gray-800">
                     <p>Create Campaign</p>
                   </TooltipContent>
                 </Tooltip>
@@ -333,7 +367,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                   <Settings className="h-4 w-4 flex-shrink-0" />
                 </button>
               </TooltipTrigger>
-              <TooltipContent side="right">
+              <TooltipContent side="right" className="bg-gray-900 text-white border-gray-800">
                 <p>Project Settings</p>
               </TooltipContent>
             </Tooltip>
@@ -366,7 +400,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                   </TooltipTrigger>
                 }
               />
-              <TooltipContent side="right">
+              <TooltipContent side="right" className="bg-gray-900 text-white border-gray-800">
                 <p>Feature Request</p>
               </TooltipContent>
             </Tooltip>
@@ -397,7 +431,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                   </TooltipTrigger>
                 }
               />
-              <TooltipContent side="right">
+              <TooltipContent side="right" className="bg-gray-900 text-white border-gray-800">
                 <p>Get Support</p>
               </TooltipContent>
             </Tooltip>
@@ -428,7 +462,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                   </TooltipTrigger>
                 }
               />
-              <TooltipContent side="right">
+              <TooltipContent side="right" className="bg-gray-900 text-white border-gray-800">
                 <p>Report a Bug</p>
               </TooltipContent>
             </Tooltip>
