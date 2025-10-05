@@ -1,36 +1,40 @@
-# 🚀 PostPilot - AI Social Media Platform
+# 🚀 PostPilot - Social Media Management Platform
 
-**A production-ready SaaS template built with Next.js, Firebase, and Stripe integration. Perfect for entrepreneurs and developers looking to launch their SaaS quickly.**
+**Schedule and publish content to LinkedIn, Twitter, and YouTube from one unified dashboard. Manage multiple accounts, company pages, and personal profiles with ease.**
 
-## ✨ What's Included
+## ✨ Key Features
 
-- **🔐 Authentication**: Firebase Auth with user profiles and account management
-- **💳 Subscription Management**: Full Stripe integration with customer portal
-- **📊 User Dashboard**: Clean, modern interface for managing subscriptions
-- **🎨 Modern UI**: Built with shadcn/ui components and Tailwind CSS
-- **☁️ Cloud-Ready**: Terraform infrastructure for GCP deployment
-- **🔄 CI/CD**: Automated deployment with Cloud Build
-- **📱 Responsive**: Mobile-first design with sidebar navigation
+- **📅 Visual Calendar**: Schedule posts across all platforms with an intuitive calendar interface
+- **🔗 Multiple Accounts**: Connect personal profiles and company pages (LinkedIn, Twitter, YouTube)
+- **🏢 Organization Ready**: Team/Project/Campaign hierarchy for structured content management
+- **✅ Account Selection**: Choose which accounts to post from per project
+- **📊 Post Management**: Create, edit, and schedule posts with platform-specific content
+- **🔐 OAuth Integration**: Secure authentication with social media platforms
+- **💳 Subscription Plans**: Stripe-powered billing with free trials
+- **☁️ Cloud-Native**: Deployed on GCP Cloud Run with Terraform IaC
 
 ## 🛠 Tech Stack
 
-- **Frontend**: Next.js 14 (App Router), TypeScript, Tailwind CSS
-- **Backend**: Next.js API Routes
+- **Frontend**: Next.js 14 (App Router), TypeScript, Tailwind CSS, shadcn/ui
+- **Backend**: Next.js API Routes, OAuth integrations
 - **Database**: Firestore with security rules
 - **Authentication**: Firebase Authentication
 - **Payments**: Stripe (subscriptions, webhooks, customer portal)
-- **Infrastructure**: Google Cloud Platform, Terraform
-- **Deployment**: Cloud Run, Cloud Build
+- **Social APIs**: LinkedIn OAuth 2.0, Twitter API (coming soon), YouTube API (coming soon)
+- **Infrastructure**: Google Cloud Platform (Cloud Run, Cloud Build)
+- **IaC**: Terraform for infrastructure management
 
-## ⚡️ Quick Start (TL;DR)
+## ⚡️ Quick Start
 
 ```bash
 # 1. Clone and install
-git clone <your-repo-url> && cd launchpad && npm install
+git clone <your-repo-url> postpilot
+cd postpilot
+npm install
 
 # 2. Set up environment
 cp .env.example .env
-# Edit .env with your API keys
+# Edit .env with your Firebase, Stripe, and LinkedIn credentials
 
 # 3. Create Stripe products
 node scripts/setup-stripe-products.js
@@ -42,17 +46,38 @@ stripe listen --forward-to localhost:3000/api/stripe/webhook
 npm run dev
 ```
 
-**🎉 Open http://localhost:3000 and start building!**
+**🎉 Open http://localhost:3000**
+
+## 🔑 Social Media Setup
+
+### LinkedIn Integration
+
+1. **Create LinkedIn App**: https://www.linkedin.com/developers/apps
+2. **Add Products**:
+   - Sign In with LinkedIn using OpenID Connect
+   - Share on LinkedIn
+   - **Community Management API** (required for company pages)
+3. **Add Redirect URI**: `http://localhost:3000/api/auth/linkedin/callback`
+4. **Add to .env**:
+   ```env
+   LINKEDIN_CLIENT_ID=your_client_id
+   LINKEDIN_CLIENT_SECRET=your_client_secret
+   ```
+
+**Note**: Company page access requires LinkedIn's Community Management API approval (1-2 days). See `LINKEDIN_SETUP_GUIDE.md` for details.
+
+### Twitter & YouTube (Coming Soon)
+OAuth integrations ready, implementation in progress.
 
 ## 📋 Prerequisites
 
-Before you begin, make sure you have:
-
 - **Node.js 18+** and npm
-- **Firebase CLI** (`npm install -g firebase-tools`)
-- **Stripe CLI** - [Installation Guide](https://stripe.com/docs/stripe-cli)
-- **Google Cloud CLI** (for deployment)
-- **Terraform** (for infrastructure)
+- **Firebase Project** with Firestore enabled
+- **Stripe Account** (for subscriptions)
+- **LinkedIn Developer App** (for social media posting)
+- **Stripe CLI** (for local webhook testing)
+- **Google Cloud CLI** (for deployment - optional)
+- **Terraform** (for infrastructure - optional)
 
 ## 🚀 Complete Setup Guide
 
@@ -205,71 +230,80 @@ This will check:
    http://localhost:3000
    ```
 
-## 🎨 Customization Guide
+## 📁 Project Structure
 
-### 1. Branding & Content
+```
+postpilot/
+├── src/
+│   ├── app/                      # Next.js app router pages
+│   │   ├── api/                  # API routes
+│   │   │   ├── auth/linkedin/    # LinkedIn OAuth flow
+│   │   │   └── stripe/           # Stripe webhooks & checkout
+│   │   ├── home/                 # Calendar dashboard
+│   │   ├── auth/                 # Authentication page
+│   │   └── billing/              # Subscription management
+│   ├── components/
+│   │   ├── auth/                 # Auth context & components
+│   │   ├── forms/                # Create/update dialogs
+│   │   │   ├── create-forms.tsx  # Team/Project/Campaign forms
+│   │   │   └── social-connections-settings.tsx
+│   │   ├── navigation/           # Sidebar navigation
+│   │   └── ui/                   # shadcn/ui components
+│   ├── contexts/                 # React contexts
+│   ├── hooks/                    # Custom React hooks
+│   ├── services/                 # Business logic
+│   │   ├── database-service.ts   # Firestore operations
+│   │   └── stripe-service.ts     # Stripe integration
+│   └── types/                    # TypeScript types
+│       └── database.ts           # Firestore schema types
+├── deployment/terraform/         # Infrastructure as code
+└── scripts/                      # Setup & utility scripts
+```
 
-#### Update App Information
-- **Environment Variable**: Set `NEXT_PUBLIC_APP_NAME` in your `.env` file
-- **Direct Code Changes**: Update hardcoded values in components as needed
-- **Logo**: Replace `/logo.png` with your logo file
+## 🗂️ Data Hierarchy
 
-#### Landing Page Content
-- **File**: `src/app/page.tsx`
-- Customize hero section, features, and call-to-action
-- Update the process steps to match your SaaS workflow
+```
+User
+ └── Team (Business/Organization)
+      └── Project (Product/Brand)
+           └── Campaign (Marketing initiative)
+                └── Scheduled Posts
 
-#### Pricing Page
-- **File**: `src/app/pricing/page.tsx`
-- Modify pricing tiers, features, and FAQ content
-- Update Stripe price IDs in `src/services/stripe-service.ts`
+Social Accounts (connected per user)
+ ├── Personal Profiles (LinkedIn, Twitter, YouTube)
+ └── Company Pages (LinkedIn organizations)
 
-### 2. Navigation & UI
+Project Settings
+ └── Selected Accounts (which accounts to post from)
+```
 
-#### Header Component
-- **File**: `src/components/layout/header.tsx`
-- Uses `NEXT_PUBLIC_APP_NAME` environment variable for dynamic branding
-- Update logo path and styling as needed
+## 🎨 Key Features Explained
 
-#### Sidebar Navigation
-- **File**: `src/components/navigation/app-sidebar.tsx`
-- Customize navigation items and project creation flow
-
-#### Dashboard
+### Calendar View
 - **File**: `src/app/home/page.tsx`
-- Modify dashboard layout and data structure
-- Update mock data to match your application needs
+- Visual monthly calendar showing all scheduled posts
+- Click any day to view post details
+- Color-coded posts by time
 
-### 3. Data Models & Types
+### Social Connections
+- **File**: `src/components/forms/social-connections-settings.tsx`
+- Connect multiple accounts per platform
+- Select which accounts to use per project
+- Support for personal profiles and company pages
+- Easy disconnect with confirmation
 
-#### Project Types
-- **File**: `src/types/project.ts`
-- Define your core data models and interfaces
+### Post Scheduling
+- **File**: `src/components/forms/create-forms.tsx`
+- Schedule posts with date/time picker
+- Multi-platform selection
+- Hashtag and mention support
+- Content preview
 
-#### User Types
-- **File**: `src/types/user.ts`
-- Customize user profile structure
-
-### 4. Services & API
-
-#### Stripe Service
-- **File**: `src/services/stripe-service.ts`
-- Configure Stripe products, prices, and webhook handling
-
-#### Subscription Service
-- **File**: `src/services/subscription-service.ts`
-- Implement subscription management logic
-
-### 5. Styling & Theme
-
-#### Color Palette
-- **File**: `tailwind.config.js`
-- Update the color palette to match your brand
-- Modify CSS custom properties in `src/styles/globals.css`
-
-#### Component Styling
-- All components follow the white background + gray border design system
-- Customize individual components as needed
+### Account Management
+- Personal profiles and company pages stored separately
+- Each project can select specific accounts
+- OAuth tokens securely stored (encrypt in production)
+- Automatic organization page sync for LinkedIn
 
 ## 🚀 Deployment
 
@@ -322,67 +356,95 @@ npm test
 - `make deploy` - Deploy to production
 - `make setup-dev-env` - Set up development infrastructure
 
-## 🔄 User Flows
+## 🔄 User Workflows
 
-### Authentication & Subscription Flow
+### Getting Started
 
-This template implements a **sign-in first, then subscribe** approach:
+1. **Sign Up** → Create account with email or Google
+2. **Subscribe** → Choose a plan (free trial available)
+3. **Create Team** → Set up your organization
+4. **Create Project** → Add a product/brand
+5. **Connect Accounts** → Link LinkedIn, Twitter, or YouTube
+6. **Select Accounts** → Choose which accounts to post from
+7. **Create Campaign** → Organize your content strategy
+8. **Schedule Posts** → Create and schedule content
 
-```
-┌─────────────────────────────────────────────────────────────┐
-│                    NEW USER FLOW                             │
-├─────────────────────────────────────────────────────────────┤
-│  1. Browse Pricing → Click "Start Free Trial"               │
-│  2. Redirect to /auth (sign-in/sign-up)                     │
-│  3. Create account or sign in                                │
-│  4. Redirect back to /pricing (with tier selected)          │
-│  5. Click subscription → Stripe Checkout                     │
-│  6. Complete payment                                         │
-│  7. Redirect to /home (dashboard with active subscription)  │
-└─────────────────────────────────────────────────────────────┘
-```
+### Connecting LinkedIn
 
-### Billing Management
+1. Go to **Project Settings** → Social Connections tab
+2. Click **Connect** on LinkedIn card
+3. Authorize PostPilot in LinkedIn OAuth screen
+4. **Personal profile** + **Company pages** automatically imported
+5. **Select accounts** to post from using checkboxes
+6. Create posts → they'll publish to selected accounts
 
-- **Profile Dropdown** → "Manage Billing" → Opens Stripe Customer Portal
-- Customer Portal allows:
-  - Update payment methods
-  - View billing history and invoices
-  - Change subscription plans
-  - Cancel subscription
-  - Update billing information
+### Managing Subscriptions
 
-## 🎯 Next Steps After Setup
+- Profile dropdown → **Manage Billing** → Stripe Customer Portal
+- Update payment methods, view invoices, change plans, or cancel
 
-1. **Set Your App Name**: Update `NEXT_PUBLIC_APP_NAME` in your `.env` file
-2. **Customize Content**: Update all text, images, and branding in the source code
-3. **Define Data Models**: Create your core business entities
-4. **Implement Features**: Add your specific SaaS functionality
-5. **Customize Payments**: Adjust Stripe configuration
-6. **Test Thoroughly**: Verify all functionality
-7. **Deploy**: Set up production infrastructure
+## 🚧 Roadmap
 
-## 🤝 Contributing
+### ✅ Completed
+- LinkedIn OAuth integration
+- Multiple account support (personal + company pages)
+- Calendar view for scheduled posts
+- Team/Project/Campaign hierarchy
+- Stripe subscription management
+- Account selection per project
 
-1. Fork the repository
-2. Create a feature branch
-3. Make your changes
-4. Test thoroughly
-5. Submit a pull request
+### 🔄 In Progress
+- Twitter/X OAuth integration
+- YouTube OAuth integration
+- Actual post publishing (currently scheduling only)
+- Cloud Tasks for scheduled execution
 
-## 📄 License
+### 📋 Planned
+- Post analytics and insights
+- Content templates
+- Bulk scheduling
+- AI-powered content suggestions
+- Media library for images/videos
+- Team collaboration features
+- Post approval workflows
 
-This template is provided as-is for building SaaS applications. Customize and use according to your needs.
+## 📚 Additional Documentation
+
+- **LINKEDIN_SETUP_GUIDE.md** - Detailed LinkedIn OAuth setup with company page access
+- **IMPLEMENTATION_SUMMARY.md** - Technical implementation details
+- **firestore.rules** - Database security rules
+- **deployment/terraform/** - Infrastructure as code
+
+## 🔒 Security Notes
+
+**Important for Production:**
+- Encrypt OAuth tokens using Google Cloud KMS
+- Implement token refresh logic
+- Add rate limiting to API endpoints
+- Use environment variables for all secrets
+- Enable Firestore security rules
+- Implement proper error handling and logging
+
+## 🐛 Troubleshooting
+
+### LinkedIn Company Pages Not Appearing
+→ See `LINKEDIN_SETUP_GUIDE.md` - You need Community Management API approval
+
+### Stripe Webhooks Not Working
+→ Make sure `stripe listen` is running and webhook secret is in `.env`
+
+### Posts Not Showing in Calendar
+→ Check Firestore security rules and ensure `scheduledFor` field is a Date object
 
 ## 🆘 Support
 
-For questions and support:
-- Check the documentation
-- Review the code comments
-- Open an issue for bugs or feature requests
+- Review code comments for implementation details
+- Check Firestore console for data structure
+- Verify environment variables are set correctly
+- Test OAuth flows in incognito/private browsing
 
 ---
 
-**Happy Building! 🚀**
+**🚀 Built with Next.js, Firebase, and Stripe**
 
-This template provides a solid foundation for your SaaS application. Customize it to match your specific needs and start building your next successful SaaS product.
+PostPilot helps you manage social media content across multiple platforms from one unified dashboard.

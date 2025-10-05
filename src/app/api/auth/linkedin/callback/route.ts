@@ -1,0 +1,243 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { db } from '@/lib/firebase';
+import { collection, addDoc, query, where, getDocs, updateDoc, doc } from 'firebase/firestore';
+
+export async function GET(request: NextRequest) {
+  const searchParams = request.nextUrl.searchParams;
+  const code = searchParams.get('code');
+  const state = searchParams.get('state');
+  const error = searchParams.get('error');
+
+  // Handle OAuth errors
+  if (error) {
+    return NextResponse.redirect(
+      `${process.env.NEXT_PUBLIC_APP_URL}/home?error=linkedin_auth_failed&message=${error}`
+    );
+  }
+
+  if (!code || !state) {
+    return NextResponse.redirect(
+      `${process.env.NEXT_PUBLIC_APP_URL}/home?error=missing_parameters`
+    );
+  }
+
+  try {
+    // Decode state to get projectId and userId
+    const { projectId, userId } = JSON.parse(
+      Buffer.from(state, 'base64').toString('utf-8')
+    );
+
+    // Exchange authorization code for access token
+    const tokenResponse = await fetch('https://www.linkedin.com/oauth/v2/accessToken', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+      },
+      body: new URLSearchParams({
+        grant_type: 'authorization_code',
+        code,
+        client_id: process.env.LINKEDIN_CLIENT_ID || '',
+        client_secret: process.env.LINKEDIN_CLIENT_SECRET || '',
+        redirect_uri: `${process.env.NEXT_PUBLIC_APP_URL}/api/auth/linkedin/callback`,
+      }),
+    });
+
+    if (!tokenResponse.ok) {
+      const errorData = await tokenResponse.text();
+      console.error('LinkedIn token exchange failed:', errorData);
+      return NextResponse.redirect(
+        `${process.env.NEXT_PUBLIC_APP_URL}/home?error=token_exchange_failed`
+      );
+    }
+
+    const tokenData = await tokenResponse.json();
+    const { access_token, expires_in, refresh_token } = tokenData;
+
+    // Get LinkedIn profile information
+    const profileResponse = await fetch('https://api.linkedin.com/v2/userinfo', {
+      headers: {
+        Authorization: `Bearer ${access_token}`,
+      },
+    });
+
+    if (!profileResponse.ok) {
+      console.error('Failed to fetch LinkedIn profile');
+      return NextResponse.redirect(
+        `${process.env.NEXT_PUBLIC_APP_URL}/home?error=profile_fetch_failed`
+      );
+    }
+
+    const profileData = await profileResponse.json();
+
+    // Get organization pages the user has access to
+    let organizations: any[] = [];
+    try {
+      const orgsResponse = await fetch('https://api.linkedin.com/v2/organizationAcls?q=roleAssignee&projection=(elements*(organization~(id,localizedName,vanityName,logoV2(original~:playableStreams))))', {
+        headers: {
+          Authorization: `Bearer ${access_token}`,
+          'LinkedIn-Version': '202401',
+        },
+      });
+      
+      console.log('Organizations API response status:', orgsResponse.status);
+      
+      if (orgsResponse.ok) {
+        const orgsData = await orgsResponse.json();
+        console.log('Organizations data:', JSON.stringify(orgsData, null, 2));
+        organizations = orgsData.elements || [];
+        console.log('Found', organizations.length, 'organizations');
+      } else {
+        const errorText = await orgsResponse.text();
+        console.error('Failed to fetch organizations. Status:', orgsResponse.status, 'Error:', errorText);
+      }
+    } catch (error) {
+      console.error('Failed to fetch LinkedIn organizations:', error);
+    }
+
+    // Check if account already exists
+    const accountsRef = collection(db, 'social_accounts');
+    const q = query(
+      accountsRef,
+      where('ownerId', '==', userId),
+      where('platform', '==', 'linkedin'),
+      where('accountId', '==', profileData.sub)
+    );
+    const existingAccounts = await getDocs(q);
+
+    const expiresAt = new Date(Date.now() + expires_in * 1000);
+
+    if (!existingAccounts.empty) {
+      // Update existing account
+      const existingDoc = existingAccounts.docs[0];
+      const updateData: any = {
+        accountName: profileData.name || profileData.given_name + ' ' + profileData.family_name,
+        accountHandle: profileData.email,
+        accountType: 'personal',
+        profileImageUrl: profileData.picture,
+        isActive: true,
+        lastSyncAt: new Date(),
+        accessToken: access_token, // TODO: Encrypt in production
+        expiresAt,
+      };
+      
+      // Only add refresh_token if it exists
+      if (refresh_token) {
+        updateData.refreshToken = refresh_token; // TODO: Encrypt in production
+      }
+      
+      await updateDoc(doc(db, 'social_accounts', existingDoc.id), updateData);
+      
+      // Also update/create organization accounts
+      await syncOrganizationAccounts(userId, organizations, access_token, refresh_token, expiresAt);
+    } else {
+      // Create new social account record
+      const newAccountData: any = {
+        ownerId: userId,
+        platform: 'linkedin',
+        accountId: profileData.sub,
+        accountName: profileData.name || profileData.given_name + ' ' + profileData.family_name,
+        accountHandle: profileData.email,
+        accountType: 'personal',
+        profileImageUrl: profileData.picture,
+        isActive: true,
+        connectedAt: new Date(),
+        lastSyncAt: new Date(),
+        accessToken: access_token, // TODO: Encrypt in production
+        expiresAt,
+      };
+      
+      // Only add refresh_token if it exists
+      if (refresh_token) {
+        newAccountData.refreshToken = refresh_token; // TODO: Encrypt in production
+      }
+      
+      await addDoc(accountsRef, newAccountData);
+      
+      // Also create organization accounts
+      await syncOrganizationAccounts(userId, organizations, access_token, refresh_token, expiresAt);
+    }
+
+    // Helper function to sync organization accounts
+    async function syncOrganizationAccounts(
+      userId: string,
+      organizations: any[],
+      accessToken: string,
+      refreshToken: string | undefined,
+      expiresAt: Date
+    ) {
+      console.log('Syncing', organizations.length, 'organization accounts');
+      
+      for (const org of organizations) {
+        console.log('Processing org:', JSON.stringify(org, null, 2));
+        
+        const organization = org['organization~'];
+        if (!organization) {
+          console.log('No organization~ field found, skipping');
+          continue;
+        }
+
+        const orgId = organization.id;
+        const orgName = organization.localizedName;
+        const orgVanityName = organization.vanityName;
+        const orgLogo = organization.logoV2?.['original~']?.elements?.[0]?.identifiers?.[0]?.identifier;
+        
+        console.log('Creating/updating org account:', { orgId, orgName, orgVanityName });
+
+        // Check if org account already exists
+        const orgQuery = query(
+          collection(db, 'social_accounts'),
+          where('ownerId', '==', userId),
+          where('platform', '==', 'linkedin'),
+          where('accountId', '==', orgId)
+        );
+        const existingOrgAccounts = await getDocs(orgQuery);
+
+        const orgAccountData: any = {
+          accountName: orgName,
+          accountHandle: orgVanityName || orgName,
+          accountType: 'organization',
+          profileImageUrl: orgLogo,
+          isActive: true,
+          lastSyncAt: new Date(),
+          accessToken: accessToken,
+          expiresAt,
+        };
+
+        if (refreshToken) {
+          orgAccountData.refreshToken = refreshToken;
+        }
+
+        if (!existingOrgAccounts.empty) {
+          // Update existing org account
+          await updateDoc(doc(db, 'social_accounts', existingOrgAccounts.docs[0].id), orgAccountData);
+        } else {
+          // Create new org account
+          await addDoc(collection(db, 'social_accounts'), {
+            ownerId: userId,
+            platform: 'linkedin',
+            accountId: orgId,
+            ...orgAccountData,
+            connectedAt: new Date(),
+          });
+        }
+      }
+    }
+
+    // Update project settings to mark LinkedIn as connected
+    const projectRef = doc(db, 'projects', projectId);
+    await updateDoc(projectRef, {
+      'settings.socialMediaConnections.linkedin': true,
+      updatedAt: new Date(),
+    });
+
+    // Redirect back to home with success message
+    return NextResponse.redirect(
+      `${process.env.NEXT_PUBLIC_APP_URL}/home?success=linkedin_connected`
+    );
+  } catch (error) {
+    console.error('Error in LinkedIn OAuth callback:', error);
+    return NextResponse.redirect(
+      `${process.env.NEXT_PUBLIC_APP_URL}/home?error=connection_failed`
+    );
+  }
+}

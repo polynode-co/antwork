@@ -38,9 +38,16 @@ export interface Project {
     socialMediaConnections: {
       twitter?: boolean;
       linkedin?: boolean;
+      youtube?: boolean;
       instagram?: boolean;
       facebook?: boolean;
       tiktok?: boolean;
+    };
+    // Selected social accounts for posting (account IDs from social_accounts collection)
+    selectedSocialAccounts?: {
+      linkedin?: string[]; // Array of LinkedIn account IDs to post from
+      twitter?: string[];
+      youtube?: string[];
     };
     defaultPostingSchedule?: {
       timezone: string;
@@ -92,10 +99,11 @@ export interface ScheduledPost {
 export interface SocialAccount {
   id: string;
   ownerId: string; // User ID who owns this account
-  platform: 'twitter' | 'linkedin' | 'instagram' | 'facebook' | 'tiktok';
+  platform: 'twitter' | 'linkedin' | 'youtube' | 'instagram' | 'facebook' | 'tiktok';
   accountId: string; // Platform-specific account ID
   accountName: string; // Display name on the platform
   accountHandle: string; // @username or handle
+  accountType?: 'personal' | 'organization'; // Type of account (for LinkedIn, etc.)
   profileImageUrl?: string;
   isActive: boolean;
   connectedAt: Date;

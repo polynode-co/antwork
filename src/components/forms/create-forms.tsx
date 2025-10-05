@@ -1,11 +1,24 @@
 "use client"
 
-import React from 'react'
+import React, { useState } from 'react'
 import { ActionDialog, FormField } from '@/components/ui/action-dialog'
 import { DatabaseService } from '@/services/database-service'
 import { useAuth } from '@/components/auth/auth-context'
 import { toast } from 'sonner'
 import { Team, Project, Campaign, ScheduledPost } from '@/types/database'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/dialog'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Textarea } from '@/components/ui/textarea'
+import { Label } from '@/components/ui/label'
+import { SocialConnectionsSettings } from './social-connections-settings'
 
 interface CreateTeamDialogProps {
   trigger: React.ReactNode
@@ -224,90 +237,111 @@ interface UpdateProjectDialogProps {
 
 export function UpdateProjectDialog({ trigger, project, onSuccess }: UpdateProjectDialogProps) {
   const { user } = useAuth()
+  const [open, setOpen] = useState(false)
+  const [loading, setLoading] = useState(false)
+  const [formData, setFormData] = useState({
+    name: project.name,
+    description: project.description || '',
+  })
 
-  // Get currently enabled platforms
-  const enabledPlatforms = Object.entries(project.settings.socialMediaConnections)
-    .filter(([_, enabled]) => enabled)
-    .map(([platform]) => platform.charAt(0).toUpperCase() + platform.slice(1))
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
 
-  const fields: FormField[] = [
-    {
-      name: 'name',
-      label: 'Project Name',
-      type: 'text',
-      placeholder: 'Enter project name',
-      required: true,
-      maxLength: 50,
-      defaultValue: project.name
-    },
-    {
-      name: 'description',
-      label: 'Description',
-      type: 'textarea',
-      placeholder: 'Describe your project',
-      rows: 3,
-      maxLength: 200,
-      defaultValue: project.description || ''
-    },
-    {
-      name: 'socialMediaConnections',
-      label: 'Social Media Platforms',
-      type: 'multi-select',
-      placeholder: 'Select platforms',
-      multiSelectOptions: ['Twitter', 'LinkedIn', 'Instagram', 'Facebook', 'TikTok'],
-      defaultChips: enabledPlatforms
-    }
-  ]
-
-  const handleSubmit = async (data: Record<string, string>) => {
     if (!user?.uid) {
       toast.error('You must be logged in to update a project')
       return
     }
 
+    setLoading(true)
     try {
-      // Parse social media connections
-      const socialConnections = data.socialMediaConnections 
-        ? data.socialMediaConnections.split(', ').reduce((acc, platform) => {
-            const normalizedPlatform = platform.toLowerCase()
-            if (['twitter', 'linkedin', 'instagram', 'facebook', 'tiktok'].includes(normalizedPlatform)) {
-              acc[normalizedPlatform] = true
-            }
-            return acc
-          }, {} as Record<string, boolean>)
-        : {}
-
       await DatabaseService.updateProject(project.id, {
-        name: data.name,
-        description: data.description || undefined,
-        settings: {
-          socialMediaConnections: {
-            twitter: socialConnections.twitter || false,
-            linkedin: socialConnections.linkedin || false,
-            instagram: socialConnections.instagram || false,
-            facebook: socialConnections.facebook || false,
-            tiktok: socialConnections.tiktok || false
-          }
-        }
+        name: formData.name,
+        description: formData.description || undefined,
+        settings: project.settings, // Keep existing settings
       })
-      
+
       toast.success('Project updated successfully!')
       onSuccess?.()
     } catch (error) {
       console.error('Error updating project:', error)
       toast.error('Failed to update project. Please try again.')
+    } finally {
+      setLoading(false)
     }
   }
 
   return (
-    <ActionDialog
-      trigger={trigger}
-      title="Update Project"
-      description="Update your project's information and settings."
-      fields={fields}
-      onSubmit={handleSubmit}
-      submitLabel="Update Project"
-    />
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>{trigger}</DialogTrigger>
+      <DialogContent className="max-h-[90vh] overflow-y-auto bg-white border-2 border-gray-300">
+        <DialogHeader>
+          <DialogTitle>Project Settings</DialogTitle>
+          <DialogDescription>
+            Update your project information and connect social media accounts
+          </DialogDescription>
+        </DialogHeader>
+
+        <form onSubmit={handleSubmit} className="space-y-6">
+          {/* General Settings */}
+          <div className="space-y-4">
+            <h3 className="text-lg font-semibold">General Information</h3>
+            
+            <div className="space-y-2">
+              <Label htmlFor="name">Project Name</Label>
+              <Input
+                id="name"
+                value={formData.name}
+                onChange={(e) =>
+                  setFormData({ ...formData, name: e.target.value })
+                }
+                placeholder="Enter project name"
+                required
+                maxLength={50}
+                className="border-gray-300"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="description">Description</Label>
+              <Textarea
+                id="description"
+                value={formData.description}
+                onChange={(e) =>
+                  setFormData({ ...formData, description: e.target.value })
+                }
+                placeholder="Describe your project"
+                rows={3}
+                maxLength={200}
+                className="border-gray-300"
+              />
+            </div>
+          </div>
+
+          {/* Social Connections */}
+          <div className="pt-4 border-t border-gray-200">
+            <SocialConnectionsSettings
+              projectId={project.id}
+              currentConnections={project.settings.socialMediaConnections}
+              selectedAccounts={project.settings.selectedSocialAccounts}
+            />
+          </div>
+
+          {/* Actions */}
+          <div className="flex justify-end gap-2 pt-4 border-t border-gray-200">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setOpen(false)}
+            >
+              Close
+            </Button>
+            <Button type="submit" disabled={loading}>
+              {loading ? 'Saving...' : 'Save Changes'}
+            </Button>
+          </div>
+        </form>
+      </DialogContent>
+    </Dialog>
   )
 }
 
@@ -511,6 +545,7 @@ export function UpdateCampaignDialog({ trigger, campaign, onSuccess }: UpdateCam
       fields={fields}
       onSubmit={handleSubmit}
       submitLabel="Update Campaign"
+      className="sm:max-w-2xl"
     />
   )
 }

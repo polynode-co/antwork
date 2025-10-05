@@ -35,6 +35,13 @@ const nextConfig = {
   // Image optimization
   images: {
     domains: ['api.dicebear.com', 'lh3.googleusercontent.com'],
+    remotePatterns: [
+      {
+        protocol: 'https',
+        hostname: 'media.licdn.com',
+        pathname: '/dms/image/**',
+      },
+    ],
   },
 }
 
