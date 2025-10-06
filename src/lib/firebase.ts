@@ -4,6 +4,7 @@ import { getAuth, GoogleAuthProvider } from "firebase/auth";
 import { getFirestore } from "firebase/firestore";
 
 // Your web app's Firebase configuration
+//TODO: Update this to the corresponding configuration for the environment/application
 const firebaseConfig = {
   apiKey: "insert_api_key_here" ,
   authDomain: "insert_gcp_project_id_here.firebaseapp.com",
