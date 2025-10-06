@@ -312,7 +312,7 @@ export function UpdateProjectDialog({ trigger, project, onSuccess }: UpdateProje
                 placeholder="Describe your project"
                 rows={3}
                 maxLength={200}
-                className="border-gray-300"
+                className="border-gray-300 focus:border-black focus:ring-0"
               />
             </div>
           </div>
@@ -332,10 +332,15 @@ export function UpdateProjectDialog({ trigger, project, onSuccess }: UpdateProje
               type="button"
               variant="outline"
               onClick={() => setOpen(false)}
+              className="border-gray-300 hover:bg-gray-50"
             >
               Close
             </Button>
-            <Button type="submit" disabled={loading}>
+            <Button 
+              type="submit" 
+              disabled={loading}
+              className="bg-black text-white hover:bg-gray-800"
+            >
               {loading ? 'Saving...' : 'Save Changes'}
             </Button>
           </div>
@@ -406,7 +411,7 @@ export function CreateCampaignDialog({ trigger, projectId, onSuccess }: CreateCa
 
     try {
       // Build settings object with only defined values
-      const settings: any = {
+      const settings: Record<string, unknown> = {
         postingFrequency: (data.postingFrequency as 'daily' | 'weekly' | 'custom') || 'daily'
       }
       
@@ -422,7 +427,7 @@ export function CreateCampaignDialog({ trigger, projectId, onSuccess }: CreateCa
         name: data.name,
         description: data.description || undefined,
         projectId,
-        settings
+        settings: settings as Campaign['settings']
       })
       
       toast.success('Campaign created successfully!')
@@ -511,7 +516,7 @@ export function UpdateCampaignDialog({ trigger, campaign, onSuccess }: UpdateCam
 
     try {
       // Build settings object with only defined values
-      const settings: any = {
+      const settings: Record<string, unknown> = {
         postingFrequency: (data.postingFrequency as 'daily' | 'weekly' | 'custom') || 'daily'
       }
       
@@ -526,7 +531,7 @@ export function UpdateCampaignDialog({ trigger, campaign, onSuccess }: UpdateCam
       await DatabaseService.updateCampaign(campaign.id, {
         name: data.name,
         description: data.description || undefined,
-        settings
+        settings: settings as Campaign['settings']
       })
       
       toast.success('Campaign updated successfully!')
@@ -624,7 +629,7 @@ export function CreatePostDialog({ trigger, campaignId, onSuccess }: CreatePostD
         : []
 
       // Build content object conditionally
-      const content: any = {
+      const content: ScheduledPost['content'] = {
         text: data.content
       }
       
@@ -755,7 +760,7 @@ export function UpdatePostDialog({ trigger, post, onSuccess }: UpdatePostDialogP
         : []
 
       // Build content object conditionally
-      const content: any = {
+      const content: ScheduledPost['content'] = {
         text: data.content
       }
       

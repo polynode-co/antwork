@@ -1,8 +1,8 @@
 "use client"
 
 import * as React from "react"
-import { useState, useEffect } from "react"
-import { useRouter } from "next/navigation"
+// Removed unused useState, useEffect
+// Removed unused router
 import {
   ChevronDown,
   Check,
@@ -41,10 +41,9 @@ import { FeedbackService } from "@/services/feedback-service"
 import { useAuth } from "@/components/auth/auth-context"
 import { useProject } from "@/contexts/project-context"
 import { toast } from "sonner"
-import { Team, Project, Campaign } from "@/types/database"
+import { Project } from "@/types/database"
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
-  const router = useRouter()
   const { user } = useAuth()
   const { state } = useSidebar()
   const { 

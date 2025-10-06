@@ -14,7 +14,7 @@ const Logo = ({ name, icon, className }: { name: string, icon: React.ReactNode, 
 
 export function Footer({ className }: FooterProps) {
   return (
-    <footer className="py-4 !bg-palette-navy border-t-0 text-white">
+    <footer className={`py-4 !bg-palette-navy border-t-0 text-white ${className || ''}`}>
       <div className="container mx-auto px-6">
         <div className="flex items-center justify-between">
           <div>

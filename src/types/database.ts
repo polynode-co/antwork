@@ -21,7 +21,7 @@ export interface Team {
   updatedAt: Date;
   settings: {
     allowMemberInvites: boolean;
-    defaultProjectSettings?: Record<string, any>;
+    defaultProjectSettings?: Record<string, unknown>;
   };
 }
 
@@ -90,6 +90,7 @@ export interface ScheduledPost {
   scheduledFor: Date;
   platforms: ('twitter' | 'linkedin' | 'instagram' | 'facebook' | 'tiktok')[];
   status: 'draft' | 'scheduled' | 'published' | 'failed';
+  cloudTaskName?: string; // Cloud Tasks task name for cancellation
   createdAt: Date;
   updatedAt: Date;
   publishedAt?: Date;

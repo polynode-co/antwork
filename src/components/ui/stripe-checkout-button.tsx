@@ -23,7 +23,8 @@ interface StripeCheckoutButtonProps {
 
 export function StripeCheckoutButton({
   priceId,
-  customerId,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  customerId: _customerId,
   children,
   className,
   variant = 'default',

@@ -1,6 +1,7 @@
 'use client'
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
+import Image from 'next/image';
 import { useAuth } from '@/components/auth/auth-context';
 import { SocialConnectionCard } from '@/components/ui/social-connection-card';
 import { db } from '@/lib/firebase';
@@ -29,7 +30,8 @@ interface SocialConnectionsSettingsProps {
 
 export function SocialConnectionsSettings({
   projectId,
-  currentConnections,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  currentConnections: _currentConnections,
   selectedAccounts: initialSelectedAccounts,
 }: SocialConnectionsSettingsProps) {
   const { user } = useAuth();
@@ -53,11 +55,7 @@ export function SocialConnectionsSettings({
   });
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    loadSocialAccounts();
-  }, [user?.uid, projectId]);
-
-  const loadSocialAccounts = async () => {
+  const loadSocialAccounts = useCallback(async () => {
     if (!user?.uid) return;
 
     try {
@@ -90,7 +88,8 @@ export function SocialConnectionsSettings({
         } as SocialAccount;
         
         if (data.platform === 'linkedin' || data.platform === 'twitter' || data.platform === 'youtube') {
-          accountsData[data.platform].push(account);
+          const platform = data.platform as 'linkedin' | 'twitter' | 'youtube';
+          accountsData[platform].push(account);
         }
       });
 
@@ -100,7 +99,11 @@ export function SocialConnectionsSettings({
     } finally {
       setLoading(false);
     }
-  };
+  }, [user?.uid]);
+
+  useEffect(() => {
+    loadSocialAccounts();
+  }, [loadSocialAccounts, projectId]);
 
   const handleConnect = async (platform: 'linkedin' | 'twitter' | 'youtube') => {
     if (!user?.uid) {
@@ -222,9 +225,11 @@ export function SocialConnectionsSettings({
               className="flex-1 flex items-center gap-3 cursor-pointer"
             >
               {account.profileImageUrl && (
-                <img
+                <Image
                   src={account.profileImageUrl}
                   alt={account.accountName}
+                  width={32}
+                  height={32}
                   className="w-8 h-8 rounded-full"
                 />
               )}

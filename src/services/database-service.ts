@@ -17,7 +17,6 @@ import {
   Project,
   Campaign,
   ScheduledPost,
-  SocialAccount,
   CreateTeamData,
   CreateProjectData,
   CreateCampaignData,
@@ -31,10 +30,10 @@ import {
 } from '@/types/database';
 
 // Helper function to remove undefined values from objects (recursively)
-function removeUndefined<T extends Record<string, any>>(obj: T): Partial<T> {
-  const result: any = {};
+function removeUndefined<T extends Record<string, unknown>>(obj: T): Partial<T> {
+  const result: Partial<T> = {};
   for (const key in obj) {
-    const value = obj[key];
+    const value = obj[key as keyof T];
     if (value !== undefined) {
       // If the value is a plain object (not an array, Date, or Timestamp), recursively clean it
       if (
@@ -44,9 +43,9 @@ function removeUndefined<T extends Record<string, any>>(obj: T): Partial<T> {
         value.constructor?.name !== 'Date' &&
         value.constructor?.name !== 'Timestamp'
       ) {
-        result[key] = removeUndefined(value);
+        result[key as keyof T] = removeUndefined(value as Record<string, unknown>) as unknown as T[keyof T];
       } else {
-        result[key] = value;
+        result[key as keyof T] = value as T[keyof T];
       }
     }
   }
@@ -253,7 +252,7 @@ export class DatabaseService {
     }
     
     return {
-      user: { id: userId } as any, // You'll need to fetch user data separately
+      user: { id: userId } as unknown as UserHierarchy['user'],
       teams: teamsWithProjects
     };
   }

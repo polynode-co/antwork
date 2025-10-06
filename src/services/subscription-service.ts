@@ -38,7 +38,7 @@ export class SubscriptionService {
       const userRef = doc(db, this.COLLECTION_NAME, userId);
       
       // Update the user document with subscription data
-      const updateData: any = {
+      const updateData: Record<string, unknown> = {
         stripeCustomerId: subscriptionData.stripeCustomerId,
         subscriptionId: subscriptionData.subscriptionId,
         subscriptionStatus: subscriptionData.subscriptionStatus,
@@ -87,9 +87,15 @@ export class SubscriptionService {
             subscriptionId: (data.subscriptionId as string) || null,
             subscriptionStatus: (data.subscriptionStatus as UserSubscription['subscriptionStatus']) || 'active',
             plan: (data.plan as UserSubscription['plan']) || 'free',
-            currentPeriodStart: data.currentPeriodStart ? (data.currentPeriodStart as any).toDate() : undefined,
-            currentPeriodEnd: data.currentPeriodEnd ? (data.currentPeriodEnd as any).toDate() : undefined,
-            trialEnd: data.trialEnd ? (data.trialEnd as any).toDate() : undefined,
+            currentPeriodStart: data.currentPeriodStart && typeof (data.currentPeriodStart as { toDate?: () => Date }).toDate === 'function'
+              ? (data.currentPeriodStart as { toDate: () => Date }).toDate()
+              : undefined,
+            currentPeriodEnd: data.currentPeriodEnd && typeof (data.currentPeriodEnd as { toDate?: () => Date }).toDate === 'function'
+              ? (data.currentPeriodEnd as { toDate: () => Date }).toDate()
+              : undefined,
+            trialEnd: data.trialEnd && typeof (data.trialEnd as { toDate?: () => Date }).toDate === 'function'
+              ? (data.trialEnd as { toDate: () => Date }).toDate()
+              : undefined,
             cancelAtPeriodEnd: data.cancelAtPeriodEnd as boolean || false,
           } as UserSubscription;
           
@@ -270,16 +276,25 @@ export class SubscriptionService {
     
     console.log('🔍 Converting subscription with price ID:', priceId);
 
+    const subscription = stripeSubscription as unknown as {
+      id: string;
+      status: string;
+      current_period_start?: number;
+      current_period_end?: number;
+      trial_end?: number;
+      cancel_at_period_end?: boolean;
+    };
+
     return {
       userId,
       stripeCustomerId: stripeCustomer.id,
-      subscriptionId: stripeSubscription.id,
-      subscriptionStatus: stripeSubscription.status as UserSubscription['subscriptionStatus'],
+      subscriptionId: subscription.id,
+      subscriptionStatus: subscription.status as UserSubscription['subscriptionStatus'],
       plan: this.mapStripePriceToPlan(priceId),
-      currentPeriodStart: (stripeSubscription as any).current_period_start ? new Date((stripeSubscription as any).current_period_start * 1000) : undefined,
-      currentPeriodEnd: (stripeSubscription as any).current_period_end ? new Date((stripeSubscription as any).current_period_end * 1000) : undefined,
-      trialEnd: (stripeSubscription as any).trial_end ? new Date((stripeSubscription as any).trial_end * 1000) : undefined,
-      cancelAtPeriodEnd: (stripeSubscription as any).cancel_at_period_end || false,
+      currentPeriodStart: typeof subscription.current_period_start === 'number' ? new Date(subscription.current_period_start * 1000) : undefined,
+      currentPeriodEnd: typeof subscription.current_period_end === 'number' ? new Date(subscription.current_period_end * 1000) : undefined,
+      trialEnd: typeof subscription.trial_end === 'number' ? new Date(subscription.trial_end * 1000) : undefined,
+      cancelAtPeriodEnd: Boolean(subscription.cancel_at_period_end),
     };
   }
 

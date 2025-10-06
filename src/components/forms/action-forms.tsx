@@ -555,13 +555,11 @@ export function AccountSettingsDialogTemplate({
   onSubmit, 
   open, 
   onOpenChange,
-  userEmail,
   initialData 
 }: { 
   onSubmit: (data: Record<string, string>) => Promise<void> | void;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
-  userEmail?: string;
   initialData?: {
     displayName?: string;
     firstName?: string;

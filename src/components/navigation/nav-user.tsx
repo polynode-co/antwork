@@ -162,7 +162,6 @@ export function NavUser() {
       <AccountSettingsDialogTemplate 
         open={accountDialogOpen} 
         onOpenChange={setAccountDialogOpen}
-        userEmail={authUser?.email || ''}
         initialData={{
           displayName: userProfile?.displayName || '',
           firstName: userProfile?.firstName || '',

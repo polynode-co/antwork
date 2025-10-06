@@ -70,7 +70,22 @@ export async function GET(request: NextRequest) {
     const profileData = await profileResponse.json();
 
     // Get organization pages the user has access to
-    let organizations: any[] = [];
+    type LinkedInOrganization = {
+      ['organization~']?: {
+        id: string;
+        localizedName?: string;
+        vanityName?: string;
+        logoV2?: {
+          ['original~']?: {
+            elements?: Array<{
+              identifiers?: Array<{ identifier?: string }>;
+            }>;
+          };
+        };
+      };
+    };
+
+    let organizations: LinkedInOrganization[] = [];
     try {
       const orgsResponse = await fetch('https://api.linkedin.com/v2/organizationAcls?q=roleAssignee&projection=(elements*(organization~(id,localizedName,vanityName,logoV2(original~:playableStreams))))', {
         headers: {
@@ -94,6 +109,64 @@ export async function GET(request: NextRequest) {
       console.error('Failed to fetch LinkedIn organizations:', error);
     }
 
+    // Helper function to sync organization accounts
+    const syncOrganizationAccounts = async (
+      userId: string,
+      organizations: LinkedInOrganization[],
+      accessToken: string,
+      refreshToken: string | undefined,
+      expiresAt: Date
+    ): Promise<void> => {
+      console.log('Syncing', organizations.length, 'organization accounts');
+      for (const org of organizations) {
+        console.log('Processing org:', JSON.stringify(org, null, 2));
+        const organization = org['organization~'];
+        if (!organization) {
+          console.log('No organization~ field found, skipping');
+          continue;
+        }
+        const orgId = organization.id;
+        const orgName = organization.localizedName;
+        const orgVanityName = organization.vanityName;
+        const orgLogo = organization.logoV2?.['original~']?.elements?.[0]?.identifiers?.[0]?.identifier;
+        console.log('Creating/updating org account:', { orgId, orgName, orgVanityName });
+        // Check if org account already exists
+        const orgQuery = query(
+          collection(db, 'social_accounts'),
+          where('ownerId', '==', userId),
+          where('platform', '==', 'linkedin'),
+          where('accountId', '==', orgId)
+        );
+        const existingOrgAccounts = await getDocs(orgQuery);
+        const orgAccountData: Record<string, unknown> = {
+          accountName: orgName,
+          accountHandle: orgVanityName || orgName,
+          accountType: 'organization',
+          profileImageUrl: orgLogo,
+          isActive: true,
+          lastSyncAt: new Date(),
+          accessToken: accessToken,
+          expiresAt,
+        };
+        if (refreshToken) {
+          orgAccountData.refreshToken = refreshToken;
+        }
+        if (!existingOrgAccounts.empty) {
+          // Update existing org account
+          await updateDoc(doc(db, 'social_accounts', existingOrgAccounts.docs[0].id), orgAccountData);
+        } else {
+          // Create new org account
+          await addDoc(collection(db, 'social_accounts'), {
+            ownerId: userId,
+            platform: 'linkedin',
+            accountId: orgId,
+            ...orgAccountData,
+            connectedAt: new Date(),
+          });
+        }
+      }
+    };
+
     // Check if account already exists
     const accountsRef = collection(db, 'social_accounts');
     const q = query(
@@ -109,7 +182,7 @@ export async function GET(request: NextRequest) {
     if (!existingAccounts.empty) {
       // Update existing account
       const existingDoc = existingAccounts.docs[0];
-      const updateData: any = {
+      const updateData: Record<string, unknown> = {
         accountName: profileData.name || profileData.given_name + ' ' + profileData.family_name,
         accountHandle: profileData.email,
         accountType: 'personal',
@@ -131,7 +204,7 @@ export async function GET(request: NextRequest) {
       await syncOrganizationAccounts(userId, organizations, access_token, refresh_token, expiresAt);
     } else {
       // Create new social account record
-      const newAccountData: any = {
+      const newAccountData: Record<string, unknown> = {
         ownerId: userId,
         platform: 'linkedin',
         accountId: profileData.sub,
@@ -157,71 +230,7 @@ export async function GET(request: NextRequest) {
       await syncOrganizationAccounts(userId, organizations, access_token, refresh_token, expiresAt);
     }
 
-    // Helper function to sync organization accounts
-    async function syncOrganizationAccounts(
-      userId: string,
-      organizations: any[],
-      accessToken: string,
-      refreshToken: string | undefined,
-      expiresAt: Date
-    ) {
-      console.log('Syncing', organizations.length, 'organization accounts');
-      
-      for (const org of organizations) {
-        console.log('Processing org:', JSON.stringify(org, null, 2));
-        
-        const organization = org['organization~'];
-        if (!organization) {
-          console.log('No organization~ field found, skipping');
-          continue;
-        }
-
-        const orgId = organization.id;
-        const orgName = organization.localizedName;
-        const orgVanityName = organization.vanityName;
-        const orgLogo = organization.logoV2?.['original~']?.elements?.[0]?.identifiers?.[0]?.identifier;
-        
-        console.log('Creating/updating org account:', { orgId, orgName, orgVanityName });
-
-        // Check if org account already exists
-        const orgQuery = query(
-          collection(db, 'social_accounts'),
-          where('ownerId', '==', userId),
-          where('platform', '==', 'linkedin'),
-          where('accountId', '==', orgId)
-        );
-        const existingOrgAccounts = await getDocs(orgQuery);
-
-        const orgAccountData: any = {
-          accountName: orgName,
-          accountHandle: orgVanityName || orgName,
-          accountType: 'organization',
-          profileImageUrl: orgLogo,
-          isActive: true,
-          lastSyncAt: new Date(),
-          accessToken: accessToken,
-          expiresAt,
-        };
-
-        if (refreshToken) {
-          orgAccountData.refreshToken = refreshToken;
-        }
-
-        if (!existingOrgAccounts.empty) {
-          // Update existing org account
-          await updateDoc(doc(db, 'social_accounts', existingOrgAccounts.docs[0].id), orgAccountData);
-        } else {
-          // Create new org account
-          await addDoc(collection(db, 'social_accounts'), {
-            ownerId: userId,
-            platform: 'linkedin',
-            accountId: orgId,
-            ...orgAccountData,
-            connectedAt: new Date(),
-          });
-        }
-      }
-    }
+    
 
     // Update project settings to mark LinkedIn as connected
     const projectRef = doc(db, 'projects', projectId);

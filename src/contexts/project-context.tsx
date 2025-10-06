@@ -1,6 +1,6 @@
 "use client"
 
-import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
 import { useAuth } from '@/components/auth/auth-context';
 import { DatabaseService } from '@/services/database-service';
 import { Team, Project, Campaign, ScheduledPost } from '@/types/database';
@@ -31,7 +31,7 @@ export function ProjectProvider({ children }: { children: ReactNode }) {
   const [scheduledPosts, setScheduledPosts] = useState<ScheduledPost[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const refreshData = async () => {
+  const refreshData = useCallback(async () => {
     if (!user?.uid) {
       setLoading(false);
       return;
@@ -81,7 +81,7 @@ export function ProjectProvider({ children }: { children: ReactNode }) {
     } finally {
       setLoading(false);
     }
-  };
+  }, [user?.uid, currentProject, currentCampaign]);
 
   const refreshPosts = async () => {
     if (!currentCampaign) return;
@@ -96,7 +96,7 @@ export function ProjectProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     refreshData();
-  }, [user?.uid]);
+  }, [refreshData]);
 
   const setCurrentProject = async (project: Project | null) => {
     setCurrentProjectState(project);

@@ -39,7 +39,10 @@ const nextConfig = {
       {
         protocol: 'https',
         hostname: 'media.licdn.com',
-        pathname: '/dms/image/**',
+      },
+      {
+        protocol: 'https',
+        hostname: '*.licdn.com',
       },
     ],
   },

@@ -179,7 +179,12 @@ export async function seedSampleData(userId: string) {
 
     // Create some sample scheduled posts
     const now = new Date();
-    const samplePosts = [
+    const samplePosts: Array<{
+      campaignId: string;
+      content: { text: string; hashtags: string[]; mentions: string[] };
+      scheduledFor: Date;
+      platforms: ('twitter' | 'linkedin' | 'instagram' | 'facebook' | 'tiktok')[];
+    }> = [
       {
         campaignId: campaignIds[0].campaigns[0], // First campaign
         content: {
@@ -188,7 +193,7 @@ export async function seedSampleData(userId: string) {
           mentions: []
         },
         scheduledFor: new Date(now.getTime() + 24 * 60 * 60 * 1000), // Tomorrow
-        platforms: ['twitter', 'linkedin'] as const
+        platforms: ['twitter', 'linkedin']
       },
       {
         campaignId: campaignIds[0].campaigns[1], // Second campaign
@@ -198,7 +203,7 @@ export async function seedSampleData(userId: string) {
           mentions: []
         },
         scheduledFor: new Date(now.getTime() + 2 * 24 * 60 * 60 * 1000), // Day after tomorrow
-        platforms: ['twitter', 'instagram'] as const
+        platforms: ['twitter', 'instagram']
       }
     ];
 
