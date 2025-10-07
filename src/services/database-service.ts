@@ -188,10 +188,11 @@ export class DatabaseService {
     return docRef.id;
   }
 
-  static async getCampaignsByProject(projectId: string): Promise<Campaign[]> {
+  static async getCampaignsByProject(projectId: string, userId: string): Promise<Campaign[]> {
     const q = query(
       collection(db, 'campaigns'),
       where('projectId', '==', projectId),
+      where('members', 'array-contains', userId),
       orderBy('createdAt', 'desc')
     );
     
@@ -281,7 +282,7 @@ export class DatabaseService {
     const projectsWithCampaigns: ProjectWithCampaigns[] = [];
     
     for (const project of projects) {
-      const campaigns = await this.getCampaignsByProject(project.id);
+      const campaigns = await this.getCampaignsByProject(project.id, userId);
       projectsWithCampaigns.push({ ...project, campaigns });
     }
     
@@ -291,11 +292,11 @@ export class DatabaseService {
     };
   }
 
-  static async getProjectHierarchy(projectId: string): Promise<ProjectHierarchy | null> {
+  static async getProjectHierarchy(projectId: string, userId: string): Promise<ProjectHierarchy | null> {
     const project = await this.getProject(projectId);
     if (!project) return null;
     
-    const campaigns = await this.getCampaignsByProject(projectId);
+    const campaigns = await this.getCampaignsByProject(projectId, userId);
     const campaignsWithPosts: CampaignWithPosts[] = [];
     
     for (const campaign of campaigns) {

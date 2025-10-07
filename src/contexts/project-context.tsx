@@ -54,7 +54,7 @@ export function ProjectProvider({ children }: { children: ReactNode }) {
 
       // If we have a current project, fetch its campaigns
       if (currentProject) {
-        const projectCampaigns = await DatabaseService.getCampaignsByProject(currentProject.id);
+        const projectCampaigns = await DatabaseService.getCampaignsByProject(currentProject.id, user.uid);
         setCampaigns(projectCampaigns);
         
         // If we have a current campaign, also refresh its posts
@@ -66,7 +66,7 @@ export function ProjectProvider({ children }: { children: ReactNode }) {
         // Auto-select first project if none selected
         const firstProject = allProjects[0];
         setCurrentProjectState(firstProject);
-        const projectCampaigns = await DatabaseService.getCampaignsByProject(firstProject.id);
+        const projectCampaigns = await DatabaseService.getCampaignsByProject(firstProject.id, user.uid);
         setCampaigns(projectCampaigns);
         
         // Auto-select first campaign if available
@@ -108,7 +108,7 @@ export function ProjectProvider({ children }: { children: ReactNode }) {
       
       // Fetch campaigns for the new project
       try {
-        const projectCampaigns = await DatabaseService.getCampaignsByProject(project.id);
+        const projectCampaigns = await DatabaseService.getCampaignsByProject(project.id, user.uid);
         setCampaigns(projectCampaigns);
         
         // Auto-select first campaign if available

@@ -243,7 +243,7 @@ export async function clearSampleData(userId: string) {
       const projects = await DatabaseService.getProjectsByTeam(team.id, userId);
       
       for (const project of projects) {
-        const campaigns = await DatabaseService.getCampaignsByProject(project.id);
+        const campaigns = await DatabaseService.getCampaignsByProject(project.id, userId);
         
         for (const campaign of campaigns) {
           // Delete scheduled posts first

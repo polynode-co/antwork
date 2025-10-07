@@ -31,7 +31,7 @@ service cloud.firestore {
       allow create: if isAuthenticated() && 
         request.auth.uid == request.resource.data.ownerId &&
         request.auth.uid in request.resource.data.members &&
-        exists(/databases/$(database)/documents/teams/$(request.resource.data.teamId));
+        request.auth.uid in get(/databases/$(database)/documents/teams/$(request.resource.data.teamId)).data.members;
     }
 
     // Campaigns collection
@@ -41,16 +41,21 @@ service cloud.firestore {
       allow create: if isAuthenticated() && 
         request.auth.uid == request.resource.data.ownerId &&
         request.auth.uid in request.resource.data.members &&
-        exists(/databases/$(database)/documents/projects/$(request.resource.data.projectId));
+        request.auth.uid in get(/databases/$(database)/documents/projects/$(request.resource.data.projectId)).data.members;
     }
 
     // Posts collection
     match /posts/{postId} {
-      allow read: if isAuthenticated() && isOwner(resource.data.ownerId);
-      allow write: if isAuthenticated() && isOwner(resource.data.ownerId);
+      // Any member of a campaign can read the posts within it.
+      allow read: if isAuthenticated() && request.auth.uid in get(/databases/$(database)/documents/campaigns/$(resource.data.campaignId)).data.members;
+      
+      // Only the original author can update or delete their post.
+      allow update, delete: if isAuthenticated() && isOwner(resource.data.ownerId);
+
+      // A user must be a member of a campaign to create a post in it.
       allow create: if isAuthenticated() && 
         request.auth.uid == request.resource.data.ownerId &&
-        exists(/databases/$(database)/documents/campaigns/$(request.resource.data.campaignId));
+        request.auth.uid in get(/databases/$(database)/documents/campaigns/$(request.resource.data.campaignId)).data.members;
     }
 
     // Social media accounts collection
