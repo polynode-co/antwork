@@ -98,6 +98,25 @@ export function ProjectProvider({ children }: { children: ReactNode }) {
     refreshData();
   }, [refreshData]);
 
+  // Clear any cached selections when the authenticated user changes
+  useEffect(() => {
+    // When user changes (including logout), reset all local state to avoid showing stale data
+    setCurrentProjectState(null);
+    setCurrentCampaignState(null);
+    setTeams([]);
+    setProjects([]);
+    setCampaigns([]);
+    setScheduledPosts([]);
+
+    // Clear persisted selections
+    try {
+      localStorage.removeItem('currentProjectId');
+      localStorage.removeItem('currentCampaignId');
+    } catch (_) {
+      // no-op if storage is unavailable
+    }
+  }, [user?.uid]);
+
   const setCurrentProject = async (project: Project | null) => {
     setCurrentProjectState(project);
     setCurrentCampaignState(null);
