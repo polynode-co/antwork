@@ -116,7 +116,7 @@ export function SocialConnectionsSettings({
       const authUrl = `/api/auth/linkedin?projectId=${projectId}&userId=${user.uid}`;
       window.location.href = authUrl;
     } else if (platform === 'twitter') {
-      // Redirect to X/Twitter OAuth
+      // Redirect to X OAuth
       const authUrl = `/api/auth/x?projectId=${projectId}&userId=${user.uid}`;
       window.location.href = authUrl;
     } else if (platform === 'youtube') {
@@ -204,6 +204,9 @@ export function SocialConnectionsSettings({
   const renderAccountsList = (platform: 'linkedin' | 'twitter' | 'youtube', platformAccounts: SocialAccount[]) => {
     if (platformAccounts.length === 0) return null;
 
+    // For X, do not render selection UI – one account per email policy
+    if (platform === 'twitter') return null;
+
     return (
       <div className="mt-4 space-y-2 pl-4 border-l-2 border-gray-200">
         <p className="text-sm font-medium text-gray-700 mb-3">
@@ -281,17 +284,17 @@ export function SocialConnectionsSettings({
           {renderAccountsList('linkedin', accounts.linkedin)}
         </div>
 
-        {/* Twitter */}
+        {/* X */}
         <div>
           <SocialConnectionCard
             platform="twitter"
             isConnected={accounts.twitter.length > 0}
             onConnect={() => handleConnect('twitter')}
-            accountName={accounts.twitter.length > 0 ? `${accounts.twitter.length} account(s) connected` : undefined}
-            accountHandle={accounts.twitter.length > 0 ? 'Click to manage accounts' : undefined}
+            accountName={accounts.twitter[0]?.accountName}
+            accountHandle={accounts.twitter[0]?.accountHandle}
             profileImageUrl={accounts.twitter[0]?.profileImageUrl}
           />
-          {renderAccountsList('twitter', accounts.twitter)}
+          {/* No account selection for X */}
         </div>
 
         {/* YouTube */}
