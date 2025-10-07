@@ -103,6 +103,11 @@ export function ProjectProvider({ children }: { children: ReactNode }) {
     setCurrentCampaignState(null);
     
     if (project) {
+      if (!user?.uid) {
+        console.warn('Attempted to set current project without an authenticated user');
+        setCampaigns([]);
+        return;
+      }
       // Save to localStorage for persistence
       localStorage.setItem('currentProjectId', project.id);
       
