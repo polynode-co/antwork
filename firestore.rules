@@ -9,24 +9,6 @@ service cloud.firestore {
     function isOwner(userId) {
       return request.auth.uid == userId;
     }
-    
-    function isTeamMember(teamId) {
-      return isAuthenticated() && 
-        exists(/databases/$(database)/documents/teams/$(teamId)) &&
-        request.auth.uid in resource.data.members;
-    }
-    
-    function isProjectMember(projectId) {
-      return isAuthenticated() && 
-        exists(/databases/$(database)/documents/projects/$(projectId)) &&
-        request.auth.uid in resource.data.members;
-    }
-    
-    function isCampaignMember(campaignId) {
-      return isAuthenticated() && 
-        exists(/databases/$(database)/documents/campaigns/$(campaignId)) &&
-        request.auth.uid in resource.data.members;
-    }
 
     // Users collection
     match /users/{userId} {
@@ -35,43 +17,46 @@ service cloud.firestore {
 
     // Teams collection (Businesses)
     match /teams/{teamId} {
-      allow read, write: if isAuthenticated() && 
-        (isOwner(resource.data.ownerId) || isTeamMember(teamId));
+      allow read: if isAuthenticated() && request.auth.uid in resource.data.members;
+      allow write: if isAuthenticated() && request.auth.uid in resource.data.members;
       allow create: if isAuthenticated() && 
-        request.auth.uid == request.resource.data.ownerId;
+        request.auth.uid == request.resource.data.ownerId &&
+        request.auth.uid in request.resource.data.members;
     }
 
     // Projects collection
     match /projects/{projectId} {
-      allow read, write: if isAuthenticated() && 
-        (isOwner(resource.data.ownerId) || isProjectMember(projectId));
+      allow read: if isAuthenticated() && request.auth.uid in resource.data.members;
+      allow write: if isAuthenticated() && request.auth.uid in resource.data.members;
       allow create: if isAuthenticated() && 
         request.auth.uid == request.resource.data.ownerId &&
-        isTeamMember(request.resource.data.teamId);
+        request.auth.uid in request.resource.data.members &&
+        exists(/databases/$(database)/documents/teams/$(request.resource.data.teamId));
     }
 
     // Campaigns collection
     match /campaigns/{campaignId} {
-      allow read, write: if isAuthenticated() && 
-        (isOwner(resource.data.ownerId) || isCampaignMember(campaignId));
+      allow read: if isAuthenticated() && request.auth.uid in resource.data.members;
+      allow write: if isAuthenticated() && request.auth.uid in resource.data.members;
       allow create: if isAuthenticated() && 
         request.auth.uid == request.resource.data.ownerId &&
-        isProjectMember(request.resource.data.projectId);
+        request.auth.uid in request.resource.data.members &&
+        exists(/databases/$(database)/documents/projects/$(request.resource.data.projectId));
     }
 
     // Posts collection
     match /posts/{postId} {
-      allow read, write: if isAuthenticated() && 
-        (isOwner(resource.data.ownerId) || isCampaignMember(resource.data.campaignId));
+      allow read: if isAuthenticated() && isOwner(resource.data.ownerId);
+      allow write: if isAuthenticated() && isOwner(resource.data.ownerId);
       allow create: if isAuthenticated() && 
         request.auth.uid == request.resource.data.ownerId &&
-        isCampaignMember(request.resource.data.campaignId);
+        exists(/databases/$(database)/documents/campaigns/$(request.resource.data.campaignId));
     }
 
     // Social media accounts collection
     match /social_accounts/{accountId} {
-      allow read, write: if isAuthenticated() && 
-        isOwner(resource.data.ownerId);
+      allow read: if isAuthenticated() && isOwner(resource.data.ownerId);
+      allow write: if isAuthenticated() && isOwner(resource.data.ownerId);
       allow create: if isAuthenticated() && 
         request.auth.uid == request.resource.data.ownerId;
     }

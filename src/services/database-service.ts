@@ -80,12 +80,15 @@ export class DatabaseService {
     );
     
     const snapshot = await getDocs(q);
-    return snapshot.docs.map(doc => ({
-      id: doc.id,
-      ...doc.data(),
-      createdAt: doc.data().createdAt.toDate(),
-      updatedAt: doc.data().updatedAt.toDate()
-    } as Team));
+    return snapshot.docs.map(doc => {
+      const data = doc.data();
+      return {
+        id: doc.id,
+        ...data,
+        createdAt: data.createdAt?.toDate?.() || new Date(),
+        updatedAt: data.updatedAt?.toDate?.() || new Date()
+      } as Team;
+    });
   }
 
   static async getTeam(teamId: string): Promise<Team | null> {
@@ -94,11 +97,12 @@ export class DatabaseService {
     
     if (!docSnap.exists()) return null;
     
+    const data = docSnap.data();
     return {
       id: docSnap.id,
-      ...docSnap.data(),
-      createdAt: docSnap.data().createdAt.toDate(),
-      updatedAt: docSnap.data().updatedAt.toDate()
+      ...data,
+      createdAt: data.createdAt?.toDate?.() || new Date(),
+      updatedAt: data.updatedAt?.toDate?.() || new Date()
     } as Team;
   }
 
@@ -128,20 +132,24 @@ export class DatabaseService {
     return docRef.id;
   }
 
-  static async getProjectsByTeam(teamId: string): Promise<Project[]> {
+  static async getProjectsByTeam(teamId: string, userId: string): Promise<Project[]> {
     const q = query(
       collection(db, 'projects'),
       where('teamId', '==', teamId),
+      where('members', 'array-contains', userId),
       orderBy('createdAt', 'desc')
     );
     
     const snapshot = await getDocs(q);
-    return snapshot.docs.map(doc => ({
-      id: doc.id,
-      ...doc.data(),
-      createdAt: doc.data().createdAt.toDate(),
-      updatedAt: doc.data().updatedAt.toDate()
-    } as Project));
+    return snapshot.docs.map(doc => {
+      const data = doc.data();
+      return {
+        id: doc.id,
+        ...data,
+        createdAt: data.createdAt?.toDate?.() || new Date(),
+        updatedAt: data.updatedAt?.toDate?.() || new Date()
+      } as Project;
+    });
   }
 
   static async getProject(projectId: string): Promise<Project | null> {
@@ -150,11 +158,12 @@ export class DatabaseService {
     
     if (!docSnap.exists()) return null;
     
+    const data = docSnap.data();
     return {
       id: docSnap.id,
-      ...docSnap.data(),
-      createdAt: docSnap.data().createdAt.toDate(),
-      updatedAt: docSnap.data().updatedAt.toDate()
+      ...data,
+      createdAt: data.createdAt?.toDate?.() || new Date(),
+      updatedAt: data.updatedAt?.toDate?.() || new Date()
     } as Project;
   }
 
@@ -187,12 +196,15 @@ export class DatabaseService {
     );
     
     const snapshot = await getDocs(q);
-    return snapshot.docs.map(doc => ({
-      id: doc.id,
-      ...doc.data(),
-      createdAt: doc.data().createdAt.toDate(),
-      updatedAt: doc.data().updatedAt.toDate()
-    } as Campaign));
+    return snapshot.docs.map(doc => {
+      const data = doc.data();
+      return {
+        id: doc.id,
+        ...data,
+        createdAt: data.createdAt?.toDate?.() || new Date(),
+        updatedAt: data.updatedAt?.toDate?.() || new Date()
+      } as Campaign;
+    });
   }
 
   static async getCampaign(campaignId: string): Promise<Campaign | null> {
@@ -201,11 +213,12 @@ export class DatabaseService {
     
     if (!docSnap.exists()) return null;
     
+    const data = docSnap.data();
     return {
       id: docSnap.id,
-      ...docSnap.data(),
-      createdAt: docSnap.data().createdAt.toDate(),
-      updatedAt: docSnap.data().updatedAt.toDate()
+      ...data,
+      createdAt: data.createdAt?.toDate?.() || new Date(),
+      updatedAt: data.updatedAt?.toDate?.() || new Date()
     } as Campaign;
   }
 
@@ -231,14 +244,17 @@ export class DatabaseService {
     );
     
     const snapshot = await getDocs(q);
-    return snapshot.docs.map(doc => ({
-      id: doc.id,
-      ...doc.data(),
-      scheduledFor: doc.data().scheduledFor.toDate(),
-      createdAt: doc.data().createdAt.toDate(),
-      updatedAt: doc.data().updatedAt.toDate(),
-      publishedAt: doc.data().publishedAt?.toDate()
-    } as ScheduledPost));
+    return snapshot.docs.map(doc => {
+      const data = doc.data();
+      return {
+        id: doc.id,
+        ...data,
+        scheduledFor: data.scheduledFor?.toDate?.() || new Date(),
+        createdAt: data.createdAt?.toDate?.() || new Date(),
+        updatedAt: data.updatedAt?.toDate?.() || new Date(),
+        publishedAt: data.publishedAt?.toDate?.()
+      } as ScheduledPost;
+    });
   }
 
   // Hierarchy queries
@@ -247,7 +263,7 @@ export class DatabaseService {
     const teamsWithProjects: TeamWithProjects[] = [];
     
     for (const team of teams) {
-      const projects = await this.getProjectsByTeam(team.id);
+      const projects = await this.getProjectsByTeam(team.id, userId);
       teamsWithProjects.push({ ...team, projects });
     }
     
@@ -257,11 +273,11 @@ export class DatabaseService {
     };
   }
 
-  static async getTeamHierarchy(teamId: string): Promise<TeamHierarchy | null> {
+  static async getTeamHierarchy(teamId: string, userId: string): Promise<TeamHierarchy | null> {
     const team = await this.getTeam(teamId);
     if (!team) return null;
     
-    const projects = await this.getProjectsByTeam(teamId);
+    const projects = await this.getProjectsByTeam(teamId, userId);
     const projectsWithCampaigns: ProjectWithCampaigns[] = [];
     
     for (const project of projects) {

@@ -240,7 +240,7 @@ export async function clearSampleData(userId: string) {
     const teams = await DatabaseService.getTeamsByUser(userId);
     
     for (const team of teams) {
-      const projects = await DatabaseService.getProjectsByTeam(team.id);
+      const projects = await DatabaseService.getProjectsByTeam(team.id, userId);
       
       for (const project of projects) {
         const campaigns = await DatabaseService.getCampaignsByProject(project.id);

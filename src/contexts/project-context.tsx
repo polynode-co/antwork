@@ -47,7 +47,7 @@ export function ProjectProvider({ children }: { children: ReactNode }) {
       // Fetch all projects for all teams
       const allProjects: Project[] = [];
       for (const team of userTeams) {
-        const teamProjects = await DatabaseService.getProjectsByTeam(team.id);
+        const teamProjects = await DatabaseService.getProjectsByTeam(team.id, user.uid);
         allProjects.push(...teamProjects);
       }
       setProjects(allProjects);

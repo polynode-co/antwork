@@ -33,6 +33,10 @@
       "queryScope": "COLLECTION",
       "fields": [
         {
+          "fieldPath": "members",
+          "arrayConfig": "CONTAINS"
+        },
+        {
           "fieldPath": "teamId",
           "order": "ASCENDING"
         },
