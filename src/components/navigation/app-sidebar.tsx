@@ -60,6 +60,12 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   
   const isCollapsed = state === "collapsed"
 
+  // Resolve the team for the currently selected project
+  const currentTeam = React.useMemo(() => {
+    if (!currentProject) return null
+    return teams.find(t => t.id === currentProject.teamId) ?? null
+  }, [teams, currentProject])
+
   // Get icon from name (first letter or first two letters)
   const getIcon = (name: string) => {
     if (name.length <= 2) return name.toUpperCase()
@@ -161,16 +167,16 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                 className={`flex items-center gap-3 w-full p-3 rounded-lg hover:bg-gray-100 hover:shadow-sm transition-all ${isCollapsed ? 'justify-center' : ''}`}
               >
                 <div className="w-8 h-8 flex-shrink-0 rounded-lg bg-gradient-to-r from-pink-500 to-purple-500 flex items-center justify-center text-white font-bold text-sm">
-                  {currentProject ? getIcon(currentProject.name) : user?.displayName ? getIcon(user.displayName) : 'U'}
+                  {currentTeam?.name ? getIcon(currentTeam.name) : currentProject ? getIcon(currentProject.name) : user?.displayName ? getIcon(user.displayName) : 'U'}
                 </div>
                 {!isCollapsed && (
                   <>
                     <div className="flex-1 text-left min-w-0">
                       <div className="font-semibold text-sidebar-foreground truncate">
-                        {currentProject?.name || 'Select a project'}
+                        {currentTeam?.name || 'Select a project'}
                       </div>
                       <div className="text-sm text-sidebar-foreground/60 truncate">
-                        {currentProject ? 'Project' : 'No project selected'}
+                        {currentProject?.name || 'No project selected'}
                       </div>
                     </div>
                     <ChevronDown className="h-4 w-4 text-sidebar-foreground/60" />
