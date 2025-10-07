@@ -19,7 +19,7 @@
 
 // Load environment variables from .env if present
 try {
-  require('dotenv').config();
+  require('dotenv').config({ path: require('path').resolve(__dirname, '..', '..', '.env') });
 } catch {}
 
 const Stripe = require('stripe');

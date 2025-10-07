@@ -196,13 +196,38 @@ async function publishToLinkedIn(account: SocialAccount, post: ScheduledPost): P
 }
 
 /**
- * Publish to Twitter (placeholder)
+ * Publish to X (Twitter) via API v2 using user-context OAuth 2.0 token
  */
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
 async function publishToTwitter(account: SocialAccount, post: ScheduledPost): Promise<void> {
-  console.log(`Publishing to Twitter account: ${account.accountName}`);
-  // TODO: Implement Twitter API v2 publishing
-  throw new Error('Twitter publishing not yet implemented');
+  if (!account.accessToken) {
+    throw new Error('No X access token found for this account');
+  }
+
+  const tweetText = post.content?.text?.trim();
+  if (!tweetText) {
+    throw new Error('Tweet text is required');
+  }
+
+  const response = await fetch('https://api.twitter.com/2/tweets', {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${account.accessToken}`,
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({ text: tweetText })
+  });
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    // Surface common auth errors more clearly
+    if (response.status === 401 || response.status === 403) {
+      throw new Error(`X API auth error (${response.status}): token may be expired or missing scopes. ${errorText}`);
+    }
+    throw new Error(`X API error (${response.status}): ${errorText}`);
+  }
+
+  const data = await response.json();
+  console.log(`Published tweet ${data?.data?.id || ''} to X account: ${account.accountName}`);
 }
 
 /**

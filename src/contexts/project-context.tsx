@@ -112,7 +112,7 @@ export function ProjectProvider({ children }: { children: ReactNode }) {
     try {
       localStorage.removeItem('currentProjectId');
       localStorage.removeItem('currentCampaignId');
-    } catch (_) {
+    } catch {
       // no-op if storage is unavailable
     }
   }, [user?.uid]);

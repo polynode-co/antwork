@@ -32,7 +32,7 @@
  *   - Test the checkout flow
  */
 
-require('dotenv').config({ path: './.env' });
+require('dotenv').config({ path: require('path').resolve(__dirname, '..', '..', '.env') });
 const Stripe = require('stripe');
 
 if (!process.env.STRIPE_SECRET_KEY) {
@@ -185,11 +185,13 @@ async function setupProducts() {
     };
 
     const fs = require('fs');
+    const path = require('path');
+    const outputPath = path.resolve(__dirname, 'stripe-price-ids.json');
     fs.writeFileSync(
-      './stripe-price-ids.json',
+      outputPath,
       JSON.stringify(priceConfig, null, 2)
     );
-    console.log('📝 Price IDs saved to stripe-price-ids.json\n');
+    console.log('📝 Price IDs saved to scripts/stripe/stripe-price-ids.json\n');
 
     console.log('🎉 All products and prices created successfully!');
     console.log('\n📋 Next steps:');
