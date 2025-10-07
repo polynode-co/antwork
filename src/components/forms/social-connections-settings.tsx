@@ -116,8 +116,9 @@ export function SocialConnectionsSettings({
       const authUrl = `/api/auth/linkedin?projectId=${projectId}&userId=${user.uid}`;
       window.location.href = authUrl;
     } else if (platform === 'twitter') {
-      // TODO: Implement Twitter OAuth
-      toast.info('Twitter connection coming soon!');
+      // Redirect to X/Twitter OAuth
+      const authUrl = `/api/auth/x?projectId=${projectId}&userId=${user.uid}`;
+      window.location.href = authUrl;
     } else if (platform === 'youtube') {
       // TODO: Implement YouTube OAuth
       toast.info('YouTube connection coming soon!');

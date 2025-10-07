@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { headers } from 'next/headers';
-import { db } from '@/lib/firebase';
-import { doc, getDoc, updateDoc, collection } from 'firebase/firestore';
+import { getAdminDb, admin } from '@/lib/firebase-admin';
 import type { ScheduledPost, SocialAccount } from '@/types/database';
+
+const adminDb = getAdminDb();
 
 /**
  * Verify request is from Cloud Tasks
@@ -20,6 +21,7 @@ function verifyCloudTasksRequest(request: NextRequest): boolean {
 /**
  * Publish post to social media platforms
  */
+
 export async function POST(request: NextRequest) {
   try {
     // Verify request is from Cloud Tasks
@@ -39,11 +41,11 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Fetch the post from Firestore
-    const postRef = doc(db, 'posts', postId);
-    const postSnap = await getDoc(postRef);
+    // Fetch the post from Firestore (Admin SDK)
+    const postRef = adminDb.collection('posts').doc(postId);
+    const postSnap = await postRef.get();
 
-    if (!postSnap.exists()) {
+    if (!postSnap.exists) {
       return NextResponse.json(
         { error: 'Post not found' },
         { status: 404 }
@@ -64,8 +66,8 @@ export async function POST(request: NextRequest) {
     }
 
     // Get the selected social accounts for this project
-    const projectRef = doc(db, 'projects', post.campaignId);
-    const projectSnap = await getDoc(projectRef);
+    const projectRef = adminDb.collection('projects').doc(post.campaignId as unknown as string);
+    const projectSnap = await projectRef.get();
     const selectedAccounts = projectSnap.data()?.settings?.selectedSocialAccounts || {};
 
     // Publish to each platform
@@ -86,10 +88,10 @@ export async function POST(request: NextRequest) {
 
     if (failures.length > 0) {
       // Update status to failed
-      await updateDoc(postRef, {
+      await postRef.update({
         status: 'failed',
         errorMessage: `Failed to publish to ${failures.length} platform(s)`,
-        updatedAt: new Date()
+        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
       });
 
       return NextResponse.json(
@@ -102,10 +104,10 @@ export async function POST(request: NextRequest) {
     }
 
     // Update status to published
-    await updateDoc(postRef, {
+    await postRef.update({
       status: 'published',
-      publishedAt: new Date(),
-      updatedAt: new Date()
+      publishedAt: admin.firestore.FieldValue.serverTimestamp(),
+      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
     });
 
     return NextResponse.json({
@@ -132,11 +134,11 @@ async function publishToSocialMedia(
   selectedAccountIds: string[]
 ): Promise<void> {
   // Get social accounts
-  const accountsRef = collection(db, 'social_accounts');
+  const accountsRef = adminDb.collection('social_accounts');
   const accounts: SocialAccount[] = [];
   for (const id of selectedAccountIds) {
-    const accountSnap = await getDoc(doc(accountsRef, id));
-    if (accountSnap.exists()) {
+    const accountSnap = await accountsRef.doc(id).get();
+    if (accountSnap.exists) {
       accounts.push({ id: accountSnap.id, ...(accountSnap.data() as Omit<SocialAccount, 'id'>) });
     }
   }

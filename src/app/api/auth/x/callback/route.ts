@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { db } from '@/lib/firebase'
-import { collection, addDoc, query, where, getDocs, updateDoc, doc } from 'firebase/firestore'
+import { getAdminDb, admin } from '@/lib/firebase-admin'
+
+const adminDb = getAdminDb()
 
 export async function GET(request: NextRequest) {
   const searchParams = request.nextUrl.searchParams
@@ -24,14 +25,21 @@ export async function GET(request: NextRequest) {
     }
     const { projectId, userId, v: codeVerifier } = decoded
 
+    // Create Basic Auth header with client_id:client_secret
+    const basicAuth = Buffer.from(
+      `${process.env.X_CLIENT_ID}:${process.env.X_CLIENT_SECRET}`
+    ).toString('base64')
+
     const tokenResp = await fetch('https://api.twitter.com/2/oauth2/token', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+        'Authorization': `Basic ${basicAuth}`,
+      },
       body: new URLSearchParams({
         grant_type: 'authorization_code',
-        client_id: process.env.X_CLIENT_ID || '',
-        redirect_uri: `${process.env.NEXT_PUBLIC_APP_URL}/api/auth/x/callback`,
         code,
+        redirect_uri: `${process.env.NEXT_PUBLIC_APP_URL}/api/auth/x/callback`,
         code_verifier: codeVerifier,
       }),
     })
@@ -61,42 +69,47 @@ export async function GET(request: NextRequest) {
     }
     const me = await meResp.json() as { data: { id: string; name: string; username: string } }
 
-    const accountsRef = collection(db, 'social_accounts')
-    const q = query(
-      accountsRef,
-      where('ownerId', '==', userId),
-      where('platform', '==', 'twitter'),
-      where('accountId', '==', me.data.id)
-    )
-    const existing = await getDocs(q)
+    // Query existing account using Admin SDK
+    const accountsRef = adminDb.collection('social_accounts')
+    const existingQuery = await accountsRef
+      .where('ownerId', '==', userId)
+      .where('platform', '==', 'twitter')
+      .where('accountId', '==', me.data.id)
+      .limit(1)
+      .get()
 
-    const expiresAt = tokenData.expires_in ? new Date(Date.now() + tokenData.expires_in * 1000) : undefined
+    const expiresAt = tokenData.expires_in 
+      ? admin.firestore.Timestamp.fromDate(new Date(Date.now() + tokenData.expires_in * 1000))
+      : null
+
     const payload: Record<string, unknown> = {
       accountName: me.data.name,
       accountHandle: `@${me.data.username}`,
       isActive: true,
-      lastSyncAt: new Date(),
+      lastSyncAt: admin.firestore.FieldValue.serverTimestamp(),
       accessToken: tokenData.access_token,
     }
     if (tokenData.refresh_token) payload.refreshToken = tokenData.refresh_token
     if (expiresAt) payload.expiresAt = expiresAt
 
-    if (!existing.empty) {
-      await updateDoc(doc(db, 'social_accounts', existing.docs[0].id), payload)
+    if (!existingQuery.empty) {
+      // Update existing account
+      await accountsRef.doc(existingQuery.docs[0].id).update(payload)
     } else {
-      await addDoc(accountsRef, {
+      // Create new account
+      await accountsRef.add({
         ownerId: userId,
         platform: 'twitter',
         accountId: me.data.id,
-        connectedAt: new Date(),
+        connectedAt: admin.firestore.FieldValue.serverTimestamp(),
         ...payload,
       })
     }
 
     // Mark project as connected to twitter
-    await updateDoc(doc(db, 'projects', projectId), {
+    await adminDb.collection('projects').doc(projectId).update({
       'settings.socialMediaConnections.twitter': true,
-      updatedAt: new Date(),
+      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
     })
 
     return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/home?success=x_connected`)

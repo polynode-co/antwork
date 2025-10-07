@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { db } from '@/lib/firebase';
-import { collection, query, where, getDocs, deleteDoc, doc, updateDoc } from 'firebase/firestore';
+import { getAdminDb, admin } from '@/lib/firebase-admin';
+
+const adminDb = getAdminDb();
 
 export async function POST(request: NextRequest) {
   try {
@@ -13,28 +14,25 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Find and delete LinkedIn account
-    const accountsRef = collection(db, 'social_accounts');
-    const q = query(
-      accountsRef,
-      where('ownerId', '==', userId),
-      where('platform', '==', 'linkedin')
-    );
-    const snapshot = await getDocs(q);
+    // Find and delete LinkedIn accounts
+    const snapshot = await adminDb.collection('social_accounts')
+      .where('ownerId', '==', userId)
+      .where('platform', '==', 'linkedin')
+      .get();
 
     if (!snapshot.empty) {
-      // Delete all LinkedIn accounts for this user
-      const deletePromises = snapshot.docs.map(doc => 
-        deleteDoc(doc.ref)
-      );
-      await Promise.all(deletePromises);
+      // Delete all LinkedIn accounts for this user using batch
+      const batch = adminDb.batch();
+      snapshot.docs.forEach((docSnap) => {
+        batch.delete(docSnap.ref);
+      });
+      await batch.commit();
     }
 
     // Update project settings
-    const projectRef = doc(db, 'projects', projectId);
-    await updateDoc(projectRef, {
+    await adminDb.collection('projects').doc(projectId).update({
       'settings.socialMediaConnections.linkedin': false,
-      updatedAt: new Date(),
+      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
     });
 
     return NextResponse.json({ success: true });

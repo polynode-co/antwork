@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { db } from '@/lib/firebase';
-import { collection, addDoc, query, where, getDocs, updateDoc, doc } from 'firebase/firestore';
+import { getAdminDb, admin } from '@/lib/firebase-admin';
+
+const adminDb = getAdminDb();
 
 export async function GET(request: NextRequest) {
   const searchParams = request.nextUrl.searchParams;
@@ -115,7 +116,7 @@ export async function GET(request: NextRequest) {
       organizations: LinkedInOrganization[],
       accessToken: string,
       refreshToken: string | undefined,
-      expiresAt: Date
+      expiresAt: admin.firestore.Timestamp
     ): Promise<void> => {
       console.log('Syncing', organizations.length, 'organization accounts');
       for (const org of organizations) {
@@ -131,20 +132,20 @@ export async function GET(request: NextRequest) {
         const orgLogo = organization.logoV2?.['original~']?.elements?.[0]?.identifiers?.[0]?.identifier;
         console.log('Creating/updating org account:', { orgId, orgName, orgVanityName });
         // Check if org account already exists
-        const orgQuery = query(
-          collection(db, 'social_accounts'),
-          where('ownerId', '==', userId),
-          where('platform', '==', 'linkedin'),
-          where('accountId', '==', orgId)
-        );
-        const existingOrgAccounts = await getDocs(orgQuery);
+        const existingOrgAccounts = await adminDb.collection('social_accounts')
+          .where('ownerId', '==', userId)
+          .where('platform', '==', 'linkedin')
+          .where('accountId', '==', orgId)
+          .limit(1)
+          .get();
+        
         const orgAccountData: Record<string, unknown> = {
           accountName: orgName,
           accountHandle: orgVanityName || orgName,
           accountType: 'organization',
           profileImageUrl: orgLogo,
           isActive: true,
-          lastSyncAt: new Date(),
+          lastSyncAt: admin.firestore.FieldValue.serverTimestamp(),
           accessToken: accessToken,
           expiresAt,
         };
@@ -153,31 +154,29 @@ export async function GET(request: NextRequest) {
         }
         if (!existingOrgAccounts.empty) {
           // Update existing org account
-          await updateDoc(doc(db, 'social_accounts', existingOrgAccounts.docs[0].id), orgAccountData);
+          await adminDb.collection('social_accounts').doc(existingOrgAccounts.docs[0].id).update(orgAccountData);
         } else {
           // Create new org account
-          await addDoc(collection(db, 'social_accounts'), {
+          await adminDb.collection('social_accounts').add({
             ownerId: userId,
             platform: 'linkedin',
             accountId: orgId,
             ...orgAccountData,
-            connectedAt: new Date(),
+            connectedAt: admin.firestore.FieldValue.serverTimestamp(),
           });
         }
       }
     };
 
     // Check if account already exists
-    const accountsRef = collection(db, 'social_accounts');
-    const q = query(
-      accountsRef,
-      where('ownerId', '==', userId),
-      where('platform', '==', 'linkedin'),
-      where('accountId', '==', profileData.sub)
-    );
-    const existingAccounts = await getDocs(q);
+    const existingAccounts = await adminDb.collection('social_accounts')
+      .where('ownerId', '==', userId)
+      .where('platform', '==', 'linkedin')
+      .where('accountId', '==', profileData.sub)
+      .limit(1)
+      .get();
 
-    const expiresAt = new Date(Date.now() + expires_in * 1000);
+    const expiresAt = admin.firestore.Timestamp.fromDate(new Date(Date.now() + expires_in * 1000));
 
     if (!existingAccounts.empty) {
       // Update existing account
@@ -188,7 +187,7 @@ export async function GET(request: NextRequest) {
         accountType: 'personal',
         profileImageUrl: profileData.picture,
         isActive: true,
-        lastSyncAt: new Date(),
+        lastSyncAt: admin.firestore.FieldValue.serverTimestamp(),
         accessToken: access_token, // TODO: Encrypt in production
         expiresAt,
       };
@@ -198,7 +197,7 @@ export async function GET(request: NextRequest) {
         updateData.refreshToken = refresh_token; // TODO: Encrypt in production
       }
       
-      await updateDoc(doc(db, 'social_accounts', existingDoc.id), updateData);
+      await adminDb.collection('social_accounts').doc(existingDoc.id).update(updateData);
       
       // Also update/create organization accounts
       await syncOrganizationAccounts(userId, organizations, access_token, refresh_token, expiresAt);
@@ -213,8 +212,8 @@ export async function GET(request: NextRequest) {
         accountType: 'personal',
         profileImageUrl: profileData.picture,
         isActive: true,
-        connectedAt: new Date(),
-        lastSyncAt: new Date(),
+        connectedAt: admin.firestore.FieldValue.serverTimestamp(),
+        lastSyncAt: admin.firestore.FieldValue.serverTimestamp(),
         accessToken: access_token, // TODO: Encrypt in production
         expiresAt,
       };
@@ -224,7 +223,7 @@ export async function GET(request: NextRequest) {
         newAccountData.refreshToken = refresh_token; // TODO: Encrypt in production
       }
       
-      await addDoc(accountsRef, newAccountData);
+      await adminDb.collection('social_accounts').add(newAccountData);
       
       // Also create organization accounts
       await syncOrganizationAccounts(userId, organizations, access_token, refresh_token, expiresAt);
@@ -233,10 +232,9 @@ export async function GET(request: NextRequest) {
     
 
     // Update project settings to mark LinkedIn as connected
-    const projectRef = doc(db, 'projects', projectId);
-    await updateDoc(projectRef, {
+    await adminDb.collection('projects').doc(projectId).update({
       'settings.socialMediaConnections.linkedin': true,
-      updatedAt: new Date(),
+      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
     });
 
     // Redirect back to home with success message

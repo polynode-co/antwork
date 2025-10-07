@@ -59,6 +59,7 @@ service cloud.firestore {
     }
 
     // Social media accounts collection
+    // Note: Server-side API routes use Firebase Admin SDK which bypasses these rules
     match /social_accounts/{accountId} {
       allow read: if isAuthenticated() && isOwner(resource.data.ownerId);
       allow write: if isAuthenticated() && isOwner(resource.data.ownerId);
