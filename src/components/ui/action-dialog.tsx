@@ -36,6 +36,7 @@ export interface ActionDialogProps {
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
   className?: string;
+  footer?: (props: { handleSubmit: () => void; canSubmit: boolean; isLoading: boolean; setDialogOpen: (open: boolean) => void }) => React.ReactNode;
 }
 
 export function ActionDialog({
@@ -48,7 +49,8 @@ export function ActionDialog({
   cancelLabel = "Cancel",
   open,
   onOpenChange,
-  className
+  className,
+  footer
 }: ActionDialogProps) {
   const [isOpen, setIsOpen] = React.useState(false);
   const [formData, setFormData] = React.useState<Record<string, string>>({});
@@ -309,23 +311,29 @@ export function ActionDialog({
         </div>
         
         <div className="flex gap-3 pt-4 flex-shrink-0 -mx-6 px-6 -mb-6 pb-6 bg-white">
-          <Button 
-            type="button"
-            variant="outline" 
-            onClick={() => setDialogOpen(false)} 
-            className="flex-1 bg-white border-gray-200 text-gray-700 hover:bg-gray-50"
-            disabled={isLoading}
-          >
-            {cancelLabel}
-          </Button>
-          <Button 
-            type="button"
-            onClick={handleSubmit} 
-            className="flex-1 bg-gray-900 text-white hover:bg-gray-800 gap-2"
-            disabled={!canSubmit || isLoading}
-          >
-            {isLoading ? "Submitting..." : submitLabel}
-          </Button>
+          {footer ? (
+            footer({ handleSubmit, canSubmit, isLoading, setDialogOpen })
+          ) : (
+            <>
+              <Button 
+                type="button"
+                variant="outline" 
+                onClick={() => setDialogOpen(false)} 
+                className="flex-1 bg-white border-gray-200 text-gray-700 hover:bg-gray-50"
+                disabled={isLoading}
+              >
+                {cancelLabel}
+              </Button>
+              <Button 
+                type="button"
+                onClick={handleSubmit} 
+                className="flex-1 bg-gray-900 text-white hover:bg-gray-800 gap-2"
+                disabled={!canSubmit || isLoading}
+              >
+                {isLoading ? "Submitting..." : submitLabel}
+              </Button>
+            </>
+          )}
         </div>
       </DialogContent>
     </Dialog>

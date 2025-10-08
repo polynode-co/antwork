@@ -1,660 +1,384 @@
-import React from "react";
-import { ActionDialog, FormField } from "@/components/ui/action-dialog";
-import { Button } from "@/components/ui/button";
-import { Plus, Bug, HelpCircle, Zap, User, Settings } from "lucide-react";
+"use client"
 
-// Form field configurations for different actions
-export const createProjectFields: FormField[] = [
-  {
-    name: 'name',
-    label: 'Project Name',
-    type: 'text',
-    placeholder: 'e.g., AI Meal Planner',
-    required: true,
-    maxLength: 20
-  },
-  {
-    name: 'description',
-    label: 'Description',
-    type: 'text',
-    placeholder: 'Brief description of your project idea',
-    required: true
-  },
-  {
-    name: 'industry',
-    label: 'Industry',
-    type: 'text',
-    placeholder: 'e.g., Health Tech, SaaS, E-commerce',
-    required: false
-  }
-];
+import React from 'react'
+import { Button } from '@/components/ui/button'
+import { Trash2 } from 'lucide-react'
+import { toast } from 'sonner'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@/components/ui/alert-dialog'
+import { ActionDialog, FormField } from '@/components/ui/action-dialog'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 
-// Business context fields for project creation
-export const businessContextFields: FormField[] = [
-  {
-    name: 'technicalSkills',
-    label: 'Technical Skills',
-    type: 'select',
-    placeholder: 'Select your technical skills',
-    required: false,
-    options: [
-      { value: 'frontend-development', label: 'Frontend Development' },
-      { value: 'backend-development', label: 'Backend Development' },
-      { value: 'mobile-development', label: 'Mobile Development' },
-      { value: 'data-science', label: 'Data Science' },
-      { value: 'devops', label: 'DevOps' },
-      { value: 'ai-ml', label: 'AI/ML' },
-      { value: 'blockchain', label: 'Blockchain' },
-      { value: 'cloud-computing', label: 'Cloud Computing' },
-      { value: 'cybersecurity', label: 'Cybersecurity' },
-      { value: 'ui-ux-design', label: 'UI/UX Design' }
-    ]
-  },
-  {
-    name: 'marketKnowledge',
-    label: 'Market Knowledge',
-    type: 'select',
-    placeholder: 'Select your market expertise',
-    required: false,
-    options: [
-      { value: 'b2b-saas', label: 'B2B SaaS' },
-      { value: 'b2c-saas', label: 'B2C SaaS' },
-      { value: 'enterprise-software', label: 'Enterprise Software' },
-      { value: 'smb-solutions', label: 'SMB Solutions' },
-      { value: 'developer-tools', label: 'Developer Tools' },
-      { value: 'healthcare-tech', label: 'Healthcare Tech' },
-      { value: 'fintech', label: 'Fintech' },
-      { value: 'edtech', label: 'Edtech' },
-      { value: 'e-commerce', label: 'E-commerce' },
-      { value: 'real-estate-tech', label: 'Real Estate Tech' },
-      { value: 'legal-tech', label: 'Legal Tech' },
-      { value: 'hr-tech', label: 'HR Tech' }
-    ]
-  },
-  {
-    name: 'investmentCapacity',
-    label: 'Investment Capacity',
-    type: 'select',
-    placeholder: 'Select your investment capacity',
-    required: false,
-    options: [
-      { value: 'bootstrapped', label: 'Bootstrapped (<$10k)' },
-      { value: 'self-funded', label: 'Self-funded ($10k-$50k)' },
-      { value: 'angel-investment', label: 'Angel investment ($50k-$500k)' },
-      { value: 'vc-funding', label: 'VC funding ($500k+)' },
-      { value: 'corporate-backing', label: 'Corporate backing' }
-    ]
-  },
-  {
-    name: 'timeCommitment',
-    label: 'Time Commitment',
-    type: 'select',
-    placeholder: 'Select your time commitment',
-    required: false,
-    options: [
-      { value: 'part-time', label: 'Part-time (10-20 hrs/week)' },
-      { value: 'full-time', label: 'Full-time (40+ hrs/week)' },
-      { value: 'weekends-only', label: 'Weekends only' },
-      { value: 'flexible-schedule', label: 'Flexible schedule' }
-    ]
-  },
-  {
-    name: 'teamSize',
-    label: 'Team Size',
-    type: 'select',
-    placeholder: 'Select your team size',
-    required: false,
-    options: [
-      { value: 'solo-founder', label: 'Solo founder' },
-      { value: '2-3-co-founders', label: '2-3 co-founders' },
-      { value: 'small-team', label: 'Small team (4-10)' },
-      { value: 'growing-team', label: 'Growing team (10+)' }
-    ]
-  },
-  {
-    name: 'riskTolerance',
-    label: 'Risk Tolerance',
-    type: 'select',
-    placeholder: 'Select your risk tolerance',
-    required: false,
-    options: [
-      { value: 'conservative', label: 'Conservative' },
-      { value: 'moderate', label: 'Moderate' },
-      { value: 'aggressive', label: 'Aggressive' },
-      { value: 'very-aggressive', label: 'Very aggressive' }
-    ]
-  },
-  {
-    name: 'growthGoals',
-    label: 'Growth Goals',
-    type: 'select',
-    placeholder: 'Select your growth goals',
-    required: false,
-    options: [
-      { value: 'lifestyle-business', label: 'Lifestyle business' },
-      { value: 'profitable-growth', label: 'Profitable growth' },
-      { value: 'rapid-scaling', label: 'Rapid scaling' },
-      { value: 'acquisition-target', label: 'Acquisition target' },
-      { value: 'ipo-potential', label: 'IPO potential' }
-    ]
-  },
-  {
-    name: 'preferredBusinessModel',
-    label: 'Preferred Business Model',
-    type: 'select',
-    placeholder: 'Select your preferred business model',
-    required: false,
-    options: [
-      { value: 'subscription-saas', label: 'Subscription (SaaS)' },
-      { value: 'marketplace', label: 'Marketplace' },
-      { value: 'freemium', label: 'Freemium' },
-      { value: 'enterprise-licensing', label: 'Enterprise licensing' },
-      { value: 'transaction-based', label: 'Transaction-based' },
-      { value: 'advertising', label: 'Advertising' },
-      { value: 'data-monetization', label: 'Data monetization' }
-    ]
-  },
-  {
-    name: 'geographicFocus',
-    label: 'Geographic Focus',
-    type: 'select',
-    placeholder: 'Select your geographic focus',
-    required: false,
-    options: [
-      { value: 'local-regional', label: 'Local/Regional' },
-      { value: 'national', label: 'National' },
-      { value: 'north-america', label: 'North America' },
-      { value: 'europe', label: 'Europe' },
-      { value: 'asia-pacific', label: 'Asia Pacific' },
-      { value: 'global', label: 'Global' }
-    ]
-  }
-];
-
-export const bugReportFields: FormField[] = [
-  {
-    name: 'title',
-    label: 'Bug Title',
-    type: 'text',
-    placeholder: 'Brief description of the issue',
-    required: true,
-    maxLength: 100
-  },
-  {
-    name: 'description',
-    label: 'Bug Description',
-    type: 'textarea',
-    placeholder: 'Describe what happened, what you expected, and steps to reproduce...',
-    required: true,
-    rows: 4
-  },
-  {
-    name: 'priority',
-    label: 'Priority',
-    type: 'select',
-    placeholder: 'Select priority level',
-    required: true,
-    options: [
-      { value: 'low', label: 'Low - Minor issue' },
-      { value: 'medium', label: 'Medium - Affects functionality' },
-      { value: 'high', label: 'High - Blocks progress' },
-      { value: 'critical', label: 'Critical - App unusable' }
-    ]
-  },
-  {
-    name: 'browser',
-    label: 'Browser/Device',
-    type: 'text',
-    placeholder: 'e.g., Chrome 120, Safari iOS, etc.',
-    required: false
-  }
-];
-
-export const supportFields: FormField[] = [
-  {
-    name: 'subject',
-    label: 'Subject',
-    type: 'text',
-    placeholder: 'What do you need help with?',
-    required: true,
-    maxLength: 100
-  },
-  {
-    name: 'category',
-    label: 'Category',
-    type: 'select',
-    placeholder: 'Select category',
-    required: true,
-    options: [
-      { value: 'account', label: 'Account & Billing' },
-      { value: 'technical', label: 'Technical Issues' },
-      { value: 'features', label: 'How to Use Features' },
-      { value: 'general', label: 'General Questions' }
-    ]
-  },
-  {
-    name: 'description',
-    label: 'Description',
-    type: 'textarea',
-    placeholder: 'Please provide details about your question or issue...',
-    required: true,
-    rows: 4
-  }
-];
-
-export const featureRequestFields: FormField[] = [
-  {
-    name: 'title',
-    label: 'Feature Title',
-    type: 'text',
-    placeholder: 'Brief name for the feature',
-    required: true,
-    maxLength: 80
-  },
-  {
-    name: 'description',
-    label: 'Feature Description',
-    type: 'textarea',
-    placeholder: 'Describe the feature you would like to see...',
-    required: true,
-    rows: 4
-  },
-  {
-    name: 'useCase',
-    label: 'Use Case',
-    type: 'textarea',
-    placeholder: 'How would this feature help you? What problem would it solve?',
-    required: true,
-    rows: 3
-  },
-  {
-    name: 'priority',
-    label: 'How important is this to you?',
-    type: 'select',
-    placeholder: 'Select importance',
-    required: true,
-    options: [
-      { value: 'nice-to-have', label: 'Nice to have' },
-      { value: 'would-help', label: 'Would help my workflow' },
-      { value: 'important', label: 'Important for my success' },
-      { value: 'critical', label: 'Critical - blocking my progress' }
-    ]
-  }
-];
-
-export const profileFields: FormField[] = [
-  {
-    name: 'firstName',
-    label: 'First Name',
-    type: 'text',
-    placeholder: 'Your first name',
-    required: true,
-    maxLength: 50
-  },
-  {
-    name: 'lastName',
-    label: 'Last Name',
-    type: 'text',
-    placeholder: 'Your last name',
-    required: true,
-    maxLength: 50
-  },
-  {
-    name: 'email',
-    label: 'Email',
-    type: 'email',
-    placeholder: 'your.email@example.com',
-    required: true
-  },
-  {
-    name: 'bio',
-    label: 'Bio',
-    type: 'textarea',
-    placeholder: 'Tell us about yourself and your entrepreneurial journey...',
-    required: false,
-    rows: 3
-  },
-  {
-    name: 'industry',
-    label: 'Primary Industry',
-    type: 'select',
-    placeholder: 'Select your industry focus',
-    required: false,
-    options: [
-      { value: 'saas', label: 'SaaS/Software' },
-      { value: 'ecommerce', label: 'E-commerce' },
-      { value: 'fintech', label: 'Fintech' },
-      { value: 'healthtech', label: 'Healthcare' },
-      { value: 'edtech', label: 'Education' },
-      { value: 'other', label: 'Other' }
-    ]
-  }
-];
-
-export const settingsFields: FormField[] = [
-  {
-    name: 'notifications',
-    label: 'Email Notifications',
-    type: 'select',
-    placeholder: 'Choose notification frequency',
-    required: true,
-    options: [
-      { value: 'all', label: 'All notifications' },
-      { value: 'important', label: 'Important only' },
-      { value: 'weekly', label: 'Weekly digest' },
-      { value: 'none', label: 'None' }
-    ]
-  },
-  {
-    name: 'timezone',
-    label: 'Timezone',
-    type: 'select',
-    placeholder: 'Select your timezone',
-    required: true,
-    options: [
-      { value: 'UTC-8', label: 'Pacific Time (PST)' },
-      { value: 'UTC-5', label: 'Eastern Time (EST)' },
-      { value: 'UTC+0', label: 'UTC/GMT' },
-      { value: 'UTC+1', label: 'Central European Time' },
-      { value: 'UTC+8', label: 'China Standard Time' }
-    ]
-  },
-  {
-    name: 'language',
-    label: 'Language',
-    type: 'select',
-    placeholder: 'Select language',
-    required: true,
-    options: [
-      { value: 'en', label: 'English' },
-      { value: 'es', label: 'Spanish' },
-      { value: 'fr', label: 'French' },
-      { value: 'de', label: 'German' },
-      { value: 'zh', label: 'Chinese' }
-    ]
-  }
-];
-
-// Reusable Action Dialog Components
-interface ActionDialogComponentProps {
-  onSubmit: (data: Record<string, string>) => void;
-  className?: string;
+interface DeletePostButtonProps {
+  postId: string
+  postTitle: string
+  onSuccess?: () => void
 }
 
-interface CreateProjectDialogProps extends ActionDialogComponentProps {
-  userId?: string;
-  open?: boolean;
-  onOpenChange?: (open: boolean) => void;
-}
+export function DeletePostButton({ postId, postTitle, onSuccess }: DeletePostButtonProps) {
+  const [isDeleting, setIsDeleting] = React.useState(false)
 
-export function CreateProjectDialog({ onSubmit, className, userId, open, onOpenChange }: CreateProjectDialogProps) {
-  // Create project fields with validation
-  const projectFieldsWithValidation = createProjectFields.map(field => {
-    if (field.name === 'name' && userId) {
-      return {
-        ...field,
-        validate: async (value: string) => {
-          if (!value.trim()) return null;
-          
-          try {
-            // Import ProjectService dynamically to avoid circular dependency
-            // Project service removed - customize as needed
-            // Project validation removed - customize as needed
-            return null;
-          } catch (error) {
-            console.error('Error validating project name:', error);
-            return 'Unable to validate project name. Please try again.';
-          }
-        }
-      };
+  const handleDelete = async () => {
+    setIsDeleting(true)
+    
+    try {
+      const response = await fetch(`/api/posts/delete?postId=${postId}`, {
+        method: 'DELETE',
+      })
+
+      if (!response.ok) {
+        const errorData = await response.json()
+        throw new Error(errorData.error || 'Failed to delete post')
+      }
+
+      toast.success('Post deleted successfully!')
+      onSuccess?.()
+    } catch (error) {
+      console.error('Error deleting post:', error)
+      toast.error(error instanceof Error ? error.message : 'Failed to delete post. Please try again.')
+    } finally {
+      setIsDeleting(false)
     }
-    return field;
-  });
-
-  const isControlled = open !== undefined && onOpenChange !== undefined;
+  }
 
   return (
-    <ActionDialog
-      trigger={
-        !isControlled ? (
-          <Button className="gap-2 bg-blue-600 hover:bg-blue-700 text-white shadow-lg hover:shadow-xl transition-all duration-200">
-            <Plus className="w-4 h-4" />
-            New Project
-          </Button>
-        ) : undefined
-      }
-      title="Create New Project"
-      description="Start your journey from idea to validation with a new project"
-      fields={projectFieldsWithValidation}
-      onSubmit={onSubmit}
-      submitLabel="Create Project"
-      className={className}
-      open={open}
-      onOpenChange={onOpenChange}
-    />
-  );
+    <AlertDialog>
+      <AlertDialogTrigger asChild>
+        <Button
+          variant="ghost"
+          size="sm"
+          className="text-red-600 hover:text-red-700 hover:bg-red-50"
+        >
+          <Trash2 className="w-4 h-4 mr-2" />
+          Delete
+        </Button>
+      </AlertDialogTrigger>
+      <AlertDialogContent className="bg-white border-2 border-gray-300">
+        <AlertDialogHeader>
+          <AlertDialogTitle>Delete Post</AlertDialogTitle>
+          <AlertDialogDescription>
+            Are you sure you want to delete &quot;{postTitle}&quot;? This action cannot be undone and will also cancel the scheduled Cloud Task.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel className="border-gray-300">Cancel</AlertDialogCancel>
+          <AlertDialogAction
+            onClick={handleDelete}
+            disabled={isDeleting}
+            className="bg-red-600 hover:bg-red-700 text-white"
+          >
+            {isDeleting ? 'Deleting...' : 'Delete'}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  )
 }
 
-export function BugReportDialog({ onSubmit, className, trigger, open, onOpenChange }: ActionDialogComponentProps & { trigger?: React.ReactNode; open?: boolean; onOpenChange?: (open: boolean) => void; }) {
-  return (
-    <ActionDialog
-      trigger={
-        trigger ?? (
-          <Button variant="ghost" className="gap-2 justify-start">
-            <Bug className="w-4 h-4" />
-            Bug Report
-          </Button>
-        )
-      }
-      title="Report a Bug"
-      description="Help us improve by reporting any issues you encounter"
-      fields={bugReportFields}
-      onSubmit={onSubmit}
-      submitLabel="Submit Bug Report"
-      className={className}
-      open={open}
-      onOpenChange={onOpenChange}
-    />
-  );
+interface FeedbackDialogProps {
+  trigger: React.ReactNode
+  onSubmit: (data: Record<string, string>) => Promise<string | undefined>
 }
 
-export function SupportDialog({ onSubmit, className, trigger, open, onOpenChange }: ActionDialogComponentProps & { trigger?: React.ReactNode; open?: boolean; onOpenChange?: (open: boolean) => void; }) {
+export function FeatureRequestDialog({ trigger, onSubmit }: FeedbackDialogProps) {
+  const fields: FormField[] = [
+    {
+      name: 'title',
+      label: 'Feature Title',
+      type: 'text',
+      placeholder: 'Brief title for your feature request',
+      required: true,
+      maxLength: 100
+    },
+    {
+      name: 'description',
+      label: 'Description',
+      type: 'textarea',
+      placeholder: 'Describe the feature you would like to see',
+      required: true,
+      rows: 4,
+      maxLength: 500
+    },
+    {
+      name: 'useCase',
+      label: 'Use Case',
+      type: 'textarea',
+      placeholder: 'How would this feature help you?',
+      rows: 3,
+      maxLength: 300
+    }
+  ]
+
   return (
     <ActionDialog
-      trigger={
-        trigger ?? (
-          <Button variant="ghost" className="gap-2 justify-start">
-            <HelpCircle className="w-4 h-4" />
-            Get Support
-          </Button>
-        )
-      }
+      trigger={trigger}
+      title="Feature Request"
+      description="Have an idea for a new feature? We'd love to hear it!"
+      fields={fields}
+      onSubmit={onSubmit}
+      submitLabel="Submit Request"
+    />
+  )
+}
+
+export function SupportDialog({ trigger, onSubmit }: FeedbackDialogProps) {
+  const fields: FormField[] = [
+    {
+      name: 'subject',
+      label: 'Subject',
+      type: 'text',
+      placeholder: 'What do you need help with?',
+      required: true,
+      maxLength: 100
+    },
+    {
+      name: 'description',
+      label: 'Description',
+      type: 'textarea',
+      placeholder: 'Please describe your issue in detail',
+      required: true,
+      rows: 5,
+      maxLength: 1000
+    },
+    {
+      name: 'priority',
+      label: 'Priority',
+      type: 'select',
+      placeholder: 'Select priority',
+      options: [
+        { value: 'low', label: 'Low' },
+        { value: 'medium', label: 'Medium' },
+        { value: 'high', label: 'High' },
+        { value: 'urgent', label: 'Urgent' }
+      ]
+    }
+  ]
+
+  return (
+    <ActionDialog
+      trigger={trigger}
       title="Get Support"
-      description="We're here to help! Tell us what you need assistance with"
-      fields={supportFields}
+      description="Need help? Our support team is here to assist you."
+      fields={fields}
       onSubmit={onSubmit}
-      submitLabel="Send Support Request"
-      className={className}
-      open={open}
-      onOpenChange={onOpenChange}
+      submitLabel="Submit Request"
     />
-  );
+  )
 }
 
-export function FeatureRequestDialog({ onSubmit, className, trigger, open, onOpenChange }: ActionDialogComponentProps & { trigger?: React.ReactNode; open?: boolean; onOpenChange?: (open: boolean) => void; }) {
-  return (
-    <ActionDialog
-      trigger={
-        trigger ?? (
-          <Button variant="ghost" className="gap-2 justify-start">
-            <Zap className="w-4 h-4" />
-            Feature Request
-          </Button>
-        )
-      }
-      title="Request a Feature"
-      description="Share your ideas for new features that would help your workflow"
-      fields={featureRequestFields}
-      onSubmit={onSubmit}
-      submitLabel="Submit Feature Request"
-      className={className}
-      open={open}
-      onOpenChange={onOpenChange}
-    />
-  );
-}
-
-
-export function ProfileDialog({ onSubmit, className }: ActionDialogComponentProps) {
-  return (
-    <ActionDialog
-      trigger={
-        <Button variant="ghost" className="gap-2 justify-start">
-          <User className="w-4 h-4" />
-          Edit Profile
-        </Button>
-      }
-      title="Edit Profile"
-      description="Update your profile information and preferences"
-      fields={profileFields}
-      onSubmit={onSubmit}
-      submitLabel="Save Profile"
-      className={className}
-    />
-  );
-}
-
-export function SettingsDialog({ onSubmit, className }: ActionDialogComponentProps) {
-  return (
-    <ActionDialog
-      trigger={
-        <Button variant="ghost" className="gap-2 justify-start">
-          <Settings className="w-4 h-4" />
-          Settings
-        </Button>
-      }
-      title="Settings"
-      description="Manage your account settings and preferences"
-      fields={settingsFields}
-      onSubmit={onSubmit}
-      submitLabel="Save Settings"
-      className={className}
-    />
-  );
-}
-
-// ============================================================================
-// CONVERTED FORMS - Using ActionDialog Template
-// ============================================================================
-
-/**
- * Account Settings Dialog
- * Allows users to update their personal information
- */
-export function AccountSettingsDialogTemplate({ 
-  onSubmit, 
-  open, 
-  onOpenChange,
-  initialData 
-}: { 
-  onSubmit: (data: Record<string, string>) => Promise<void> | void;
-  open?: boolean;
-  onOpenChange?: (open: boolean) => void;
-  initialData?: {
-    displayName?: string;
-    firstName?: string;
-    lastName?: string;
-    company?: string;
-    role?: string;
-  };
-}) {
-  const accountFields: FormField[] = [
+export function BugReportDialog({ trigger, onSubmit }: FeedbackDialogProps) {
+  const fields: FormField[] = [
     {
-      name: 'displayName',
-      label: 'Display Name',
+      name: 'title',
+      label: 'Bug Title',
       type: 'text',
-      placeholder: 'John Doe',
-      required: false,
-      defaultValue: initialData?.displayName || ''
+      placeholder: 'Brief title for the bug',
+      required: true,
+      maxLength: 100
     },
     {
-      name: 'firstName',
-      label: 'First Name',
-      type: 'text',
-      placeholder: 'John',
-      required: false,
-      defaultValue: initialData?.firstName || ''
+      name: 'description',
+      label: 'Description',
+      type: 'textarea',
+      placeholder: 'Describe what happened',
+      required: true,
+      rows: 4,
+      maxLength: 500
     },
     {
-      name: 'lastName',
-      label: 'Last Name',
-      type: 'text',
-      placeholder: 'Doe',
-      required: false,
-      defaultValue: initialData?.lastName || ''
+      name: 'steps',
+      label: 'Steps to Reproduce',
+      type: 'textarea',
+      placeholder: 'How can we reproduce this bug?',
+      rows: 3,
+      maxLength: 500
     },
     {
-      name: 'company',
-      label: 'Company',
-      type: 'text',
-      placeholder: 'Acme Inc.',
-      required: false,
-      defaultValue: initialData?.company || ''
-    },
-    {
-      name: 'role',
-      label: 'Role',
-      type: 'text',
-      placeholder: 'Product Manager',
-      required: false,
-      defaultValue: initialData?.role || ''
+      name: 'severity',
+      label: 'Severity',
+      type: 'select',
+      placeholder: 'Select severity',
+      options: [
+        { value: 'minor', label: 'Minor' },
+        { value: 'moderate', label: 'Moderate' },
+        { value: 'major', label: 'Major' },
+        { value: 'critical', label: 'Critical' }
+      ]
     }
-  ];
+  ]
 
   return (
     <ActionDialog
-      trigger={undefined}
-      title="Account Settings"
-      description="Update your personal information. Changes will be saved to your profile."
-      fields={accountFields}
+      trigger={trigger}
+      title="Report a Bug"
+      description="Found a bug? Help us fix it by providing details."
+      fields={fields}
       onSubmit={onSubmit}
-      submitLabel="Save Changes"
-      cancelLabel="Cancel"
-      open={open}
-      onOpenChange={onOpenChange}
-      className="sm:max-w-[500px]"
+      submitLabel="Submit Report"
     />
-  );
+  )
 }
 
-/**
- * User Onboarding Dialog
- * Single-step onboarding for new users
- */
-export function UserOnboardingDialogTemplate({ 
-  onSubmit, 
+interface AccountSettingsDialogProps {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  initialData: {
+    displayName: string
+    firstName: string
+    lastName: string
+    company: string
+    role: string
+  }
+  onSubmit: (data: Record<string, string>) => Promise<void>
+}
+
+export function AccountSettingsDialogTemplate({ 
   open, 
+  onOpenChange, 
+  initialData, 
+  onSubmit 
+}: AccountSettingsDialogProps) {
+  const [isLoading, setIsLoading] = React.useState(false)
+  const [formData, setFormData] = React.useState(initialData)
+
+  // Update form data when initialData changes
+  React.useEffect(() => {
+    setFormData(initialData)
+  }, [initialData])
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setIsLoading(true)
+    try {
+      await onSubmit(formData)
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="bg-white border-2 border-gray-300">
+        <DialogHeader>
+          <DialogTitle>Account Settings</DialogTitle>
+          <DialogDescription>
+            Update your account information
+          </DialogDescription>
+        </DialogHeader>
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="space-y-2">
+            <Label htmlFor="displayName">Display Name</Label>
+            <Input
+              id="displayName"
+              value={formData.displayName}
+              onChange={(e) => setFormData({ ...formData, displayName: e.target.value })}
+              placeholder="Your display name"
+              className="border-gray-300"
+            />
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="firstName">First Name</Label>
+              <Input
+                id="firstName"
+                value={formData.firstName}
+                onChange={(e) => setFormData({ ...formData, firstName: e.target.value })}
+                placeholder="First name"
+                className="border-gray-300"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="lastName">Last Name</Label>
+              <Input
+                id="lastName"
+                value={formData.lastName}
+                onChange={(e) => setFormData({ ...formData, lastName: e.target.value })}
+                placeholder="Last name"
+                className="border-gray-300"
+              />
+            </div>
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="company">Company</Label>
+            <Input
+              id="company"
+              value={formData.company}
+              onChange={(e) => setFormData({ ...formData, company: e.target.value })}
+              placeholder="Company name"
+              className="border-gray-300"
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="role">Role</Label>
+            <Input
+              id="role"
+              value={formData.role}
+              onChange={(e) => setFormData({ ...formData, role: e.target.value })}
+              placeholder="Your role"
+              className="border-gray-300"
+            />
+          </div>
+          <div className="flex justify-end gap-2 pt-4">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => onOpenChange(false)}
+              className="border-gray-300"
+              disabled={isLoading}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              className="bg-black text-white hover:bg-gray-800"
+              disabled={isLoading}
+            >
+              {isLoading ? 'Saving...' : 'Save Changes'}
+            </Button>
+          </div>
+        </form>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+// User Onboarding Dialog Template
+export function UserOnboardingDialogTemplate({
+  open,
   onOpenChange,
-  initialData 
-}: { 
-  onSubmit: (data: Record<string, string>) => Promise<void> | void;
-  open?: boolean;
-  onOpenChange?: (open: boolean) => void;
-  initialData?: {
-    firstName?: string;
-    lastName?: string;
-    company?: string;
-    role?: string;
-  };
+  onSubmit,
+  initialData = {}
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onSubmit: (data: Record<string, string>) => void;
+  initialData?: Record<string, string>;
 }) {
-  const onboardingFields: FormField[] = [
+  const fields: FormField[] = [
     {
       name: 'firstName',
       label: 'First Name',
       type: 'text',
       placeholder: 'Enter your first name',
       required: true,
-      defaultValue: initialData?.firstName || ''
+      defaultValue: initialData.firstName || ''
     },
     {
       name: 'lastName',
@@ -662,48 +386,35 @@ export function UserOnboardingDialogTemplate({
       type: 'text',
       placeholder: 'Enter your last name',
       required: true,
-      defaultValue: initialData?.lastName || ''
+      defaultValue: initialData.lastName || ''
     },
     {
       name: 'company',
       label: 'Company',
       type: 'text',
       placeholder: 'Enter your company name',
-      required: true,
-      defaultValue: initialData?.company || ''
+      defaultValue: initialData.company || ''
     },
     {
       name: 'role',
       label: 'Role',
-      type: 'select',
-      placeholder: 'Select your role',
-      required: true,
-      defaultValue: initialData?.role || '',
-      options: [
-        { value: 'Founder/CEO', label: 'Founder/CEO' },
-        { value: 'Product Manager', label: 'Product Manager' },
-        { value: 'Developer/Engineer', label: 'Developer/Engineer' },
-        { value: 'Designer', label: 'Designer' },
-        { value: 'Marketing Manager', label: 'Marketing Manager' },
-        { value: 'Sales Manager', label: 'Sales Manager' },
-        { value: 'Operations Manager', label: 'Operations Manager' },
-        { value: 'Other', label: 'Other' }
-      ]
+      type: 'text',
+      placeholder: 'Enter your job title',
+      defaultValue: initialData.role || ''
     }
   ];
 
   return (
     <ActionDialog
-      trigger={undefined}
-      title="Welcome to PostPilot"
-      description="Let's get to know you better"
-      fields={onboardingFields}
-      onSubmit={onSubmit}
-      submitLabel="Complete Setup"
-      cancelLabel="Cancel"
+      trigger={<div />}
       open={open}
       onOpenChange={onOpenChange}
-      className="sm:max-w-[500px]"
+      title="Complete Your Profile"
+      description="Tell us a bit about yourself to get started"
+      fields={fields}
+      onSubmit={onSubmit}
+      submitLabel="Complete Setup"
+      cancelLabel="Skip for Now"
     />
   );
 }

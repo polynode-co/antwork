@@ -6,6 +6,7 @@ import { DatabaseService } from '@/services/database-service'
 import { useAuth } from '@/components/auth/auth-context'
 import { toast } from 'sonner'
 import { Team, Project, Campaign, ScheduledPost } from '@/types/database'
+import { DeletePostButton } from './action-forms'
 import {
   Dialog,
   DialogContent,
@@ -637,18 +638,34 @@ export function CreatePostDialog({ trigger, campaignId, onSuccess }: CreatePostD
         content.hashtags = hashtags
       }
 
-      await DatabaseService.createScheduledPost(user.uid, {
-        campaignId,
-        content,
-        scheduledFor: scheduledDate,
-        platforms
+      // Call the API to create the post and schedule the Cloud Task
+      const response = await fetch('/api/posts/create', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          userId: user.uid,
+          campaignId,
+          content,
+          scheduledFor: scheduledDate.toISOString(),
+          platforms
+        }),
       })
+
+      if (!response.ok) {
+        const errorData = await response.json()
+        throw new Error(errorData.error || 'Failed to create post')
+      }
+
+      const result = await response.json()
+      console.log('Post created:', result)
       
       toast.success('Post scheduled successfully!')
       onSuccess?.()
     } catch (error) {
       console.error('Error creating post:', error)
-      toast.error('Failed to schedule post. Please try again.')
+      toast.error(error instanceof Error ? error.message : 'Failed to schedule post. Please try again.')
     }
   }
 
@@ -672,6 +689,7 @@ interface UpdatePostDialogProps {
 
 export function UpdatePostDialog({ trigger, post, onSuccess }: UpdatePostDialogProps) {
   const { user } = useAuth()
+  const [isOpen, setIsOpen] = React.useState(false)
 
   // Format date and time from post.scheduledFor
   const formatDate = (date: Date) => {
@@ -768,17 +786,33 @@ export function UpdatePostDialog({ trigger, post, onSuccess }: UpdatePostDialogP
         content.hashtags = hashtags
       }
 
-      await DatabaseService.updateScheduledPost(post.id, {
-        content,
-        scheduledFor: scheduledDate,
-        platforms
+      // Call the API to update the post and reschedule the Cloud Task
+      const response = await fetch('/api/posts/update', {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          postId: post.id,
+          content,
+          scheduledFor: scheduledDate.toISOString(),
+          platforms
+        }),
       })
+
+      if (!response.ok) {
+        const errorData = await response.json()
+        throw new Error(errorData.error || 'Failed to update post')
+      }
+
+      const result = await response.json()
+      console.log('Post updated:', result)
       
       toast.success('Post updated successfully!')
       onSuccess?.()
     } catch (error) {
       console.error('Error updating post:', error)
-      toast.error('Failed to update post. Please try again.')
+      toast.error(error instanceof Error ? error.message : 'Failed to update post. Please try again.')
     }
   }
 
@@ -790,6 +824,39 @@ export function UpdatePostDialog({ trigger, post, onSuccess }: UpdatePostDialogP
       fields={fields}
       onSubmit={handleSubmit}
       submitLabel="Update Post"
+      open={isOpen}
+      onOpenChange={setIsOpen}
+      footer={({ handleSubmit: submitForm, canSubmit, isLoading, setDialogOpen }) => (
+        <div className="flex gap-3 w-full">
+          <DeletePostButton
+            postId={post.id}
+            postTitle={post.content.text.substring(0, 50)}
+            onSuccess={() => {
+              setDialogOpen(false)
+              onSuccess?.()
+            }}
+          />
+          <div className="flex gap-3 flex-1">
+            <Button 
+              type="button"
+              variant="outline" 
+              onClick={() => setDialogOpen(false)} 
+              className="flex-1 bg-white border-gray-200 text-gray-700 hover:bg-gray-50"
+              disabled={isLoading}
+            >
+              Cancel
+            </Button>
+            <Button 
+              type="button"
+              onClick={submitForm} 
+              className="flex-1 bg-gray-900 text-white hover:bg-gray-800"
+              disabled={!canSubmit || isLoading}
+            >
+              {isLoading ? 'Updating...' : 'Update Post'}
+            </Button>
+          </div>
+        </div>
+      )}
     />
   )
 }

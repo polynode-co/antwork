@@ -5,18 +5,27 @@ const nextConfig = {
   // Enable standalone output for Docker builds
   output: 'standalone',
 
-  webpack: (config) => {
+  webpack: (config, { isServer }) => {
     config.resolve.alias = {
       ...config.resolve.alias,
       '@': path.join(process.cwd(), 'src'),
     };
+    
+    // Fix for Google Cloud Tasks dynamic imports
+    if (isServer) {
+      config.externals = config.externals || [];
+      config.externals.push({
+        '@google-cloud/tasks': 'commonjs @google-cloud/tasks',
+      });
+    }
+    
     return config;
   },
   
   // Experimental features for better dev performance
   experimental: {
     // Enable server components directory
-    serverComponentsExternalPackages: ['firebase-admin'],
+    serverComponentsExternalPackages: ['firebase-admin', '@google-cloud/tasks'],
     // Optimize package imports for faster builds
     optimizePackageImports: [
       'lucide-react',
