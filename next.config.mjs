@@ -6,8 +6,7 @@ const nextConfig = {
   output: 'standalone',
   experimental: {
     // Enable server components directory
-    // Don't externalize @google-cloud/tasks - we need webpack to bundle it
-    serverComponentsExternalPackages: ['firebase-admin'],
+    serverComponentsExternalPackages: ['firebase-admin', '@google-cloud/tasks'],
     // Optimize package imports for faster builds
     optimizePackageImports: [
       'lucide-react',
@@ -29,22 +28,7 @@ const nextConfig = {
       '@': path.join(process.cwd(), 'src'),
     };
     
-    // Don't externalize @google-cloud/tasks - let webpack bundle it
-    // This ensures JSON config files are included
-    if (isServer) {
-      // Remove @google-cloud/tasks from externals if it exists
-      config.externals = config.externals || [];
-    }
-    
     return config;
-  },
-  
-  // Ensure Cloud Tasks ESM JSON config is included in standalone output
-  outputFileTracingIncludes: {
-    '/api/posts/create': ['node_modules/@google-cloud/tasks/build/esm/src/v2/cloud_tasks_client_config.json'],
-    '/api/posts/update': ['node_modules/@google-cloud/tasks/build/esm/src/v2/cloud_tasks_client_config.json'],
-    '/api/posts/delete': ['node_modules/@google-cloud/tasks/build/esm/src/v2/cloud_tasks_client_config.json'],
-    '/api/posts/publish': ['node_modules/@google-cloud/tasks/build/esm/src/v2/cloud_tasks_client_config.json'],
   },
   
   // Image optimization
