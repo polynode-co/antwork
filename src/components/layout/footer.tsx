@@ -1,5 +1,6 @@
 import React from 'react';
 import Image from 'next/image';
+import Link from 'next/link';
 
 interface FooterProps {
   className?: string;
@@ -25,7 +26,16 @@ export function Footer({ className }: FooterProps) {
             />
           </div>
           <div className="text-center flex-1">
-            <p className="text-white">© 2025 PostPilot. All rights reserved.</p>
+            <p className="text-white mb-2">© 2025 PostPilot. All rights reserved.</p>
+            <div className="flex justify-center space-x-4 text-sm">
+              <Link href="/privacy" className="text-white hover:text-gray-300 transition-colors">
+                Privacy Policy
+              </Link>
+              <span className="text-white">•</span>
+              <Link href="/terms" className="text-white hover:text-gray-300 transition-colors">
+                Terms of Service
+              </Link>
+            </div>
           </div>
           <div className="w-24"></div> {/* Spacer to balance the layout */}
         </div>
