@@ -6,7 +6,8 @@ const nextConfig = {
   output: 'standalone',
   experimental: {
     // Enable server components directory
-    serverComponentsExternalPackages: ['firebase-admin', '@google-cloud/tasks'],
+    // Don't externalize @google-cloud/tasks - we need webpack to bundle it
+    serverComponentsExternalPackages: ['firebase-admin'],
     // Optimize package imports for faster builds
     optimizePackageImports: [
       'lucide-react',
@@ -28,12 +29,11 @@ const nextConfig = {
       '@': path.join(process.cwd(), 'src'),
     };
     
-    // Fix for Google Cloud Tasks dynamic imports
+    // Don't externalize @google-cloud/tasks - let webpack bundle it
+    // This ensures JSON config files are included
     if (isServer) {
+      // Remove @google-cloud/tasks from externals if it exists
       config.externals = config.externals || [];
-      config.externals.push({
-        '@google-cloud/tasks': 'commonjs @google-cloud/tasks',
-      });
     }
     
     return config;
