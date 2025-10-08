@@ -118,7 +118,7 @@ export class DatabaseService {
       updatedAt: Timestamp.now(),
       settings: {
         socialMediaConnections: {
-          twitter: false,
+          x: false,
           linkedin: false,
           instagram: false,
           facebook: false,

@@ -131,7 +131,7 @@ export default function LandingPage() {
               <p className="text-palette-navy/60 font-medium text-sm uppercase tracking-wide">Works With Your Platforms</p>
               <div className="flex flex-wrap justify-center gap-4">
                 {[
-                  { name: "Twitter", icon: "𝕏", color: "bg-black" },
+                  { name: "X", icon: "𝕏", color: "bg-black" },
                   { name: "LinkedIn", icon: "in", color: "bg-blue-600" },
                   { name: "Instagram", icon: "📷", color: "bg-gradient-to-r from-purple-500 to-pink-500" },
                   { name: "Facebook", icon: "f", color: "bg-blue-500" },
@@ -171,7 +171,7 @@ export default function LandingPage() {
                 </div>
                 <h3 className="text-xl font-bold text-palette-navy mb-3">Connect Your Accounts</h3>
                 <p className="text-palette-navy/70 leading-relaxed">
-                  Link your social media accounts in seconds. Twitter, LinkedIn, Instagram, Facebook, and TikTok—all in one place.
+                  Link your social media accounts in seconds. X, LinkedIn, Instagram, Facebook, and TikTok—all in one place.
                 </p>
                 {/* Connector line for desktop */}
                 <div className="hidden md:block absolute top-10 left-full w-12 h-0.5 bg-gradient-to-r from-palette-gold to-palette-blue/30 -translate-x-1/2"></div>
@@ -628,7 +628,7 @@ export default function LandingPage() {
                 },
                 {
                   question: "Which social media platforms are supported?",
-                  answer: "PostPilot currently supports Twitter/X, LinkedIn, Instagram, Facebook, and TikTok. We're constantly adding more platforms based on user feedback."
+                  answer: "PostPilot currently supports X, LinkedIn, Instagram, Facebook, and TikTok. We're constantly adding more platforms based on user feedback."
                 },
                 {
                   question: "What happens to my data and accounts?",

@@ -172,7 +172,7 @@ export function CreateProjectDialog({ trigger, teamId, onSuccess }: CreateProjec
       label: 'Social Media Platforms',
       type: 'multi-select',
       placeholder: 'Select platforms',
-      multiSelectOptions: ['Twitter', 'LinkedIn', 'Instagram', 'Facebook', 'TikTok']
+      multiSelectOptions: ['X', 'LinkedIn', 'Instagram', 'Facebook', 'TikTok']
     }
   ]
 
@@ -187,7 +187,7 @@ export function CreateProjectDialog({ trigger, teamId, onSuccess }: CreateProjec
       const socialConnections = data.socialMediaConnections 
         ? data.socialMediaConnections.split(', ').reduce((acc, platform) => {
             const normalizedPlatform = platform.toLowerCase()
-            if (['twitter', 'linkedin', 'instagram', 'facebook', 'tiktok'].includes(normalizedPlatform)) {
+            if (['x', 'linkedin', 'instagram', 'facebook', 'tiktok'].includes(normalizedPlatform)) {
               acc[normalizedPlatform] = true
             }
             return acc
@@ -200,7 +200,7 @@ export function CreateProjectDialog({ trigger, teamId, onSuccess }: CreateProjec
         teamId,
         settings: {
           socialMediaConnections: {
-            twitter: socialConnections.twitter || false,
+            x: socialConnections.x || false,
             linkedin: socialConnections.linkedin || false,
             instagram: socialConnections.instagram || false,
             facebook: socialConnections.facebook || false,
@@ -594,7 +594,7 @@ export function CreatePostDialog({ trigger, campaignId, onSuccess }: CreatePostD
       type: 'multi-select',
       placeholder: 'Select platforms',
       required: true,
-      multiSelectOptions: ['Twitter', 'LinkedIn', 'Instagram', 'Facebook', 'TikTok']
+      multiSelectOptions: ['X', 'LinkedIn', 'Instagram', 'Facebook', 'TikTok']
     },
     {
       name: 'hashtags',
@@ -621,7 +621,7 @@ export function CreatePostDialog({ trigger, campaignId, onSuccess }: CreatePostD
       const platforms = data.platforms
         .split(', ')
         .map(p => p.toLowerCase())
-        .filter(p => ['twitter', 'linkedin', 'instagram', 'facebook', 'tiktok'].includes(p)) as ('twitter' | 'linkedin' | 'instagram' | 'facebook' | 'tiktok')[]
+        .filter(p => ['x', 'linkedin', 'instagram', 'facebook', 'tiktok'].includes(p)) as ('x' | 'linkedin' | 'instagram' | 'facebook' | 'tiktok')[]
 
       // Parse hashtags
       const hashtags = data.hashtags
@@ -723,7 +723,7 @@ export function UpdatePostDialog({ trigger, post, onSuccess }: UpdatePostDialogP
       type: 'multi-select',
       placeholder: 'Select platforms',
       required: true,
-      multiSelectOptions: ['Twitter', 'LinkedIn', 'Instagram', 'Facebook', 'TikTok'],
+      multiSelectOptions: ['X', 'LinkedIn', 'Instagram', 'Facebook', 'TikTok'],
       defaultChips: currentPlatforms
     },
     {
@@ -752,7 +752,7 @@ export function UpdatePostDialog({ trigger, post, onSuccess }: UpdatePostDialogP
       const platforms = data.platforms
         .split(', ')
         .map(p => p.toLowerCase())
-        .filter(p => ['twitter', 'linkedin', 'instagram', 'facebook', 'tiktok'].includes(p)) as ('twitter' | 'linkedin' | 'instagram' | 'facebook' | 'tiktok')[]
+        .filter(p => ['x', 'linkedin', 'instagram', 'facebook', 'tiktok'].includes(p)) as ('x' | 'linkedin' | 'instagram' | 'facebook' | 'tiktok')[]
 
       // Parse hashtags
       const hashtags = data.hashtags

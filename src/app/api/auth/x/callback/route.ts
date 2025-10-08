@@ -30,7 +30,7 @@ export async function GET(request: NextRequest) {
       `${process.env.X_CLIENT_ID}:${process.env.X_CLIENT_SECRET}`
     ).toString('base64')
 
-    const tokenResp = await fetch('https://api.twitter.com/2/oauth2/token', {
+    const tokenResp = await fetch('https://api.x.com/2/oauth2/token', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/x-www-form-urlencoded',
@@ -59,7 +59,7 @@ export async function GET(request: NextRequest) {
     }
 
     // Get user info (to identify the connected account)
-    const meResp = await fetch('https://api.twitter.com/2/users/me', {
+    const meResp = await fetch('https://api.x.com/2/users/me', {
       headers: { Authorization: `Bearer ${tokenData.access_token}` },
     })
     if (!meResp.ok) {
@@ -73,7 +73,7 @@ export async function GET(request: NextRequest) {
     const accountsRef = adminDb.collection('social_accounts')
     const existingQuery = await accountsRef
       .where('ownerId', '==', userId)
-      .where('platform', '==', 'twitter')
+      .where('platform', '==', 'x')
       .where('accountId', '==', me.data.id)
       .limit(1)
       .get()
@@ -99,16 +99,16 @@ export async function GET(request: NextRequest) {
       // Create new account
       await accountsRef.add({
         ownerId: userId,
-        platform: 'twitter',
+        platform: 'x',
         accountId: me.data.id,
         connectedAt: admin.firestore.FieldValue.serverTimestamp(),
         ...payload,
       })
     }
 
-    // Mark project as connected to twitter
+    // Mark project as connected to x
     await adminDb.collection('projects').doc(projectId).update({
-      'settings.socialMediaConnections.twitter': true,
+      'settings.socialMediaConnections.x': true,
       updatedAt: admin.firestore.FieldValue.serverTimestamp(),
     })
 

@@ -1,11 +1,11 @@
 # 🚀 PostPilot - Social Media Management Platform
 
-**Schedule and publish content to LinkedIn, Twitter, and YouTube from one unified dashboard. Manage multiple accounts, company pages, and personal profiles with ease.**
+**Schedule and publish content to LinkedIn, X, and YouTube from one unified dashboard. Manage multiple accounts, company pages, and personal profiles with ease.**
 
 ## ✨ Key Features
 
 - **📅 Visual Calendar**: Schedule posts across all platforms with an intuitive calendar interface
-- **🔗 Multiple Accounts**: Connect personal profiles and company pages (LinkedIn, Twitter, YouTube)
+- **🔗 Multiple Accounts**: Connect personal profiles and company pages (LinkedIn, X, YouTube)
 - **🏢 Organization Ready**: Team/Project/Campaign hierarchy for structured content management
 - **✅ Account Selection**: Choose which accounts to post from per project
 - **📊 Post Management**: Create, edit, and schedule posts with platform-specific content
@@ -20,7 +20,7 @@
 - **Database**: Firestore with security rules
 - **Authentication**: Firebase Authentication
 - **Payments**: Stripe (subscriptions, webhooks, customer portal)
-- **Social APIs**: LinkedIn OAuth 2.0, Twitter API (coming soon), YouTube API (coming soon)
+- **Social APIs**: LinkedIn OAuth 2.0, X API (coming soon), YouTube API (coming soon)
 - **Infrastructure**: Google Cloud Platform (Cloud Run, Cloud Build)
 - **IaC**: Terraform for infrastructure management
 
@@ -66,7 +66,7 @@ npm run dev
 
 **Note**: Company page access requires LinkedIn's Community Management API approval (1-2 days). See `LINKEDIN_SETUP_GUIDE.md` for details.
 
-### Twitter & YouTube (Coming Soon)
+### X & YouTube (Coming Soon)
 OAuth integrations ready, implementation in progress.
 
 ## 📋 Prerequisites
@@ -270,7 +270,7 @@ User
                 └── Scheduled Posts
 
 Social Accounts (connected per user)
- ├── Personal Profiles (LinkedIn, Twitter, YouTube)
+ ├── Personal Profiles (LinkedIn, X, YouTube)
  └── Company Pages (LinkedIn organizations)
 
 Project Settings
@@ -364,7 +364,7 @@ npm test
 2. **Subscribe** → Choose a plan (free trial available)
 3. **Create Team** → Set up your organization
 4. **Create Project** → Add a product/brand
-5. **Connect Accounts** → Link LinkedIn, Twitter, or YouTube
+5. **Connect Accounts** → Link LinkedIn, X, or YouTube
 6. **Select Accounts** → Choose which accounts to post from
 7. **Create Campaign** → Organize your content strategy
 8. **Schedule Posts** → Create and schedule content
@@ -394,7 +394,7 @@ npm test
 - Account selection per project
 
 ### 🔄 In Progress
-- Twitter/X OAuth integration
+- X OAuth integration
 - YouTube OAuth integration
 - Actual post publishing (currently scheduling only)
 - Cloud Tasks for scheduled execution

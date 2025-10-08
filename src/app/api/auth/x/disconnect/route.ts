@@ -14,7 +14,7 @@ export async function POST(request: NextRequest) {
     const accountsRef = adminDb.collection('social_accounts')
     const snapshot = await accountsRef
       .where('ownerId', '==', userId)
-      .where('platform', '==', 'twitter')
+      .where('platform', '==', 'x')
       .get()
 
     // Best-effort: try to invalidate tokens (if app-only bearer available). Optional.
@@ -29,7 +29,7 @@ export async function POST(request: NextRequest) {
     }
 
     await adminDb.collection('projects').doc(projectId).update({
-      'settings.socialMediaConnections.twitter': false,
+      'settings.socialMediaConnections.x': false,
       updatedAt: admin.firestore.FieldValue.serverTimestamp(),
     })
 

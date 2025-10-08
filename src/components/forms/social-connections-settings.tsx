@@ -18,12 +18,12 @@ interface SocialConnectionsSettingsProps {
   projectId: string;
   currentConnections: {
     linkedin?: boolean;
-    twitter?: boolean;
+    x?: boolean;
     youtube?: boolean;
   };
   selectedAccounts?: {
     linkedin?: string[];
-    twitter?: string[];
+    x?: string[];
     youtube?: string[];
   };
 }
@@ -37,20 +37,20 @@ export function SocialConnectionsSettings({
   const { user } = useAuth();
   const [accounts, setAccounts] = useState<{
     linkedin: SocialAccount[];
-    twitter: SocialAccount[];
+    x: SocialAccount[];
     youtube: SocialAccount[];
   }>({
     linkedin: [],
-    twitter: [],
+    x: [],
     youtube: [],
   });
   const [selectedAccounts, setSelectedAccounts] = useState<{
     linkedin: string[];
-    twitter: string[];
+    x: string[];
     youtube: string[];
   }>({
     linkedin: initialSelectedAccounts?.linkedin || [],
-    twitter: initialSelectedAccounts?.twitter || [],
+    x: initialSelectedAccounts?.x || [],
     youtube: initialSelectedAccounts?.youtube || [],
   });
   const [loading, setLoading] = useState(true);
@@ -69,11 +69,11 @@ export function SocialConnectionsSettings({
 
       const accountsData: {
         linkedin: SocialAccount[];
-        twitter: SocialAccount[];
+        x: SocialAccount[];
         youtube: SocialAccount[];
       } = {
         linkedin: [],
-        twitter: [],
+        x: [],
         youtube: [],
       };
 
@@ -87,8 +87,8 @@ export function SocialConnectionsSettings({
           expiresAt: data.expiresAt?.toDate(),
         } as SocialAccount;
         
-        if (data.platform === 'linkedin' || data.platform === 'twitter' || data.platform === 'youtube') {
-          const platform = data.platform as 'linkedin' | 'twitter' | 'youtube';
+        if (data.platform === 'linkedin' || data.platform === 'x' || data.platform === 'youtube') {
+          const platform = data.platform as 'linkedin' | 'x' | 'youtube';
           accountsData[platform].push(account);
         }
       });
@@ -105,7 +105,7 @@ export function SocialConnectionsSettings({
     loadSocialAccounts();
   }, [loadSocialAccounts, projectId]);
 
-  const handleConnect = async (platform: 'linkedin' | 'twitter' | 'youtube') => {
+  const handleConnect = async (platform: 'linkedin' | 'x' | 'youtube') => {
     if (!user?.uid) {
       toast.error('You must be logged in to connect social accounts');
       return;
@@ -115,7 +115,7 @@ export function SocialConnectionsSettings({
       // Redirect to LinkedIn OAuth
       const authUrl = `/api/auth/linkedin?projectId=${projectId}&userId=${user.uid}`;
       window.location.href = authUrl;
-    } else if (platform === 'twitter') {
+    } else if (platform === 'x') {
       // Redirect to X OAuth
       const authUrl = `/api/auth/x?projectId=${projectId}&userId=${user.uid}`;
       window.location.href = authUrl;
@@ -125,7 +125,7 @@ export function SocialConnectionsSettings({
     }
   };
 
-  const handleAccountSelection = async (platform: 'linkedin' | 'twitter' | 'youtube', accountId: string, checked: boolean) => {
+  const handleAccountSelection = async (platform: 'linkedin' | 'x' | 'youtube', accountId: string, checked: boolean) => {
     const newSelectedAccounts = { ...selectedAccounts };
     
     if (checked) {
@@ -152,7 +152,7 @@ export function SocialConnectionsSettings({
     }
   };
 
-  const handleDisconnectAccount = async (accountId: string, accountName: string, platform: 'linkedin' | 'twitter' | 'youtube') => {
+  const handleDisconnectAccount = async (accountId: string, accountName: string, platform: 'linkedin' | 'x' | 'youtube') => {
     if (!confirm(`Are you sure you want to disconnect ${accountName}?`)) {
       return;
     }
@@ -201,11 +201,11 @@ export function SocialConnectionsSettings({
     );
   }
 
-  const renderAccountsList = (platform: 'linkedin' | 'twitter' | 'youtube', platformAccounts: SocialAccount[]) => {
+  const renderAccountsList = (platform: 'linkedin' | 'x' | 'youtube', platformAccounts: SocialAccount[]) => {
     if (platformAccounts.length === 0) return null;
 
     // For X, do not render selection UI – one account per email policy
-    if (platform === 'twitter') return null;
+    if (platform === 'x') return null;
 
     return (
       <div className="mt-4 space-y-2 pl-4 border-l-2 border-gray-200">
@@ -287,12 +287,12 @@ export function SocialConnectionsSettings({
         {/* X */}
         <div>
           <SocialConnectionCard
-            platform="twitter"
-            isConnected={accounts.twitter.length > 0}
-            onConnect={() => handleConnect('twitter')}
-            accountName={accounts.twitter[0]?.accountName}
-            accountHandle={accounts.twitter[0]?.accountHandle}
-            profileImageUrl={accounts.twitter[0]?.profileImageUrl}
+            platform="x"
+            isConnected={accounts.x.length > 0}
+            onConnect={() => handleConnect('x')}
+            accountName={accounts.x[0]?.accountName}
+            accountHandle={accounts.x[0]?.accountHandle}
+            profileImageUrl={accounts.x[0]?.profileImageUrl}
           />
           {/* No account selection for X */}
         </div>

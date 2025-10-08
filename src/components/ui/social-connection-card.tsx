@@ -6,7 +6,7 @@ import { Check } from 'lucide-react';
 import Image from 'next/image';
 
 interface SocialConnectionCardProps {
-  platform: 'linkedin' | 'twitter' | 'youtube';
+  platform: 'linkedin' | 'x' | 'youtube';
   isConnected: boolean;
   onConnect: () => void;
   accountName?: string;
@@ -25,7 +25,7 @@ const platformConfig = {
     color: 'border-[#0A66C2]',
     bgColor: 'bg-[#0A66C2]/5',
   },
-  twitter: {
+  x: {
     name: 'X',
     logo: (
       <svg viewBox="0 0 24 24" className="w-12 h-12" fill="#000000">

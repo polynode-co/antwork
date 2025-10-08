@@ -71,7 +71,7 @@ export async function POST(request: NextRequest) {
     const selectedAccounts = projectSnap.data()?.settings?.selectedSocialAccounts || {};
 
     // Publish to each platform
-    const supportedPlatforms = ['linkedin', 'twitter', 'youtube'] as const;
+    const supportedPlatforms = ['linkedin', 'x', 'youtube'] as const;
     type SupportedPlatform = typeof supportedPlatforms[number];
 
     const filteredPlatforms = (post.platforms as string[])
@@ -129,7 +129,7 @@ export async function POST(request: NextRequest) {
  * Publish to social media platform
  */
 async function publishToSocialMedia(
-  platform: 'linkedin' | 'twitter' | 'youtube',
+  platform: 'linkedin' | 'x' | 'youtube',
   post: ScheduledPost,
   selectedAccountIds: string[]
 ): Promise<void> {
@@ -147,8 +147,8 @@ async function publishToSocialMedia(
   for (const account of accounts) {
     if (platform === 'linkedin') {
       await publishToLinkedIn(account, post);
-    } else if (platform === 'twitter') {
-      await publishToTwitter(account, post);
+    } else if (platform === 'x') {
+      await publishToX(account, post);
     } else if (platform === 'youtube') {
       await publishToYouTube(account, post);
     }
@@ -198,9 +198,9 @@ async function publishToLinkedIn(account: SocialAccount, post: ScheduledPost): P
 }
 
 /**
- * Publish to X (Twitter) via API v2 using user-context OAuth 2.0 token
+ * Publish to X via API v2 using user-context OAuth 2.0 token
  */
-async function publishToTwitter(account: SocialAccount, post: ScheduledPost): Promise<void> {
+async function publishToX(account: SocialAccount, post: ScheduledPost): Promise<void> {
   if (!account.accessToken) {
     throw new Error('No X access token found for this account');
   }
@@ -210,7 +210,7 @@ async function publishToTwitter(account: SocialAccount, post: ScheduledPost): Pr
     throw new Error('Tweet text is required');
   }
 
-  const response = await fetch('https://api.twitter.com/2/tweets', {
+  const response = await fetch('https://api.x.com/2/tweets', {
     method: 'POST',
     headers: {
       'Authorization': `Bearer ${account.accessToken}`,
