@@ -6,9 +6,9 @@ import { getFirestore } from "firebase/firestore";
 // Your web app's Firebase configuration
 const firebaseConfig = {
   apiKey: "insert_api_key_here",
-  authDomain: "insert_gcp_project_id_here.firebaseapp.com",
-  projectId: "insert_gcp_project_id_here",
-  storageBucket: "insert_gcp_project_id_here.firebasestorage.app",
+  authDomain: "antwork-app-dev-01.firebaseapp.com",
+  projectId: "antwork-app-dev-01",
+  storageBucket: "antwork-app-dev-01.firebasestorage.app",
   messagingSenderId: "insert_messaging_sender_id_here",
   appId: "insert_app_id_here:web:insert_app_id_here"
 };

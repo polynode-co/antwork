@@ -19,7 +19,7 @@ export function initializeAdmin() {
     // Local development: use projectId from client Firebase config
     return admin.initializeApp({
       credential: admin.credential.applicationDefault(),
-      projectId: 'insert_gcp_project_id_here', // Match your Firebase project
+      projectId: 'antwork-app-dev-01', // Match your Firebase project
     });
   }
 }

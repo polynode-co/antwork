@@ -35,7 +35,7 @@ const Stripe = require('stripe');
       const normalized = base.replace(/\/$/, '');
       return `${normalized}/api/stripe/webhook`;
     })();
-    const description = process.env.STRIPE_WEBHOOK_DESCRIPTION || 'PostPilot webhook endpoint';
+    const description = process.env.STRIPE_WEBHOOK_DESCRIPTION || 'Antwork webhook endpoint';
     const apiVersion = process.env.STRIPE_API_VERSION; // optional
 
     if (!secretKey) {

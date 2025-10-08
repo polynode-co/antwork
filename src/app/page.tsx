@@ -197,7 +197,7 @@ export default function LandingPage() {
                 </div>
                 <h3 className="text-xl font-bold text-palette-navy mb-3">Sit Back & Relax</h3>
                 <p className="text-palette-navy/70 leading-relaxed">
-                  Watch as PostPilot creates, schedules, and posts engaging content automatically. Review, edit, or let it run on autopilot.
+                  Watch as Antwork creates, schedules, and posts engaging content automatically. Review, edit, or let it run on autopilot.
                 </p>
               </div>
             </div>
@@ -215,7 +215,7 @@ export default function LandingPage() {
               </span>
               <br />
               <span className="text-palette-gold">
-                PostPilot Plan
+                Antwork Plan
               </span>
             </h2>
             
@@ -611,7 +611,7 @@ export default function LandingPage() {
               Frequently Asked Questions
             </h2>
             <p className="mt-4 text-lg text-palette-navy/70">
-              Everything you need to know about PostPilot
+              Everything you need to know about Antwork
             </p>
                 </div>
 
@@ -619,8 +619,8 @@ export default function LandingPage() {
             <div className="space-y-4">
               {[
                 {
-                  question: "How does PostPilot create content?",
-                  answer: "PostPilot uses advanced AI to analyze your brand voice, audience preferences, and trending news in your industry. It then generates engaging, contextually relevant posts that sound like you wrote them."
+                  question: "How does Antwork create content?",
+                  answer: "Antwork uses advanced AI to analyze your brand voice, audience preferences, and trending news in your industry. It then generates engaging, contextually relevant posts that sound like you wrote them."
                 },
                 {
                   question: "Can I review posts before they go live?",
@@ -628,7 +628,7 @@ export default function LandingPage() {
                 },
                 {
                   question: "Which social media platforms are supported?",
-                  answer: "PostPilot currently supports X, LinkedIn, Instagram, Facebook, and TikTok. We're constantly adding more platforms based on user feedback."
+                  answer: "Antwork currently supports X, LinkedIn, Instagram, Facebook, and TikTok. We're constantly adding more platforms based on user feedback."
                 },
                 {
                   question: "What happens to my data and accounts?",
@@ -686,7 +686,7 @@ export default function LandingPage() {
               <span className="text-palette-gold">Ready to Transform Your Social Media?</span><br />Start Posting Smarter Today.
             </h2>
             <p className="mt-4 text-xl text-palette-cream/80 mb-10 max-w-2xl mx-auto">
-              Join thousands of creators and businesses using PostPilot to automate their social media with AI-powered content that engages and converts.
+              Join thousands of creators and businesses using Antwork to automate their social media with AI-powered content that engages and converts.
             </p>
             <Button 
               onClick={() => user ? router.push('/home') : router.push('/auth')}

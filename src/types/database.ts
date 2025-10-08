@@ -1,4 +1,4 @@
-// Database types for PostPilot hierarchy
+// Database types for Antwork hierarchy
 
 export interface User {
   id: string;

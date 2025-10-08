@@ -1,4 +1,4 @@
-# 🚀 PostPilot - Social Media Management Platform
+# 🚀 Antwork - Social Media Management Platform
 
 **Schedule and publish content to LinkedIn, X, and YouTube from one unified dashboard. Manage multiple accounts, company pages, and personal profiles with ease.**
 
@@ -28,8 +28,8 @@
 
 ```bash
 # 1. Clone and install
-git clone <your-repo-url> postpilot
-cd postpilot
+git clone <your-repo-url> antwork
+cd antwork
 npm install
 
 # 2. Set up environment
@@ -85,7 +85,7 @@ OAuth integrations ready, implementation in progress.
 
 ```bash
 git clone <your-repo-url>
-cd launchpad
+cd antwork
 npm install
 ```
 
@@ -233,7 +233,7 @@ This will check:
 ## 📁 Project Structure
 
 ```
-postpilot/
+antwork/
 ├── src/
 │   ├── app/                      # Next.js app router pages
 │   │   ├── api/                  # API routes
@@ -373,7 +373,7 @@ npm test
 
 1. Go to **Project Settings** → Social Connections tab
 2. Click **Connect** on LinkedIn card
-3. Authorize PostPilot in LinkedIn OAuth screen
+3. Authorize Antwork in LinkedIn OAuth screen
 4. **Personal profile** + **Company pages** automatically imported
 5. **Select accounts** to post from using checkboxes
 6. Create posts → they'll publish to selected accounts
@@ -447,4 +447,4 @@ npm test
 
 **🚀 Built with Next.js, Firebase, and Stripe**
 
-PostPilot helps you manage social media content across multiple platforms from one unified dashboard.
+Antwork helps you manage social media content across multiple platforms from one unified dashboard.

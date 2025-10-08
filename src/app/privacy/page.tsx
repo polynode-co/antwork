@@ -3,8 +3,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 
 export const metadata = {
-  title: 'Privacy Policy - PostPilot',
-  description: 'PostPilot Privacy Policy - How we collect, use, and protect your data',
+  title: 'Privacy Policy - Antwork',
+  description: 'Antwork Privacy Policy - How we collect, use, and protect your data',
 };
 
 export default function PrivacyPolicyPage() {
@@ -14,7 +14,7 @@ export default function PrivacyPolicyPage() {
         <div className="mb-8">
           <h1 className="text-3xl font-bold text-gray-900 mb-2">Privacy Policy</h1>
           <p className="text-gray-600">Last updated: {new Date().toLocaleDateString()}</p>
-          <Badge variant="outline" className="mt-2">PostPilot</Badge>
+          <Badge variant="outline" className="mt-2">Antwork</Badge>
         </div>
 
         <div className="space-y-6">
@@ -24,10 +24,10 @@ export default function PrivacyPolicyPage() {
             </CardHeader>
             <CardContent className="space-y-4">
               <p className="text-gray-700">
-                PostPilot (&quot;we,&quot; &quot;our,&quot; or &quot;us&quot;) is committed to protecting your privacy. This Privacy Policy explains how we collect, use, disclose, and safeguard your information when you use our social media management platform.
+                Antwork (&quot;we,&quot; &quot;our,&quot; or &quot;us&quot;) is committed to protecting your privacy. This Privacy Policy explains how we collect, use, disclose, and safeguard your information when you use our social media management platform.
               </p>
               <p className="text-gray-700">
-                By using PostPilot, you agree to the collection and use of information in accordance with this policy.
+                By using Antwork, you agree to the collection and use of information in accordance with this policy.
               </p>
             </CardContent>
           </Card>
@@ -175,11 +175,11 @@ export default function PrivacyPolicyPage() {
                 <li><strong>Deletion:</strong> Request deletion of your personal information</li>
                 <li><strong>Portability:</strong> Export your data in a portable format</li>
                 <li><strong>Opt-out:</strong> Unsubscribe from marketing communications</li>
-                <li><strong>Account Deletion:</strong> Delete your PostPilot account and associated data</li>
+                <li><strong>Account Deletion:</strong> Delete your Antwork account and associated data</li>
               </ul>
 
               <p className="text-gray-700">
-                To exercise these rights, please contact us at privacy@postpilot.com.
+                To exercise these rights, please contact us at privacy@antwork.com.
               </p>
             </CardContent>
           </Card>
@@ -247,7 +247,7 @@ export default function PrivacyPolicyPage() {
             </CardHeader>
             <CardContent className="space-y-4">
               <p className="text-gray-700">
-                PostPilot is not intended for children under 13 years of age. We do not knowingly collect personal information from children under 13. If you are a parent or guardian and believe your child has provided us with personal information, please contact us immediately.
+                Antwork is not intended for children under 13 years of age. We do not knowingly collect personal information from children under 13. If you are a parent or guardian and believe your child has provided us with personal information, please contact us immediately.
               </p>
             </CardContent>
           </Card>
@@ -268,7 +268,7 @@ export default function PrivacyPolicyPage() {
               </ul>
 
               <p className="text-gray-700">
-                Your continued use of PostPilot after any changes constitutes acceptance of the updated Privacy Policy.
+                Your continued use of Antwork after any changes constitutes acceptance of the updated Privacy Policy.
               </p>
             </CardContent>
           </Card>
@@ -283,9 +283,9 @@ export default function PrivacyPolicyPage() {
               </p>
               
               <div className="bg-gray-50 p-4 rounded-lg">
-                <p className="text-gray-700"><strong>Email:</strong> privacy@postpilot.com</p>
-                <p className="text-gray-700"><strong>Data Protection Officer:</strong> dpo@postpilot.com</p>
-                <p className="text-gray-700"><strong>Support:</strong> support@postpilot.com</p>
+                <p className="text-gray-700"><strong>Email:</strong> privacy@antwork.com</p>
+                <p className="text-gray-700"><strong>Data Protection Officer:</strong> dpo@antwork.com</p>
+                <p className="text-gray-700"><strong>Support:</strong> support@antwork.com</p>
               </div>
             </CardContent>
           </Card>
@@ -293,7 +293,7 @@ export default function PrivacyPolicyPage() {
 
         <div className="mt-8 p-4 bg-blue-50 rounded-lg">
           <p className="text-sm text-blue-800">
-            <strong>Note:</strong> This Privacy Policy is effective as of the date listed above and applies to all users of PostPilot. 
+            <strong>Note:</strong> This Privacy Policy is effective as of the date listed above and applies to all users of Antwork. 
             We are committed to transparency and protecting your privacy rights.
           </p>
         </div>

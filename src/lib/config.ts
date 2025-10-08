@@ -1,4 +1,4 @@
-// Environment configuration for the frontend
+// Environment configuration for the app
 export interface AppConfig {
   environment: 'dev' | 'prd';
   projectId: string;

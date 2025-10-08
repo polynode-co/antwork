@@ -11,7 +11,7 @@
 
 require('dotenv').config({ path: './.env' });
 
-console.log('🔍 Verifying Launchpad Setup...\n');
+console.log('🔍 Verifying Antwork Setup...\n');
 
 let hasErrors = false;
 let hasWarnings = false;

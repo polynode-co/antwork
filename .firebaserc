@@ -1,5 +1,5 @@
 {
   "projects": {
-    "default": "insert_gcp_project_id_here"
+    "default": "antwork-app-dev-01"
   }
 }
