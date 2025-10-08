@@ -94,12 +94,34 @@ export function SocialConnectionsSettings({
       });
 
       setAccounts(accountsData);
+
+      // Auto-select X accounts if they exist but aren't selected yet
+      // X has a one-account-per-user policy, so we auto-select it
+      if (accountsData.x.length > 0 && selectedAccounts.x.length === 0) {
+        const xAccountIds = accountsData.x.map(acc => acc.id);
+        const newSelectedAccounts = {
+          ...selectedAccounts,
+          x: xAccountIds,
+        };
+        setSelectedAccounts(newSelectedAccounts);
+        
+        // Save to project settings
+        try {
+          const projectRef = doc(db, 'projects', projectId);
+          await updateDoc(projectRef, {
+            'settings.selectedSocialAccounts.x': xAccountIds,
+            updatedAt: new Date(),
+          });
+        } catch (error) {
+          console.error('Error auto-selecting X account:', error);
+        }
+      }
     } catch (error) {
       console.error('Error loading social accounts:', error);
     } finally {
       setLoading(false);
     }
-  }, [user?.uid]);
+  }, [user?.uid, projectId, selectedAccounts]);
 
   useEffect(() => {
     loadSocialAccounts();

@@ -92,23 +92,28 @@ export async function GET(request: NextRequest) {
     if (tokenData.refresh_token) payload.refreshToken = tokenData.refresh_token
     if (expiresAt) payload.expiresAt = expiresAt
 
+    let accountId: string;
     if (!existingQuery.empty) {
       // Update existing account
-      await accountsRef.doc(existingQuery.docs[0].id).update(payload)
+      accountId = existingQuery.docs[0].id;
+      await accountsRef.doc(accountId).update(payload)
     } else {
       // Create new account
-      await accountsRef.add({
+      const newAccountRef = await accountsRef.add({
         ownerId: userId,
         platform: 'x',
         accountId: me.data.id,
         connectedAt: admin.firestore.FieldValue.serverTimestamp(),
         ...payload,
-      })
+      });
+      accountId = newAccountRef.id;
     }
 
-    // Mark project as connected to x
+    // Mark project as connected to x and auto-select the account
+    // X has a one-account-per-user policy, so we auto-select it
     await adminDb.collection('projects').doc(projectId).update({
       'settings.socialMediaConnections.x': true,
+      'settings.selectedSocialAccounts.x': [accountId],
       updatedAt: admin.firestore.FieldValue.serverTimestamp(),
     })
 
