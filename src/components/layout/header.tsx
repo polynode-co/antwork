@@ -49,13 +49,29 @@ export function Header({
               className="w-10 h-10 bg-palette-gold rounded-lg flex items-center justify-center shadow-sm cursor-pointer hover:shadow-md transition-shadow duration-200"
               onClick={handleLogoClick}
             >
-              <Image src="/logo.png" alt={`${process.env.NEXT_PUBLIC_APP_NAME || 'Your SaaS Name'} Logo`} width={24} height={24} />
+              <Image 
+                src="/logo.png" 
+                alt={`${process.env.NEXT_PUBLIC_APP_NAME || 'Antwork'} Logo`} 
+                width={24} 
+                height={24}
+                className="object-contain"
+                onError={(e) => {
+                  console.log('Logo failed to load, using fallback');
+                  e.currentTarget.style.display = 'none';
+                  // Show fallback text
+                  const fallback = e.currentTarget.parentElement?.querySelector('.logo-fallback');
+                  if (fallback) {
+                    (fallback as HTMLElement).style.display = 'block';
+                  }
+                }}
+              />
+              <span className="logo-fallback hidden text-palette-navy font-bold text-sm">A</span>
             </div>
             <span 
               className="text-2xl font-bold text-palette-navy cursor-pointer hover:opacity-80 transition-opacity duration-200"
               onClick={handleLogoClick}
             >
-              {process.env.NEXT_PUBLIC_APP_NAME || 'Your SaaS Name'}
+              {process.env.NEXT_PUBLIC_APP_NAME || 'Antwork'}
             </span>
           </div>
           <div className="flex items-center gap-4">

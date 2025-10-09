@@ -20,13 +20,13 @@ export function Footer({ className }: FooterProps) {
         <div className="flex items-center justify-between">
           <div>
             <Logo 
-              name="Antwork" 
+              name={process.env.NEXT_PUBLIC_APP_NAME || 'Antwork'} 
               className="text-white"
-              icon={<Image src="/logo.png" alt="Antwork Logo" width={40} height={40} className="filter brightness-0 invert" />}
+              icon={<Image src="/logo.png" alt={`${process.env.NEXT_PUBLIC_APP_NAME || 'Antwork'} Logo`} width={40} height={40} className="filter brightness-0 invert object-contain" />}
             />
           </div>
           <div className="text-center flex-1">
-            <p className="text-white mb-2">© 2025 Antwork. All rights reserved.</p>
+            <p className="text-white mb-2">© 2025 {process.env.NEXT_PUBLIC_APP_NAME || 'Antwork'}. All rights reserved.</p>
             <div className="flex justify-center space-x-4 text-sm">
               <Link href="/privacy" className="text-white hover:text-gray-300 transition-colors">
                 Privacy Policy

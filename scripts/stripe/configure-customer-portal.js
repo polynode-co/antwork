@@ -44,7 +44,7 @@ async function configureCustomerPortal() {
 
     const portalConfiguration = await stripe.billingPortal.configurations.create({
       business_profile: {
-        headline: `${process.env.NEXT_PUBLIC_APP_NAME || 'Your SaaS Name'} - SaaS Platform`,
+        headline: `${process.env.NEXT_PUBLIC_APP_NAME || 'Antwork'} - SaaS Platform`,
         privacy_policy_url: `${process.env.NEXT_PUBLIC_APP_URL}/privacy`,
         terms_of_service_url: `${process.env.NEXT_PUBLIC_APP_URL}/terms`,
       },
@@ -133,7 +133,7 @@ async function updateCustomerPortal(configurationId) {
 
     const updatePayload = {
       business_profile: {
-        headline: `${process.env.NEXT_PUBLIC_APP_NAME || 'Your SaaS Name'} - SaaS Platform`,
+        headline: `${process.env.NEXT_PUBLIC_APP_NAME || 'Antwork'} - SaaS Platform`,
         privacy_policy_url: `${process.env.NEXT_PUBLIC_APP_URL}/privacy`,
         terms_of_service_url: `${process.env.NEXT_PUBLIC_APP_URL}/terms`,
       },

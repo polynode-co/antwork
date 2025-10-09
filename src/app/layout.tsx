@@ -10,10 +10,15 @@ import { Toaster } from '@/components/ui/sonner'
 const inter = Inter({ subsets: ['latin'] })
 
 export const metadata: Metadata = {
-  title: `${process.env.NEXT_PUBLIC_APP_NAME || 'Your SaaS Name'} - Build Your SaaS Platform`,
+  title: `${process.env.NEXT_PUBLIC_APP_NAME || 'Antwork'} - Build Your SaaS Platform`,
   description: 'Your SaaS description',
-  keywords: `${process.env.NEXT_PUBLIC_APP_NAME || 'Your SaaS Name'}, SaaS, platform, AI, authentication, dashboard, modern UI`,
-  authors: [{ name: `${process.env.NEXT_PUBLIC_APP_NAME || 'Your SaaS Name'} Team` }],
+  keywords: `${process.env.NEXT_PUBLIC_APP_NAME || 'Antwork'}, SaaS, platform, AI, authentication, dashboard, modern UI`,
+  authors: [{ name: `${process.env.NEXT_PUBLIC_APP_NAME || 'Antwork'} Team` }],
+  icons: {
+    icon: '/favicon.ico',
+    shortcut: '/favicon.ico',
+    apple: '/logo.png',
+  },
 }
 
 export const viewport = {
