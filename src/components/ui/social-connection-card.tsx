@@ -65,7 +65,7 @@ export function SocialConnectionCard({
 
   return (
     <Card 
-      className={`p-6 border-2 ${isConnected ? config.color : 'border-gray-300'} bg-white transition-all ${!isConnected ? 'cursor-pointer hover:bg-gray-100' : ''}`}
+      className={`p-6 border-2 ${isConnected ? config.color : 'border-palette-navy/20'} bg-palette-cream transition-all ${!isConnected ? 'cursor-pointer hover:bg-palette-cream/80' : ''}`}
       onClick={handleClick}
     >
       <div className="flex items-center gap-4">
