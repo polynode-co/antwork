@@ -1,6 +1,6 @@
 /** @type {import('next-sitemap').IConfig} */
 module.exports = {
-  siteUrl: process.env.SITE_URL || 'https://example.com',
+  siteUrl: process.env.SITE_URL || 'https://antwork.io',
   generateRobotsTxt: true,
   generateIndexSitemap: true,
   exclude: [
@@ -60,7 +60,7 @@ module.exports = {
     ],
     // For dev environment: add noindex meta tag
     additionalSitemaps: process.env.NEXT_PUBLIC_ENV === 'prd' ? [
-      'https://example.com/sitemap.xml',
+      'https://antwork.io/sitemap.xml',
     ] : [],
   },
   // Environment-specific configurations

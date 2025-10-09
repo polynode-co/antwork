@@ -15,7 +15,7 @@ export function getConfig(): AppConfig {
   if (environment === 'dev') {
     return {
       environment: 'dev',
-      projectId: process.env.NEXT_PUBLIC_PROJECT_ID || 'other-project-dev-01',
+      projectId: process.env.NEXT_PUBLIC_PROJECT_ID || 'antwork-app-dev-01',
       location: process.env.NEXT_PUBLIC_LOCATION || 'europe-west1',
       stripe: {
         publishableKey: process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY || 'pk_test_your_test_key_here'
