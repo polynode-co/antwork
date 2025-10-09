@@ -1,8 +1,9 @@
 "use client"
 
 import * as React from "react"
+import Image from "next/image"
+import { useRouter } from "next/navigation"
 // Removed unused useState, useEffect
-// Removed unused router
 import {
   ChevronDown,
   Check,
@@ -46,6 +47,7 @@ import { Project } from "@/types/database"
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const { user } = useAuth()
   const { state } = useSidebar()
+  const router = useRouter()
   const { 
     currentProject, 
     currentCampaign, 
@@ -159,12 +161,40 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     <Sidebar collapsible="icon" {...props}>
       <TooltipProvider delayDuration={0}>
         <SidebarContent className="p-4">
+        {/* Logo and Branding */}
+        <div className="mb-3">
+          <button 
+            onClick={() => router.push('/')}
+            className={`flex items-center gap-3 w-full p-2 rounded-lg hover:bg-gray-100 transition-all ${isCollapsed ? 'justify-center' : ''}`}
+          >
+            <div className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0">
+              <Image 
+                src="/logo.png" 
+                alt={`${process.env.NEXT_PUBLIC_APP_NAME || 'Antwork'} Logo`} 
+                width={32} 
+                height={32}
+                className="object-contain"
+                onError={(e) => {
+                  console.log('Sidebar logo failed to load, using fallback');
+                  e.currentTarget.style.display = 'none';
+                }}
+              />
+              <span className="logo-fallback hidden text-palette-navy font-bold text-sm">A</span>
+            </div>
+            {!isCollapsed && (
+              <span className="text-lg font-bold text-sidebar-foreground">
+                {process.env.NEXT_PUBLIC_APP_NAME || 'Antwork'}
+              </span>
+            )}
+          </button>
+        </div>
+
         {/* Project Selector */}
         <div className="mb-6">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <button 
-                className={`flex items-center gap-3 w-full p-3 rounded-lg hover:bg-gray-100 hover:shadow-sm transition-all ${isCollapsed ? 'justify-center' : ''}`}
+                className={`flex items-center gap-3 w-full p-2 rounded-lg hover:bg-gray-100 hover:shadow-sm transition-all ${isCollapsed ? 'justify-center' : ''}`}
               >
                 <div className="w-8 h-8 flex-shrink-0 rounded-lg bg-gradient-to-r from-pink-500 to-purple-500 flex items-center justify-center text-white font-bold text-sm">
                   {currentTeam?.name ? getIcon(currentTeam.name) : currentProject ? getIcon(currentProject.name) : user?.displayName ? getIcon(user.displayName) : 'U'}
@@ -433,11 +463,12 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
           </div>
         )}
 
-        {/* Separator Bar */}
-        {!isCollapsed && <div className="my-4 h-px bg-gray-300"></div>}
-
+        </SidebarContent>
+      </TooltipProvider>
+      
+      <SidebarFooter className="p-4 pt-0">
         {/* Support Section */}
-        <div className="space-y-1">
+        <div className="space-y-1 mb-4">
           {isCollapsed ? (
             <Tooltip>
               <FeatureRequestDialog 
@@ -532,10 +563,6 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
             />
           )}
         </div>
-        </SidebarContent>
-      </TooltipProvider>
-      
-      <SidebarFooter>
         <NavUser />
       </SidebarFooter>
     </Sidebar>
