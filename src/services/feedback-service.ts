@@ -4,7 +4,7 @@ import { db } from '@/lib/firebase';
 export interface BugReportData {
   title: string;
   description: string;
-  priority: 'low' | 'medium' | 'high' | 'critical';
+  severity: 'low' | 'medium' | 'high' | 'critical';
   browser?: string;
   userId: string;
   userEmail: string;
@@ -52,7 +52,7 @@ export class FeedbackService {
       const bugReportData: BugReportData = {
         title: formData.title,
         description: formData.description,
-        priority: formData.priority as BugReportData['priority'],
+        severity: formData.severity as BugReportData['severity'],
         browser: formData.browser || '',
         userId,
         userEmail,

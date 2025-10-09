@@ -1,0 +1,248 @@
+"use client"
+
+import React from 'react'
+import { ActionDialog, FormField } from '@/components/ui/action-dialog'
+import { Button } from '@/components/ui/button'
+import { useAuth } from '@/components/auth/auth-context'
+import { toast } from 'sonner'
+import { ScheduledPost } from '@/types/database'
+import { FORM_CONSTANTS } from '@/components/forms/shared/form-constants'
+import { FORM_STYLES } from '@/components/forms/shared/form-styles'
+import Image from 'next/image'
+import { Loader2, Trash2 } from 'lucide-react'
+
+interface UpdatePostDialogProps {
+  trigger: React.ReactNode
+  post: ScheduledPost
+  onSuccess?: () => void
+}
+
+export function UpdatePostDialog({ trigger, post, onSuccess }: UpdatePostDialogProps) {
+  const { user } = useAuth()
+  const [isOpen, setIsOpen] = React.useState(false)
+  const [isDeleting, setIsDeleting] = React.useState(false)
+
+  // Format date and time from post.scheduledFor
+  const formatDate = (date: Date) => {
+    const year = date.getFullYear()
+    const month = String(date.getMonth() + 1).padStart(2, '0')
+    const day = String(date.getDate()).padStart(2, '0')
+    return `${year}-${month}-${day}`
+  }
+
+  const formatTime = (date: Date) => {
+    const hours = String(date.getHours()).padStart(2, '0')
+    const minutes = String(date.getMinutes()).padStart(2, '0')
+    return `${hours}:${minutes}`
+  }
+
+  // Get current platforms (capitalize first letter for display)
+  const currentPlatforms = post.platforms.map(p => p.charAt(0).toUpperCase() + p.slice(1))
+
+  const fields: FormField[] = [
+    {
+      name: 'content',
+      label: 'Post Content',
+      type: 'textarea',
+      placeholder: 'Write your post content...',
+      required: true,
+      rows: 4,
+      maxLength: FORM_CONSTANTS.MAX_LENGTHS.POST_CONTENT,
+      defaultValue: post.content.text
+    },
+    {
+      name: 'scheduledDate',
+      label: 'Scheduled Date',
+      type: 'date',
+      placeholder: 'Select date',
+      required: true,
+      defaultValue: formatDate(post.scheduledFor)
+    },
+    {
+      name: 'scheduledTime',
+      label: 'Scheduled Time',
+      type: 'time',
+      placeholder: 'Select time',
+      required: true,
+      defaultValue: formatTime(post.scheduledFor)
+    },
+    {
+      name: 'platforms',
+      label: 'Platforms',
+      type: 'multi-select',
+      placeholder: 'Select platforms',
+      required: true,
+      multiSelectOptions: [...FORM_CONSTANTS.PLATFORMS],
+      defaultChips: currentPlatforms
+    },
+    {
+      name: 'hashtags',
+      label: 'Hashtags',
+      type: 'text',
+      placeholder: 'e.g., #ai #startup #tech (comma-separated)',
+      maxLength: FORM_CONSTANTS.MAX_LENGTHS.HASHTAGS,
+      defaultValue: post.content.hashtags?.join(', ') || ''
+    }
+  ]
+
+  const handleSubmit = async (data: Record<string, string>) => {
+    if (!user?.uid) {
+      toast.error('You must be logged in to update a post')
+      return
+    }
+
+    try {
+      // Parse scheduled date and time
+      const scheduledDate = new Date(data.scheduledDate)
+      const [hours, minutes] = data.scheduledTime.split(':')
+      scheduledDate.setHours(parseInt(hours), parseInt(minutes))
+
+      // Parse platforms
+      const platforms = data.platforms
+        .split(', ')
+        .map(p => p.toLowerCase())
+        .filter(p => ['x', 'linkedin', 'instagram', 'facebook', 'tiktok'].includes(p)) as ('x' | 'linkedin' | 'instagram' | 'facebook' | 'tiktok')[]
+
+      // Parse hashtags
+      const hashtags = data.hashtags
+        ? data.hashtags.split(',').map(h => h.trim()).filter(h => h.length > 0)
+        : []
+
+      // Build content object conditionally
+      const content: ScheduledPost['content'] = {
+        text: data.content
+      }
+      
+      if (hashtags.length > 0) {
+        content.hashtags = hashtags
+      }
+
+      // Call the API to update the post and reschedule the Cloud Task
+      const response = await fetch('/api/posts/update', {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          postId: post.id,
+          content,
+          scheduledFor: scheduledDate.toISOString(),
+          platforms
+        }),
+      })
+
+      if (!response.ok) {
+        const errorData = await response.json()
+        throw new Error(errorData.error || 'Failed to update post')
+      }
+
+      const result = await response.json()
+      console.log('Post updated:', result)
+      
+      toast.success('Post updated successfully!')
+      onSuccess?.()
+    } catch (error) {
+      console.error('Error updating post:', error)
+      toast.error(error instanceof Error ? error.message : 'Failed to update post. Please try again.')
+    }
+  }
+
+  const handleDelete = async () => {
+    if (!user?.uid) {
+      toast.error('You must be logged in to delete a post')
+      return
+    }
+
+    setIsDeleting(true)
+    try {
+      const response = await fetch(`/api/posts/delete?postId=${post.id}`, {
+        method: 'DELETE',
+      })
+
+      if (!response.ok) {
+        const errorData = await response.json()
+        throw new Error(errorData.error || 'Failed to delete post')
+      }
+
+      toast.success('Post deleted successfully!')
+      setIsOpen(false)
+      onSuccess?.()
+    } catch (error) {
+      console.error('Error deleting post:', error)
+      toast.error(error instanceof Error ? error.message : 'Failed to delete post. Please try again.')
+    } finally {
+      setIsDeleting(false)
+    }
+  }
+
+  return (
+    <ActionDialog
+      trigger={trigger}
+      title="Update Post"
+      description="Update your scheduled social media post."
+      fields={fields}
+      onSubmit={handleSubmit}
+      submitLabel="Update Post"
+      open={isOpen}
+      onOpenChange={setIsOpen}
+      footer={({ handleSubmit: submitForm, canSubmit, isLoading, setDialogOpen }) => (
+        <div className="flex justify-between gap-3">
+          <Button 
+            type="button"
+            onClick={handleDelete} 
+            className="px-6 bg-red-400 text-black hover:bg-red-500 gap-2"
+            disabled={isLoading || isDeleting}
+          >
+            {isDeleting ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin" />
+                Deleting...
+              </>
+            ) : (
+              <>
+                <Trash2 className="w-4 h-4" />
+                Delete Post
+              </>
+            )}
+          </Button>
+          <div className="flex gap-3">
+            <Button 
+              type="button"
+              variant="outline" 
+              onClick={() => setDialogOpen(false)} 
+              className={`px-6 ${FORM_STYLES.secondaryButton}`}
+              disabled={isLoading || isDeleting}
+            >
+              Cancel
+            </Button>
+            <Button 
+              type="button"
+              onClick={submitForm} 
+              className={`px-6 ${FORM_STYLES.primaryButton}`}
+              disabled={!canSubmit || isLoading || isDeleting}
+            >
+              {isLoading ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  Updating...
+                </>
+              ) : (
+                <>
+                  Update Post
+                  <Image 
+                    src="/logo.png" 
+                    alt="Antwork Logo" 
+                    width={16} 
+                    height={16}
+                    className="object-contain"
+                  />
+                </>
+              )}
+            </Button>
+          </div>
+        </div>
+      )}
+    />
+  )
+}
+

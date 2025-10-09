@@ -36,8 +36,15 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
-import { FeatureRequestDialog, SupportDialog, BugReportDialog } from "@/components/forms/action-forms"
-import { CreateTeamDialog, CreateProjectDialog, CreateCampaignDialog, UpdateTeamDialog, UpdateProjectDialog, UpdateCampaignDialog } from "@/components/forms/create-forms"
+import { FeatureRequestDialog } from "@/components/forms/feedback/feature-request-form"
+import { SupportDialog } from "@/components/forms/feedback/support-form"
+import { BugReportDialog } from "@/components/forms/feedback/bug-report-form"
+import { CreateTeamDialog } from "@/components/forms/teams/create-team-form"
+import { UpdateTeamDialog } from "@/components/forms/teams/update-team-form"
+import { CreateProjectDialog } from "@/components/forms/projects/create-project-form"
+import { UpdateProjectDialog } from "@/components/forms/projects/update-project-form"
+import { CreateCampaignDialog } from "@/components/forms/campaigns/create-campaign-form"
+import { UpdateCampaignDialog } from "@/components/forms/campaigns/update-campaign-form"
 import { FeedbackService } from "@/services/feedback-service"
 import { useAuth } from "@/components/auth/auth-context"
 import { useProject } from "@/contexts/project-context"

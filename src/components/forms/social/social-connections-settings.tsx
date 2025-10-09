@@ -13,6 +13,7 @@ import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Trash2 } from 'lucide-react';
+import { FORM_STYLES } from '@/components/forms/shared/form-styles';
 
 interface SocialConnectionsSettingsProps {
   projectId: string;
@@ -218,7 +219,7 @@ export function SocialConnectionsSettings({
   if (loading) {
     return (
       <div className="flex justify-center py-8">
-        <div className="w-6 h-6 border-2 border-primary border-t-transparent rounded-full animate-spin"></div>
+        <div className={FORM_STYLES.loadingSpinner}></div>
       </div>
     );
   }
@@ -231,13 +232,13 @@ export function SocialConnectionsSettings({
 
     return (
       <div className="mt-4 space-y-2 pl-4 border-l-2 border-gray-200">
-        <p className="text-sm font-medium text-gray-700 mb-3">
+        <p className={FORM_STYLES.labelText + " mb-3"}>
           Select accounts to post from:
         </p>
         {platformAccounts.map((account) => (
           <div
             key={account.id}
-            className="flex items-center gap-3 p-3 rounded-md border border-gray-200 bg-white hover:bg-gray-50 transition-colors"
+            className={FORM_STYLES.accountCard}
           >
             <Checkbox
               id={`account-${account.id}`}
@@ -266,14 +267,14 @@ export function SocialConnectionsSettings({
                     <Badge variant="secondary" className="text-xs">Company</Badge>
                   )}
                 </div>
-                <span className="text-sm text-gray-500">{account.accountHandle}</span>
+                <span className={FORM_STYLES.helperText}>{account.accountHandle}</span>
               </div>
             </Label>
             <Button
               variant="ghost"
               size="sm"
               onClick={() => handleDisconnectAccount(account.id, account.accountName, platform)}
-              className="text-red-600 hover:text-red-700 hover:bg-red-50"
+              className={FORM_STYLES.ghostButton}
             >
               <Trash2 className="w-4 h-4" />
             </Button>
@@ -286,8 +287,8 @@ export function SocialConnectionsSettings({
   return (
     <div className="space-y-4">
       <div>
-        <h3 className="text-lg font-semibold mb-2">Social Media Connections</h3>
-        <p className="text-sm text-gray-600 mb-4">
+        <h3 className={FORM_STYLES.sectionTitle}>Social Media Connections</h3>
+        <p className={FORM_STYLES.sectionDescription}>
           Connect your social media accounts and select which ones to use for this project
         </p>
       </div>

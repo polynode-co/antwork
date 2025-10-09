@@ -58,16 +58,12 @@ export class CloudTasksService {
       serviceUrl = `https://${serviceUrl}`;
     }
     
-    // For local development, we can't use Cloud Tasks with localhost
-    // Cloud Tasks requires https:// URLs
+    // For local development, use the dev environment URL instead of localhost
+    // Cloud Tasks requires https:// URLs and cannot target localhost
     if (serviceUrl.includes('localhost') || serviceUrl.includes('127.0.0.1')) {
-      throw new Error(
-        'Cloud Tasks cannot target localhost URLs. ' +
-        'For local development, either:\n' +
-        '1. Use ngrok/cloudflared to expose your local server with HTTPS\n' +
-        '2. Deploy to Cloud Run and test there\n' +
-        '3. Mock the Cloud Tasks service in development'
-      );
+      // Use the dev environment URL for Cloud Tasks when running locally
+      serviceUrl = 'https://dev.antwork.io';
+      console.log('Local development detected: Using dev environment URL for Cloud Tasks:', serviceUrl);
     }
     
     const url = `${serviceUrl}/api/posts/publish`;

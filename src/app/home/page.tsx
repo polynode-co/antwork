@@ -5,9 +5,11 @@ import { useAuth } from '@/components/auth/auth-context';
 import { useProject } from '@/contexts/project-context';
 import { AppSidebar } from '@/components/navigation/app-sidebar';
 import { SidebarInset, SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
-import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { CreatePostDialog, UpdatePostDialog } from '@/components/forms/create-forms';
+import { CreatePostDialog } from '@/components/forms/posts/create-post-form';
+import { UpdatePostDialog } from '@/components/forms/posts/update-post-form';
+import Image from 'next/image';
 
 export default function Home() {
   const [mounted, setMounted] = useState(false);
@@ -161,9 +163,15 @@ export default function Home() {
                 campaignId={currentCampaign.id}
                 onSuccess={handlePostCreated}
                 trigger={
-                  <Button className="bg-palette-gold hover:bg-palette-gold/90 text-palette-navy font-semibold">
-                    <Plus className="h-4 w-4 mr-2" />
+                  <Button className="bg-palette-gold hover:bg-palette-gold/90 text-palette-navy font-semibold gap-2 px-6">
                     Create Post
+                    <Image 
+                      src="/logo.png" 
+                      alt="Antwork Logo" 
+                      width={16} 
+                      height={16}
+                      className="object-contain"
+                    />
                   </Button>
                 }
               />

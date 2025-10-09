@@ -1,0 +1,134 @@
+"use client"
+
+import React from 'react'
+import { ActionDialog, FormField } from '@/components/ui/action-dialog'
+import { useAuth } from '@/components/auth/auth-context'
+import { toast } from 'sonner'
+import { ScheduledPost } from '@/types/database'
+import { FORM_CONSTANTS } from '@/components/forms/shared/form-constants'
+
+interface CreatePostDialogProps {
+  trigger: React.ReactNode
+  campaignId: string
+  onSuccess?: () => void
+}
+
+export function CreatePostDialog({ trigger, campaignId, onSuccess }: CreatePostDialogProps) {
+  const { user } = useAuth()
+
+  const fields: FormField[] = [
+    {
+      name: 'content',
+      label: 'Post Content',
+      type: 'textarea',
+      placeholder: 'Write your post content...',
+      required: true,
+      rows: 4,
+      maxLength: FORM_CONSTANTS.MAX_LENGTHS.POST_CONTENT
+    },
+    {
+      name: 'scheduledDate',
+      label: 'Scheduled Date',
+      type: 'date',
+      placeholder: 'Select date',
+      required: true
+    },
+    {
+      name: 'scheduledTime',
+      label: 'Scheduled Time',
+      type: 'time',
+      placeholder: 'Select time',
+      required: true
+    },
+    {
+      name: 'platforms',
+      label: 'Platforms',
+      type: 'multi-select',
+      placeholder: 'Select platforms',
+      required: true,
+      multiSelectOptions: [...FORM_CONSTANTS.PLATFORMS]
+    },
+    {
+      name: 'hashtags',
+      label: 'Hashtags',
+      type: 'text',
+      placeholder: 'e.g., #ai #startup #tech (comma-separated)',
+      maxLength: FORM_CONSTANTS.MAX_LENGTHS.HASHTAGS
+    }
+  ]
+
+  const handleSubmit = async (data: Record<string, string>) => {
+    if (!user?.uid) {
+      toast.error('You must be logged in to create a post')
+      return
+    }
+
+    try {
+      // Parse scheduled date and time
+      const scheduledDate = new Date(data.scheduledDate)
+      const [hours, minutes] = data.scheduledTime.split(':')
+      scheduledDate.setHours(parseInt(hours), parseInt(minutes))
+
+      // Parse platforms
+      const platforms = data.platforms
+        .split(', ')
+        .map(p => p.toLowerCase())
+        .filter(p => ['x', 'linkedin', 'instagram', 'facebook', 'tiktok'].includes(p)) as ('x' | 'linkedin' | 'instagram' | 'facebook' | 'tiktok')[]
+
+      // Parse hashtags
+      const hashtags = data.hashtags
+        ? data.hashtags.split(',').map(h => h.trim()).filter(h => h.length > 0)
+        : []
+
+      // Build content object conditionally
+      const content: ScheduledPost['content'] = {
+        text: data.content
+      }
+      
+      if (hashtags.length > 0) {
+        content.hashtags = hashtags
+      }
+
+      // Call the API to create the post and schedule the Cloud Task
+      const response = await fetch('/api/posts/create', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          userId: user.uid,
+          campaignId,
+          content,
+          scheduledFor: scheduledDate.toISOString(),
+          platforms
+        }),
+      })
+
+      if (!response.ok) {
+        const errorData = await response.json()
+        throw new Error(errorData.error || 'Failed to create post')
+      }
+
+      const result = await response.json()
+      console.log('Post created:', result)
+      
+      toast.success('Post scheduled successfully!')
+      onSuccess?.()
+    } catch (error) {
+      console.error('Error creating post:', error)
+      toast.error(error instanceof Error ? error.message : 'Failed to schedule post. Please try again.')
+    }
+  }
+
+  return (
+    <ActionDialog
+      trigger={trigger}
+      title="Schedule New Post"
+      description="Create and schedule a new social media post for this campaign."
+      fields={fields}
+      onSubmit={handleSubmit}
+      submitLabel="Schedule Post"
+    />
+  )
+}
+

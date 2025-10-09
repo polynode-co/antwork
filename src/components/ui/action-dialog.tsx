@@ -9,6 +9,8 @@ import { Label } from "./label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./select";
 import { ChipInput } from "./chip-input";
 import { MultiSelect } from "./multi-select";
+import Image from "next/image";
+import { Loader2 } from "lucide-react";
 
 export interface FormField {
   name: string;
@@ -196,17 +198,17 @@ export function ActionDialog({
             value={value}
             onChange={(e) => handleInputChange(field.name, e.target.value)}
             rows={field.rows || 3}
-            className="min-h-[80px] bg-gray-50 border-gray-200 focus:!border-transparent focus:!ring-0 focus:!shadow-[0_0_0_4px_rgba(0,0,0,0.15)] focus:outline-none focus-visible:!border-transparent focus-visible:!ring-0 focus-visible:!shadow-[0_0_0_4px_rgba(0,0,0,0.15)] placeholder:text-gray-400"
+            className="min-h-[80px] bg-palette-cream border-palette-navy/20 focus:!border-black focus:!ring-1 focus:!ring-black placeholder:text-palette-navy/40"
           />
         );
       
       case 'select':
         return (
           <Select value={value} onValueChange={(val) => handleInputChange(field.name, val)}>
-            <SelectTrigger className="bg-gray-50 border-gray-200 focus:!border-transparent focus:!ring-0 focus:!shadow-[0_0_0_4px_rgba(0,0,0,0.15)] focus:outline-none focus-visible:!border-transparent focus-visible:!ring-0 focus-visible:!shadow-[0_0_0_4px_rgba(0,0,0,0.15)] data-[placeholder]:text-gray-400">
+            <SelectTrigger className="bg-palette-cream border-palette-navy/20 focus:!border-black focus:!ring-1 focus:!ring-black data-[placeholder]:text-palette-navy/40">
               <SelectValue placeholder={field.placeholder} />
             </SelectTrigger>
-            <SelectContent className="bg-white border border-gray-200 shadow-lg">
+            <SelectContent className="bg-palette-cream border border-palette-navy/20 shadow-lg">
               {field.options?.map(option => (
                 <SelectItem key={option.value} value={option.value}>
                   {option.label}
@@ -222,7 +224,7 @@ export function ActionDialog({
             type="email"
             placeholder={field.placeholder}
             value={value}
-            className="bg-gray-50 border-gray-200 focus:!border-transparent focus:!ring-0 focus:!shadow-[0_0_0_4px_rgba(0,0,0,0.15)] focus:outline-none focus-visible:!border-transparent focus-visible:!ring-0 focus-visible:!shadow-[0_0_0_4px_rgba(0,0,0,0.15)] placeholder:text-gray-400"
+            className="bg-palette-cream border-palette-navy/20 focus:!border-black focus:!ring-1 focus:!ring-black placeholder:text-palette-navy/40"
             onChange={(e) => {
               const newValue = field.maxLength 
                 ? e.target.value.slice(0, field.maxLength)
@@ -239,7 +241,7 @@ export function ActionDialog({
             type="date"
             placeholder={field.placeholder}
             value={value}
-            className="bg-gray-50 border-gray-200 focus:!border-transparent focus:!ring-0 focus:!shadow-[0_0_0_4px_rgba(0,0,0,0.15)] focus:outline-none focus-visible:!border-transparent focus-visible:!ring-0 focus-visible:!shadow-[0_0_0_4px_rgba(0,0,0,0.15)]"
+            className="bg-palette-cream border-palette-navy/20 focus:!border-black focus:!ring-1 focus:!ring-black"
             onChange={(e) => handleInputChange(field.name, e.target.value)}
           />
         );
@@ -250,7 +252,7 @@ export function ActionDialog({
             type="time"
             placeholder={field.placeholder}
             value={value}
-            className="bg-gray-50 border-gray-200 focus:!border-transparent focus:!ring-0 focus:!shadow-[0_0_0_4px_rgba(0,0,0,0.15)] focus:outline-none focus-visible:!border-transparent focus-visible:!ring-0 focus-visible:!shadow-[0_0_0_4px_rgba(0,0,0,0.15)]"
+            className="bg-palette-cream border-palette-navy/20 focus:!border-black focus:!ring-1 focus:!ring-black"
             onChange={(e) => handleInputChange(field.name, e.target.value)}
           />
         );
@@ -260,7 +262,7 @@ export function ActionDialog({
           <Input
             placeholder={field.placeholder}
             value={value}
-            className="bg-gray-50 border-gray-200 focus:!border-transparent focus:!ring-0 focus:!shadow-[0_0_0_4px_rgba(0,0,0,0.15)] focus:outline-none focus-visible:!border-transparent focus-visible:!ring-0 focus-visible:!shadow-[0_0_0_4px_rgba(0,0,0,0.15)] placeholder:text-gray-400"
+            className="bg-palette-cream border-palette-navy/20 focus:!border-black focus:!ring-1 focus:!ring-black placeholder:text-palette-navy/40"
             onChange={(e) => {
               const newValue = field.maxLength 
                 ? e.target.value.slice(0, field.maxLength)
@@ -290,18 +292,18 @@ export function ActionDialog({
           <div className="space-y-6 pb-4">
             {fields.map(field => (
               <div key={field.name} className="space-y-2">
-                <Label htmlFor={field.name} className="text-sm font-medium text-gray-900">
+                <Label htmlFor={field.name} className="text-sm font-medium text-palette-navy">
                   {field.label}
-                  {field.required && <span className="text-red-500 ml-1">*</span>}
+                  {field.required && <span className="text-destructive ml-1">*</span>}
                 </Label>
                 {renderField(field)}
                 {fieldErrors[field.name] && (
-                  <div className="text-xs text-red-600">
+                  <div className="text-xs text-destructive">
                     {fieldErrors[field.name]}
                   </div>
                 )}
                 {field.maxLength && field.type !== 'textarea' && (
-                  <div className="text-xs text-gray-500">
+                  <div className="text-xs text-palette-navy/60">
                     {(formData[field.name] || '').length}/{field.maxLength} characters
                   </div>
                 )}
@@ -310,27 +312,43 @@ export function ActionDialog({
           </div>
         </div>
         
-        <div className="flex gap-3 pt-4 flex-shrink-0 -mx-6 px-6 -mb-6 pb-6 bg-white">
+        <div className="flex justify-end gap-3 pt-4 flex-shrink-0 -mx-6 px-6 -mb-6 pb-6 bg-palette-cream">
           {footer ? (
             footer({ handleSubmit, canSubmit, isLoading, setDialogOpen })
           ) : (
             <>
-              <Button 
-                type="button"
-                variant="outline" 
-                onClick={() => setDialogOpen(false)} 
-                className="flex-1 bg-white border-gray-200 text-gray-700 hover:bg-gray-50"
-                disabled={isLoading}
-              >
-                {cancelLabel}
-              </Button>
-              <Button 
-                type="button"
-                onClick={handleSubmit} 
-                className="flex-1 bg-gray-900 text-white hover:bg-gray-800 gap-2"
-                disabled={!canSubmit || isLoading}
-              >
-                {isLoading ? "Submitting..." : submitLabel}
+            <Button 
+              type="button"
+              variant="outline" 
+              onClick={() => setDialogOpen(false)} 
+              className="bg-palette-cream border-palette-navy/20 text-palette-navy hover:bg-palette-cream/80 px-6"
+              disabled={isLoading}
+            >
+              {cancelLabel}
+            </Button>
+            <Button 
+              type="button"
+              onClick={handleSubmit} 
+              className="bg-palette-gold text-palette-navy hover:bg-palette-gold/90 gap-2 px-6"
+              disabled={!canSubmit || isLoading}
+            >
+                {isLoading ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    Submitting...
+                  </>
+                ) : (
+                  <>
+                    {submitLabel}
+                    <Image 
+                      src="/logo.png" 
+                      alt="Antwork Logo" 
+                      width={16} 
+                      height={16}
+                      className="object-contain"
+                    />
+                  </>
+                )}
               </Button>
             </>
           )}

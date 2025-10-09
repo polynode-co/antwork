@@ -1,6 +1,6 @@
 'use client'
 
-import { UserOnboardingDialogTemplate } from '@/components/forms/action-forms';
+import { UserOnboardingDialogTemplate } from '@/components/forms/auth/onboarding-form';
 import { useAuth } from '@/components/auth/auth-context';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';

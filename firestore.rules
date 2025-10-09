@@ -67,6 +67,28 @@ service cloud.firestore {
         request.auth.uid == request.resource.data.ownerId;
     }
 
+    // Feedback collections
+    match /feature_requests/{requestId} {
+      allow read: if isAuthenticated() && isOwner(resource.data.userId);
+      allow create: if isAuthenticated() && 
+        request.auth.uid == request.resource.data.userId;
+      allow update: if isAuthenticated() && isOwner(resource.data.userId);
+    }
+
+    match /bug_reports/{reportId} {
+      allow read: if isAuthenticated() && isOwner(resource.data.userId);
+      allow create: if isAuthenticated() && 
+        request.auth.uid == request.resource.data.userId;
+      allow update: if isAuthenticated() && isOwner(resource.data.userId);
+    }
+
+    match /support_requests/{requestId} {
+      allow read: if isAuthenticated() && isOwner(resource.data.userId);
+      allow create: if isAuthenticated() && 
+        request.auth.uid == request.resource.data.userId;
+      allow update: if isAuthenticated() && isOwner(resource.data.userId);
+    }
+
     // Default deny all other documents
     match /{document=**} {
       allow read, write: if false;

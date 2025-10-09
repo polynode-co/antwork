@@ -54,19 +54,19 @@ export function MultiSelect({
         variant="outline"
         onClick={() => setIsOpen(!isOpen)}
         className={cn(
-          "w-full justify-between h-auto min-h-[40px] bg-gray-50 border-gray-200 focus:border-transparent focus:ring-0 focus:shadow-none focus:outline-none focus-visible:border-transparent focus-visible:ring-0 focus-visible:shadow-none",
-          value.length === 0 && "text-gray-400"
+          "w-full justify-between h-auto min-h-[40px] bg-palette-cream border-palette-navy/20 focus:border-black focus:ring-1 focus:ring-black focus:outline-none",
+          value.length === 0 && "text-palette-navy/40"
         )}
       >
         <div className="flex flex-wrap gap-1 flex-1 text-left">
           {value.length === 0 ? (
-            <span className="text-gray-400">{placeholder}</span>
+            <span className="text-palette-navy/40">{placeholder}</span>
           ) : (
             value.map((option) => (
               <Badge
                 key={option}
                 variant="secondary"
-                className="bg-gray-200 text-gray-800 hover:bg-gray-300 pl-2 pr-1 py-1 flex items-center gap-1"
+                className="bg-palette-navy/10 text-palette-navy hover:bg-palette-navy/20 pl-2 pr-1 py-1 flex items-center gap-1"
               >
                 <span className="text-xs">{option}</span>
                 <button
@@ -75,7 +75,7 @@ export function MultiSelect({
                     e.stopPropagation();
                     removeOption(option);
                   }}
-                  className="rounded-full hover:bg-gray-400 p-0.5"
+                  className="rounded-full hover:bg-palette-navy/30 p-0.5"
                 >
                   <X className="h-3 w-3" />
                 </button>
@@ -87,23 +87,23 @@ export function MultiSelect({
       </Button>
 
       {isOpen && (
-        <div className="absolute z-50 w-full mt-1 bg-white border border-gray-200 rounded-md shadow-lg max-h-60 overflow-y-auto">
+        <div className="absolute z-50 w-full mt-1 bg-palette-cream border border-palette-navy/20 rounded-md shadow-lg max-h-60 overflow-y-auto">
           {options.map((option) => (
             <div
               key={option}
-              className="flex items-center px-3 py-2 hover:bg-gray-50 cursor-pointer"
+              className="flex items-center px-3 py-2 hover:bg-palette-cream/80 cursor-pointer"
               onClick={() => handleToggle(option)}
             >
               <div className="flex items-center space-x-2 flex-1">
                 <div className={cn(
-                  "w-4 h-4 border border-gray-300 rounded flex items-center justify-center",
-                  value.includes(option) && "bg-gray-900 border-gray-900"
+                  "w-4 h-4 border border-palette-navy/20 rounded flex items-center justify-center",
+                  value.includes(option) && "bg-palette-navy border-palette-navy"
                 )}>
                   {value.includes(option) && (
                     <Check className="h-3 w-3 text-white" />
                   )}
                 </div>
-                <span className="text-sm text-gray-900">{option}</span>
+                <span className="text-sm text-palette-navy">{option}</span>
               </div>
             </div>
           ))}

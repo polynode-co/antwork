@@ -17,7 +17,7 @@ import { useAuth } from "@/components/auth/auth-context"
 import { useRouter } from "next/navigation"
 import { useState } from "react"
 import { toast } from "sonner"
-import { AccountSettingsDialogTemplate } from "@/components/forms/action-forms"
+import { AccountSettingsDialogTemplate } from "@/components/forms/auth/account-settings-form"
 import {
   DropdownMenu,
   DropdownMenuContent,
