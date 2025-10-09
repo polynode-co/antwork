@@ -216,6 +216,16 @@ export default function Home() {
                           minute: '2-digit',
                           hour12: false 
                         });
+                        
+                        // Platform icons mapping
+                        const platformIcons = {
+                          x: '𝕏',
+                          linkedin: 'in',
+                          instagram: '📷',
+                          facebook: 'f',
+                          tiktok: '🎵'
+                        };
+                        
                         return (
                           <UpdatePostDialog
                             key={post.id}
@@ -223,7 +233,16 @@ export default function Home() {
                             onSuccess={handlePostCreated}
                             trigger={
                               <div className="bg-palette-gold text-palette-navy text-xs px-2 py-1 rounded truncate cursor-pointer hover:bg-palette-gold/90 transition-colors font-medium">
-                                <div className="font-semibold">{time}</div>
+                                <div className="flex items-center justify-between">
+                                  <span className="font-semibold">{time}</span>
+                                  <div className="flex gap-1">
+                                    {post.platforms.map((platform) => (
+                                      <span key={platform} className="text-xs">
+                                        {platformIcons[platform]}
+                                      </span>
+                                    ))}
+                                  </div>
+                                </div>
                                 <div className="truncate">{post.content.text}</div>
                               </div>
                             }
