@@ -9,6 +9,8 @@ import { Toaster } from '@/components/ui/sonner'
 
 const inter = Inter({ subsets: ['latin'] })
 
+const isDev = process.env.NEXT_PUBLIC_ENV === 'dev' || process.env.NODE_ENV === 'development';
+
 export const metadata: Metadata = {
   title: `${process.env.NEXT_PUBLIC_APP_NAME || 'Antwork'} - Build Your SaaS Platform`,
   description: 'Your SaaS description',
@@ -19,6 +21,22 @@ export const metadata: Metadata = {
     shortcut: '/favicon.ico',
     apple: '/logo.png',
   },
+  // Prevent indexing in dev environment
+  ...(isDev && {
+    robots: {
+      index: false,
+      follow: false,
+      nocache: true,
+      googleBot: {
+        index: false,
+        follow: false,
+        noimageindex: true,
+        'max-video-preview': -1,
+        'max-image-preview': 'none',
+        'max-snippet': -1,
+      },
+    },
+  }),
 }
 
 export const viewport = {
