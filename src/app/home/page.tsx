@@ -156,7 +156,7 @@ export default function Home() {
                 </h2>
               </div>
             </div>
-            {currentCampaign ? (
+            {currentCampaign && (
               <CreatePostDialog
                 campaignId={currentCampaign.id}
                 onSuccess={handlePostCreated}
@@ -167,11 +167,6 @@ export default function Home() {
                   </Button>
                 }
               />
-            ) : (
-              <Button disabled className="bg-muted text-muted-foreground cursor-not-allowed">
-                <Plus className="h-4 w-4 mr-2" />
-                Select a Campaign
-              </Button>
             )}
           </header>
 
