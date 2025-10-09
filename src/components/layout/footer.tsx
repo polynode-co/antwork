@@ -28,11 +28,11 @@ export function Footer({ className }: FooterProps) {
           <div className="text-center flex-1">
             <p className="text-white mb-2">© 2025 {process.env.NEXT_PUBLIC_APP_NAME || 'Antwork'}. All rights reserved.</p>
             <div className="flex justify-center space-x-4 text-sm">
-              <Link href="/privacy" className="text-white hover:text-gray-300 transition-colors">
+              <Link href="/privacy" className="text-white hover:text-palette-gold transition-colors">
                 Privacy Policy
               </Link>
               <span className="text-white">•</span>
-              <Link href="/terms" className="text-white hover:text-gray-300 transition-colors">
+              <Link href="/terms" className="text-white hover:text-palette-gold transition-colors">
                 Terms of Service
               </Link>
             </div>

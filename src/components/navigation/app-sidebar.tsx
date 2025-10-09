@@ -165,7 +165,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         <div className="mb-3">
           <button 
             onClick={() => router.push('/')}
-            className={`flex items-center gap-3 w-full p-2 rounded-lg hover:bg-gray-100 transition-all ${isCollapsed ? 'justify-center' : ''}`}
+            className={`flex items-center gap-3 w-full p-2 rounded-lg hover:bg-sidebar-accent transition-all ${isCollapsed ? 'justify-center' : ''}`}
           >
             <div className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0">
               <Image 
@@ -194,9 +194,9 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <button 
-                className={`flex items-center gap-3 w-full p-2 rounded-lg hover:bg-gray-100 hover:shadow-sm transition-all ${isCollapsed ? 'justify-center' : ''}`}
+                className={`flex items-center gap-3 w-full p-2 rounded-lg hover:bg-sidebar-accent hover:shadow-sm transition-all ${isCollapsed ? 'justify-center' : ''}`}
               >
-                <div className="w-8 h-8 flex-shrink-0 rounded-lg bg-gradient-to-r from-pink-500 to-purple-500 flex items-center justify-center text-white font-bold text-sm">
+                <div className="w-8 h-8 flex-shrink-0 rounded-lg bg-palette-gold flex items-center justify-center text-palette-navy font-bold text-sm">
                   {currentTeam?.name ? getIcon(currentTeam.name) : currentProject ? getIcon(currentProject.name) : user?.displayName ? getIcon(user.displayName) : 'U'}
                 </div>
                 {!isCollapsed && (
@@ -214,12 +214,12 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                 )}
               </button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="start" className="w-64 bg-white border-gray-300">
+            <DropdownMenuContent align="start" className="w-64 bg-white border-sidebar-border">
               <div className="p-2 space-y-2">
                 {loading ? (
-                  <div className="text-center py-4 text-sm text-gray-500">Loading...</div>
+                  <div className="text-center py-4 text-sm text-muted-foreground">Loading...</div>
                 ) : teams.length === 0 ? (
-                  <div className="text-center py-4 text-sm text-gray-500">No teams yet</div>
+                  <div className="text-center py-4 text-sm text-muted-foreground">No teams yet</div>
                 ) : (
                   teams.map((team) => {
                     const teamProjects = getProjectsByTeam(team.id)
@@ -227,7 +227,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                       <div key={team.id}>
                         <div className="flex items-center justify-between py-1 min-w-0 group">
                           <div className="flex items-center gap-2 min-w-0 flex-1">
-                            <div className="w-6 h-6 rounded-full bg-blue-600 flex items-center justify-center text-white font-bold text-xs flex-shrink-0">
+                            <div className="w-6 h-6 rounded-full bg-palette-blue flex items-center justify-center text-white font-bold text-xs flex-shrink-0">
                               {getIcon(team.name)}
                             </div>
                             <span className="text-sm font-medium truncate flex-1">{team.name}</span>
@@ -237,8 +237,8 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                               team={team}
                               onSuccess={handleTeamUpdated}
                               trigger={
-                                <button className="hover:bg-gray-200 rounded p-0.5">
-                                  <Settings className="h-3.5 w-3.5 text-gray-500 hover:text-gray-700 flex-shrink-0" />
+                                <button className="hover:bg-sidebar-accent rounded p-0.5">
+                                  <Settings className="h-3.5 w-3.5 text-muted-foreground hover:text-sidebar-foreground flex-shrink-0" />
                                 </button>
                               }
                             />
@@ -248,13 +248,13 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                                 onSuccess={handleProjectCreated}
                                 trigger={
                                   <TooltipTrigger asChild>
-                                    <button className="hover:bg-gray-200 rounded p-0.5">
-                                      <Plus className="h-3.5 w-3.5 text-gray-500 hover:text-gray-700 flex-shrink-0" />
+                                    <button className="hover:bg-sidebar-accent rounded p-0.5">
+                                      <Plus className="h-3.5 w-3.5 text-muted-foreground hover:text-sidebar-foreground flex-shrink-0" />
                                     </button>
                                   </TooltipTrigger>
                                 }
                               />
-                              <TooltipContent side="right" className="bg-gray-900 text-white border-gray-800">
+                              <TooltipContent side="right" className="bg-palette-navy text-white border-palette-navy">
                                 <p>Create new project</p>
                               </TooltipContent>
                             </Tooltip>
@@ -270,10 +270,10 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                                 className="flex items-center gap-2 cursor-pointer"
                                 onClick={() => handleProjectClick(project)}
                               >
-                                <Folder className="h-4 w-4 text-gray-600 flex-shrink-0" />
+                                <Folder className="h-4 w-4 text-muted-foreground flex-shrink-0" />
                                 <span className="text-sm truncate flex-1">{project.name}</span>
                                 {currentProject?.id === project.id && (
-                                  <Check className="h-3 w-3 flex-shrink-0 text-blue-600" />
+                                  <Check className="h-3 w-3 flex-shrink-0 text-palette-gold" />
                                 )}
                               </DropdownMenuItem>
                             ))}
@@ -282,7 +282,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                               teamId={team.id}
                               onSuccess={handleProjectCreated}
                               trigger={
-                                <div className="flex items-center gap-2 py-1 cursor-pointer hover:bg-gray-100 rounded px-2 -mx-2 text-gray-600 hover:text-gray-900">
+                                <div className="flex items-center gap-2 py-1 cursor-pointer hover:bg-sidebar-accent rounded px-2 -mx-2 text-muted-foreground hover:text-sidebar-foreground">
                                   <Plus className="h-3 w-3" />
                                   <span className="text-xs">Add project</span>
                                 </div>
@@ -295,7 +295,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                             teamId={team.id}
                             onSuccess={handleProjectCreated}
                             trigger={
-                              <div className="ml-8 flex items-center gap-2 py-1 cursor-pointer hover:bg-gray-100 rounded px-2 -mx-2 text-gray-600 hover:text-gray-900">
+                              <div className="ml-8 flex items-center gap-2 py-1 cursor-pointer hover:bg-sidebar-accent rounded px-2 -mx-2 text-muted-foreground hover:text-sidebar-foreground">
                                 <Plus className="h-3 w-3" />
                                 <span className="text-xs">Create new project</span>
                               </div>
@@ -309,11 +309,11 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
               </div>
               
               {/* Create Team Button */}
-              <div className="border-t border-gray-200 p-2">
+              <div className="border-t border-sidebar-border p-2">
                 <CreateTeamDialog
                   onSuccess={handleTeamCreated}
                   trigger={
-                    <button className="w-full flex items-center gap-2 py-2 px-2 cursor-pointer hover:bg-gray-100 rounded text-gray-700 hover:text-gray-900">
+                    <button className="w-full flex items-center gap-2 py-2 px-2 cursor-pointer hover:bg-sidebar-accent rounded text-muted-foreground hover:text-sidebar-foreground">
                       <Plus className="h-4 w-4" />
                       <span className="text-sm">Create new team</span>
                     </button>
@@ -330,7 +330,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
             {!isCollapsed && <h3 className="text-sm font-medium text-sidebar-foreground mb-3">Campaigns</h3>}
             <div className="space-y-1">
               {campaigns.length === 0 && !isCollapsed ? (
-                <div className="text-center py-4 text-sm text-gray-500">No campaigns yet</div>
+                <div className="text-center py-4 text-sm text-muted-foreground">No campaigns yet</div>
               ) : (
                 campaigns.map((campaign) => (
                   isCollapsed ? (
@@ -338,14 +338,14 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                       <TooltipTrigger asChild>
                         <div
                           onClick={() => handleCampaignClick(campaign.id)}
-                          className={`flex items-center gap-3 p-2 rounded-lg transition-all cursor-pointer justify-center hover:bg-gray-100 hover:shadow-sm`}
+                          className={`flex items-center gap-3 p-2 rounded-lg transition-all cursor-pointer justify-center hover:bg-sidebar-accent hover:shadow-sm`}
                         >
                           <Megaphone className={`h-4 w-4 flex-shrink-0 ${
-                            currentCampaign?.id === campaign.id ? 'text-purple-600' : 'text-sidebar-foreground/60'
+                            currentCampaign?.id === campaign.id ? 'text-palette-gold' : 'text-sidebar-foreground/60'
                           }`} />
                         </div>
                       </TooltipTrigger>
-                      <TooltipContent side="right" className="bg-gray-900 text-white border-gray-800">
+                      <TooltipContent side="right" className="bg-palette-navy text-white border-palette-navy">
                         <p>{campaign.name}</p>
                       </TooltipContent>
                     </Tooltip>
@@ -354,8 +354,8 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                       key={campaign.id}
                       className={`flex items-center gap-3 p-2 rounded-lg transition-all ${
                         currentCampaign?.id === campaign.id
-                          ? 'bg-purple-100 text-purple-900' 
-                          : 'hover:bg-gray-100 hover:shadow-sm'
+                          ? 'bg-palette-gold/20 text-palette-navy' 
+                          : 'hover:bg-sidebar-accent hover:shadow-sm'
                       }`}
                     >
                       <div 
@@ -363,7 +363,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                         className="flex items-center gap-3 flex-1 min-w-0 cursor-pointer"
                       >
                         <Megaphone className={`h-4 w-4 flex-shrink-0 ${
-                          currentCampaign?.id === campaign.id ? 'text-purple-600' : 'text-sidebar-foreground/60'
+                          currentCampaign?.id === campaign.id ? 'text-palette-gold' : 'text-sidebar-foreground/60'
                         }`} />
                         <span className="flex-1 text-sm font-medium truncate">
                           {campaign.name}
@@ -374,7 +374,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                         onSuccess={handleCampaignUpdated}
                         trigger={
                           <button 
-                            className="p-1 hover:bg-gray-200 rounded"
+                            className="p-1 hover:bg-sidebar-accent rounded"
                             onClick={(e) => e.stopPropagation()}
                           >
                             <MoreHorizontal className="h-4 w-4 text-sidebar-foreground/60" />
@@ -395,14 +395,14 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                     trigger={
                       <TooltipTrigger asChild>
                         <button 
-                          className={`flex items-center gap-3 p-2 rounded-lg hover:bg-gray-100 hover:shadow-sm transition-all w-full text-sidebar-foreground/60 hover:text-sidebar-foreground justify-center`}
+                          className={`flex items-center gap-3 p-2 rounded-lg hover:bg-sidebar-accent hover:shadow-sm transition-all w-full text-sidebar-foreground/60 hover:text-sidebar-foreground justify-center`}
                         >
                           <Plus className="h-4 w-4 flex-shrink-0" />
                         </button>
                       </TooltipTrigger>
                     }
                   />
-                  <TooltipContent side="right" className="bg-gray-900 text-white border-gray-800">
+                  <TooltipContent side="right" className="bg-palette-navy text-white border-palette-navy">
                     <p>Create Campaign</p>
                   </TooltipContent>
                 </Tooltip>
@@ -412,7 +412,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                   onSuccess={handleCampaignCreated}
                   trigger={
                     <button 
-                      className={`flex items-center gap-3 p-2 rounded-lg hover:bg-gray-100 hover:shadow-sm transition-all w-full text-sidebar-foreground/60 hover:text-sidebar-foreground`}
+                      className={`flex items-center gap-3 p-2 rounded-lg hover:bg-sidebar-accent hover:shadow-sm transition-all w-full text-sidebar-foreground/60 hover:text-sidebar-foreground`}
                     >
                       <Plus className="h-4 w-4 flex-shrink-0" />
                       <span className="text-sm">Create Campaign</span>
@@ -435,14 +435,14 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                   trigger={
                     <TooltipTrigger asChild>
                       <button 
-                        className={`flex items-center gap-3 p-2 rounded-lg hover:bg-gray-100 hover:shadow-sm transition-all w-full text-sidebar-foreground/60 hover:text-sidebar-foreground justify-center`}
+                        className={`flex items-center gap-3 p-2 rounded-lg hover:bg-sidebar-accent hover:shadow-sm transition-all w-full text-sidebar-foreground/60 hover:text-sidebar-foreground justify-center`}
                       >
                         <Settings className="h-4 w-4 flex-shrink-0" />
                       </button>
                     </TooltipTrigger>
                   }
                 />
-                <TooltipContent side="right" className="bg-gray-900 text-white border-gray-800">
+                <TooltipContent side="right" className="bg-palette-navy text-white border-palette-navy">
                   <p>Project Settings</p>
                 </TooltipContent>
               </Tooltip>
@@ -452,7 +452,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                 onSuccess={handleProjectUpdated}
                 trigger={
                   <button 
-                    className={`flex items-center gap-3 p-2 rounded-lg hover:bg-gray-100 hover:shadow-sm transition-all w-full text-sidebar-foreground/60 hover:text-sidebar-foreground`}
+                    className={`flex items-center gap-3 p-2 rounded-lg hover:bg-sidebar-accent hover:shadow-sm transition-all w-full text-sidebar-foreground/60 hover:text-sidebar-foreground`}
                   >
                     <Settings className="h-4 w-4 flex-shrink-0" />
                     <span className="text-sm">Project Settings</span>
@@ -476,14 +476,14 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                 trigger={
                   <TooltipTrigger asChild>
                     <button 
-                      className={`flex items-center gap-3 p-2 rounded-lg hover:bg-gray-100 hover:shadow-sm transition-all w-full text-sidebar-foreground/60 hover:text-sidebar-foreground justify-center`}
+                      className={`flex items-center gap-3 p-2 rounded-lg hover:bg-sidebar-accent hover:shadow-sm transition-all w-full text-sidebar-foreground/60 hover:text-sidebar-foreground justify-center`}
                     >
                       <Zap className="h-4 w-4 flex-shrink-0" />
                     </button>
                   </TooltipTrigger>
                 }
               />
-              <TooltipContent side="right" className="bg-gray-900 text-white border-gray-800">
+              <TooltipContent side="right" className="bg-palette-navy text-white border-palette-navy">
                 <p>Feature Request</p>
               </TooltipContent>
             </Tooltip>
@@ -492,7 +492,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
               onSubmit={handleFeatureRequest}
               trigger={
                 <button 
-                  className={`flex items-center gap-3 p-2 rounded-lg hover:bg-gray-100 hover:shadow-sm transition-all w-full text-sidebar-foreground/60 hover:text-sidebar-foreground`}
+                  className={`flex items-center gap-3 p-2 rounded-lg hover:bg-sidebar-accent hover:shadow-sm transition-all w-full text-sidebar-foreground/60 hover:text-sidebar-foreground`}
                 >
                   <Zap className="h-4 w-4 flex-shrink-0" />
                   <span className="text-sm">Feature Request</span>
@@ -507,14 +507,14 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                 trigger={
                   <TooltipTrigger asChild>
                     <button 
-                      className={`flex items-center gap-3 p-2 rounded-lg hover:bg-gray-100 hover:shadow-sm transition-all w-full text-sidebar-foreground/60 hover:text-sidebar-foreground justify-center`}
+                      className={`flex items-center gap-3 p-2 rounded-lg hover:bg-sidebar-accent hover:shadow-sm transition-all w-full text-sidebar-foreground/60 hover:text-sidebar-foreground justify-center`}
                     >
                       <HelpCircleIcon className="h-4 w-4 flex-shrink-0" />
                     </button>
                   </TooltipTrigger>
                 }
               />
-              <TooltipContent side="right" className="bg-gray-900 text-white border-gray-800">
+              <TooltipContent side="right" className="bg-palette-navy text-white border-palette-navy">
                 <p>Get Support</p>
               </TooltipContent>
             </Tooltip>
@@ -523,7 +523,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
               onSubmit={handleSupport}
               trigger={
                 <button 
-                  className={`flex items-center gap-3 p-2 rounded-lg hover:bg-gray-100 hover:shadow-sm transition-all w-full text-sidebar-foreground/60 hover:text-sidebar-foreground`}
+                  className={`flex items-center gap-3 p-2 rounded-lg hover:bg-sidebar-accent hover:shadow-sm transition-all w-full text-sidebar-foreground/60 hover:text-sidebar-foreground`}
                 >
                   <HelpCircleIcon className="h-4 w-4 flex-shrink-0" />
                   <span className="text-sm">Get Support</span>
@@ -538,14 +538,14 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                 trigger={
                   <TooltipTrigger asChild>
                     <button 
-                      className={`flex items-center gap-3 p-2 rounded-lg hover:bg-gray-100 hover:shadow-sm transition-all w-full text-sidebar-foreground/60 hover:text-sidebar-foreground justify-center`}
+                      className={`flex items-center gap-3 p-2 rounded-lg hover:bg-sidebar-accent hover:shadow-sm transition-all w-full text-sidebar-foreground/60 hover:text-sidebar-foreground justify-center`}
                     >
                       <Bug className="h-4 w-4 flex-shrink-0" />
                     </button>
                   </TooltipTrigger>
                 }
               />
-              <TooltipContent side="right" className="bg-gray-900 text-white border-gray-800">
+              <TooltipContent side="right" className="bg-palette-navy text-white border-palette-navy">
                 <p>Report a Bug</p>
               </TooltipContent>
             </Tooltip>
@@ -554,7 +554,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
               onSubmit={handleBugReport}
               trigger={
                 <button 
-                  className={`flex items-center gap-3 p-2 rounded-lg hover:bg-gray-100 hover:shadow-sm transition-all w-full text-sidebar-foreground/60 hover:text-sidebar-foreground`}
+                  className={`flex items-center gap-3 p-2 rounded-lg hover:bg-sidebar-accent hover:shadow-sm transition-all w-full text-sidebar-foreground/60 hover:text-sidebar-foreground`}
                 >
                   <Bug className="h-4 w-4 flex-shrink-0" />
                   <span className="text-sm">Report a Bug</span>

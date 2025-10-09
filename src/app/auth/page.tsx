@@ -143,19 +143,19 @@ function AuthForm() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-100 flex items-center justify-center p-4">
+    <div className="min-h-screen bg-palette-cream flex items-center justify-center p-4">
       <div className="w-full max-w-md space-y-6">
         {/* Back Button */}
         <Button
           variant="ghost"
           onClick={handleBackToLanding}
-          className="text-gray-700 hover:bg-gray-200 mb-6"
+          className="text-palette-navy hover:bg-sidebar-accent mb-6"
         >
           <ArrowLeft className="w-4 h-4 mr-2" />
           Back to Home
         </Button>
 
-        <Card className="w-full border-gray-300 bg-white">
+        <Card className="w-full border-sidebar-border bg-white">
           <CardHeader className="space-y-1">
             <CardTitle className="text-2xl font-bold text-center">
               {isSignUp ? 'Create Account' : 'Welcome Back'}
@@ -189,7 +189,7 @@ function AuthForm() {
                     value={formData.displayName}
                     onChange={handleInputChange}
                     disabled={loading}
-                    className="border-gray-300"
+                    className="border-sidebar-border"
                   />
                 </div>
               )}
@@ -208,7 +208,7 @@ function AuthForm() {
                   onChange={handleInputChange}
                   required
                   disabled={loading}
-                  className="border-gray-300"
+                  className="border-sidebar-border"
                 />
               </div>
 
@@ -227,7 +227,7 @@ function AuthForm() {
                   required
                   disabled={loading}
                   minLength={6}
-                  className="border-gray-300"
+                  className="border-sidebar-border"
                 />
               </div>
 
@@ -247,7 +247,7 @@ function AuthForm() {
                     required
                     disabled={loading}
                     minLength={6}
-                    className="border-gray-300"
+                    className="border-sidebar-border"
                   />
                   {formData.password && formData.confirmPassword && 
                    formData.password !== formData.confirmPassword && (
@@ -258,7 +258,7 @@ function AuthForm() {
 
               <Button
                 type="submit"
-                className="w-full border-gray-300 bg-black text-white hover:text-black"
+                className="w-full bg-palette-gold text-palette-navy hover:bg-palette-gold/90 font-semibold"
                 disabled={loading || (isSignUp && formData.password !== formData.confirmPassword)}
               >
                 {loading && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
@@ -281,7 +281,7 @@ function AuthForm() {
               variant="outline"
               onClick={handleGoogleAuth}
               disabled={loading}
-              className="w-full border-gray-300 bg-black text-white hover:text-black"
+              className="w-full border-sidebar-border bg-palette-navy text-white hover:bg-palette-navy/90"
             >
               {loading && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
               <svg className="w-4 h-4 mr-2" viewBox="0 0 24 24">
@@ -354,10 +354,10 @@ function AuthPageContent() {
 
   if (user) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
+      <div className="min-h-screen bg-palette-cream flex items-center justify-center">
         <div className="text-center space-y-4">
-          <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin mx-auto"></div>
-          <p>Redirecting...</p>
+          <div className="w-8 h-8 border-2 border-palette-gold border-t-transparent rounded-full animate-spin mx-auto"></div>
+          <p className="text-palette-navy">Redirecting...</p>
         </div>
       </div>
     );
@@ -369,10 +369,10 @@ function AuthPageContent() {
 export default function AuthPage() {
   return (
     <Suspense fallback={
-      <div className="min-h-screen flex items-center justify-center">
+      <div className="min-h-screen bg-palette-cream flex items-center justify-center">
         <div className="text-center space-y-4">
-          <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin mx-auto"></div>
-          <p>Loading...</p>
+          <div className="w-8 h-8 border-2 border-palette-gold border-t-transparent rounded-full animate-spin mx-auto"></div>
+          <p className="text-palette-navy">Loading...</p>
         </div>
       </div>
     }>

@@ -5,17 +5,17 @@ export default function TermsPage() {
   return (
     <div className="min-h-screen bg-palette-cream py-20">
       <div className="container mx-auto px-6 max-w-4xl">
-        <Card className="bg-white border border-gray-200">
+        <Card className="bg-white border border-sidebar-border">
           <CardHeader>
             <CardTitle className="text-3xl font-bold text-palette-navy text-center">
               Terms of Service
             </CardTitle>
-            <p className="text-center text-gray-600 mt-2">
+            <p className="text-center text-muted-foreground mt-2">
               Last updated: {new Date().toLocaleDateString()}
             </p>
           </CardHeader>
           <CardContent className="prose prose-lg max-w-none">
-            <div className="space-y-6 text-gray-700">
+            <div className="space-y-6 text-sidebar-foreground">
               <section>
                 <h2 className="text-2xl font-semibold text-palette-navy mb-4">1. Acceptance of Terms</h2>
                 <p>

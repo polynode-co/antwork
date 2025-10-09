@@ -121,9 +121,9 @@ export default function Home() {
       <SidebarInset>
         <div className="h-screen flex flex-col bg-sidebar">
           {/* Header */}
-          <header className="flex h-16 shrink-0 items-center justify-between px-6 bg-sidebar border-b border-gray-300">
+          <header className="flex h-16 shrink-0 items-center justify-between px-6 bg-sidebar border-b border-sidebar-border">
             <div className="flex items-center gap-4">
-              <SidebarTrigger className="-ml-1 border-0 shadow-none hover:bg-transparent text-black bg-sidebar" />
+              <SidebarTrigger className="-ml-1 border-0 shadow-none hover:bg-transparent text-sidebar-foreground bg-sidebar" />
               <div className="flex items-center gap-3">
                 <Button
                   variant="ghost"
@@ -161,14 +161,14 @@ export default function Home() {
                 campaignId={currentCampaign.id}
                 onSuccess={handlePostCreated}
                 trigger={
-                  <Button className="bg-blue-600 hover:bg-blue-700 text-white">
+                  <Button className="bg-palette-gold hover:bg-palette-gold/90 text-palette-navy font-semibold">
                     <Plus className="h-4 w-4 mr-2" />
                     Create Post
                   </Button>
                 }
               />
             ) : (
-              <Button disabled className="bg-gray-400 text-white cursor-not-allowed">
+              <Button disabled className="bg-muted text-muted-foreground cursor-not-allowed">
                 <Plus className="h-4 w-4 mr-2" />
                 Select a Campaign
               </Button>
@@ -178,11 +178,11 @@ export default function Home() {
           {/* Calendar Grid */}
           <div className="flex-1 flex flex-col overflow-hidden mx-4">
             {/* Days of week header */}
-            <div className="grid grid-cols-7 border-b border-gray-300">
+            <div className="grid grid-cols-7 border-b border-sidebar-border">
               {daysOfWeek.map((day) => (
                 <div
                   key={day}
-                  className="py-3 text-center text-sm font-medium text-sidebar-foreground/60 border-r border-gray-300 last:border-r-0"
+                  className="py-3 text-center text-sm font-medium text-sidebar-foreground/60 border-r border-sidebar-border last:border-r-0"
                 >
                   {day}
                 </div>
@@ -198,13 +198,13 @@ export default function Home() {
                 return (
                   <div
                     key={index}
-                    className="border-r border-b border-gray-300 last:border-r-0 p-2 overflow-hidden hover:bg-sidebar-accent transition-colors"
+                    className="border-r border-b border-sidebar-border last:border-r-0 p-2 overflow-hidden hover:bg-sidebar-accent transition-colors"
                   >
                     <div className="flex items-start justify-between mb-2">
                       <span
                         className={`text-sm font-medium ${
                           day.isCurrentMonth ? 'text-sidebar-foreground' : 'text-sidebar-foreground/40'
-                        } ${isToday ? 'bg-red-600 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs' : ''}`}
+                        } ${isToday ? 'bg-destructive text-white rounded-full w-6 h-6 flex items-center justify-center text-xs' : ''}`}
                       >
                         {day.date}
                       </span>
@@ -222,8 +222,8 @@ export default function Home() {
                             post={post}
                             onSuccess={handlePostCreated}
                             trigger={
-                              <div className="bg-blue-600 text-white text-xs px-2 py-1 rounded truncate cursor-pointer hover:bg-blue-700 transition-colors">
-                                <div className="font-medium">{time}</div>
+                              <div className="bg-palette-gold text-palette-navy text-xs px-2 py-1 rounded truncate cursor-pointer hover:bg-palette-gold/90 transition-colors font-medium">
+                                <div className="font-semibold">{time}</div>
                                 <div className="truncate">{post.content.text}</div>
                               </div>
                             }
