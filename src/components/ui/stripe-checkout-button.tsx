@@ -66,7 +66,7 @@ export function StripeCheckoutButton({
           ...metadata,
         },
         successUrl: `${window.location.origin}/home?success=true`,
-        cancelUrl: `${window.location.origin}/pricing?canceled=true`,
+        cancelUrl: `${window.location.origin}/#pricing?canceled=true`,
       });
 
       // Check if the response indicates a duplicate subscription

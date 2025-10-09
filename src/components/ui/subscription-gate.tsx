@@ -94,7 +94,7 @@ export function SubscriptionGate({
             <p className="text-sm text-gray-500">
               Start your free trial to access this feature
             </p>
-            <Button onClick={() => window.location.href = '/pricing'}>
+            <Button onClick={() => window.location.href = '/#pricing'}>
               Start Free Trial
             </Button>
           </div>
@@ -103,7 +103,7 @@ export function SubscriptionGate({
             <p className="text-sm text-gray-500">
               Upgrade to Pro to unlock this feature
             </p>
-            <Button onClick={() => window.location.href = '/pricing'}>
+            <Button onClick={() => window.location.href = '/#pricing'}>
               Upgrade to Pro
             </Button>
           </div>

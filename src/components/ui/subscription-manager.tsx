@@ -86,7 +86,7 @@ export function SubscriptionManager({ className }: SubscriptionManagerProps) {
             <p className="text-gray-600 mb-4">
               You don&apos;t have an active subscription. Choose a plan to get started.
             </p>
-            <Button onClick={() => window.location.href = '/pricing'}>
+            <Button onClick={() => window.location.href = '/#pricing'}>
               View Plans
             </Button>
           </div>
@@ -137,7 +137,7 @@ export function SubscriptionManager({ className }: SubscriptionManagerProps) {
               Manage Billing
             </CustomerPortalButton>
           )}
-          <Button variant="outline" onClick={() => window.location.href = '/pricing'}>
+          <Button variant="outline" onClick={() => window.location.href = '/#pricing'}>
             Change Plan
           </Button>
         </div>

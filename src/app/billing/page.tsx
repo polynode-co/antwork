@@ -35,20 +35,20 @@ export default function BillingPage() {
             } catch (error) {
               console.error('Error opening customer portal:', error);
               toast.error('Failed to open billing portal');
-              router.push('/pricing');
+              router.push('/#pricing');
             }
           } else {
             // No Stripe customer ID, redirect to pricing
-            router.push('/pricing');
+            router.push('/#pricing');
           }
         } else {
           // No active subscription, redirect to pricing
-          router.push('/pricing');
+          router.push('/#pricing');
         }
       } catch (error) {
         console.error('Error checking subscription:', error);
         // On error, redirect to pricing
-        router.push('/pricing');
+        router.push('/#pricing');
       }
     };
 

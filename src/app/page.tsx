@@ -39,7 +39,7 @@ export default function LandingPage() {
         
         <Hero
           title={
-            <div className="flex flex-col space-y-6">
+            <div className="flex flex-col space-y-6" id="hero">
               <h1 className="text-5xl md:text-7xl font-black text-palette-navy leading-tight animate-fadeIn">
                 Never Write Another
                 <br />
@@ -151,7 +151,7 @@ export default function LandingPage() {
       </div>
 
       {/* How It Works Section */}
-      <section className="py-20 bg-palette-cream relative">
+      <section id="how-it-works" className="py-20 bg-palette-cream relative">
         <Container>
           <div className="text-center mb-16 max-w-3xl mx-auto">
             <h2 className="text-4xl md:text-5xl font-extrabold text-palette-navy mb-4">
@@ -604,7 +604,7 @@ export default function LandingPage() {
       </section>
 
       {/* FAQ Section */}
-      <section className="py-20 bg-palette-cream relative">
+      <section id="faq" className="py-20 bg-palette-cream relative">
         <Container>
           <div className="text-center mb-16 max-w-3xl mx-auto">
             <h2 className="text-4xl md:text-5xl font-extrabold text-palette-navy mb-4">
@@ -678,7 +678,7 @@ export default function LandingPage() {
       </section>
 
       {/* Final CTA */}
-      <section className="py-20 bg-palette-navy relative overflow-hidden">
+      <section id="get-started" className="py-20 bg-palette-navy relative overflow-hidden">
         <div className="absolute inset-0 animated-bg-gradient opacity-10"></div>
         <Container>
           <div className="max-w-4xl mx-auto text-center relative z-10">

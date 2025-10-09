@@ -128,7 +128,7 @@ export function StageAccessGate({
   const Icon = stageInfo.icon;
 
   const handleUpgrade = () => {
-    router.push('/pricing');
+    router.push('/#pricing');
   };
 
   return (

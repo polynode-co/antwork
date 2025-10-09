@@ -184,7 +184,7 @@ export async function POST(request: NextRequest) {
       ],
       customer: stripeCustomerId,
       success_url: successUrl || `${process.env.NEXT_PUBLIC_APP_URL}/home?success=true`,
-      cancel_url: cancelUrl || `${process.env.NEXT_PUBLIC_APP_URL}/pricing?canceled=true`,
+      cancel_url: cancelUrl || `${process.env.NEXT_PUBLIC_APP_URL}/#pricing?canceled=true`,
       metadata: {
         firebase_uid: customerId,
         ...metadata
