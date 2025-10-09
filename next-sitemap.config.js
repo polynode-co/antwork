@@ -65,12 +65,12 @@ module.exports = {
   },
   // Environment-specific configurations
   ...(process.env.NEXT_PUBLIC_ENV === 'dev' ? {
-    // Dev environment: no sitemap generation at all
-    generateRobotsTxt: false, // Don't generate robots.txt for dev
+    // Dev environment: generate blocking robots.txt but no sitemap
+    generateRobotsTxt: true, // Generate robots.txt that blocks all crawling
     generateIndexSitemap: false, // Don't generate sitemap for dev
     outDir: 'public', // Generate in public directory for dev
     // Completely disable sitemap generation for dev
-    exclude: ['/*'], // Exclude all routes
+    exclude: ['/*'], // Exclude all routes from sitemap
     sitemapSize: 0, // No sitemap entries
   } : {
     // Production environment: full sitemap generation
