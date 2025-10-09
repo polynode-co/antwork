@@ -214,7 +214,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                 )}
               </button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="start" className="w-64 bg-white border-sidebar-border">
+            <DropdownMenuContent align="start" className="w-64 bg-white border-gray-300">
               <div className="p-2 space-y-2">
                 {loading ? (
                   <div className="text-center py-4 text-sm text-muted-foreground">Loading...</div>
@@ -309,7 +309,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
               </div>
               
               {/* Create Team Button */}
-              <div className="border-t border-sidebar-border p-2">
+              <div className="border-t border-gray-300 p-2">
                 <CreateTeamDialog
                   onSuccess={handleTeamCreated}
                   trigger={

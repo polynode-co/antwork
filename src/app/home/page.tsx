@@ -119,9 +119,9 @@ export default function Home() {
     <SidebarProvider>
       <AppSidebar variant="inset" />
       <SidebarInset>
-        <div className="h-screen flex flex-col bg-sidebar">
+        <div className="h-screen flex flex-col bg-sidebar overflow-hidden">
           {/* Header */}
-          <header className="flex h-16 shrink-0 items-center justify-between px-6 bg-sidebar border-b border-sidebar-border">
+          <header className="flex h-16 shrink-0 items-center justify-between px-6 bg-sidebar border-b border-gray-300">
             <div className="flex items-center gap-4">
               <SidebarTrigger className="-ml-1 border-0 shadow-none hover:bg-transparent text-sidebar-foreground bg-sidebar" />
               <div className="flex items-center gap-3">
@@ -176,13 +176,13 @@ export default function Home() {
           </header>
 
           {/* Calendar Grid */}
-          <div className="flex-1 flex flex-col overflow-hidden mx-4">
+          <div className="flex-1 flex flex-col min-h-0 px-4">
             {/* Days of week header */}
-            <div className="grid grid-cols-7 border-b border-sidebar-border">
+            <div className="grid grid-cols-7 border-b border-gray-300 shrink-0">
               {daysOfWeek.map((day) => (
                 <div
                   key={day}
-                  className="py-3 text-center text-sm font-medium text-sidebar-foreground/60 border-r border-sidebar-border last:border-r-0"
+                  className="py-3 text-center text-sm font-medium text-sidebar-foreground/60 border-r border-gray-300 last:border-r-0"
                 >
                   {day}
                 </div>
@@ -190,7 +190,7 @@ export default function Home() {
             </div>
 
             {/* Calendar days */}
-            <div className="flex-1 grid grid-cols-7 grid-rows-6">
+            <div className="flex-1 grid grid-cols-7 grid-rows-6 min-h-0">
               {days.map((day, index) => {
                 const posts = getPostsForDate(day.fullDate);
                 const isToday = day.fullDate.toDateString() === today.toDateString();
@@ -198,13 +198,13 @@ export default function Home() {
                 return (
                   <div
                     key={index}
-                    className="border-r border-b border-sidebar-border last:border-r-0 p-2 overflow-hidden hover:bg-sidebar-accent transition-colors"
+                    className="border-r border-b border-gray-300 last:border-r-0 p-2 overflow-hidden hover:bg-sidebar-accent transition-colors"
                   >
                     <div className="flex items-start justify-between mb-2">
                       <span
                         className={`text-sm font-medium ${
                           day.isCurrentMonth ? 'text-sidebar-foreground' : 'text-sidebar-foreground/40'
-                        } ${isToday ? 'bg-destructive text-white rounded-full w-6 h-6 flex items-center justify-center text-xs' : ''}`}
+                        } ${isToday ? 'bg-yellow-400 text-black rounded-full w-6 h-6 flex items-center justify-center text-xs font-semibold' : ''}`}
                       >
                         {day.date}
                       </span>
