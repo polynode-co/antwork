@@ -53,16 +53,16 @@ export default function LandingPage() {
                 <Image src="/logo.png" alt="" width={38} height={38} className="absolute bottom-[40%] right-[10%] opacity-25 transform -rotate-25" />
               </div>
               
-              <h1 className="text-5xl md:text-7xl font-black text-palette-navy leading-tight animate-fadeIn relative z-10">
+              <h1 className="text-5xl md:text-7xl font-black text-black leading-tight animate-fadeIn relative z-10">
                 Your Social Media,
                 <br />
-                <span className="text-palette-gold/90">On Antopilot</span>
+                On Antopilot
                 </h1>
-              <p className="text-xl md:text-2xl text-palette-navy/80 max-w-3xl mx-auto leading-relaxed font-medium relative z-10">
-                While you focus on your business, our <span className="text-palette-gold/90 font-bold">AI workforce</span> creates, 
-                schedules, and posts <span className="text-palette-gold/90 font-bold">viral content</span> around the clock.
+              <p className="text-xl md:text-2xl text-black/70 max-w-3xl mx-auto leading-relaxed font-medium relative z-10">
+                While you focus on your business, our AI workforce creates, 
+                schedules, and posts viral content around the clock.
                 <br />
-                <span className="text-palette-navy font-semibold">Zero effort. Maximum impact.</span>
+                <span className="text-black font-semibold">Zero effort. Maximum impact.</span>
               </p>
             </div>
           }
