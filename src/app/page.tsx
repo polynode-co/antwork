@@ -131,14 +131,18 @@ export default function LandingPage() {
               <p className="text-palette-navy/60 font-medium text-sm uppercase tracking-wide">Works With Your Platforms</p>
               <div className="flex flex-wrap justify-center gap-4">
                 {[
-                  { name: "X", icon: "𝕏", color: "bg-black" },
-                  { name: "LinkedIn", icon: "in", color: "bg-blue-600" },
-                  { name: "Facebook", icon: "f", color: "bg-blue-500" },
-                  { name: "Threads", icon: "🧵", color: "bg-black" }
+                  { name: "X", icon: "𝕏", color: "bg-black", isImage: false },
+                  { name: "LinkedIn", icon: "in", color: "bg-blue-600", isImage: false },
+                  { name: "Facebook", icon: "f", color: "bg-blue-500", isImage: false },
+                  { name: "Threads", icon: "/threads.webp", color: "bg-black", isImage: true }
                 ].map((platform, index) => (
                   <div key={index} className="group">
                     <div className={`w-10 h-10 rounded-full ${platform.color} flex items-center justify-center text-white font-bold text-base shadow-md group-hover:scale-110 transition-transform duration-200`}>
-                      {platform.icon}
+                      {platform.isImage ? (
+                        <img src={platform.icon} alt={platform.name} className="w-6 h-6 object-contain" />
+                      ) : (
+                        platform.icon
+                      )}
                     </div>
                   </div>
                 ))}
