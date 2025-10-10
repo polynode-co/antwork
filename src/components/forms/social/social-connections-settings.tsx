@@ -20,12 +20,14 @@ interface SocialConnectionsSettingsProps {
   currentConnections: {
     linkedin?: boolean;
     x?: boolean;
-    youtube?: boolean;
+    facebook?: boolean;
+    threads?: boolean;
   };
   selectedAccounts?: {
     linkedin?: string[];
     x?: string[];
-    youtube?: string[];
+    facebook?: string[];
+    threads?: string[];
   };
 }
 
@@ -39,20 +41,24 @@ export function SocialConnectionsSettings({
   const [accounts, setAccounts] = useState<{
     linkedin: SocialAccount[];
     x: SocialAccount[];
-    youtube: SocialAccount[];
+    facebook: SocialAccount[];
+    threads: SocialAccount[];
   }>({
     linkedin: [],
     x: [],
-    youtube: [],
+    facebook: [],
+    threads: [],
   });
   const [selectedAccounts, setSelectedAccounts] = useState<{
     linkedin: string[];
     x: string[];
-    youtube: string[];
+    facebook: string[];
+    threads: string[];
   }>({
     linkedin: initialSelectedAccounts?.linkedin || [],
     x: initialSelectedAccounts?.x || [],
-    youtube: initialSelectedAccounts?.youtube || [],
+    facebook: initialSelectedAccounts?.facebook || [],
+    threads: initialSelectedAccounts?.threads || [],
   });
   const [loading, setLoading] = useState(true);
 
@@ -71,11 +77,13 @@ export function SocialConnectionsSettings({
       const accountsData: {
         linkedin: SocialAccount[];
         x: SocialAccount[];
-        youtube: SocialAccount[];
+        facebook: SocialAccount[];
+        threads: SocialAccount[];
       } = {
         linkedin: [],
         x: [],
-        youtube: [],
+        facebook: [],
+        threads: [],
       };
 
       snapshot.docs.forEach((docSnap) => {
@@ -88,8 +96,8 @@ export function SocialConnectionsSettings({
           expiresAt: data.expiresAt?.toDate(),
         } as SocialAccount;
         
-        if (data.platform === 'linkedin' || data.platform === 'x' || data.platform === 'youtube') {
-          const platform = data.platform as 'linkedin' | 'x' | 'youtube';
+        if (data.platform === 'linkedin' || data.platform === 'x' || data.platform === 'facebook' || data.platform === 'threads') {
+          const platform = data.platform as 'linkedin' | 'x' | 'facebook' | 'threads';
           accountsData[platform].push(account);
         }
       });
@@ -128,7 +136,7 @@ export function SocialConnectionsSettings({
     loadSocialAccounts();
   }, [loadSocialAccounts, projectId]);
 
-  const handleConnect = async (platform: 'linkedin' | 'x' | 'youtube') => {
+  const handleConnect = async (platform: 'linkedin' | 'x' | 'facebook' | 'threads') => {
     if (!user?.uid) {
       toast.error('You must be logged in to connect social accounts');
       return;
@@ -142,13 +150,16 @@ export function SocialConnectionsSettings({
       // Redirect to X OAuth
       const authUrl = `/api/auth/x?projectId=${projectId}&userId=${user.uid}`;
       window.location.href = authUrl;
-    } else if (platform === 'youtube') {
-      // TODO: Implement YouTube OAuth
-      toast.info('YouTube connection coming soon!');
+    } else if (platform === 'facebook') {
+      // TODO: Implement Facebook OAuth
+      toast.info('Facebook connection coming soon!');
+    } else if (platform === 'threads') {
+      // TODO: Implement Threads OAuth
+      toast.info('Threads connection coming soon!');
     }
   };
 
-  const handleAccountSelection = async (platform: 'linkedin' | 'x' | 'youtube', accountId: string, checked: boolean) => {
+  const handleAccountSelection = async (platform: 'linkedin' | 'x' | 'facebook' | 'threads', accountId: string, checked: boolean) => {
     const newSelectedAccounts = { ...selectedAccounts };
     
     if (checked) {
@@ -175,7 +186,7 @@ export function SocialConnectionsSettings({
     }
   };
 
-  const handleDisconnectAccount = async (accountId: string, accountName: string, platform: 'linkedin' | 'x' | 'youtube') => {
+  const handleDisconnectAccount = async (accountId: string, accountName: string, platform: 'linkedin' | 'x' | 'facebook' | 'threads') => {
     if (!confirm(`Are you sure you want to disconnect ${accountName}?`)) {
       return;
     }
@@ -224,7 +235,7 @@ export function SocialConnectionsSettings({
     );
   }
 
-  const renderAccountsList = (platform: 'linkedin' | 'x' | 'youtube', platformAccounts: SocialAccount[]) => {
+  const renderAccountsList = (platform: 'linkedin' | 'x' | 'facebook' | 'threads', platformAccounts: SocialAccount[]) => {
     if (platformAccounts.length === 0) return null;
 
     // For X, do not render selection UI – one account per email policy
@@ -320,17 +331,30 @@ export function SocialConnectionsSettings({
           {/* No account selection for X */}
         </div>
 
-        {/* YouTube */}
+        {/* Facebook */}
         <div>
           <SocialConnectionCard
-            platform="youtube"
-            isConnected={accounts.youtube.length > 0}
-            onConnect={() => handleConnect('youtube')}
-            accountName={accounts.youtube.length > 0 ? `${accounts.youtube.length} account(s) connected` : undefined}
-            accountHandle={accounts.youtube.length > 0 ? 'Click to manage accounts' : undefined}
-            profileImageUrl={accounts.youtube[0]?.profileImageUrl}
+            platform="facebook"
+            isConnected={accounts.facebook.length > 0}
+            onConnect={() => handleConnect('facebook')}
+            accountName={accounts.facebook.length > 0 ? `${accounts.facebook.length} account(s) connected` : undefined}
+            accountHandle={accounts.facebook.length > 0 ? 'Click to manage accounts' : undefined}
+            profileImageUrl={accounts.facebook[0]?.profileImageUrl}
           />
-          {renderAccountsList('youtube', accounts.youtube)}
+          {renderAccountsList('facebook', accounts.facebook)}
+        </div>
+
+        {/* Threads */}
+        <div>
+          <SocialConnectionCard
+            platform="threads"
+            isConnected={accounts.threads.length > 0}
+            onConnect={() => handleConnect('threads')}
+            accountName={accounts.threads.length > 0 ? `${accounts.threads.length} account(s) connected` : undefined}
+            accountHandle={accounts.threads.length > 0 ? 'Click to manage accounts' : undefined}
+            profileImageUrl={accounts.threads[0]?.profileImageUrl}
+          />
+          {renderAccountsList('threads', accounts.threads)}
         </div>
       </div>
     </div>

@@ -13,7 +13,7 @@ export const FORM_CONSTANTS = {
     STEPS: 500
   },
   
-  PLATFORMS: ['X', 'LinkedIn', 'Instagram', 'Facebook', 'TikTok'] as const,
+  PLATFORMS: ['X', 'LinkedIn', 'Facebook', 'Threads'] as const,
   
   POSTING_FREQUENCIES: [
     { value: 'daily', label: 'Daily' },

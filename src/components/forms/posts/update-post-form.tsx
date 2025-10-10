@@ -96,7 +96,7 @@ export function UpdatePostDialog({ trigger, post, onSuccess }: UpdatePostDialogP
       const platforms = data.platforms
         .split(', ')
         .map(p => p.toLowerCase())
-        .filter(p => ['x', 'linkedin', 'instagram', 'facebook', 'tiktok'].includes(p)) as ('x' | 'linkedin' | 'instagram' | 'facebook' | 'tiktok')[]
+        .filter(p => ['x', 'linkedin', 'facebook', 'threads'].includes(p)) as ('x' | 'linkedin' | 'facebook' | 'threads')[]
 
       // Parse hashtags
       const hashtags = data.hashtags

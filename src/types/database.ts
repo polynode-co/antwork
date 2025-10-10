@@ -38,16 +38,15 @@ export interface Project {
     socialMediaConnections: {
       x?: boolean;
       linkedin?: boolean;
-      youtube?: boolean;
-      instagram?: boolean;
       facebook?: boolean;
-      tiktok?: boolean;
+      threads?: boolean;
     };
     // Selected social accounts for posting (account IDs from social_accounts collection)
     selectedSocialAccounts?: {
       linkedin?: string[]; // Array of LinkedIn account IDs to post from
       x?: string[];
-      youtube?: string[];
+      facebook?: string[];
+      threads?: string[];
     };
     defaultPostingSchedule?: {
       timezone: string;
@@ -88,7 +87,7 @@ export interface ScheduledPost {
     mediaUrls?: string[];
   };
   scheduledFor: Date;
-  platforms: ('x' | 'linkedin' | 'instagram' | 'facebook' | 'tiktok')[];
+  platforms: ('x' | 'linkedin' | 'facebook' | 'threads')[];
   status: 'draft' | 'scheduled' | 'published' | 'failed';
   cloudTaskName?: string; // Cloud Tasks task name for cancellation
   createdAt: Date;
@@ -100,7 +99,7 @@ export interface ScheduledPost {
 export interface SocialAccount {
   id: string;
   ownerId: string; // User ID who owns this account
-  platform: 'x' | 'linkedin' | 'youtube' | 'instagram' | 'facebook' | 'tiktok';
+  platform: 'x' | 'linkedin' | 'facebook' | 'threads';
   accountId: string; // Platform-specific account ID
   accountName: string; // Display name on the platform
   accountHandle: string; // @username or handle

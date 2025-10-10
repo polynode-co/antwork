@@ -133,9 +133,8 @@ export default function LandingPage() {
                 {[
                   { name: "X", icon: "𝕏", color: "bg-black" },
                   { name: "LinkedIn", icon: "in", color: "bg-blue-600" },
-                  { name: "Instagram", icon: "📷", color: "bg-gradient-to-r from-purple-500 to-pink-500" },
                   { name: "Facebook", icon: "f", color: "bg-blue-500" },
-                  { name: "TikTok", icon: "🎵", color: "bg-black" }
+                  { name: "Threads", icon: "🧵", color: "bg-black" }
                 ].map((platform, index) => (
                   <div key={index} className="group">
                     <div className={`w-10 h-10 rounded-full ${platform.color} flex items-center justify-center text-white font-bold text-base shadow-md group-hover:scale-110 transition-transform duration-200`}>
@@ -171,7 +170,7 @@ export default function LandingPage() {
                 </div>
                 <h3 className="text-xl font-bold text-palette-navy mb-3">Connect Your Accounts</h3>
                 <p className="text-palette-navy/70 leading-relaxed">
-                  Link your social media accounts in seconds. X, LinkedIn, Instagram, Facebook, and TikTok—all in one place.
+                  Link your social media accounts in seconds. X, LinkedIn, Facebook, and Threads—all in one place.
                 </p>
                 {/* Connector line for desktop */}
                 <div className="hidden md:block absolute top-10 left-full w-12 h-0.5 bg-gradient-to-r from-palette-gold to-palette-blue/30 -translate-x-1/2"></div>
@@ -628,7 +627,7 @@ export default function LandingPage() {
                 },
                 {
                   question: "Which social media platforms are supported?",
-                  answer: "Antwork currently supports X, LinkedIn, Instagram, Facebook, and TikTok. We're constantly adding more platforms based on user feedback."
+                  answer: "Antwork currently supports X, LinkedIn, Facebook, and Threads. We're constantly adding more platforms based on user feedback."
                 },
                 {
                   question: "What happens to my data and accounts?",
