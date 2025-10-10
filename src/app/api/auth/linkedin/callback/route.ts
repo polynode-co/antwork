@@ -11,8 +11,18 @@ export async function GET(request: NextRequest) {
 
   // Handle OAuth errors
   if (error) {
+    // Try to decode state to get projectId for redirect
+    let projectId = '';
+    try {
+      if (state) {
+        const decoded = JSON.parse(Buffer.from(state, 'base64').toString('utf-8'));
+        projectId = decoded.projectId || '';
+      }
+    } catch (e) {
+      console.error('Failed to decode state:', e);
+    }
     return NextResponse.redirect(
-      `${process.env.NEXT_PUBLIC_APP_URL}/home?error=linkedin_auth_failed&message=${error}`
+      `${process.env.NEXT_PUBLIC_APP_URL}/home?error=linkedin_auth_failed&message=${error}${projectId ? `&projectId=${projectId}` : ''}`
     );
   }
 
@@ -47,7 +57,7 @@ export async function GET(request: NextRequest) {
       const errorData = await tokenResponse.text();
       console.error('LinkedIn token exchange failed:', errorData);
       return NextResponse.redirect(
-        `${process.env.NEXT_PUBLIC_APP_URL}/home?error=token_exchange_failed`
+        `${process.env.NEXT_PUBLIC_APP_URL}/home?error=token_exchange_failed&projectId=${projectId}`
       );
     }
 
@@ -64,7 +74,7 @@ export async function GET(request: NextRequest) {
     if (!profileResponse.ok) {
       console.error('Failed to fetch LinkedIn profile');
       return NextResponse.redirect(
-        `${process.env.NEXT_PUBLIC_APP_URL}/home?error=profile_fetch_failed`
+        `${process.env.NEXT_PUBLIC_APP_URL}/home?error=profile_fetch_failed&projectId=${projectId}`
       );
     }
 
@@ -244,14 +254,24 @@ export async function GET(request: NextRequest) {
       updatedAt: admin.firestore.FieldValue.serverTimestamp(),
     });
 
-    // Redirect back to home with success message
+    // Redirect back to home with success message and project ID
     return NextResponse.redirect(
-      `${process.env.NEXT_PUBLIC_APP_URL}/home?success=linkedin_connected`
+      `${process.env.NEXT_PUBLIC_APP_URL}/home?success=linkedin_connected&projectId=${projectId}`
     );
   } catch (error) {
     console.error('Error in LinkedIn OAuth callback:', error);
+    // Try to get projectId from state if available
+    let projectId = '';
+    try {
+      if (state) {
+        const decoded = JSON.parse(Buffer.from(state, 'base64').toString('utf-8'));
+        projectId = decoded.projectId || '';
+      }
+    } catch (e) {
+      console.error('Failed to decode state in error handler:', e);
+    }
     return NextResponse.redirect(
-      `${process.env.NEXT_PUBLIC_APP_URL}/home?error=connection_failed`
+      `${process.env.NEXT_PUBLIC_APP_URL}/home?error=connection_failed${projectId ? `&projectId=${projectId}` : ''}`
     );
   }
 }

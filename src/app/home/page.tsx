@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense } from 'react';
 import { useAuth } from '@/components/auth/auth-context';
 import { useProject } from '@/contexts/project-context';
 import { AppSidebar } from '@/components/navigation/app-sidebar';
@@ -9,22 +9,114 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { CreatePostDialog } from '@/components/forms/posts/create-post-form';
 import { UpdatePostDialog } from '@/components/forms/posts/update-post-form';
+import { UpdateProjectDialog } from '@/components/forms/projects/update-project-form';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { ScheduledPost } from '@/types/database';
 import Image from 'next/image';
+import { useSearchParams, useRouter } from 'next/navigation';
+import { toast } from 'sonner';
+
+// Separate component for handling OAuth callbacks with Suspense
+function OAuthCallbackHandler() {
+  const [mounted, setMounted] = useState(false);
+  const { currentProject, projects, setCurrentProject } = useProject();
+  const searchParams = useSearchParams();
+  const router = useRouter();
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  // Handle OAuth callback messages
+  useEffect(() => {
+    if (!mounted) return;
+
+    const success = searchParams.get('success');
+    const error = searchParams.get('error');
+    const projectId = searchParams.get('projectId');
+    const message = searchParams.get('message');
+
+    if (success) {
+      let successMessage = 'Connection successful!';
+      if (success === 'linkedin_connected') {
+        successMessage = 'LinkedIn account connected successfully!';
+      } else if (success === 'x_connected') {
+        successMessage = 'X (Twitter) account connected successfully!';
+      }
+      toast.success(successMessage);
+
+      // If we have a projectId, switch to that project and open settings
+      if (projectId) {
+        const project = projects.find(p => p.id === projectId);
+        if (project && project.id !== currentProject?.id) {
+          setCurrentProject(project);
+        }
+        // Trigger event to open project settings
+        window.dispatchEvent(new CustomEvent('openProjectSettings'));
+      }
+
+      // Clean up URL
+      router.replace('/home');
+    } else if (error) {
+      let errorMessage = 'Connection failed. Please try again.';
+      if (error === 'linkedin_auth_failed') {
+        errorMessage = `LinkedIn authentication failed${message ? `: ${message}` : '.'}`;
+      } else if (error === 'x_auth_failed') {
+        errorMessage = `X (Twitter) authentication failed${message ? `: ${message}` : '.'}`;
+      } else if (error === 'token_exchange_failed') {
+        errorMessage = 'Failed to exchange authorization token. Please try again.';
+      } else if (error === 'profile_fetch_failed') {
+        errorMessage = 'Failed to fetch profile information. Please try again.';
+      } else if (error === 'connection_failed') {
+        errorMessage = 'Connection failed. Please try again.';
+      } else if (error === 'missing_parameters') {
+        errorMessage = 'Missing required parameters. Please try again.';
+      }
+      toast.error(errorMessage);
+
+      // If we have a projectId, switch to that project and open settings
+      if (projectId) {
+        const project = projects.find(p => p.id === projectId);
+        if (project && project.id !== currentProject?.id) {
+          setCurrentProject(project);
+        }
+        // Trigger event to open project settings
+        window.dispatchEvent(new CustomEvent('openProjectSettings'));
+      }
+
+      // Clean up URL
+      router.replace('/home');
+    }
+  }, [mounted, searchParams, router, projects, currentProject, setCurrentProject]);
+
+  return null;
+}
 
 export default function Home() {
   const [mounted, setMounted] = useState(false);
   const { user, loading } = useAuth();
-  const { currentCampaign, scheduledPosts, refreshPosts } = useProject();
+  const { currentCampaign, currentProject, scheduledPosts, refreshPosts, refreshData } = useProject();
   const [currentDate, setCurrentDate] = useState(new Date());
   const [selectedDayPosts, setSelectedDayPosts] = useState<ScheduledPost[]>([]);
   const [selectedDayDate, setSelectedDayDate] = useState<Date | null>(null);
   const [isDayModalOpen, setIsDayModalOpen] = useState(false);
+  const [projectSettingsOpen, setProjectSettingsOpen] = useState(false);
 
   // Prevent hydration issues
   useEffect(() => {
     setMounted(true);
+  }, []);
+
+  // Listen for project settings open event
+  useEffect(() => {
+    const handleOpenSettings = () => {
+      setProjectSettingsOpen(true);
+    };
+    
+    window.addEventListener('openProjectSettings', handleOpenSettings);
+    return () => {
+      window.removeEventListener('openProjectSettings', handleOpenSettings);
+    };
   }, []);
 
   const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 
@@ -90,6 +182,11 @@ export default function Home() {
     setSelectedDayPosts(posts);
     setSelectedDayDate(date);
     setIsDayModalOpen(true);
+  };
+
+  const handleProjectSettingsClose = async () => {
+    setProjectSettingsOpen(false);
+    await refreshData();
   };
 
   const goToPreviousMonth = () => {
@@ -360,6 +457,22 @@ export default function Home() {
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* Project Settings Modal - For OAuth Redirects */}
+      {currentProject && (
+        <UpdateProjectDialog
+          project={currentProject}
+          onSuccess={handleProjectSettingsClose}
+          trigger={<div />}
+          open={projectSettingsOpen}
+          onOpenChange={setProjectSettingsOpen}
+        />
+      )}
+
+      {/* OAuth Callback Handler */}
+      <Suspense fallback={null}>
+        <OAuthCallbackHandler />
+      </Suspense>
     </SidebarProvider>
   );
 }

@@ -16,7 +16,7 @@ import { Loader2 } from "lucide-react";
 export interface FormField {
   name: string;
   label: string;
-  type: 'text' | 'textarea' | 'select' | 'email' | 'chips' | 'multi-select' | 'date' | 'time' | 'platform-selector';
+  type: 'text' | 'textarea' | 'select' | 'email' | 'chips' | 'multi-select' | 'date' | 'time' | 'platform-selector' | 'file';
   placeholder?: string;
   required?: boolean;
   maxLength?: number;
@@ -27,6 +27,8 @@ export interface FormField {
   defaultValue?: string;
   defaultChips?: string[];
   availablePlatforms?: string[];
+  accept?: string; // For file inputs
+  currentFileUrl?: string; // For showing existing file
 }
 
 export interface ActionDialogProps {
@@ -34,7 +36,7 @@ export interface ActionDialogProps {
   title: string;
   description: string;
   fields: FormField[];
-  onSubmit: (data: Record<string, string>) => void;
+  onSubmit: (data: Record<string, string>, files?: Record<string, File | null>) => void;
   submitLabel?: string;
   cancelLabel?: string;
   open?: boolean;
@@ -59,6 +61,7 @@ export function ActionDialog({
   const [isOpen, setIsOpen] = React.useState(false);
   const [formData, setFormData] = React.useState<Record<string, string>>({});
   const [chipData, setChipData] = React.useState<Record<string, string[]>>({});
+  const [fileData, setFileData] = React.useState<Record<string, File | null>>({});
   const [isLoading, setIsLoading] = React.useState(false);
   const [fieldErrors, setFieldErrors] = React.useState<Record<string, string>>({});
 
@@ -66,7 +69,7 @@ export function ActionDialog({
   const dialogOpen = isControlled ? open : isOpen;
   const setDialogOpen = isControlled ? onOpenChange : setIsOpen;
 
-  // Initialize form data when dialog opens or fields change
+  // Initialize form data when dialog opens
   React.useEffect(() => {
     if (dialogOpen) {
       const initialData: Record<string, string> = {};
@@ -82,7 +85,8 @@ export function ActionDialog({
       setChipData(initialChipData);
       setFieldErrors({});
     }
-  }, [fields, dialogOpen]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dialogOpen]); // Intentionally excluding 'fields' to prevent form reset on re-renders
 
   const handleInputChange = async (name: string, value: string) => {
     setFormData(prev => ({
@@ -123,7 +127,7 @@ export function ActionDialog({
         combinedData[key] = chips.join(', ');
       });
       
-      await onSubmit(combinedData);
+      await onSubmit(combinedData, fileData);
       
       // Reset form data
       const resetData: Record<string, string> = {};
@@ -137,6 +141,7 @@ export function ActionDialog({
       });
       setFormData(resetData);
       setChipData(resetChipData);
+      setFileData({});
       
       // Close dialog
       setDialogOpen(false);
@@ -271,6 +276,45 @@ export function ActionDialog({
             className="bg-palette-cream border-palette-navy/20 focus:!border-black focus:!ring-1 focus:!ring-black"
             onChange={(e) => handleInputChange(field.name, e.target.value)}
           />
+        );
+      
+      case 'file':
+        return (
+          <div className="space-y-2">
+            {field.currentFileUrl && !fileData[field.name] && (
+              <div className="flex items-center gap-2 p-2 bg-palette-cream/50 rounded border border-palette-navy/10">
+                <Image 
+                  src={field.currentFileUrl} 
+                  alt="Current logo" 
+                  width={40} 
+                  height={40}
+                  className="rounded object-cover"
+                />
+                <span className="text-sm text-muted-foreground">Current logo</span>
+              </div>
+            )}
+            <Input
+              type="file"
+              accept={field.accept || 'image/*'}
+              className="bg-palette-cream border-palette-navy/20 focus:!border-black focus:!ring-1 focus:!ring-black"
+              onChange={(e) => {
+                const file = e.target.files?.[0] || null;
+                setFileData(prev => ({
+                  ...prev,
+                  [field.name]: file
+                }));
+                // Store file name in formData for submission
+                if (file) {
+                  handleInputChange(field.name, file.name);
+                }
+              }}
+            />
+            {fileData[field.name] && (
+              <div className="text-xs text-muted-foreground">
+                Selected: {fileData[field.name]?.name}
+              </div>
+            )}
+          </div>
         );
       
       default: // text

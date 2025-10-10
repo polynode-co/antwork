@@ -15,6 +15,7 @@ export interface Team {
   id: string;
   name: string;
   description?: string;
+  logoUrl?: string; // URL to team logo image
   ownerId: string; // User ID who owns this team
   members: string[]; // Array of user IDs who are members
   createdAt: Date;

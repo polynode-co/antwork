@@ -23,19 +23,25 @@ import Image from 'next/image'
 import { Loader2 } from 'lucide-react'
 
 interface UpdateProjectDialogProps {
-  trigger: React.ReactNode
+  trigger?: React.ReactNode
   project: Project
   onSuccess?: () => void
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
 }
 
-export function UpdateProjectDialog({ trigger, project, onSuccess }: UpdateProjectDialogProps) {
+export function UpdateProjectDialog({ trigger, project, onSuccess, open: controlledOpen, onOpenChange }: UpdateProjectDialogProps) {
   const { user } = useAuth()
-  const [open, setOpen] = useState(false)
+  const [internalOpen, setInternalOpen] = useState(false)
   const [loading, setLoading] = useState(false)
   const [formData, setFormData] = useState({
     name: project.name,
     description: project.description || '',
   })
+
+  const isControlled = controlledOpen !== undefined && onOpenChange !== undefined
+  const dialogOpen = isControlled ? controlledOpen : internalOpen
+  const setDialogOpen = isControlled ? onOpenChange : setInternalOpen
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -47,13 +53,23 @@ export function UpdateProjectDialog({ trigger, project, onSuccess }: UpdateProje
 
     setLoading(true)
     try {
-      await DatabaseService.updateProject(project.id, {
+      const updateData: Partial<Project> = {
         name: formData.name,
-        description: formData.description || undefined,
         settings: project.settings, // Keep existing settings
-      })
+      };
+
+      // Only include description if it has a value
+      if (formData.description.trim()) {
+        updateData.description = formData.description;
+      } else {
+        // If description is empty, explicitly set it to empty string
+        updateData.description = '';
+      }
+
+      await DatabaseService.updateProject(project.id, updateData)
 
       toast.success('Project updated successfully!')
+      setDialogOpen(false) // Close the dialog
       onSuccess?.()
     } catch (error) {
       console.error('Error updating project:', error)
@@ -64,8 +80,8 @@ export function UpdateProjectDialog({ trigger, project, onSuccess }: UpdateProje
   }
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>{trigger}</DialogTrigger>
+    <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+      {trigger && <DialogTrigger asChild>{trigger}</DialogTrigger>}
       <DialogContent className={`max-h-[90vh] overflow-y-auto ${FORM_STYLES.dialogContent}`}>
         <DialogHeader>
           <DialogTitle className={FORM_STYLES.dialogHeader}>Project Settings</DialogTitle>
@@ -124,7 +140,7 @@ export function UpdateProjectDialog({ trigger, project, onSuccess }: UpdateProje
             <Button
               type="button"
               variant="outline"
-              onClick={() => setOpen(false)}
+              onClick={() => setDialogOpen(false)}
               className={FORM_STYLES.secondaryButton}
             >
               Close

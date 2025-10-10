@@ -2,13 +2,15 @@
 
 import React from 'react';
 import { Card } from '@/components/ui/card';
-import { Check } from 'lucide-react';
+import { Check, Unlink } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import Image from 'next/image';
 
 interface SocialConnectionCardProps {
   platform: 'linkedin' | 'x' | 'facebook' | 'threads';
   isConnected: boolean;
   onConnect: () => void;
+  onDisconnect?: () => void;
   accountName?: string;
   accountHandle?: string;
   profileImageUrl?: string;
@@ -59,6 +61,7 @@ export function SocialConnectionCard({
   platform,
   isConnected,
   onConnect,
+  onDisconnect,
   accountName,
   accountHandle,
   profileImageUrl,
@@ -68,6 +71,13 @@ export function SocialConnectionCard({
   const handleClick = () => {
     if (!isConnected) {
       onConnect();
+    }
+  };
+
+  const handleDisconnect = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (onDisconnect) {
+      onDisconnect();
     }
   };
 
@@ -118,6 +128,19 @@ export function SocialConnectionCard({
             <p className="text-sm text-gray-500">Not connected</p>
           )}
         </div>
+
+        {/* Disconnect Button */}
+        {isConnected && onDisconnect && (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={handleDisconnect}
+            className="text-red-600 hover:text-red-700 hover:bg-red-50"
+          >
+            <Unlink className="w-4 h-4 mr-2" />
+            Disconnect
+          </Button>
+        )}
       </div>
     </Card>
   );

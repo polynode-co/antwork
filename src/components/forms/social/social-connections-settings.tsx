@@ -227,6 +227,19 @@ export function SocialConnectionsSettings({
     }
   };
 
+  const handleDisconnectPlatform = async (platform: 'linkedin' | 'x' | 'facebook' | 'threads') => {
+    const platformAccounts = accounts[platform];
+    if (platformAccounts.length === 0) return;
+
+    // For platforms with a single account (like X), disconnect that account
+    if (platformAccounts.length === 1) {
+      await handleDisconnectAccount(platformAccounts[0].id, platformAccounts[0].accountName, platform);
+    } else {
+      // For platforms with multiple accounts, show a message
+      toast.info('Please disconnect individual accounts below');
+    }
+  };
+
 
   if (loading) {
     return (
@@ -312,6 +325,7 @@ export function SocialConnectionsSettings({
             platform="linkedin"
             isConnected={accounts.linkedin.length > 0}
             onConnect={() => handleConnect('linkedin')}
+            onDisconnect={accounts.linkedin.length > 0 ? () => handleDisconnectPlatform('linkedin') : undefined}
             accountName={accounts.linkedin.length > 0 ? `${accounts.linkedin.length} account(s) connected` : undefined}
             accountHandle={accounts.linkedin.length > 0 ? 'Click to manage accounts' : undefined}
             profileImageUrl={accounts.linkedin[0]?.profileImageUrl}
@@ -325,6 +339,7 @@ export function SocialConnectionsSettings({
             platform="x"
             isConnected={accounts.x.length > 0}
             onConnect={() => handleConnect('x')}
+            onDisconnect={accounts.x.length > 0 ? () => handleDisconnectPlatform('x') : undefined}
             accountName={accounts.x[0]?.accountName}
             accountHandle={accounts.x[0]?.accountHandle}
             profileImageUrl={accounts.x[0]?.profileImageUrl}
@@ -338,6 +353,7 @@ export function SocialConnectionsSettings({
             platform="facebook"
             isConnected={accounts.facebook.length > 0}
             onConnect={() => handleConnect('facebook')}
+            onDisconnect={accounts.facebook.length > 0 ? () => handleDisconnectPlatform('facebook') : undefined}
             accountName={accounts.facebook.length > 0 ? `${accounts.facebook.length} account(s) connected` : undefined}
             accountHandle={accounts.facebook.length > 0 ? 'Click to manage accounts' : undefined}
             profileImageUrl={accounts.facebook[0]?.profileImageUrl}
@@ -351,6 +367,7 @@ export function SocialConnectionsSettings({
             platform="threads"
             isConnected={accounts.threads.length > 0}
             onConnect={() => handleConnect('threads')}
+            onDisconnect={accounts.threads.length > 0 ? () => handleDisconnectPlatform('threads') : undefined}
             accountName={accounts.threads.length > 0 ? `${accounts.threads.length} account(s) connected` : undefined}
             accountHandle={accounts.threads.length > 0 ? 'Click to manage accounts' : undefined}
             profileImageUrl={accounts.threads[0]?.profileImageUrl}

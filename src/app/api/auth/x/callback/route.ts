@@ -10,7 +10,17 @@ export async function GET(request: NextRequest) {
   const error = searchParams.get('error')
 
   if (error) {
-    return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/home?error=x_auth_failed&message=${error}`)
+    // Try to decode state to get projectId for redirect
+    let projectId = '';
+    try {
+      if (state) {
+        const decoded = JSON.parse(Buffer.from(state, 'base64').toString('utf-8'));
+        projectId = decoded.projectId || '';
+      }
+    } catch (e) {
+      console.error('Failed to decode state:', e);
+    }
+    return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/home?error=x_auth_failed&message=${error}${projectId ? `&projectId=${projectId}` : ''}`)
   }
 
   if (!code || !state) {
@@ -47,7 +57,7 @@ export async function GET(request: NextRequest) {
     if (!tokenResp.ok) {
       const txt = await tokenResp.text()
       console.error('X token exchange failed', txt)
-      return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/home?error=token_exchange_failed`)
+      return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/home?error=token_exchange_failed&projectId=${projectId}`)
     }
 
     const tokenData = await tokenResp.json() as {
@@ -65,7 +75,7 @@ export async function GET(request: NextRequest) {
     if (!meResp.ok) {
       const t = await meResp.text()
       console.error('X users/me failed', t)
-      return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/home?error=profile_fetch_failed`)
+      return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/home?error=profile_fetch_failed&projectId=${projectId}`)
     }
     const me = await meResp.json() as { data: { id: string; name: string; username: string } }
 
@@ -120,10 +130,20 @@ export async function GET(request: NextRequest) {
       updatedAt: admin.firestore.FieldValue.serverTimestamp(),
     })
 
-    return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/home?success=x_connected`)
+    return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/home?success=x_connected&projectId=${projectId}`)
   } catch (e) {
     console.error('Error in X OAuth callback:', e)
-    return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/home?error=connection_failed`)
+    // Try to get projectId from state if available
+    let projectId = '';
+    try {
+      if (state) {
+        const decoded = JSON.parse(Buffer.from(state, 'base64').toString('utf-8'));
+        projectId = decoded.projectId || '';
+      }
+    } catch (err) {
+      console.error('Failed to decode state in error handler:', err);
+    }
+    return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/home?error=connection_failed${projectId ? `&projectId=${projectId}` : ''}`)
   }
 }
 

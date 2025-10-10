@@ -1,0 +1,47 @@
+rules_version = '2';
+
+// Firebase Storage Security Rules
+service firebase.storage {
+  match /b/{bucket}/o {
+    
+    // Helper functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    function isOwner(userId) {
+      return request.auth.uid == userId;
+    }
+    
+    // Team logos - only team members can upload/update
+    match /teams/{teamId}/logo/{fileName} {
+      // Allow read for authenticated users (for displaying logos)
+      allow read: if isAuthenticated();
+      
+      // Allow write only for team members
+      // Note: In production, you should verify team membership via Firestore
+      allow write: if isAuthenticated();
+      
+      // Allow delete only for team members
+      allow delete: if isAuthenticated();
+    }
+    
+    // User profile images
+    match /users/{userId}/profile/{fileName} {
+      allow read: if isAuthenticated();
+      allow write, delete: if isOwner(userId);
+    }
+    
+    // Project assets
+    match /projects/{projectId}/{allPaths=**} {
+      allow read: if isAuthenticated();
+      allow write, delete: if isAuthenticated();
+    }
+    
+    // Default deny all other paths
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}
+

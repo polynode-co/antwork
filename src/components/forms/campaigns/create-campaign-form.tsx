@@ -4,6 +4,7 @@ import React from 'react'
 import { ActionDialog, FormField } from '@/components/ui/action-dialog'
 import { DatabaseService } from '@/services/database-service'
 import { useAuth } from '@/components/auth/auth-context'
+import { useProject } from '@/contexts/project-context'
 import { toast } from 'sonner'
 import { Campaign } from '@/types/database'
 import { FORM_CONSTANTS } from '@/components/forms/shared/form-constants'
@@ -16,6 +17,7 @@ interface CreateCampaignDialogProps {
 
 export function CreateCampaignDialog({ trigger, projectId, onSuccess }: CreateCampaignDialogProps) {
   const { user } = useAuth()
+  const { refreshData, setCurrentCampaign } = useProject()
 
   const fields: FormField[] = [
     {
@@ -77,12 +79,21 @@ export function CreateCampaignDialog({ trigger, projectId, onSuccess }: CreateCa
         settings.contentTheme = data.contentTheme.trim()
       }
 
-      await DatabaseService.createCampaign(user.uid, {
+      const campaignId = await DatabaseService.createCampaign(user.uid, {
         name: data.name,
         description: data.description || undefined,
         projectId,
         settings: settings as Campaign['settings']
       })
+      
+      // Refresh data to include the new campaign
+      await refreshData()
+      
+      // Find and set the newly created campaign as current
+      const newCampaign = await DatabaseService.getCampaign(campaignId)
+      if (newCampaign) {
+        setCurrentCampaign(newCampaign)
+      }
       
       toast.success('Campaign created successfully!')
       onSuccess?.()

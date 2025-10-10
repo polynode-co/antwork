@@ -36,6 +36,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { FeatureRequestDialog } from "@/components/forms/feedback/feature-request-form"
 import { SupportDialog } from "@/components/forms/feedback/support-form"
 import { BugReportDialog } from "@/components/forms/feedback/bug-report-form"
@@ -203,9 +204,14 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
               <button 
                 className={`flex items-center gap-3 w-full p-2 rounded-lg hover:bg-sidebar-accent hover:shadow-sm transition-all ${isCollapsed ? 'justify-center' : ''}`}
               >
-                <div className="w-8 h-8 flex-shrink-0 rounded-lg bg-palette-gold flex items-center justify-center text-palette-navy font-bold text-sm">
-                  {currentTeam?.name ? getIcon(currentTeam.name) : currentProject ? getIcon(currentProject.name) : user?.displayName ? getIcon(user.displayName) : 'U'}
-                </div>
+                <Avatar className="w-8 h-8 flex-shrink-0">
+                  {currentTeam?.logoUrl ? (
+                    <AvatarImage src={currentTeam.logoUrl} alt={currentTeam.name} />
+                  ) : null}
+                  <AvatarFallback className="bg-palette-gold text-palette-navy font-bold text-sm">
+                    {currentTeam?.name ? getIcon(currentTeam.name) : currentProject ? getIcon(currentProject.name) : user?.displayName ? getIcon(user.displayName) : 'U'}
+                  </AvatarFallback>
+                </Avatar>
                 {!isCollapsed && (
                   <>
                     <div className="flex-1 text-left min-w-0">
@@ -234,9 +240,14 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                       <div key={team.id}>
                         <div className="flex items-center justify-between py-1 min-w-0 group">
                           <div className="flex items-center gap-2 min-w-0 flex-1">
-                            <div className="w-6 h-6 rounded-full bg-palette-blue flex items-center justify-center text-white font-bold text-xs flex-shrink-0">
-                              {getIcon(team.name)}
-                            </div>
+                            <Avatar className="w-6 h-6 flex-shrink-0">
+                              {team.logoUrl ? (
+                                <AvatarImage src={team.logoUrl} alt={team.name} />
+                              ) : null}
+                              <AvatarFallback className="bg-palette-blue text-white font-bold text-xs">
+                                {getIcon(team.name)}
+                              </AvatarFallback>
+                            </Avatar>
                             <span className="text-sm font-medium truncate flex-1">{team.name}</span>
                           </div>
                           <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
@@ -284,17 +295,6 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                                 )}
                               </DropdownMenuItem>
                             ))}
-                            {/* Add Project button when projects exist */}
-                            <CreateProjectDialog
-                              teamId={team.id}
-                              onSuccess={handleProjectCreated}
-                              trigger={
-                                <div className="flex items-center gap-2 py-1 cursor-pointer hover:bg-sidebar-accent rounded px-2 -mx-2 text-muted-foreground hover:text-sidebar-foreground">
-                                  <Plus className="h-3 w-3" />
-                                  <span className="text-xs">Add project</span>
-                                </div>
-                              }
-                            />
                           </div>
                         ) : (
                           /* Create new project for team - only shown when no projects exist */

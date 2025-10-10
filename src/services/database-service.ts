@@ -9,7 +9,8 @@ import {
   query, 
   where, 
   orderBy,
-  Timestamp 
+  Timestamp,
+  deleteField
 } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import {
@@ -313,10 +314,17 @@ export class DatabaseService {
   // Update operations
   static async updateTeam(teamId: string, data: Partial<Team>): Promise<void> {
     const docRef = doc(db, 'teams', teamId);
-    await updateDoc(docRef, {
+    const updateData: Record<string, unknown> = {
       ...data,
       updatedAt: Timestamp.now()
-    });
+    };
+    
+    // Handle logoUrl deletion - if empty string, use deleteField()
+    if ('logoUrl' in data && data.logoUrl === '') {
+      updateData.logoUrl = deleteField();
+    }
+    
+    await updateDoc(docRef, updateData);
   }
 
   static async updateProject(projectId: string, data: Partial<Project>): Promise<void> {
