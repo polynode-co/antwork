@@ -41,15 +41,28 @@ export default function LandingPage() {
         <Hero
           title={
             <div className="flex flex-col space-y-6" id="hero">
-              <h1 className="text-5xl md:text-7xl font-black text-palette-navy leading-tight animate-fadeIn">
-                Never Write Another
+              {/* Scattered Ants Decoration */}
+              <div className="absolute inset-0 pointer-events-none overflow-hidden">
+                <Image src="/logo.png" alt="" width={40} height={40} className="absolute top-[10%] left-[15%] opacity-20 transform -rotate-12" />
+                <Image src="/logo.png" alt="" width={30} height={30} className="absolute top-[25%] right-[20%] opacity-15 transform rotate-45" />
+                <Image src="/logo.png" alt="" width={35} height={35} className="absolute bottom-[30%] left-[10%] opacity-25 transform rotate-12" />
+                <Image src="/logo.png" alt="" width={25} height={25} className="absolute top-[40%] right-[15%] opacity-20 transform -rotate-30" />
+                <Image src="/logo.png" alt="" width={45} height={45} className="absolute bottom-[15%] right-[25%] opacity-15 transform rotate-20" />
+                <Image src="/logo.png" alt="" width={28} height={28} className="absolute top-[60%] left-[25%] opacity-20 transform -rotate-15" />
+                <Image src="/logo.png" alt="" width={32} height={32} className="absolute top-[15%] left-[8%] opacity-15 transform rotate-60" />
+                <Image src="/logo.png" alt="" width={38} height={38} className="absolute bottom-[40%] right-[10%] opacity-25 transform -rotate-25" />
+              </div>
+              
+              <h1 className="text-5xl md:text-7xl font-black text-palette-navy leading-tight animate-fadeIn relative z-10">
+                Your Social Media,
                 <br />
-                <span className="text-palette-gold">Social Media Post</span>
+                <span className="text-palette-gold/90">On Antopilot</span>
                 </h1>
-              <p className="text-xl md:text-2xl text-palette-navy/80 max-w-3xl mx-auto leading-relaxed font-medium">
-                Your AI ghostwriter creates <span className="text-palette-gold font-bold">viral-worthy content</span> 24/7.
+              <p className="text-xl md:text-2xl text-palette-navy/80 max-w-3xl mx-auto leading-relaxed font-medium relative z-10">
+                While you focus on your business, our <span className="text-palette-gold/90 font-bold">AI workforce</span> creates, 
+                schedules, and posts <span className="text-palette-gold/90 font-bold">viral content</span> around the clock.
                 <br />
-                While you sleep. While you work. While you live.
+                <span className="text-palette-navy font-semibold">Zero effort. Maximum impact.</span>
               </p>
             </div>
           }
@@ -127,24 +140,27 @@ export default function LandingPage() {
               </button>
             </div>
 
-            {/* Social Media Platform Icons - Simplified */}
-            <div className="flex flex-col items-center gap-4 mt-4">
-              <p className="text-palette-navy/60 font-medium text-sm uppercase tracking-wide">Works With Your Platforms</p>
-              <div className="flex flex-wrap justify-center gap-4">
+            {/* Social Media Platform Icons - Prominent */}
+            <div className="flex flex-col items-center gap-6 mt-8">
+              <p className="text-palette-navy font-semibold text-lg tracking-wide">Works With Your Platforms</p>
+              <div className="flex flex-wrap justify-center gap-6">
                 {[
                   { name: "X", icon: "𝕏", color: "bg-black", isImage: false },
                   { name: "LinkedIn", icon: "in", color: "bg-blue-600", isImage: false },
                   { name: "Facebook", icon: "f", color: "bg-blue-500", isImage: false },
                   { name: "Threads", icon: "/threads.webp", color: "bg-black", isImage: true }
                 ].map((platform, index) => (
-                  <div key={index} className="group">
-                    <div className={`w-10 h-10 rounded-full ${platform.color} flex items-center justify-center text-white font-bold text-base shadow-md group-hover:scale-110 transition-transform duration-200`}>
+                  <div key={index} className="group flex flex-col items-center gap-2">
+                    <div className={`w-16 h-16 rounded-2xl ${platform.color} flex items-center justify-center text-white font-bold text-2xl shadow-lg group-hover:scale-110 group-hover:shadow-xl transition-all duration-200`}>
                       {platform.isImage ? (
-                        <Image src={platform.icon} alt={platform.name} width={24} height={24} className="object-contain" />
+                        <Image src={platform.icon} alt={platform.name} width={36} height={36} className="object-contain" />
                       ) : (
                         platform.icon
                       )}
                     </div>
+                    <span className="text-sm font-medium text-palette-navy/70 group-hover:text-palette-navy transition-colors duration-200">
+                      {platform.name}
+                    </span>
                   </div>
                 ))}
               </div>
