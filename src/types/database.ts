@@ -98,6 +98,7 @@ export interface ScheduledPost {
 
 export interface SocialAccount {
   id: string;
+  projectId: string; // Project ID this account belongs to
   ownerId: string; // User ID who owns this account
   platform: 'x' | 'linkedin' | 'facebook' | 'threads';
   accountId: string; // Platform-specific account ID

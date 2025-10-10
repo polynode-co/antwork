@@ -7,6 +7,7 @@ interface PlatformSelectorProps {
   value: string[]
   onChange: (platforms: string[]) => void
   className?: string
+  availablePlatforms?: string[]
 }
 
 const PLATFORM_CONFIG = {
@@ -58,8 +59,13 @@ const PLATFORM_CONFIG = {
   }
 } as const
 
-export function PlatformSelector({ value, onChange, className }: PlatformSelectorProps) {
+export function PlatformSelector({ value, onChange, className, availablePlatforms }: PlatformSelectorProps) {
   const handlePlatformToggle = (platform: string) => {
+    // Only allow toggling if platform is available
+    if (availablePlatforms && !availablePlatforms.includes(platform)) {
+      return
+    }
+    
     const isSelected = value.includes(platform)
     if (isSelected) {
       onChange(value.filter(p => p !== platform))
@@ -72,19 +78,28 @@ export function PlatformSelector({ value, onChange, className }: PlatformSelecto
     <div className={cn("flex gap-3", className)}>
       {Object.entries(PLATFORM_CONFIG).map(([key, config]) => {
         const isSelected = value.includes(key)
+        const isAvailable = !availablePlatforms || availablePlatforms.includes(key)
+        const isDisabled = !isAvailable
+        
         return (
           <button
             key={key}
             type="button"
             onClick={() => handlePlatformToggle(key)}
+            disabled={isDisabled}
             className={cn(
-              "flex items-center justify-center p-3 rounded-lg border transition-all duration-200 hover:scale-105",
-              isSelected 
-                ? `${config.selectedBgColor} ${config.selectedColor} border-gray-300` 
-                : `${config.bgColor} ${config.color} border-gray-200 hover:border-gray-300`
+              "flex items-center justify-center p-3 rounded-lg border transition-all duration-200",
+              isDisabled 
+                ? "opacity-30 cursor-not-allowed bg-gray-50 border-gray-100" 
+                : isSelected 
+                  ? `${config.selectedBgColor} ${config.selectedColor} border-gray-300 hover:scale-105` 
+                  : `${config.bgColor} ${config.color} border-gray-200 hover:border-gray-300 hover:scale-105`
             )}
           >
-            <div className={cn(key === 'threads' && !isSelected && 'grayscale opacity-40')}>
+            <div className={cn(
+              key === 'threads' && !isSelected && 'grayscale opacity-40',
+              isDisabled && 'grayscale opacity-30'
+            )}>
               {config.icon}
             </div>
           </button>

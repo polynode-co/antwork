@@ -4,6 +4,7 @@ import React from 'react'
 import { ActionDialog, FormField } from '@/components/ui/action-dialog'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/components/auth/auth-context'
+import { useProject } from '@/contexts/project-context'
 import { toast } from 'sonner'
 import { ScheduledPost } from '@/types/database'
 import { FORM_CONSTANTS } from '@/components/forms/shared/form-constants'
@@ -19,8 +20,34 @@ interface UpdatePostDialogProps {
 
 export function UpdatePostDialog({ trigger, post, onSuccess }: UpdatePostDialogProps) {
   const { user } = useAuth()
+  const { currentProject } = useProject()
   const [isOpen, setIsOpen] = React.useState(false)
   const [isDeleting, setIsDeleting] = React.useState(false)
+
+  // Get available platforms from project settings
+  const getAvailablePlatforms = () => {
+    if (!currentProject?.settings?.selectedSocialAccounts) {
+      return []
+    }
+    
+    const availablePlatforms: string[] = []
+    const selectedAccounts = currentProject.settings.selectedSocialAccounts
+    
+    if (selectedAccounts.x && selectedAccounts.x.length > 0) {
+      availablePlatforms.push('x')
+    }
+    if (selectedAccounts.linkedin && selectedAccounts.linkedin.length > 0) {
+      availablePlatforms.push('linkedin')
+    }
+    if (selectedAccounts.facebook && selectedAccounts.facebook.length > 0) {
+      availablePlatforms.push('facebook')
+    }
+    if (selectedAccounts.threads && selectedAccounts.threads.length > 0) {
+      availablePlatforms.push('threads')
+    }
+    
+    return availablePlatforms
+  }
 
   // Format date and time from post.scheduledFor
   const formatDate = (date: Date) => {
@@ -68,7 +95,8 @@ export function UpdatePostDialog({ trigger, post, onSuccess }: UpdatePostDialogP
       label: 'Platforms',
       type: 'platform-selector',
       required: true,
-      defaultChips: post.platforms
+      defaultChips: post.platforms,
+      availablePlatforms: getAvailablePlatforms()
     },
     {
       name: 'hashtags',

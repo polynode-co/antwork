@@ -72,6 +72,7 @@ export async function GET(request: NextRequest) {
     // Query existing account using Admin SDK
     const accountsRef = adminDb.collection('social_accounts')
     const existingQuery = await accountsRef
+      .where('projectId', '==', projectId)
       .where('ownerId', '==', userId)
       .where('platform', '==', 'x')
       .where('accountId', '==', me.data.id)
@@ -83,6 +84,7 @@ export async function GET(request: NextRequest) {
       : null
 
     const payload: Record<string, unknown> = {
+      projectId: projectId,
       accountName: me.data.name,
       accountHandle: `@${me.data.username}`,
       isActive: true,
@@ -100,6 +102,7 @@ export async function GET(request: NextRequest) {
     } else {
       // Create new account
       const newAccountRef = await accountsRef.add({
+        projectId: projectId,
         ownerId: userId,
         platform: 'x',
         accountId: me.data.id,

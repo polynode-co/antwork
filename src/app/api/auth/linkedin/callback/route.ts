@@ -113,6 +113,7 @@ export async function GET(request: NextRequest) {
     // Helper function to sync organization accounts
     const syncOrganizationAccounts = async (
       userId: string,
+      projectId: string,
       organizations: LinkedInOrganization[],
       accessToken: string,
       refreshToken: string | undefined,
@@ -133,6 +134,7 @@ export async function GET(request: NextRequest) {
         console.log('Creating/updating org account:', { orgId, orgName, orgVanityName });
         // Check if org account already exists
         const existingOrgAccounts = await adminDb.collection('social_accounts')
+          .where('projectId', '==', projectId)
           .where('ownerId', '==', userId)
           .where('platform', '==', 'linkedin')
           .where('accountId', '==', orgId)
@@ -140,6 +142,7 @@ export async function GET(request: NextRequest) {
           .get();
         
         const orgAccountData: Record<string, unknown> = {
+          projectId: projectId,
           accountName: orgName,
           accountHandle: orgVanityName || orgName,
           accountType: 'organization',
@@ -158,6 +161,7 @@ export async function GET(request: NextRequest) {
         } else {
           // Create new org account
           await adminDb.collection('social_accounts').add({
+            projectId: projectId,
             ownerId: userId,
             platform: 'linkedin',
             accountId: orgId,
@@ -170,6 +174,7 @@ export async function GET(request: NextRequest) {
 
     // Check if account already exists
     const existingAccounts = await adminDb.collection('social_accounts')
+      .where('projectId', '==', projectId)
       .where('ownerId', '==', userId)
       .where('platform', '==', 'linkedin')
       .where('accountId', '==', profileData.sub)
@@ -182,6 +187,7 @@ export async function GET(request: NextRequest) {
       // Update existing account
       const existingDoc = existingAccounts.docs[0];
       const updateData: Record<string, unknown> = {
+        projectId: projectId,
         accountName: profileData.name || profileData.given_name + ' ' + profileData.family_name,
         accountHandle: profileData.email,
         accountType: 'personal',
@@ -200,10 +206,11 @@ export async function GET(request: NextRequest) {
       await adminDb.collection('social_accounts').doc(existingDoc.id).update(updateData);
       
       // Also update/create organization accounts
-      await syncOrganizationAccounts(userId, organizations, access_token, refresh_token, expiresAt);
+      await syncOrganizationAccounts(userId, projectId, organizations, access_token, refresh_token, expiresAt);
     } else {
       // Create new social account record
       const newAccountData: Record<string, unknown> = {
+        projectId: projectId,
         ownerId: userId,
         platform: 'linkedin',
         accountId: profileData.sub,
@@ -226,7 +233,7 @@ export async function GET(request: NextRequest) {
       await adminDb.collection('social_accounts').add(newAccountData);
       
       // Also create organization accounts
-      await syncOrganizationAccounts(userId, organizations, access_token, refresh_token, expiresAt);
+      await syncOrganizationAccounts(userId, projectId, organizations, access_token, refresh_token, expiresAt);
     }
 
     

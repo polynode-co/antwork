@@ -69,6 +69,7 @@ export function SocialConnectionsSettings({
       const accountsRef = collection(db, 'social_accounts');
       const q = query(
         accountsRef,
+        where('projectId', '==', projectId),
         where('ownerId', '==', user.uid),
         where('isActive', '==', true)
       );

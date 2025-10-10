@@ -3,6 +3,7 @@
 import React from 'react'
 import { ActionDialog, FormField } from '@/components/ui/action-dialog'
 import { useAuth } from '@/components/auth/auth-context'
+import { useProject } from '@/contexts/project-context'
 import { toast } from 'sonner'
 import { ScheduledPost } from '@/types/database'
 import { FORM_CONSTANTS } from '@/components/forms/shared/form-constants'
@@ -16,6 +17,32 @@ interface CreatePostDialogProps {
 
 export function CreatePostDialog({ trigger, campaignId, onSuccess, defaultDate }: CreatePostDialogProps) {
   const { user } = useAuth()
+  const { currentProject } = useProject()
+
+  // Get available platforms from project settings
+  const getAvailablePlatforms = () => {
+    if (!currentProject?.settings?.selectedSocialAccounts) {
+      return []
+    }
+    
+    const availablePlatforms: string[] = []
+    const selectedAccounts = currentProject.settings.selectedSocialAccounts
+    
+    if (selectedAccounts.x && selectedAccounts.x.length > 0) {
+      availablePlatforms.push('x')
+    }
+    if (selectedAccounts.linkedin && selectedAccounts.linkedin.length > 0) {
+      availablePlatforms.push('linkedin')
+    }
+    if (selectedAccounts.facebook && selectedAccounts.facebook.length > 0) {
+      availablePlatforms.push('facebook')
+    }
+    if (selectedAccounts.threads && selectedAccounts.threads.length > 0) {
+      availablePlatforms.push('threads')
+    }
+    
+    return availablePlatforms
+  }
 
   // Format default date to YYYY-MM-DD format
   const formatDateForInput = (date?: Date) => {
@@ -55,7 +82,8 @@ export function CreatePostDialog({ trigger, campaignId, onSuccess, defaultDate }
       name: 'platforms',
       label: 'Platforms',
       type: 'platform-selector',
-      required: true
+      required: true,
+      availablePlatforms: getAvailablePlatforms()
     },
     {
       name: 'hashtags',

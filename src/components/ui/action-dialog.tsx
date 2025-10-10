@@ -26,6 +26,7 @@ export interface FormField {
   validate?: (value: string) => Promise<string | null> | string | null;
   defaultValue?: string;
   defaultChips?: string[];
+  availablePlatforms?: string[];
 }
 
 export interface ActionDialogProps {
@@ -188,6 +189,7 @@ export function ActionDialog({
                 [field.name]: newValues
               }));
             }}
+            availablePlatforms={field.availablePlatforms}
           />
         );
       
