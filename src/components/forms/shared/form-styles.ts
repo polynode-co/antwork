@@ -5,8 +5,8 @@ export const FORM_STYLES = {
   dialogDescription: "text-sm text-palette-navy/70",
   
   // Input styles - using palette colors
-  input: "bg-palette-cream border-palette-navy/20 focus:border-black focus:ring-1 focus:ring-black",
-  textarea: "bg-palette-cream border-palette-navy/20 focus:border-black focus:ring-1 focus:ring-black",
+  input: "bg-palette-cream border-palette-navy/20 focus:border-palette-navy/20 focus:ring-1 focus:ring-palette-navy/20",
+  textarea: "bg-palette-cream border-palette-navy/20 focus:border-palette-navy/20 focus:ring-1 focus:ring-palette-navy/20",
   
   // Button styles - using palette colors
   primaryButton: "bg-palette-gold text-palette-navy hover:bg-palette-gold/90 gap-2",
@@ -41,7 +41,7 @@ export const FORM_VARIANTS = {
     outline: "bg-palette-cream border-palette-navy/20 text-palette-navy hover:bg-palette-cream/80"
   },
   input: {
-    default: "bg-palette-cream border-palette-navy/20 focus:border-black focus:ring-1 focus:ring-black",
+    default: "bg-palette-cream border-palette-navy/20 focus:border-palette-navy/20 focus:ring-1 focus:ring-palette-navy/20",
     error: "border-destructive focus:border-destructive focus:ring-destructive"
   },
   dialog: {

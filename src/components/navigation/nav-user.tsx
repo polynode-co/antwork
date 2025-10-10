@@ -90,7 +90,7 @@ export function NavUser() {
           <DropdownMenuTrigger asChild>
             <SidebarMenuButton
               size="lg"
-              className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
+              className="data-[state=open]:bg-black/5 data-[state=open]:text-sidebar-accent-foreground hover:bg-black/5"
             >
               <Avatar className="h-8 w-8 rounded-lg">
                 {userAvatar ? (
@@ -111,7 +111,7 @@ export function NavUser() {
             </SidebarMenuButton>
           </DropdownMenuTrigger>
           <DropdownMenuContent
-            className="w-[--radix-dropdown-menu-trigger-width] min-w-56 rounded-lg bg-white border border-gray-300 shadow-lg"
+            className="w-[--radix-dropdown-menu-trigger-width] min-w-56 rounded-lg bg-palette-cream border border-gray-300 shadow-lg"
             side={isMobile ? "bottom" : "right"}
             align="end"
             sideOffset={4}

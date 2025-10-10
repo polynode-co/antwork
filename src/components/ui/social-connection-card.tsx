@@ -83,23 +83,23 @@ export function SocialConnectionCard({
 
   return (
     <Card 
-      className={`p-6 border-2 ${isConnected ? config.color : 'border-palette-navy/20'} bg-palette-cream transition-all ${!isConnected ? 'cursor-pointer hover:bg-palette-cream/80' : ''}`}
+      className={`p-3 border-2 ${isConnected ? config.color : 'border-palette-navy/20'} bg-palette-cream transition-all ${!isConnected ? 'cursor-pointer hover:bg-palette-cream/80' : ''}`}
       onClick={handleClick}
     >
-      <div className="flex items-center gap-4">
+      <div className="flex items-center gap-3">
         {/* Logo */}
-        <div className={`${config.bgColor} p-3 rounded-full flex-shrink-0`}>
-          <div className="w-10 h-10 flex items-center justify-center">
+        <div className={`${config.bgColor} p-2 rounded-full flex-shrink-0`}>
+          <div className="w-8 h-8 flex items-center justify-center">
             {config.logo}
           </div>
         </div>
 
         {/* Platform Info */}
         <div className="flex flex-col flex-1">
-          <h3 className="text-lg font-semibold text-gray-900">{config.name}</h3>
+          <h3 className="text-base font-semibold text-gray-900">{config.name}</h3>
           
           {isConnected ? (
-            <div className="flex flex-col gap-1">
+            <div className="flex flex-col gap-0.5">
               <div className="flex items-center gap-2 text-green-600">
                 <Check className="w-4 h-4" />
                 <span className="text-sm font-medium">Connected</span>

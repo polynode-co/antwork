@@ -5,17 +5,20 @@ import { ActionDialog, FormField } from '@/components/ui/action-dialog'
 import { useAuth } from '@/components/auth/auth-context'
 import { useProject } from '@/contexts/project-context'
 import { toast } from 'sonner'
-import { ScheduledPost } from '@/types/database'
+import { ScheduledPost, Campaign } from '@/types/database'
 import { FORM_CONSTANTS } from '@/components/forms/shared/form-constants'
 
 interface CreatePostDialogProps {
   trigger: React.ReactNode
-  campaignId: string
+  campaignId?: string
+  campaigns?: Campaign[]
   onSuccess?: () => void
   defaultDate?: Date
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
 }
 
-export function CreatePostDialog({ trigger, campaignId, onSuccess, defaultDate }: CreatePostDialogProps) {
+export function CreatePostDialog({ trigger, campaignId, campaigns, onSuccess, defaultDate, open, onOpenChange }: CreatePostDialogProps) {
   const { user } = useAuth()
   const { currentProject } = useProject()
 
@@ -53,7 +56,25 @@ export function CreatePostDialog({ trigger, campaignId, onSuccess, defaultDate }
     return `${year}-${month}-${day}`
   }
 
+  // Get campaign options for the select field
+  const getCampaignOptions = () => {
+    if (!campaigns || campaigns.length === 0) return []
+    return campaigns.map(campaign => ({
+      value: campaign.id,
+      label: campaign.name
+    }))
+  }
+
   const fields: FormField[] = [
+    {
+      name: 'campaignId',
+      label: 'Campaign',
+      type: 'select',
+      placeholder: 'Select a campaign',
+      required: true,
+      options: getCampaignOptions(),
+      defaultValue: campaignId || ''
+    },
     {
       name: 'content',
       label: 'Post Content',
@@ -134,7 +155,7 @@ export function CreatePostDialog({ trigger, campaignId, onSuccess, defaultDate }
         },
         body: JSON.stringify({
           userId: user.uid,
-          campaignId,
+          campaignId: data.campaignId,
           content,
           scheduledFor: scheduledDate.toISOString(),
           platforms
@@ -165,6 +186,8 @@ export function CreatePostDialog({ trigger, campaignId, onSuccess, defaultDate }
       fields={fields}
       onSubmit={handleSubmit}
       submitLabel="Schedule Post"
+      open={open}
+      onOpenChange={onOpenChange}
     />
   )
 }

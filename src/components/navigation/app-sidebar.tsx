@@ -15,6 +15,9 @@ import {
   Bug,
   Folder,
   Megaphone,
+  Pencil,
+  Edit,
+  Trash2,
 } from "lucide-react"
 
 import { NavUser } from "./nav-user"
@@ -31,6 +34,17 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
+import { Input } from "@/components/ui/input"
+import {
   Tooltip,
   TooltipContent,
   TooltipProvider,
@@ -46,11 +60,13 @@ import { CreateProjectDialog } from "@/components/forms/projects/create-project-
 import { UpdateProjectDialog } from "@/components/forms/projects/update-project-form"
 import { CreateCampaignDialog } from "@/components/forms/campaigns/create-campaign-form"
 import { UpdateCampaignDialog } from "@/components/forms/campaigns/update-campaign-form"
+import { CreatePostDialog } from "@/components/forms/posts/create-post-form"
 import { FeedbackService } from "@/services/feedback-service"
+import { DatabaseService } from "@/services/database-service"
 import { useAuth } from "@/components/auth/auth-context"
 import { useProject } from "@/contexts/project-context"
 import { toast } from "sonner"
-import { Project } from "@/types/database"
+import { Project, Campaign } from "@/types/database"
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const { user } = useAuth()
@@ -138,6 +154,74 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     await refreshData()
   }
 
+  // Campaign rename and delete state
+  const [renamingCampaignId, setRenamingCampaignId] = React.useState<string | null>(null)
+  const [renameCampaignValue, setRenameCampaignValue] = React.useState("")
+  const [deletingCampaign, setDeletingCampaign] = React.useState<{ id: string; name: string } | null>(null)
+  const [updateCampaignOpen, setUpdateCampaignOpen] = React.useState(false)
+  const [selectedCampaignForUpdate, setSelectedCampaignForUpdate] = React.useState<Campaign | null>(null)
+  const [createPostOpen, setCreatePostOpen] = React.useState(false)
+  const [selectedCampaignForPost, setSelectedCampaignForPost] = React.useState<Campaign | null>(null)
+
+  const handleStartRename = (campaignId: string, currentName: string) => {
+    setRenamingCampaignId(campaignId)
+    setRenameCampaignValue(currentName)
+  }
+
+  const handleCancelRename = () => {
+    setRenamingCampaignId(null)
+    setRenameCampaignValue("")
+  }
+
+  const handleSaveRename = async (campaignId: string) => {
+    if (!renameCampaignValue.trim()) {
+      toast.error("Campaign name cannot be empty")
+      return
+    }
+
+    try {
+      await DatabaseService.updateCampaign(campaignId, {
+        name: renameCampaignValue.trim()
+      })
+      await refreshData()
+      setRenamingCampaignId(null)
+      setRenameCampaignValue("")
+      toast.success("Campaign renamed successfully!")
+    } catch (error) {
+      console.error('Error renaming campaign:', error)
+      toast.error("Failed to rename campaign")
+    }
+  }
+
+  const handleDeleteCampaign = async () => {
+    if (!deletingCampaign) return
+
+    try {
+      // Delete all posts associated with the campaign
+      const posts = await DatabaseService.getScheduledPostsByCampaign(deletingCampaign.id)
+      
+      // Delete each post
+      for (const post of posts) {
+        await DatabaseService.deleteScheduledPost(post.id)
+      }
+
+      // Delete the campaign
+      await DatabaseService.deleteCampaign(deletingCampaign.id)
+      
+      // Clear current campaign if it was the deleted one
+      if (currentCampaign?.id === deletingCampaign.id) {
+        setCurrentCampaign(null)
+      }
+
+      await refreshData()
+      setDeletingCampaign(null)
+      toast.success("Campaign and all associated posts deleted successfully!")
+    } catch (error) {
+      console.error('Error deleting campaign:', error)
+      toast.error("Failed to delete campaign")
+    }
+  }
+
   const handleCampaignCreated = async () => {
     await refreshData()
   }
@@ -173,7 +257,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         <div className="mb-3">
           <button 
             onClick={() => router.push('/')}
-            className={`flex items-center gap-3 w-full p-2 rounded-lg hover:bg-sidebar-accent transition-all ${isCollapsed ? 'justify-center' : ''}`}
+            className={`flex items-center gap-3 w-full p-2 rounded-lg hover:bg-black/5 transition-all ${isCollapsed ? 'justify-center' : ''}`}
           >
             <div className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0">
               <Image 
@@ -202,7 +286,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <button 
-                className={`flex items-center gap-3 w-full p-2 rounded-lg hover:bg-sidebar-accent hover:shadow-sm transition-all ${isCollapsed ? 'justify-center' : ''}`}
+                className={`flex items-center gap-3 w-full p-2 rounded-lg hover:bg-black/5 hover:shadow-sm transition-all ${isCollapsed ? 'justify-center' : ''}`}
               >
                 <Avatar className="w-8 h-8 flex-shrink-0">
                   {currentTeam?.logoUrl ? (
@@ -227,7 +311,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                 )}
               </button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="start" className="w-64 bg-white border-gray-300">
+            <DropdownMenuContent align="start" className="w-64 bg-palette-cream border-gray-300">
               <div className="p-2 space-y-2">
                 {loading ? (
                   <div className="text-center py-4 text-sm text-muted-foreground">Loading...</div>
@@ -255,7 +339,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                               team={team}
                               onSuccess={handleTeamUpdated}
                               trigger={
-                                <button className="hover:bg-sidebar-accent rounded p-0.5">
+                                <button className="hover:bg-black/5 rounded p-0.5">
                                   <Settings className="h-3.5 w-3.5 text-muted-foreground hover:text-sidebar-foreground flex-shrink-0" />
                                 </button>
                               }
@@ -266,7 +350,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                                 onSuccess={handleProjectCreated}
                                 trigger={
                                   <TooltipTrigger asChild>
-                                    <button className="hover:bg-sidebar-accent rounded p-0.5">
+                                    <button className="hover:bg-black/5 rounded p-0.5">
                                       <Plus className="h-3.5 w-3.5 text-muted-foreground hover:text-sidebar-foreground flex-shrink-0" />
                                     </button>
                                   </TooltipTrigger>
@@ -302,7 +386,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                             teamId={team.id}
                             onSuccess={handleProjectCreated}
                             trigger={
-                              <div className="ml-8 flex items-center gap-2 py-1 cursor-pointer hover:bg-sidebar-accent rounded px-2 -mx-2 text-muted-foreground hover:text-sidebar-foreground">
+                              <div className="ml-8 flex items-center gap-2 py-1 cursor-pointer hover:bg-black/5 rounded px-2 -mx-2 text-muted-foreground hover:text-sidebar-foreground">
                                 <Plus className="h-3 w-3" />
                                 <span className="text-xs">Create new project</span>
                               </div>
@@ -320,7 +404,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                 <CreateTeamDialog
                   onSuccess={handleTeamCreated}
                   trigger={
-                    <button className="w-full flex items-center gap-2 py-2 px-2 cursor-pointer hover:bg-sidebar-accent rounded text-muted-foreground hover:text-sidebar-foreground">
+                    <button className="w-full flex items-center gap-2 py-2 px-2 cursor-pointer hover:bg-black/5 rounded text-muted-foreground hover:text-sidebar-foreground">
                       <Plus className="h-4 w-4" />
                       <span className="text-sm">Create new team</span>
                     </button>
@@ -345,7 +429,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                       <TooltipTrigger asChild>
                         <div
                           onClick={() => handleCampaignClick(campaign.id)}
-                          className={`flex items-center gap-3 p-2 rounded-lg transition-all cursor-pointer justify-center hover:bg-sidebar-accent hover:shadow-sm`}
+                          className={`flex items-center gap-3 p-2 rounded-lg transition-all cursor-pointer justify-center hover:bg-black/5 hover:shadow-sm`}
                         >
                           <Megaphone className={`h-4 w-4 flex-shrink-0 ${
                             currentCampaign?.id === campaign.id ? 'text-palette-gold' : 'text-sidebar-foreground/60'
@@ -362,32 +446,93 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                       className={`flex items-center gap-3 p-2 rounded-lg transition-all ${
                         currentCampaign?.id === campaign.id
                           ? 'bg-palette-gold/20 text-palette-navy' 
-                          : 'hover:bg-sidebar-accent hover:shadow-sm'
+                          : 'hover:bg-black/5 hover:shadow-sm'
                       }`}
                     >
-                      <div 
-                        onClick={() => handleCampaignClick(campaign.id)}
-                        className="flex items-center gap-3 flex-1 min-w-0 cursor-pointer"
-                      >
-                        <Megaphone className={`h-4 w-4 flex-shrink-0 ${
-                          currentCampaign?.id === campaign.id ? 'text-palette-gold' : 'text-sidebar-foreground/60'
-                        }`} />
-                        <span className="flex-1 text-sm font-medium truncate">
-                          {campaign.name}
-                        </span>
-                      </div>
-                      <UpdateCampaignDialog
-                        campaign={campaign}
-                        onSuccess={handleCampaignUpdated}
-                        trigger={
-                          <button 
-                            className="p-1 hover:bg-sidebar-accent rounded"
-                            onClick={(e) => e.stopPropagation()}
+                      {renamingCampaignId === campaign.id ? (
+                        // Rename mode
+                        <div className="flex items-center gap-2 flex-1">
+                          <Megaphone className={`h-4 w-4 flex-shrink-0 ${
+                            currentCampaign?.id === campaign.id ? 'text-palette-gold' : 'text-sidebar-foreground/60'
+                          }`} />
+                          <Input
+                            value={renameCampaignValue}
+                            onChange={(e) => setRenameCampaignValue(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') {
+                                handleSaveRename(campaign.id)
+                              } else if (e.key === 'Escape') {
+                                handleCancelRename()
+                              }
+                            }}
+                            onBlur={() => handleSaveRename(campaign.id)}
+                            className="h-7 text-sm flex-1"
+                            autoFocus
+                          />
+                        </div>
+                      ) : (
+                        <>
+                          <div 
+                            onClick={() => handleCampaignClick(campaign.id)}
+                            className="flex items-center gap-3 flex-1 min-w-0 cursor-pointer"
                           >
-                            <MoreHorizontal className="h-4 w-4 text-sidebar-foreground/60" />
-                          </button>
-                        }
-                      />
+                            <Megaphone className={`h-4 w-4 flex-shrink-0 ${
+                              currentCampaign?.id === campaign.id ? 'text-palette-gold' : 'text-sidebar-foreground/60'
+                            }`} />
+                            <span className="flex-1 text-sm font-medium truncate">
+                              {campaign.name}
+                            </span>
+                          </div>
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <button 
+                                className="p-1 hover:bg-black/5 rounded"
+                                onClick={(e) => e.stopPropagation()}
+                              >
+                                <MoreHorizontal className="h-4 w-4 text-sidebar-foreground/60" />
+                              </button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent 
+                              align="start" 
+                              side="right" 
+                              className="w-48 bg-palette-cream border-gray-300"
+                            >
+                              <DropdownMenuItem 
+                                onClick={(e) => {
+                                  e.stopPropagation()
+                                  setSelectedCampaignForPost(campaign)
+                                  setCreatePostOpen(true)
+                                }}
+                                className="cursor-pointer"
+                              >
+                                <Plus className="h-4 w-4 mr-2" />
+                                Create Post
+                              </DropdownMenuItem>
+                              <DropdownMenuItem 
+                                onClick={(e) => {
+                                  e.stopPropagation()
+                                  setSelectedCampaignForUpdate(campaign)
+                                  setUpdateCampaignOpen(true)
+                                }}
+                                className="cursor-pointer"
+                              >
+                                <Edit className="h-4 w-4 mr-2" />
+                                Manage Campaign
+                              </DropdownMenuItem>
+                              <DropdownMenuItem 
+                                onClick={(e) => {
+                                  e.stopPropagation()
+                                  setDeletingCampaign({ id: campaign.id, name: campaign.name })
+                                }}
+                                className="cursor-pointer text-red-600 focus:text-red-600"
+                              >
+                                <Trash2 className="h-4 w-4 mr-2" />
+                                Delete
+                              </DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        </>
+                      )}
                     </div>
                   )
                 ))
@@ -402,7 +547,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                     trigger={
                       <TooltipTrigger asChild>
                         <button 
-                          className={`flex items-center gap-3 p-2 rounded-lg hover:bg-sidebar-accent hover:shadow-sm transition-all w-full text-sidebar-foreground/60 hover:text-sidebar-foreground justify-center`}
+                          className={`flex items-center gap-3 p-2 rounded-lg hover:bg-black/5 hover:shadow-sm transition-all w-full text-sidebar-foreground/60 hover:text-sidebar-foreground justify-center`}
                         >
                           <Plus className="h-4 w-4 flex-shrink-0" />
                         </button>
@@ -419,7 +564,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                   onSuccess={handleCampaignCreated}
                   trigger={
                     <button 
-                      className={`flex items-center gap-3 p-2 rounded-lg hover:bg-sidebar-accent hover:shadow-sm transition-all w-full text-sidebar-foreground/60 hover:text-sidebar-foreground`}
+                      className={`flex items-center gap-3 p-2 rounded-lg hover:bg-black/5 hover:shadow-sm transition-all w-full text-sidebar-foreground/60 hover:text-sidebar-foreground`}
                     >
                       <Plus className="h-4 w-4 flex-shrink-0" />
                       <span className="text-sm">Create Campaign</span>
@@ -442,7 +587,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                   trigger={
                     <TooltipTrigger asChild>
                       <button 
-                        className={`flex items-center gap-3 p-2 rounded-lg hover:bg-sidebar-accent hover:shadow-sm transition-all w-full text-sidebar-foreground/60 hover:text-sidebar-foreground justify-center`}
+                        className={`flex items-center gap-3 p-2 rounded-lg hover:bg-black/5 hover:shadow-sm transition-all w-full text-sidebar-foreground/60 hover:text-sidebar-foreground justify-center`}
                       >
                         <Settings className="h-4 w-4 flex-shrink-0" />
                       </button>
@@ -459,7 +604,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                 onSuccess={handleProjectUpdated}
                 trigger={
                   <button 
-                    className={`flex items-center gap-3 p-2 rounded-lg hover:bg-sidebar-accent hover:shadow-sm transition-all w-full text-sidebar-foreground/60 hover:text-sidebar-foreground`}
+                    className={`flex items-center gap-3 p-2 rounded-lg hover:bg-black/5 hover:shadow-sm transition-all w-full text-sidebar-foreground/60 hover:text-sidebar-foreground`}
                   >
                     <Settings className="h-4 w-4 flex-shrink-0" />
                     <span className="text-sm">Project Settings</span>
@@ -483,7 +628,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                 trigger={
                   <TooltipTrigger asChild>
                     <button 
-                      className={`flex items-center gap-3 p-2 rounded-lg hover:bg-sidebar-accent hover:shadow-sm transition-all w-full text-sidebar-foreground/60 hover:text-sidebar-foreground justify-center`}
+                      className={`flex items-center gap-3 p-2 rounded-lg hover:bg-black/5 hover:shadow-sm transition-all w-full text-sidebar-foreground/60 hover:text-sidebar-foreground justify-center`}
                     >
                       <Zap className="h-4 w-4 flex-shrink-0" />
                     </button>
@@ -499,7 +644,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
               onSubmit={handleFeatureRequest}
               trigger={
                 <button 
-                  className={`flex items-center gap-3 p-2 rounded-lg hover:bg-sidebar-accent hover:shadow-sm transition-all w-full text-sidebar-foreground/60 hover:text-sidebar-foreground`}
+                  className={`flex items-center gap-3 p-2 rounded-lg hover:bg-black/5 hover:shadow-sm transition-all w-full text-sidebar-foreground/60 hover:text-sidebar-foreground`}
                 >
                   <Zap className="h-4 w-4 flex-shrink-0" />
                   <span className="text-sm">Feature Request</span>
@@ -514,7 +659,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                 trigger={
                   <TooltipTrigger asChild>
                     <button 
-                      className={`flex items-center gap-3 p-2 rounded-lg hover:bg-sidebar-accent hover:shadow-sm transition-all w-full text-sidebar-foreground/60 hover:text-sidebar-foreground justify-center`}
+                      className={`flex items-center gap-3 p-2 rounded-lg hover:bg-black/5 hover:shadow-sm transition-all w-full text-sidebar-foreground/60 hover:text-sidebar-foreground justify-center`}
                     >
                       <HelpCircleIcon className="h-4 w-4 flex-shrink-0" />
                     </button>
@@ -530,7 +675,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
               onSubmit={handleSupport}
               trigger={
                 <button 
-                  className={`flex items-center gap-3 p-2 rounded-lg hover:bg-sidebar-accent hover:shadow-sm transition-all w-full text-sidebar-foreground/60 hover:text-sidebar-foreground`}
+                  className={`flex items-center gap-3 p-2 rounded-lg hover:bg-black/5 hover:shadow-sm transition-all w-full text-sidebar-foreground/60 hover:text-sidebar-foreground`}
                 >
                   <HelpCircleIcon className="h-4 w-4 flex-shrink-0" />
                   <span className="text-sm">Get Support</span>
@@ -545,7 +690,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                 trigger={
                   <TooltipTrigger asChild>
                     <button 
-                      className={`flex items-center gap-3 p-2 rounded-lg hover:bg-sidebar-accent hover:shadow-sm transition-all w-full text-sidebar-foreground/60 hover:text-sidebar-foreground justify-center`}
+                      className={`flex items-center gap-3 p-2 rounded-lg hover:bg-black/5 hover:shadow-sm transition-all w-full text-sidebar-foreground/60 hover:text-sidebar-foreground justify-center`}
                     >
                       <Bug className="h-4 w-4 flex-shrink-0" />
                     </button>
@@ -561,7 +706,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
               onSubmit={handleBugReport}
               trigger={
                 <button 
-                  className={`flex items-center gap-3 p-2 rounded-lg hover:bg-sidebar-accent hover:shadow-sm transition-all w-full text-sidebar-foreground/60 hover:text-sidebar-foreground`}
+                  className={`flex items-center gap-3 p-2 rounded-lg hover:bg-black/5 hover:shadow-sm transition-all w-full text-sidebar-foreground/60 hover:text-sidebar-foreground`}
                 >
                   <Bug className="h-4 w-4 flex-shrink-0" />
                   <span className="text-sm">Report a Bug</span>
@@ -572,6 +717,71 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         </div>
         <NavUser />
       </SidebarFooter>
+
+      {/* Update Campaign Dialog */}
+      {selectedCampaignForUpdate && (
+        <UpdateCampaignDialog
+          campaign={selectedCampaignForUpdate}
+          onSuccess={() => {
+            handleCampaignUpdated()
+            setUpdateCampaignOpen(false)
+            setSelectedCampaignForUpdate(null)
+          }}
+          open={updateCampaignOpen}
+          onOpenChange={(open) => {
+            setUpdateCampaignOpen(open)
+            if (!open) {
+              setSelectedCampaignForUpdate(null)
+            }
+          }}
+          trigger={<div />}
+        />
+      )}
+
+      {/* Create Post Dialog */}
+      {selectedCampaignForPost && (
+        <CreatePostDialog
+          campaignId={selectedCampaignForPost.id}
+          campaigns={campaigns}
+          onSuccess={() => {
+            refreshData()
+            setCreatePostOpen(false)
+            setSelectedCampaignForPost(null)
+          }}
+          open={createPostOpen}
+          onOpenChange={(open) => {
+            setCreatePostOpen(open)
+            if (!open) {
+              setSelectedCampaignForPost(null)
+            }
+          }}
+          trigger={<div />}
+        />
+      )}
+
+      {/* Delete Campaign Confirmation Dialog */}
+      <AlertDialog open={!!deletingCampaign} onOpenChange={(open) => !open && setDeletingCampaign(null)}>
+        <AlertDialogContent className="bg-white border-gray-200">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete Campaign</AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to delete <span className="font-semibold">{deletingCampaign?.name}</span>? 
+              All associated posts will be permanently deleted. This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel className="bg-palette-cream border-palette-navy/20 text-palette-navy hover:bg-palette-cream/80">
+              Cancel
+            </AlertDialogCancel>
+            <AlertDialogAction 
+              onClick={handleDeleteCampaign}
+              className="bg-red-600 text-white hover:bg-red-700"
+            >
+              Delete Campaign
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Sidebar>
   )
 }

@@ -219,14 +219,14 @@ export function ActionDialog({
             value={value}
             onChange={(e) => handleInputChange(field.name, e.target.value)}
             rows={field.rows || 3}
-            className="min-h-[80px] bg-palette-cream border-palette-navy/20 focus:!border-black focus:!ring-1 focus:!ring-black placeholder:text-palette-navy/40"
+            className="min-h-[80px] bg-palette-cream border-palette-navy/20 focus:!border-palette-navy/20 focus:!ring-1 focus:!ring-palette-navy/20 placeholder:text-palette-navy/40"
           />
         );
       
       case 'select':
         return (
           <Select value={value} onValueChange={(val) => handleInputChange(field.name, val)}>
-            <SelectTrigger className="bg-palette-cream border-palette-navy/20 focus:!border-black focus:!ring-1 focus:!ring-black data-[placeholder]:text-palette-navy/40">
+            <SelectTrigger className="bg-palette-cream border-palette-navy/20 focus:!border-palette-navy/20 focus:!ring-1 focus:!ring-palette-navy/20 data-[placeholder]:text-palette-navy/40">
               <SelectValue placeholder={field.placeholder} />
             </SelectTrigger>
             <SelectContent className="bg-palette-cream border border-palette-navy/20 shadow-lg">
@@ -245,7 +245,7 @@ export function ActionDialog({
             type="email"
             placeholder={field.placeholder}
             value={value}
-            className="bg-palette-cream border-palette-navy/20 focus:!border-black focus:!ring-1 focus:!ring-black placeholder:text-palette-navy/40"
+            className="bg-palette-cream border-palette-navy/20 focus:!border-palette-navy/20 focus:!ring-1 focus:!ring-palette-navy/20 placeholder:text-palette-navy/40"
             onChange={(e) => {
               const newValue = field.maxLength 
                 ? e.target.value.slice(0, field.maxLength)
@@ -262,7 +262,7 @@ export function ActionDialog({
             type="date"
             placeholder={field.placeholder}
             value={value}
-            className="bg-palette-cream border-palette-navy/20 focus:!border-black focus:!ring-1 focus:!ring-black"
+            className="bg-palette-cream border-palette-navy/20 focus:!border-palette-navy/20 focus:!ring-1 focus:!ring-palette-navy/20"
             onChange={(e) => handleInputChange(field.name, e.target.value)}
           />
         );
@@ -273,7 +273,7 @@ export function ActionDialog({
             type="time"
             placeholder={field.placeholder}
             value={value}
-            className="bg-palette-cream border-palette-navy/20 focus:!border-black focus:!ring-1 focus:!ring-black"
+            className="bg-palette-cream border-palette-navy/20 focus:!border-palette-navy/20 focus:!ring-1 focus:!ring-palette-navy/20"
             onChange={(e) => handleInputChange(field.name, e.target.value)}
           />
         );
@@ -296,7 +296,7 @@ export function ActionDialog({
             <Input
               type="file"
               accept={field.accept || 'image/*'}
-              className="bg-palette-cream border-palette-navy/20 focus:!border-black focus:!ring-1 focus:!ring-black"
+              className="bg-palette-cream border-palette-navy/20 focus:!border-palette-navy/20 focus:!ring-1 focus:!ring-palette-navy/20"
               onChange={(e) => {
                 const file = e.target.files?.[0] || null;
                 setFileData(prev => ({
@@ -322,7 +322,7 @@ export function ActionDialog({
           <Input
             placeholder={field.placeholder}
             value={value}
-            className="bg-palette-cream border-palette-navy/20 focus:!border-black focus:!ring-1 focus:!ring-black placeholder:text-palette-navy/40"
+            className="bg-palette-cream border-palette-navy/20 focus:!border-palette-navy/20 focus:!ring-1 focus:!ring-palette-navy/20 placeholder:text-palette-navy/40"
             onChange={(e) => {
               const newValue = field.maxLength 
                 ? e.target.value.slice(0, field.maxLength)

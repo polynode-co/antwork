@@ -95,7 +95,7 @@ function OAuthCallbackHandler() {
 export default function Home() {
   const [mounted, setMounted] = useState(false);
   const { user, loading } = useAuth();
-  const { currentCampaign, currentProject, scheduledPosts, refreshPosts, refreshData } = useProject();
+  const { currentCampaign, currentProject, scheduledPosts, campaigns, refreshPosts, refreshData } = useProject();
   const [currentDate, setCurrentDate] = useState(new Date());
   const [selectedDayPosts, setSelectedDayPosts] = useState<ScheduledPost[]>([]);
   const [selectedDayDate, setSelectedDayDate] = useState<Date | null>(null);
@@ -269,6 +269,7 @@ export default function Home() {
             {currentCampaign && (
               <CreatePostDialog
                 campaignId={currentCampaign.id}
+                campaigns={campaigns}
                 onSuccess={handlePostCreated}
                 trigger={
                   <Button className="bg-palette-gold hover:bg-palette-gold/90 text-palette-navy font-semibold gap-2 px-6">
@@ -314,6 +315,7 @@ export default function Home() {
                     {currentCampaign && day.isCurrentMonth ? (
                       <CreatePostDialog
                         campaignId={currentCampaign.id}
+                        campaigns={campaigns}
                         onSuccess={handlePostCreated}
                         defaultDate={day.fullDate}
                         trigger={

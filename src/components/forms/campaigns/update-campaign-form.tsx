@@ -12,9 +12,11 @@ interface UpdateCampaignDialogProps {
   trigger: React.ReactNode
   campaign: Campaign
   onSuccess?: () => void
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
 }
 
-export function UpdateCampaignDialog({ trigger, campaign, onSuccess }: UpdateCampaignDialogProps) {
+export function UpdateCampaignDialog({ trigger, campaign, onSuccess, open, onOpenChange }: UpdateCampaignDialogProps) {
   const { user } = useAuth()
 
   const fields: FormField[] = [
@@ -105,6 +107,8 @@ export function UpdateCampaignDialog({ trigger, campaign, onSuccess }: UpdateCam
       onSubmit={handleSubmit}
       submitLabel="Update Campaign"
       className="sm:max-w-2xl"
+      open={open}
+      onOpenChange={onOpenChange}
     />
   )
 }

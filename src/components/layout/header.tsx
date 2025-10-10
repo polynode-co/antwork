@@ -76,12 +76,12 @@ export function Header({
           </div>
           <div className="flex items-center gap-4">
             {user && (
-              <Button variant="ghost" onClick={handleHomeClick} className="hover:bg-palette-gold/10 text-palette-navy">
+              <Button variant="ghost" onClick={handleHomeClick} className="hover:bg-black/5 text-palette-navy">
                 Dashboard
               </Button>
             )}
             {onSignIn && (
-              <Button variant="ghost" onClick={handleAuthClick} className="hover:bg-palette-gold/10 text-palette-navy">
+              <Button variant="ghost" onClick={handleAuthClick} className="hover:bg-black/5 text-palette-navy">
                 {user ? 'Sign Out' : 'Sign In'}
               </Button>
             )}
