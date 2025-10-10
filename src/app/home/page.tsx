@@ -9,6 +9,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { CreatePostDialog } from '@/components/forms/posts/create-post-form';
 import { UpdatePostDialog } from '@/components/forms/posts/update-post-form';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import Image from 'next/image';
 
 export default function Home() {
@@ -16,6 +17,9 @@ export default function Home() {
   const { user, loading } = useAuth();
   const { currentCampaign, scheduledPosts, refreshPosts } = useProject();
   const [currentDate, setCurrentDate] = useState(new Date());
+  const [selectedDayPosts, setSelectedDayPosts] = useState<any[]>([]);
+  const [selectedDayDate, setSelectedDayDate] = useState<Date | null>(null);
+  const [isDayModalOpen, setIsDayModalOpen] = useState(false);
 
   // Prevent hydration issues
   useEffect(() => {
@@ -79,6 +83,12 @@ export default function Home() {
 
   const handlePostCreated = async () => {
     await refreshPosts();
+  };
+
+  const handleShowMorePosts = (posts: any[], date: Date) => {
+    setSelectedDayPosts(posts);
+    setSelectedDayDate(date);
+    setIsDayModalOpen(true);
   };
 
   const goToPreviousMonth = () => {
@@ -201,19 +211,26 @@ export default function Home() {
                 return (
                   <div
                     key={index}
-                    className="border-r border-b border-gray-300 last:border-r-0 p-2 overflow-hidden hover:bg-sidebar-accent transition-colors"
+                    className="border-r border-b border-gray-300 last:border-r-0 overflow-hidden"
                   >
-                    <div className="flex items-start justify-between mb-2">
-                      <span
-                        className={`text-sm font-medium ${
-                          day.isCurrentMonth ? 'text-sidebar-foreground' : 'text-sidebar-foreground/40'
-                        } ${isToday ? 'bg-yellow-400 text-black rounded-full w-6 h-6 flex items-center justify-center text-xs font-semibold' : ''}`}
-                      >
-                        {day.date}
-                      </span>
-                    </div>
-                    <div className="space-y-1">
-                      {posts.map((post) => {
+                    {currentCampaign && day.isCurrentMonth ? (
+                      <CreatePostDialog
+                        campaignId={currentCampaign.id}
+                        onSuccess={handlePostCreated}
+                        defaultDate={day.fullDate}
+                        trigger={
+                          <div className="p-2 hover:bg-sidebar-accent transition-colors h-full">
+                            <div className="flex items-start justify-between mb-2">
+                              <span
+                                className={`text-sm font-medium ${
+                                  day.isCurrentMonth ? 'text-sidebar-foreground' : 'text-sidebar-foreground/40'
+                                } ${isToday ? 'bg-yellow-400 text-black rounded-full w-6 h-6 flex items-center justify-center text-xs font-semibold' : ''}`}
+                              >
+                                {day.date}
+                              </span>
+                            </div>
+                            <div className="space-y-1" onClick={(e) => e.stopPropagation()}>
+                      {posts.slice(0, 3).map((post) => {
                         const time = post.scheduledFor.toLocaleTimeString('en-US', { 
                           hour: '2-digit', 
                           minute: '2-digit',
@@ -221,12 +238,11 @@ export default function Home() {
                         });
                         
                         // Platform icons mapping
-                        const platformIcons = {
+                        const platformIcons: Record<string, string> = {
                           x: '𝕏',
                           linkedin: 'in',
-                          instagram: '📷',
                           facebook: 'f',
-                          tiktok: '🎵'
+                          threads: '@'
                         };
                         
                         return (
@@ -235,7 +251,7 @@ export default function Home() {
                             post={post}
                             onSuccess={handlePostCreated}
                             trigger={
-                              <div className="bg-palette-gold text-palette-navy text-xs px-2 py-1 rounded truncate cursor-pointer hover:bg-palette-gold/90 transition-colors font-medium">
+                              <div className="bg-palette-gold text-palette-navy text-xs px-2 py-1 rounded cursor-pointer hover:bg-palette-gold/90 hover:shadow-md transition-all duration-200 font-medium">
                                 <div className="flex items-center justify-between">
                                   <span className="font-semibold">{time}</span>
                                   <div className="flex gap-1">
@@ -246,13 +262,36 @@ export default function Home() {
                                     ))}
                                   </div>
                                 </div>
-                                <div className="truncate">{post.content.text}</div>
                               </div>
                             }
                           />
                         );
                       })}
-                    </div>
+                      {posts.length > 3 && (
+                        <button
+                          onClick={() => handleShowMorePosts(posts, day.fullDate)}
+                          className="w-full text-xs text-gray-600 hover:bg-gray-200 rounded px-2 py-1 transition-colors"
+                        >
+                          {posts.length - 3} more
+                        </button>
+                      )}
+                            </div>
+                          </div>
+                        }
+                      />
+                    ) : (
+                      <div className="p-2 h-full">
+                        <div className="flex items-start justify-between mb-2">
+                          <span
+                            className={`text-sm font-medium ${
+                              day.isCurrentMonth ? 'text-sidebar-foreground' : 'text-sidebar-foreground/40'
+                            }`}
+                          >
+                            {day.date}
+                          </span>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 );
               })}
@@ -260,6 +299,66 @@ export default function Home() {
           </div>
         </div>
       </SidebarInset>
+      
+      {/* Day Posts Modal */}
+      <Dialog open={isDayModalOpen} onOpenChange={setIsDayModalOpen}>
+        <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>
+              Posts for {selectedDayDate?.toLocaleDateString('en-US', { 
+                weekday: 'long', 
+                year: 'numeric', 
+                month: 'long', 
+                day: 'numeric' 
+              })}
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3">
+            {selectedDayPosts.map((post) => {
+              const time = post.scheduledFor.toLocaleTimeString('en-US', { 
+                hour: '2-digit', 
+                minute: '2-digit',
+                hour12: false 
+              });
+              
+              const platformIcons: Record<string, string> = {
+                x: '𝕏',
+                linkedin: 'in',
+                facebook: 'f',
+                threads: '@'
+              };
+              
+              return (
+                <UpdatePostDialog
+                  key={post.id}
+                  post={post}
+                  onSuccess={handlePostCreated}
+                  trigger={
+                    <div className="bg-palette-gold text-palette-navy p-3 rounded cursor-pointer hover:bg-palette-gold/90 hover:shadow-md transition-all duration-200">
+                      <div className="flex items-center justify-between mb-2">
+                        <span className="font-semibold">{time}</span>
+                        <div className="flex gap-2">
+                          {post.platforms.map((platform: string) => (
+                            <span key={platform} className="text-sm">
+                              {platformIcons[platform]}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                      <div className="text-sm">{post.content.text}</div>
+                      {post.content.hashtags && post.content.hashtags.length > 0 && (
+                        <div className="text-xs text-gray-600 mt-1">
+                          {post.content.hashtags.join(' ')}
+                        </div>
+                      )}
+                    </div>
+                  }
+                />
+              );
+            })}
+          </div>
+        </DialogContent>
+      </Dialog>
     </SidebarProvider>
   );
 }

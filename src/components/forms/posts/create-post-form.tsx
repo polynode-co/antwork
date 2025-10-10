@@ -11,10 +11,20 @@ interface CreatePostDialogProps {
   trigger: React.ReactNode
   campaignId: string
   onSuccess?: () => void
+  defaultDate?: Date
 }
 
-export function CreatePostDialog({ trigger, campaignId, onSuccess }: CreatePostDialogProps) {
+export function CreatePostDialog({ trigger, campaignId, onSuccess, defaultDate }: CreatePostDialogProps) {
   const { user } = useAuth()
+
+  // Format default date to YYYY-MM-DD format
+  const formatDateForInput = (date?: Date) => {
+    if (!date) return undefined
+    const year = date.getFullYear()
+    const month = String(date.getMonth() + 1).padStart(2, '0')
+    const day = String(date.getDate()).padStart(2, '0')
+    return `${year}-${month}-${day}`
+  }
 
   const fields: FormField[] = [
     {
@@ -31,7 +41,8 @@ export function CreatePostDialog({ trigger, campaignId, onSuccess }: CreatePostD
       label: 'Scheduled Date',
       type: 'date',
       placeholder: 'Select date',
-      required: true
+      required: true,
+      defaultValue: formatDateForInput(defaultDate)
     },
     {
       name: 'scheduledTime',
