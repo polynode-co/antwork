@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { CreatePostDialog } from '@/components/forms/posts/create-post-form';
 import { UpdatePostDialog } from '@/components/forms/posts/update-post-form';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { ScheduledPost } from '@/types/database';
 import Image from 'next/image';
 
 export default function Home() {
@@ -17,7 +18,7 @@ export default function Home() {
   const { user, loading } = useAuth();
   const { currentCampaign, scheduledPosts, refreshPosts } = useProject();
   const [currentDate, setCurrentDate] = useState(new Date());
-  const [selectedDayPosts, setSelectedDayPosts] = useState<any[]>([]);
+  const [selectedDayPosts, setSelectedDayPosts] = useState<ScheduledPost[]>([]);
   const [selectedDayDate, setSelectedDayDate] = useState<Date | null>(null);
   const [isDayModalOpen, setIsDayModalOpen] = useState(false);
 
@@ -85,7 +86,7 @@ export default function Home() {
     await refreshPosts();
   };
 
-  const handleShowMorePosts = (posts: any[], date: Date) => {
+  const handleShowMorePosts = (posts: ScheduledPost[], date: Date) => {
     setSelectedDayPosts(posts);
     setSelectedDayDate(date);
     setIsDayModalOpen(true);

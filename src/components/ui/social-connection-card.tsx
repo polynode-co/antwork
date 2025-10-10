@@ -48,7 +48,7 @@ const platformConfig = {
   threads: {
     name: 'Threads',
     logo: (
-      <img src="/threads.webp" alt="Threads" className="w-12 h-12 object-contain" />
+      <Image src="/threads.webp" alt="Threads" width={48} height={48} className="object-contain" />
     ),
     color: 'border-gray-800',
     bgColor: 'bg-gray-800/5',

@@ -1,6 +1,7 @@
 "use client"
 
 import React from 'react'
+import Image from 'next/image'
 import { cn } from '@/lib/utils'
 
 interface PlatformSelectorProps {
@@ -50,7 +51,7 @@ const PLATFORM_CONFIG = {
   threads: {
     name: 'Threads',
     icon: (
-      <img src="/threads.webp" alt="Threads" className="w-5 h-5 object-contain" />
+      <Image src="/threads.webp" alt="Threads" width={20} height={20} className="object-contain" />
     ),
     color: 'text-gray-400',
     selectedColor: 'text-black',

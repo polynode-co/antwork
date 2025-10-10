@@ -53,7 +53,7 @@ export function CreateProjectDialog({ trigger, teamId, onSuccess }: CreateProjec
       const socialConnections = data.socialMediaConnections 
         ? data.socialMediaConnections.split(', ').reduce((acc, platform) => {
             const normalizedPlatform = platform.toLowerCase()
-            if (['x', 'linkedin', 'instagram', 'facebook', 'tiktok'].includes(normalizedPlatform)) {
+            if (['x', 'linkedin', 'facebook', 'threads'].includes(normalizedPlatform)) {
               acc[normalizedPlatform] = true
             }
             return acc
@@ -68,9 +68,8 @@ export function CreateProjectDialog({ trigger, teamId, onSuccess }: CreateProjec
           socialMediaConnections: {
             x: socialConnections.x || false,
             linkedin: socialConnections.linkedin || false,
-            instagram: socialConnections.instagram || false,
             facebook: socialConnections.facebook || false,
-            tiktok: socialConnections.tiktok || false
+            threads: socialConnections.threads || false
           }
         }
       })

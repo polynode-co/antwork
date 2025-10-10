@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import Image from 'next/image';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Header } from "@/components/layout/header";
@@ -139,7 +140,7 @@ export default function LandingPage() {
                   <div key={index} className="group">
                     <div className={`w-10 h-10 rounded-full ${platform.color} flex items-center justify-center text-white font-bold text-base shadow-md group-hover:scale-110 transition-transform duration-200`}>
                       {platform.isImage ? (
-                        <img src={platform.icon} alt={platform.name} className="w-6 h-6 object-contain" />
+                        <Image src={platform.icon} alt={platform.name} width={24} height={24} className="object-contain" />
                       ) : (
                         platform.icon
                       )}
