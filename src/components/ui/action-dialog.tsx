@@ -9,13 +9,14 @@ import { Label } from "./label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./select";
 import { ChipInput } from "./chip-input";
 import { MultiSelect } from "./multi-select";
+import { PlatformSelector } from "./platform-selector";
 import Image from "next/image";
 import { Loader2 } from "lucide-react";
 
 export interface FormField {
   name: string;
   label: string;
-  type: 'text' | 'textarea' | 'select' | 'email' | 'chips' | 'multi-select' | 'date' | 'time';
+  type: 'text' | 'textarea' | 'select' | 'email' | 'chips' | 'multi-select' | 'date' | 'time' | 'platform-selector';
   placeholder?: string;
   required?: boolean;
   maxLength?: number;
@@ -70,7 +71,7 @@ export function ActionDialog({
       const initialData: Record<string, string> = {};
       const initialChipData: Record<string, string[]> = {};
       fields.forEach(field => {
-        if (field.type === 'chips' || field.type === 'multi-select') {
+        if (field.type === 'chips' || field.type === 'multi-select' || field.type === 'platform-selector') {
           initialChipData[field.name] = field.defaultChips || [];
         } else {
           initialData[field.name] = field.defaultValue || '';
@@ -127,7 +128,7 @@ export function ActionDialog({
       const resetData: Record<string, string> = {};
       const resetChipData: Record<string, string[]> = {};
       fields.forEach(field => {
-        if (field.type === 'chips' || field.type === 'multi-select') {
+        if (field.type === 'chips' || field.type === 'multi-select' || field.type === 'platform-selector') {
           resetChipData[field.name] = [];
         } else {
           resetData[field.name] = '';
@@ -148,8 +149,8 @@ export function ActionDialog({
   const canSubmit = fields
     .filter(field => field.required)
     .every(field => {
-      // For multi-select and chips fields, check chipData
-      if (field.type === 'multi-select' || field.type === 'chips') {
+      // For multi-select, chips, and platform-selector fields, check chipData
+      if (field.type === 'multi-select' || field.type === 'chips' || field.type === 'platform-selector') {
         return chipData[field.name] && chipData[field.name].length > 0;
       }
       // For other fields, check formData
@@ -174,6 +175,19 @@ export function ActionDialog({
               }));
             }}
             placeholder={field.placeholder}
+          />
+        );
+      
+      case 'platform-selector':
+        return (
+          <PlatformSelector
+            value={chips}
+            onChange={(newValues) => {
+              setChipData(prev => ({
+                ...prev,
+                [field.name]: newValues
+              }));
+            }}
           />
         );
       

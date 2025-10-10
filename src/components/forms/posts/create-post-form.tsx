@@ -43,10 +43,8 @@ export function CreatePostDialog({ trigger, campaignId, onSuccess }: CreatePostD
     {
       name: 'platforms',
       label: 'Platforms',
-      type: 'multi-select',
-      placeholder: 'Select platforms',
-      required: true,
-      multiSelectOptions: [...FORM_CONSTANTS.PLATFORMS]
+      type: 'platform-selector',
+      required: true
     },
     {
       name: 'hashtags',

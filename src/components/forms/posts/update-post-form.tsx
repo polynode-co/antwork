@@ -36,9 +36,6 @@ export function UpdatePostDialog({ trigger, post, onSuccess }: UpdatePostDialogP
     return `${hours}:${minutes}`
   }
 
-  // Get current platforms (capitalize first letter for display)
-  const currentPlatforms = post.platforms.map(p => p.charAt(0).toUpperCase() + p.slice(1))
-
   const fields: FormField[] = [
     {
       name: 'content',
@@ -69,11 +66,9 @@ export function UpdatePostDialog({ trigger, post, onSuccess }: UpdatePostDialogP
     {
       name: 'platforms',
       label: 'Platforms',
-      type: 'multi-select',
-      placeholder: 'Select platforms',
+      type: 'platform-selector',
       required: true,
-      multiSelectOptions: [...FORM_CONSTANTS.PLATFORMS],
-      defaultChips: currentPlatforms
+      defaultChips: post.platforms
     },
     {
       name: 'hashtags',
