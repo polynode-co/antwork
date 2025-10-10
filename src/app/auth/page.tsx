@@ -2,10 +2,11 @@
 
 import React, { useState, useEffect, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Separator } from '@/components/ui/separator';
 import { ArrowLeft, Mail, Lock, User, Loader2 } from 'lucide-react';
@@ -158,9 +159,11 @@ function AuthForm() {
         {/* Branding */}
         <div className="text-center space-y-4">
           <div className="flex justify-center">
-            <img 
+            <Image 
               src="/logo.png" 
               alt="antwork" 
+              width={64}
+              height={64}
               className="h-16 w-auto"
             />
           </div>
@@ -372,7 +375,7 @@ function AuthPageContent() {
     return (
       <div className="min-h-screen bg-palette-cream flex items-center justify-center">
         <div className="text-center space-y-6">
-          <img src="/logo.png" alt="antwork" className="h-16 w-auto mx-auto opacity-90" />
+          <Image src="/logo.png" alt="antwork" width={64} height={64} className="h-16 w-auto mx-auto opacity-90" />
           <div className="space-y-3">
             <div className="w-10 h-10 border-3 border-palette-gold border-t-transparent rounded-full animate-spin mx-auto"></div>
             <p className="text-palette-navy font-medium">Redirecting...</p>
@@ -390,7 +393,7 @@ export default function AuthPage() {
     <Suspense fallback={
       <div className="min-h-screen bg-palette-cream flex items-center justify-center">
         <div className="text-center space-y-6">
-          <img src="/logo.png" alt="antwork" className="h-16 w-auto mx-auto opacity-90" />
+          <Image src="/logo.png" alt="antwork" width={64} height={64} className="h-16 w-auto mx-auto opacity-90" />
           <div className="space-y-3">
             <div className="w-10 h-10 border-3 border-palette-gold border-t-transparent rounded-full animate-spin mx-auto"></div>
             <p className="text-palette-navy font-medium">Loading...</p>

@@ -171,53 +171,187 @@ export default function LandingPage() {
       </div>
 
       {/* How It Works Section */}
-      <section id="how-it-works" className="py-20 bg-palette-cream relative">
+      <section id="how-it-works" className="py-24 bg-palette-cream relative overflow-hidden">
+        {/* Background decoration */}
+        <div className="absolute inset-0 pointer-events-none">
+          <div className="absolute top-20 left-10 w-72 h-72 bg-palette-gold/10 rounded-full blur-3xl"></div>
+          <div className="absolute bottom-20 right-10 w-96 h-96 bg-palette-blue/10 rounded-full blur-3xl"></div>
+        </div>
+
         <Container>
-          <div className="text-center mb-16 max-w-3xl mx-auto">
-            <h2 className="text-4xl md:text-5xl font-extrabold text-palette-navy mb-4">
+          <div className="text-center mb-20 max-w-3xl mx-auto relative z-10">
+            <div className="inline-block mb-4">
+              <span className="bg-palette-gold/20 text-palette-navy px-4 py-2 rounded-full text-sm font-semibold">
+                Simple & Powerful
+              </span>
+            </div>
+            <h2 className="text-5xl md:text-6xl font-black text-black mb-6 leading-tight">
               How It Works
             </h2>
-            <p className="mt-4 text-lg text-palette-navy/70">
-              From setup to automation in three simple steps
+            <p className="text-xl text-palette-navy/70">
+              From setup to automation in <span className="text-black font-bold">three simple steps</span>
             </p>
           </div>
           
-          <div className="max-w-5xl mx-auto">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-8 md:gap-12">
-              {/* Step 1 */}
-              <div className="relative flex flex-col items-center text-center">
-                <div className="w-20 h-20 rounded-full bg-gradient-to-r from-palette-blue to-palette-gold flex items-center justify-center mb-6 shadow-lg">
-                  <span className="text-3xl font-bold text-white">1</span>
-                </div>
-                <h3 className="text-xl font-bold text-palette-navy mb-3">Connect Your Accounts</h3>
-                <p className="text-palette-navy/70 leading-relaxed">
-                  Link your social media accounts in seconds. X, LinkedIn, Facebook, and Threads—all in one place.
-                </p>
-                {/* Connector line for desktop */}
-                <div className="hidden md:block absolute top-10 left-full w-12 h-0.5 bg-gradient-to-r from-palette-gold to-palette-blue/30 -translate-x-1/2"></div>
+          <div className="max-w-7xl mx-auto relative z-10">
+            {/* Steps Container */}
+            <div className="relative">
+              {/* Flowing connector path - desktop only */}
+              <div className="hidden lg:block absolute top-1/3 left-0 right-0 h-1">
+                <svg className="w-full h-24" viewBox="0 0 1200 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <path 
+                    d="M0 50 Q 300 20, 600 50 T 1200 50" 
+                    stroke="url(#gradient)" 
+                    strokeWidth="3" 
+                    strokeDasharray="8 8"
+                    className="animate-pulse"
+                  />
+                  <defs>
+                    <linearGradient id="gradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                      <stop offset="0%" stopColor="#D4AF37" stopOpacity="0.3" />
+                      <stop offset="50%" stopColor="#4A90E2" stopOpacity="0.5" />
+                      <stop offset="100%" stopColor="#D4AF37" stopOpacity="0.3" />
+                    </linearGradient>
+                  </defs>
+                </svg>
               </div>
 
-              {/* Step 2 */}
-              <div className="relative flex flex-col items-center text-center">
-                <div className="w-20 h-20 rounded-full bg-gradient-to-r from-palette-gold to-palette-blue flex items-center justify-center mb-6 shadow-lg">
-                  <span className="text-3xl font-bold text-white">2</span>
-                </div>
-                <h3 className="text-xl font-bold text-palette-navy mb-3">Train Your AI</h3>
-                <p className="text-palette-navy/70 leading-relaxed">
-                  Tell us about your brand, audience, and interests. Our AI learns your unique voice and what matters to your followers.
-                </p>
-                {/* Connector line for desktop */}
-                <div className="hidden md:block absolute top-10 left-full w-12 h-0.5 bg-gradient-to-r from-palette-blue to-palette-gold/30 -translate-x-1/2"></div>
-              </div>
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-12 lg:gap-8">
+                {/* Step 1 */}
+                <div className="group relative">
+                  <div className="bg-white border border-palette-gold/20 rounded-3xl p-8 shadow-lg hover:shadow-2xl transition-all duration-500 transform hover:-translate-y-2">
+                    {/* Icon Container */}
+                    <div className="relative mb-6">
+                      <div className="w-24 h-24 mx-auto bg-gradient-to-br from-palette-blue to-palette-gold rounded-2xl flex items-center justify-center shadow-xl group-hover:scale-110 transition-transform duration-300 rotate-3 group-hover:rotate-6">
+                        <svg className="w-12 h-12 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
+                        </svg>
+                      </div>
+                      <div className="absolute -top-2 -right-2 w-10 h-10 bg-palette-gold rounded-full flex items-center justify-center text-white font-bold text-lg shadow-lg">
+                        1
+                      </div>
+                    </div>
+                    
+                    <h3 className="text-2xl font-bold text-palette-navy mb-4 text-center">
+                      Connect Your Accounts
+                    </h3>
+                    
+                    <p className="text-palette-navy/70 leading-relaxed text-center mb-6">
+                      Link your social media accounts in seconds. X, LinkedIn, Facebook, and Threads—all in one place.
+                    </p>
 
-              {/* Step 3 */}
-              <div className="flex flex-col items-center text-center">
-                <div className="w-20 h-20 rounded-full bg-gradient-to-r from-palette-blue to-palette-gold flex items-center justify-center mb-6 shadow-lg">
-                  <span className="text-3xl font-bold text-white">3</span>
+                    {/* Feature highlights */}
+                    <div className="space-y-2">
+                      <div className="flex items-center gap-2 text-sm text-palette-navy/80">
+                        <div className="w-1.5 h-1.5 bg-palette-gold rounded-full"></div>
+                        <span>One-click integration</span>
+                      </div>
+                      <div className="flex items-center gap-2 text-sm text-palette-navy/80">
+                        <div className="w-1.5 h-1.5 bg-palette-gold rounded-full"></div>
+                        <span>Secure OAuth connection</span>
+                      </div>
+                      <div className="flex items-center gap-2 text-sm text-palette-navy/80">
+                        <div className="w-1.5 h-1.5 bg-palette-gold rounded-full"></div>
+                        <span>Multiple platforms</span>
+                      </div>
+                    </div>
+                  </div>
                 </div>
-                <h3 className="text-xl font-bold text-palette-navy mb-3">Sit Back & Relax</h3>
-                <p className="text-palette-navy/70 leading-relaxed">
-                  Watch as Antwork creates, schedules, and posts engaging content automatically. Review, edit, or let it run on autopilot.
+
+                {/* Step 2 */}
+                <div className="group relative lg:mt-8">
+                  <div className="bg-white border border-palette-gold/20 rounded-3xl p-8 shadow-lg hover:shadow-2xl transition-all duration-500 transform hover:-translate-y-2">
+                    {/* Icon Container */}
+                    <div className="relative mb-6">
+                      <div className="w-24 h-24 mx-auto bg-gradient-to-br from-palette-gold to-palette-blue rounded-2xl flex items-center justify-center shadow-xl group-hover:scale-110 transition-transform duration-300 -rotate-3 group-hover:-rotate-6">
+                        <svg className="w-12 h-12 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+                        </svg>
+                      </div>
+                      <div className="absolute -top-2 -right-2 w-10 h-10 bg-palette-blue rounded-full flex items-center justify-center text-white font-bold text-lg shadow-lg">
+                        2
+                      </div>
+                    </div>
+                    
+                    <h3 className="text-2xl font-bold text-palette-navy mb-4 text-center">
+                      Train Your AI
+                    </h3>
+                    
+                    <p className="text-palette-navy/70 leading-relaxed text-center mb-6">
+                      Tell us about your brand, audience, and interests. Our AI learns your unique voice and what matters to your followers.
+                    </p>
+
+                    {/* Feature highlights */}
+                    <div className="space-y-2">
+                      <div className="flex items-center gap-2 text-sm text-palette-navy/80">
+                        <div className="w-1.5 h-1.5 bg-palette-blue rounded-full"></div>
+                        <span>Brand voice analysis</span>
+                      </div>
+                      <div className="flex items-center gap-2 text-sm text-palette-navy/80">
+                        <div className="w-1.5 h-1.5 bg-palette-blue rounded-full"></div>
+                        <span>Audience insights</span>
+                      </div>
+                      <div className="flex items-center gap-2 text-sm text-palette-navy/80">
+                        <div className="w-1.5 h-1.5 bg-palette-blue rounded-full"></div>
+                        <span>Custom preferences</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Step 3 */}
+                <div className="group relative">
+                  <div className="bg-white border border-palette-gold/20 rounded-3xl p-8 shadow-lg hover:shadow-2xl transition-all duration-500 transform hover:-translate-y-2">
+                    {/* Icon Container */}
+                    <div className="relative mb-6">
+                      <div className="w-24 h-24 mx-auto bg-gradient-to-br from-palette-navy to-palette-gold rounded-2xl flex items-center justify-center shadow-xl group-hover:scale-110 transition-transform duration-300 rotate-3 group-hover:rotate-6">
+                        <svg className="w-12 h-12 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14.828 14.828a4 4 0 01-5.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                      </div>
+                      <div className="absolute -top-2 -right-2 w-10 h-10 bg-palette-navy rounded-full flex items-center justify-center text-white font-bold text-lg shadow-lg">
+                        3
+                      </div>
+                    </div>
+                    
+                    <h3 className="text-2xl font-bold text-palette-navy mb-4 text-center">
+                      Sit Back & Relax
+                    </h3>
+                    
+                    <p className="text-palette-navy/70 leading-relaxed text-center mb-6">
+                      Watch as Antwork creates, schedules, and posts engaging content automatically. Review, edit, or let it run on autopilot.
+                    </p>
+
+                    {/* Feature highlights */}
+                    <div className="space-y-2">
+                      <div className="flex items-center gap-2 text-sm text-palette-navy/80">
+                        <div className="w-1.5 h-1.5 bg-palette-navy rounded-full"></div>
+                        <span>Auto-scheduling</span>
+                      </div>
+                      <div className="flex items-center gap-2 text-sm text-palette-navy/80">
+                        <div className="w-1.5 h-1.5 bg-palette-navy rounded-full"></div>
+                        <span>Review & approve</span>
+                      </div>
+                      <div className="flex items-center gap-2 text-sm text-palette-navy/80">
+                        <div className="w-1.5 h-1.5 bg-palette-navy rounded-full"></div>
+                        <span>Autopilot mode</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Bottom CTA */}
+            <div className="mt-16 text-center">
+              <div className="inline-flex items-center gap-3 bg-white/80 backdrop-blur-sm border border-palette-gold/30 rounded-full px-8 py-4 shadow-lg">
+                <div className="flex -space-x-2">
+                  <div className="w-8 h-8 bg-gradient-to-br from-palette-gold to-palette-blue rounded-full border-2 border-white"></div>
+                  <div className="w-8 h-8 bg-gradient-to-br from-palette-blue to-palette-navy rounded-full border-2 border-white"></div>
+                  <div className="w-8 h-8 bg-gradient-to-br from-palette-navy to-palette-gold rounded-full border-2 border-white"></div>
+                </div>
+                <p className="text-palette-navy font-semibold">
+                  Join <span className="text-palette-gold">1,000+</span> users automating their social media
                 </p>
               </div>
             </div>
@@ -229,21 +363,14 @@ export default function LandingPage() {
       <section id="pricing" className="py-20 lg:py-28 bg-palette-cream relative z-20">
         <Container>
           <div className="text-center mb-16">
-            <h2 className="text-3xl lg:text-4xl mb-6 font-black">
-              <span className="text-palette-navy">
-                Choose Your
+            <div className="inline-block mb-4">
+              <span className="bg-palette-gold/20 text-palette-navy px-4 py-2 rounded-full text-sm font-semibold">
+                Simple & Transparent
               </span>
-              <br />
-              <span className="text-palette-gold">
-                Antwork Plan
-              </span>
+            </div>
+            <h2 className="text-4xl lg:text-5xl mb-6 font-black text-black">
+              Start Growing Your Audience Today
             </h2>
-            
-            <p className="text-xl text-palette-navy/80 mb-12 max-w-3xl mx-auto leading-relaxed">
-              Start <span className="text-palette-gold font-semibold">completely free</span> with basic features, 
-              then upgrade when you&apos;re ready to scale your social media presence and unlock advanced capabilities. 
-              Our flexible pricing grows with your needs.
-            </p>
           </div>
 
           {/* Pricing Cards */}

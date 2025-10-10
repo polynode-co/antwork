@@ -15,7 +15,6 @@ import {
   Bug,
   Folder,
   Megaphone,
-  Pencil,
   Edit,
   Trash2,
 } from "lucide-react"
@@ -162,11 +161,6 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const [selectedCampaignForUpdate, setSelectedCampaignForUpdate] = React.useState<Campaign | null>(null)
   const [createPostOpen, setCreatePostOpen] = React.useState(false)
   const [selectedCampaignForPost, setSelectedCampaignForPost] = React.useState<Campaign | null>(null)
-
-  const handleStartRename = (campaignId: string, currentName: string) => {
-    setRenamingCampaignId(campaignId)
-    setRenameCampaignValue(currentName)
-  }
 
   const handleCancelRename = () => {
     setRenamingCampaignId(null)
