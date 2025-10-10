@@ -11,6 +11,7 @@ import { FORM_CONSTANTS } from '@/components/forms/shared/form-constants'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { Camera, Upload, Trash2 } from 'lucide-react'
+import Image from 'next/image'
 import { CreateProjectDialog } from '@/components/forms/projects/create-project-form'
 
 interface CreateTeamDialogProps {
@@ -184,7 +185,16 @@ export function CreateTeamDialog({ trigger, onSuccess }: CreateTeamDialogProps) 
                     Creating...
                   </>
                 ) : (
-                  'Create Team'
+                  <>
+                    Create Team
+                    <Image 
+                      src="/logo.png" 
+                      alt="Antwork Logo" 
+                      width={16} 
+                      height={16}
+                      className="object-contain"
+                    />
+                  </>
                 )}
               </Button>
             </div>
