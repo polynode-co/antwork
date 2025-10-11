@@ -35,7 +35,6 @@ export function CreateProjectDialog({ trigger, teamId, onSuccess, open: controll
   const { refreshData, setCurrentProject } = useProject()
   const [internalOpen, setInternalOpen] = useState(false)
   const [loading, setLoading] = useState(false)
-  const [step, setStep] = useState<'info'>('info')
   const [formData, setFormData] = useState({
     name: '',
     description: '',

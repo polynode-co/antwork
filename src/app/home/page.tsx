@@ -94,7 +94,7 @@ function OAuthCallbackHandler() {
 export default function Home() {
   const [mounted, setMounted] = useState(false);
   const { user, loading } = useAuth();
-  const { currentCampaign, currentProject, scheduledPosts, campaigns, refreshPosts, refreshData } = useProject();
+  const { currentCampaign, scheduledPosts, campaigns, refreshPosts } = useProject();
   const [currentDate, setCurrentDate] = useState(new Date());
   const [selectedDayPosts, setSelectedDayPosts] = useState<ScheduledPost[]>([]);
   const [selectedDayDate, setSelectedDayDate] = useState<Date | null>(null);

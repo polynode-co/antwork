@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDb } from '@/lib/firebase-admin';
+import { FieldValue } from 'firebase-admin/firestore';
 
 const adminDb = getAdminDb();
 
@@ -40,7 +41,7 @@ export async function POST(request: NextRequest) {
     if (accountData.projectId) {
       await adminDb.collection('projects').doc(accountData.projectId).update({
         'settings.socialMediaConnections.facebook': false,
-        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+        updatedAt: FieldValue.serverTimestamp(),
       });
     }
 
