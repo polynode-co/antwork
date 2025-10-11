@@ -126,14 +126,6 @@ export function Footer({ className }: FooterProps) {
                   Sign In
                 </Link>
               </li>
-              <li>
-                <Link 
-                  href="/auth" 
-                  className="text-palette-cream/70 hover:text-palette-gold transition-colors text-sm"
-                >
-                  Get Started
-                </Link>
-              </li>
             </ul>
           </div>
 

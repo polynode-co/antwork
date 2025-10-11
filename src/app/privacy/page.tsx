@@ -1,6 +1,9 @@
 import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { Header } from '@/components/layout/header';
+import { Footer } from '@/components/layout/footer';
+import { Shield, Lock, FileText, Globe, Users, Clock, Mail } from 'lucide-react';
 
 export const metadata = {
   title: 'Privacy Policy - Antwork',
@@ -9,34 +12,81 @@ export const metadata = {
 
 export default function PrivacyPolicyPage() {
   return (
-    <div className="min-h-screen bg-palette-cream py-8">
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold text-palette-navy mb-2">Privacy Policy</h1>
-          <p className="text-muted-foreground">Last updated: {new Date().toLocaleDateString()}</p>
-          <Badge variant="outline" className="mt-2">Antwork</Badge>
-        </div>
-
-        <div className="space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle>1. Introduction</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <p className="text-sidebar-foreground">
-                Antwork (&quot;we,&quot; &quot;our,&quot; or &quot;us&quot;) is committed to protecting your privacy. This Privacy Policy explains how we collect, use, disclose, and safeguard your information when you use our social media management platform.
+    <div className="min-h-screen bg-palette-cream flex flex-col">
+      <Header />
+      
+        <main className="flex-1">
+          {/* Hero Section */}
+          <div className="bg-palette-cream text-palette-navy py-20 relative overflow-hidden flex items-center min-h-[400px]">
+            {/* Ant decorations */}
+            <div className="absolute top-10 left-10 opacity-20">
+              <div className="text-6xl">🐜</div>
+            </div>
+            <div className="absolute top-20 right-20 opacity-15">
+              <div className="text-4xl">🐜</div>
+            </div>
+            <div className="absolute bottom-20 left-20 opacity-10">
+              <div className="text-5xl">🐜</div>
+            </div>
+            <div className="absolute bottom-10 right-10 opacity-20">
+              <div className="text-3xl">🐜</div>
+            </div>
+            <div className="absolute top-1/2 left-5 opacity-10">
+              <div className="text-2xl">🐜</div>
+            </div>
+            <div className="absolute top-1/3 right-5 opacity-15">
+              <div className="text-3xl">🐜</div>
+            </div>
+            
+            <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center relative z-10 w-full">
+              <div className="inline-flex items-center justify-center w-20 h-20 bg-palette-gold/20 rounded-full mb-6">
+                <Shield className="w-10 h-10 text-palette-gold" />
+              </div>
+              <h1 className="text-4xl md:text-5xl font-bold mb-4 text-palette-navy">Privacy Policy</h1>
+              <p className="text-xl text-gray-700 mb-4">
+                Your privacy is our priority. Learn how we protect your data.
               </p>
-              <p className="text-sidebar-foreground">
-                By using Antwork, you agree to the collection and use of information in accordance with this policy.
-              </p>
-            </CardContent>
-          </Card>
+              <div className="flex items-center justify-center gap-4 text-sm text-gray-600">
+                <div className="flex items-center gap-2">
+                  <Clock className="w-4 h-4" />
+                  <span>Last updated: {new Date().toLocaleDateString()}</span>
+                </div>
+                <Badge variant="outline" className="bg-palette-gold/20 text-palette-navy border-palette-gold">
+                  Antwork
+                </Badge>
+              </div>
+            </div>
+          </div>
 
-          <Card>
-            <CardHeader>
-              <CardTitle>2. Information We Collect</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
+        {/* Content */}
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
+
+          <div className="space-y-6">
+            <Card className="border-gray-300 shadow-sm hover:shadow-md transition-shadow">
+              <CardHeader className="bg-white">
+                <CardTitle className="text-palette-navy flex items-center gap-3">
+                  <FileText className="w-6 h-6 text-palette-gold" />
+                  1. Introduction
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4 pt-6">
+                <p className="text-gray-700 leading-relaxed">
+                  Antwork (&quot;we,&quot; &quot;our,&quot; or &quot;us&quot;) is committed to protecting your privacy. This Privacy Policy explains how we collect, use, disclose, and safeguard your information when you use our social media management platform.
+                </p>
+                <p className="text-gray-700 leading-relaxed">
+                  By using Antwork, you agree to the collection and use of information in accordance with this policy.
+                </p>
+              </CardContent>
+            </Card>
+
+            <Card className="border-gray-300 shadow-sm hover:shadow-md transition-shadow">
+              <CardHeader className="bg-white">
+                <CardTitle className="text-palette-navy flex items-center gap-3">
+                  <Globe className="w-6 h-6 text-palette-gold" />
+                  2. Information We Collect
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4 pt-6">
               <div>
                 <h3 className="text-lg font-semibold mb-2">2.1 Personal Information</h3>
                 <ul className="list-disc pl-6 space-y-1 text-sidebar-foreground">
@@ -67,13 +117,16 @@ export default function PrivacyPolicyPage() {
                 </ul>
               </div>
             </CardContent>
-          </Card>
+            </Card>
 
-          <Card>
-            <CardHeader>
-              <CardTitle>3. How We Use Your Information</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
+            <Card className="border-gray-300 shadow-sm hover:shadow-md transition-shadow">
+              <CardHeader className="bg-white">
+                <CardTitle className="text-palette-navy flex items-center gap-3">
+                  <Lock className="w-6 h-6 text-palette-gold" />
+                  3. How We Use Your Information
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4 pt-6">
               <div>
                 <h3 className="text-lg font-semibold mb-2">3.1 Service Provision</h3>
                 <ul className="list-disc pl-6 space-y-1 text-sidebar-foreground">
@@ -102,13 +155,16 @@ export default function PrivacyPolicyPage() {
                 </ul>
               </div>
             </CardContent>
-          </Card>
+            </Card>
 
-          <Card>
-            <CardHeader>
-              <CardTitle>4. Information Sharing and Disclosure</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
+            <Card className="border-gray-300 shadow-sm hover:shadow-md transition-shadow">
+              <CardHeader className="bg-white">
+                <CardTitle className="text-palette-navy flex items-center gap-3">
+                  <Users className="w-6 h-6 text-palette-gold" />
+                  4. Information Sharing and Disclosure
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4 pt-6">
               <p className="text-sidebar-foreground">
                 We do not sell, trade, or rent your personal information to third parties. We may share your information only in the following circumstances:
               </p>
@@ -139,13 +195,16 @@ export default function PrivacyPolicyPage() {
                 </p>
               </div>
             </CardContent>
-          </Card>
+            </Card>
 
-          <Card>
-            <CardHeader>
-              <CardTitle>5. Data Security</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
+            <Card className="border-gray-300 shadow-sm hover:shadow-md transition-shadow">
+              <CardHeader className="bg-white">
+                <CardTitle className="text-palette-navy flex items-center gap-3">
+                  <Shield className="w-6 h-6 text-palette-gold" />
+                  5. Data Security
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4 pt-6">
               <p className="text-sidebar-foreground">
                 We implement appropriate technical and organizational measures to protect your personal information:
               </p>
@@ -158,13 +217,16 @@ export default function PrivacyPolicyPage() {
                 <li>Secure cloud infrastructure through Google Cloud Platform</li>
               </ul>
             </CardContent>
-          </Card>
+            </Card>
 
-          <Card>
-            <CardHeader>
-              <CardTitle>6. Your Rights and Choices</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
+            <Card className="border-gray-300 shadow-sm hover:shadow-md transition-shadow">
+              <CardHeader className="bg-white">
+                <CardTitle className="text-palette-navy flex items-center gap-3">
+                  <Shield className="w-6 h-6 text-palette-gold" />
+                  6. Your Rights and Choices
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4 pt-6">
               <p className="text-sidebar-foreground">
                 You have the following rights regarding your personal information:
               </p>
@@ -182,13 +244,16 @@ export default function PrivacyPolicyPage() {
                 To exercise these rights, please contact us at privacy@antwork.com.
               </p>
             </CardContent>
-          </Card>
+            </Card>
 
-          <Card>
-            <CardHeader>
-              <CardTitle>7. Data Retention</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
+            <Card className="border-gray-300 shadow-sm hover:shadow-md transition-shadow">
+              <CardHeader className="bg-white">
+                <CardTitle className="text-palette-navy flex items-center gap-3">
+                  <Shield className="w-6 h-6 text-palette-gold" />
+                  7. Data Retention
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4 pt-6">
               <p className="text-sidebar-foreground">
                 We retain your personal information for as long as necessary to:
               </p>
@@ -204,13 +269,16 @@ export default function PrivacyPolicyPage() {
                 When you delete your account, we will delete your personal information within 30 days, except where retention is required by law.
               </p>
             </CardContent>
-          </Card>
+            </Card>
 
-          <Card>
-            <CardHeader>
-              <CardTitle>8. Third-Party Services</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
+            <Card className="border-gray-300 shadow-sm hover:shadow-md transition-shadow">
+              <CardHeader className="bg-white">
+                <CardTitle className="text-palette-navy flex items-center gap-3">
+                  <Shield className="w-6 h-6 text-palette-gold" />
+                  8. Third-Party Services
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4 pt-6">
               <p className="text-sidebar-foreground">
                 Our platform integrates with third-party services. Please review their privacy policies:
               </p>
@@ -222,13 +290,16 @@ export default function PrivacyPolicyPage() {
                 <li><strong>Stripe:</strong> <a href="https://stripe.com/privacy" className="text-blue-600 hover:underline" target="_blank" rel="noopener noreferrer">Stripe Privacy Policy</a></li>
               </ul>
             </CardContent>
-          </Card>
+            </Card>
 
-          <Card>
-            <CardHeader>
-              <CardTitle>9. International Data Transfers</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
+            <Card className="border-gray-300 shadow-sm hover:shadow-md transition-shadow">
+              <CardHeader className="bg-white">
+                <CardTitle className="text-palette-navy flex items-center gap-3">
+                  <Shield className="w-6 h-6 text-palette-gold" />
+                  9. International Data Transfers
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4 pt-6">
               <p className="text-sidebar-foreground">
                 Your information may be transferred to and processed in countries other than your own. We ensure appropriate safeguards are in place for such transfers, including:
               </p>
@@ -239,24 +310,30 @@ export default function PrivacyPolicyPage() {
                 <li>Certification schemes and codes of conduct</li>
               </ul>
             </CardContent>
-          </Card>
+            </Card>
 
-          <Card>
-            <CardHeader>
-              <CardTitle>10. Children&apos;s Privacy</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
+            <Card className="border-gray-300 shadow-sm hover:shadow-md transition-shadow">
+              <CardHeader className="bg-white">
+                <CardTitle className="text-palette-navy flex items-center gap-3">
+                  <Shield className="w-6 h-6 text-palette-gold" />
+                  10. Children&apos;s Privacy
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4 pt-6">
               <p className="text-sidebar-foreground">
                 Antwork is not intended for children under 13 years of age. We do not knowingly collect personal information from children under 13. If you are a parent or guardian and believe your child has provided us with personal information, please contact us immediately.
               </p>
             </CardContent>
-          </Card>
+            </Card>
 
-          <Card>
-            <CardHeader>
-              <CardTitle>11. Changes to This Privacy Policy</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
+            <Card className="border-gray-300 shadow-sm hover:shadow-md transition-shadow">
+              <CardHeader className="bg-white">
+                <CardTitle className="text-palette-navy flex items-center gap-3">
+                  <Shield className="w-6 h-6 text-palette-gold" />
+                  11. Changes to This Privacy Policy
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4 pt-6">
               <p className="text-sidebar-foreground">
                 We may update this Privacy Policy from time to time. We will notify you of any changes by:
               </p>
@@ -271,33 +348,105 @@ export default function PrivacyPolicyPage() {
                 Your continued use of Antwork after any changes constitutes acceptance of the updated Privacy Policy.
               </p>
             </CardContent>
-          </Card>
+            </Card>
 
-          <Card>
-            <CardHeader>
-              <CardTitle>12. Contact Information</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
+            <Card className="border-gray-300 shadow-sm hover:shadow-md transition-shadow">
+              <CardHeader className="bg-white">
+                <CardTitle className="text-palette-navy flex items-center gap-3">
+                  <Shield className="w-6 h-6 text-palette-gold" />
+                  12. Legal Entity Information
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4 pt-6">
+                <p className="text-gray-700 leading-relaxed">
+                  Antwork is operated by:
+                </p>
+                <div className="bg-gradient-to-r from-gray-50 to-gray-100 p-6 rounded-lg border border-gray-200">
+                  <div className="space-y-3">
+                    <div>
+                      <p className="text-gray-700"><strong>Company Name:</strong></p>
+                      <p className="text-gray-700">POLYNODE TECHNOLOGIES, SL</p>
+                    </div>
+                    <div>
+                      <p className="text-gray-700"><strong>Registered Address:</strong></p>
+                      <p className="text-gray-700">CL/GORDONIZ, 22 - 7</p>
+                      <p className="text-gray-700">48012 BILBAO (BIZKAIA), Spain</p>
+                    </div>
+                    <div>
+                      <p className="text-gray-700"><strong>Tax ID (CIF):</strong></p>
+                      <p className="text-gray-700">ESB75994186</p>
+                    </div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="border-gray-300 shadow-sm hover:shadow-md transition-shadow">
+              <CardHeader className="bg-white">
+                <CardTitle className="text-palette-navy flex items-center gap-3">
+                  <Mail className="w-6 h-6 text-palette-gold" />
+                  13. Contact Information
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4 pt-6">
               <p className="text-sidebar-foreground">
                 If you have any questions about this Privacy Policy or our data practices, please contact us:
               </p>
               
-              <div className="bg-gray-50 p-4 rounded-lg">
-                <p className="text-sidebar-foreground"><strong>Email:</strong> privacy@antwork.com</p>
-                <p className="text-sidebar-foreground"><strong>Data Protection Officer:</strong> dpo@antwork.com</p>
-                <p className="text-sidebar-foreground"><strong>Support:</strong> support@antwork.com</p>
+              <div className="bg-gradient-to-r from-gray-50 to-gray-100 p-6 rounded-lg border border-gray-200">
+                <div className="flex items-center gap-2 mb-3">
+                  <Mail className="w-5 h-5 text-palette-gold" />
+                  <h4 className="font-semibold text-palette-navy">Contact Information</h4>
+                </div>
+                <div className="space-y-2">
+                  <p className="text-gray-700"><strong>General Inquiries:</strong> <a href="mailto:hello@antwork.io" className="text-blue-600 hover:underline">hello@antwork.io</a></p>
+                  <p className="text-gray-700"><strong>Privacy Concerns:</strong> <a href="mailto:hello@antwork.io" className="text-blue-600 hover:underline">hello@antwork.io</a></p>
+                  <p className="text-gray-700"><strong>Support:</strong> <a href="mailto:hello@antwork.io" className="text-blue-600 hover:underline">hello@antwork.io</a></p>
+                </div>
               </div>
             </CardContent>
-          </Card>
-        </div>
+            </Card>
 
-        <div className="mt-8 p-4 bg-blue-50 rounded-lg">
-          <p className="text-sm text-blue-800">
-            <strong>Note:</strong> This Privacy Policy is effective as of the date listed above and applies to all users of Antwork. 
-            We are committed to transparency and protecting your privacy rights.
-          </p>
+          {/* Contact CTA */}
+          <div className="mt-8 p-8 bg-gradient-to-br from-palette-navy to-blue-900 text-white rounded-lg shadow-lg">
+            <div className="flex items-start gap-4">
+              <div className="flex-shrink-0">
+                <div className="w-12 h-12 bg-palette-gold/20 rounded-full flex items-center justify-center">
+                  <Mail className="w-6 h-6 text-palette-gold" />
+                </div>
+              </div>
+              <div className="flex-1">
+                <h3 className="text-xl font-bold mb-2">Questions About Your Privacy?</h3>
+                <p className="text-palette-cream/80 mb-4">
+                  We&apos;re here to help. Contact our team anytime.
+                </p>
+                <a 
+                  href="mailto:hello@antwork.io" 
+                  className="inline-flex items-center gap-2 bg-palette-gold text-palette-navy px-6 py-3 rounded-lg font-semibold hover:bg-palette-gold/90 transition-colors"
+                >
+                  <Mail className="w-4 h-4" />
+                  Contact Us
+                </a>
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-6 p-6 bg-blue-50 border border-blue-200 rounded-lg">
+            <div className="flex items-start gap-3">
+              <Shield className="w-5 h-5 text-blue-600 flex-shrink-0 mt-0.5" />
+              <div>
+                <p className="text-sm text-blue-800 leading-relaxed">
+                  <strong>Privacy Commitment:</strong> This Privacy Policy is effective as of the date listed above and applies to all users of Antwork. 
+                  We are committed to transparency and protecting your privacy rights under GDPR, CCPA, and other applicable regulations.
+                </p>
+              </div>
+            </div>
+          </div>
         </div>
-      </div>
+        </div>
+      </main>
+      
+      <Footer />
     </div>
   );
 }
