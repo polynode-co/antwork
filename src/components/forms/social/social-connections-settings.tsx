@@ -152,11 +152,13 @@ export function SocialConnectionsSettings({
       const authUrl = `/api/auth/x?projectId=${projectId}&userId=${user.uid}`;
       window.location.href = authUrl;
     } else if (platform === 'facebook') {
-      // TODO: Implement Facebook OAuth
-      toast.info('Facebook connection coming soon!');
+      // Redirect to Facebook OAuth
+      const authUrl = `/api/auth/facebook?projectId=${projectId}&userId=${user.uid}`;
+      window.location.href = authUrl;
     } else if (platform === 'threads') {
-      // TODO: Implement Threads OAuth
-      toast.info('Threads connection coming soon!');
+      // Redirect to Threads OAuth
+      const authUrl = `/api/auth/threads?projectId=${projectId}&userId=${user.uid}`;
+      window.location.href = authUrl;
     }
   };
 

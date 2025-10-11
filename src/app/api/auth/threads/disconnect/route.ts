@@ -1,0 +1,56 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { getAdminDb } from '@/lib/firebase-admin';
+import * as admin from 'firebase-admin';
+
+const adminDb = getAdminDb();
+
+export async function POST(request: NextRequest) {
+  try {
+    const { userId, accountId } = await request.json();
+
+    if (!userId || !accountId) {
+      return NextResponse.json(
+        { error: 'Missing userId or accountId' },
+        { status: 400 }
+      );
+    }
+
+    // Find and delete the Threads social account
+    const socialAccountQuery = await adminDb
+      .collection('social_accounts')
+      .where('ownerId', '==', userId)
+      .where('platform', '==', 'threads')
+      .where('accountId', '==', accountId)
+      .limit(1)
+      .get();
+
+    if (socialAccountQuery.empty) {
+      return NextResponse.json(
+        { error: 'Social account not found' },
+        { status: 404 }
+      );
+    }
+
+    const socialAccount = socialAccountQuery.docs[0];
+    const accountData = socialAccount.data();
+
+    // Delete the social account
+    await socialAccount.ref.delete();
+
+    // Update project settings to mark Threads as disconnected
+    if (accountData.projectId) {
+      await adminDb.collection('projects').doc(accountData.projectId).update({
+        'settings.socialMediaConnections.threads': false,
+        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+      });
+    }
+
+    return NextResponse.json({ success: true });
+  } catch (error) {
+    console.error('Error disconnecting Threads account:', error);
+    return NextResponse.json(
+      { error: 'Failed to disconnect Threads account' },
+      { status: 500 }
+    );
+  }
+}
