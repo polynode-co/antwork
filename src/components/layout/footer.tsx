@@ -1,7 +1,7 @@
 import React from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { Twitter, Linkedin, Mail } from 'lucide-react';
+import { Linkedin, Mail } from 'lucide-react';
 
 interface FooterProps {
   className?: string;
@@ -45,16 +45,7 @@ export function Footer({ className }: FooterProps) {
             {/* Social Links */}
             <div className="flex space-x-4 pt-2">
               <a 
-                href="https://twitter.com" 
-                target="_blank" 
-                rel="noopener noreferrer"
-                className="w-10 h-10 rounded-full bg-palette-cream/10 hover:bg-palette-gold/20 flex items-center justify-center transition-colors group"
-                aria-label="Twitter"
-              >
-                <Twitter className="w-5 h-5 text-palette-cream/70 group-hover:text-palette-gold transition-colors" />
-              </a>
-              <a 
-                href="https://linkedin.com" 
+                href="https://www.linkedin.com/company/antworkx/" 
                 target="_blank" 
                 rel="noopener noreferrer"
                 className="w-10 h-10 rounded-full bg-palette-cream/10 hover:bg-palette-gold/20 flex items-center justify-center transition-colors group"
@@ -63,7 +54,7 @@ export function Footer({ className }: FooterProps) {
                 <Linkedin className="w-5 h-5 text-palette-cream/70 group-hover:text-palette-gold transition-colors" />
               </a>
               <a 
-                href="mailto:contact@antwork.com" 
+                href="mailto:hello@antwork.io" 
                 className="w-10 h-10 rounded-full bg-palette-cream/10 hover:bg-palette-gold/20 flex items-center justify-center transition-colors group"
                 aria-label="Email"
               >
