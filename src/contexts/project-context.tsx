@@ -1,0 +1,199 @@
+"use client"
+
+import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
+import { useAuth } from '@/components/auth/auth-context';
+import { DatabaseService } from '@/services/database-service';
+import { Team, Project, Campaign, ScheduledPost } from '@/types/database';
+
+interface ProjectContextType {
+  currentProject: Project | null;
+  currentCampaign: Campaign | null;
+  teams: Team[];
+  projects: Project[];
+  campaigns: Campaign[];
+  scheduledPosts: ScheduledPost[];
+  setCurrentProject: (project: Project | null) => void;
+  setCurrentCampaign: (campaign: Campaign | null) => void;
+  refreshData: () => Promise<void>;
+  refreshPosts: () => Promise<void>;
+  loading: boolean;
+}
+
+const ProjectContext = createContext<ProjectContextType | undefined>(undefined);
+
+export function ProjectProvider({ children }: { children: ReactNode }) {
+  const { user } = useAuth();
+  const [currentProject, setCurrentProjectState] = useState<Project | null>(null);
+  const [currentCampaign, setCurrentCampaignState] = useState<Campaign | null>(null);
+  const [teams, setTeams] = useState<Team[]>([]);
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [campaigns, setCampaigns] = useState<Campaign[]>([]);
+  const [scheduledPosts, setScheduledPosts] = useState<ScheduledPost[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const refreshData = useCallback(async () => {
+    if (!user?.uid) {
+      setLoading(false);
+      return;
+    }
+
+    try {
+      setLoading(true);
+      
+      // Fetch all teams for the user
+      const userTeams = await DatabaseService.getTeamsByUser(user.uid);
+      setTeams(userTeams);
+
+      // Fetch all projects for all teams
+      const allProjects: Project[] = [];
+      for (const team of userTeams) {
+        const teamProjects = await DatabaseService.getProjectsByTeam(team.id, user.uid);
+        allProjects.push(...teamProjects);
+      }
+      setProjects(allProjects);
+
+      // If we have a current project, fetch its campaigns
+      if (currentProject) {
+        const projectCampaigns = await DatabaseService.getCampaignsByProject(currentProject.id, user.uid);
+        setCampaigns(projectCampaigns);
+        
+        // If we have a current campaign, also refresh its posts
+        if (currentCampaign) {
+          const posts = await DatabaseService.getScheduledPostsByCampaign(currentCampaign.id);
+          setScheduledPosts(posts);
+        }
+      } else if (allProjects.length > 0) {
+        // Auto-select first project if none selected
+        const firstProject = allProjects[0];
+        setCurrentProjectState(firstProject);
+        const projectCampaigns = await DatabaseService.getCampaignsByProject(firstProject.id, user.uid);
+        setCampaigns(projectCampaigns);
+        
+        // Auto-select first campaign if available
+        if (projectCampaigns.length > 0) {
+          setCurrentCampaignState(projectCampaigns[0]);
+          const posts = await DatabaseService.getScheduledPostsByCampaign(projectCampaigns[0].id);
+          setScheduledPosts(posts);
+        }
+      }
+    } catch (error) {
+      console.error('Error fetching data:', error);
+    } finally {
+      setLoading(false);
+    }
+  }, [user?.uid, currentProject, currentCampaign]);
+
+  const refreshPosts = async () => {
+    if (!currentCampaign) return;
+    
+    try {
+      const posts = await DatabaseService.getScheduledPostsByCampaign(currentCampaign.id);
+      setScheduledPosts(posts);
+    } catch (error) {
+      console.error('Error fetching posts:', error);
+    }
+  };
+
+  useEffect(() => {
+    refreshData();
+  }, [refreshData]);
+
+  // Clear any cached selections when the authenticated user changes
+  useEffect(() => {
+    // When user changes (including logout), reset all local state to avoid showing stale data
+    setCurrentProjectState(null);
+    setCurrentCampaignState(null);
+    setTeams([]);
+    setProjects([]);
+    setCampaigns([]);
+    setScheduledPosts([]);
+
+    // Clear persisted selections
+    try {
+      localStorage.removeItem('currentProjectId');
+      localStorage.removeItem('currentCampaignId');
+    } catch {
+      // no-op if storage is unavailable
+    }
+  }, [user?.uid]);
+
+  const setCurrentProject = async (project: Project | null) => {
+    setCurrentProjectState(project);
+    setCurrentCampaignState(null);
+    
+    if (project) {
+      if (!user?.uid) {
+        console.warn('Attempted to set current project without an authenticated user');
+        setCampaigns([]);
+        return;
+      }
+      // Save to localStorage for persistence
+      localStorage.setItem('currentProjectId', project.id);
+      
+      // Fetch campaigns for the new project
+      try {
+        const projectCampaigns = await DatabaseService.getCampaignsByProject(project.id, user.uid);
+        setCampaigns(projectCampaigns);
+        
+        // Auto-select first campaign if available
+        if (projectCampaigns.length > 0) {
+          setCurrentCampaignState(projectCampaigns[0]);
+        }
+      } catch (error) {
+        console.error('Error fetching campaigns:', error);
+      }
+    } else {
+      localStorage.removeItem('currentProjectId');
+      setCampaigns([]);
+    }
+  };
+
+  const setCurrentCampaign = async (campaign: Campaign | null) => {
+    setCurrentCampaignState(campaign);
+    
+    if (campaign) {
+      localStorage.setItem('currentCampaignId', campaign.id);
+      
+      // Fetch scheduled posts for the campaign
+      try {
+        const posts = await DatabaseService.getScheduledPostsByCampaign(campaign.id);
+        setScheduledPosts(posts);
+      } catch (error) {
+        console.error('Error fetching scheduled posts:', error);
+        setScheduledPosts([]);
+      }
+    } else {
+      localStorage.removeItem('currentCampaignId');
+      setScheduledPosts([]);
+    }
+  };
+
+  const value: ProjectContextType = {
+    currentProject,
+    currentCampaign,
+    teams,
+    projects,
+    campaigns,
+    scheduledPosts,
+    setCurrentProject,
+    setCurrentCampaign,
+    refreshData,
+    refreshPosts,
+    loading,
+  };
+
+  return (
+    <ProjectContext.Provider value={value}>
+      {children}
+    </ProjectContext.Provider>
+  );
+}
+
+export function useProject() {
+  const context = useContext(ProjectContext);
+  if (context === undefined) {
+    throw new Error('useProject must be used within a ProjectProvider');
+  }
+  return context;
+}
+

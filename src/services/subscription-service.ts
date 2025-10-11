@@ -1,0 +1,365 @@
+import { db } from '@/lib/firebase';
+import { 
+  doc, 
+  getDoc, 
+  updateDoc
+} from 'firebase/firestore';
+import Stripe from 'stripe';
+
+export interface UserSubscription {
+  userId: string;
+  stripeCustomerId: string;
+  subscriptionId: string;
+  subscriptionStatus: 'active' | 'canceled' | 'incomplete' | 'incomplete_expired' | 'past_due' | 'trialing' | 'unpaid';
+  plan: 'starter' | 'pro' | 'free';
+  currentPeriodStart?: Date;
+  currentPeriodEnd?: Date;
+  trialEnd?: Date;
+  cancelAtPeriodEnd?: boolean;
+}
+
+export interface SubscriptionLimits {
+  maxProjects: number;
+  maxTeamMembers?: number;
+  hasAdvancedAnalytics: boolean;
+  hasPrioritySupport: boolean;
+  hasWhiteLabelReports: boolean;
+  hasCustomIntegrations: boolean;
+}
+
+export class SubscriptionService {
+  private static COLLECTION_NAME = 'users';
+
+  /**
+   * Save or update subscription data in Firestore
+   */
+  static async saveSubscription(userId: string, subscriptionData: Partial<UserSubscription>): Promise<void> {
+    try {
+      const userRef = doc(db, this.COLLECTION_NAME, userId);
+      
+      // Update the user document with subscription data
+      const updateData: Record<string, unknown> = {
+        stripeCustomerId: subscriptionData.stripeCustomerId,
+        subscriptionId: subscriptionData.subscriptionId,
+        subscriptionStatus: subscriptionData.subscriptionStatus,
+        plan: subscriptionData.plan,
+      };
+
+      // Add optional fields if they exist
+      if (subscriptionData.currentPeriodStart) {
+        updateData.currentPeriodStart = subscriptionData.currentPeriodStart;
+      }
+      if (subscriptionData.currentPeriodEnd) {
+        updateData.currentPeriodEnd = subscriptionData.currentPeriodEnd;
+      }
+      if (subscriptionData.trialEnd) {
+        updateData.trialEnd = subscriptionData.trialEnd;
+      }
+      if (subscriptionData.cancelAtPeriodEnd !== undefined) {
+        updateData.cancelAtPeriodEnd = subscriptionData.cancelAtPeriodEnd;
+      }
+
+      await updateDoc(userRef, updateData);
+
+      console.log('✅ Subscription data saved to user document for user:', userId);
+    } catch (error) {
+      console.error('❌ Error saving subscription to user document:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Get user subscription data from Firestore
+   */
+  static async getUserSubscription(userId: string): Promise<UserSubscription | null> {
+    try {
+      const userRef = doc(db, this.COLLECTION_NAME, userId);
+      const userDoc = await getDoc(userRef);
+
+      if (userDoc.exists()) {
+        const data = userDoc.data() as Record<string, unknown>;
+        
+        // Check if user has subscription data
+        if ((data.stripeCustomerId as string) || (data.subscriptionId as string) || (data.plan as string)) {
+          const subscription = {
+            userId,
+            stripeCustomerId: (data.stripeCustomerId as string) || null,
+            subscriptionId: (data.subscriptionId as string) || null,
+            subscriptionStatus: (data.subscriptionStatus as UserSubscription['subscriptionStatus']) || 'active',
+            plan: (data.plan as UserSubscription['plan']) || 'free',
+            currentPeriodStart: data.currentPeriodStart && typeof (data.currentPeriodStart as { toDate?: () => Date }).toDate === 'function'
+              ? (data.currentPeriodStart as { toDate: () => Date }).toDate()
+              : undefined,
+            currentPeriodEnd: data.currentPeriodEnd && typeof (data.currentPeriodEnd as { toDate?: () => Date }).toDate === 'function'
+              ? (data.currentPeriodEnd as { toDate: () => Date }).toDate()
+              : undefined,
+            trialEnd: data.trialEnd && typeof (data.trialEnd as { toDate?: () => Date }).toDate === 'function'
+              ? (data.trialEnd as { toDate: () => Date }).toDate()
+              : undefined,
+            cancelAtPeriodEnd: data.cancelAtPeriodEnd as boolean || false,
+          } as UserSubscription;
+          
+          console.log('🔍 Found subscription data:', subscription);
+          return subscription;
+        }
+        
+        console.log('⚠️ No subscription data found for user:', userId);
+      }
+
+      return null;
+    } catch (error) {
+      console.error('❌ Error getting user subscription from Firestore:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Update subscription status
+   */
+  static async updateSubscriptionStatus(
+    userId: string, 
+    status: UserSubscription['subscriptionStatus'],
+    additionalData?: Partial<UserSubscription>
+  ): Promise<void> {
+    try {
+      const userRef = doc(db, this.COLLECTION_NAME, userId);
+      
+      const updateData: {
+        subscriptionStatus: UserSubscription['subscriptionStatus'];
+        plan?: UserSubscription['plan'];
+        stripeCustomerId?: string;
+        subscriptionId?: string;
+      } = {
+        subscriptionStatus: status,
+      };
+
+      // Add additional subscription data if provided
+      if (additionalData?.plan) {
+        updateData.plan = additionalData.plan;
+      }
+      if (additionalData?.stripeCustomerId) {
+        updateData.stripeCustomerId = additionalData.stripeCustomerId;
+      }
+      if (additionalData?.subscriptionId) {
+        updateData.subscriptionId = additionalData.subscriptionId;
+      }
+
+      await updateDoc(userRef, updateData);
+
+      console.log('✅ Subscription status updated for user:', userId, 'Status:', status);
+    } catch (error) {
+      console.error('❌ Error updating subscription status:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Check if user can access a specific project stage
+   * DEVELOPMENT MODE: All stages are accessible without subscription
+   */
+  static canAccessStage(): boolean {
+    // DEVELOPMENT MODE: Allow access to all stages
+    return true;
+  }
+
+  /**
+   * Get subscription limits based on plan
+   */
+  static getSubscriptionLimits(plan: UserSubscription['plan']): SubscriptionLimits {
+    switch (plan) {
+      case 'pro':
+        return {
+          maxProjects: -1, // Unlimited
+          maxTeamMembers: 10,
+          hasAdvancedAnalytics: true,
+          hasPrioritySupport: true,
+          hasWhiteLabelReports: true,
+          hasCustomIntegrations: true,
+        };
+      case 'starter':
+        return {
+          maxProjects: 1,
+          hasAdvancedAnalytics: false,
+          hasPrioritySupport: false,
+          hasWhiteLabelReports: false,
+          hasCustomIntegrations: false,
+        };
+      case 'free':
+      default:
+        return {
+          maxProjects: 1, // Free users can have 1 project
+          hasAdvancedAnalytics: false,
+          hasPrioritySupport: false,
+          hasWhiteLabelReports: false,
+          hasCustomIntegrations: false,
+        };
+    }
+  }
+
+  /**
+   * Check if user has access to a specific feature
+   */
+  static async hasAccess(userId: string, feature: keyof SubscriptionLimits): Promise<boolean> {
+    try {
+      const subscription = await this.getUserSubscription(userId);
+      
+      if (!subscription || subscription.subscriptionStatus !== 'active') {
+        return false;
+      }
+
+      const limits = this.getSubscriptionLimits(subscription.plan);
+      return limits[feature] === true || (typeof limits[feature] === 'number' && limits[feature] > 0);
+    } catch (error) {
+      console.error('❌ Error checking user access:', error);
+      return false;
+    }
+  }
+
+  /**
+   * Check if user can create more projects
+   */
+  static async canCreateProject(): Promise<boolean> {
+    // DEVELOPMENT MODE: Allow unlimited projects
+    return true;
+  }
+
+  /**
+   * Get user's current subscription plan
+   */
+  static async getCurrentPlan(userId: string): Promise<UserSubscription['plan']> {
+    try {
+      const subscription = await this.getUserSubscription(userId);
+      return subscription?.plan || 'free';
+    } catch (error) {
+      console.error('❌ Error getting current plan:', error);
+      return 'free';
+    }
+  }
+
+  /**
+   * Clear all subscription data for a user (used when customer is deleted from Stripe)
+   */
+  static async clearSubscriptionData(userId: string): Promise<void> {
+    try {
+      const userRef = doc(db, this.COLLECTION_NAME, userId);
+      
+      await updateDoc(userRef, {
+        stripeCustomerId: null,
+        subscriptionId: null,
+        subscriptionStatus: 'canceled',
+        plan: 'free',
+      });
+
+      console.log('✅ Subscription data cleared for user:', userId);
+    } catch (error) {
+      console.error('❌ Error clearing subscription data:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Convert Stripe subscription to Firestore format
+   */
+  static convertStripeSubscription(
+    userId: string,
+    stripeCustomer: Stripe.Customer | Stripe.Response<Stripe.Customer | Stripe.DeletedCustomer>,
+    stripeSubscription: Stripe.Subscription
+  ): UserSubscription {
+    // Get the price ID from the subscription items
+    const priceId = stripeSubscription.items?.data?.[0]?.price?.id;
+    
+    if (!priceId) {
+      console.error('❌ No price ID found in subscription:', stripeSubscription.id);
+      console.error('❌ Subscription items:', stripeSubscription.items);
+      throw new Error('No price ID found in subscription');
+    }
+    
+    console.log('🔍 Converting subscription with price ID:', priceId);
+
+    const subscription = stripeSubscription as unknown as {
+      id: string;
+      status: string;
+      current_period_start?: number;
+      current_period_end?: number;
+      trial_end?: number;
+      cancel_at_period_end?: boolean;
+    };
+
+    return {
+      userId,
+      stripeCustomerId: stripeCustomer.id,
+      subscriptionId: subscription.id,
+      subscriptionStatus: subscription.status as UserSubscription['subscriptionStatus'],
+      plan: this.mapStripePriceToPlan(priceId),
+      currentPeriodStart: typeof subscription.current_period_start === 'number' ? new Date(subscription.current_period_start * 1000) : undefined,
+      currentPeriodEnd: typeof subscription.current_period_end === 'number' ? new Date(subscription.current_period_end * 1000) : undefined,
+      trialEnd: typeof subscription.trial_end === 'number' ? new Date(subscription.trial_end * 1000) : undefined,
+      cancelAtPeriodEnd: Boolean(subscription.cancel_at_period_end),
+    };
+  }
+
+  /**
+   * Map Stripe price ID to subscription plan
+   */
+  static mapStripePriceToPlan(priceId: string): UserSubscription['plan'] {
+    // Map based on your actual price IDs from stripe-service.ts
+    const starterPrices = [
+      'price_1SE6QWBpr65SSTMTUkpBUCLH', // Starter Monthly
+      'price_1SE6QXBpr65SSTMTRYJsbK6H',  // Starter Yearly
+    ];
+    
+    const proPrices = [
+      'price_1SE6QXBpr65SSTMTronIslk3', // Pro Monthly
+      'price_1SE6QYBpr65SSTMTdGOYZ4FR', // Pro Yearly
+    ];
+
+    console.log('🔍 Mapping price ID to plan:', priceId);
+    
+    if (starterPrices.includes(priceId)) {
+      console.log('✅ Mapped to starter plan');
+      return 'starter';
+    } else if (proPrices.includes(priceId)) {
+      console.log('✅ Mapped to pro plan');
+      return 'pro';
+    }
+
+    console.log('⚠️ Price ID not recognized, defaulting to free:', priceId);
+    return 'free';
+  }
+
+  /**
+   * Check if user has any active subscriptions
+   */
+  static async hasActiveSubscription(userId: string): Promise<boolean> {
+    try {
+      const subscription = await this.getUserSubscription(userId);
+      return subscription ? ['active', 'trialing'].includes(subscription.subscriptionStatus) : false;
+    } catch (error) {
+      console.error('❌ Error checking active subscription:', error);
+      return false;
+    }
+  }
+
+  /**
+   * Get subscription plan name from price ID
+   */
+  static getPlanNameFromPriceId(priceId: string): string {
+    const starterPrices = [
+      'price_1SE6QWBpr65SSTMTUkpBUCLH', // Starter Monthly
+      'price_1SE6QXBpr65SSTMTRYJsbK6H',  // Starter Yearly
+    ];
+    
+    const proPrices = [
+      'price_1SE6QXBpr65SSTMTronIslk3', // Pro Monthly
+      'price_1SE6QYBpr65SSTMTdGOYZ4FR', // Pro Yearly
+    ];
+
+    if (starterPrices.includes(priceId)) {
+      return 'Starter';
+    } else if (proPrices.includes(priceId)) {
+      return 'Pro';
+    }
+
+    return 'Unknown';
+  }
+} 

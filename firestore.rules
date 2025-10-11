@@ -1,0 +1,97 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Helper functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    function isOwner(userId) {
+      return request.auth.uid == userId;
+    }
+
+    // Users collection
+    match /users/{userId} {
+      allow read, write: if isOwner(userId);
+    }
+
+    // Teams collection (Businesses)
+    match /teams/{teamId} {
+      allow read: if isAuthenticated() && request.auth.uid in resource.data.members;
+      allow write: if isAuthenticated() && request.auth.uid in resource.data.members;
+      allow create: if isAuthenticated() && 
+        request.auth.uid == request.resource.data.ownerId &&
+        request.auth.uid in request.resource.data.members;
+    }
+
+    // Projects collection
+    match /projects/{projectId} {
+      allow read: if isAuthenticated() && request.auth.uid in resource.data.members;
+      allow write: if isAuthenticated() && request.auth.uid in resource.data.members;
+      allow create: if isAuthenticated() && 
+        request.auth.uid == request.resource.data.ownerId &&
+        request.auth.uid in request.resource.data.members &&
+        request.auth.uid in get(/databases/$(database)/documents/teams/$(request.resource.data.teamId)).data.members;
+    }
+
+    // Campaigns collection
+    match /campaigns/{campaignId} {
+      allow read: if isAuthenticated() && request.auth.uid in resource.data.members;
+      allow write: if isAuthenticated() && request.auth.uid in resource.data.members;
+      allow create: if isAuthenticated() && 
+        request.auth.uid == request.resource.data.ownerId &&
+        request.auth.uid in request.resource.data.members &&
+        request.auth.uid in get(/databases/$(database)/documents/projects/$(request.resource.data.projectId)).data.members;
+    }
+
+    // Posts collection
+    match /posts/{postId} {
+      // Any member of a campaign can read the posts within it.
+      allow read: if isAuthenticated() && request.auth.uid in get(/databases/$(database)/documents/campaigns/$(resource.data.campaignId)).data.members;
+      
+      // Only the original author can update or delete their post.
+      allow update, delete: if isAuthenticated() && isOwner(resource.data.ownerId);
+
+      // A user must be a member of a campaign to create a post in it.
+      allow create: if isAuthenticated() && 
+        request.auth.uid == request.resource.data.ownerId &&
+        request.auth.uid in get(/databases/$(database)/documents/campaigns/$(request.resource.data.campaignId)).data.members;
+    }
+
+    // Social media accounts collection
+    // Note: Server-side API routes use Firebase Admin SDK which bypasses these rules
+    match /social_accounts/{accountId} {
+      allow read: if isAuthenticated() && isOwner(resource.data.ownerId);
+      allow write: if isAuthenticated() && isOwner(resource.data.ownerId);
+      allow create: if isAuthenticated() && 
+        request.auth.uid == request.resource.data.ownerId;
+    }
+
+    // Feedback collections
+    match /feature_requests/{requestId} {
+      allow read: if isAuthenticated() && isOwner(resource.data.userId);
+      allow create: if isAuthenticated() && 
+        request.auth.uid == request.resource.data.userId;
+      allow update: if isAuthenticated() && isOwner(resource.data.userId);
+    }
+
+    match /bug_reports/{reportId} {
+      allow read: if isAuthenticated() && isOwner(resource.data.userId);
+      allow create: if isAuthenticated() && 
+        request.auth.uid == request.resource.data.userId;
+      allow update: if isAuthenticated() && isOwner(resource.data.userId);
+    }
+
+    match /support_requests/{requestId} {
+      allow read: if isAuthenticated() && isOwner(resource.data.userId);
+      allow create: if isAuthenticated() && 
+        request.auth.uid == request.resource.data.userId;
+      allow update: if isAuthenticated() && isOwner(resource.data.userId);
+    }
+
+    // Default deny all other documents
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

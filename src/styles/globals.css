@@ -1,0 +1,411 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  --font-size: 14px;
+  /* Palette colors */
+  --palette-cream: #f3e7d0;
+  --palette-gold: #FFC700;
+  --palette-navy: #183b4e;
+  --palette-blue: #3A86FF;
+  
+  /* Theme colors using palette */
+  --background: #f3e7d0; /* palette-cream */
+  --foreground: #183b4e; /* palette-navy */
+  --card: #ffffff;
+  --card-foreground: #183b4e; /* palette-navy */
+  --popover: #ffffff;
+  --popover-foreground: #183b4e; /* palette-navy */
+  --primary: #FFC700; /* palette-gold */
+  --primary-foreground: #183b4e; /* palette-navy */
+  --secondary: #3A86FF; /* palette-blue */
+  --secondary-foreground: #ffffff;
+  --muted: #e8dcc3; /* lighter cream */
+  --muted-foreground: #183b4e; /* palette-navy */
+  --accent: #FFC700; /* palette-gold */
+  --accent-foreground: #183b4e; /* palette-navy */
+  --destructive: #d4183d;
+  --destructive-foreground: #ffffff;
+  --border: rgba(24, 59, 78, 0.2); /* palette-navy with transparency */
+  --input: transparent;
+  --input-background: #ffffff;
+  --switch-background: #cbced4;
+  --font-weight-medium: 500;
+  --font-weight-normal: 400;
+  --ring: #FFC700; /* palette-gold */
+  --chart-1: #FFC700; /* palette-gold */
+  --chart-2: #3A86FF; /* palette-blue */
+  --chart-3: #183b4e; /* palette-navy */
+  --chart-4: oklch(0.828 0.189 84.429);
+  --chart-5: oklch(0.769 0.188 70.08);
+  --radius: 0.625rem;
+  --sidebar: #f3e7d0; /* palette-cream */
+  --sidebar-foreground: #183b4e; /* palette-navy */
+  --sidebar-primary: #FFC700; /* palette-gold */
+  --sidebar-primary-foreground: #183b4e; /* palette-navy */
+  --sidebar-accent: #e8dcc3; /* lighter cream */
+  --sidebar-accent-foreground: #183b4e; /* palette-navy */
+  --sidebar-border: rgba(24, 59, 78, 0.15); /* palette-navy with transparency */
+  --sidebar-ring: #FFC700; /* palette-gold */
+}
+
+.dark {
+  --background: oklch(0.145 0 0);
+  --foreground: oklch(0.985 0 0);
+  --card: oklch(0.145 0 0);
+  --card-foreground: oklch(0.985 0 0);
+  --popover: oklch(0.145 0 0);
+  --popover-foreground: oklch(0.985 0 0);
+  --primary: oklch(0.985 0 0);
+  --primary-foreground: oklch(0.205 0 0);
+  --secondary: oklch(0.269 0 0);
+  --secondary-foreground: oklch(0.985 0 0);
+  --muted: oklch(0.269 0 0);
+  --muted-foreground: oklch(0.708 0 0);
+  --accent: oklch(0.269 0 0);
+  --accent-foreground: oklch(0.985 0 0);
+  --destructive: oklch(0.396 0.141 25.723);
+  --destructive-foreground: oklch(0.637 0.237 25.331);
+  --border: oklch(0.269 0 0);
+  --input: oklch(0.269 0 0);
+  --ring: oklch(0.439 0 0);
+  --font-weight-medium: 500;
+  --font-weight-normal: 400;
+  --chart-1: oklch(0.488 0.243 264.376);
+  --chart-2: oklch(0.696 0.17 162.48);
+  --chart-3: oklch(0.769 0.188 70.08);
+  --chart-4: oklch(0.627 0.265 303.9);
+  --chart-5: oklch(0.645 0.246 16.439);
+  --sidebar: oklch(0.205 0 0);
+  --sidebar-foreground: oklch(0.985 0 0);
+  --sidebar-primary: oklch(0.488 0.243 264.376);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.269 0 0);
+  --sidebar-accent-foreground: oklch(0.985 0 0);
+  --sidebar-border: oklch(0.269 0 0);
+  --sidebar-ring: oklch(0.439 0 0);
+}
+
+/* Ensure sidebar is always on top */
+[data-sidebar="sidebar"] {
+  z-index: 50 !important;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-input-background: var(--input-background);
+  --color-switch-background: var(--switch-background);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+}
+
+@layer base {
+  * {
+    @apply border-gray-200; /* Set default border to a light gray */
+  }
+
+  body {
+    @apply bg-background text-foreground;
+  }
+  :root {
+    /* Using palette colors - cream: #f3e7d0, gold: #FFC700, navy: #183b4e, blue: #3A86FF */
+    --background: 39 58% 89%; /* palette-cream */
+    --foreground: 200 45% 20%; /* palette-navy */
+    --card: 0 0% 100%;
+    --card-foreground: 200 45% 20%; /* palette-navy */
+    --popover: 0 0% 100%;
+    --popover-foreground: 200 45% 20%; /* palette-navy */
+    --primary: 48 100% 50%; /* palette-gold */
+    --primary-foreground: 200 45% 20%; /* palette-navy */
+    --secondary: 216 100% 61%; /* palette-blue */
+    --secondary-foreground: 0 0% 100%;
+    --muted: 39 48% 82%; /* lighter cream */
+    --muted-foreground: 200 45% 20%; /* palette-navy */
+    --accent: 48 100% 50%; /* palette-gold */
+    --accent-foreground: 200 45% 20%; /* palette-navy */
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 200 45% 20% / 0.2; /* palette-navy with transparency */
+    --input: 0 0% 100%;
+    --ring: 48 100% 50%; /* palette-gold */
+    --chart-1: 48 100% 50%; /* palette-gold */
+    --chart-2: 216 100% 61%; /* palette-blue */
+    --chart-3: 200 45% 20%; /* palette-navy */
+    --chart-4: 43 74% 66%;
+    --chart-5: 27 87% 67%;
+    --radius: 0.5rem;
+    --sidebar-background: 39 58% 89%; /* palette-cream */
+    --sidebar-foreground: 200 45% 20%; /* palette-navy */
+    --sidebar-primary: 48 100% 50%; /* palette-gold */
+    --sidebar-primary-foreground: 200 45% 20%; /* palette-navy */
+    --sidebar-accent: 39 48% 82%; /* lighter cream */
+    --sidebar-accent-foreground: 200 45% 20%; /* palette-navy */
+    --sidebar-border: 200 45% 20% / 0.15; /* palette-navy with transparency */
+    --sidebar-ring: 48 100% 50%; /* palette-gold */
+  }
+  .dark {
+    --background: 0 0% 3.9%;
+    --foreground: 0 0% 98%;
+    --card: 0 0% 3.9%;
+    --card-foreground: 0 0% 98%;
+    --popover: 0 0% 3.9%;
+    --popover-foreground: 0 0% 98%;
+    --primary: 0 0% 98%;
+    --primary-foreground: 0 0% 9%;
+    --secondary: 0 0% 14.9%;
+    --secondary-foreground: 0 0% 98%;
+    --muted: 0 0% 14.9%;
+    --muted-foreground: 0 0% 63.9%;
+    --accent: 0 0% 14.9%;
+    --accent-foreground: 0 0% 98%;
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 0 0% 14.9%;
+    --input: 0 0% 14.9%;
+    --ring: 0 0% 83.1%;
+    --chart-1: 220 70% 50%;
+    --chart-2: 160 60% 45%;
+    --chart-3: 30 80% 55%;
+    --chart-4: 280 65% 60%;
+    --chart-5: 340 75% 55%;
+    --sidebar-background: 240 5.9% 10%;
+    --sidebar-foreground: 240 4.8% 95.9%;
+    --sidebar-primary: 224.3 76.3% 48%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 240 3.7% 15.9%;
+    --sidebar-accent-foreground: 240 4.8% 95.9%;
+    --sidebar-border: 240 3.7% 15.9%;
+    --sidebar-ring: 217.2 91.2% 59.8%;
+  }
+}
+
+/**
+ * Base typography. This is not applied to elements which have an ancestor with a Tailwind text class.
+ */
+@layer base {
+  :where(:not(:has([class*=" text-"]), :not(:has([class^="text-"])))) {
+    h1 {
+      font-size: var(--text-2xl);
+      font-weight: var(--font-weight-medium);
+      line-height: 1.5;
+    }
+
+    h2 {
+      font-size: var(--text-xl);
+      font-weight: var(--font-weight-medium);
+      line-height: 1.5;
+    }
+
+    h3 {
+      font-size: var(--text-lg);
+      font-weight: var(--font-weight-medium);
+      line-height: 1.5;
+    }
+
+    h4 {
+      font-size: var(--text-base);
+      font-weight: var(--font-weight-medium);
+      line-height: 1.5;
+    }
+
+    p {
+      font-size: var(--text-base);
+      font-weight: var(--font-weight-normal);
+      line-height: 1.5;
+    }
+
+    label {
+      font-size: var(--text-base);
+      font-weight: var(--font-weight-medium);
+      line-height: 1.5;
+    }
+
+    button {
+      font-size: var(--text-base);
+      font-weight: var(--font-weight-medium);
+      line-height: 1.5;
+    }
+
+    input {
+      font-size: var(--text-base);
+      font-weight: var(--font-weight-normal);
+      line-height: 1.5;
+    }
+  }
+}
+
+html {
+  font-size: var(--font-size);
+}
+
+/* Sidebar collapsible functionality fixes */
+@layer components {
+  /* Ensure sidebar trigger button is always visible and properly positioned */
+  [data-sidebar="trigger"] {
+    @apply relative z-50 flex items-center justify-center;
+    @apply bg-background border border-border rounded-md;
+    @apply hover:bg-accent transition-colors cursor-pointer;
+    min-width: 24px;
+    min-height: 24px;
+  }
+  
+  /* Ensure proper visibility in both states */
+  [data-sidebar="trigger"]:focus-visible {
+    @apply outline-2 outline-ring outline-offset-2;
+  }
+  
+  /* Make sure the trigger is accessible in collapsed state */
+  .group[data-state="collapsed"] [data-sidebar="trigger"] {
+    @apply bg-background border-border;
+    position: relative !important;
+    transform: none !important;
+    left: auto !important;
+    right: auto !important;
+  }
+  
+  /* Prevent header overflow issues */
+  .group[data-state="collapsed"] [data-slot="sidebar-header"] {
+    @apply overflow-visible;
+  }
+  
+  /* Ensure proper header layout in collapsed state */
+  .group[data-state="collapsed"] [data-slot="sidebar-header"] > div {
+    @apply overflow-visible;
+  }
+  
+  /* Icon-only sidebar specific styles */
+  .group[data-collapsible="icon"] {
+    @apply transition-all duration-200 ease-in-out;
+  }
+  
+  .group[data-collapsible="icon"][data-state="collapsed"] {
+    width: var(--sidebar-width-icon);
+  }
+  
+  /* Ensure trigger button is properly positioned in icon mode */
+  .group[data-collapsible="icon"] [data-sidebar="trigger"] {
+    @apply mx-auto;
+  }
+  
+  /* Override any absolute positioning that might hide the trigger */
+  [data-sidebar="trigger"] {
+    position: relative !important;
+  }
+  
+  /* Ensure the sidebar content doesn't interfere with trigger positioning */
+  .group[data-state="collapsed"] [data-slot="sidebar-content"] {
+    @apply pt-2;
+  }
+  
+  /* Make sure the trigger button has proper spacing */
+  .group[data-state="collapsed"] [data-slot="sidebar-header"] {
+    @apply pb-2;
+  }
+}
+
+/* Additional sidebar layout improvements */
+@layer components {
+  /* Smooth transitions for sidebar state changes */
+  [data-slot="sidebar"] {
+    @apply transition-all duration-200 ease-in-out;
+  }
+  
+  /* Ensure content doesn't overlap with trigger in any state */
+  [data-slot="sidebar-header"] {
+    @apply relative z-10;
+  }
+  
+  /* Icon-only width override */
+  .group[data-collapsible="icon"][data-state="collapsed"] {
+    width: 60px !important;
+  }
+}
+
+/* Custom scrollbar styles */
+@layer components {
+  .custom-scrollbar {
+    /* Firefox */
+    scrollbar-width: thin;
+    scrollbar-color: #d1d5db #f3f4f6;
+  }
+  
+  /* Webkit browsers (Chrome, Safari, Edge) */
+  .custom-scrollbar::-webkit-scrollbar {
+    width: 8px;
+  }
+  
+  .custom-scrollbar::-webkit-scrollbar-track {
+    background: #f3f4f6;
+    border-radius: 10px;
+  }
+  
+  .custom-scrollbar::-webkit-scrollbar-thumb {
+    background: #d1d5db;
+    border-radius: 10px;
+    border: 2px solid #f3f4f6;
+  }
+  
+  .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: #9ca3af;
+  }
+  
+  .custom-scrollbar::-webkit-scrollbar-thumb:active {
+    background: #6b7280;
+  }
+  
+  /* Corner where horizontal and vertical scrollbars meet */
+  .custom-scrollbar::-webkit-scrollbar-corner {
+    background: #f3f4f6;
+  }
+  
+  /* Smooth textarea height transitions */
+  .textarea-smooth-resize {
+    transition: height 0.2s ease-out;
+  }
+}
+/*---break---
+ */
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+}

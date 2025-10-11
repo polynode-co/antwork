@@ -1,0 +1,12 @@
+{
+  "starter": {
+    "product_id": "prod_TBx9w29Dh7Nj7y",
+    "monthly_price_id": "price_1SFZFNAwJiqMayH6TpK83u2n",
+    "yearly_price_id": "price_1SFZFNAwJiqMayH6Ipevi1l2"
+  },
+  "pro": {
+    "product_id": "prod_TBx925jvPKTawe",
+    "monthly_price_id": "price_1SFZFOAwJiqMayH62qy6adyt",
+    "yearly_price_id": "price_1SFZFOAwJiqMayH6UZNy9hxW"
+  }
+}

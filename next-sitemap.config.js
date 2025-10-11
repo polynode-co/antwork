@@ -1,0 +1,107 @@
+/** @type {import('next-sitemap').IConfig} */
+module.exports = {
+  siteUrl: process.env.SITE_URL || 'https://antwork.io',
+  generateRobotsTxt: true,
+  generateIndexSitemap: true,
+  exclude: [
+    '/api/*',
+    '/_next/*',
+    '/admin/*',
+    '/private/*',
+    '/temp/*',
+    '/draft/*',
+    '/test/*',
+  ],
+  robotsTxtOptions: {
+    policies: [
+      {
+        userAgent: '*',
+        // For dev environment: disallow all crawling
+        ...(process.env.NEXT_PUBLIC_ENV === 'dev' ? {
+          disallow: ['/'],
+          noindex: true,
+        } : {
+          // For production: allow crawling with some restrictions
+          allow: ['/'],
+          disallow: [
+            '/api/*',
+            '/admin/*',
+            '/private/*',
+            '/temp/*',
+            '/draft/*',
+            '/test/*',
+            '/_next/*',
+            '/auth',
+            '/onboarding',
+          ],
+        }),
+      },
+      // Block specific bots that might cause issues
+      {
+        userAgent: 'GPTBot',
+        disallow: ['/'],
+      },
+      {
+        userAgent: 'ChatGPT-User',
+        disallow: ['/'],
+      },
+      {
+        userAgent: 'CCBot',
+        disallow: ['/'],
+      },
+      {
+        userAgent: 'anthropic-ai',
+        disallow: ['/'],
+      },
+      {
+        userAgent: 'Claude-Web',
+        disallow: ['/'],
+      },
+    ],
+    // For dev environment: add noindex meta tag
+    additionalSitemaps: process.env.NEXT_PUBLIC_ENV === 'prd' ? [
+      'https://antwork.io/sitemap.xml',
+    ] : [],
+  },
+  // Environment-specific configurations
+  ...(process.env.NEXT_PUBLIC_ENV === 'dev' ? {
+    // Dev environment: generate blocking robots.txt but no sitemap
+    generateRobotsTxt: true, // Generate robots.txt that blocks all crawling
+    generateIndexSitemap: false, // Don't generate sitemap for dev
+    outDir: 'public', // Generate in public directory for dev
+    // Completely disable sitemap generation for dev
+    exclude: ['/*'], // Exclude all routes from sitemap
+    sitemapSize: 0, // No sitemap entries
+  } : {
+    // Production environment: full sitemap generation
+    generateRobotsTxt: true,
+    generateIndexSitemap: true,
+    outDir: 'public', // Generate in public directory for production
+    // Additional production-specific options
+    changefreq: 'weekly',
+    priority: 0.7,
+    sitemapSize: 5000,
+  }),
+  // Transform function to add environment-specific metadata
+  transform: async (config, path) => {
+    // For dev environment: add noindex meta
+    if (process.env.NEXT_PUBLIC_ENV === 'dev') {
+      return {
+        loc: path,
+        changefreq: 'never',
+        priority: 0.0,
+        lastmod: new Date().toISOString(),
+        // Add noindex directive for dev
+        noindex: true,
+      };
+    }
+    
+    // For production: normal sitemap entries
+    return {
+      loc: path,
+      changefreq: config.changefreq || 'weekly',
+      priority: config.priority || 0.7,
+      lastmod: new Date().toISOString(),
+    };
+  },
+};

@@ -1,0 +1,430 @@
+'use client'
+
+import React, { useState, useEffect, useCallback } from 'react';
+import Image from 'next/image';
+import { useAuth } from '@/components/auth/auth-context';
+import { SocialConnectionCard } from '@/components/ui/social-connection-card';
+import { db } from '@/lib/firebase';
+import { collection, query, where, getDocs, doc, updateDoc } from 'firebase/firestore';
+import { toast } from 'sonner';
+import type { SocialAccount } from '@/types/database';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Label } from '@/components/ui/label';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Trash2 } from 'lucide-react';
+import { FORM_STYLES } from '@/components/forms/shared/form-styles';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+
+interface SocialConnectionsSettingsProps {
+  projectId: string;
+  currentConnections: {
+    linkedin?: boolean;
+    x?: boolean;
+    facebook?: boolean;
+    threads?: boolean;
+  };
+  selectedAccounts?: {
+    linkedin?: string[];
+    x?: string[];
+    facebook?: string[];
+    threads?: string[];
+  };
+}
+
+export function SocialConnectionsSettings({
+  projectId,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  currentConnections: _currentConnections,
+  selectedAccounts: initialSelectedAccounts,
+}: SocialConnectionsSettingsProps) {
+  const { user } = useAuth();
+  const [accounts, setAccounts] = useState<{
+    linkedin: SocialAccount[];
+    x: SocialAccount[];
+    facebook: SocialAccount[];
+    threads: SocialAccount[];
+  }>({
+    linkedin: [],
+    x: [],
+    facebook: [],
+    threads: [],
+  });
+  const [selectedAccounts, setSelectedAccounts] = useState<{
+    linkedin: string[];
+    x: string[];
+    facebook: string[];
+    threads: string[];
+  }>({
+    linkedin: initialSelectedAccounts?.linkedin || [],
+    x: initialSelectedAccounts?.x || [],
+    facebook: initialSelectedAccounts?.facebook || [],
+    threads: initialSelectedAccounts?.threads || [],
+  });
+  const [loading, setLoading] = useState(true);
+  const [disconnectDialogOpen, setDisconnectDialogOpen] = useState(false);
+  const [pendingDisconnect, setPendingDisconnect] = useState<{
+    accountId: string;
+    accountName: string;
+    platform: 'linkedin' | 'x' | 'facebook' | 'threads';
+  } | null>(null);
+
+  const loadSocialAccounts = useCallback(async () => {
+    if (!user?.uid) return;
+
+    try {
+      const accountsRef = collection(db, 'social_accounts');
+      const q = query(
+        accountsRef,
+        where('projectId', '==', projectId),
+        where('ownerId', '==', user.uid),
+        where('isActive', '==', true)
+      );
+      const snapshot = await getDocs(q);
+
+      const accountsData: {
+        linkedin: SocialAccount[];
+        x: SocialAccount[];
+        facebook: SocialAccount[];
+        threads: SocialAccount[];
+      } = {
+        linkedin: [],
+        x: [],
+        facebook: [],
+        threads: [],
+      };
+
+      snapshot.docs.forEach((docSnap) => {
+        const data = docSnap.data();
+        const account = {
+          id: docSnap.id,
+          ...data,
+          connectedAt: data.connectedAt?.toDate(),
+          lastSyncAt: data.lastSyncAt?.toDate(),
+          expiresAt: data.expiresAt?.toDate(),
+        } as SocialAccount;
+        
+        if (data.platform === 'linkedin' || data.platform === 'x' || data.platform === 'facebook' || data.platform === 'threads') {
+          const platform = data.platform as 'linkedin' | 'x' | 'facebook' | 'threads';
+          accountsData[platform].push(account);
+        }
+      });
+
+      setAccounts(accountsData);
+
+      // Auto-select X accounts if they exist but aren't selected yet
+      // X has a one-account-per-user policy, so we auto-select it
+      if (accountsData.x.length > 0 && selectedAccounts.x.length === 0) {
+        const xAccountIds = accountsData.x.map(acc => acc.id);
+        const newSelectedAccounts = {
+          ...selectedAccounts,
+          x: xAccountIds,
+        };
+        setSelectedAccounts(newSelectedAccounts);
+        
+        // Save to project settings
+        try {
+          const projectRef = doc(db, 'projects', projectId);
+          await updateDoc(projectRef, {
+            'settings.selectedSocialAccounts.x': xAccountIds,
+            updatedAt: new Date(),
+          });
+        } catch (error) {
+          console.error('Error auto-selecting X account:', error);
+        }
+      }
+    } catch (error) {
+      console.error('Error loading social accounts:', error);
+    } finally {
+      setLoading(false);
+    }
+  }, [user?.uid, projectId, selectedAccounts]);
+
+  useEffect(() => {
+    loadSocialAccounts();
+  }, [loadSocialAccounts, projectId]);
+
+  const handleConnect = async (platform: 'linkedin' | 'x' | 'facebook' | 'threads') => {
+    if (!user?.uid) {
+      toast.error('You must be logged in to connect social accounts');
+      return;
+    }
+
+    if (platform === 'linkedin') {
+      // Redirect to LinkedIn OAuth
+      const authUrl = `/api/auth/linkedin?projectId=${projectId}&userId=${user.uid}`;
+      window.location.href = authUrl;
+    } else if (platform === 'x') {
+      // Redirect to X OAuth
+      const authUrl = `/api/auth/x?projectId=${projectId}&userId=${user.uid}`;
+      window.location.href = authUrl;
+    } else if (platform === 'facebook') {
+      // Redirect to Facebook OAuth
+      const authUrl = `/api/auth/facebook?projectId=${projectId}&userId=${user.uid}`;
+      window.location.href = authUrl;
+    } else if (platform === 'threads') {
+      // Redirect to Threads OAuth
+      const authUrl = `/api/auth/threads?projectId=${projectId}&userId=${user.uid}`;
+      window.location.href = authUrl;
+    }
+  };
+
+  const handleAccountSelection = async (platform: 'linkedin' | 'x' | 'facebook' | 'threads', accountId: string, checked: boolean) => {
+    const newSelectedAccounts = { ...selectedAccounts };
+    
+    if (checked) {
+      if (!newSelectedAccounts[platform].includes(accountId)) {
+        newSelectedAccounts[platform] = [...newSelectedAccounts[platform], accountId];
+      }
+    } else {
+      newSelectedAccounts[platform] = newSelectedAccounts[platform].filter(id => id !== accountId);
+    }
+
+    setSelectedAccounts(newSelectedAccounts);
+
+    // Save to project settings
+    try {
+      const projectRef = doc(db, 'projects', projectId);
+      await updateDoc(projectRef, {
+        'settings.selectedSocialAccounts': newSelectedAccounts,
+        updatedAt: new Date(),
+      });
+      toast.success('Account selection updated');
+    } catch (error) {
+      console.error('Error updating account selection:', error);
+      toast.error('Failed to update account selection');
+    }
+  };
+
+  const handleDisconnectAccount = (accountId: string, accountName: string, platform: 'linkedin' | 'x' | 'facebook' | 'threads') => {
+    setPendingDisconnect({ accountId, accountName, platform });
+    setDisconnectDialogOpen(true);
+  };
+
+  const confirmDisconnect = async () => {
+    if (!pendingDisconnect) return;
+
+    const { accountId, accountName, platform } = pendingDisconnect;
+
+    try {
+      // Delete the account from Firestore
+      const accountRef = doc(db, 'social_accounts', accountId);
+      await updateDoc(accountRef, {
+        isActive: false,
+        updatedAt: new Date(),
+      });
+
+      // Remove from local state
+      setAccounts(prev => ({
+        ...prev,
+        [platform]: prev[platform].filter(acc => acc.id !== accountId),
+      }));
+
+      // Remove from selected accounts
+      const newSelectedAccounts = {
+        ...selectedAccounts,
+        [platform]: selectedAccounts[platform].filter(id => id !== accountId),
+      };
+      setSelectedAccounts(newSelectedAccounts);
+
+      // Update project settings
+      const projectRef = doc(db, 'projects', projectId);
+      await updateDoc(projectRef, {
+        'settings.selectedSocialAccounts': newSelectedAccounts,
+        updatedAt: new Date(),
+      });
+
+      toast.success(`${accountName} disconnected successfully`);
+    } catch (error) {
+      console.error('Error disconnecting account:', error);
+      toast.error('Failed to disconnect account');
+    } finally {
+      setDisconnectDialogOpen(false);
+      setPendingDisconnect(null);
+    }
+  };
+
+  const handleDisconnectPlatform = async (platform: 'linkedin' | 'x' | 'facebook' | 'threads') => {
+    const platformAccounts = accounts[platform];
+    if (platformAccounts.length === 0) return;
+
+    // For platforms with a single account (like X), disconnect that account
+    if (platformAccounts.length === 1) {
+      await handleDisconnectAccount(platformAccounts[0].id, platformAccounts[0].accountName, platform);
+    } else {
+      // For platforms with multiple accounts, show a message
+      toast.info('Please disconnect individual accounts below');
+    }
+  };
+
+
+  if (loading) {
+    return (
+      <div className="flex justify-center py-8">
+        <div className={FORM_STYLES.loadingSpinner}></div>
+      </div>
+    );
+  }
+
+  const renderAccountsList = (platform: 'linkedin' | 'x' | 'facebook' | 'threads', platformAccounts: SocialAccount[]) => {
+    if (platformAccounts.length === 0) return null;
+
+    // For X, do not render selection UI – one account per email policy
+    if (platform === 'x') return null;
+
+    return (
+      <div className="mt-4 space-y-2 pl-4 border-l-2 border-gray-200">
+        <p className={FORM_STYLES.labelText + " mb-3"}>
+          Select accounts to post from:
+        </p>
+        {platformAccounts.map((account) => (
+          <div
+            key={account.id}
+            className={FORM_STYLES.accountCard}
+          >
+            <Checkbox
+              id={`account-${account.id}`}
+              checked={selectedAccounts[platform].includes(account.id)}
+              onCheckedChange={(checked) => 
+                handleAccountSelection(platform, account.id, checked as boolean)
+              }
+            />
+            <Label
+              htmlFor={`account-${account.id}`}
+              className="flex-1 flex items-center gap-3 cursor-pointer"
+            >
+              {account.profileImageUrl && (
+                <Image
+                  src={account.profileImageUrl}
+                  alt={account.accountName}
+                  width={32}
+                  height={32}
+                  className="w-8 h-8 rounded-full"
+                />
+              )}
+              <div className="flex-1">
+                <div className="flex items-center gap-2">
+                  <span className="font-medium text-gray-900">{account.accountName}</span>
+                  {account.accountType === 'organization' && (
+                    <Badge variant="secondary" className="text-xs">Company</Badge>
+                  )}
+                </div>
+                <span className={FORM_STYLES.helperText}>{account.accountHandle}</span>
+              </div>
+            </Label>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => handleDisconnectAccount(account.id, account.accountName, platform)}
+              className={FORM_STYLES.ghostButton}
+            >
+              <Trash2 className="w-4 h-4" />
+            </Button>
+          </div>
+        ))}
+      </div>
+    );
+  };
+
+  return (
+    <div className="space-y-4">
+      <div>
+        <h3 className={FORM_STYLES.sectionTitle}>Social Media Connections</h3>
+        <p className={FORM_STYLES.sectionDescription}>
+          Connect your social media accounts and select which ones to use for this project
+        </p>
+      </div>
+
+      <div className="flex flex-col gap-4">
+        {/* LinkedIn */}
+        <div>
+          <SocialConnectionCard
+            platform="linkedin"
+            isConnected={accounts.linkedin.length > 0}
+            onConnect={() => handleConnect('linkedin')}
+            onDisconnect={accounts.linkedin.length > 0 ? () => handleDisconnectPlatform('linkedin') : undefined}
+            accountName={accounts.linkedin.length > 0 ? `${accounts.linkedin.length} account(s) connected` : undefined}
+            accountHandle={accounts.linkedin.length > 0 ? 'Click to manage accounts' : undefined}
+            profileImageUrl={accounts.linkedin[0]?.profileImageUrl}
+          />
+          {renderAccountsList('linkedin', accounts.linkedin)}
+        </div>
+
+        {/* X */}
+        <div>
+          <SocialConnectionCard
+            platform="x"
+            isConnected={accounts.x.length > 0}
+            onConnect={() => handleConnect('x')}
+            onDisconnect={accounts.x.length > 0 ? () => handleDisconnectPlatform('x') : undefined}
+            accountName={accounts.x[0]?.accountName}
+            accountHandle={accounts.x[0]?.accountHandle}
+            profileImageUrl={accounts.x[0]?.profileImageUrl}
+          />
+          {/* No account selection for X */}
+        </div>
+
+        {/* Facebook */}
+        <div>
+          <SocialConnectionCard
+            platform="facebook"
+            isConnected={accounts.facebook.length > 0}
+            onConnect={() => handleConnect('facebook')}
+            onDisconnect={accounts.facebook.length > 0 ? () => handleDisconnectPlatform('facebook') : undefined}
+            accountName={accounts.facebook.length > 0 ? `${accounts.facebook.length} account(s) connected` : undefined}
+            accountHandle={accounts.facebook.length > 0 ? 'Click to manage accounts' : undefined}
+            profileImageUrl={accounts.facebook[0]?.profileImageUrl}
+          />
+          {renderAccountsList('facebook', accounts.facebook)}
+        </div>
+
+        {/* Threads */}
+        <div>
+          <SocialConnectionCard
+            platform="threads"
+            isConnected={accounts.threads.length > 0}
+            onConnect={() => handleConnect('threads')}
+            onDisconnect={accounts.threads.length > 0 ? () => handleDisconnectPlatform('threads') : undefined}
+            accountName={accounts.threads.length > 0 ? `${accounts.threads.length} account(s) connected` : undefined}
+            accountHandle={accounts.threads.length > 0 ? 'Click to manage accounts' : undefined}
+            profileImageUrl={accounts.threads[0]?.profileImageUrl}
+          />
+          {renderAccountsList('threads', accounts.threads)}
+        </div>
+      </div>
+
+      {/* Disconnect Confirmation Dialog */}
+      <AlertDialog open={disconnectDialogOpen} onOpenChange={setDisconnectDialogOpen}>
+        <AlertDialogContent className="bg-palette-cream border border-gray-300">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="text-palette-navy font-bold">Disconnect Account</AlertDialogTitle>
+            <AlertDialogDescription className="text-gray-600">
+              Are you sure you want to disconnect your {pendingDisconnect?.platform === 'x' ? 'X' : pendingDisconnect?.platform === 'linkedin' ? 'LinkedIn' : pendingDisconnect?.platform === 'facebook' ? 'Facebook' : 'Threads'} account? 
+              This will remove the connection and you'll need to reconnect to use it again.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel className="bg-white border-gray-300 text-gray-700 hover:bg-gray-50">
+              Cancel
+            </AlertDialogCancel>
+            <AlertDialogAction 
+              onClick={confirmDisconnect} 
+              className="bg-red-600 hover:bg-red-700 text-white"
+            >
+              Disconnect
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  );
+}

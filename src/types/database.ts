@@ -1,0 +1,173 @@
+// Database types for Antwork hierarchy
+
+export interface User {
+  id: string;
+  email: string;
+  displayName: string;
+  photoURL?: string;
+  createdAt: Date;
+  updatedAt: Date;
+  subscriptionStatus: 'active' | 'trialing' | 'canceled' | 'past_due';
+  stripeCustomerId?: string;
+}
+
+export interface Team {
+  id: string;
+  name: string;
+  description?: string;
+  logoUrl?: string; // URL to team logo image
+  ownerId: string; // User ID who owns this team
+  members: string[]; // Array of user IDs who are members
+  createdAt: Date;
+  updatedAt: Date;
+  settings: {
+    allowMemberInvites: boolean;
+    defaultProjectSettings?: Record<string, unknown>;
+  };
+}
+
+export interface Project {
+  id: string;
+  name: string;
+  description?: string;
+  teamId: string; // Reference to team
+  ownerId: string; // User ID who owns this project
+  members: string[]; // Array of user IDs who are members
+  createdAt: Date;
+  updatedAt: Date;
+  settings: {
+    socialMediaConnections: {
+      x?: boolean;
+      linkedin?: boolean;
+      facebook?: boolean;
+      threads?: boolean;
+    };
+    // Selected social accounts for posting (account IDs from social_accounts collection)
+    selectedSocialAccounts?: {
+      linkedin?: string[]; // Array of LinkedIn account IDs to post from
+      x?: string[];
+      facebook?: string[];
+      threads?: string[];
+    };
+    defaultPostingSchedule?: {
+      timezone: string;
+      preferredTimes: string[]; // Array of time strings like "09:00", "18:00"
+    };
+  };
+}
+
+export interface Campaign {
+  id: string;
+  name: string;
+  description?: string;
+  projectId: string; // Reference to project
+  ownerId: string; // User ID who owns this campaign
+  members: string[]; // Array of user IDs who are members
+  createdAt: Date;
+  updatedAt: Date;
+  status: 'draft' | 'active' | 'paused' | 'completed';
+  settings: {
+    targetAudience?: string;
+    contentTheme?: string;
+    postingFrequency?: 'daily' | 'weekly' | 'custom';
+    customSchedule?: {
+      days: string[]; // ['monday', 'tuesday', etc.]
+      times: string[]; // ['09:00', '18:00']
+    };
+  };
+}
+
+export interface ScheduledPost {
+  id: string;
+  campaignId: string; // Reference to campaign
+  ownerId: string; // User ID who owns this post
+  content: {
+    text: string;
+    hashtags?: string[];
+    mentions?: string[];
+    mediaUrls?: string[];
+  };
+  scheduledFor: Date;
+  platforms: ('x' | 'linkedin' | 'facebook' | 'threads')[];
+  status: 'draft' | 'scheduled' | 'published' | 'failed';
+  cloudTaskName?: string; // Cloud Tasks task name for cancellation
+  createdAt: Date;
+  updatedAt: Date;
+  publishedAt?: Date;
+  errorMessage?: string;
+}
+
+export interface SocialAccount {
+  id: string;
+  projectId: string; // Project ID this account belongs to
+  ownerId: string; // User ID who owns this account
+  platform: 'x' | 'linkedin' | 'facebook' | 'threads';
+  accountId: string; // Platform-specific account ID
+  accountName: string; // Display name on the platform
+  accountHandle: string; // @username or handle
+  accountType?: 'personal' | 'organization'; // Type of account (for LinkedIn, etc.)
+  profileImageUrl?: string;
+  isActive: boolean;
+  connectedAt: Date;
+  lastSyncAt?: Date;
+  accessToken?: string; // Encrypted
+  refreshToken?: string; // Encrypted
+  expiresAt?: Date;
+}
+
+// Helper types for creating new documents
+export interface CreateTeamData {
+  name: string;
+  description?: string;
+  settings?: Partial<Team['settings']>;
+}
+
+export interface CreateProjectData {
+  name: string;
+  description?: string;
+  teamId: string;
+  settings?: Partial<Project['settings']>;
+}
+
+export interface CreateCampaignData {
+  name: string;
+  description?: string;
+  projectId: string;
+  settings?: Partial<Campaign['settings']>;
+}
+
+export interface CreateScheduledPostData {
+  campaignId: string;
+  content: ScheduledPost['content'];
+  scheduledFor: Date;
+  platforms: ScheduledPost['platforms'];
+}
+
+// Query result types
+export interface TeamWithProjects extends Team {
+  projects: Project[];
+}
+
+export interface ProjectWithCampaigns extends Project {
+  campaigns: Campaign[];
+}
+
+export interface CampaignWithPosts extends Campaign {
+  scheduledPosts: ScheduledPost[];
+}
+
+// Hierarchy query types
+export interface UserHierarchy {
+  user: User;
+  teams: TeamWithProjects[];
+}
+
+export interface TeamHierarchy {
+  team: Team;
+  projects: ProjectWithCampaigns[];
+}
+
+export interface ProjectHierarchy {
+  project: Project;
+  campaigns: CampaignWithPosts[];
+}
