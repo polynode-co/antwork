@@ -409,7 +409,7 @@ export function SocialConnectionsSettings({
             <AlertDialogTitle className="text-palette-navy font-bold">Disconnect Account</AlertDialogTitle>
             <AlertDialogDescription className="text-gray-600">
               Are you sure you want to disconnect your {pendingDisconnect?.platform === 'x' ? 'X' : pendingDisconnect?.platform === 'linkedin' ? 'LinkedIn' : pendingDisconnect?.platform === 'facebook' ? 'Facebook' : 'Threads'} account? 
-              This will remove the connection and you'll need to reconnect to use it again.
+              This will remove the connection and you&apos;ll need to reconnect to use it again.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

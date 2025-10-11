@@ -3,7 +3,6 @@
 import React from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { SocialConnectionsSettings } from '@/components/forms/social/social-connections-settings';
-import { Button } from '@/components/ui/button';
 import { Share2 } from 'lucide-react';
 import type { Project } from '@/types/database';
 
