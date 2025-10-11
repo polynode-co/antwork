@@ -629,6 +629,9 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
       </TooltipProvider>
       
       <SidebarFooter className="p-4 pt-0">
+        {/* Horizontal separator */}
+        <div className="border-t border-gray-400 mb-4" style={{ borderTopWidth: '0.5px' }}></div>
+        
         {/* Support Section */}
         <div className="space-y-1 mb-4">
           {isCollapsed ? (
