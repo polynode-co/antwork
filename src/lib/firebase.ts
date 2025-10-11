@@ -3,16 +3,11 @@ import { initializeApp } from "firebase/app";
 import { getAuth, GoogleAuthProvider } from "firebase/auth";
 import { getFirestore } from "firebase/firestore";
 import { getStorage } from "firebase/storage";
+import { getConfig } from "./config";
 
-// Your web app's Firebase configuration
-const firebaseConfig = {
-  apiKey: "AIzaSyDivtzl7axF9euaGp9M-X4ZkCXlhI2diXQ",
-  authDomain: "antwork-app-dev-01.firebaseapp.com",
-  projectId: "antwork-app-dev-01",
-  storageBucket: "antwork-app-dev-01.firebasestorage.app",
-  messagingSenderId: "560462232595",
-  appId: "1:560462232595:web:a6cfb89cadfe0ac30453e6"
-};
+// Get environment-specific Firebase configuration
+const config = getConfig();
+const firebaseConfig = config.firebase;
 
 // Initialize Firebase
 const app = initializeApp(firebaseConfig);
