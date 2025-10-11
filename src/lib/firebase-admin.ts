@@ -1,4 +1,5 @@
 import admin from 'firebase-admin';
+import { getConfig } from './config';
 
 /**
  * Initialize Firebase Admin SDK
@@ -9,17 +10,20 @@ export function initializeAdmin() {
     return admin.apps[0]!;
   }
 
+  const config = getConfig();
+
   // In production (Cloud Run), use Application Default Credentials
-  // In local dev, explicitly set projectId from client config
+  // In local dev, explicitly set projectId from environment config
   if (process.env.NODE_ENV === 'production') {
     return admin.initializeApp({
       credential: admin.credential.applicationDefault(),
+      projectId: config.projectId,
     });
   } else {
-    // Local development: use projectId from client Firebase config
+    // Local development: use projectId from environment config
     return admin.initializeApp({
       credential: admin.credential.applicationDefault(),
-      projectId: 'antwork-app-dev-01', // Match your Firebase project
+      projectId: config.projectId,
     });
   }
 }
