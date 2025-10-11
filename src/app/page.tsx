@@ -824,7 +824,7 @@ export default function LandingPage() {
         </Container>
       </section>
 
-      {/* Final CTA */}
+      {/* Final CTA
       <section id="get-started" className="py-20 bg-palette-navy relative overflow-hidden">
         <div className="absolute inset-0 animated-bg-gradient opacity-10"></div>
         <Container>
@@ -844,7 +844,7 @@ export default function LandingPage() {
             </Button>
           </div>
         </Container>
-      </section>
+      </section> */}
 
       <Footer />
     </main>
