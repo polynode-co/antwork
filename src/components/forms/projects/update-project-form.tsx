@@ -18,7 +18,6 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { Label } from '@/components/ui/label'
-import { SocialConnectionsSettings } from '@/components/forms/social/social-connections-settings'
 import Image from 'next/image'
 import { Loader2 } from 'lucide-react'
 
@@ -84,17 +83,14 @@ export function UpdateProjectDialog({ trigger, project, onSuccess, open: control
       {trigger && <DialogTrigger asChild>{trigger}</DialogTrigger>}
       <DialogContent className={`max-h-[90vh] overflow-y-auto ${FORM_STYLES.dialogContent}`}>
         <DialogHeader>
-          <DialogTitle className={FORM_STYLES.dialogHeader}>Project Settings</DialogTitle>
+          <DialogTitle className={FORM_STYLES.dialogHeader}>Edit Project</DialogTitle>
           <DialogDescription className={FORM_STYLES.dialogDescription}>
-            Update your project information and connect social media accounts
+            Update your project name and description
           </DialogDescription>
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className={FORM_STYLES.formSection}>
-          {/* General Settings */}
           <div className="space-y-4">
-            <h3 className={FORM_STYLES.sectionTitle}>General Information</h3>
-            
             <div className="space-y-2">
               <Label htmlFor="name">Project Name</Label>
               <Input
@@ -124,15 +120,6 @@ export function UpdateProjectDialog({ trigger, project, onSuccess, open: control
                 className={FORM_STYLES.textarea}
               />
             </div>
-          </div>
-
-          {/* Social Connections */}
-          <div className={`pt-4 ${FORM_STYLES.sectionDivider}`}>
-            <SocialConnectionsSettings
-              projectId={project.id}
-              currentConnections={project.settings.socialMediaConnections}
-              selectedAccounts={project.settings.selectedSocialAccounts}
-            />
           </div>
 
           {/* Actions */}

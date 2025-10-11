@@ -9,7 +9,6 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { CreatePostDialog } from '@/components/forms/posts/create-post-form';
 import { UpdatePostDialog } from '@/components/forms/posts/update-post-form';
-import { UpdateProjectDialog } from '@/components/forms/projects/update-project-form';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { ScheduledPost } from '@/types/database';
 import Image from 'next/image';
@@ -42,17 +41,19 @@ function OAuthCallbackHandler() {
         successMessage = 'LinkedIn account connected successfully!';
       } else if (success === 'x_connected') {
         successMessage = 'X (Twitter) account connected successfully!';
+      } else if (success === 'facebook_connected') {
+        successMessage = 'Facebook account connected successfully!';
+      } else if (success === 'threads_connected') {
+        successMessage = 'Threads account connected successfully!';
       }
       toast.success(successMessage);
 
-      // If we have a projectId, switch to that project and open settings
+      // If we have a projectId, switch to that project
       if (projectId) {
         const project = projects.find(p => p.id === projectId);
         if (project && project.id !== currentProject?.id) {
           setCurrentProject(project);
         }
-        // Trigger event to open project settings
-        window.dispatchEvent(new CustomEvent('openProjectSettings'));
       }
 
       // Clean up URL
@@ -74,14 +75,12 @@ function OAuthCallbackHandler() {
       }
       toast.error(errorMessage);
 
-      // If we have a projectId, switch to that project and open settings
+      // If we have a projectId, switch to that project
       if (projectId) {
         const project = projects.find(p => p.id === projectId);
         if (project && project.id !== currentProject?.id) {
           setCurrentProject(project);
         }
-        // Trigger event to open project settings
-        window.dispatchEvent(new CustomEvent('openProjectSettings'));
       }
 
       // Clean up URL
@@ -100,23 +99,10 @@ export default function Home() {
   const [selectedDayPosts, setSelectedDayPosts] = useState<ScheduledPost[]>([]);
   const [selectedDayDate, setSelectedDayDate] = useState<Date | null>(null);
   const [isDayModalOpen, setIsDayModalOpen] = useState(false);
-  const [projectSettingsOpen, setProjectSettingsOpen] = useState(false);
 
   // Prevent hydration issues
   useEffect(() => {
     setMounted(true);
-  }, []);
-
-  // Listen for project settings open event
-  useEffect(() => {
-    const handleOpenSettings = () => {
-      setProjectSettingsOpen(true);
-    };
-    
-    window.addEventListener('openProjectSettings', handleOpenSettings);
-    return () => {
-      window.removeEventListener('openProjectSettings', handleOpenSettings);
-    };
   }, []);
 
   const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 
@@ -182,11 +168,6 @@ export default function Home() {
     setSelectedDayPosts(posts);
     setSelectedDayDate(date);
     setIsDayModalOpen(true);
-  };
-
-  const handleProjectSettingsClose = async () => {
-    setProjectSettingsOpen(false);
-    await refreshData();
   };
 
   const goToPreviousMonth = () => {
@@ -459,17 +440,6 @@ export default function Home() {
           </div>
         </DialogContent>
       </Dialog>
-
-      {/* Project Settings Modal - For OAuth Redirects */}
-      {currentProject && (
-        <UpdateProjectDialog
-          project={currentProject}
-          onSuccess={handleProjectSettingsClose}
-          trigger={<div />}
-          open={projectSettingsOpen}
-          onOpenChange={setProjectSettingsOpen}
-        />
-      )}
 
       {/* OAuth Callback Handler */}
       <Suspense fallback={null}>

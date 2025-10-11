@@ -19,9 +19,8 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { Label } from '@/components/ui/label'
-import { SocialConnectionsSettings } from '@/components/forms/social/social-connections-settings'
 import Image from 'next/image'
-import { Loader2, ArrowLeft } from 'lucide-react'
+import { Loader2 } from 'lucide-react'
 
 interface CreateProjectDialogProps {
   trigger?: React.ReactNode
@@ -36,8 +35,7 @@ export function CreateProjectDialog({ trigger, teamId, onSuccess, open: controll
   const { refreshData, setCurrentProject } = useProject()
   const [internalOpen, setInternalOpen] = useState(false)
   const [loading, setLoading] = useState(false)
-  const [step, setStep] = useState<'info' | 'connections'>('info')
-  const [createdProjectId, setCreatedProjectId] = useState<string | null>(null)
+  const [step, setStep] = useState<'info'>('info')
   const [formData, setFormData] = useState({
     name: '',
     description: '',
@@ -53,13 +51,11 @@ export function CreateProjectDialog({ trigger, teamId, onSuccess, open: controll
     }
     // Reset form when dialog closes
     if (!open) {
-      setStep('info')
       setFormData({ name: '', description: '' })
-      setCreatedProjectId(null)
     }
   }
 
-  const handleStepOne = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
 
     if (!user?.uid) {
@@ -111,11 +107,9 @@ export function CreateProjectDialog({ trigger, teamId, onSuccess, open: controll
         setCurrentProject(newProject)
       }
       
-      // Store project ID and move to step 2
-      setCreatedProjectId(projectId)
-      setStep('connections')
-      
-      toast.success('Project created! Now connect your social media accounts.')
+      setDialogOpen(false)
+      toast.success('Project created! You can now connect your social media accounts.')
+      onSuccess?.()
     } catch (error) {
       console.error('Error creating project:', error)
       toast.error('Failed to create project. Please try again.')
@@ -124,147 +118,87 @@ export function CreateProjectDialog({ trigger, teamId, onSuccess, open: controll
     }
   }
 
-  const handleFinish = () => {
-    setDialogOpen(false)
-    toast.success('Project setup complete!')
-    onSuccess?.()
-  }
-
   return (
     <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
       {trigger && <DialogTrigger asChild>{trigger}</DialogTrigger>}
       <DialogContent className={`max-h-[90vh] overflow-y-auto ${FORM_STYLES.dialogContent}`}>
         <DialogHeader>
           <DialogTitle className={FORM_STYLES.dialogHeader}>
-            {step === 'info' ? 'Create New Project' : 'Connect Social Media'}
+            Create New Project
           </DialogTitle>
           <DialogDescription className={FORM_STYLES.dialogDescription}>
-            {step === 'info' 
-              ? 'Enter your project details to get started'
-              : 'Connect your social media accounts and select which ones to use for this project'
-            }
+            Enter your project details to get started
           </DialogDescription>
         </DialogHeader>
 
-        {step === 'info' ? (
-          // Step 1: Project Information
-          <form onSubmit={handleStepOne} className={FORM_STYLES.formSection}>
-            <div className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="name">Project Name</Label>
-                <Input
-                  id="name"
-                  value={formData.name}
-                  onChange={(e) =>
-                    setFormData({ ...formData, name: e.target.value })
-                  }
-                  placeholder="Enter project name"
-                  required
-                  maxLength={FORM_CONSTANTS.MAX_LENGTHS.PROJECT_NAME}
-                  className={FORM_STYLES.input}
-                />
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="description">Description</Label>
-                <Textarea
-                  id="description"
-                  value={formData.description}
-                  onChange={(e) =>
-                    setFormData({ ...formData, description: e.target.value })
-                  }
-                  placeholder="Describe your project"
-                  rows={3}
-                  maxLength={FORM_CONSTANTS.MAX_LENGTHS.DESCRIPTION}
-                  className={FORM_STYLES.textarea}
-                />
-              </div>
-            </div>
-
-            {/* Actions */}
-            <div className={`${FORM_STYLES.buttonGroup} ${FORM_STYLES.sectionDivider}`}>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setDialogOpen(false)}
-                className={FORM_STYLES.secondaryButton}
-              >
-                Cancel
-              </Button>
-              <Button 
-                type="submit" 
-                disabled={loading || !formData.name}
-                className={FORM_STYLES.primaryButton}
-              >
-                {loading ? (
-                  <>
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    Creating...
-                  </>
-                ) : (
-                  <>
-                    Next: Connect Socials
-                    <Image 
-                      src="/logo.png" 
-                      alt="Antwork Logo" 
-                      width={16} 
-                      height={16}
-                      className="object-contain"
-                    />
-                  </>
-                )}
-              </Button>
-            </div>
-          </form>
-        ) : (
-          // Step 2: Social Media Connections
-          <div className={FORM_STYLES.formSection}>
-            {createdProjectId && (
-              <SocialConnectionsSettings
-                projectId={createdProjectId}
-                currentConnections={{
-                  x: false,
-                  linkedin: false,
-                  facebook: false,
-                  threads: false
-                }}
-                selectedAccounts={{
-                  linkedin: [],
-                  x: [],
-                  facebook: [],
-                  threads: []
-                }}
+        <form onSubmit={handleSubmit} className={FORM_STYLES.formSection}>
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="name">Project Name</Label>
+              <Input
+                id="name"
+                value={formData.name}
+                onChange={(e) =>
+                  setFormData({ ...formData, name: e.target.value })
+                }
+                placeholder="Enter project name"
+                required
+                maxLength={FORM_CONSTANTS.MAX_LENGTHS.PROJECT_NAME}
+                className={FORM_STYLES.input}
               />
-            )}
+            </div>
 
-            {/* Actions */}
-            <div className={`${FORM_STYLES.buttonGroup} ${FORM_STYLES.sectionDivider}`}>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setStep('info')}
-                className={FORM_STYLES.secondaryButton}
-              >
-                <ArrowLeft className="w-4 h-4 mr-2" />
-                Back
-              </Button>
-              <Button 
-                type="button"
-                onClick={handleFinish}
-                className={FORM_STYLES.primaryButton}
-              >
-                Done
-                <Image 
-                  src="/logo.png" 
-                  alt="Antwork Logo" 
-                  width={16} 
-                  height={16}
-                  className="object-contain"
-                />
-              </Button>
+            <div className="space-y-2">
+              <Label htmlFor="description">Description</Label>
+              <Textarea
+                id="description"
+                value={formData.description}
+                onChange={(e) =>
+                  setFormData({ ...formData, description: e.target.value })
+                }
+                placeholder="Describe your project"
+                rows={3}
+                maxLength={FORM_CONSTANTS.MAX_LENGTHS.DESCRIPTION}
+                className={FORM_STYLES.textarea}
+              />
             </div>
           </div>
-        )}
+
+          {/* Actions */}
+          <div className={`${FORM_STYLES.buttonGroup} ${FORM_STYLES.sectionDivider}`}>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setDialogOpen(false)}
+              className={FORM_STYLES.secondaryButton}
+            >
+              Cancel
+            </Button>
+            <Button 
+              type="submit" 
+              disabled={loading || !formData.name}
+              className={FORM_STYLES.primaryButton}
+            >
+              {loading ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  Creating...
+                </>
+              ) : (
+                <>
+                  Create Project
+                  <Image 
+                    src="/logo.png" 
+                    alt="Antwork Logo" 
+                    width={16} 
+                    height={16}
+                    className="object-contain"
+                  />
+                </>
+              )}
+            </Button>
+          </div>
+        </form>
       </DialogContent>
     </Dialog>
   )

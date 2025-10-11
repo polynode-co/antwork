@@ -17,6 +17,7 @@ import {
   Megaphone,
   Edit,
   Trash2,
+  Share2,
 } from "lucide-react"
 
 import { NavUser } from "./nav-user"
@@ -60,6 +61,7 @@ import { UpdateProjectDialog } from "@/components/forms/projects/update-project-
 import { CreateCampaignDialog } from "@/components/forms/campaigns/create-campaign-form"
 import { UpdateCampaignDialog } from "@/components/forms/campaigns/update-campaign-form"
 import { CreatePostDialog } from "@/components/forms/posts/create-post-form"
+import { SocialsDialog } from "@/components/forms/social/socials-dialog"
 import { FeedbackService } from "@/services/feedback-service"
 import { DatabaseService } from "@/services/database-service"
 import { useAuth } from "@/components/auth/auth-context"
@@ -361,17 +363,33 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                         {teamProjects.length > 0 ? (
                           <div className="ml-8 space-y-1 mb-2">
                             {teamProjects.map((project) => (
-                              <DropdownMenuItem 
+                              <div 
                                 key={project.id} 
-                                className="flex items-center gap-2 cursor-pointer"
-                                onClick={() => handleProjectClick(project)}
+                                className="flex items-center gap-2 group hover:bg-black/5 rounded px-2 -mx-2 py-1"
                               >
-                                <Folder className="h-4 w-4 text-muted-foreground flex-shrink-0" />
-                                <span className="text-sm truncate flex-1">{project.name}</span>
-                                {currentProject?.id === project.id && (
-                                  <Check className="h-3 w-3 flex-shrink-0 text-palette-gold" />
-                                )}
-                              </DropdownMenuItem>
+                                <DropdownMenuItem 
+                                  className="flex items-center gap-2 cursor-pointer flex-1 p-0 hover:bg-transparent focus:bg-transparent data-[highlighted]:bg-transparent"
+                                  onClick={() => handleProjectClick(project)}
+                                >
+                                  <Folder className="h-4 w-4 text-muted-foreground flex-shrink-0" />
+                                  <span className="text-sm truncate flex-1">{project.name}</span>
+                                  {currentProject?.id === project.id && (
+                                    <Check className="h-3 w-3 flex-shrink-0 text-palette-gold" />
+                                  )}
+                                </DropdownMenuItem>
+                                <UpdateProjectDialog
+                                  project={project}
+                                  onSuccess={handleProjectUpdated}
+                                  trigger={
+                                    <button 
+                                      className="opacity-0 group-hover:opacity-100 rounded p-0.5 transition-opacity"
+                                      onClick={(e) => e.stopPropagation()}
+                                    >
+                                      <Settings className="h-3.5 w-3.5 text-muted-foreground flex-shrink-0" />
+                                    </button>
+                                  }
+                                />
+                              </div>
                             ))}
                           </div>
                         ) : (
@@ -570,38 +588,36 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
           </div>
         )}
 
-        {/* Project Settings */}
+        {/* Socials */}
         {currentProject && (
           <div className="mt-auto">
             {isCollapsed ? (
               <Tooltip>
-                <UpdateProjectDialog
+                <SocialsDialog
                   project={currentProject}
-                  onSuccess={handleProjectUpdated}
                   trigger={
                     <TooltipTrigger asChild>
                       <button 
                         className={`flex items-center gap-3 p-2 rounded-lg hover:bg-black/5 hover:shadow-sm transition-all w-full text-sidebar-foreground/60 hover:text-sidebar-foreground justify-center`}
                       >
-                        <Settings className="h-4 w-4 flex-shrink-0" />
+                        <Share2 className="h-4 w-4 flex-shrink-0" />
                       </button>
                     </TooltipTrigger>
                   }
                 />
                 <TooltipContent side="right" className="bg-palette-navy text-white border-palette-navy">
-                  <p>Project Settings</p>
+                  <p>Socials</p>
                 </TooltipContent>
               </Tooltip>
             ) : (
-              <UpdateProjectDialog
+              <SocialsDialog
                 project={currentProject}
-                onSuccess={handleProjectUpdated}
                 trigger={
                   <button 
                     className={`flex items-center gap-3 p-2 rounded-lg hover:bg-black/5 hover:shadow-sm transition-all w-full text-sidebar-foreground/60 hover:text-sidebar-foreground`}
                   >
-                    <Settings className="h-4 w-4 flex-shrink-0" />
-                    <span className="text-sm">Project Settings</span>
+                    <Share2 className="h-4 w-4 flex-shrink-0" />
+                    <span className="text-sm">Socials</span>
                   </button>
                 }
               />

@@ -14,6 +14,16 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Trash2 } from 'lucide-react';
 import { FORM_STYLES } from '@/components/forms/shared/form-styles';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 
 interface SocialConnectionsSettingsProps {
   projectId: string;
@@ -61,6 +71,12 @@ export function SocialConnectionsSettings({
     threads: initialSelectedAccounts?.threads || [],
   });
   const [loading, setLoading] = useState(true);
+  const [disconnectDialogOpen, setDisconnectDialogOpen] = useState(false);
+  const [pendingDisconnect, setPendingDisconnect] = useState<{
+    accountId: string;
+    accountName: string;
+    platform: 'linkedin' | 'x' | 'facebook' | 'threads';
+  } | null>(null);
 
   const loadSocialAccounts = useCallback(async () => {
     if (!user?.uid) return;
@@ -189,10 +205,15 @@ export function SocialConnectionsSettings({
     }
   };
 
-  const handleDisconnectAccount = async (accountId: string, accountName: string, platform: 'linkedin' | 'x' | 'facebook' | 'threads') => {
-    if (!confirm(`Are you sure you want to disconnect ${accountName}?`)) {
-      return;
-    }
+  const handleDisconnectAccount = (accountId: string, accountName: string, platform: 'linkedin' | 'x' | 'facebook' | 'threads') => {
+    setPendingDisconnect({ accountId, accountName, platform });
+    setDisconnectDialogOpen(true);
+  };
+
+  const confirmDisconnect = async () => {
+    if (!pendingDisconnect) return;
+
+    const { accountId, accountName, platform } = pendingDisconnect;
 
     try {
       // Delete the account from Firestore
@@ -226,6 +247,9 @@ export function SocialConnectionsSettings({
     } catch (error) {
       console.error('Error disconnecting account:', error);
       toast.error('Failed to disconnect account');
+    } finally {
+      setDisconnectDialogOpen(false);
+      setPendingDisconnect(null);
     }
   };
 
@@ -377,6 +401,30 @@ export function SocialConnectionsSettings({
           {renderAccountsList('threads', accounts.threads)}
         </div>
       </div>
+
+      {/* Disconnect Confirmation Dialog */}
+      <AlertDialog open={disconnectDialogOpen} onOpenChange={setDisconnectDialogOpen}>
+        <AlertDialogContent className="bg-palette-cream border border-gray-300">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="text-palette-navy font-bold">Disconnect Account</AlertDialogTitle>
+            <AlertDialogDescription className="text-gray-600">
+              Are you sure you want to disconnect your {pendingDisconnect?.platform === 'x' ? 'X' : pendingDisconnect?.platform === 'linkedin' ? 'LinkedIn' : pendingDisconnect?.platform === 'facebook' ? 'Facebook' : 'Threads'} account? 
+              This will remove the connection and you'll need to reconnect to use it again.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel className="bg-white border-gray-300 text-gray-700 hover:bg-gray-50">
+              Cancel
+            </AlertDialogCancel>
+            <AlertDialogAction 
+              onClick={confirmDisconnect} 
+              className="bg-red-600 hover:bg-red-700 text-white"
+            >
+              Disconnect
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
