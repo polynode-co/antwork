@@ -16,46 +16,43 @@ export interface DataDeletionRequest {
 export class FacebookDataDeletionService {
   
   /**
-   * Delete all user data associated with a Facebook user ID
+   * Delete Facebook-related data for a specific Facebook user ID
+   * Only deletes data from social_accounts collection as per Meta's requirements
    */
   static async deleteUserData(facebookUserId: string, confirmationCode: string): Promise<void> {
     try {
-      console.log(`Starting data deletion for Facebook user: ${facebookUserId}`);
+      console.log(`Starting Facebook data deletion for user: ${facebookUserId}`);
       
       const db = getAdminDb();
       
-      // 1. Find user by Facebook ID
-      const userQuery = await db.collection('users')
-        .where('facebookId', '==', facebookUserId)
+      // 1. Find Facebook social account by accountId
+      const socialAccountQuery = await db.collection('social_accounts')
+        .where('accountId', '==', facebookUserId)
+        .where('platform', '==', 'facebook')
         .limit(1)
         .get();
 
-      if (userQuery.empty) {
-        console.log(`No user found with Facebook ID: ${facebookUserId}`);
+      if (socialAccountQuery.empty) {
+        console.log(`No Facebook social account found with ID: ${facebookUserId}`);
         return;
       }
 
-      const userDoc = userQuery.docs[0];
-      const userId = userDoc.id;
+      const socialAccountDoc = socialAccountQuery.docs[0];
+      const ownerId = socialAccountDoc.data().ownerId;
 
       // 2. Log the deletion request
-      await this.logDeletionRequest(facebookUserId, confirmationCode, userId);
+      await this.logDeletionRequest(facebookUserId, confirmationCode, ownerId);
 
-      // 3. Delete user data from all collections
-      await this.deleteUserAccountData(userId);
-      await this.deleteUserPosts(userId);
-      await this.deleteUserProjects(userId);
-      await this.deleteUserCampaigns(userId);
-      await this.deleteUserFeedback(userId);
-      await this.deleteUserSubscriptions(userId);
+      // 3. Delete the Facebook social account connection
+      await socialAccountDoc.ref.delete();
 
       // 4. Update deletion status
       await this.updateDeletionStatus(confirmationCode, 'completed');
 
-      console.log(`Successfully deleted data for user: ${userId} (Facebook ID: ${facebookUserId})`);
+      console.log(`Successfully deleted Facebook data for user: ${ownerId} (Facebook ID: ${facebookUserId})`);
 
     } catch (error) {
-      console.error(`Error deleting data for Facebook user ${facebookUserId}:`, error);
+      console.error(`Error deleting Facebook data for user ${facebookUserId}:`, error);
       await this.updateDeletionStatus(confirmationCode, 'failed');
       throw error;
     }
