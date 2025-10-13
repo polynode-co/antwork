@@ -82,7 +82,7 @@ function parseSignedRequest(signedRequest: string): ParsedSignedRequest | null {
 
     // Decode the signature and payload
     const sig = base64UrlDecode(encodedSig);
-    const data = JSON.parse(base64UrlDecode(payload));
+    const data = JSON.parse(base64UrlDecode(payload).toString());
 
     // Verify the signature
     const expectedSig = crypto
