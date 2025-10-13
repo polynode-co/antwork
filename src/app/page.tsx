@@ -102,8 +102,8 @@ export default function LandingPage() {
         >
           <div className="flex flex-col items-center gap-4 md:gap-10 mt-6 md:mt-12 px-4">
             
-            {/* Key Benefits - Streamlined List */}
-            <div className="flex flex-col md:flex-row items-start md:items-center justify-center gap-3 md:gap-12 max-w-5xl mx-auto w-full">
+            {/* Key Benefits - Streamlined List - Hidden on mobile */}
+            <div className="hidden md:flex flex-col md:flex-row items-start md:items-center justify-center gap-3 md:gap-12 max-w-5xl mx-auto w-full">
               <div className="flex items-center gap-3 w-full md:w-auto">
                 <div className="w-12 h-12 rounded-full bg-palette-gold/20 flex items-center justify-center flex-shrink-0">
                   <svg className="w-6 h-6 text-palette-gold" fill="none" stroke="currentColor" viewBox="0 0 24 24">
