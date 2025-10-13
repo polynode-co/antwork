@@ -43,6 +43,14 @@ const nextConfig = {
         protocol: 'https',
         hostname: '*.licdn.com',
       },
+      {
+        protocol: 'https',
+        hostname: 'platform-lookaside.fbsbx.com',
+      },
+      {
+        protocol: 'https',
+        hostname: '*.fbsbx.com',
+      },
     ],
   },
 }
