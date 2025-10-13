@@ -14,11 +14,11 @@ const Container = ({ children, className }: { children: React.ReactNode, classNa
 );
 
 const Hero = ({ title, subtitle, children, className }: { title: React.ReactNode, subtitle?: string, children?: React.ReactNode, className?: string }) => (
-  <section className={`min-h-screen flex flex-col items-center justify-center text-center pt-20 md:pt-0 ${className || ''}`}>
-    <div className="w-full flex flex-col items-center justify-center">
-      <div className="mb-6 md:mb-8">{title}</div>
+  <section className={`min-h-screen flex flex-col items-center justify-center text-center ${className || ''}`}>
+    <div className="w-full flex flex-col items-center justify-center px-4">
+      <div className="mb-4 md:mb-8">{title}</div>
     {subtitle && <p className="text-lg md:text-xl mt-4">{subtitle}</p>}
-    <div className="mt-6 md:mt-8">{children}</div>
+    <div className="mt-4 md:mt-8">{children}</div>
     </div>
   </section>
 );
@@ -100,10 +100,10 @@ export default function LandingPage() {
           subtitle=""
           className="relative z-20 bg-transparent"
         >
-          <div className="flex flex-col items-center gap-4 md:gap-10 mt-6 md:mt-12 px-4">
+          <div className="flex flex-col items-center gap-3 md:gap-10 mt-4 md:mt-12">
             
-            {/* Key Benefits - Streamlined List */}
-            <div className="flex flex-col md:flex-row items-start md:items-center justify-center gap-3 md:gap-12 max-w-5xl mx-auto w-full">
+            {/* Key Benefits - Streamlined List - Hidden on mobile */}
+            <div className="hidden md:flex flex-col md:flex-row items-start md:items-center justify-center gap-3 md:gap-12 max-w-5xl mx-auto w-full">
               <div className="flex items-center gap-3 w-full md:w-auto">
                 <div className="w-12 h-12 rounded-full bg-palette-gold/20 flex items-center justify-center flex-shrink-0">
                   <svg className="w-6 h-6 text-palette-gold" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -142,7 +142,7 @@ export default function LandingPage() {
             </div>
 
             {/* Prominent CTA Section */}
-            <div className="mt-6 md:mt-8 flex flex-col items-center gap-4 md:gap-6 w-full max-w-2xl mx-auto">
+            <div className="mt-4 md:mt-8 flex flex-col items-center gap-3 md:gap-6 w-full max-w-2xl mx-auto">
               <Button 
                 onClick={() => user ? router.push('/home') : router.push('/auth')}
                 size="lg" 
@@ -164,7 +164,7 @@ export default function LandingPage() {
             </div>
 
             {/* Social Media Platform Icons - Prominent */}
-            <div className="flex flex-col items-center gap-3 md:gap-6 mt-4 md:mt-8 pb-6 md:pb-0">
+            <div className="flex flex-col items-center gap-2 md:gap-6 mt-3 md:mt-8 pb-4 md:pb-0">
               <p className="text-palette-navy font-semibold text-base md:text-lg tracking-wide">Works With Your Platforms</p>
               <div className="flex flex-wrap justify-center gap-4 md:gap-6">
                 {[
