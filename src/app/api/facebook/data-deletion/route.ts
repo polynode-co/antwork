@@ -75,7 +75,7 @@ function parseSignedRequest(signedRequest: string): ParsedSignedRequest | null {
       throw new Error('Invalid signed request format');
     }
 
-    const appSecret = process.env.FACEBOOK_APP_SECRET;
+    const appSecret = process.env.FACEBOOK_CLIENT_SECRET;
     if (!appSecret) {
       throw new Error('Facebook app secret not configured');
     }
