@@ -49,7 +49,7 @@ export async function GET(request: NextRequest) {
       body: new URLSearchParams({
         grant_type: 'authorization_code',
         code,
-        redirect_uri: `${process.env.NEXT_PUBLIC_APP_URL}/api/auth/x/callback`,
+        redirect_uri: `${process.env.NEXT_PUBLIC_APP_URL}/api/socials/x/callback`,
         code_verifier: codeVerifier,
       }),
     })

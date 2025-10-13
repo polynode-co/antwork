@@ -12,12 +12,12 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  const clientId = process.env.THREADS_CLIENT_ID || process.env.FACEBOOK_CLIENT_ID;
-  const redirectUri = `${process.env.NEXT_PUBLIC_APP_URL}/api/auth/threads/callback`;
+  const clientId = process.env.LINKEDIN_CLIENT_ID;
+  const redirectUri = `${process.env.NEXT_PUBLIC_APP_URL}/api/socials/linkedin/callback`;
   
   if (!clientId) {
     return NextResponse.json(
-      { error: 'Threads client ID not configured' },
+      { error: 'LinkedIn client ID not configured' },
       { status: 500 }
     );
   }
@@ -25,10 +25,10 @@ export async function GET(request: NextRequest) {
   // Store state in query params for verification in callback
   const state = Buffer.from(JSON.stringify({ projectId, userId })).toString('base64');
   
-  // Threads API scopes - using Meta's Threads permissions
-  const scope = 'threads_basic,threads_content_publish,threads_manage_replies,threads_read_replies,threads_manage_insights,public_profile,email';
+  // LinkedIn API v2 scopes - added r_organization_social for company page access
+  const scope = 'openid profile email w_member_social r_organization_social';
   
-  const authUrl = `https://www.facebook.com/v18.0/dialog/oauth?` +
+  const authUrl = `https://www.linkedin.com/oauth/v2/authorization?` +
     `response_type=code&` +
     `client_id=${clientId}&` +
     `redirect_uri=${encodeURIComponent(redirectUri)}&` +

@@ -11,15 +11,15 @@ export async function GET(request: NextRequest) {
   const error = searchParams.get('error');
 
   if (error) {
-    console.error('Threads OAuth error:', error);
+    console.error('Facebook OAuth error:', error);
     return NextResponse.redirect(
-      `${process.env.NEXT_PUBLIC_APP_URL}/home?error=threads_auth_failed`
+      `${process.env.NEXT_PUBLIC_APP_URL}/home?error=facebook_auth_failed`
     );
   }
 
   if (!code || !state) {
     return NextResponse.redirect(
-      `${process.env.NEXT_PUBLIC_APP_URL}/home?error=threads_auth_failed`
+      `${process.env.NEXT_PUBLIC_APP_URL}/home?error=facebook_auth_failed`
     );
   }
 
@@ -32,12 +32,12 @@ export async function GET(request: NextRequest) {
       throw new Error('Invalid state data');
     }
 
-    const clientId = process.env.THREADS_CLIENT_ID || process.env.FACEBOOK_CLIENT_ID;
-    const clientSecret = process.env.THREADS_CLIENT_SECRET || process.env.FACEBOOK_CLIENT_SECRET;
-    const redirectUri = `${process.env.NEXT_PUBLIC_APP_URL}/api/auth/threads/callback`;
+    const clientId = process.env.FACEBOOK_CLIENT_ID;
+    const clientSecret = process.env.FACEBOOK_CLIENT_SECRET;
+    const redirectUri = `${process.env.NEXT_PUBLIC_APP_URL}/api/socials/facebook/callback`;
 
     if (!clientId || !clientSecret) {
-      throw new Error('Threads credentials not configured');
+      throw new Error('Facebook credentials not configured');
     }
 
     // Exchange authorization code for access token
@@ -78,9 +78,16 @@ export async function GET(request: NextRequest) {
 
     const profileData = await profileResponse.json();
 
-    // Get Threads user ID (this might be the same as Facebook user ID for Threads)
-    // Note: Threads API uses the same user ID as Facebook for users who have both accounts
-    const threadsUserId = profileData.id;
+    // Get user's pages (for business accounts)
+    const pagesResponse = await fetch(
+      `https://graph.facebook.com/v18.0/me/accounts?access_token=${access_token}`
+    );
+
+    let pages = [];
+    if (pagesResponse.ok) {
+      const pagesData = await pagesResponse.json();
+      pages = pagesData.data || [];
+    }
 
     // Calculate expiration time
     const expiresAt = expires_in 
@@ -91,8 +98,8 @@ export async function GET(request: NextRequest) {
     const existingAccountQuery = await adminDb
       .collection('social_accounts')
       .where('ownerId', '==', userId)
-      .where('platform', '==', 'threads')
-      .where('accountId', '==', threadsUserId)
+      .where('platform', '==', 'facebook')
+      .where('accountId', '==', profileData.id)
       .limit(1)
       .get();
 
@@ -113,8 +120,8 @@ export async function GET(request: NextRequest) {
       const newAccountData: Record<string, unknown> = {
         projectId: projectId,
         ownerId: userId,
-        platform: 'threads',
-        accountId: threadsUserId,
+        platform: 'facebook',
+        accountId: profileData.id,
         accountName: profileData.name,
         accountHandle: profileData.email || profileData.id,
         accountType: 'personal',
@@ -127,22 +134,43 @@ export async function GET(request: NextRequest) {
       };
 
       await adminDb.collection('social_accounts').add(newAccountData);
+
+      // Also create page accounts if user has pages
+      for (const page of pages) {
+        const pageAccountData = {
+          projectId: projectId,
+          ownerId: userId,
+          platform: 'facebook',
+          accountId: page.id,
+          accountName: page.name,
+          accountHandle: page.name,
+          accountType: 'page',
+          profileImageUrl: page.picture?.data?.url,
+          isActive: true,
+          connectedAt: admin.firestore.FieldValue.serverTimestamp(),
+          lastSyncAt: admin.firestore.FieldValue.serverTimestamp(),
+          accessToken: page.access_token, // TODO: Encrypt in production
+          expiresAt,
+        };
+
+        await adminDb.collection('social_accounts').add(pageAccountData);
+      }
     }
 
-    // Update project settings to mark Threads as connected
+    // Update project settings to mark Facebook as connected
     await adminDb.collection('projects').doc(projectId).update({
-      'settings.socialMediaConnections.threads': true,
+      'settings.socialMediaConnections.facebook': true,
       updatedAt: admin.firestore.FieldValue.serverTimestamp(),
     });
 
     // Redirect back to home with success message and project ID
     return NextResponse.redirect(
-      `${process.env.NEXT_PUBLIC_APP_URL}/home?success=threads_connected&projectId=${projectId}`
+      `${process.env.NEXT_PUBLIC_APP_URL}/home?success=facebook_connected&projectId=${projectId}`
     );
   } catch (error) {
-    console.error('Error in Threads OAuth callback:', error);
+    console.error('Error in Facebook OAuth callback:', error);
     return NextResponse.redirect(
-      `${process.env.NEXT_PUBLIC_APP_URL}/home?error=threads_connection_failed`
+      `${process.env.NEXT_PUBLIC_APP_URL}/home?error=facebook_connection_failed`
     );
   }
 }

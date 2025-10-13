@@ -36,5 +36,13 @@ export function getAdminDb() {
   return admin.firestore();
 }
 
+/**
+ * Verify Firebase ID token
+ */
+export async function verifyIdToken(token: string) {
+  initializeAdmin();
+  return await admin.auth().verifyIdToken(token);
+}
+
 export { admin };
 

@@ -6,34 +6,35 @@ export interface DataDeletionRequest {
   confirmationCode: string;
   requestedAt: Date;
   status: 'pending' | 'completed' | 'failed';
-  facebookUserId?: string;
+  platformUserId?: string;
+  platform?: 'facebook' | 'threads';
 }
 
 /**
- * Service for handling Facebook data deletion requests
+ * Service for handling Facebook and Threads data deletion requests
  * Implements Meta's requirements for data deletion callbacks
  */
 export class FacebookDataDeletionService {
   
   /**
-   * Delete Facebook-related data for a specific Facebook user ID
+   * Delete Facebook or Threads related data for a specific user ID
    * Only deletes data from social_accounts collection as per Meta's requirements
    */
-  static async deleteUserData(facebookUserId: string, confirmationCode: string): Promise<void> {
+  static async deleteUserData(platformUserId: string, confirmationCode: string, platform: 'facebook' | 'threads' = 'facebook'): Promise<void> {
     try {
-      console.log(`Starting Facebook data deletion for user: ${facebookUserId}`);
+      console.log(`Starting ${platform} data deletion for user: ${platformUserId}`);
       
       const db = getAdminDb();
       
-      // 1. Find Facebook social account by accountId
+      // 1. Find social account by accountId and platform
       const socialAccountQuery = await db.collection('social_accounts')
-        .where('accountId', '==', facebookUserId)
-        .where('platform', '==', 'facebook')
+        .where('accountId', '==', platformUserId)
+        .where('platform', '==', platform)
         .limit(1)
         .get();
 
       if (socialAccountQuery.empty) {
-        console.log(`No Facebook social account found with ID: ${facebookUserId}`);
+        console.log(`No ${platform} social account found with ID: ${platformUserId}`);
         return;
       }
 
@@ -41,18 +42,18 @@ export class FacebookDataDeletionService {
       const ownerId = socialAccountDoc.data().ownerId;
 
       // 2. Log the deletion request
-      await this.logDeletionRequest(facebookUserId, confirmationCode, ownerId);
+      await this.logDeletionRequest(platformUserId, confirmationCode, ownerId, platform);
 
-      // 3. Delete the Facebook social account connection
+      // 3. Delete the social account connection
       await socialAccountDoc.ref.delete();
 
       // 4. Update deletion status
       await this.updateDeletionStatus(confirmationCode, 'completed');
 
-      console.log(`Successfully deleted Facebook data for user: ${ownerId} (Facebook ID: ${facebookUserId})`);
+      console.log(`Successfully deleted ${platform} data for user: ${ownerId} (${platform} ID: ${platformUserId})`);
 
     } catch (error) {
-      console.error(`Error deleting Facebook data for user ${facebookUserId}:`, error);
+      console.error(`Error deleting ${platform} data for user ${platformUserId}:`, error);
       await this.updateDeletionStatus(confirmationCode, 'failed');
       throw error;
     }
@@ -179,9 +180,10 @@ export class FacebookDataDeletionService {
    * Log deletion request for audit purposes
    */
   private static async logDeletionRequest(
-    facebookUserId: string, 
+    platformUserId: string, 
     confirmationCode: string, 
-    userId: string
+    userId: string,
+    platform: 'facebook' | 'threads'
   ): Promise<void> {
     const db = getAdminDb();
     const deletionRequest: DataDeletionRequest = {
@@ -189,7 +191,8 @@ export class FacebookDataDeletionService {
       confirmationCode,
       requestedAt: new Date(),
       status: 'pending',
-      facebookUserId
+      platformUserId,
+      platform
     };
 
     await db.collection('dataDeletionRequests').doc(confirmationCode).set(deletionRequest);

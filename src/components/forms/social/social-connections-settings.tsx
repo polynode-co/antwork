@@ -161,20 +161,20 @@ export function SocialConnectionsSettings({
 
     if (platform === 'linkedin') {
       // Redirect to LinkedIn OAuth
-      const authUrl = `/api/auth/linkedin?projectId=${projectId}&userId=${user.uid}`;
+      const authUrl = `/api/socials/linkedin?projectId=${projectId}&userId=${user.uid}`;
       window.location.href = authUrl;
     } else if (platform === 'x') {
       // Redirect to X OAuth
-      const authUrl = `/api/auth/x?projectId=${projectId}&userId=${user.uid}`;
+      const authUrl = `/api/socials/x?projectId=${projectId}&userId=${user.uid}`;
       window.location.href = authUrl;
     } else if (platform === 'facebook') {
       // Redirect to Facebook OAuth
-      const authUrl = `/api/auth/facebook?projectId=${projectId}&userId=${user.uid}`;
+      const authUrl = `/api/socials/facebook?projectId=${projectId}&userId=${user.uid}`;
       window.location.href = authUrl;
     } else if (platform === 'threads') {
-      // Redirect to Threads OAuth
-      const authUrl = `/api/auth/threads?projectId=${projectId}&userId=${user.uid}`;
-      window.location.href = authUrl;
+      // Redirect to Threads OAuth with Firebase token
+      const token = await user.getIdToken();
+      window.location.href = `/api/socials/threads?token=${encodeURIComponent(token)}`;
     }
   };
 

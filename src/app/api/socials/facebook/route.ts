@@ -12,12 +12,12 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  const clientId = process.env.LINKEDIN_CLIENT_ID;
-  const redirectUri = `${process.env.NEXT_PUBLIC_APP_URL}/api/auth/linkedin/callback`;
+  const clientId = process.env.FACEBOOK_CLIENT_ID;
+    const redirectUri = `${process.env.NEXT_PUBLIC_SITE_URL}/api/socials/facebook/callback`;
   
   if (!clientId) {
     return NextResponse.json(
-      { error: 'LinkedIn client ID not configured' },
+      { error: 'Facebook client ID not configured' },
       { status: 500 }
     );
   }
@@ -25,10 +25,10 @@ export async function GET(request: NextRequest) {
   // Store state in query params for verification in callback
   const state = Buffer.from(JSON.stringify({ projectId, userId })).toString('base64');
   
-  // LinkedIn API v2 scopes - added r_organization_social for company page access
-  const scope = 'openid profile email w_member_social r_organization_social';
+  // Minimal scopes for initial testing in Development mode
+  const scope = 'public_profile,email';
   
-  const authUrl = `https://www.linkedin.com/oauth/v2/authorization?` +
+  const authUrl = `https://www.facebook.com/v18.0/dialog/oauth?` +
     `response_type=code&` +
     `client_id=${clientId}&` +
     `redirect_uri=${encodeURIComponent(redirectUri)}&` +
