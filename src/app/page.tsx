@@ -14,11 +14,11 @@ const Container = ({ children, className }: { children: React.ReactNode, classNa
 );
 
 const Hero = ({ title, subtitle, children, className }: { title: React.ReactNode, subtitle?: string, children?: React.ReactNode, className?: string }) => (
-  <section className={`min-h-screen flex flex-col items-center justify-center text-center ${className || ''}`}>
-    <div className="w-full">
-      <div className="mb-12">{title}</div>
-    {subtitle && <p className="text-xl mt-4">{subtitle}</p>}
-    <div className="mt-8">{children}</div>
+  <section className={`min-h-screen flex flex-col items-center justify-center text-center pt-20 md:pt-0 ${className || ''}`}>
+    <div className="w-full flex flex-col items-center justify-center">
+      <div className="mb-6 md:mb-8">{title}</div>
+    {subtitle && <p className="text-lg md:text-xl mt-4">{subtitle}</p>}
+    <div className="mt-6 md:mt-8">{children}</div>
     </div>
   </section>
 );
@@ -40,9 +40,9 @@ export default function LandingPage() {
         
         <Hero
           title={
-            <div className="flex flex-col space-y-6" id="hero">
-              {/* Scattered Ants Decoration */}
-              <div className="absolute inset-0 pointer-events-none overflow-hidden">
+            <div className="flex flex-col space-y-4 md:space-y-6" id="hero">
+              {/* Scattered Ants Decoration - Hidden on mobile */}
+              <div className="hidden md:block absolute inset-0 pointer-events-none overflow-hidden">
                 <Image src="/logo.png" alt="" width={40} height={40} className="absolute top-[10%] left-[15%] opacity-20 transform -rotate-12" />
                 <Image src="/logo.png" alt="" width={30} height={30} className="absolute top-[25%] right-[20%] opacity-15 transform rotate-45" />
                 <Image src="/logo.png" alt="" width={35} height={35} className="absolute bottom-[30%] left-[10%] opacity-25 transform rotate-12" />
@@ -53,15 +53,46 @@ export default function LandingPage() {
                 <Image src="/logo.png" alt="" width={38} height={38} className="absolute bottom-[40%] right-[10%] opacity-25 transform -rotate-25" />
               </div>
               
-              <h1 className="text-5xl md:text-7xl font-black text-black leading-tight animate-fadeIn relative z-10">
+              {/* Private Beta Badge */}
+              <div className="flex justify-center mb-2 md:mb-4">
+                <div className="relative group">
+                  {/* Left pulsing ball animation */}
+                  <div className="absolute -left-3 top-1/2 -translate-y-1/2">
+                    <div className="relative">
+                      <div className="w-2 h-2 bg-palette-gold rounded-full animate-pulse"></div>
+                      <div className="absolute inset-0 w-2 h-2 bg-palette-gold rounded-full animate-ping opacity-75"></div>
+                    </div>
+                  </div>
+                  
+                  {/* Right pulsing ball animation */}
+                  <div className="absolute -right-3 top-1/2 -translate-y-1/2">
+                    <div className="relative">
+                      <div className="w-2 h-2 bg-palette-gold rounded-full animate-pulse"></div>
+                      <div className="absolute inset-0 w-2 h-2 bg-palette-gold rounded-full animate-ping opacity-75"></div>
+                    </div>
+                  </div>
+                  
+                  {/* Badge */}
+                  <div className="bg-gradient-to-r from-palette-gold to-palette-gold/80 text-palette-navy px-4 py-1.5 rounded-full text-xs font-semibold shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105 cursor-default relative z-10">
+                    <span className="relative z-10">Private Beta</span>
+                    {/* Shine effect */}
+                    <div className="absolute inset-0 rounded-full bg-gradient-to-r from-transparent via-white/20 to-transparent transform -skew-x-12 group-hover:translate-x-full transition-transform duration-700"></div>
+                  </div>
+                  
+                  {/* Shadow effect underneath */}
+                  <div className="absolute -bottom-2 left-1/2 -translate-x-1/2 w-3/4 h-1 bg-palette-gold/20 blur-sm rounded-full"></div>
+                </div>
+              </div>
+
+              <h1 className="text-4xl sm:text-5xl md:text-7xl font-black text-black leading-tight animate-fadeIn relative z-10 px-4">
                 Your Social Media,
                 <br />
                 On Antopilot
                 </h1>
-              <p className="text-xl md:text-2xl text-black/70 max-w-3xl mx-auto leading-relaxed font-medium relative z-10">
+              <p className="text-base sm:text-lg md:text-2xl text-black/70 max-w-3xl mx-auto leading-relaxed font-medium relative z-10 px-4">
                 While you focus on your business, our AI workforce creates, 
                 schedules, and posts viral content around the clock.
-                <br />
+                <br className="hidden sm:block" />
                 <span className="text-black font-semibold">Zero effort. Maximum impact.</span>
               </p>
             </div>
@@ -69,76 +100,73 @@ export default function LandingPage() {
           subtitle=""
           className="relative z-20 bg-transparent"
         >
-          <div className="flex flex-col items-center gap-10 mt-12">
+          <div className="flex flex-col items-center gap-4 md:gap-10 mt-6 md:mt-12 px-4">
             
             {/* Key Benefits - Streamlined List */}
-            <div className="flex flex-col md:flex-row items-center justify-center gap-8 md:gap-12 max-w-5xl mx-auto">
-              <div className="flex items-center gap-3">
+            <div className="flex flex-col md:flex-row items-start md:items-center justify-center gap-3 md:gap-12 max-w-5xl mx-auto w-full">
+              <div className="flex items-center gap-3 w-full md:w-auto">
                 <div className="w-12 h-12 rounded-full bg-palette-gold/20 flex items-center justify-center flex-shrink-0">
                   <svg className="w-6 h-6 text-palette-gold" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
                     </svg>
                   </div>
                 <div>
-                  <p className="text-palette-navy font-semibold text-lg">AI-Powered Content</p>
+                  <p className="text-palette-navy font-semibold text-base md:text-lg">AI-Powered Content</p>
                   <p className="text-palette-navy/60 text-sm">Learns your brand voice</p>
                   </div>
             </div>
 
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-3 w-full md:w-auto">
                 <div className="w-12 h-12 rounded-full bg-palette-gold/20 flex items-center justify-center flex-shrink-0">
                   <svg className="w-6 h-6 text-palette-gold" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10a2 2 0 012 2v1m2 13a2 2 0 01-2-2V7m2 13a2 2 0 002-2V9a2 2 0 00-2-2h-2m-4-3H9M7 16h6M7 8h6v4H7V8z" />
                 </svg>
               </div>
                 <div>
-                  <p className="text-palette-navy font-semibold text-lg">Real-Time News</p>
+                  <p className="text-palette-navy font-semibold text-base md:text-lg">Real-Time News</p>
                   <p className="text-palette-navy/60 text-sm">Always relevant & timely</p>
                 </div>
               </div>
               
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-3 w-full md:w-auto">
                 <div className="w-12 h-12 rounded-full bg-palette-gold/20 flex items-center justify-center flex-shrink-0">
                   <svg className="w-6 h-6 text-palette-gold" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
                 </svg>
               </div>
                 <div>
-                  <p className="text-palette-navy font-semibold text-lg">Smart Scheduling</p>
+                  <p className="text-palette-navy font-semibold text-base md:text-lg">Smart Scheduling</p>
                   <p className="text-palette-navy/60 text-sm">Peak engagement times</p>
                 </div>
               </div>
             </div>
 
             {/* Prominent CTA Section */}
-            <div className="mt-8 flex flex-col items-center gap-6 w-full max-w-2xl mx-auto">
+            <div className="mt-6 md:mt-8 flex flex-col items-center gap-4 md:gap-6 w-full max-w-2xl mx-auto">
               <Button 
                 onClick={() => user ? router.push('/home') : router.push('/auth')}
                 size="lg" 
-                className="bg-palette-gold hover:bg-palette-gold/90 text-palette-navy font-bold px-12 py-7 text-xl shadow-2xl hover:shadow-3xl hover:scale-105 transition-all duration-300 rounded-xl w-full md:w-auto"
+                className="bg-palette-gold hover:bg-palette-gold/90 text-palette-navy font-bold px-8 md:px-12 py-6 md:py-7 text-lg md:text-xl shadow-2xl hover:shadow-3xl hover:scale-105 transition-all duration-300 rounded-xl w-full md:w-auto"
               >
                 Get Started Free
-                <svg className="w-6 h-6 ml-2 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg className="w-5 h-5 md:w-6 md:h-6 ml-2 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7l5 5m0 0l-5 5m5-5H6" />
                 </svg>
               </Button>
               
-              <p className="text-palette-navy/70 text-sm">
-                No credit card required • Free forever • Upgrade anytime
-              </p>
               
               <button 
                 onClick={() => router.push('/pricing')}
-                className="text-palette-navy/80 hover:text-palette-navy font-medium underline underline-offset-4 decoration-palette-gold/50 hover:decoration-palette-gold transition-colors text-base"
+                className="text-palette-navy/80 hover:text-palette-navy font-medium underline underline-offset-4 decoration-palette-gold/50 hover:decoration-palette-gold transition-colors text-sm md:text-base"
               >
                 View pricing plans
               </button>
             </div>
 
             {/* Social Media Platform Icons - Prominent */}
-            <div className="flex flex-col items-center gap-6 mt-8">
-              <p className="text-palette-navy font-semibold text-lg tracking-wide">Works With Your Platforms</p>
-              <div className="flex flex-wrap justify-center gap-6">
+            <div className="flex flex-col items-center gap-3 md:gap-6 mt-4 md:mt-8 pb-6 md:pb-0">
+              <p className="text-palette-navy font-semibold text-base md:text-lg tracking-wide">Works With Your Platforms</p>
+              <div className="flex flex-wrap justify-center gap-4 md:gap-6">
                 {[
                   { name: "X", icon: "𝕏", color: "bg-black", isImage: false },
                   { name: "LinkedIn", icon: "in", color: "bg-blue-600", isImage: false },
@@ -146,14 +174,14 @@ export default function LandingPage() {
                   { name: "Threads", icon: "/threads.webp", color: "bg-black", isImage: true }
                 ].map((platform, index) => (
                   <div key={index} className="group flex flex-col items-center gap-2">
-                    <div className={`w-16 h-16 rounded-2xl ${platform.color} flex items-center justify-center text-white font-bold text-2xl shadow-lg group-hover:scale-110 group-hover:shadow-xl transition-all duration-200`}>
+                    <div className={`w-14 h-14 md:w-16 md:h-16 rounded-2xl ${platform.color} flex items-center justify-center text-white font-bold text-xl md:text-2xl shadow-lg group-hover:scale-110 group-hover:shadow-xl transition-all duration-200`}>
                       {platform.isImage ? (
-                        <Image src={platform.icon} alt={platform.name} width={36} height={36} className="object-contain" />
+                        <Image src={platform.icon} alt={platform.name} width={32} height={32} className="object-contain md:w-9 md:h-9" />
                       ) : (
                         platform.icon
                       )}
                     </div>
-                    <span className="text-sm font-medium text-palette-navy/70 group-hover:text-palette-navy transition-colors duration-200">
+                    <span className="text-xs md:text-sm font-medium text-palette-navy/70 group-hover:text-palette-navy transition-colors duration-200">
                       {platform.name}
                     </span>
                   </div>
