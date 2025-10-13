@@ -1,7 +1,7 @@
-import { Suspense } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { CheckCircle, Clock, AlertCircle } from 'lucide-react';
+import { CheckCircle, AlertCircle } from 'lucide-react';
+import Link from 'next/link';
 
 interface DataDeletionStatusPageProps {
   searchParams: {
@@ -93,12 +93,12 @@ export default function DataDeletionStatusPage({ searchParams }: DataDeletionSta
           </div>
 
           <div className="pt-2">
-            <a 
+            <Link 
               href="/" 
               className="text-palette-gold hover:text-palette-gold/80 text-sm font-medium underline"
             >
               Return to AntWork
-            </a>
+            </Link>
           </div>
         </CardContent>
       </Card>

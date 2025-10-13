@@ -1,4 +1,4 @@
-import { db } from '@/lib/firebase-admin';
+import { getAdminDb } from '@/lib/firebase-admin';
 import { FieldValue } from 'firebase-admin/firestore';
 
 export interface DataDeletionRequest {
@@ -21,6 +21,8 @@ export class FacebookDataDeletionService {
   static async deleteUserData(facebookUserId: string, confirmationCode: string): Promise<void> {
     try {
       console.log(`Starting data deletion for Facebook user: ${facebookUserId}`);
+      
+      const db = getAdminDb();
       
       // 1. Find user by Facebook ID
       const userQuery = await db.collection('users')
@@ -63,6 +65,7 @@ export class FacebookDataDeletionService {
    * Delete user account data
    */
   private static async deleteUserAccountData(userId: string): Promise<void> {
+    const db = getAdminDb();
     const batch = db.batch();
     
     // Delete user document
@@ -84,6 +87,7 @@ export class FacebookDataDeletionService {
    * Delete user posts
    */
   private static async deleteUserPosts(userId: string): Promise<void> {
+    const db = getAdminDb();
     const postsQuery = await db.collection('posts')
       .where('userId', '==', userId)
       .get();
@@ -102,6 +106,7 @@ export class FacebookDataDeletionService {
    * Delete user projects
    */
   private static async deleteUserProjects(userId: string): Promise<void> {
+    const db = getAdminDb();
     const projectsQuery = await db.collection('projects')
       .where('userId', '==', userId)
       .get();
@@ -120,6 +125,7 @@ export class FacebookDataDeletionService {
    * Delete user campaigns
    */
   private static async deleteUserCampaigns(userId: string): Promise<void> {
+    const db = getAdminDb();
     const campaignsQuery = await db.collection('campaigns')
       .where('userId', '==', userId)
       .get();
@@ -138,6 +144,7 @@ export class FacebookDataDeletionService {
    * Delete user feedback
    */
   private static async deleteUserFeedback(userId: string): Promise<void> {
+    const db = getAdminDb();
     const feedbackQuery = await db.collection('feedback')
       .where('userId', '==', userId)
       .get();
@@ -156,6 +163,7 @@ export class FacebookDataDeletionService {
    * Delete user subscriptions
    */
   private static async deleteUserSubscriptions(userId: string): Promise<void> {
+    const db = getAdminDb();
     const subscriptionsQuery = await db.collection('subscriptions')
       .where('userId', '==', userId)
       .get();
@@ -178,6 +186,7 @@ export class FacebookDataDeletionService {
     confirmationCode: string, 
     userId: string
   ): Promise<void> {
+    const db = getAdminDb();
     const deletionRequest: DataDeletionRequest = {
       userId,
       confirmationCode,
@@ -196,6 +205,7 @@ export class FacebookDataDeletionService {
     confirmationCode: string, 
     status: 'completed' | 'failed'
   ): Promise<void> {
+    const db = getAdminDb();
     await db.collection('dataDeletionRequests').doc(confirmationCode).update({
       status,
       completedAt: FieldValue.serverTimestamp()
@@ -206,6 +216,7 @@ export class FacebookDataDeletionService {
    * Get deletion request status
    */
   static async getDeletionStatus(confirmationCode: string): Promise<DataDeletionRequest | null> {
+    const db = getAdminDb();
     const doc = await db.collection('dataDeletionRequests').doc(confirmationCode).get();
     
     if (!doc.exists) {
