@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { FacebookDataDeletionService } from '@/services/facebook-data-deletion-service';
 
+export const dynamic = 'force-dynamic';
+
 /**
  * API endpoint to check data deletion request status
  * Used by the status page to show users their deletion progress
