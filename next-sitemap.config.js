@@ -2,7 +2,7 @@
 module.exports = {
   siteUrl: process.env.SITE_URL || 'https://antwork.io',
   generateRobotsTxt: true,
-  generateIndexSitemap: true,
+  generateIndexSitemap: false,
   exclude: [
     '/api/*',
     '/_next/*',
@@ -11,6 +11,11 @@ module.exports = {
     '/temp/*',
     '/draft/*',
     '/test/*',
+    '/auth',
+    '/auth/*',
+    '/billing',
+    '/home',
+    '/onboarding',
   ],
   robotsTxtOptions: {
     policies: [
@@ -32,6 +37,9 @@ module.exports = {
             '/test/*',
             '/_next/*',
             '/auth',
+            '/auth/*',
+            '/billing',
+            '/home',
             '/onboarding',
           ],
         }),
@@ -75,7 +83,7 @@ module.exports = {
   } : {
     // Production environment: full sitemap generation
     generateRobotsTxt: true,
-    generateIndexSitemap: true,
+    generateIndexSitemap: false,
     outDir: 'public', // Generate in public directory for production
     // Additional production-specific options
     changefreq: 'weekly',
