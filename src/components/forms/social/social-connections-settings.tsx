@@ -5,7 +5,7 @@ import Image from 'next/image';
 import { useAuth } from '@/components/auth/auth-context';
 import { SocialConnectionCard } from '@/components/ui/social-connection-card';
 import { db } from '@/lib/firebase';
-import { collection, query, where, getDocs, doc, updateDoc } from 'firebase/firestore';
+import { collection, query, where, getDocs, doc, updateDoc, getDoc } from 'firebase/firestore';
 import { toast } from 'sonner';
 import type { SocialAccount } from '@/types/database';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -39,6 +39,7 @@ interface SocialConnectionsSettingsProps {
     facebook?: string[];
     threads?: string[];
   };
+  onSaveComplete?: () => void;
 }
 
 export function SocialConnectionsSettings({
@@ -46,6 +47,7 @@ export function SocialConnectionsSettings({
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   currentConnections: _currentConnections,
   selectedAccounts: initialSelectedAccounts,
+  onSaveComplete,
 }: SocialConnectionsSettingsProps) {
   const { user } = useAuth();
   const [accounts, setAccounts] = useState<{
@@ -70,7 +72,19 @@ export function SocialConnectionsSettings({
     facebook: initialSelectedAccounts?.facebook || [],
     threads: initialSelectedAccounts?.threads || [],
   });
+  const [savedSelectedAccounts, setSavedSelectedAccounts] = useState<{
+    linkedin: string[];
+    x: string[];
+    facebook: string[];
+    threads: string[];
+  }>({
+    linkedin: initialSelectedAccounts?.linkedin || [],
+    x: initialSelectedAccounts?.x || [],
+    facebook: initialSelectedAccounts?.facebook || [],
+    threads: initialSelectedAccounts?.threads || [],
+  });
   const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
   const [syncing, setSyncing] = useState<'facebook' | 'linkedin' | null>(null);
   const [disconnectDialogOpen, setDisconnectDialogOpen] = useState(false);
   const [pendingDisconnect, setPendingDisconnect] = useState<{
@@ -83,6 +97,9 @@ export function SocialConnectionsSettings({
     if (!user?.uid) return;
 
     try {
+      setLoading(true);
+
+      // Load social accounts
       const accountsRef = collection(db, 'social_accounts');
       const q = query(
         accountsRef,
@@ -122,47 +139,39 @@ export function SocialConnectionsSettings({
 
       setAccounts(accountsData);
 
-      // Auto-select single-account platforms (X and Threads)
-      const updates: Record<string, string[]> = {};
-      let needsUpdate = false;
-
-      // Auto-select X accounts if they exist but aren't selected yet
-      if (accountsData.x.length > 0 && selectedAccounts.x.length === 0) {
-        const xAccountIds = accountsData.x.map(acc => acc.id);
-        updates['settings.selectedSocialAccounts.x'] = xAccountIds;
-        selectedAccounts.x = xAccountIds;
-        needsUpdate = true;
-      }
-
-      // Auto-select Threads accounts if they exist but aren't selected yet
-      // Threads has a one-account-per-connection policy, so we auto-select it
-      if (accountsData.threads.length > 0 && selectedAccounts.threads.length === 0) {
-        const threadsAccountIds = accountsData.threads.map(acc => acc.id);
-        updates['settings.selectedSocialAccounts.threads'] = threadsAccountIds;
-        selectedAccounts.threads = threadsAccountIds;
-        needsUpdate = true;
-      }
-
-      // Save to project settings if needed
-      if (needsUpdate) {
-        setSelectedAccounts({ ...selectedAccounts });
+      // Load saved selections from project settings
+      const projectRef = doc(db, 'projects', projectId);
+      const projectSnap = await getDoc(projectRef);
+      
+      if (projectSnap.exists()) {
+        const projectData = projectSnap.data();
+        const savedSelections = projectData.settings?.selectedSocialAccounts || {};
         
-        try {
-          const projectRef = doc(db, 'projects', projectId);
-          await updateDoc(projectRef, {
-            ...updates,
-            updatedAt: new Date(),
-          });
-        } catch (error) {
-          console.error('Error auto-selecting accounts:', error);
+        const newSelectedAccounts = {
+          linkedin: savedSelections.linkedin || [],
+          x: savedSelections.x || [],
+          facebook: savedSelections.facebook || [],
+          threads: savedSelections.threads || [],
+        };
+
+        // Auto-select single-account platforms (X and Threads) if not already selected
+        if (accountsData.x.length > 0 && newSelectedAccounts.x.length === 0) {
+          newSelectedAccounts.x = accountsData.x.map(acc => acc.id);
         }
+        if (accountsData.threads.length > 0 && newSelectedAccounts.threads.length === 0) {
+          newSelectedAccounts.threads = accountsData.threads.map(acc => acc.id);
+        }
+
+        setSelectedAccounts(newSelectedAccounts);
+        setSavedSelectedAccounts(newSelectedAccounts);
       }
     } catch (error) {
       console.error('Error loading social accounts:', error);
+      toast.error('Failed to load social accounts');
     } finally {
       setLoading(false);
     }
-  }, [user?.uid, projectId, selectedAccounts]);
+  }, [user?.uid, projectId]);
 
   useEffect(() => {
     loadSocialAccounts();
@@ -231,7 +240,7 @@ export function SocialConnectionsSettings({
     }
   };
 
-  const handleAccountSelection = async (platform: 'linkedin' | 'x' | 'facebook' | 'threads', accountId: string, checked: boolean) => {
+  const handleAccountSelection = (platform: 'linkedin' | 'x' | 'facebook' | 'threads', accountId: string, checked: boolean) => {
     const newSelectedAccounts = { ...selectedAccounts };
     
     if (checked) {
@@ -243,18 +252,30 @@ export function SocialConnectionsSettings({
     }
 
     setSelectedAccounts(newSelectedAccounts);
+  };
 
-    // Save to project settings
+  const handleSaveChanges = async () => {
+    setSaving(true);
+    
     try {
       const projectRef = doc(db, 'projects', projectId);
       await updateDoc(projectRef, {
-        'settings.selectedSocialAccounts': newSelectedAccounts,
+        'settings.selectedSocialAccounts': selectedAccounts,
         updatedAt: new Date(),
       });
-      toast.success('Account selection updated');
+      
+      setSavedSelectedAccounts(selectedAccounts);
+      toast.success('Changes saved successfully');
+      
+      // Close the dialog after saving
+      if (onSaveComplete) {
+        onSaveComplete();
+      }
     } catch (error) {
-      console.error('Error updating account selection:', error);
-      toast.error('Failed to update account selection');
+      console.error('Error saving changes:', error);
+      toast.error('Failed to save changes');
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -317,6 +338,11 @@ export function SocialConnectionsSettings({
       // For platforms with multiple accounts, show a message
       toast.info('Please disconnect individual accounts below');
     }
+  };
+
+  // Check if there are unsaved changes
+  const hasUnsavedChanges = () => {
+    return JSON.stringify(selectedAccounts) !== JSON.stringify(savedSelectedAccounts);
   };
 
 
@@ -489,6 +515,22 @@ export function SocialConnectionsSettings({
           />
           {/* No account selection for Threads - one account per connection */}
         </div>
+      </div>
+
+      {/* Save Changes Button */}
+      <div className="flex justify-end items-center gap-3 pt-4 border-t border-gray-200">
+        {hasUnsavedChanges() && (
+          <span className="text-sm text-amber-600">
+            You have unsaved changes
+          </span>
+        )}
+        <Button
+          onClick={handleSaveChanges}
+          disabled={saving || !hasUnsavedChanges()}
+          className="bg-palette-navy hover:bg-palette-navy-light text-white"
+        >
+          {saving ? 'Saving...' : 'Save Changes'}
+        </Button>
       </div>
 
       {/* Disconnect Confirmation Dialog */}
