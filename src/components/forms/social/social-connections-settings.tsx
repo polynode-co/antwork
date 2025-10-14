@@ -331,15 +331,22 @@ export function SocialConnectionsSettings({
   const renderAccountsList = (platform: 'linkedin' | 'x' | 'facebook' | 'threads', platformAccounts: SocialAccount[]) => {
     if (platformAccounts.length === 0) return null;
 
-    // For X, do not render selection UI – one account per email policy
-    if (platform === 'x') return null;
+    // For X and Threads, do not render selection UI – one account per connection
+    if (platform === 'x' || platform === 'threads') return null;
+
+    // For Facebook, only show Pages (exclude personal accounts)
+    const selectableAccounts = platform === 'facebook' 
+      ? platformAccounts.filter(account => (account.accountType as string) === 'page')
+      : platformAccounts;
+
+    if (selectableAccounts.length === 0) return null;
 
     return (
       <div className="mt-4 space-y-2 pl-4 border-l-2 border-gray-200">
         <p className={FORM_STYLES.labelText + " mb-3"}>
           Select accounts to post from:
         </p>
-        {platformAccounts.map((account) => (
+        {selectableAccounts.map((account) => (
           <div
             key={account.id}
             className={FORM_STYLES.accountCard}
@@ -433,9 +440,24 @@ export function SocialConnectionsSettings({
             isConnected={accounts.facebook.length > 0}
             onConnect={() => handleConnect('facebook')}
             onDisconnect={accounts.facebook.length > 0 ? () => handleDisconnectPlatform('facebook') : undefined}
-            accountName={accounts.facebook.length > 0 ? `${accounts.facebook.length} account(s) connected` : undefined}
-            accountHandle={accounts.facebook.length > 0 ? 'Click to manage accounts' : undefined}
-            profileImageUrl={accounts.facebook[0]?.profileImageUrl}
+            accountName={
+              accounts.facebook.length > 0 
+                ? (() => {
+                    const personalAccount = accounts.facebook.find(acc => (acc.accountType as string) === 'personal');
+                    const pageCount = accounts.facebook.filter(acc => (acc.accountType as string) === 'page').length;
+                    return personalAccount?.accountName || `${pageCount} page(s)`;
+                  })()
+                : undefined
+            }
+            accountHandle={
+              accounts.facebook.length > 0 
+                ? (() => {
+                    const pageCount = accounts.facebook.filter(acc => (acc.accountType as string) === 'page').length;
+                    return pageCount > 0 ? `${pageCount} page(s) • Select below` : 'No pages connected';
+                  })()
+                : undefined
+            }
+            profileImageUrl={accounts.facebook.find(acc => (acc.accountType as string) === 'personal')?.profileImageUrl}
           />
           {accounts.facebook.length > 0 && (
             <div className="mt-2">
