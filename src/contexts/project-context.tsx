@@ -15,6 +15,7 @@ interface ProjectContextType {
   setCurrentProject: (project: Project | null) => void;
   setCurrentCampaign: (campaign: Campaign | null) => void;
   refreshData: () => Promise<void>;
+  refreshCurrentProject: () => Promise<void>;
   refreshPosts: () => Promise<void>;
   loading: boolean;
 }
@@ -82,6 +83,25 @@ export function ProjectProvider({ children }: { children: ReactNode }) {
       setLoading(false);
     }
   }, [user?.uid, currentProject, currentCampaign]);
+
+  const refreshCurrentProject = useCallback(async () => {
+    if (!currentProject?.id || !user?.uid) return;
+    
+    try {
+      // Fetch updated project data
+      const updatedProject = await DatabaseService.getProject(currentProject.id);
+      if (updatedProject) {
+        setCurrentProjectState(updatedProject);
+        
+        // Also update in the projects list
+        setProjects(prev => 
+          prev.map(p => p.id === updatedProject.id ? updatedProject : p)
+        );
+      }
+    } catch (error) {
+      console.error('Error refreshing current project:', error);
+    }
+  }, [currentProject?.id, user?.uid]);
 
   const refreshPosts = async () => {
     if (!currentCampaign) return;
@@ -178,6 +198,7 @@ export function ProjectProvider({ children }: { children: ReactNode }) {
     setCurrentProject,
     setCurrentCampaign,
     refreshData,
+    refreshCurrentProject,
     refreshPosts,
     loading,
   };
