@@ -107,7 +107,7 @@ export async function POST(request: NextRequest) {
     });
 
     // Publish to each platform
-    const supportedPlatforms = ['linkedin', 'x', 'youtube'] as const;
+    const supportedPlatforms = ['linkedin', 'x', 'youtube', 'threads', 'facebook'] as const;
     type SupportedPlatform = typeof supportedPlatforms[number];
 
     const filteredPlatforms = (post.platforms as string[])
@@ -172,7 +172,7 @@ export async function POST(request: NextRequest) {
  * Publish to social media platform
  */
 async function publishToSocialMedia(
-  platform: 'linkedin' | 'x' | 'youtube',
+  platform: 'linkedin' | 'x' | 'youtube' | 'threads' | 'facebook',
   post: ScheduledPost,
   selectedAccountIds: string[]
 ): Promise<void> {
@@ -213,6 +213,10 @@ async function publishToSocialMedia(
       await publishToX(account, post);
     } else if (platform === 'youtube') {
       await publishToYouTube(account, post);
+    } else if (platform === 'threads') {
+      await publishToThreads(account, post);
+    } else if (platform === 'facebook') {
+      await publishToFacebook(account, post);
     }
   }
 }
@@ -319,5 +323,145 @@ async function publishToYouTube(account: SocialAccount, post: ScheduledPost): Pr
   console.log(`Publishing to YouTube account: ${account.accountName}`);
   // TODO: Implement YouTube API publishing
   throw new Error('YouTube publishing not yet implemented');
+}
+
+/**
+ * Publish to Threads
+ * Threads API uses a two-step process: create container, then publish
+ */
+async function publishToThreads(account: SocialAccount, post: ScheduledPost): Promise<void> {
+  console.log('Publishing to Threads:', {
+    accountName: account.accountName,
+    accountId: account.accountId,
+    hasAccessToken: !!account.accessToken,
+    contentLength: post.content?.text?.length || 0
+  });
+
+  if (!account.accessToken) {
+    console.error('No access token for Threads account:', account.accountName);
+    throw new Error(`No Threads access token found for account: ${account.accountName}`);
+  }
+
+  const postText = post.content?.text?.trim();
+  if (!postText) {
+    throw new Error('Post text is required for Threads');
+  }
+
+  // Step 1: Create a media container
+  const containerResponse = await fetch(`https://graph.threads.net/v1.0/${account.accountId}/threads`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      media_type: 'TEXT',
+      text: postText,
+      access_token: account.accessToken
+    })
+  });
+
+  if (!containerResponse.ok) {
+    const errorText = await containerResponse.text();
+    console.error('Threads container creation error:', {
+      status: containerResponse.status,
+      statusText: containerResponse.statusText,
+      error: errorText,
+      accountName: account.accountName
+    });
+    throw new Error(`Threads API error (${containerResponse.status}): ${errorText}`);
+  }
+
+  const containerData = await containerResponse.json();
+  const creationId = containerData.id;
+
+  if (!creationId) {
+    throw new Error('Failed to get container ID from Threads API');
+  }
+
+  // Step 2: Publish the container
+  const publishResponse = await fetch(`https://graph.threads.net/v1.0/${account.accountId}/threads_publish`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      creation_id: creationId,
+      access_token: account.accessToken
+    })
+  });
+
+  if (!publishResponse.ok) {
+    const errorText = await publishResponse.text();
+    console.error('Threads publish error:', {
+      status: publishResponse.status,
+      statusText: publishResponse.statusText,
+      error: errorText,
+      accountName: account.accountName
+    });
+    throw new Error(`Threads publish error (${publishResponse.status}): ${errorText}`);
+  }
+
+  const publishData = await publishResponse.json();
+  console.log(`✓ Successfully published to Threads account: ${account.accountName}, post ID: ${publishData.id || ''}`);
+}
+
+/**
+ * Publish to Facebook Page
+ */
+async function publishToFacebook(account: SocialAccount, post: ScheduledPost): Promise<void> {
+  console.log('Publishing to Facebook:', {
+    accountName: account.accountName,
+    accountId: account.accountId,
+    accountType: account.accountType,
+    hasAccessToken: !!account.accessToken,
+    contentLength: post.content?.text?.length || 0
+  });
+
+  if (!account.accessToken) {
+    console.error('No access token for Facebook account:', account.accountName);
+    throw new Error(`No Facebook access token found for account: ${account.accountName}`);
+  }
+
+  const postText = post.content?.text?.trim();
+  if (!postText) {
+    throw new Error('Post text is required for Facebook');
+  }
+
+  // Publish to Facebook Page using the Graph API
+  // accountType can be 'page', 'personal', 'organization', or undefined
+  // For Facebook, we check if it's a page or personal account
+  const endpoint = (account.accountType as string) === 'page' 
+    ? `https://graph.facebook.com/v18.0/${account.accountId}/feed`
+    : `https://graph.facebook.com/v18.0/me/feed`;
+
+  const response = await fetch(endpoint, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      message: postText,
+      access_token: account.accessToken
+    })
+  });
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    console.error('Facebook API error:', {
+      status: response.status,
+      statusText: response.statusText,
+      error: errorText,
+      accountName: account.accountName,
+      accountType: account.accountType
+    });
+    
+    if (response.status === 401 || response.status === 403) {
+      throw new Error(`Facebook API auth error (${response.status}): token may be expired or missing permissions. ${errorText}`);
+    }
+    throw new Error(`Facebook API error (${response.status}): ${errorText}`);
+  }
+
+  const data = await response.json();
+  console.log(`✓ Successfully published to Facebook ${account.accountType || 'account'}: ${account.accountName}, post ID: ${data.id || ''}`);
 }
 
