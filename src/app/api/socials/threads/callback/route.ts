@@ -1,0 +1,166 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { getAdminDb } from '@/lib/firebase-admin';
+
+export const dynamic = 'force-dynamic';
+
+interface ThreadsProfile {
+  id: string;
+  name?: string;
+  username: string;
+  profile_pic_url?: string;
+}
+
+interface ThreadsTokenResponse {
+  access_token: string;
+  expires_in?: number;
+}
+
+/**
+ * Threads OAuth callback endpoint
+ * Handles the callback from Threads after user authorization
+ */
+export async function GET(request: NextRequest) {
+  try {
+    const { searchParams } = new URL(request.url);
+    const code = searchParams.get('code');
+    const state = searchParams.get('state');
+    const error = searchParams.get('error');
+
+    if (error) {
+      console.error('Threads OAuth error:', error);
+      return NextResponse.redirect(`${process.env.NEXT_PUBLIC_SITE_URL || 'https://antwork.io'}/settings/profile?error=threads_auth_failed`);
+    }
+
+    if (!code || !state) {
+      return NextResponse.redirect(`${process.env.NEXT_PUBLIC_SITE_URL || 'https://antwork.io'}/settings/profile?error=threads_auth_invalid`);
+    }
+
+    // Decode and validate state
+    let stateData;
+    try {
+      stateData = JSON.parse(Buffer.from(state, 'base64').toString());
+    } catch (error) {
+      console.error('Invalid state parameter:', error);
+      return NextResponse.redirect(`${process.env.NEXT_PUBLIC_SITE_URL || 'https://antwork.io'}/settings/profile?error=threads_auth_invalid`);
+    }
+
+    const { userId } = stateData;
+
+    // Exchange code for access token
+    const tokenResponse = await exchangeCodeForToken(code);
+    
+    if (!tokenResponse.access_token) {
+      console.error('Failed to get access token from Threads');
+      return NextResponse.redirect(`${process.env.NEXT_PUBLIC_SITE_URL || 'https://antwork.io'}/settings/profile?error=threads_auth_failed`);
+    }
+
+    // Get user profile from Threads
+    const profileResponse = await getThreadsProfile(tokenResponse.access_token);
+    
+    if (!profileResponse.id) {
+      console.error('Failed to get Threads profile');
+      return NextResponse.redirect(`${process.env.NEXT_PUBLIC_SITE_URL || 'https://antwork.io'}/settings/profile?error=threads_auth_failed`);
+    }
+
+    // Save Threads account to database
+    await saveThreadsAccount(userId, profileResponse, tokenResponse);
+
+    return NextResponse.redirect(`${process.env.NEXT_PUBLIC_SITE_URL || 'https://antwork.io'}/settings/profile?success=threads_connected`);
+
+  } catch (error) {
+    console.error('Threads OAuth callback error:', error);
+    return NextResponse.redirect(`${process.env.NEXT_PUBLIC_SITE_URL || 'https://antwork.io'}/settings/profile?error=threads_auth_failed`);
+  }
+}
+
+/**
+ * Exchange authorization code for access token
+ */
+async function exchangeCodeForToken(code: string): Promise<ThreadsTokenResponse> {
+  const threadsClientId = process.env.THREADS_CLIENT_ID;
+  const threadsClientSecret = process.env.THREADS_CLIENT_SECRET;
+  const redirectUri = `${process.env.NEXT_PUBLIC_SITE_URL || 'https://antwork.io'}/api/socials/threads/callback`;
+
+  const response = await fetch('https://www.threads.net/oauth/access_token', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/x-www-form-urlencoded',
+    },
+    body: new URLSearchParams({
+      client_id: threadsClientId!,
+      client_secret: threadsClientSecret!,
+      grant_type: 'authorization_code',
+      redirect_uri: redirectUri,
+      code: code,
+    }),
+  });
+
+  if (!response.ok) {
+    throw new Error(`Token exchange failed: ${response.statusText}`);
+  }
+
+  return await response.json();
+}
+
+/**
+ * Get user profile from Threads API
+ */
+async function getThreadsProfile(accessToken: string): Promise<ThreadsProfile> {
+  const response = await fetch('https://graph.threads.net/me', {
+    headers: {
+      'Authorization': `Bearer ${accessToken}`,
+    },
+  });
+
+  if (!response.ok) {
+    throw new Error(`Profile fetch failed: ${response.statusText}`);
+  }
+
+  return await response.json();
+}
+
+/**
+ * Save Threads account to Firestore
+ */
+async function saveThreadsAccount(
+  userId: string, 
+  profile: ThreadsProfile, 
+  tokenResponse: ThreadsTokenResponse
+) {
+  const db = getAdminDb();
+  
+  const threadsAccount = {
+    ownerId: userId,
+    platform: 'threads',
+    accountId: profile.id,
+    accountName: profile.name || profile.username,
+    accountHandle: profile.username,
+    accountType: 'personal',
+    accessToken: tokenResponse.access_token,
+    expiresAt: tokenResponse.expires_in 
+      ? new Date(Date.now() + tokenResponse.expires_in * 1000)
+      : null,
+    profileImageUrl: profile.profile_pic_url,
+    isActive: true,
+    connectedAt: new Date(),
+    lastSyncAt: new Date(),
+  };
+
+  // Check if account already exists
+  const existingQuery = await db.collection('social_accounts')
+    .where('ownerId', '==', userId)
+    .where('platform', '==', 'threads')
+    .where('accountId', '==', profile.id)
+    .limit(1)
+    .get();
+
+  if (existingQuery.empty) {
+    await db.collection('social_accounts').add(threadsAccount);
+  } else {
+    const existingDoc = existingQuery.docs[0];
+    await existingDoc.ref.update({
+      ...threadsAccount,
+      connectedAt: existingDoc.data().connectedAt, // Preserve original connection date
+    });
+  }
+}

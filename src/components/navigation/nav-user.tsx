@@ -3,7 +3,10 @@
 import {
   LogOutIcon,
   MoreVerticalIcon,
-  UserCircleIcon,
+  User,
+  Shield,
+  CreditCard,
+  Bell,
 } from "lucide-react"
 
 import {
@@ -14,8 +17,6 @@ import {
 import { useAuth } from "@/components/auth/auth-context"
 import { useRouter } from "next/navigation"
 import { useState } from "react"
-import { toast } from "sonner"
-import { AccountSettingsDialogTemplate } from "@/components/forms/auth/account-settings-form"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -34,10 +35,9 @@ import {
 
 export function NavUser() {
   const { isMobile } = useSidebar()
-  const { user: authUser, userProfile, logout, updateUserProfile } = useAuth()
+  const { user: authUser, userProfile, logout } = useAuth()
   const router = useRouter()
   const [logoutLoading, setLogoutLoading] = useState(false)
-  const [accountDialogOpen, setAccountDialogOpen] = useState(false)
 
 
   const handleLogout = async () => {
@@ -135,9 +135,21 @@ export function NavUser() {
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
-              <DropdownMenuItem onClick={() => setAccountDialogOpen(true)}>
-                <UserCircleIcon />
+              <DropdownMenuItem onClick={() => router.push('/settings/profile')}>
+                <User />
                 Account
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => router.push('/settings/privacy')}>
+                <Shield />
+                Privacy & Data
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => router.push('/settings/billing')}>
+                <CreditCard />
+                Billing
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => router.push('/settings/notifications')}>
+                <Bell />
+                Notifications
               </DropdownMenuItem>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
@@ -148,28 +160,6 @@ export function NavUser() {
           </DropdownMenuContent>
         </DropdownMenu>
       </SidebarMenuItem>
-      
-      <AccountSettingsDialogTemplate 
-        open={accountDialogOpen} 
-        onOpenChange={setAccountDialogOpen}
-        initialData={{
-          displayName: userProfile?.displayName || '',
-          firstName: userProfile?.firstName || '',
-          lastName: userProfile?.lastName || '',
-          company: userProfile?.company || '',
-          role: userProfile?.role || ''
-        }}
-        onSubmit={async (data) => {
-          try {
-            await updateUserProfile(data);
-            toast.success('Profile updated successfully!');
-            setAccountDialogOpen(false);
-          } catch (error) {
-            console.error('Error updating profile:', error);
-            toast.error('Failed to update profile. Please try again.');
-          }
-        }}
-      />
     </SidebarMenu>
   )
 }
