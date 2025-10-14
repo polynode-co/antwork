@@ -121,25 +121,39 @@ export function SocialConnectionsSettings({
 
       setAccounts(accountsData);
 
+      // Auto-select single-account platforms (X and Threads)
+      const updates: Record<string, string[]> = {};
+      let needsUpdate = false;
+
       // Auto-select X accounts if they exist but aren't selected yet
-      // X has a one-account-per-user policy, so we auto-select it
       if (accountsData.x.length > 0 && selectedAccounts.x.length === 0) {
         const xAccountIds = accountsData.x.map(acc => acc.id);
-        const newSelectedAccounts = {
-          ...selectedAccounts,
-          x: xAccountIds,
-        };
-        setSelectedAccounts(newSelectedAccounts);
+        updates['settings.selectedSocialAccounts.x'] = xAccountIds;
+        selectedAccounts.x = xAccountIds;
+        needsUpdate = true;
+      }
+
+      // Auto-select Threads accounts if they exist but aren't selected yet
+      // Threads has a one-account-per-connection policy, so we auto-select it
+      if (accountsData.threads.length > 0 && selectedAccounts.threads.length === 0) {
+        const threadsAccountIds = accountsData.threads.map(acc => acc.id);
+        updates['settings.selectedSocialAccounts.threads'] = threadsAccountIds;
+        selectedAccounts.threads = threadsAccountIds;
+        needsUpdate = true;
+      }
+
+      // Save to project settings if needed
+      if (needsUpdate) {
+        setSelectedAccounts({ ...selectedAccounts });
         
-        // Save to project settings
         try {
           const projectRef = doc(db, 'projects', projectId);
           await updateDoc(projectRef, {
-            'settings.selectedSocialAccounts.x': xAccountIds,
+            ...updates,
             updatedAt: new Date(),
           });
         } catch (error) {
-          console.error('Error auto-selecting X account:', error);
+          console.error('Error auto-selecting accounts:', error);
         }
       }
     } catch (error) {
@@ -394,11 +408,11 @@ export function SocialConnectionsSettings({
             isConnected={accounts.threads.length > 0}
             onConnect={() => handleConnect('threads')}
             onDisconnect={accounts.threads.length > 0 ? () => handleDisconnectPlatform('threads') : undefined}
-            accountName={accounts.threads.length > 0 ? `${accounts.threads.length} account(s) connected` : undefined}
-            accountHandle={accounts.threads.length > 0 ? 'Click to manage accounts' : undefined}
+            accountName={accounts.threads[0]?.accountName}
+            accountHandle={accounts.threads[0]?.accountHandle}
             profileImageUrl={accounts.threads[0]?.profileImageUrl}
           />
-          {renderAccountsList('threads', accounts.threads)}
+          {/* No account selection for Threads - one account per connection */}
         </div>
       </div>
 
