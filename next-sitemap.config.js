@@ -16,6 +16,8 @@ module.exports = {
     '/billing',
     '/home',
     '/onboarding',
+    '/settings',
+    '/settings/*',
   ],
   robotsTxtOptions: {
     policies: [
