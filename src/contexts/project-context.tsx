@@ -157,7 +157,7 @@ export function ProjectProvider({ children }: { children: ReactNode }) {
           .catch(error => console.error('Error fetching campaigns:', error));
       }
     }
-  }, [user?.uid, loading, projects, params.projectId, params.campaignId, currentProject?.id, currentCampaign?.id]);
+  }, [user?.uid, loading, projects, params.projectId, params.campaignId, currentProject?.id, currentCampaign?.id, currentCampaign]);
 
   // Clear any cached selections when the authenticated user changes
   useEffect(() => {

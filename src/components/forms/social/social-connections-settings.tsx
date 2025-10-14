@@ -271,7 +271,6 @@ export function SocialConnectionsSettings({
       // Extract teamId, projectId, and campaignId from URL structure
       // Expected: /home/team/[teamId]/project/[projectId]/campaign/[campaignId]
       const teamIndex = pathParts.indexOf('team');
-      const projectIndex = pathParts.indexOf('project');
       const campaignIndex = pathParts.indexOf('campaign');
       
       if (teamIndex !== -1 && pathParts[teamIndex + 1]) {
@@ -295,7 +294,6 @@ export function SocialConnectionsSettings({
       // Extract teamId, projectId, and campaignId from URL structure
       // Expected: /home/team/[teamId]/project/[projectId]/campaign/[campaignId]
       const teamIndex = pathParts.indexOf('team');
-      const projectIndex = pathParts.indexOf('project');
       const campaignIndex = pathParts.indexOf('campaign');
       
       if (teamIndex !== -1 && pathParts[teamIndex + 1]) {
@@ -319,7 +317,6 @@ export function SocialConnectionsSettings({
       // Extract teamId, projectId, and campaignId from URL structure
       // Expected: /home/team/[teamId]/project/[projectId]/campaign/[campaignId]
       const teamIndex = pathParts.indexOf('team');
-      const projectIndex = pathParts.indexOf('project');
       const campaignIndex = pathParts.indexOf('campaign');
       
       if (teamIndex !== -1 && pathParts[teamIndex + 1]) {
@@ -345,7 +342,6 @@ export function SocialConnectionsSettings({
       // Extract teamId, projectId, and campaignId from URL structure
       // Expected: /home/team/[teamId]/project/[projectId]/campaign/[campaignId]
       const teamIndex = pathParts.indexOf('team');
-      const projectIndex = pathParts.indexOf('project');
       const campaignIndex = pathParts.indexOf('campaign');
       
       if (teamIndex !== -1 && pathParts[teamIndex + 1]) {

@@ -120,7 +120,6 @@ export default function CampaignHome() {
   const [selectedDayDate, setSelectedDayDate] = useState<Date | null>(null);
   const [isDayModalOpen, setIsDayModalOpen] = useState(false);
   const [isSocialsDialogOpen, setIsSocialsDialogOpen] = useState(false);
-  const params = useParams();
   const searchParams = useSearchParams();
   const router = useRouter();
 
