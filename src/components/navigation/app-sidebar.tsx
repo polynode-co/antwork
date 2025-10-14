@@ -236,12 +236,24 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
 
   const handleProjectClick = (project: Project) => {
     setCurrentProject(project)
+    // Navigate to project-specific URL
+    if (currentTeam) {
+      router.push(`/home/team/${currentTeam.id}/project/${project.id}`)
+    } else {
+      router.push(`/home/project/${project.id}`)
+    }
   }
 
   const handleCampaignClick = (campaignId: string) => {
     const campaign = campaigns.find(c => c.id === campaignId)
     if (campaign) {
       setCurrentCampaign(campaign)
+      // Navigate to campaign-specific URL
+      if (currentTeam && currentProject) {
+        router.push(`/home/team/${currentTeam.id}/project/${currentProject.id}/campaign/${campaignId}`)
+      } else if (currentProject) {
+        router.push(`/home/project/${currentProject.id}/campaign/${campaignId}`)
+      }
     }
   }
 

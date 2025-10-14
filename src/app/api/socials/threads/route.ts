@@ -51,6 +51,8 @@ export async function GET(request: NextRequest) {
     const state = Buffer.from(JSON.stringify({
       userId: userId,
       projectId: projectId,
+      teamId: searchParams.get('teamId') || null,
+      campaignId: searchParams.get('campaignId') || null,
       timestamp: Date.now()
     })).toString('base64');
 

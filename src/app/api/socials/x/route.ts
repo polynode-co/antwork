@@ -15,6 +15,8 @@ export async function GET(request: NextRequest) {
   const searchParams = request.nextUrl.searchParams
   const projectId = searchParams.get('projectId')
   const userId = searchParams.get('userId')
+  const teamId = searchParams.get('teamId')
+  const campaignId = searchParams.get('campaignId')
 
   if (!projectId || !userId) {
     return NextResponse.json({ error: 'Missing projectId or userId' }, { status: 400 })
@@ -31,8 +33,14 @@ export async function GET(request: NextRequest) {
   const codeVerifier = base64UrlEncode(crypto.getRandomValues(new Uint8Array(32)).buffer)
   const codeChallenge = await generateCodeChallenge(codeVerifier)
 
-  // Pack state with projectId, userId, and code_verifier
-  const state = Buffer.from(JSON.stringify({ projectId, userId, v: codeVerifier })).toString('base64url')
+  // Pack state with projectId, userId, code_verifier, teamId, and campaignId
+  const state = Buffer.from(JSON.stringify({ 
+    projectId, 
+    userId, 
+    v: codeVerifier,
+    teamId: teamId || null,
+    campaignId: campaignId || null
+  })).toString('base64url')
 
   const scope = [
     'tweet.read',
