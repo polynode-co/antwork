@@ -17,6 +17,22 @@ interface ThreadsTokenResponse {
   expires_in?: number;
 }
 
+// Define the Firestore document shape we will write for Threads accounts
+interface ThreadsAccountDoc {
+  ownerId: string;
+  platform: 'threads';
+  accountId: string;
+  accountName: string;
+  accountHandle: string;
+  accountType: 'personal';
+  accessToken: string;
+  isActive: boolean;
+  connectedAt: Date;
+  lastSyncAt: Date;
+  expiresAt?: Date;
+  profileImageUrl?: string;
+}
+
 /**
  * Threads OAuth callback endpoint
  * Handles the callback from Threads after user authorization
@@ -136,7 +152,8 @@ async function saveThreadsAccount(
 ) {
   const db = getAdminDb();
   
-  const threadsAccount = {
+  // Build account data, only including fields that have values
+  const threadsAccount: ThreadsAccountDoc = {
     ownerId: userId,
     platform: 'threads',
     accountId: profile.id,
@@ -144,14 +161,19 @@ async function saveThreadsAccount(
     accountHandle: profile.username,
     accountType: 'personal',
     accessToken: tokenResponse.access_token,
-    expiresAt: tokenResponse.expires_in 
-      ? new Date(Date.now() + tokenResponse.expires_in * 1000)
-      : null,
-    profileImageUrl: profile.threads_profile_picture_url,
     isActive: true,
     connectedAt: new Date(),
     lastSyncAt: new Date(),
   };
+
+  // Add optional fields only if they exist
+  if (tokenResponse.expires_in) {
+    threadsAccount.expiresAt = new Date(Date.now() + tokenResponse.expires_in * 1000);
+  }
+
+  if (profile.threads_profile_picture_url) {
+    threadsAccount.profileImageUrl = profile.threads_profile_picture_url;
+  }
 
   // Check if account already exists
   const existingQuery = await db.collection('social_accounts')
