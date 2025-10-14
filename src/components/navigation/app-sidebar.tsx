@@ -81,7 +81,8 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     setCurrentProject,
     setCurrentCampaign,
     refreshData,
-    loading 
+    loading,
+    campaignsLoading
   } = useProject()
   
   const isCollapsed = state === "collapsed"
@@ -446,7 +447,11 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
           <div className="mb-6">
             {!isCollapsed && <h3 className="text-sm font-medium text-sidebar-foreground mb-3">Campaigns</h3>}
             <div className="space-y-1">
-              {campaigns.length === 0 && !isCollapsed ? (
+              {campaignsLoading ? (
+                <div className="flex items-center justify-center py-4">
+                  <div className="w-5 h-5 border-2 border-palette-gold border-t-transparent rounded-full animate-spin"></div>
+                </div>
+              ) : campaigns.length === 0 && !isCollapsed ? (
                 <div className="text-center py-4 text-sm text-muted-foreground">No campaigns yet</div>
               ) : (
                 campaigns.map((campaign) => (
