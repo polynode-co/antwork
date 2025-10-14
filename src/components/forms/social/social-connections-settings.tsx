@@ -155,15 +155,31 @@ export function SocialConnectionsSettings({
         };
 
         // Auto-select single-account platforms (X and Threads) if not already selected
+        let needsAutoSave = false;
         if (accountsData.x.length > 0 && newSelectedAccounts.x.length === 0) {
           newSelectedAccounts.x = accountsData.x.map(acc => acc.id);
+          needsAutoSave = true;
         }
         if (accountsData.threads.length > 0 && newSelectedAccounts.threads.length === 0) {
           newSelectedAccounts.threads = accountsData.threads.map(acc => acc.id);
+          needsAutoSave = true;
         }
 
         setSelectedAccounts(newSelectedAccounts);
         setSavedSelectedAccounts(newSelectedAccounts);
+        
+        // Auto-save selections for single-account platforms
+        if (needsAutoSave) {
+          try {
+            const projectRef = doc(db, 'projects', projectId);
+            await updateDoc(projectRef, {
+              'settings.selectedSocialAccounts': newSelectedAccounts,
+              updatedAt: new Date(),
+            });
+          } catch (error) {
+            console.error('Error auto-saving account selections:', error);
+          }
+        }
       }
     } catch (error) {
       console.error('Error loading social accounts:', error);

@@ -82,7 +82,7 @@ export function UpdatePostDialog({ trigger, post, onSuccess }: UpdatePostDialogP
     }
 
     checkAvailablePlatforms()
-  }, [currentProject, user?.uid])
+  }, [currentProject?.id, currentProject?.settings?.selectedSocialAccounts, user?.uid])
 
   // Format date and time from post.scheduledFor
   const formatDate = (date: Date) => {

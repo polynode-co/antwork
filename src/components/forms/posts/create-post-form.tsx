@@ -80,7 +80,7 @@ export function CreatePostDialog({ trigger, campaignId, campaigns, onSuccess, de
     }
 
     checkAvailablePlatforms()
-  }, [currentProject, user?.uid])
+  }, [currentProject?.id, currentProject?.settings?.selectedSocialAccounts, user?.uid])
 
   // Format default date to YYYY-MM-DD format
   const formatDateForInput = (date?: Date) => {
