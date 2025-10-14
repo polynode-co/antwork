@@ -48,7 +48,7 @@ export async function POST(request: NextRequest) {
 
     // Return required response format
     const response = {
-      url: `${process.env.NEXT_PUBLIC_SITE_URL || 'https://antwork.io'}/data-deletion-status?id=${confirmationCode}`,
+      url: `${process.env.NEXT_PUBLIC_APP_URL || 'https://antwork.io'}/data-deletion-status?id=${confirmationCode}`,
       confirmation_code: confirmationCode
     };
 

@@ -12,6 +12,7 @@ interface ThreadsProfile {
 
 interface ThreadsTokenResponse {
   access_token: string;
+  user_id?: number;
   expires_in?: number;
 }
 
@@ -28,11 +29,11 @@ export async function GET(request: NextRequest) {
 
     if (error) {
       console.error('Threads OAuth error:', error);
-      return NextResponse.redirect(`${process.env.NEXT_PUBLIC_SITE_URL || 'https://antwork.io'}/settings/profile?error=threads_auth_failed`);
+      return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/settings/profile?error=threads_auth_failed`);
     }
 
     if (!code || !state) {
-      return NextResponse.redirect(`${process.env.NEXT_PUBLIC_SITE_URL || 'https://antwork.io'}/settings/profile?error=threads_auth_invalid`);
+      return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/settings/profile?error=threads_auth_invalid`);
     }
 
     // Decode and validate state
@@ -41,7 +42,7 @@ export async function GET(request: NextRequest) {
       stateData = JSON.parse(Buffer.from(state, 'base64').toString());
     } catch (error) {
       console.error('Invalid state parameter:', error);
-      return NextResponse.redirect(`${process.env.NEXT_PUBLIC_SITE_URL || 'https://antwork.io'}/settings/profile?error=threads_auth_invalid`);
+      return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/settings/profile?error=threads_auth_invalid`);
     }
 
     const { userId } = stateData;
@@ -51,7 +52,7 @@ export async function GET(request: NextRequest) {
     
     if (!tokenResponse.access_token) {
       console.error('Failed to get access token from Threads');
-      return NextResponse.redirect(`${process.env.NEXT_PUBLIC_SITE_URL || 'https://antwork.io'}/settings/profile?error=threads_auth_failed`);
+      return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/settings/profile?error=threads_auth_failed`);
     }
 
     // Get user profile from Threads
@@ -59,17 +60,17 @@ export async function GET(request: NextRequest) {
     
     if (!profileResponse.id) {
       console.error('Failed to get Threads profile');
-      return NextResponse.redirect(`${process.env.NEXT_PUBLIC_SITE_URL || 'https://antwork.io'}/settings/profile?error=threads_auth_failed`);
+      return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/settings/profile?error=threads_auth_failed`);
     }
 
     // Save Threads account to database
     await saveThreadsAccount(userId, profileResponse, tokenResponse);
 
-    return NextResponse.redirect(`${process.env.NEXT_PUBLIC_SITE_URL || 'https://antwork.io'}/settings/profile?success=threads_connected`);
+    return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/settings/profile?success=threads_connected`);
 
   } catch (error) {
     console.error('Threads OAuth callback error:', error);
-    return NextResponse.redirect(`${process.env.NEXT_PUBLIC_SITE_URL || 'https://antwork.io'}/settings/profile?error=threads_auth_failed`);
+    return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/settings/profile?error=threads_auth_failed`);
   }
 }
 
@@ -79,9 +80,9 @@ export async function GET(request: NextRequest) {
 async function exchangeCodeForToken(code: string): Promise<ThreadsTokenResponse> {
   const threadsClientId = process.env.THREADS_CLIENT_ID;
   const threadsClientSecret = process.env.THREADS_CLIENT_SECRET;
-  const redirectUri = `${process.env.NEXT_PUBLIC_SITE_URL || 'https://antwork.io'}/api/socials/threads/callback`;
+  const redirectUri = `${process.env.NEXT_PUBLIC_APP_URL}/api/socials/threads/callback`;
 
-  const response = await fetch('https://www.threads.net/oauth/access_token', {
+  const response = await fetch('https://graph.threads.net/oauth/access_token', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/x-www-form-urlencoded',
@@ -96,6 +97,8 @@ async function exchangeCodeForToken(code: string): Promise<ThreadsTokenResponse>
   });
 
   if (!response.ok) {
+    const errorText = await response.text();
+    console.error('Token exchange failed:', errorText);
     throw new Error(`Token exchange failed: ${response.statusText}`);
   }
 
@@ -106,13 +109,16 @@ async function exchangeCodeForToken(code: string): Promise<ThreadsTokenResponse>
  * Get user profile from Threads API
  */
 async function getThreadsProfile(accessToken: string): Promise<ThreadsProfile> {
-  const response = await fetch('https://graph.threads.net/me', {
-    headers: {
-      'Authorization': `Bearer ${accessToken}`,
-    },
+  const fields = 'id,username,name,profile_pic_url';
+  const url = `https://graph.threads.net/v1.0/me?fields=${fields}&access_token=${accessToken}`;
+  
+  const response = await fetch(url, {
+    method: 'GET',
   });
 
   if (!response.ok) {
+    const errorText = await response.text();
+    console.error('Profile fetch failed:', errorText);
     throw new Error(`Profile fetch failed: ${response.statusText}`);
   }
 
