@@ -25,6 +25,12 @@ export function CreatePostDialog({ trigger, campaignId, campaigns, onSuccess, de
   const { currentProject } = useProject()
   const [availablePlatforms, setAvailablePlatforms] = useState<string[]>([])
 
+  // Serialize selected accounts to detect deep changes
+  const selectedAccountsKey = React.useMemo(
+    () => JSON.stringify(currentProject?.settings?.selectedSocialAccounts || {}),
+    [currentProject?.settings?.selectedSocialAccounts]
+  )
+
   // Check available platforms by verifying actual social accounts
   useEffect(() => {
     const checkAvailablePlatforms = async () => {
@@ -115,7 +121,7 @@ export function CreatePostDialog({ trigger, campaignId, campaigns, onSuccess, de
     }
 
     checkAvailablePlatforms()
-  }, [currentProject?.id, currentProject?.settings?.selectedSocialAccounts, user?.uid])
+  }, [currentProject?.id, selectedAccountsKey, user?.uid])
 
   // Format default date to YYYY-MM-DD format
   const formatDateForInput = (date?: Date) => {
