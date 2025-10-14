@@ -39,7 +39,6 @@ interface SocialConnectionsSettingsProps {
     facebook?: string[];
     threads?: string[];
   };
-  onSaveComplete?: () => void;
 }
 
 export function SocialConnectionsSettings({
@@ -47,7 +46,6 @@ export function SocialConnectionsSettings({
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   currentConnections: _currentConnections,
   selectedAccounts: initialSelectedAccounts,
-  onSaveComplete,
 }: SocialConnectionsSettingsProps) {
   const { user } = useAuth();
   const [accounts, setAccounts] = useState<{
@@ -72,19 +70,7 @@ export function SocialConnectionsSettings({
     facebook: initialSelectedAccounts?.facebook || [],
     threads: initialSelectedAccounts?.threads || [],
   });
-  const [savedSelectedAccounts, setSavedSelectedAccounts] = useState<{
-    linkedin: string[];
-    x: string[];
-    facebook: string[];
-    threads: string[];
-  }>({
-    linkedin: initialSelectedAccounts?.linkedin || [],
-    x: initialSelectedAccounts?.x || [],
-    facebook: initialSelectedAccounts?.facebook || [],
-    threads: initialSelectedAccounts?.threads || [],
-  });
   const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
   const [syncing, setSyncing] = useState<'facebook' | 'linkedin' | null>(null);
   const [disconnectDialogOpen, setDisconnectDialogOpen] = useState(false);
   const [pendingDisconnect, setPendingDisconnect] = useState<{
@@ -154,16 +140,105 @@ export function SocialConnectionsSettings({
           threads: savedSelections.threads || [],
         };
 
-        // Auto-select single-account platforms (X and Threads) if not already selected
-        if (accountsData.x.length > 0 && newSelectedAccounts.x.length === 0) {
-          newSelectedAccounts.x = accountsData.x.map(acc => acc.id);
-        }
-        if (accountsData.threads.length > 0 && newSelectedAccounts.threads.length === 0) {
-          newSelectedAccounts.threads = accountsData.threads.map(acc => acc.id);
+        // Clean up stale account IDs and auto-select single-account platforms
+        let needsAutoSave = false;
+        
+        // Clean up X accounts - remove stale IDs and auto-select if needed
+        if (accountsData.x.length > 0) {
+          const validXIds = newSelectedAccounts.x.filter((id: string) => 
+            accountsData.x.some(acc => acc.id === id)
+          );
+          if (validXIds.length === 0) {
+            // No valid selections, auto-select all X accounts
+            newSelectedAccounts.x = accountsData.x.map(acc => acc.id);
+            needsAutoSave = true;
+          } else if (validXIds.length !== newSelectedAccounts.x.length) {
+            // Some stale IDs found, clean them up
+            newSelectedAccounts.x = validXIds;
+            needsAutoSave = true;
+          }
+        } else {
+          // No X accounts, clear selection
+          if (newSelectedAccounts.x.length > 0) {
+            newSelectedAccounts.x = [];
+            needsAutoSave = true;
+          }
         }
 
+        // Clean up Threads accounts - remove stale IDs and auto-select if needed
+        if (accountsData.threads.length > 0) {
+          const validThreadsIds = newSelectedAccounts.threads.filter((id: string) => 
+            accountsData.threads.some(acc => acc.id === id)
+          );
+          if (validThreadsIds.length === 0) {
+            // No valid selections, auto-select all Threads accounts
+            newSelectedAccounts.threads = accountsData.threads.map(acc => acc.id);
+            needsAutoSave = true;
+          } else if (validThreadsIds.length !== newSelectedAccounts.threads.length) {
+            // Some stale IDs found, clean them up
+            newSelectedAccounts.threads = validThreadsIds;
+            needsAutoSave = true;
+          }
+        } else {
+          // No Threads accounts, clear selection
+          if (newSelectedAccounts.threads.length > 0) {
+            newSelectedAccounts.threads = [];
+            needsAutoSave = true;
+          }
+        }
+
+        // Clean up LinkedIn accounts - remove stale IDs
+        if (accountsData.linkedin.length > 0) {
+          const validLinkedInIds = newSelectedAccounts.linkedin.filter((id: string) => 
+            accountsData.linkedin.some(acc => acc.id === id)
+          );
+          if (validLinkedInIds.length !== newSelectedAccounts.linkedin.length) {
+            newSelectedAccounts.linkedin = validLinkedInIds;
+            needsAutoSave = true;
+          }
+        } else {
+          if (newSelectedAccounts.linkedin.length > 0) {
+            newSelectedAccounts.linkedin = [];
+            needsAutoSave = true;
+          }
+        }
+
+        // Clean up Facebook accounts - remove stale IDs
+        if (accountsData.facebook.length > 0) {
+          const validFacebookIds = newSelectedAccounts.facebook.filter((id: string) => 
+            accountsData.facebook.some(acc => acc.id === id)
+          );
+          if (validFacebookIds.length !== newSelectedAccounts.facebook.length) {
+            newSelectedAccounts.facebook = validFacebookIds;
+            needsAutoSave = true;
+          }
+        } else {
+          if (newSelectedAccounts.facebook.length > 0) {
+            newSelectedAccounts.facebook = [];
+            needsAutoSave = true;
+          }
+        }
+
+        console.log('🧹 Account cleanup completed:', {
+          originalSelections: savedSelections,
+          cleanedSelections: newSelectedAccounts,
+          needsAutoSave
+        });
+
         setSelectedAccounts(newSelectedAccounts);
-        setSavedSelectedAccounts(newSelectedAccounts);
+        
+        // Auto-save selections for single-account platforms
+        if (needsAutoSave) {
+          try {
+            const projectRef = doc(db, 'projects', projectId);
+            await updateDoc(projectRef, {
+              'settings.selectedSocialAccounts': newSelectedAccounts,
+              updatedAt: new Date(),
+            });
+          } catch (error) {
+            console.error('Error auto-saving account selections:', error);
+          }
+        }
       }
     } catch (error) {
       console.error('Error loading social accounts:', error);
@@ -240,7 +315,7 @@ export function SocialConnectionsSettings({
     }
   };
 
-  const handleAccountSelection = (platform: 'linkedin' | 'x' | 'facebook' | 'threads', accountId: string, checked: boolean) => {
+  const handleAccountSelection = async (platform: 'linkedin' | 'x' | 'facebook' | 'threads', accountId: string, checked: boolean) => {
     const newSelectedAccounts = { ...selectedAccounts };
     
     if (checked) {
@@ -252,32 +327,21 @@ export function SocialConnectionsSettings({
     }
 
     setSelectedAccounts(newSelectedAccounts);
-  };
-
-  const handleSaveChanges = async () => {
-    setSaving(true);
     
+    // Auto-save immediately
     try {
       const projectRef = doc(db, 'projects', projectId);
       await updateDoc(projectRef, {
-        'settings.selectedSocialAccounts': selectedAccounts,
+        'settings.selectedSocialAccounts': newSelectedAccounts,
         updatedAt: new Date(),
       });
       
-      setSavedSelectedAccounts(selectedAccounts);
-      toast.success('Changes saved successfully');
-      
-      // Close the dialog after saving
-      if (onSaveComplete) {
-        onSaveComplete();
-      }
     } catch (error) {
-      console.error('Error saving changes:', error);
-      toast.error('Failed to save changes');
-    } finally {
-      setSaving(false);
+      console.error('Error saving account selection:', error);
+      toast.error('Failed to save selection');
     }
   };
+
 
   const handleDisconnectAccount = (accountId: string, accountName: string, platform: 'linkedin' | 'x' | 'facebook' | 'threads') => {
     setPendingDisconnect({ accountId, accountName, platform });
@@ -339,12 +403,6 @@ export function SocialConnectionsSettings({
       toast.info('Please disconnect individual accounts below');
     }
   };
-
-  // Check if there are unsaved changes
-  const hasUnsavedChanges = () => {
-    return JSON.stringify(selectedAccounts) !== JSON.stringify(savedSelectedAccounts);
-  };
-
 
   if (loading) {
     return (
@@ -515,22 +573,6 @@ export function SocialConnectionsSettings({
           />
           {/* No account selection for Threads - one account per connection */}
         </div>
-      </div>
-
-      {/* Save Changes Button */}
-      <div className="flex justify-end items-center gap-3 pt-4 border-t border-gray-200">
-        {hasUnsavedChanges() && (
-          <span className="text-sm text-amber-600">
-            You have unsaved changes
-          </span>
-        )}
-        <Button
-          onClick={handleSaveChanges}
-          disabled={saving || !hasUnsavedChanges()}
-          className="bg-palette-navy hover:bg-palette-navy-light text-white"
-        >
-          {saving ? 'Saving...' : 'Save Changes'}
-        </Button>
       </div>
 
       {/* Disconnect Confirmation Dialog */}

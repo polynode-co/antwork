@@ -36,51 +36,108 @@ export function CreatePostDialog({ trigger, campaignId, campaigns, onSuccess, de
       const platforms: string[] = []
       const selectedAccounts = currentProject.settings.selectedSocialAccounts
 
-      // X and Threads - simple length check
-      if (selectedAccounts.x && selectedAccounts.x.length > 0) {
-        platforms.push('x')
-      }
-      if (selectedAccounts.threads && selectedAccounts.threads.length > 0) {
-        platforms.push('threads')
-      }
-      if (selectedAccounts.linkedin && selectedAccounts.linkedin.length > 0) {
-        platforms.push('linkedin')
-      }
+      console.log('🔍 Checking available platforms...', {
+        projectId: currentProject.id,
+        userId: user.uid,
+        selectedAccounts
+      })
 
-      // Facebook - need to verify at least one PAGE is selected
-      if (selectedAccounts.facebook && selectedAccounts.facebook.length > 0) {
-        try {
-          const accountsRef = collection(db, 'social_accounts')
-          const q = query(
-            accountsRef,
-            where('projectId', '==', currentProject.id),
-            where('ownerId', '==', user.uid),
-            where('platform', '==', 'facebook'),
-            where('isActive', '==', true)
-          )
-          const snapshot = await getDocs(q)
+      try {
+        // Fetch all active social accounts for this project
+        const accountsRef = collection(db, 'social_accounts')
+        const q = query(
+          accountsRef,
+          where('projectId', '==', currentProject.id),
+          where('ownerId', '==', user.uid),
+          where('isActive', '==', true)
+        )
+        const snapshot = await getDocs(q)
+        
+        console.log('📊 Found social accounts:', snapshot.docs.length, snapshot.docs.map(doc => ({
+          id: doc.id,
+          platform: doc.data().platform,
+          accountType: doc.data().accountType
+        })))
+        
+        // Create a map of platform -> account IDs
+        const activeAccountsByPlatform: Record<string, string[]> = {
+          x: [],
+          threads: [],
+          linkedin: [],
+          facebook: []
+        }
+        
+        snapshot.docs.forEach(doc => {
+          const data = doc.data()
+          const platform = data.platform as string
+          if (platform in activeAccountsByPlatform) {
+            activeAccountsByPlatform[platform].push(doc.id)
+          }
+        })
+
+        // X - verify account exists and is selected (or auto-select if single account)
+        if (activeAccountsByPlatform.x.length > 0) {
+          const hasActiveAccount = selectedAccounts.x && selectedAccounts.x.length > 0 && 
+            selectedAccounts.x.some(id => activeAccountsByPlatform.x.includes(id))
           
-          // Check if any selected account is a page
+          // For single-account platforms, if no valid selection exists, consider it available
+          if (hasActiveAccount || activeAccountsByPlatform.x.length === 1) {
+            platforms.push('x')
+          }
+        }
+
+        // Threads - verify account exists and is selected (or auto-select if single account)
+        if (activeAccountsByPlatform.threads.length > 0) {
+          const hasActiveAccount = selectedAccounts.threads && selectedAccounts.threads.length > 0 && 
+            selectedAccounts.threads.some(id => activeAccountsByPlatform.threads.includes(id))
+          
+          console.log('🧵 Threads check:', {
+            selectedIds: selectedAccounts.threads,
+            activeIds: activeAccountsByPlatform.threads,
+            hasActiveAccount,
+            willBeAvailable: hasActiveAccount || activeAccountsByPlatform.threads.length === 1
+          })
+          
+          // For single-account platforms, if no valid selection exists, consider it available
+          if (hasActiveAccount || activeAccountsByPlatform.threads.length === 1) {
+            platforms.push('threads')
+          }
+        }
+
+        // LinkedIn - verify account exists and is selected
+        if (activeAccountsByPlatform.linkedin.length > 0) {
+          const hasActiveAccount = selectedAccounts.linkedin && selectedAccounts.linkedin.length > 0 && 
+            selectedAccounts.linkedin.some(id => activeAccountsByPlatform.linkedin.includes(id))
+          
+          if (hasActiveAccount) {
+            platforms.push('linkedin')
+          }
+        }
+
+        // Facebook - verify at least one PAGE is selected
+        if (selectedAccounts.facebook && selectedAccounts.facebook.length > 0) {
           const hasPageSelected = snapshot.docs.some(doc => {
             const data = doc.data()
+            const isPlatformMatch = data.platform === 'facebook'
             const isPage = (data.accountType as string) === 'page'
             const isSelected = selectedAccounts.facebook?.includes(doc.id) || false
-            return isPage && isSelected
+            return isPlatformMatch && isPage && isSelected
           })
 
           if (hasPageSelected) {
             platforms.push('facebook')
           }
-        } catch (error) {
-          console.error('Error checking Facebook pages:', error)
         }
+      } catch (error) {
+        console.error('Error checking available platforms:', error)
       }
 
+      console.log('✅ Available platforms:', platforms)
       setAvailablePlatforms(platforms)
     }
 
     checkAvailablePlatforms()
-  }, [currentProject, user?.uid])
+  }, [currentProject?.id, currentProject?.settings?.selectedSocialAccounts, user?.uid])
 
   // Format default date to YYYY-MM-DD format
   const formatDateForInput = (date?: Date) => {
