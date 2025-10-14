@@ -21,15 +21,17 @@ export function SocialsDialog({ trigger, project, open: controlledOpen, onOpenCh
   const isOpen = controlledOpen !== undefined ? controlledOpen : dialogOpen;
   const setIsOpen = onOpenChange || setDialogOpen;
 
-  const handleSaveComplete = async () => {
-    // Refresh project data to update available platforms
-    await refreshCurrentProject();
-    // Close the dialog
-    setIsOpen(false);
+  // Refresh project when dialog closes
+  const handleOpenChange = async (open: boolean) => {
+    if (!open) {
+      // Dialog is closing - refresh project data
+      await refreshCurrentProject();
+    }
+    setIsOpen(open);
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={setIsOpen}>
+    <Dialog open={isOpen} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
         {trigger}
       </DialogTrigger>
@@ -46,7 +48,6 @@ export function SocialsDialog({ trigger, project, open: controlledOpen, onOpenCh
             projectId={project.id}
             currentConnections={project.settings.socialMediaConnections}
             selectedAccounts={project.settings.selectedSocialAccounts}
-            onSaveComplete={handleSaveComplete}
           />
         </div>
       </DialogContent>

@@ -39,7 +39,6 @@ interface SocialConnectionsSettingsProps {
     facebook?: string[];
     threads?: string[];
   };
-  onSaveComplete?: () => void;
 }
 
 export function SocialConnectionsSettings({
@@ -47,7 +46,6 @@ export function SocialConnectionsSettings({
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   currentConnections: _currentConnections,
   selectedAccounts: initialSelectedAccounts,
-  onSaveComplete,
 }: SocialConnectionsSettingsProps) {
   const { user } = useAuth();
   const [accounts, setAccounts] = useState<{
@@ -72,19 +70,7 @@ export function SocialConnectionsSettings({
     facebook: initialSelectedAccounts?.facebook || [],
     threads: initialSelectedAccounts?.threads || [],
   });
-  const [savedSelectedAccounts, setSavedSelectedAccounts] = useState<{
-    linkedin: string[];
-    x: string[];
-    facebook: string[];
-    threads: string[];
-  }>({
-    linkedin: initialSelectedAccounts?.linkedin || [],
-    x: initialSelectedAccounts?.x || [],
-    facebook: initialSelectedAccounts?.facebook || [],
-    threads: initialSelectedAccounts?.threads || [],
-  });
   const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
   const [syncing, setSyncing] = useState<'facebook' | 'linkedin' | null>(null);
   const [disconnectDialogOpen, setDisconnectDialogOpen] = useState(false);
   const [pendingDisconnect, setPendingDisconnect] = useState<{
@@ -166,7 +152,6 @@ export function SocialConnectionsSettings({
         }
 
         setSelectedAccounts(newSelectedAccounts);
-        setSavedSelectedAccounts(newSelectedAccounts);
         
         // Auto-save selections for single-account platforms
         if (needsAutoSave) {
@@ -256,7 +241,7 @@ export function SocialConnectionsSettings({
     }
   };
 
-  const handleAccountSelection = (platform: 'linkedin' | 'x' | 'facebook' | 'threads', accountId: string, checked: boolean) => {
+  const handleAccountSelection = async (platform: 'linkedin' | 'x' | 'facebook' | 'threads', accountId: string, checked: boolean) => {
     const newSelectedAccounts = { ...selectedAccounts };
     
     if (checked) {
@@ -268,32 +253,21 @@ export function SocialConnectionsSettings({
     }
 
     setSelectedAccounts(newSelectedAccounts);
-  };
-
-  const handleSaveChanges = async () => {
-    setSaving(true);
     
+    // Auto-save immediately
     try {
       const projectRef = doc(db, 'projects', projectId);
       await updateDoc(projectRef, {
-        'settings.selectedSocialAccounts': selectedAccounts,
+        'settings.selectedSocialAccounts': newSelectedAccounts,
         updatedAt: new Date(),
       });
       
-      setSavedSelectedAccounts(selectedAccounts);
-      toast.success('Changes saved successfully');
-      
-      // Close the dialog after saving
-      if (onSaveComplete) {
-        onSaveComplete();
-      }
     } catch (error) {
-      console.error('Error saving changes:', error);
-      toast.error('Failed to save changes');
-    } finally {
-      setSaving(false);
+      console.error('Error saving account selection:', error);
+      toast.error('Failed to save selection');
     }
   };
+
 
   const handleDisconnectAccount = (accountId: string, accountName: string, platform: 'linkedin' | 'x' | 'facebook' | 'threads') => {
     setPendingDisconnect({ accountId, accountName, platform });
@@ -355,12 +329,6 @@ export function SocialConnectionsSettings({
       toast.info('Please disconnect individual accounts below');
     }
   };
-
-  // Check if there are unsaved changes
-  const hasUnsavedChanges = () => {
-    return JSON.stringify(selectedAccounts) !== JSON.stringify(savedSelectedAccounts);
-  };
-
 
   if (loading) {
     return (
@@ -531,22 +499,6 @@ export function SocialConnectionsSettings({
           />
           {/* No account selection for Threads - one account per connection */}
         </div>
-      </div>
-
-      {/* Save Changes Button */}
-      <div className="flex justify-end items-center gap-3 pt-4 border-t border-gray-200">
-        {hasUnsavedChanges() && (
-          <span className="text-sm text-amber-600">
-            You have unsaved changes
-          </span>
-        )}
-        <Button
-          onClick={handleSaveChanges}
-          disabled={saving || !hasUnsavedChanges()}
-          className="bg-palette-navy hover:bg-palette-navy-light text-white"
-        >
-          {saving ? 'Saving...' : 'Save Changes'}
-        </Button>
       </div>
 
       {/* Disconnect Confirmation Dialog */}

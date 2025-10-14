@@ -25,12 +25,6 @@ export function CreatePostDialog({ trigger, campaignId, campaigns, onSuccess, de
   const { currentProject } = useProject()
   const [availablePlatforms, setAvailablePlatforms] = useState<string[]>([])
 
-  // Serialize selected accounts to detect deep changes
-  const selectedAccountsKey = React.useMemo(
-    () => JSON.stringify(currentProject?.settings?.selectedSocialAccounts || {}),
-    [currentProject?.settings?.selectedSocialAccounts]
-  )
-
   // Check available platforms by verifying actual social accounts
   useEffect(() => {
     const checkAvailablePlatforms = async () => {
@@ -42,6 +36,12 @@ export function CreatePostDialog({ trigger, campaignId, campaigns, onSuccess, de
       const platforms: string[] = []
       const selectedAccounts = currentProject.settings.selectedSocialAccounts
 
+      console.log('🔍 Checking available platforms...', {
+        projectId: currentProject.id,
+        userId: user.uid,
+        selectedAccounts
+      })
+
       try {
         // Fetch all active social accounts for this project
         const accountsRef = collection(db, 'social_accounts')
@@ -52,6 +52,12 @@ export function CreatePostDialog({ trigger, campaignId, campaigns, onSuccess, de
           where('isActive', '==', true)
         )
         const snapshot = await getDocs(q)
+        
+        console.log('📊 Found social accounts:', snapshot.docs.length, snapshot.docs.map(doc => ({
+          id: doc.id,
+          platform: doc.data().platform,
+          accountType: doc.data().accountType
+        })))
         
         // Create a map of platform -> account IDs
         const activeAccountsByPlatform: Record<string, string[]> = {
@@ -84,6 +90,11 @@ export function CreatePostDialog({ trigger, campaignId, campaigns, onSuccess, de
           const hasActiveAccount = selectedAccounts.threads.some(id => 
             activeAccountsByPlatform.threads.includes(id)
           )
+          console.log('🧵 Threads check:', {
+            selectedIds: selectedAccounts.threads,
+            activeIds: activeAccountsByPlatform.threads,
+            hasActiveAccount
+          })
           if (hasActiveAccount) {
             platforms.push('threads')
           }
@@ -117,11 +128,12 @@ export function CreatePostDialog({ trigger, campaignId, campaigns, onSuccess, de
         console.error('Error checking available platforms:', error)
       }
 
+      console.log('✅ Available platforms:', platforms)
       setAvailablePlatforms(platforms)
     }
 
     checkAvailablePlatforms()
-  }, [currentProject?.id, selectedAccountsKey, user?.uid])
+  }, [currentProject?.id, currentProject?.settings?.selectedSocialAccounts, user?.uid])
 
   // Format default date to YYYY-MM-DD format
   const formatDateForInput = (date?: Date) => {

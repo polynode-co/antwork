@@ -27,12 +27,6 @@ export function UpdatePostDialog({ trigger, post, onSuccess }: UpdatePostDialogP
   const [isDeleting, setIsDeleting] = React.useState(false)
   const [availablePlatforms, setAvailablePlatforms] = useState<string[]>([])
 
-  // Serialize selected accounts to detect deep changes
-  const selectedAccountsKey = React.useMemo(
-    () => JSON.stringify(currentProject?.settings?.selectedSocialAccounts || {}),
-    [currentProject?.settings?.selectedSocialAccounts]
-  )
-
   // Check available platforms by verifying actual social accounts
   useEffect(() => {
     const checkAvailablePlatforms = async () => {
@@ -123,7 +117,7 @@ export function UpdatePostDialog({ trigger, post, onSuccess }: UpdatePostDialogP
     }
 
     checkAvailablePlatforms()
-  }, [currentProject?.id, selectedAccountsKey, user?.uid])
+  }, [currentProject?.id, currentProject?.settings?.selectedSocialAccounts, user?.uid])
 
   // Format date and time from post.scheduledFor
   const formatDate = (date: Date) => {
