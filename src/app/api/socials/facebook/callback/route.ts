@@ -134,26 +134,65 @@ export async function GET(request: NextRequest) {
       };
 
       await adminDb.collection('social_accounts').add(newAccountData);
+    }
 
-      // Also create page accounts if user has pages
-      for (const page of pages) {
-        const pageAccountData = {
-          projectId: projectId,
+    // Sync page accounts (always check for new/updated pages)
+    const currentPageIds = pages.map((p: { id: string }) => p.id);
+    
+    for (const page of pages) {
+      // Check if page account already exists
+      const existingPageQuery = await adminDb
+        .collection('social_accounts')
+        .where('ownerId', '==', userId)
+        .where('platform', '==', 'facebook')
+        .where('accountId', '==', page.id)
+        .limit(1)
+        .get();
+
+      const pageAccountData = {
+        projectId: projectId,
+        accountName: page.name,
+        accountHandle: page.name,
+        accountType: 'page',
+        profileImageUrl: page.picture?.data?.url,
+        isActive: true,
+        lastSyncAt: admin.firestore.FieldValue.serverTimestamp(),
+        accessToken: page.access_token, // TODO: Encrypt in production
+        expiresAt,
+      };
+
+      if (!existingPageQuery.empty) {
+        // Update existing page account
+        const existingPage = existingPageQuery.docs[0];
+        await existingPage.ref.update(pageAccountData);
+      } else {
+        // Create new page account
+        await adminDb.collection('social_accounts').add({
+          ...pageAccountData,
           ownerId: userId,
           platform: 'facebook',
           accountId: page.id,
-          accountName: page.name,
-          accountHandle: page.name,
-          accountType: 'page',
-          profileImageUrl: page.picture?.data?.url,
-          isActive: true,
           connectedAt: admin.firestore.FieldValue.serverTimestamp(),
-          lastSyncAt: admin.firestore.FieldValue.serverTimestamp(),
-          accessToken: page.access_token, // TODO: Encrypt in production
-          expiresAt,
-        };
+        });
+      }
+    }
 
-        await adminDb.collection('social_accounts').add(pageAccountData);
+    // Deactivate pages that are no longer managed by this user
+    const allPagesQuery = await adminDb
+      .collection('social_accounts')
+      .where('ownerId', '==', userId)
+      .where('platform', '==', 'facebook')
+      .where('accountType', '==', 'page')
+      .get();
+
+    for (const pageDoc of allPagesQuery.docs) {
+      const pageData = pageDoc.data();
+      if (!currentPageIds.includes(pageData.accountId)) {
+        // Page no longer managed - mark as inactive
+        await pageDoc.ref.update({
+          isActive: false,
+          lastSyncAt: admin.firestore.FieldValue.serverTimestamp(),
+        });
       }
     }
 

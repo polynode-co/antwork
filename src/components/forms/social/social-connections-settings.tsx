@@ -12,7 +12,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Trash2 } from 'lucide-react';
+import { Trash2, RefreshCw } from 'lucide-react';
 import { FORM_STYLES } from '@/components/forms/shared/form-styles';
 import {
   AlertDialog,
@@ -71,6 +71,7 @@ export function SocialConnectionsSettings({
     threads: initialSelectedAccounts?.threads || [],
   });
   const [loading, setLoading] = useState(true);
+  const [syncing, setSyncing] = useState<'facebook' | 'linkedin' | null>(null);
   const [disconnectDialogOpen, setDisconnectDialogOpen] = useState(false);
   const [pendingDisconnect, setPendingDisconnect] = useState<{
     accountId: string;
@@ -121,25 +122,39 @@ export function SocialConnectionsSettings({
 
       setAccounts(accountsData);
 
+      // Auto-select single-account platforms (X and Threads)
+      const updates: Record<string, string[]> = {};
+      let needsUpdate = false;
+
       // Auto-select X accounts if they exist but aren't selected yet
-      // X has a one-account-per-user policy, so we auto-select it
       if (accountsData.x.length > 0 && selectedAccounts.x.length === 0) {
         const xAccountIds = accountsData.x.map(acc => acc.id);
-        const newSelectedAccounts = {
-          ...selectedAccounts,
-          x: xAccountIds,
-        };
-        setSelectedAccounts(newSelectedAccounts);
+        updates['settings.selectedSocialAccounts.x'] = xAccountIds;
+        selectedAccounts.x = xAccountIds;
+        needsUpdate = true;
+      }
+
+      // Auto-select Threads accounts if they exist but aren't selected yet
+      // Threads has a one-account-per-connection policy, so we auto-select it
+      if (accountsData.threads.length > 0 && selectedAccounts.threads.length === 0) {
+        const threadsAccountIds = accountsData.threads.map(acc => acc.id);
+        updates['settings.selectedSocialAccounts.threads'] = threadsAccountIds;
+        selectedAccounts.threads = threadsAccountIds;
+        needsUpdate = true;
+      }
+
+      // Save to project settings if needed
+      if (needsUpdate) {
+        setSelectedAccounts({ ...selectedAccounts });
         
-        // Save to project settings
         try {
           const projectRef = doc(db, 'projects', projectId);
           await updateDoc(projectRef, {
-            'settings.selectedSocialAccounts.x': xAccountIds,
+            ...updates,
             updatedAt: new Date(),
           });
         } catch (error) {
-          console.error('Error auto-selecting X account:', error);
+          console.error('Error auto-selecting accounts:', error);
         }
       }
     } catch (error) {
@@ -175,6 +190,44 @@ export function SocialConnectionsSettings({
       // Redirect to Threads OAuth with Firebase token and projectId
       const token = await user.getIdToken();
       window.location.href = `/api/socials/threads?token=${encodeURIComponent(token)}&projectId=${projectId}&userId=${user.uid}`;
+    }
+  };
+
+  const handleSync = async (platform: 'facebook' | 'linkedin') => {
+    if (!user?.uid) {
+      toast.error('You must be logged in to sync accounts');
+      return;
+    }
+
+    setSyncing(platform);
+    
+    try {
+      // Call the sync API endpoint
+      const response = await fetch(`/api/socials/${platform}/sync`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          userId: user.uid,
+          projectId: projectId,
+        }),
+      });
+
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.error || 'Failed to sync accounts');
+      }
+
+      // Reload accounts to show the updated list
+      await loadSocialAccounts();
+      
+      toast.success(`${platform === 'facebook' ? 'Facebook' : 'LinkedIn'} accounts synced successfully!`);
+    } catch (error) {
+      console.error(`Error syncing ${platform}:`, error);
+      toast.error(error instanceof Error ? error.message : `Failed to sync ${platform} accounts`);
+    } finally {
+      setSyncing(null);
     }
   };
 
@@ -384,6 +437,20 @@ export function SocialConnectionsSettings({
             accountHandle={accounts.facebook.length > 0 ? 'Click to manage accounts' : undefined}
             profileImageUrl={accounts.facebook[0]?.profileImageUrl}
           />
+          {accounts.facebook.length > 0 && (
+            <div className="mt-2">
+              <Button
+                onClick={() => handleSync('facebook')}
+                disabled={syncing === 'facebook'}
+                variant="outline"
+                size="sm"
+                className="w-full bg-white border-gray-300 text-gray-700 hover:bg-gray-50"
+              >
+                <RefreshCw className={`h-4 w-4 mr-2 ${syncing === 'facebook' ? 'animate-spin' : ''}`} />
+                {syncing === 'facebook' ? 'Syncing...' : 'Sync Pages'}
+              </Button>
+            </div>
+          )}
           {renderAccountsList('facebook', accounts.facebook)}
         </div>
 
@@ -394,11 +461,11 @@ export function SocialConnectionsSettings({
             isConnected={accounts.threads.length > 0}
             onConnect={() => handleConnect('threads')}
             onDisconnect={accounts.threads.length > 0 ? () => handleDisconnectPlatform('threads') : undefined}
-            accountName={accounts.threads.length > 0 ? `${accounts.threads.length} account(s) connected` : undefined}
-            accountHandle={accounts.threads.length > 0 ? 'Click to manage accounts' : undefined}
+            accountName={accounts.threads[0]?.accountName}
+            accountHandle={accounts.threads[0]?.accountHandle}
             profileImageUrl={accounts.threads[0]?.profileImageUrl}
           />
-          {renderAccountsList('threads', accounts.threads)}
+          {/* No account selection for Threads - one account per connection */}
         </div>
       </div>
 
