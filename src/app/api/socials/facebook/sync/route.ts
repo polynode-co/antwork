@@ -79,17 +79,21 @@ export async function POST(request: NextRequest) {
         .limit(1)
         .get();
 
-      const pageAccountData = {
+      const pageAccountData: Record<string, unknown> = {
         projectId: projectId,
         accountName: page.name,
         accountHandle: page.name,
         accountType: 'page',
-        profileImageUrl: page.picture?.data?.url,
         isActive: true,
         lastSyncAt: admin.firestore.FieldValue.serverTimestamp(),
         accessToken: page.access_token,
         expiresAt,
       };
+
+      // Only add profileImageUrl if it exists
+      if (page.picture?.data?.url) {
+        pageAccountData.profileImageUrl = page.picture.data.url;
+      }
 
       if (!existingPageQuery.empty) {
         // Update existing page account
