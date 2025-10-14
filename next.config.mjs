@@ -33,7 +33,46 @@ const nextConfig = {
   
   // Image optimization
   images: {
-    domains: ['api.dicebear.com', 'lh3.googleusercontent.com'],
+    domains: [
+      'api.dicebear.com', 
+      'lh3.googleusercontent.com',
+      'scontent-bru2-1.cdninstagram.com',
+      'scontent.cdninstagram.com',
+      'cdninstagram.com',
+      'pbs.twimg.com',
+      'abs.twimg.com',
+      'media.licdn.com',
+      'static.licdn.com',
+      'platform-lookaside.fbsbx.com',
+      'graph.facebook.com',
+      'scontent.xx.fbcdn.net',
+      'scontent-a.xx.fbcdn.net',
+      'scontent-b.xx.fbcdn.net',
+      'scontent-c.xx.fbcdn.net',
+      'scontent-d.xx.fbcdn.net',
+      'scontent-e.xx.fbcdn.net',
+      'scontent-f.xx.fbcdn.net',
+      'scontent-g.xx.fbcdn.net',
+      'scontent-h.xx.fbcdn.net',
+      'scontent-i.xx.fbcdn.net',
+      'scontent-j.xx.fbcdn.net',
+      'scontent-k.xx.fbcdn.net',
+      'scontent-l.xx.fbcdn.net',
+      'scontent-m.xx.fbcdn.net',
+      'scontent-n.xx.fbcdn.net',
+      'scontent-o.xx.fbcdn.net',
+      'scontent-p.xx.fbcdn.net',
+      'scontent-q.xx.fbcdn.net',
+      'scontent-r.xx.fbcdn.net',
+      'scontent-s.xx.fbcdn.net',
+      'scontent-t.xx.fbcdn.net',
+      'scontent-u.xx.fbcdn.net',
+      'scontent-v.xx.fbcdn.net',
+      'scontent-w.xx.fbcdn.net',
+      'scontent-x.xx.fbcdn.net',
+      'scontent-y.xx.fbcdn.net',
+      'scontent-z.xx.fbcdn.net'
+    ],
     remotePatterns: [
       {
         protocol: 'https',
@@ -50,6 +89,26 @@ const nextConfig = {
       {
         protocol: 'https',
         hostname: '*.fbsbx.com',
+      },
+      {
+        protocol: 'https',
+        hostname: '*.cdninstagram.com',
+      },
+      {
+        protocol: 'https',
+        hostname: '*.fbcdn.net',
+      },
+      {
+        protocol: 'https',
+        hostname: 'pbs.twimg.com',
+      },
+      {
+        protocol: 'https',
+        hostname: 'abs.twimg.com',
+      },
+      {
+        protocol: 'https',
+        hostname: 'graph.facebook.com',
       },
     ],
   },
