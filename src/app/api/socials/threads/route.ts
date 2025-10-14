@@ -23,7 +23,7 @@ export async function GET(request: NextRequest) {
     const userId = decodedToken.uid;
 
     const threadsClientId = process.env.THREADS_CLIENT_ID;
-    const redirectUri = `${process.env.NEXT_PUBLIC_SITE_URL || 'https://antwork.io'}/api/socials/threads/callback`;
+    const redirectUri = `${process.env.NEXT_PUBLIC_APP_URL}/api/socials/threads/callback`;
     
     if (!threadsClientId) {
       return NextResponse.json(
