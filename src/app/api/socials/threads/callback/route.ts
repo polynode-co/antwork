@@ -7,7 +7,8 @@ interface ThreadsProfile {
   id: string;
   name?: string;
   username: string;
-  profile_pic_url?: string;
+  threads_profile_picture_url?: string;
+  threads_biography?: string;
 }
 
 interface ThreadsTokenResponse {
@@ -109,7 +110,7 @@ async function exchangeCodeForToken(code: string): Promise<ThreadsTokenResponse>
  * Get user profile from Threads API
  */
 async function getThreadsProfile(accessToken: string): Promise<ThreadsProfile> {
-  const fields = 'id,username,name,profile_pic_url';
+  const fields = 'id,username,name,threads_profile_picture_url,threads_biography';
   const url = `https://graph.threads.net/v1.0/me?fields=${fields}&access_token=${accessToken}`;
   
   const response = await fetch(url, {
@@ -146,7 +147,7 @@ async function saveThreadsAccount(
     expiresAt: tokenResponse.expires_in 
       ? new Date(Date.now() + tokenResponse.expires_in * 1000)
       : null,
-    profileImageUrl: profile.profile_pic_url,
+    profileImageUrl: profile.threads_profile_picture_url,
     isActive: true,
     connectedAt: new Date(),
     lastSyncAt: new Date(),
