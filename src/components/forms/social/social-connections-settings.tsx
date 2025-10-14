@@ -259,21 +259,103 @@ export function SocialConnectionsSettings({
     }
 
     if (platform === 'linkedin') {
-      // Redirect to LinkedIn OAuth
-      const authUrl = `/api/socials/linkedin?projectId=${projectId}&userId=${user.uid}`;
-      window.location.href = authUrl;
+      // Redirect to LinkedIn OAuth with URL parameters
+      const url = new URL('/api/socials/linkedin', window.location.origin);
+      url.searchParams.set('projectId', projectId);
+      url.searchParams.set('userId', user.uid);
+      
+      // Add teamId and campaignId if available from URL params
+      const currentPath = window.location.pathname;
+      const pathParts = currentPath.split('/');
+      
+      // Extract teamId, projectId, and campaignId from URL structure
+      // Expected: /home/team/[teamId]/project/[projectId]/campaign/[campaignId]
+      const teamIndex = pathParts.indexOf('team');
+      const projectIndex = pathParts.indexOf('project');
+      const campaignIndex = pathParts.indexOf('campaign');
+      
+      if (teamIndex !== -1 && pathParts[teamIndex + 1]) {
+        url.searchParams.set('teamId', pathParts[teamIndex + 1]);
+      }
+      if (campaignIndex !== -1 && pathParts[campaignIndex + 1]) {
+        url.searchParams.set('campaignId', pathParts[campaignIndex + 1]);
+      }
+      
+      window.location.href = url.toString();
     } else if (platform === 'x') {
-      // Redirect to X OAuth
-      const authUrl = `/api/socials/x?projectId=${projectId}&userId=${user.uid}`;
-      window.location.href = authUrl;
+      // Redirect to X OAuth with URL parameters
+      const url = new URL('/api/socials/x', window.location.origin);
+      url.searchParams.set('projectId', projectId);
+      url.searchParams.set('userId', user.uid);
+      
+      // Add teamId and campaignId if available from URL params
+      const currentPath = window.location.pathname;
+      const pathParts = currentPath.split('/');
+      
+      // Extract teamId, projectId, and campaignId from URL structure
+      // Expected: /home/team/[teamId]/project/[projectId]/campaign/[campaignId]
+      const teamIndex = pathParts.indexOf('team');
+      const projectIndex = pathParts.indexOf('project');
+      const campaignIndex = pathParts.indexOf('campaign');
+      
+      if (teamIndex !== -1 && pathParts[teamIndex + 1]) {
+        url.searchParams.set('teamId', pathParts[teamIndex + 1]);
+      }
+      if (campaignIndex !== -1 && pathParts[campaignIndex + 1]) {
+        url.searchParams.set('campaignId', pathParts[campaignIndex + 1]);
+      }
+      
+      window.location.href = url.toString();
     } else if (platform === 'facebook') {
-      // Redirect to Facebook OAuth
-      const authUrl = `/api/socials/facebook?projectId=${projectId}&userId=${user.uid}`;
-      window.location.href = authUrl;
+      // Redirect to Facebook OAuth with URL parameters
+      const url = new URL('/api/socials/facebook', window.location.origin);
+      url.searchParams.set('projectId', projectId);
+      url.searchParams.set('userId', user.uid);
+      
+      // Add teamId and campaignId if available from URL params
+      const currentPath = window.location.pathname;
+      const pathParts = currentPath.split('/');
+      
+      // Extract teamId, projectId, and campaignId from URL structure
+      // Expected: /home/team/[teamId]/project/[projectId]/campaign/[campaignId]
+      const teamIndex = pathParts.indexOf('team');
+      const projectIndex = pathParts.indexOf('project');
+      const campaignIndex = pathParts.indexOf('campaign');
+      
+      if (teamIndex !== -1 && pathParts[teamIndex + 1]) {
+        url.searchParams.set('teamId', pathParts[teamIndex + 1]);
+      }
+      if (campaignIndex !== -1 && pathParts[campaignIndex + 1]) {
+        url.searchParams.set('campaignId', pathParts[campaignIndex + 1]);
+      }
+      
+      window.location.href = url.toString();
     } else if (platform === 'threads') {
       // Redirect to Threads OAuth with Firebase token and projectId
       const token = await user.getIdToken();
-      window.location.href = `/api/socials/threads?token=${encodeURIComponent(token)}&projectId=${projectId}&userId=${user.uid}`;
+      const url = new URL('/api/socials/threads', window.location.origin);
+      url.searchParams.set('token', token);
+      url.searchParams.set('projectId', projectId);
+      url.searchParams.set('userId', user.uid);
+      
+      // Add teamId and campaignId if available from URL params
+      const currentPath = window.location.pathname;
+      const pathParts = currentPath.split('/');
+      
+      // Extract teamId, projectId, and campaignId from URL structure
+      // Expected: /home/team/[teamId]/project/[projectId]/campaign/[campaignId]
+      const teamIndex = pathParts.indexOf('team');
+      const projectIndex = pathParts.indexOf('project');
+      const campaignIndex = pathParts.indexOf('campaign');
+      
+      if (teamIndex !== -1 && pathParts[teamIndex + 1]) {
+        url.searchParams.set('teamId', pathParts[teamIndex + 1]);
+      }
+      if (campaignIndex !== -1 && pathParts[campaignIndex + 1]) {
+        url.searchParams.set('campaignId', pathParts[campaignIndex + 1]);
+      }
+      
+      window.location.href = url.toString();
     }
   };
 

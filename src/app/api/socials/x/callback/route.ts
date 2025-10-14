@@ -32,8 +32,10 @@ export async function GET(request: NextRequest) {
       projectId: string
       userId: string
       v: string
+      teamId?: string
+      campaignId?: string
     }
-    const { projectId, userId, v: codeVerifier } = decoded
+    const { projectId, userId, v: codeVerifier, teamId, campaignId } = decoded
 
     // Create Basic Auth header with client_id:client_secret
     const basicAuth = Buffer.from(
@@ -130,7 +132,16 @@ export async function GET(request: NextRequest) {
       updatedAt: admin.firestore.FieldValue.serverTimestamp(),
     })
 
-    return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/home?success=x_connected&projectId=${projectId}`)
+    // Redirect to the appropriate hierarchical URL with social dialog trigger
+    if (teamId && projectId && campaignId) {
+      return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/home/team/${teamId}/project/${projectId}/campaign/${campaignId}?openSocials=true`)
+    } else if (teamId && projectId) {
+      return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/home/team/${teamId}/project/${projectId}?openSocials=true`)
+    } else if (projectId) {
+      return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/home/project/${projectId}?openSocials=true`)
+    } else {
+      return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/home?openSocials=true`)
+    }
   } catch (e) {
     console.error('Error in X OAuth callback:', e)
     // Try to get projectId from state if available

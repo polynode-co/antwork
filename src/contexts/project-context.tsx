@@ -4,6 +4,7 @@ import React, { createContext, useContext, useState, useEffect, ReactNode, useCa
 import { useAuth } from '@/components/auth/auth-context';
 import { DatabaseService } from '@/services/database-service';
 import { Team, Project, Campaign, ScheduledPost } from '@/types/database';
+import { useParams } from 'next/navigation';
 
 interface ProjectContextType {
   currentProject: Project | null;
@@ -24,6 +25,7 @@ const ProjectContext = createContext<ProjectContextType | undefined>(undefined);
 
 export function ProjectProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth();
+  const params = useParams();
   const [currentProject, setCurrentProjectState] = useState<Project | null>(null);
   const [currentCampaign, setCurrentCampaignState] = useState<Campaign | null>(null);
   const [teams, setTeams] = useState<Team[]>([]);
@@ -117,6 +119,45 @@ export function ProjectProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     refreshData();
   }, [refreshData]);
+
+  // Handle URL parameters to set current project and campaign
+  useEffect(() => {
+    if (!user?.uid || loading || projects.length === 0) return;
+
+    const projectId = params.projectId as string;
+    const campaignId = params.campaignId as string;
+
+    // Set project based on URL parameter
+    if (projectId && projectId !== currentProject?.id) {
+      const project = projects.find(p => p.id === projectId);
+      if (project) {
+        setCurrentProjectState(project);
+        
+        // Fetch campaigns for this project
+        DatabaseService.getCampaignsByProject(project.id, user.uid)
+          .then(projectCampaigns => {
+            setCampaigns(projectCampaigns);
+            
+            // Set campaign based on URL parameter
+            if (campaignId && campaignId !== currentCampaign?.id) {
+              const campaign = projectCampaigns.find(c => c.id === campaignId);
+              if (campaign) {
+                setCurrentCampaignState(campaign);
+                
+                // Fetch posts for this campaign
+                DatabaseService.getScheduledPostsByCampaign(campaign.id)
+                  .then(posts => setScheduledPosts(posts))
+                  .catch(error => console.error('Error fetching posts:', error));
+              }
+            } else if (projectCampaigns.length > 0 && !currentCampaign) {
+              // Auto-select first campaign if no campaign specified
+              setCurrentCampaignState(projectCampaigns[0]);
+            }
+          })
+          .catch(error => console.error('Error fetching campaigns:', error));
+      }
+    }
+  }, [user?.uid, loading, projects, params.projectId, params.campaignId, currentProject?.id, currentCampaign?.id]);
 
   // Clear any cached selections when the authenticated user changes
   useEffect(() => {

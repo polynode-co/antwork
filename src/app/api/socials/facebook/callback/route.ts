@@ -24,9 +24,9 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    // Decode state to get projectId and userId
+    // Decode state to get projectId, userId, teamId, and campaignId
     const stateData = JSON.parse(Buffer.from(state, 'base64').toString());
-    const { projectId, userId } = stateData;
+    const { projectId, userId, teamId, campaignId } = stateData;
 
     if (!projectId || !userId) {
       throw new Error('Invalid state data');
@@ -216,10 +216,22 @@ export async function GET(request: NextRequest) {
       updatedAt: admin.firestore.FieldValue.serverTimestamp(),
     });
 
-    // Redirect back to home with success message and project ID
-    return NextResponse.redirect(
-      `${process.env.NEXT_PUBLIC_APP_URL}/home?success=facebook_connected&projectId=${projectId}`
-    );
+    // Redirect to the appropriate hierarchical URL with social dialog trigger
+    if (teamId && projectId && campaignId) {
+      return NextResponse.redirect(
+        `${process.env.NEXT_PUBLIC_APP_URL}/home/team/${teamId}/project/${projectId}/campaign/${campaignId}?openSocials=true`
+      );
+    } else if (teamId && projectId) {
+      return NextResponse.redirect(
+        `${process.env.NEXT_PUBLIC_APP_URL}/home/team/${teamId}/project/${projectId}?openSocials=true`
+      );
+    } else if (projectId) {
+      return NextResponse.redirect(
+        `${process.env.NEXT_PUBLIC_APP_URL}/home/project/${projectId}?openSocials=true`
+      );
+    } else {
+      return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/home?openSocials=true`);
+    }
   } catch (error) {
     console.error('Error in Facebook OAuth callback:', error);
     return NextResponse.redirect(

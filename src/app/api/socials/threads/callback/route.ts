@@ -47,7 +47,17 @@ export async function GET(request: NextRequest) {
 
     if (error) {
       console.error('Threads OAuth error:', error);
-      return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/home?error=threads_auth_failed`);
+      // Try to decode state to get projectId for redirect
+      let projectId = '';
+      try {
+        if (state) {
+          const stateData = JSON.parse(Buffer.from(state, 'base64').toString());
+          projectId = stateData.projectId || '';
+        }
+      } catch (e) {
+        console.error('Failed to decode state:', e);
+      }
+      return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/home?error=threads_auth_failed${projectId ? `&projectId=${projectId}` : ''}`);
     }
 
     if (!code || !state) {
@@ -63,7 +73,7 @@ export async function GET(request: NextRequest) {
       return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/home?error=threads_auth_invalid`);
     }
 
-    const { userId, projectId } = stateData;
+    const { userId, projectId, teamId, campaignId } = stateData;
     
     if (!userId || !projectId) {
       console.error('Missing userId or projectId in state');
@@ -89,7 +99,16 @@ export async function GET(request: NextRequest) {
     // Save Threads account to database
     await saveThreadsAccount(userId, projectId, profileResponse, tokenResponse);
 
-    return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/home?success=threads_connected&projectId=${projectId}`);
+    // Redirect to the appropriate hierarchical URL with social dialog trigger
+    if (teamId && projectId && campaignId) {
+      return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/home/team/${teamId}/project/${projectId}/campaign/${campaignId}?openSocials=true`);
+    } else if (teamId && projectId) {
+      return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/home/team/${teamId}/project/${projectId}?openSocials=true`);
+    } else if (projectId) {
+      return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/home/project/${projectId}?openSocials=true`);
+    } else {
+      return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/home?openSocials=true`);
+    }
 
   } catch (error) {
     console.error('Threads OAuth callback error:', error);

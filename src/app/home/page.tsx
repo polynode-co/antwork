@@ -48,12 +48,14 @@ function OAuthCallbackHandler() {
       }
       toast.success(successMessage);
 
-      // If we have a projectId, switch to that project
+      // If we have a projectId, switch to that project and redirect to project-specific URL
       if (projectId) {
         const project = projects.find(p => p.id === projectId);
         if (project && project.id !== currentProject?.id) {
           setCurrentProject(project);
         }
+        router.replace(`/home/project/${projectId}`);
+        return;
       }
 
       // Clean up URL
@@ -75,12 +77,14 @@ function OAuthCallbackHandler() {
       }
       toast.error(errorMessage);
 
-      // If we have a projectId, switch to that project
+      // If we have a projectId, switch to that project and redirect to project-specific URL
       if (projectId) {
         const project = projects.find(p => p.id === projectId);
         if (project && project.id !== currentProject?.id) {
           setCurrentProject(project);
         }
+        router.replace(`/home/project/${projectId}`);
+        return;
       }
 
       // Clean up URL
