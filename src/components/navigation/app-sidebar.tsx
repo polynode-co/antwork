@@ -6,7 +6,6 @@ import { useRouter } from "next/navigation"
 // Removed unused useState, useEffect
 import {
   ChevronDown,
-  Check,
   MoreHorizontal,
   Plus,
   Settings,
@@ -82,7 +81,8 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     setCurrentProject,
     setCurrentCampaign,
     refreshData,
-    loading 
+    loading,
+    campaignsLoading
   } = useProject()
   
   const isCollapsed = state === "collapsed"
@@ -377,17 +377,20 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                             {teamProjects.map((project) => (
                               <div 
                                 key={project.id} 
-                                className="flex items-center gap-2 group hover:bg-black/5 rounded px-2 -mx-2 py-1"
+                                className={`flex items-center gap-2 group rounded px-2 -mx-2 py-1 transition-all ${
+                                  currentProject?.id === project.id
+                                    ? 'bg-palette-gold/20 text-palette-navy' 
+                                    : 'hover:bg-black/5 hover:shadow-sm'
+                                }`}
                               >
                                 <DropdownMenuItem 
                                   className="flex items-center gap-2 cursor-pointer flex-1 p-0 hover:bg-transparent focus:bg-transparent data-[highlighted]:bg-transparent"
                                   onClick={() => handleProjectClick(project)}
                                 >
-                                  <Folder className="h-4 w-4 text-muted-foreground flex-shrink-0" />
+                                  <Folder className={`h-4 w-4 flex-shrink-0 ${
+                                    currentProject?.id === project.id ? 'text-palette-gold' : 'text-muted-foreground'
+                                  }`} />
                                   <span className="text-sm truncate flex-1">{project.name}</span>
-                                  {currentProject?.id === project.id && (
-                                    <Check className="h-3 w-3 flex-shrink-0 text-palette-gold" />
-                                  )}
                                 </DropdownMenuItem>
                                 <UpdateProjectDialog
                                   project={project}
@@ -444,7 +447,11 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
           <div className="mb-6">
             {!isCollapsed && <h3 className="text-sm font-medium text-sidebar-foreground mb-3">Campaigns</h3>}
             <div className="space-y-1">
-              {campaigns.length === 0 && !isCollapsed ? (
+              {campaignsLoading ? (
+                <div className="flex items-center justify-center py-4">
+                  <div className="w-5 h-5 border-2 border-palette-gold border-t-transparent rounded-full animate-spin"></div>
+                </div>
+              ) : campaigns.length === 0 && !isCollapsed ? (
                 <div className="text-center py-4 text-sm text-muted-foreground">No campaigns yet</div>
               ) : (
                 campaigns.map((campaign) => (

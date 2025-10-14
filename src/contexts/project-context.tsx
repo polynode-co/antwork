@@ -19,6 +19,7 @@ interface ProjectContextType {
   refreshCurrentProject: () => Promise<void>;
   refreshPosts: () => Promise<void>;
   loading: boolean;
+  campaignsLoading: boolean;
 }
 
 const ProjectContext = createContext<ProjectContextType | undefined>(undefined);
@@ -33,6 +34,8 @@ export function ProjectProvider({ children }: { children: ReactNode }) {
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
   const [scheduledPosts, setScheduledPosts] = useState<ScheduledPost[]>([]);
   const [loading, setLoading] = useState(true);
+  const [campaignsLoading, setCampaignsLoading] = useState(false);
+  const [isFetchingCampaigns, setIsFetchingCampaigns] = useState(false);
 
   const refreshData = useCallback(async () => {
     if (!user?.uid) {
@@ -122,7 +125,7 @@ export function ProjectProvider({ children }: { children: ReactNode }) {
 
   // Handle URL parameters to set current project and campaign
   useEffect(() => {
-    if (!user?.uid || loading || projects.length === 0) return;
+    if (!user?.uid || loading || projects.length === 0 || isFetchingCampaigns) return;
 
     const projectId = params.projectId as string;
     const campaignId = params.campaignId as string;
@@ -131,33 +134,24 @@ export function ProjectProvider({ children }: { children: ReactNode }) {
     if (projectId && projectId !== currentProject?.id) {
       const project = projects.find(p => p.id === projectId);
       if (project) {
-        setCurrentProjectState(project);
-        
-        // Fetch campaigns for this project
-        DatabaseService.getCampaignsByProject(project.id, user.uid)
-          .then(projectCampaigns => {
-            setCampaigns(projectCampaigns);
-            
-            // Set campaign based on URL parameter
-            if (campaignId && campaignId !== currentCampaign?.id) {
-              const campaign = projectCampaigns.find(c => c.id === campaignId);
-              if (campaign) {
-                setCurrentCampaignState(campaign);
-                
-                // Fetch posts for this campaign
-                DatabaseService.getScheduledPostsByCampaign(campaign.id)
-                  .then(posts => setScheduledPosts(posts))
-                  .catch(error => console.error('Error fetching posts:', error));
-              }
-            } else if (projectCampaigns.length > 0 && !currentCampaign) {
-              // Auto-select first campaign if no campaign specified
-              setCurrentCampaignState(projectCampaigns[0]);
-            }
-          })
-          .catch(error => console.error('Error fetching campaigns:', error));
+        setCurrentProject(project);
       }
     }
-  }, [user?.uid, loading, projects, params.projectId, params.campaignId, currentProject?.id, currentCampaign?.id]);
+    
+    // Set campaign based on URL parameter (only if project is already set and campaigns are loaded)
+    if (campaignId && campaignId !== currentCampaign?.id && currentProject?.id === projectId && campaigns.length > 0 && !campaignsLoading) {
+      const campaign = campaigns.find(c => c.id === campaignId);
+      if (campaign) {
+        setCurrentCampaignState(campaign);
+        
+        // Fetch posts for this campaign
+        DatabaseService.getScheduledPostsByCampaign(campaign.id)
+          .then(posts => setScheduledPosts(posts))
+          .catch(error => console.error('Error fetching posts:', error));
+      }
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.uid, loading, projects, params.projectId, params.campaignId, currentProject?.id, currentCampaign?.id, campaigns, campaignsLoading, isFetchingCampaigns]);
 
   // Clear any cached selections when the authenticated user changes
   useEffect(() => {
@@ -180,18 +174,27 @@ export function ProjectProvider({ children }: { children: ReactNode }) {
 
   const setCurrentProject = async (project: Project | null) => {
     setCurrentProjectState(project);
-    setCurrentCampaignState(null);
     
     if (project) {
       if (!user?.uid) {
         console.warn('Attempted to set current project without an authenticated user');
         setCampaigns([]);
+        setCurrentCampaignState(null);
         return;
       }
+      
+      // Prevent multiple simultaneous fetches
+      if (isFetchingCampaigns) {
+        return;
+      }
+      
       // Save to localStorage for persistence
       localStorage.setItem('currentProjectId', project.id);
       
-      // Fetch campaigns for the new project
+      // Set loading state and fetch campaigns for the new project
+      setIsFetchingCampaigns(true);
+      setCampaignsLoading(true);
+      
       try {
         const projectCampaigns = await DatabaseService.getCampaignsByProject(project.id, user.uid);
         setCampaigns(projectCampaigns);
@@ -199,13 +202,21 @@ export function ProjectProvider({ children }: { children: ReactNode }) {
         // Auto-select first campaign if available
         if (projectCampaigns.length > 0) {
           setCurrentCampaignState(projectCampaigns[0]);
+        } else {
+          setCurrentCampaignState(null);
         }
       } catch (error) {
         console.error('Error fetching campaigns:', error);
+        setCampaigns([]);
+        setCurrentCampaignState(null);
+      } finally {
+        setCampaignsLoading(false);
+        setIsFetchingCampaigns(false);
       }
     } else {
       localStorage.removeItem('currentProjectId');
       setCampaigns([]);
+      setCurrentCampaignState(null);
     }
   };
 
@@ -242,6 +253,7 @@ export function ProjectProvider({ children }: { children: ReactNode }) {
     refreshCurrentProject,
     refreshPosts,
     loading,
+    campaignsLoading,
   };
 
   return (
