@@ -36,44 +36,79 @@ export function CreatePostDialog({ trigger, campaignId, campaigns, onSuccess, de
       const platforms: string[] = []
       const selectedAccounts = currentProject.settings.selectedSocialAccounts
 
-      // X and Threads - simple length check
-      if (selectedAccounts.x && selectedAccounts.x.length > 0) {
-        platforms.push('x')
-      }
-      if (selectedAccounts.threads && selectedAccounts.threads.length > 0) {
-        platforms.push('threads')
-      }
-      if (selectedAccounts.linkedin && selectedAccounts.linkedin.length > 0) {
-        platforms.push('linkedin')
-      }
+      try {
+        // Fetch all active social accounts for this project
+        const accountsRef = collection(db, 'social_accounts')
+        const q = query(
+          accountsRef,
+          where('projectId', '==', currentProject.id),
+          where('ownerId', '==', user.uid),
+          where('isActive', '==', true)
+        )
+        const snapshot = await getDocs(q)
+        
+        // Create a map of platform -> account IDs
+        const activeAccountsByPlatform: Record<string, string[]> = {
+          x: [],
+          threads: [],
+          linkedin: [],
+          facebook: []
+        }
+        
+        snapshot.docs.forEach(doc => {
+          const data = doc.data()
+          const platform = data.platform as string
+          if (platform in activeAccountsByPlatform) {
+            activeAccountsByPlatform[platform].push(doc.id)
+          }
+        })
 
-      // Facebook - need to verify at least one PAGE is selected
-      if (selectedAccounts.facebook && selectedAccounts.facebook.length > 0) {
-        try {
-          const accountsRef = collection(db, 'social_accounts')
-          const q = query(
-            accountsRef,
-            where('projectId', '==', currentProject.id),
-            where('ownerId', '==', user.uid),
-            where('platform', '==', 'facebook'),
-            where('isActive', '==', true)
+        // X - verify account exists and is selected
+        if (selectedAccounts.x && selectedAccounts.x.length > 0) {
+          const hasActiveAccount = selectedAccounts.x.some(id => 
+            activeAccountsByPlatform.x.includes(id)
           )
-          const snapshot = await getDocs(q)
-          
-          // Check if any selected account is a page
+          if (hasActiveAccount) {
+            platforms.push('x')
+          }
+        }
+
+        // Threads - verify account exists and is selected
+        if (selectedAccounts.threads && selectedAccounts.threads.length > 0) {
+          const hasActiveAccount = selectedAccounts.threads.some(id => 
+            activeAccountsByPlatform.threads.includes(id)
+          )
+          if (hasActiveAccount) {
+            platforms.push('threads')
+          }
+        }
+
+        // LinkedIn - verify account exists and is selected
+        if (selectedAccounts.linkedin && selectedAccounts.linkedin.length > 0) {
+          const hasActiveAccount = selectedAccounts.linkedin.some(id => 
+            activeAccountsByPlatform.linkedin.includes(id)
+          )
+          if (hasActiveAccount) {
+            platforms.push('linkedin')
+          }
+        }
+
+        // Facebook - verify at least one PAGE is selected
+        if (selectedAccounts.facebook && selectedAccounts.facebook.length > 0) {
           const hasPageSelected = snapshot.docs.some(doc => {
             const data = doc.data()
+            const isPlatformMatch = data.platform === 'facebook'
             const isPage = (data.accountType as string) === 'page'
             const isSelected = selectedAccounts.facebook?.includes(doc.id) || false
-            return isPage && isSelected
+            return isPlatformMatch && isPage && isSelected
           })
 
           if (hasPageSelected) {
             platforms.push('facebook')
           }
-        } catch (error) {
-          console.error('Error checking Facebook pages:', error)
         }
+      } catch (error) {
+        console.error('Error checking available platforms:', error)
       }
 
       setAvailablePlatforms(platforms)
