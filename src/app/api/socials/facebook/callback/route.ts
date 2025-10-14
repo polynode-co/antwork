@@ -106,15 +106,21 @@ export async function GET(request: NextRequest) {
     if (!existingAccountQuery.empty) {
       // Update existing account
       const existingAccount = existingAccountQuery.docs[0];
-      await existingAccount.ref.update({
+      const updateData: Record<string, unknown> = {
         accountName: profileData.name,
         accountHandle: profileData.email || profileData.id,
-        profileImageUrl: profileData.picture?.data?.url,
         isActive: true,
         lastSyncAt: admin.firestore.FieldValue.serverTimestamp(),
         accessToken: access_token, // TODO: Encrypt in production
         expiresAt,
-      });
+      };
+      
+      // Only add profileImageUrl if it exists
+      if (profileData.picture?.data?.url) {
+        updateData.profileImageUrl = profileData.picture.data.url;
+      }
+      
+      await existingAccount.ref.update(updateData);
     } else {
       // Create new social account record
       const newAccountData: Record<string, unknown> = {
@@ -125,13 +131,17 @@ export async function GET(request: NextRequest) {
         accountName: profileData.name,
         accountHandle: profileData.email || profileData.id,
         accountType: 'personal',
-        profileImageUrl: profileData.picture?.data?.url,
         isActive: true,
         connectedAt: admin.firestore.FieldValue.serverTimestamp(),
         lastSyncAt: admin.firestore.FieldValue.serverTimestamp(),
         accessToken: access_token, // TODO: Encrypt in production
         expiresAt,
       };
+      
+      // Only add profileImageUrl if it exists
+      if (profileData.picture?.data?.url) {
+        newAccountData.profileImageUrl = profileData.picture.data.url;
+      }
 
       await adminDb.collection('social_accounts').add(newAccountData);
     }
@@ -149,17 +159,21 @@ export async function GET(request: NextRequest) {
         .limit(1)
         .get();
 
-      const pageAccountData = {
+      const pageAccountData: Record<string, unknown> = {
         projectId: projectId,
         accountName: page.name,
         accountHandle: page.name,
         accountType: 'page',
-        profileImageUrl: page.picture?.data?.url,
         isActive: true,
         lastSyncAt: admin.firestore.FieldValue.serverTimestamp(),
         accessToken: page.access_token, // TODO: Encrypt in production
         expiresAt,
       };
+      
+      // Only add profileImageUrl if it exists
+      if (page.picture?.data?.url) {
+        pageAccountData.profileImageUrl = page.picture.data.url;
+      }
 
       if (!existingPageQuery.empty) {
         // Update existing page account
