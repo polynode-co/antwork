@@ -11,16 +11,25 @@ export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
     const token = searchParams.get('token');
+    const projectId = searchParams.get('projectId');
+    const userId = searchParams.get('userId');
     
-    if (!token) {
+    if (!token || !projectId || !userId) {
       return NextResponse.json(
-        { error: 'Authentication token required' },
-        { status: 401 }
+        { error: 'Missing required parameters: token, projectId, and userId are required' },
+        { status: 400 }
       );
     }
 
     const decodedToken = await verifyIdToken(token);
-    const userId = decodedToken.uid;
+    
+    // Verify the userId from token matches the one in params
+    if (decodedToken.uid !== userId) {
+      return NextResponse.json(
+        { error: 'User ID mismatch' },
+        { status: 401 }
+      );
+    }
 
     const threadsClientId = process.env.THREADS_CLIENT_ID;
     const redirectUri = `${process.env.NEXT_PUBLIC_APP_URL}/api/socials/threads/callback`;
@@ -41,6 +50,7 @@ export async function GET(request: NextRequest) {
 
     const state = Buffer.from(JSON.stringify({
       userId: userId,
+      projectId: projectId,
       timestamp: Date.now()
     })).toString('base64');
 
