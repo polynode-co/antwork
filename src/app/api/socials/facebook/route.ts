@@ -25,8 +25,9 @@ export async function GET(request: NextRequest) {
   // Store state in query params for verification in callback
   const state = Buffer.from(JSON.stringify({ projectId, userId })).toString('base64');
   
-  // Minimal scopes for initial testing in Development mode
-  const scope = 'public_profile,email';
+  // Facebook permissions - must match what's configured in Meta App Dashboard
+  // All these permissions are available in Development mode for testing
+  const scope = 'email,public_profile,pages_manage_posts,pages_read_engagement,pages_manage_metadata,business_management';
   
   const authUrl = `https://www.facebook.com/v18.0/dialog/oauth?` +
     `response_type=code&` +

@@ -172,9 +172,9 @@ export function SocialConnectionsSettings({
       const authUrl = `/api/socials/facebook?projectId=${projectId}&userId=${user.uid}`;
       window.location.href = authUrl;
     } else if (platform === 'threads') {
-      // Redirect to Threads OAuth with Firebase token
+      // Redirect to Threads OAuth with Firebase token and projectId
       const token = await user.getIdToken();
-      window.location.href = `/api/socials/threads?token=${encodeURIComponent(token)}`;
+      window.location.href = `/api/socials/threads?token=${encodeURIComponent(token)}&projectId=${projectId}&userId=${user.uid}`;
     }
   };
 

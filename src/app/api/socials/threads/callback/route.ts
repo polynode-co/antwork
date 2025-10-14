@@ -7,13 +7,31 @@ interface ThreadsProfile {
   id: string;
   name?: string;
   username: string;
-  profile_pic_url?: string;
+  threads_profile_picture_url?: string;
+  threads_biography?: string;
 }
 
 interface ThreadsTokenResponse {
   access_token: string;
   user_id?: number;
   expires_in?: number;
+}
+
+// Define the Firestore document shape we will write for Threads accounts
+interface ThreadsAccountDoc {
+  projectId: string;
+  ownerId: string;
+  platform: 'threads';
+  accountId: string;
+  accountName: string;
+  accountHandle: string;
+  accountType: 'personal';
+  accessToken: string;
+  isActive: boolean;
+  connectedAt: Date;
+  lastSyncAt: Date;
+  expiresAt?: Date;
+  profileImageUrl?: string;
 }
 
 /**
@@ -29,11 +47,11 @@ export async function GET(request: NextRequest) {
 
     if (error) {
       console.error('Threads OAuth error:', error);
-      return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/settings/profile?error=threads_auth_failed`);
+      return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/home?error=threads_auth_failed`);
     }
 
     if (!code || !state) {
-      return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/settings/profile?error=threads_auth_invalid`);
+      return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/home?error=threads_auth_invalid`);
     }
 
     // Decode and validate state
@@ -42,17 +60,22 @@ export async function GET(request: NextRequest) {
       stateData = JSON.parse(Buffer.from(state, 'base64').toString());
     } catch (error) {
       console.error('Invalid state parameter:', error);
-      return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/settings/profile?error=threads_auth_invalid`);
+      return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/home?error=threads_auth_invalid`);
     }
 
-    const { userId } = stateData;
+    const { userId, projectId } = stateData;
+    
+    if (!userId || !projectId) {
+      console.error('Missing userId or projectId in state');
+      return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/home?error=threads_auth_invalid`);
+    }
 
     // Exchange code for access token
     const tokenResponse = await exchangeCodeForToken(code);
     
     if (!tokenResponse.access_token) {
       console.error('Failed to get access token from Threads');
-      return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/settings/profile?error=threads_auth_failed`);
+      return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/home?error=threads_auth_failed&projectId=${projectId}`);
     }
 
     // Get user profile from Threads
@@ -60,17 +83,17 @@ export async function GET(request: NextRequest) {
     
     if (!profileResponse.id) {
       console.error('Failed to get Threads profile');
-      return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/settings/profile?error=threads_auth_failed`);
+      return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/home?error=threads_auth_failed&projectId=${projectId}`);
     }
 
     // Save Threads account to database
-    await saveThreadsAccount(userId, profileResponse, tokenResponse);
+    await saveThreadsAccount(userId, projectId, profileResponse, tokenResponse);
 
-    return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/settings/profile?success=threads_connected`);
+    return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/home?success=threads_connected&projectId=${projectId}`);
 
   } catch (error) {
     console.error('Threads OAuth callback error:', error);
-    return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/settings/profile?error=threads_auth_failed`);
+    return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/home?error=threads_auth_failed`);
   }
 }
 
@@ -109,7 +132,7 @@ async function exchangeCodeForToken(code: string): Promise<ThreadsTokenResponse>
  * Get user profile from Threads API
  */
 async function getThreadsProfile(accessToken: string): Promise<ThreadsProfile> {
-  const fields = 'id,username,name,profile_pic_url';
+  const fields = 'id,username,name,threads_profile_picture_url,threads_biography';
   const url = `https://graph.threads.net/v1.0/me?fields=${fields}&access_token=${accessToken}`;
   
   const response = await fetch(url, {
@@ -129,13 +152,16 @@ async function getThreadsProfile(accessToken: string): Promise<ThreadsProfile> {
  * Save Threads account to Firestore
  */
 async function saveThreadsAccount(
-  userId: string, 
+  userId: string,
+  projectId: string,
   profile: ThreadsProfile, 
   tokenResponse: ThreadsTokenResponse
 ) {
   const db = getAdminDb();
   
-  const threadsAccount = {
+  // Build account data, only including fields that have values
+  const threadsAccount: ThreadsAccountDoc = {
+    projectId: projectId,
     ownerId: userId,
     platform: 'threads',
     accountId: profile.id,
@@ -143,14 +169,19 @@ async function saveThreadsAccount(
     accountHandle: profile.username,
     accountType: 'personal',
     accessToken: tokenResponse.access_token,
-    expiresAt: tokenResponse.expires_in 
-      ? new Date(Date.now() + tokenResponse.expires_in * 1000)
-      : null,
-    profileImageUrl: profile.profile_pic_url,
     isActive: true,
     connectedAt: new Date(),
     lastSyncAt: new Date(),
   };
+
+  // Add optional fields only if they exist
+  if (tokenResponse.expires_in) {
+    threadsAccount.expiresAt = new Date(Date.now() + tokenResponse.expires_in * 1000);
+  }
+
+  if (profile.threads_profile_picture_url) {
+    threadsAccount.profileImageUrl = profile.threads_profile_picture_url;
+  }
 
   // Check if account already exists
   const existingQuery = await db.collection('social_accounts')
@@ -169,4 +200,9 @@ async function saveThreadsAccount(
       connectedAt: existingDoc.data().connectedAt, // Preserve original connection date
     });
   }
+
+  // Update project settings to mark Threads as connected
+  await db.collection('projects').doc(projectId).update({
+    'settings.socialMediaConnections.threads': true,
+  });
 }
