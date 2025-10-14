@@ -1,12 +1,14 @@
 "use client"
 
-import React from 'react'
+import React, { useState, useEffect } from 'react'
 import { ActionDialog, FormField } from '@/components/ui/action-dialog'
 import { useAuth } from '@/components/auth/auth-context'
 import { useProject } from '@/contexts/project-context'
 import { toast } from 'sonner'
 import { ScheduledPost, Campaign } from '@/types/database'
 import { FORM_CONSTANTS } from '@/components/forms/shared/form-constants'
+import { db } from '@/lib/firebase'
+import { collection, query, where, getDocs } from 'firebase/firestore'
 
 interface CreatePostDialogProps {
   trigger: React.ReactNode
@@ -21,31 +23,64 @@ interface CreatePostDialogProps {
 export function CreatePostDialog({ trigger, campaignId, campaigns, onSuccess, defaultDate, open, onOpenChange }: CreatePostDialogProps) {
   const { user } = useAuth()
   const { currentProject } = useProject()
+  const [availablePlatforms, setAvailablePlatforms] = useState<string[]>([])
 
-  // Get available platforms from project settings
-  const getAvailablePlatforms = () => {
-    if (!currentProject?.settings?.selectedSocialAccounts) {
-      return []
+  // Check available platforms by verifying actual social accounts
+  useEffect(() => {
+    const checkAvailablePlatforms = async () => {
+      if (!currentProject?.settings?.selectedSocialAccounts || !user?.uid) {
+        setAvailablePlatforms([])
+        return
+      }
+
+      const platforms: string[] = []
+      const selectedAccounts = currentProject.settings.selectedSocialAccounts
+
+      // X and Threads - simple length check
+      if (selectedAccounts.x && selectedAccounts.x.length > 0) {
+        platforms.push('x')
+      }
+      if (selectedAccounts.threads && selectedAccounts.threads.length > 0) {
+        platforms.push('threads')
+      }
+      if (selectedAccounts.linkedin && selectedAccounts.linkedin.length > 0) {
+        platforms.push('linkedin')
+      }
+
+      // Facebook - need to verify at least one PAGE is selected
+      if (selectedAccounts.facebook && selectedAccounts.facebook.length > 0) {
+        try {
+          const accountsRef = collection(db, 'social_accounts')
+          const q = query(
+            accountsRef,
+            where('projectId', '==', currentProject.id),
+            where('ownerId', '==', user.uid),
+            where('platform', '==', 'facebook'),
+            where('isActive', '==', true)
+          )
+          const snapshot = await getDocs(q)
+          
+          // Check if any selected account is a page
+          const hasPageSelected = snapshot.docs.some(doc => {
+            const data = doc.data()
+            const isPage = (data.accountType as string) === 'page'
+            const isSelected = selectedAccounts.facebook?.includes(doc.id) || false
+            return isPage && isSelected
+          })
+
+          if (hasPageSelected) {
+            platforms.push('facebook')
+          }
+        } catch (error) {
+          console.error('Error checking Facebook pages:', error)
+        }
+      }
+
+      setAvailablePlatforms(platforms)
     }
-    
-    const availablePlatforms: string[] = []
-    const selectedAccounts = currentProject.settings.selectedSocialAccounts
-    
-    if (selectedAccounts.x && selectedAccounts.x.length > 0) {
-      availablePlatforms.push('x')
-    }
-    if (selectedAccounts.linkedin && selectedAccounts.linkedin.length > 0) {
-      availablePlatforms.push('linkedin')
-    }
-    if (selectedAccounts.facebook && selectedAccounts.facebook.length > 0) {
-      availablePlatforms.push('facebook')
-    }
-    if (selectedAccounts.threads && selectedAccounts.threads.length > 0) {
-      availablePlatforms.push('threads')
-    }
-    
-    return availablePlatforms
-  }
+
+    checkAvailablePlatforms()
+  }, [currentProject, user?.uid])
 
   // Format default date to YYYY-MM-DD format
   const formatDateForInput = (date?: Date) => {
@@ -104,7 +139,7 @@ export function CreatePostDialog({ trigger, campaignId, campaigns, onSuccess, de
       label: 'Platforms',
       type: 'platform-selector',
       required: true,
-      availablePlatforms: getAvailablePlatforms()
+      availablePlatforms: availablePlatforms
     },
     {
       name: 'hashtags',
