@@ -140,16 +140,90 @@ export function SocialConnectionsSettings({
           threads: savedSelections.threads || [],
         };
 
-        // Auto-select single-account platforms (X and Threads) if not already selected
+        // Clean up stale account IDs and auto-select single-account platforms
         let needsAutoSave = false;
-        if (accountsData.x.length > 0 && newSelectedAccounts.x.length === 0) {
-          newSelectedAccounts.x = accountsData.x.map(acc => acc.id);
-          needsAutoSave = true;
+        
+        // Clean up X accounts - remove stale IDs and auto-select if needed
+        if (accountsData.x.length > 0) {
+          const validXIds = newSelectedAccounts.x.filter((id: string) => 
+            accountsData.x.some(acc => acc.id === id)
+          );
+          if (validXIds.length === 0) {
+            // No valid selections, auto-select all X accounts
+            newSelectedAccounts.x = accountsData.x.map(acc => acc.id);
+            needsAutoSave = true;
+          } else if (validXIds.length !== newSelectedAccounts.x.length) {
+            // Some stale IDs found, clean them up
+            newSelectedAccounts.x = validXIds;
+            needsAutoSave = true;
+          }
+        } else {
+          // No X accounts, clear selection
+          if (newSelectedAccounts.x.length > 0) {
+            newSelectedAccounts.x = [];
+            needsAutoSave = true;
+          }
         }
-        if (accountsData.threads.length > 0 && newSelectedAccounts.threads.length === 0) {
-          newSelectedAccounts.threads = accountsData.threads.map(acc => acc.id);
-          needsAutoSave = true;
+
+        // Clean up Threads accounts - remove stale IDs and auto-select if needed
+        if (accountsData.threads.length > 0) {
+          const validThreadsIds = newSelectedAccounts.threads.filter((id: string) => 
+            accountsData.threads.some(acc => acc.id === id)
+          );
+          if (validThreadsIds.length === 0) {
+            // No valid selections, auto-select all Threads accounts
+            newSelectedAccounts.threads = accountsData.threads.map(acc => acc.id);
+            needsAutoSave = true;
+          } else if (validThreadsIds.length !== newSelectedAccounts.threads.length) {
+            // Some stale IDs found, clean them up
+            newSelectedAccounts.threads = validThreadsIds;
+            needsAutoSave = true;
+          }
+        } else {
+          // No Threads accounts, clear selection
+          if (newSelectedAccounts.threads.length > 0) {
+            newSelectedAccounts.threads = [];
+            needsAutoSave = true;
+          }
         }
+
+        // Clean up LinkedIn accounts - remove stale IDs
+        if (accountsData.linkedin.length > 0) {
+          const validLinkedInIds = newSelectedAccounts.linkedin.filter((id: string) => 
+            accountsData.linkedin.some(acc => acc.id === id)
+          );
+          if (validLinkedInIds.length !== newSelectedAccounts.linkedin.length) {
+            newSelectedAccounts.linkedin = validLinkedInIds;
+            needsAutoSave = true;
+          }
+        } else {
+          if (newSelectedAccounts.linkedin.length > 0) {
+            newSelectedAccounts.linkedin = [];
+            needsAutoSave = true;
+          }
+        }
+
+        // Clean up Facebook accounts - remove stale IDs
+        if (accountsData.facebook.length > 0) {
+          const validFacebookIds = newSelectedAccounts.facebook.filter((id: string) => 
+            accountsData.facebook.some(acc => acc.id === id)
+          );
+          if (validFacebookIds.length !== newSelectedAccounts.facebook.length) {
+            newSelectedAccounts.facebook = validFacebookIds;
+            needsAutoSave = true;
+          }
+        } else {
+          if (newSelectedAccounts.facebook.length > 0) {
+            newSelectedAccounts.facebook = [];
+            needsAutoSave = true;
+          }
+        }
+
+        console.log('🧹 Account cleanup completed:', {
+          originalSelections: savedSelections,
+          cleanedSelections: newSelectedAccounts,
+          needsAutoSave
+        });
 
         setSelectedAccounts(newSelectedAccounts);
         

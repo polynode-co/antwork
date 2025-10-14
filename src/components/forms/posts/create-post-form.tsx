@@ -75,36 +75,40 @@ export function CreatePostDialog({ trigger, campaignId, campaigns, onSuccess, de
           }
         })
 
-        // X - verify account exists and is selected
-        if (selectedAccounts.x && selectedAccounts.x.length > 0) {
-          const hasActiveAccount = selectedAccounts.x.some(id => 
-            activeAccountsByPlatform.x.includes(id)
-          )
-          if (hasActiveAccount) {
+        // X - verify account exists and is selected (or auto-select if single account)
+        if (activeAccountsByPlatform.x.length > 0) {
+          const hasActiveAccount = selectedAccounts.x && selectedAccounts.x.length > 0 && 
+            selectedAccounts.x.some(id => activeAccountsByPlatform.x.includes(id))
+          
+          // For single-account platforms, if no valid selection exists, consider it available
+          if (hasActiveAccount || activeAccountsByPlatform.x.length === 1) {
             platforms.push('x')
           }
         }
 
-        // Threads - verify account exists and is selected
-        if (selectedAccounts.threads && selectedAccounts.threads.length > 0) {
-          const hasActiveAccount = selectedAccounts.threads.some(id => 
-            activeAccountsByPlatform.threads.includes(id)
-          )
+        // Threads - verify account exists and is selected (or auto-select if single account)
+        if (activeAccountsByPlatform.threads.length > 0) {
+          const hasActiveAccount = selectedAccounts.threads && selectedAccounts.threads.length > 0 && 
+            selectedAccounts.threads.some(id => activeAccountsByPlatform.threads.includes(id))
+          
           console.log('🧵 Threads check:', {
             selectedIds: selectedAccounts.threads,
             activeIds: activeAccountsByPlatform.threads,
-            hasActiveAccount
+            hasActiveAccount,
+            willBeAvailable: hasActiveAccount || activeAccountsByPlatform.threads.length === 1
           })
-          if (hasActiveAccount) {
+          
+          // For single-account platforms, if no valid selection exists, consider it available
+          if (hasActiveAccount || activeAccountsByPlatform.threads.length === 1) {
             platforms.push('threads')
           }
         }
 
         // LinkedIn - verify account exists and is selected
-        if (selectedAccounts.linkedin && selectedAccounts.linkedin.length > 0) {
-          const hasActiveAccount = selectedAccounts.linkedin.some(id => 
-            activeAccountsByPlatform.linkedin.includes(id)
-          )
+        if (activeAccountsByPlatform.linkedin.length > 0) {
+          const hasActiveAccount = selectedAccounts.linkedin && selectedAccounts.linkedin.length > 0 && 
+            selectedAccounts.linkedin.some(id => activeAccountsByPlatform.linkedin.includes(id))
+          
           if (hasActiveAccount) {
             platforms.push('linkedin')
           }
