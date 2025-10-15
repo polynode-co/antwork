@@ -11,6 +11,9 @@ export interface UserProfile {
   company?: string;
   role?: string;
   
+  // Onboarding status
+  onboardingCompleted?: boolean;
+  
   // Metadata
   createdAt?: Date;
   updatedAt?: Date;

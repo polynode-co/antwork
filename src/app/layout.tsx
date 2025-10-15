@@ -3,6 +3,7 @@ import type { Metadata } from 'next'
 import { Inter } from 'next/font/google'
 import '@/styles/globals.css'
 import { AuthProvider } from '@/components/auth/auth-context'
+import { OnboardingGuard } from '@/components/auth/onboarding-guard'
 import { ProjectProvider } from '@/contexts/project-context'
 import { TourProvider } from '@/contexts/tour-context'
 // Error boundary removed - customize as needed
@@ -54,12 +55,14 @@ export default function RootLayout({
     <html lang="en">
       <body className={inter.className}>
         <AuthProvider>
-          <ProjectProvider>
-            <TourProvider>
-              {children}
-              <Toaster position="bottom-right" richColors />
-            </TourProvider>
-          </ProjectProvider>
+          <OnboardingGuard>
+            <ProjectProvider>
+              <TourProvider>
+                {children}
+                <Toaster position="bottom-right" richColors />
+              </TourProvider>
+            </ProjectProvider>
+          </OnboardingGuard>
         </AuthProvider>
       </body>
     </html>

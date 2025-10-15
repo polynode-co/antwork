@@ -66,7 +66,12 @@ export function UserOnboardingDialogTemplate({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] flex flex-col max-w-3xl bg-white border border-gray-200">
+      <DialogContent 
+        className="max-h-[90vh] flex flex-col max-w-3xl bg-white border border-gray-200 [&>button]:hidden"
+        onEscapeKeyDown={(e) => e.preventDefault()}
+        onPointerDownOutside={(e) => e.preventDefault()}
+        onInteractOutside={(e) => e.preventDefault()}
+      >
         <DialogHeader className="flex-shrink-0 space-y-4">
           <DialogTitle className="text-3xl font-bold text-palette-navy">Welcome to Antwork! 🎉</DialogTitle>
           {currentStep === 1 && (

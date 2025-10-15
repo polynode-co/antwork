@@ -14,13 +14,13 @@ export default function OnboardingPage() {
   const { user, userProfile, updateUserProfile } = useAuth();
   const { refreshData } = useProject();
   const router = useRouter();
-  const [open, setOpen] = useState(true);
+  const [open] = useState(true);
 
   useEffect(() => {
     if (!user) {
       // Redirect unauthenticated users to auth
       router.push('/auth');
-    } else if (userProfile?.firstName) {
+    } else if (userProfile?.onboardingCompleted) {
       // Redirect users who already completed onboarding
       router.push('/home');
     }
@@ -36,8 +36,11 @@ export default function OnboardingPage() {
       // Extract team, project, and campaign names
       const { teamName, projectName, campaignName, ...profileData } = data;
       
-      // Update user profile
-      await updateUserProfile(profileData as UserProfileUpdate);
+      // Update user profile and mark onboarding as completed
+      await updateUserProfile({
+        ...profileData,
+        onboardingCompleted: true
+      } as UserProfileUpdate);
       
       // Create team
       const teamId = await DatabaseService.createTeam(user.uid, {
@@ -86,7 +89,7 @@ export default function OnboardingPage() {
     );
   }
 
-  if (userProfile?.firstName) {
+  if (userProfile?.onboardingCompleted) {
     return (
       <div className="min-h-screen bg-palette-cream flex items-center justify-center">
         <div className="text-center space-y-4">
@@ -101,7 +104,7 @@ export default function OnboardingPage() {
     <div className="min-h-screen flex items-center justify-center p-4 bg-palette-cream">
       <UserOnboardingDialogTemplate
         open={open}
-        onOpenChange={setOpen}
+        onOpenChange={() => {}} // Prevent closing - user must complete onboarding
         onSubmit={handleOnboardingComplete}
         initialData={{
           firstName: userProfile?.firstName || '',

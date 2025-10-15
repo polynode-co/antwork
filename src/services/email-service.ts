@@ -61,33 +61,32 @@ export class EmailService {
       border: 1px solid #e0e0e0;
     }
     .header {
-      background: linear-gradient(135deg, #183b4e 0%, #3A86FF 100%);
+      background: #f3e7d0;
       padding: 40px 20px;
       text-align: center;
-      color: #ffffff;
+      color: #183b4e;
       position: relative;
+      overflow: hidden;
     }
-    .logo {
-      width: 60px;
-      height: 60px;
-      margin: 0 auto 20px;
-      background: #ffffff;
-      border-radius: 12px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    .ant {
+      position: absolute;
+      font-size: 40px;
+      user-select: none;
+      pointer-events: none;
     }
-    .logo img {
-      width: 40px;
-      height: 40px;
-      object-fit: contain;
-    }
+    .ant-1 { top: 15%; left: 8%; opacity: 0.25; font-size: 50px; }
+    .ant-2 { top: 20%; right: 15%; opacity: 0.2; font-size: 35px; }
+    .ant-3 { bottom: 1%; left: 20%; opacity: 0.15; font-size: 45px; }
+    .ant-4 { bottom: 15%; right: 10%; opacity: 0.25; font-size: 30px; }
+    .ant-5 { top: 60%; left: 12%; opacity: 0.15; font-size: 25px; }
+    .ant-6 { top: 35%; right: 5%; opacity: 0.2; font-size: 35px; }
     .header h1 {
       margin: 0;
       font-size: 32px;
       font-weight: 700;
-      color: #ffffff;
+      color: #183b4e;
+      position: relative;
+      z-index: 1;
     }
     .content {
       padding: 40px 30px;
@@ -177,9 +176,14 @@ export class EmailService {
 <body>
   <div class="container">
     <div class="header">
-      <div class="logo">
-        <img src="${process.env.NEXT_PUBLIC_APP_URL || 'https://antwork.io'}/logo.png" alt="Antwork Logo" />
-      </div>
+      <!-- Background Ants -->
+      <div class="ant ant-1">🐜</div>
+      <div class="ant ant-2">🐜</div>
+      <div class="ant ant-3">🐜</div>
+      <div class="ant ant-4">🐜</div>
+      <div class="ant ant-5">🐜</div>
+      <div class="ant ant-6">🐜</div>
+      
       <h1>🎉 Welcome to Antwork!</h1>
     </div>
     
@@ -203,7 +207,7 @@ export class EmailService {
       <p>Ready to get started?</p>
       
       <center>
-        <a href="${process.env.NEXT_PUBLIC_APP_URL || 'https://antwork.io'}/onboarding" class="cta-button">
+        <a href="https://antwork.io/onboarding" class="cta-button">
           Complete Your Setup →
         </a>
       </center>
@@ -221,9 +225,9 @@ export class EmailService {
     
     <div class="footer">
       <p>
-        <a href="${process.env.NEXT_PUBLIC_APP_URL || 'https://antwork.io'}">Visit Antwork</a> • 
-        <a href="${process.env.NEXT_PUBLIC_APP_URL || 'https://antwork.io'}/privacy">Privacy Policy</a> • 
-        <a href="${process.env.NEXT_PUBLIC_APP_URL || 'https://antwork.io'}/terms">Terms of Service</a>
+        <a href="https://antwork.io">Visit Antwork</a> • 
+        <a href="https://antwork.io/privacy">Privacy Policy</a> • 
+        <a href="https://antwork.io/terms">Terms of Service</a>
       </p>
       <p>
         © ${new Date().getFullYear()} Antwork. All rights reserved.
