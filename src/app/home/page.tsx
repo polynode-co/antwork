@@ -3,6 +3,7 @@
 import React, { useState, useEffect, Suspense } from 'react';
 import { useAuth } from '@/components/auth/auth-context';
 import { useProject } from '@/contexts/project-context';
+import { useTour } from '@/contexts/tour-context';
 import { AppSidebar } from '@/components/navigation/app-sidebar';
 import { SidebarInset, SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
@@ -14,6 +15,7 @@ import { ScheduledPost } from '@/types/database';
 import Image from 'next/image';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { toast } from 'sonner';
+import { GuidedTour, TourStep } from '@/components/onboarding/guided-tour';
 
 // Separate component for handling OAuth callbacks with Suspense
 function OAuthCallbackHandler() {
@@ -21,12 +23,13 @@ function OAuthCallbackHandler() {
   const { currentProject, projects, setCurrentProject } = useProject();
   const searchParams = useSearchParams();
   const router = useRouter();
+  const { startTour } = useTour();
 
   useEffect(() => {
     setMounted(true);
   }, []);
 
-  // Handle OAuth callback messages
+  // Handle OAuth callback messages and tour trigger
   useEffect(() => {
     if (!mounted) return;
 
@@ -34,6 +37,7 @@ function OAuthCallbackHandler() {
     const error = searchParams.get('error');
     const projectId = searchParams.get('projectId');
     const message = searchParams.get('message');
+    const showTour = searchParams.get('showTour');
 
     if (success) {
       let successMessage = 'Connection successful!';
@@ -90,7 +94,19 @@ function OAuthCallbackHandler() {
       // Clean up URL
       router.replace('/home');
     }
-  }, [mounted, searchParams, router, projects, currentProject, setCurrentProject]);
+
+    // Handle tour trigger - wait for projects to load
+    if (showTour === 'true' && mounted && projects.length > 0 && currentProject) {
+      // Give extra time for all UI elements to render
+      const timer = setTimeout(() => {
+        startTour();
+        // Clean up URL
+        router.replace('/home');
+      }, 800);
+      
+      return () => clearTimeout(timer);
+    }
+  }, [mounted, searchParams, router, projects, currentProject, setCurrentProject, startTour]);
 
   return null;
 }
@@ -99,6 +115,7 @@ export default function Home() {
   const [mounted, setMounted] = useState(false);
   const { user, loading } = useAuth();
   const { currentCampaign, scheduledPosts, campaigns, refreshPosts } = useProject();
+  const { shouldShowTour, completeTour, skipTour } = useTour();
   const [currentDate, setCurrentDate] = useState(new Date());
   const [selectedDayPosts, setSelectedDayPosts] = useState<ScheduledPost[]>([]);
   const [selectedDayDate, setSelectedDayDate] = useState<Date | null>(null);
@@ -108,6 +125,38 @@ export default function Home() {
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  // Define tour steps
+  const tourSteps: TourStep[] = [
+    {
+      id: 'project-dropdown',
+      target: '[data-tour="project-dropdown"]',
+      title: 'Your Projects & Teams',
+      description: 'Click here to view your teams and projects. You can create new teams and switch between projects. Each project can have its own social media connections and campaigns.',
+      position: 'bottom'
+    },
+    {
+      id: 'socials',
+      target: '[data-tour="socials"]',
+      title: 'Connect Your Social Media',
+      description: 'Connect your social media accounts here. Each project has its own social media connections, so you can manage different brands separately.',
+      position: 'right'
+    },
+    {
+      id: 'create-campaign',
+      target: '[data-tour="create-campaign"]',
+      title: 'Create a Campaign',
+      description: 'Campaigns help you organize your content. Create a campaign to group related posts together, like "Q1 Marketing" or "Product Launch".',
+      position: 'right'
+    },
+    {
+      id: 'create-post',
+      target: '[data-tour="create-post"]',
+      title: 'Schedule Your Posts',
+      description: 'Ready to create content? Click here to schedule posts across all your connected social media platforms. You can also click on any day in the calendar to schedule posts for that specific date.',
+      position: 'bottom'
+    }
+  ];
 
   const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 
     'July', 'August', 'September', 'October', 'November', 'December'];
@@ -257,7 +306,10 @@ export default function Home() {
                 campaigns={campaigns}
                 onSuccess={handlePostCreated}
                 trigger={
-                  <Button className="bg-palette-gold hover:bg-palette-gold/90 text-palette-navy font-semibold gap-2 px-6">
+                  <Button 
+                    data-tour="create-post"
+                    className="bg-palette-gold hover:bg-palette-gold/90 text-palette-navy font-semibold gap-2 px-6"
+                  >
                     Create Post
                     <Image 
                       src="/logo.png" 
@@ -449,6 +501,14 @@ export default function Home() {
       <Suspense fallback={null}>
         <OAuthCallbackHandler />
       </Suspense>
+
+      {/* Guided Tour */}
+      <GuidedTour
+        steps={tourSteps}
+        isActive={shouldShowTour}
+        onComplete={completeTour}
+        onSkip={skipTour}
+      />
     </SidebarProvider>
   );
 }

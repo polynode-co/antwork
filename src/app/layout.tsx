@@ -4,6 +4,7 @@ import { Inter } from 'next/font/google'
 import '@/styles/globals.css'
 import { AuthProvider } from '@/components/auth/auth-context'
 import { ProjectProvider } from '@/contexts/project-context'
+import { TourProvider } from '@/contexts/tour-context'
 // Error boundary removed - customize as needed
 import { Toaster } from '@/components/ui/sonner'
 
@@ -54,8 +55,10 @@ export default function RootLayout({
       <body className={inter.className}>
         <AuthProvider>
           <ProjectProvider>
-            {children}
-            <Toaster position="bottom-right" richColors />
+            <TourProvider>
+              {children}
+              <Toaster position="bottom-right" richColors />
+            </TourProvider>
           </ProjectProvider>
         </AuthProvider>
       </body>

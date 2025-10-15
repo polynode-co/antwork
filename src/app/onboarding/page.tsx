@@ -2,14 +2,17 @@
 
 import { UserOnboardingDialogTemplate } from '@/components/forms/auth/onboarding-form';
 import { useAuth } from '@/components/auth/auth-context';
+import { useProject } from '@/contexts/project-context';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { UserProfileUpdate } from '@/types/user';
+import { DatabaseService } from '@/services/database-service';
 import { toast } from 'sonner';
 
 
 export default function OnboardingPage() {
   const { user, userProfile, updateUserProfile } = useAuth();
+  const { refreshData } = useProject();
   const router = useRouter();
   const [open, setOpen] = useState(true);
 
@@ -24,15 +27,51 @@ export default function OnboardingPage() {
   }, [user, userProfile, router]);
 
   const handleOnboardingComplete = async (data: Record<string, string>) => {
+    if (!user?.uid) {
+      toast.error('User not authenticated');
+      return;
+    }
+
     try {
-      await updateUserProfile(data as UserProfileUpdate);
-      toast.success('Profile updated successfully!');
+      // Extract team, project, and campaign names
+      const { teamName, projectName, campaignName, ...profileData } = data;
       
-      // After onboarding, redirect to home where they can start using the free tier
-      router.push('/home');
+      // Update user profile
+      await updateUserProfile(profileData as UserProfileUpdate);
+      
+      // Create team
+      const teamId = await DatabaseService.createTeam(user.uid, {
+        name: teamName,
+        description: ''
+      });
+      
+      // Create project
+      const projectId = await DatabaseService.createProject(user.uid, {
+        name: projectName,
+        description: '',
+        teamId
+      });
+      
+      // Create first campaign
+      await DatabaseService.createCampaign(user.uid, {
+        name: campaignName,
+        description: '',
+        projectId
+      });
+      
+      // Refresh project context to load the newly created team, project, and campaign
+      await refreshData();
+      
+      toast.success('Welcome! Your workspace is ready!');
+      
+      // Small delay to ensure state updates propagate
+      setTimeout(() => {
+        // Redirect to home with query param to trigger tour
+        router.push('/home?showTour=true');
+      }, 300);
     } catch (error) {
-      console.error('Error updating user profile:', error);
-      toast.error('Failed to update profile. Please try again.');
+      console.error('Error during onboarding:', error);
+      toast.error('Failed to complete setup. Please try again.');
     }
   };
 

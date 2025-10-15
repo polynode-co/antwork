@@ -294,6 +294,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <button 
+                data-tour="project-dropdown"
                 className={`flex items-center gap-3 w-full p-2 rounded-lg hover:bg-black/5 hover:shadow-sm transition-all ${isCollapsed ? 'justify-center' : ''}`}
               >
                 <Avatar className="w-8 h-8 flex-shrink-0">
@@ -578,6 +579,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                     trigger={
                       <TooltipTrigger asChild>
                         <button 
+                          data-tour="create-campaign"
                           className={`flex items-center gap-3 p-2 rounded-lg hover:bg-black/5 hover:shadow-sm transition-all w-full text-sidebar-foreground/60 hover:text-sidebar-foreground justify-center`}
                         >
                           <Plus className="h-4 w-4 flex-shrink-0" />
@@ -595,6 +597,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                   onSuccess={handleCampaignCreated}
                   trigger={
                     <button 
+                      data-tour="create-campaign"
                       className={`flex items-center gap-3 p-2 rounded-lg hover:bg-black/5 hover:shadow-sm transition-all w-full text-sidebar-foreground/60 hover:text-sidebar-foreground`}
                     >
                       <Plus className="h-4 w-4 flex-shrink-0" />
@@ -617,6 +620,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                   trigger={
                     <TooltipTrigger asChild>
                       <button 
+                        data-tour="socials"
                         className={`flex items-center gap-3 p-2 rounded-lg hover:bg-black/5 hover:shadow-sm transition-all w-full text-sidebar-foreground/60 hover:text-sidebar-foreground justify-center`}
                       >
                         <Share2 className="h-4 w-4 flex-shrink-0" />
@@ -633,6 +637,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                 project={currentProject}
                 trigger={
                   <button 
+                    data-tour="socials"
                     className={`flex items-center gap-3 p-2 rounded-lg hover:bg-black/5 hover:shadow-sm transition-all w-full text-sidebar-foreground/60 hover:text-sidebar-foreground`}
                   >
                     <Share2 className="h-4 w-4 flex-shrink-0" />
