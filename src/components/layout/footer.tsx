@@ -165,6 +165,28 @@ export function Footer({ className }: FooterProps) {
               <span className="text-palette-cream/60">
                 Made with <span className="text-palette-gold">♥</span> for creators
               </span>
+              <div className="flex items-center space-x-2">
+                <span className="text-palette-cream/60 text-sm">
+                  Part of
+                </span>
+                <a 
+                  href="https://polynode.co" 
+                  target="_blank" 
+                  rel="noopener noreferrer"
+                  className="flex items-center space-x-2 hover:opacity-80 transition-opacity"
+                >
+                  <Image 
+                    src="/polynode-logo.png" 
+                    alt="Polynode Logo" 
+                    width={20} 
+                    height={20} 
+                    className="object-contain" 
+                  />
+                  <span className="text-palette-gold hover:text-palette-gold/80 transition-colors font-medium">
+                    Polynode
+                  </span>
+                </a>
+              </div>
             </div>
           </div>
         </div>
