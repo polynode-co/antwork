@@ -102,12 +102,71 @@ export function AuthProvider({ children }: AuthProviderProps) {
       await updateProfile(result.user, { displayName });
     }
 
+    // Send welcome email to new user
+    try {
+      const idToken = await result.user.getIdToken();
+      const response = await fetch('/api/user/send-welcome-email', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${idToken}`,
+        },
+        body: JSON.stringify({
+          email: result.user.email,
+          displayName: displayName || result.user.displayName || 'there',
+          userId: result.user.uid,
+        }),
+      });
+      
+      const data = await response.json();
+      if (response.ok) {
+        console.log('✅ Welcome email sent successfully:', data);
+      } else {
+        console.error('❌ Welcome email failed:', data);
+      }
+    } catch (emailError) {
+      // Don't block signup if email fails
+      console.error('❌ Failed to send welcome email:', emailError);
+    }
+
     return result;
   };
 
   // Sign in with Google
   const signInWithGoogle = async (): Promise<UserCredential> => {
-    return signInWithPopup(auth, googleProvider);
+    const result = await signInWithPopup(auth, googleProvider);
+    
+    // Check if this is a new user and send welcome email
+    const additionalUserInfo = (result as unknown as { _tokenResponse?: { isNewUser?: boolean } })._tokenResponse;
+    if (additionalUserInfo?.isNewUser && result.user) {
+      try {
+        const idToken = await result.user.getIdToken();
+        const response = await fetch('/api/user/send-welcome-email', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${idToken}`,
+          },
+          body: JSON.stringify({
+            email: result.user.email,
+            displayName: result.user.displayName || 'there',
+            userId: result.user.uid,
+          }),
+        });
+        
+        const data = await response.json();
+        if (response.ok) {
+          console.log('✅ Welcome email sent successfully (Google):', data);
+        } else {
+          console.error('❌ Welcome email failed (Google):', data);
+        }
+      } catch (emailError) {
+        // Don't block signup if email fails
+        console.error('❌ Failed to send welcome email (Google):', emailError);
+      }
+    }
+    
+    return result;
   };
 
   // Logout
