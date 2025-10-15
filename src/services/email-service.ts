@@ -1,7 +1,5 @@
 import { Resend } from 'resend';
 
-const resend = new Resend(process.env.RESEND_API_KEY);
-
 export interface WelcomeEmailData {
   email: string;
   displayName: string;
@@ -12,11 +10,17 @@ export class EmailService {
   // IMPORTANT: Must use @notifications.polynode.co (the verified subdomain), not @polynode.co
   private static fromEmail = process.env.RESEND_FROM_EMAIL || 'Antwork <hello@notifications.polynode.co>';
   
+  // Lazy initialization of Resend client to avoid build-time errors
+  private static getResendClient(): Resend {
+    return new Resend(process.env.RESEND_API_KEY);
+  }
+  
   /**
    * Send a welcome email to a newly registered user
    */
   static async sendWelcomeEmail(data: WelcomeEmailData): Promise<void> {
     try {
+      const resend = this.getResendClient();
       const result = await resend.emails.send({
         from: this.fromEmail,
         to: data.email,
