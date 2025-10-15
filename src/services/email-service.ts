@@ -69,28 +69,12 @@ export class EmailService {
       padding: 40px 20px;
       text-align: center;
       color: #183b4e;
-      position: relative;
-      overflow: hidden;
     }
-    .ant {
-      position: absolute;
-      font-size: 40px;
-      user-select: none;
-      pointer-events: none;
-    }
-    .ant-1 { top: 15%; left: 8%; opacity: 0.25; font-size: 50px; }
-    .ant-2 { top: 20%; right: 15%; opacity: 0.2; font-size: 35px; }
-    .ant-3 { bottom: 1%; left: 20%; opacity: 0.15; font-size: 45px; }
-    .ant-4 { bottom: 15%; right: 10%; opacity: 0.25; font-size: 30px; }
-    .ant-5 { top: 60%; left: 12%; opacity: 0.15; font-size: 25px; }
-    .ant-6 { top: 35%; right: 5%; opacity: 0.2; font-size: 35px; }
     .header h1 {
       margin: 0;
       font-size: 32px;
       font-weight: 700;
       color: #183b4e;
-      position: relative;
-      z-index: 1;
     }
     .content {
       padding: 40px 30px;
@@ -180,15 +164,7 @@ export class EmailService {
 <body>
   <div class="container">
     <div class="header">
-      <!-- Background Ants -->
-      <div class="ant ant-1">🐜</div>
-      <div class="ant ant-2">🐜</div>
-      <div class="ant ant-3">🐜</div>
-      <div class="ant ant-4">🐜</div>
-      <div class="ant ant-5">🐜</div>
-      <div class="ant ant-6">🐜</div>
-      
-      <h1>🎉 Welcome to Antwork!</h1>
+      <h1>Welcome to Antwork! 🐜</h1>
     </div>
     
     <div class="content">
