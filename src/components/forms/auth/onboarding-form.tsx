@@ -46,6 +46,33 @@ export function UserOnboardingDialogTemplate({
       type: 'text',
       placeholder: 'Enter your job title',
       defaultValue: initialData.role || ''
+    },
+    {
+      name: 'teamName',
+      label: 'Team Name',
+      type: 'text',
+      placeholder: 'e.g., Marketing Team',
+      required: true,
+      defaultValue: initialData.teamName || '',
+      helpText: 'You can change this later'
+    },
+    {
+      name: 'projectName',
+      label: 'First Project Name',
+      type: 'text',
+      placeholder: 'e.g., Q1 Social Media',
+      required: true,
+      defaultValue: initialData.projectName || '',
+      helpText: 'You can change this later'
+    },
+    {
+      name: 'campaignName',
+      label: 'First Campaign Name',
+      type: 'text',
+      placeholder: 'e.g., January Posts',
+      required: true,
+      defaultValue: initialData.campaignName || '',
+      helpText: 'You can change this later'
     }
   ];
 
@@ -55,7 +82,7 @@ export function UserOnboardingDialogTemplate({
       open={open}
       onOpenChange={onOpenChange}
       title="Complete Your Profile"
-      description="Tell us a bit about yourself to get started"
+      description="Tell us a bit about yourself and set up your workspace"
       fields={fields}
       onSubmit={onSubmit}
       submitLabel="Complete Setup"

@@ -29,6 +29,7 @@ export interface FormField {
   availablePlatforms?: string[];
   accept?: string; // For file inputs
   currentFileUrl?: string; // For showing existing file
+  helpText?: string; // Help text shown below the field
 }
 
 export interface ActionDialogProps {
@@ -357,6 +358,11 @@ export function ActionDialog({
                   {field.required && <span className="text-destructive ml-1">*</span>}
                 </Label>
                 {renderField(field)}
+                {field.helpText && !fieldErrors[field.name] && (
+                  <div className="text-xs text-palette-navy/60 italic">
+                    {field.helpText}
+                  </div>
+                )}
                 {fieldErrors[field.name] && (
                   <div className="text-xs text-destructive">
                     {fieldErrors[field.name]}
