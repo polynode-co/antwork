@@ -5,6 +5,7 @@ import { Card } from '@/components/ui/card';
 import { Check, Unlink } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import Image from 'next/image';
+import { toast } from 'sonner';
 
 interface SocialConnectionCardProps {
   platform: 'linkedin' | 'x' | 'facebook' | 'threads';
@@ -70,6 +71,13 @@ export function SocialConnectionCard({
 
   const handleClick = () => {
     if (!isConnected) {
+      if (platform === 'linkedin') {
+        // Show toast message for LinkedIn instead of connecting
+        toast.info('LinkedIn integration is coming soon! Stay tuned for updates.', {
+          duration: 4000,
+        });
+        return;
+      }
       onConnect();
     }
   };
@@ -129,18 +137,28 @@ export function SocialConnectionCard({
           )}
         </div>
 
-        {/* Disconnect Button */}
-        {isConnected && onDisconnect && (
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={handleDisconnect}
-            className="text-red-600 hover:text-red-700 hover:bg-red-50"
-          >
-            <Unlink className="w-4 h-4 mr-2" />
-            Disconnect
-          </Button>
-        )}
+        {/* Right Side Actions */}
+        <div className="flex items-center gap-2">
+          {/* Available Soon Badge for LinkedIn */}
+          {platform === 'linkedin' && !isConnected && (
+            <span className="text-xs bg-palette-gold text-palette-navy px-2 py-1 rounded-full font-medium">
+              Available Soon
+            </span>
+          )}
+          
+          {/* Disconnect Button */}
+          {isConnected && onDisconnect && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={handleDisconnect}
+              className="text-red-600 hover:text-red-700 hover:bg-red-50"
+            >
+              <Unlink className="w-4 h-4 mr-2" />
+              Disconnect
+            </Button>
+          )}
+        </div>
       </div>
     </Card>
   );
