@@ -8,6 +8,7 @@ import { ProjectProvider } from '@/contexts/project-context'
 import { TourProvider } from '@/contexts/tour-context'
 // Error boundary removed - customize as needed
 import { Toaster } from '@/components/ui/sonner'
+import { GoogleAnalytics } from '@/components/analytics/google-analytics'
 
 const inter = Inter({ subsets: ['latin'] })
 
@@ -54,6 +55,7 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className={inter.className}>
+        <GoogleAnalytics />
         <AuthProvider>
           <OnboardingGuard>
             <ProjectProvider>

@@ -14,6 +14,9 @@ export interface AppConfig {
     messagingSenderId: string;
     appId: string;
   };
+  analytics: {
+    ga4MeasurementId: string | null;
+  };
 }
 
 export function getConfig(): AppConfig {
@@ -35,6 +38,9 @@ export function getConfig(): AppConfig {
         storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET || "antwork-app-dev-01.firebasestorage.app",
         messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID || "560462232595",
         appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID || "1:560462232595:web:a6cfb89cadfe0ac30453e6"
+      },
+      analytics: {
+        ga4MeasurementId: null // No GA4 tracking in dev environment
       }
     };
   }
@@ -54,6 +60,9 @@ export function getConfig(): AppConfig {
       storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET || "antwork-app-prd-01.firebasestorage.app",
       messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID || "1001472968321",
       appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID || "1:1001472968321:web:b171ea948302941f626f80"
+    },
+    analytics: {
+      ga4MeasurementId: process.env.NEXT_PUBLIC_GA4_MEASUREMENT_ID || null
     }
   };
 } 
