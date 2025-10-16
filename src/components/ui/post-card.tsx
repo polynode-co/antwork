@@ -33,7 +33,7 @@ export function PostCard({ post, onClick, className = '' }: PostCardProps) {
         <div className="flex gap-2">
           {post.platforms.map((platform: string) => {
             const status = post.platformStatus?.[platform as 'x' | 'linkedin' | 'facebook' | 'threads'];
-            const showStatus = post.status === 'published' && status;
+            const showStatus = (post.status === 'published' || post.status === 'failed') && status;
             
             return (
               <div key={platform} className="relative">
