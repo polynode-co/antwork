@@ -71,7 +71,9 @@ const nextConfig = {
       'scontent-w.xx.fbcdn.net',
       'scontent-x.xx.fbcdn.net',
       'scontent-y.xx.fbcdn.net',
-      'scontent-z.xx.fbcdn.net'
+      'scontent-z.xx.fbcdn.net',
+      'www.googletagmanager.com',
+      'www.google-analytics.com'
     ],
     remotePatterns: [
       {
