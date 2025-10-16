@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>New User Signup</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      line-height: 1.6;
+      color: #183b4e;
+      margin: 0;
+      padding: 0;
+      background-color: #f5f5f5;
+    }
+    .container {
+      max-width: 600px;
+      margin: 40px auto;
+      background: #ffffff;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+      border: 1px solid #e0e0e0;
+    }
+    .header {
+      background: linear-gradient(135deg, #FFC700 0%, #f3e7d0 100%);
+      padding: 30px 20px;
+      text-align: center;
+      color: #183b4e;
+    }
+    .header h1 {
+      margin: 0;
+      font-size: 28px;
+      font-weight: 700;
+      color: #183b4e;
+    }
+    .content {
+      padding: 30px;
+    }
+    .info-box {
+      background: #f3e7d0;
+      border-left: 4px solid #FFC700;
+      padding: 20px;
+      margin: 20px 0;
+      border-radius: 4px;
+    }
+    .info-row {
+      display: flex;
+      margin: 10px 0;
+      padding: 8px 0;
+      border-bottom: 1px solid #e0e0e0;
+    }
+    .info-row:last-child {
+      border-bottom: none;
+    }
+    .info-label {
+      font-weight: 600;
+      color: #183b4e;
+      min-width: 140px;
+    }
+    .info-value {
+      color: #183b4e;
+      word-break: break-word;
+    }
+    .cta-button {
+      display: inline-block;
+      margin: 20px 0;
+      padding: 12px 24px;
+      background: #183b4e;
+      color: #FFC700;
+      text-decoration: none;
+      border-radius: 6px;
+      font-weight: 600;
+      font-size: 14px;
+    }
+    .footer {
+      padding: 20px;
+      text-align: center;
+      background-color: #f5f5f5;
+      border-top: 1px solid #e0e0e0;
+      font-size: 12px;
+      color: #666;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>🎉 New User Signup!</h1>
+    </div>
+    
+    <div class="content">
+      <p>A new user just signed up for Antwork!</p>
+      
+      <div class="info-box">
+        <div class="info-row">
+          <div class="info-label">Name:</div>
+          <div class="info-value"><strong>{{displayName}}</strong></div>
+        </div>
+        <div class="info-row">
+          <div class="info-label">Email:</div>
+          <div class="info-value">{{email}}</div>
+        </div>
+        <div class="info-row">
+          <div class="info-label">User ID:</div>
+          <div class="info-value"><code>{{userId}}</code></div>
+        </div>
+        <div class="info-row">
+          <div class="info-label">Signup Method:</div>
+          <div class="info-value">{{signupMethod}}</div>
+        </div>
+        <div class="info-row">
+          <div class="info-label">Timestamp:</div>
+          <div class="info-value">{{timestamp}}</div>
+        </div>
+      </div>
+      
+      <p>
+        <a href="https://console.firebase.google.com/project/antwork-app-prd-01/firestore" class="cta-button">
+          View in Firebase Console →
+        </a>
+      </p>
+    </div>
+    
+    <div class="footer">
+      <p>This is an automated notification from Antwork</p>
+      <p>© {{currentYear}} Antwork. All rights reserved.</p>
+    </div>
+  </div>
+</body>
+</html>

@@ -1,14 +1,24 @@
 import { Resend } from 'resend';
+import { TemplateEngine } from '@/lib/template-engine';
 
 export interface WelcomeEmailData {
   email: string;
   displayName: string;
 }
 
+export interface NewUserNotificationData {
+  email: string;
+  displayName: string;
+  userId: string;
+  signupMethod: string;
+  timestamp: string;
+}
+
 export class EmailService {
   // Using notifications.polynode.co subdomain (already configured in DNS and Resend)
   // IMPORTANT: Must use @notifications.polynode.co (the verified subdomain), not @polynode.co
   private static fromEmail = process.env.RESEND_FROM_EMAIL || 'Antwork <hello@notifications.polynode.co>';
+  private static adminEmail = process.env.ADMIN_EMAIL || 'hello@antwork.io';
   
   // Lazy initialization of Resend client to avoid build-time errors
   private static getResendClient(): Resend {
@@ -25,7 +35,10 @@ export class EmailService {
         from: this.fromEmail,
         to: data.email,
         subject: 'Welcome to Antwork! 🎉',
-        html: this.getWelcomeEmailTemplate(data),
+        html: TemplateEngine.render('welcome-email', {
+          displayName: data.displayName || 'there',
+          currentYear: new Date().getFullYear().toString(),
+        }),
       });
       
       console.log('✅ Welcome email sent successfully to', data.email, '- Result:', result);
@@ -36,187 +49,37 @@ export class EmailService {
   }
 
   /**
-   * Generate the HTML template for the welcome email
+   * Send admin notification when a new user signs up (production only)
    */
-  private static getWelcomeEmailTemplate(data: WelcomeEmailData): string {
-    return `
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Welcome to Antwork</title>
-  <style>
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-      line-height: 1.6;
-      color: #183b4e;
-      margin: 0;
-      padding: 0;
-      background-color: #f3e7d0;
+  static async sendNewUserNotification(data: NewUserNotificationData): Promise<void> {
+    // Only send in production environment
+    const env = process.env.NEXT_PUBLIC_ENV || 'dev';
+    if (env !== 'prd') {
+      console.log('⏭️  Skipping admin notification in non-production environment');
+      return;
     }
-    .container {
-      max-width: 600px;
-      margin: 40px auto;
-      background: #ffffff;
-      border-radius: 12px;
-      overflow: hidden;
-      box-shadow: 0 4px 12px rgba(24, 59, 78, 0.15);
-      border: 1px solid #e0e0e0;
-    }
-    .header {
-      background: #f3e7d0;
-      padding: 40px 20px;
-      text-align: center;
-      color: #183b4e;
-    }
-    .header h1 {
-      margin: 0;
-      font-size: 32px;
-      font-weight: 700;
-      color: #183b4e;
-    }
-    .content {
-      padding: 40px 30px;
-    }
-    .content h2 {
-      color: #183b4e;
-      font-size: 24px;
-      margin-top: 0;
-      margin-bottom: 20px;
-      font-weight: 600;
-    }
-    .content p {
-      margin: 16px 0;
-      color: #183b4e;
-      font-size: 16px;
-    }
-    .cta-button {
-      display: inline-block;
-      margin: 30px 0;
-      padding: 16px 36px;
-      background: linear-gradient(135deg, #FFC700 0%, #f3e7d0 100%);
-      color: #183b4e;
-      text-decoration: none;
-      border-radius: 8px;
-      font-weight: 700;
-      font-size: 16px;
-      transition: all 0.3s ease;
-      box-shadow: 0 4px 12px rgba(255, 199, 0, 0.3);
-    }
-    .cta-button:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 6px 16px rgba(255, 199, 0, 0.4);
-    }
-    .features {
-      margin: 30px 0;
-      padding: 0;
-      list-style: none;
-    }
-    .features li {
-      padding: 12px 0;
-      padding-left: 35px;
-      position: relative;
-      color: #183b4e;
-      font-size: 15px;
-    }
-    .features li:before {
-      content: "✓";
-      position: absolute;
-      left: 0;
-      color: #FFC700;
-      font-weight: bold;
-      font-size: 20px;
-      background: #183b4e;
-      width: 24px;
-      height: 24px;
-      border-radius: 50%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 14px;
-    }
-    .footer {
-      padding: 30px;
-      text-align: center;
-      background-color: #f3e7d0;
-      border-top: 1px solid #e0e0e0;
-    }
-    .footer p {
-      margin: 8px 0;
-      font-size: 14px;
-      color: #183b4e;
-    }
-    .footer a {
-      color: #3A86FF;
-      text-decoration: none;
-      font-weight: 500;
-    }
-    .footer a:hover {
-      text-decoration: underline;
-    }
-    .brand-highlight {
-      color: #FFC700;
-      font-weight: 600;
-    }
-  </style>
-</head>
-<body>
-  <div class="container">
-    <div class="header">
-      <h1>Welcome to Antwork! 🐜</h1>
-    </div>
-    
-    <div class="content">
-      <h2>Hi ${data.displayName || 'there'}! 👋</h2>
-      
-      <p>
-        We're thrilled to have you on board! Antwork is your all-in-one platform for scheduling and 
-        managing social media content across LinkedIn, X (Twitter), Facebook, and Threads.
-      </p>
-      
-      <p>Here's what you can do with Antwork:</p>
-      
-      <ul class="features">
-        <li><strong>Visual Calendar:</strong> Schedule posts across all platforms with an intuitive calendar interface</li>
-        <li><strong>Multiple Accounts:</strong> Connect personal profiles and company pages from different platforms</li>
-        <li><strong>Team Collaboration:</strong> Organize content with Teams, Projects, and Campaigns</li>
-        <li><strong>One Dashboard:</strong> Manage everything from a single, unified interface</li>
-      </ul>
-      
-      <p>Ready to get started?</p>
-      
-      <center>
-        <a href="https://antwork.io/onboarding" class="cta-button">
-          Complete Your Setup →
-        </a>
-      </center>
-      
-      <p>
-        If you have any questions or need help getting started, feel free to reach out to our support team at <strong>hello@antwork.io</strong>.
-        We're here to help!
-      </p>
-      
-      <p>
-        Happy posting! 🚀<br>
-        <strong>The Antwork Team</strong>
-      </p>
-    </div>
-    
-    <div class="footer">
-      <p>
-        <a href="https://antwork.io">Visit Antwork</a> • 
-        <a href="https://antwork.io/privacy">Privacy Policy</a> • 
-        <a href="https://antwork.io/terms">Terms of Service</a>
-      </p>
-      <p>
-        © ${new Date().getFullYear()} Antwork. All rights reserved.
-      </p>
-    </div>
-  </div>
-</body>
-</html>
-    `.trim();
-  }
-}
 
+    try {
+      const resend = this.getResendClient();
+      const result = await resend.emails.send({
+        from: this.fromEmail,
+        to: this.adminEmail,
+        subject: `🎉 New User Signup - ${data.displayName || data.email}`,
+        html: TemplateEngine.render('new-user-notification', {
+          displayName: data.displayName || 'Not provided',
+          email: data.email,
+          userId: data.userId,
+          signupMethod: data.signupMethod,
+          timestamp: data.timestamp,
+          currentYear: new Date().getFullYear().toString(),
+        }),
+      });
+      
+      console.log('✅ Admin notification sent successfully - Result:', result);
+    } catch (error) {
+      console.error('❌ Failed to send admin notification:', error);
+      // Don't throw - we don't want email failures to block user signup
+    }
+  }
+
+}
