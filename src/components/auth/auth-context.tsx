@@ -115,6 +115,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
           email: result.user.email,
           displayName: displayName || result.user.displayName || 'there',
           userId: result.user.uid,
+          signupMethod: 'Email/Password',
         }),
       });
       
@@ -151,6 +152,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
             email: result.user.email,
             displayName: result.user.displayName || 'there',
             userId: result.user.uid,
+            signupMethod: 'Google OAuth',
           }),
         });
         

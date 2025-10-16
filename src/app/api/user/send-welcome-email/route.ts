@@ -6,7 +6,7 @@ export async function POST(request: NextRequest) {
   try {
     // Parse request body
     const body = await request.json();
-    const { email, displayName, userId } = body;
+    const { email, displayName, userId, signupMethod } = body;
 
     // Validate required fields
     if (!email || !userId) {
@@ -39,10 +39,19 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // Send welcome email
+    // Send welcome email to user
     await EmailService.sendWelcomeEmail({
       email,
       displayName: displayName || 'there',
+    });
+
+    // Send admin notification (production only)
+    await EmailService.sendNewUserNotification({
+      email,
+      displayName: displayName || 'Unknown',
+      userId,
+      signupMethod: signupMethod || 'Unknown',
+      timestamp: new Date().toISOString(),
     });
 
     return NextResponse.json({ 
