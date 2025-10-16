@@ -13,6 +13,8 @@ import Image from 'next/image'
 import { Loader2, Trash2 } from 'lucide-react'
 import { db } from '@/lib/firebase'
 import { collection, query, where, getDocs } from 'firebase/firestore'
+import { StorageService } from '@/services/storage-service'
+import { MediaFile } from '@/components/ui/media-upload'
 
 interface UpdatePostDialogProps {
   trigger: React.ReactNode
@@ -169,16 +171,14 @@ export function UpdatePostDialog({ trigger, post, onSuccess }: UpdatePostDialogP
       availablePlatforms: availablePlatforms
     },
     {
-      name: 'hashtags',
-      label: 'Hashtags',
-      type: 'text',
-      placeholder: 'e.g., #ai #startup #tech (comma-separated)',
-      maxLength: FORM_CONSTANTS.MAX_LENGTHS.HASHTAGS,
-      defaultValue: post.content.hashtags?.join(', ') || ''
+      name: 'media',
+      label: 'Media Files',
+      type: 'media-upload',
+      helpText: 'Upload images and videos to include with your post (optional)'
     }
   ]
 
-  const handleSubmit = async (data: Record<string, string>) => {
+  const handleSubmit = async (data: Record<string, string>, fileData?: Record<string, File | null>, mediaData?: Record<string, MediaFile[]>) => {
     if (!user?.uid) {
       toast.error('You must be logged in to update a post')
       return
@@ -196,18 +196,32 @@ export function UpdatePostDialog({ trigger, post, onSuccess }: UpdatePostDialogP
         .map(p => p.toLowerCase())
         .filter(p => ['x', 'linkedin', 'facebook', 'threads'].includes(p)) as ('x' | 'linkedin' | 'facebook' | 'threads')[]
 
-      // Parse hashtags
-      const hashtags = data.hashtags
-        ? data.hashtags.split(',').map(h => h.trim()).filter(h => h.length > 0)
-        : []
+      // Upload media files if any
+      let mediaUrls: string[] = []
+      if (mediaData?.media && mediaData.media.length > 0) {
+        try {
+          toast.info('Uploading media files...')
+          const uploadPromises = mediaData.media.map(async (mediaFile) => {
+            return await StorageService.uploadPostMedia(user.uid, mediaFile.file)
+          })
+          mediaUrls = await Promise.all(uploadPromises)
+        } catch (error) {
+          console.error('Error uploading media files:', error)
+          toast.error('Failed to upload media files. Please try again.')
+          return
+        }
+      } else {
+        // Keep existing media URLs if no new media is uploaded
+        mediaUrls = post.content.mediaUrls || []
+      }
 
       // Build content object conditionally
       const content: ScheduledPost['content'] = {
         text: data.content
       }
-      
-      if (hashtags.length > 0) {
-        content.hashtags = hashtags
+
+      if (mediaUrls.length > 0) {
+        content.mediaUrls = mediaUrls
       }
 
       // Call the API to update the post and reschedule the Cloud Task

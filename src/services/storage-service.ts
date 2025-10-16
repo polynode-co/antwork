@@ -55,5 +55,25 @@ export class StorageService {
   static async deleteTeamLogo(logoUrl: string): Promise<void> {
     return this.deleteFile(logoUrl);
   }
+
+  /**
+   * Upload post media file
+   * @param userId The user ID who owns the post
+   * @param file The media file
+   * @returns The download URL of the uploaded file
+   */
+  static async uploadPostMedia(userId: string, file: File): Promise<string> {
+    const fileName = `${Date.now()}-${file.name}`;
+    const path = `posts/${userId}/${fileName}`;
+    return this.uploadFile(file, path);
+  }
+
+  /**
+   * Delete post media file
+   * @param mediaUrl The URL of the media file to delete
+   */
+  static async deletePostMedia(mediaUrl: string): Promise<void> {
+    return this.deleteFile(mediaUrl);
+  }
 }
 

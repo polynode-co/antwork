@@ -38,6 +38,12 @@ service firebase.storage {
       allow write, delete: if isAuthenticated();
     }
     
+    // Post media files - only post owners can upload/delete
+    match /posts/{userId}/{fileName} {
+      allow read: if isAuthenticated();
+      allow write, delete: if isOwner(userId);
+    }
+    
     // Default deny all other paths
     match /{allPaths=**} {
       allow read, write: if false;

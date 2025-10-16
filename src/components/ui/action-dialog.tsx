@@ -10,13 +10,14 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from ".
 import { ChipInput } from "./chip-input";
 import { MultiSelect } from "./multi-select";
 import { PlatformSelector } from "./platform-selector";
+import { MediaUpload, MediaFile } from "./media-upload";
 import Image from "next/image";
 import { Loader2 } from "lucide-react";
 
 export interface FormField {
   name: string;
   label: string;
-  type: 'text' | 'textarea' | 'select' | 'email' | 'chips' | 'multi-select' | 'date' | 'time' | 'platform-selector' | 'file';
+  type: 'text' | 'textarea' | 'select' | 'email' | 'chips' | 'multi-select' | 'date' | 'time' | 'platform-selector' | 'file' | 'media-upload';
   placeholder?: string;
   required?: boolean;
   maxLength?: number;
@@ -37,7 +38,7 @@ export interface ActionDialogProps {
   title: string;
   description: string;
   fields: FormField[];
-  onSubmit: (data: Record<string, string>, files?: Record<string, File | null>) => void;
+  onSubmit: (data: Record<string, string>, files?: Record<string, File | null>, mediaData?: Record<string, MediaFile[]>) => void;
   submitLabel?: string;
   cancelLabel?: string;
   open?: boolean;
@@ -63,6 +64,7 @@ export function ActionDialog({
   const [formData, setFormData] = React.useState<Record<string, string>>({});
   const [chipData, setChipData] = React.useState<Record<string, string[]>>({});
   const [fileData, setFileData] = React.useState<Record<string, File | null>>({});
+  const [mediaData, setMediaData] = React.useState<Record<string, MediaFile[]>>({});
   const [isLoading, setIsLoading] = React.useState(false);
   const [fieldErrors, setFieldErrors] = React.useState<Record<string, string>>({});
 
@@ -75,15 +77,19 @@ export function ActionDialog({
     if (dialogOpen) {
       const initialData: Record<string, string> = {};
       const initialChipData: Record<string, string[]> = {};
+      const initialMediaData: Record<string, MediaFile[]> = {};
       fields.forEach(field => {
         if (field.type === 'chips' || field.type === 'multi-select' || field.type === 'platform-selector') {
           initialChipData[field.name] = field.defaultChips || [];
+        } else if (field.type === 'media-upload') {
+          initialMediaData[field.name] = [];
         } else {
           initialData[field.name] = field.defaultValue || '';
         }
       });
       setFormData(initialData);
       setChipData(initialChipData);
+      setMediaData(initialMediaData);
       setFieldErrors({});
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -128,14 +134,17 @@ export function ActionDialog({
         combinedData[key] = chips.join(', ');
       });
       
-      await onSubmit(combinedData, fileData);
+      await onSubmit(combinedData, fileData, mediaData);
       
       // Reset form data
       const resetData: Record<string, string> = {};
       const resetChipData: Record<string, string[]> = {};
+      const resetMediaData: Record<string, MediaFile[]> = {};
       fields.forEach(field => {
         if (field.type === 'chips' || field.type === 'multi-select' || field.type === 'platform-selector') {
           resetChipData[field.name] = [];
+        } else if (field.type === 'media-upload') {
+          resetMediaData[field.name] = [];
         } else {
           resetData[field.name] = '';
         }
@@ -143,6 +152,7 @@ export function ActionDialog({
       setFormData(resetData);
       setChipData(resetChipData);
       setFileData({});
+      setMediaData(resetMediaData);
       
       // Close dialog
       setDialogOpen(false);
@@ -159,6 +169,10 @@ export function ActionDialog({
       // For multi-select, chips, and platform-selector fields, check chipData
       if (field.type === 'multi-select' || field.type === 'chips' || field.type === 'platform-selector') {
         return chipData[field.name] && chipData[field.name].length > 0;
+      }
+      // For media-upload fields, check mediaData
+      if (field.type === 'media-upload') {
+        return mediaData[field.name] && mediaData[field.name].length > 0;
       }
       // For other fields, check formData
       return formData[field.name]?.trim();
@@ -316,6 +330,23 @@ export function ActionDialog({
               </div>
             )}
           </div>
+        );
+      
+      case 'media-upload':
+        return (
+          <MediaUpload
+            value={mediaData[field.name] || []}
+            onChange={(files) => {
+              setMediaData(prev => ({
+                ...prev,
+                [field.name]: files
+              }));
+            }}
+            maxFiles={4}
+            maxFileSize={10}
+            acceptedTypes={['image/*', 'video/*']}
+            disabled={isLoading}
+          />
         );
       
       default: // text
