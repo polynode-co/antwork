@@ -18,12 +18,14 @@ export function initializeAdmin() {
     return admin.initializeApp({
       credential: admin.credential.applicationDefault(),
       projectId: config.projectId,
+      storageBucket: config.firebase.storageBucket,
     });
   } else {
     // Local development: use projectId from environment config
     return admin.initializeApp({
       credential: admin.credential.applicationDefault(),
       projectId: config.projectId,
+      storageBucket: config.firebase.storageBucket,
     });
   }
 }
