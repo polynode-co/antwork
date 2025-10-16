@@ -10,7 +10,9 @@ import {
   where, 
   orderBy,
   Timestamp,
-  deleteField
+  deleteField,
+  onSnapshot,
+  Unsubscribe
 } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import {
@@ -256,6 +258,33 @@ export class DatabaseService {
         updatedAt: data.updatedAt?.toDate?.() || new Date(),
         publishedAt: data.publishedAt?.toDate?.()
       } as ScheduledPost;
+    });
+  }
+
+  // Real-time listener for scheduled posts by campaign
+  static subscribeToScheduledPostsByCampaign(
+    campaignId: string,
+    callback: (posts: ScheduledPost[]) => void
+  ): Unsubscribe {
+    const q = query(
+      collection(db, 'posts'),
+      where('campaignId', '==', campaignId),
+      orderBy('scheduledFor', 'asc')
+    );
+
+    return onSnapshot(q, (snapshot) => {
+      const posts = snapshot.docs.map(doc => {
+        const data = doc.data();
+        return {
+          id: doc.id,
+          ...data,
+          scheduledFor: data.scheduledFor?.toDate?.() || new Date(),
+          createdAt: data.createdAt?.toDate?.() || new Date(),
+          updatedAt: data.updatedAt?.toDate?.() || new Date(),
+          publishedAt: data.publishedAt?.toDate?.()
+        } as ScheduledPost;
+      });
+      callback(posts);
     });
   }
 

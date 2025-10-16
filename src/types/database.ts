@@ -95,6 +95,13 @@ export interface ScheduledPost {
   updatedAt: Date;
   publishedAt?: Date;
   errorMessage?: string;
+  // Per-platform publishing status
+  platformStatus?: {
+    x?: 'success' | 'failed';
+    linkedin?: 'success' | 'failed';
+    facebook?: 'success' | 'failed';
+    threads?: 'success' | 'failed';
+  };
 }
 
 export interface SocialAccount {

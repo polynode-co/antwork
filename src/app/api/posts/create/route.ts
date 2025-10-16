@@ -9,13 +9,6 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const { userId, campaignId, content, scheduledFor, platforms } = body;
 
-    // Debug: Log the content to see if mediaUrls are present
-    console.log('Creating post with content:', {
-      content,
-      mediaUrls: content?.mediaUrls,
-      mediaCount: content?.mediaUrls?.length || 0
-    });
-
     // Validate required fields
     if (!userId || !campaignId || !content || !scheduledFor || !platforms) {
       return NextResponse.json(
