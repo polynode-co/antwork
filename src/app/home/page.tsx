@@ -10,6 +10,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { CreatePostDialog } from '@/components/forms/posts/create-post-form';
 import { UpdatePostDialog } from '@/components/forms/posts/update-post-form';
+import { PostCard } from '@/components/ui/post-card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { ScheduledPost } from '@/types/database';
 import Image from 'next/image';
@@ -52,17 +53,15 @@ function OAuthCallbackHandler() {
       }
       toast.success(successMessage);
 
-      // If we have a projectId, switch to that project and redirect to project-specific URL
+      // If we have a projectId, switch to that project
       if (projectId) {
         const project = projects.find(p => p.id === projectId);
         if (project && project.id !== currentProject?.id) {
           setCurrentProject(project);
         }
-        router.replace(`/home/project/${projectId}`);
-        return;
       }
-
-      // Clean up URL
+      
+      // Clean up URL - let the main redirect effect handle navigation
       router.replace('/home');
     } else if (error) {
       let errorMessage = 'Connection failed. Please try again.';
@@ -81,17 +80,15 @@ function OAuthCallbackHandler() {
       }
       toast.error(errorMessage);
 
-      // If we have a projectId, switch to that project and redirect to project-specific URL
+      // If we have a projectId, switch to that project
       if (projectId) {
         const project = projects.find(p => p.id === projectId);
         if (project && project.id !== currentProject?.id) {
           setCurrentProject(project);
         }
-        router.replace(`/home/project/${projectId}`);
-        return;
       }
-
-      // Clean up URL
+      
+      // Clean up URL - let the main redirect effect handle navigation
       router.replace('/home');
     }
 
@@ -107,6 +104,48 @@ function OAuthCallbackHandler() {
       return () => clearTimeout(timer);
     }
   }, [mounted, searchParams, router, projects, currentProject, setCurrentProject, startTour]);
+
+  return null;
+}
+
+// Separate component for handling hierarchical redirects with Suspense
+function HierarchicalRedirect() {
+  const [mounted, setMounted] = useState(false);
+  const { currentProject, currentCampaign, teams, loading } = useProject();
+  const router = useRouter();
+  const searchParams = useSearchParams();
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  // Redirect to hierarchical structure if we have context
+  useEffect(() => {
+    if (!mounted || loading) return;
+    
+    // Don't redirect if we're handling OAuth callbacks or tour
+    const hasCallbackParams = searchParams.get('openSocials') || 
+                             searchParams.get('success') || 
+                             searchParams.get('error') ||
+                             searchParams.get('showTour');
+    
+    if (hasCallbackParams) return;
+
+    // Redirect to the appropriate hierarchical URL based on context
+    if (currentProject && currentCampaign) {
+      const team = teams.find(t => t.id === currentProject.teamId);
+      if (team) {
+        router.replace(`/home/team/${team.id}/project/${currentProject.id}/campaign/${currentCampaign.id}`);
+      } else {
+        router.replace(`/home/project/${currentProject.id}/campaign/${currentCampaign.id}`);
+      }
+    } else if (currentProject) {
+      const team = teams.find(t => t.id === currentProject.teamId);
+      if (team) {
+        router.replace(`/home/team/${team.id}/project/${currentProject.id}`);
+      }
+    }
+  }, [mounted, loading, currentProject, currentCampaign, teams, router, searchParams]);
 
   return null;
 }
@@ -452,43 +491,13 @@ export default function Home() {
           </DialogHeader>
           <div className="space-y-3">
             {selectedDayPosts.map((post) => {
-              const time = post.scheduledFor.toLocaleTimeString('en-US', { 
-                hour: '2-digit', 
-                minute: '2-digit',
-                hour12: false 
-              });
-              
-              const platformIcons: Record<string, string> = {
-                x: '𝕏',
-                linkedin: 'in',
-                facebook: 'f',
-                threads: '@'
-              };
-              
               return (
                 <UpdatePostDialog
                   key={post.id}
                   post={post}
                   onSuccess={handlePostCreated}
                   trigger={
-                    <div className="bg-palette-gold text-palette-navy p-3 rounded cursor-pointer hover:bg-palette-gold/90 hover:shadow-md transition-all duration-200">
-                      <div className="flex items-center justify-between mb-2">
-                        <span className="font-semibold">{time}</span>
-                        <div className="flex gap-2">
-                          {post.platforms.map((platform: string) => (
-                            <span key={platform} className="text-sm">
-                              {platformIcons[platform]}
-                            </span>
-                          ))}
-                        </div>
-                      </div>
-                      <div className="text-sm">{post.content.text}</div>
-                      {post.content.hashtags && post.content.hashtags.length > 0 && (
-                        <div className="text-xs text-gray-600 mt-1">
-                          {post.content.hashtags.join(' ')}
-                        </div>
-                      )}
-                    </div>
+                    <PostCard post={post} />
                   }
                 />
               );
@@ -500,6 +509,11 @@ export default function Home() {
       {/* OAuth Callback Handler */}
       <Suspense fallback={null}>
         <OAuthCallbackHandler />
+      </Suspense>
+
+      {/* Hierarchical Redirect Handler */}
+      <Suspense fallback={null}>
+        <HierarchicalRedirect />
       </Suspense>
 
       {/* Guided Tour */}

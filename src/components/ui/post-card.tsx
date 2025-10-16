@@ -1,0 +1,90 @@
+"use client";
+
+import React from 'react';
+import Image from 'next/image';
+import { ScheduledPost } from '@/types/database';
+
+interface PostCardProps {
+  post: ScheduledPost;
+  onClick?: () => void;
+  className?: string;
+}
+
+export function PostCard({ post, onClick, className = '' }: PostCardProps) {
+  const time = post.scheduledFor.toLocaleTimeString([], { 
+    hour: '2-digit', 
+    minute: '2-digit' 
+  });
+
+  const platformIcons: Record<string, string> = {
+    x: '𝕏',
+    linkedin: 'in',
+    facebook: 'f',
+    threads: '@'
+  };
+
+  return (
+    <div 
+      className={`bg-palette-gold text-palette-navy p-3 rounded cursor-pointer hover:bg-palette-gold/90 hover:shadow-md transition-all duration-200 ${className}`}
+      onClick={onClick}
+    >
+      <div className="flex items-center justify-between mb-2">
+        <span className="font-semibold">{time}</span>
+        <div className="flex gap-2">
+          {post.platforms.map((platform: string) => (
+            <span key={platform} className="text-sm">
+              {platformIcons[platform]}
+            </span>
+          ))}
+        </div>
+      </div>
+      
+      <div className="text-sm">{post.content.text}</div>
+      
+      {/* Display hashtags */}
+      {post.content.hashtags && post.content.hashtags.length > 0 && (
+        <div className="text-xs text-gray-600 mt-1">
+          {post.content.hashtags.join(' ')}
+        </div>
+      )}
+      
+      {/* Display media files */}
+      {post.content.mediaUrls && post.content.mediaUrls.length > 0 && (
+        <div className="mt-2 space-y-1">
+          <div className="text-xs text-gray-600 font-medium">
+            Media ({post.content.mediaUrls.length}):
+          </div>
+          <div className="flex flex-wrap gap-1">
+            {post.content.mediaUrls.map((url, index) => {
+              // Determine if it's an image or video based on file extension
+              const isImage = /\.(jpg|jpeg|png|gif|webp)$/i.test(url);
+              const isVideo = /\.(mp4|mov|avi|webm)$/i.test(url);
+              
+              return (
+                <div key={index} className="relative">
+                  {isImage ? (
+                    <Image
+                      src={url}
+                      alt={`Media ${index + 1}`}
+                      width={40}
+                      height={40}
+                      className="rounded object-cover border border-gray-300"
+                    />
+                  ) : isVideo ? (
+                    <div className="w-10 h-10 bg-gray-200 rounded flex items-center justify-center border border-gray-300">
+                      <span className="text-xs">🎥</span>
+                    </div>
+                  ) : (
+                    <div className="w-10 h-10 bg-gray-200 rounded flex items-center justify-center border border-gray-300">
+                      <span className="text-xs">📎</span>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

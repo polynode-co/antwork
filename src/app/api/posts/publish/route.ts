@@ -54,6 +54,14 @@ export async function POST(request: NextRequest) {
 
     const post = postSnap.data() as ScheduledPost;
 
+    // Debug: Log the post content to see if mediaUrls are present
+    console.log('Retrieved post from database:', {
+      postId,
+      content: post.content,
+      mediaUrls: post.content?.mediaUrls,
+      mediaCount: post.content?.mediaUrls?.length || 0
+    });
+
     // Check if post is still scheduled
     if (post.status !== 'scheduled') {
       return NextResponse.json(
@@ -271,7 +279,9 @@ async function publishToX(account: SocialAccount, post: ScheduledPost): Promise<
     accountName: account.accountName,
     accountId: account.accountId,
     hasAccessToken: !!account.accessToken,
-    contentLength: post.content?.text?.length || 0
+    contentLength: post.content?.text?.length || 0,
+    mediaCount: post.content?.mediaUrls?.length || 0,
+    mediaUrls: post.content?.mediaUrls || []
   });
 
   if (!account.accessToken) {
@@ -286,13 +296,93 @@ async function publishToX(account: SocialAccount, post: ScheduledPost): Promise<
 
   console.log('Posting tweet:', { text: tweetText.substring(0, 50) + '...' });
 
+  // Upload media if any
+  const mediaIds: string[] = [];
+  if (post.content?.mediaUrls && post.content.mediaUrls.length > 0) {
+    console.log('Uploading media to X:', post.content.mediaUrls.length, 'files');
+    
+    for (const mediaUrl of post.content.mediaUrls) {
+      try {
+        // Extract the path from the Firebase Storage URL
+        const pathMatch = mediaUrl.match(/\/o\/(.+?)\?/);
+        if (!pathMatch || !pathMatch[1]) {
+          console.error('Invalid Firebase Storage URL:', mediaUrl);
+          continue;
+        }
+        
+        const path = decodeURIComponent(pathMatch[1]);
+        console.log('Downloading media from Firebase Storage:', path);
+        
+        // Download media from Firebase Storage using Admin SDK
+        const bucket = admin.storage().bucket();
+        const file = bucket.file(path);
+        
+        // Download file as buffer
+        const [fileBuffer] = await file.download();
+        
+        // Get file metadata to determine content type
+        const [metadata] = await file.getMetadata();
+        const contentType = metadata.contentType || 'image/jpeg';
+        
+        console.log('Downloaded media:', {
+          path,
+          size: fileBuffer.length,
+          contentType
+        });
+        
+        // Upload to X Media API v1.1 (required for media upload)
+        // Convert Buffer to ArrayBuffer for Blob
+        const arrayBuffer = fileBuffer.buffer.slice(
+          fileBuffer.byteOffset,
+          fileBuffer.byteOffset + fileBuffer.byteLength
+        ) as ArrayBuffer;
+        
+        const formData = new FormData();
+        formData.append('media', new Blob([arrayBuffer], { type: contentType }));
+        
+        const uploadResponse = await fetch('https://upload.twitter.com/1.1/media/upload.json', {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${account.accessToken}`,
+          },
+          body: formData
+        });
+
+        if (!uploadResponse.ok) {
+          const errorText = await uploadResponse.text();
+          console.error('X Media upload error:', errorText);
+          throw new Error(`Failed to upload media to X: ${errorText}`);
+        }
+
+        const mediaData = await uploadResponse.json();
+        if (mediaData.media_id_string) {
+          mediaIds.push(mediaData.media_id_string);
+          console.log('✓ Media uploaded to X:', mediaData.media_id_string);
+        }
+      } catch (error) {
+        console.error('Error uploading media to X:', error);
+        // Continue with other media files or post without this media
+      }
+    }
+  }
+
+  // Create tweet with optional media
+  const tweetPayload: { text: string; media?: { media_ids: string[] } } = {
+    text: tweetText
+  };
+
+  if (mediaIds.length > 0) {
+    tweetPayload.media = { media_ids: mediaIds };
+    console.log('Including media in tweet:', mediaIds);
+  }
+
   const response = await fetch('https://api.x.com/2/tweets', {
     method: 'POST',
     headers: {
       'Authorization': `Bearer ${account.accessToken}`,
       'Content-Type': 'application/json'
     },
-    body: JSON.stringify({ text: tweetText })
+    body: JSON.stringify(tweetPayload)
   });
 
   if (!response.ok) {

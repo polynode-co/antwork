@@ -237,21 +237,28 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const handleProjectClick = (project: Project) => {
     setCurrentProject(project)
     // Navigate to project-specific URL
-    if (currentTeam) {
-      router.push(`/home/team/${currentTeam.id}/project/${project.id}`)
+    // Projects must always be accessed through their team context
+    const team = teams.find(t => t.id === project.teamId)
+    if (team) {
+      router.push(`/home/team/${team.id}/project/${project.id}`)
     } else {
-      router.push(`/home/project/${project.id}`)
+      // Fallback to home if team not found
+      console.warn('Project team not found, redirecting to home')
+      router.push(`/home`)
     }
   }
 
   const handleCampaignClick = (campaignId: string) => {
     const campaign = campaigns.find(c => c.id === campaignId)
-    if (campaign) {
+    if (campaign && currentProject) {
       setCurrentCampaign(campaign)
       // Navigate to campaign-specific URL
-      if (currentTeam && currentProject) {
-        router.push(`/home/team/${currentTeam.id}/project/${currentProject.id}/campaign/${campaignId}`)
-      } else if (currentProject) {
+      // Campaigns must be accessed through their team and project context
+      const team = teams.find(t => t.id === currentProject.teamId)
+      if (team) {
+        router.push(`/home/team/${team.id}/project/${currentProject.id}/campaign/${campaignId}`)
+      } else {
+        // If no team found, try project/campaign route
         router.push(`/home/project/${currentProject.id}/campaign/${campaignId}`)
       }
     }
@@ -264,7 +271,22 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         {/* Logo and Branding */}
         <div className="mb-3">
           <button 
-            onClick={() => router.push('/')}
+            onClick={() => {
+              // Navigate to the appropriate context-aware URL
+              if (currentTeam && currentProject && currentCampaign) {
+                router.push(`/home/team/${currentTeam.id}/project/${currentProject.id}/campaign/${currentCampaign.id}`)
+              } else if (currentTeam && currentProject) {
+                router.push(`/home/team/${currentTeam.id}/project/${currentProject.id}`)
+              } else if (currentProject && currentCampaign) {
+                router.push(`/home/project/${currentProject.id}/campaign/${currentCampaign.id}`)
+              } else if (currentTeam) {
+                // Go to team page if we only have team context
+                router.push(`/home/team/${currentTeam.id}`)
+              } else {
+                // If no context, go to root which should redirect to onboarding/auth
+                router.push('/')
+              }
+            }}
             className={`flex items-center gap-3 w-full p-2 rounded-lg hover:bg-black/5 transition-all ${isCollapsed ? 'justify-center' : ''}`}
           >
             <div className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0">

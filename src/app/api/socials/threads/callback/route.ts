@@ -104,10 +104,10 @@ export async function GET(request: NextRequest) {
       return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/home/team/${teamId}/project/${projectId}/campaign/${campaignId}?openSocials=true`);
     } else if (teamId && projectId) {
       return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/home/team/${teamId}/project/${projectId}?openSocials=true`);
-    } else if (projectId) {
-      return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/home/project/${projectId}?openSocials=true`);
+    } else if (projectId && campaignId) {
+      return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/home/project/${projectId}/campaign/${campaignId}?openSocials=true`);
     } else {
-      return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/home?openSocials=true`);
+      return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/home?openSocials=true&projectId=${projectId}`);
     }
 
   } catch (error) {
