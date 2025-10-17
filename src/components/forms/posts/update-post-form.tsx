@@ -28,6 +28,14 @@ export function UpdatePostDialog({ trigger, post, onSuccess }: UpdatePostDialogP
   const [isOpen, setIsOpen] = React.useState(false)
   const [isDeleting, setIsDeleting] = React.useState(false)
   const [availablePlatforms, setAvailablePlatforms] = useState<string[]>([])
+  const [keptMediaUrls, setKeptMediaUrls] = useState<string[]>(post.content.mediaUrls || [])
+
+  // Reset kept media URLs when dialog opens/closes
+  useEffect(() => {
+    if (isOpen) {
+      setKeptMediaUrls(post.content.mediaUrls || [])
+    }
+  }, [isOpen, post.content.mediaUrls])
 
   // Check available platforms by verifying actual social accounts
   useEffect(() => {
@@ -178,34 +186,50 @@ export function UpdatePostDialog({ trigger, post, onSuccess }: UpdatePostDialogP
       customRender: () => (
         <div className="space-y-2">
           <div className="text-sm text-palette-navy/70 mb-2">
-            {post.content.mediaUrls!.length} file(s) attached
+            {keptMediaUrls.length} file(s) attached
           </div>
-          <div className="grid grid-cols-2 gap-2">
-            {post.content.mediaUrls!.map((url, index) => (
-              <div key={index} className="relative aspect-square rounded overflow-hidden border border-palette-navy/20">
-                <Image
-                  src={url}
-                  alt={`Media ${index + 1}`}
-                  fill
-                  className="object-cover"
-                  sizes="(max-width: 768px) 50vw, 200px"
-                />
-              </div>
-            ))}
-          </div>
-          <div className="text-xs text-palette-navy/60 mt-2">
-            Upload new media below to replace existing media
-          </div>
+          {keptMediaUrls.length > 0 ? (
+            <div className="grid grid-cols-2 gap-2">
+              {keptMediaUrls.map((url, index) => (
+                <div key={url} className="relative aspect-square rounded overflow-hidden border border-palette-navy/20 group">
+                  <Image
+                    src={url}
+                    alt={`Media ${index + 1}`}
+                    fill
+                    className="object-cover"
+                    sizes="(max-width: 768px) 50vw, 200px"
+                  />
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="destructive"
+                    className="absolute top-2 right-2 h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity"
+                    onClick={() => {
+                      setKeptMediaUrls(prev => prev.filter(u => u !== url))
+                      toast.info('Media removed')
+                    }}
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </Button>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="text-sm text-palette-navy/60 italic">
+              All existing media removed. Upload new files below.
+            </div>
+          )}
         </div>
       )
     }] : []),
     {
       name: 'media',
-      label: post.content.mediaUrls && post.content.mediaUrls.length > 0 ? 'Replace Media Files' : 'Media Files',
+      label: 'Add Media Files',
       type: 'media-upload',
-      helpText: post.content.mediaUrls && post.content.mediaUrls.length > 0 
-        ? 'Upload new files to replace existing media (leave empty to keep current media)'
-        : 'Upload images and videos to include with your post (optional)'
+      helpText: `Upload images and videos (${4 - keptMediaUrls.length} slots available)`,
+      maxFiles: 4 - keptMediaUrls.length,
+      maxFileSize: 10,
+      acceptedTypes: ['image/*', 'video/*']
     }
   ]
 
@@ -227,24 +251,30 @@ export function UpdatePostDialog({ trigger, post, onSuccess }: UpdatePostDialogP
         .map(p => p.toLowerCase())
         .filter(p => ['x', 'linkedin', 'facebook', 'threads'].includes(p)) as ('x' | 'linkedin' | 'facebook' | 'threads')[]
 
-      // Upload media files if any
-      let mediaUrls: string[] = []
+      // Upload new media files if any
+      let newMediaUrls: string[] = []
       if (mediaData?.media && mediaData.media.length > 0) {
+        // Check if total media (kept + new) exceeds limit
+        if (keptMediaUrls.length + mediaData.media.length > 4) {
+          toast.error(`Maximum 4 media files allowed. You have ${keptMediaUrls.length} existing file(s).`)
+          return
+        }
+        
         try {
-          toast.info('Uploading media files...')
+          toast.info('Uploading new media files...')
           const uploadPromises = mediaData.media.map(async (mediaFile) => {
             return await StorageService.uploadPostMedia(user.uid, mediaFile.file)
           })
-          mediaUrls = await Promise.all(uploadPromises)
+          newMediaUrls = await Promise.all(uploadPromises)
         } catch (error) {
           console.error('Error uploading media files:', error)
           toast.error('Failed to upload media files. Please try again.')
           return
         }
-      } else {
-        // Keep existing media URLs if no new media is uploaded
-        mediaUrls = post.content.mediaUrls || []
       }
+      
+      // Combine kept existing media with newly uploaded media
+      const mediaUrls = [...keptMediaUrls, ...newMediaUrls]
 
       // Build content object conditionally
       const content: ScheduledPost['content'] = {

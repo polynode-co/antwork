@@ -373,19 +373,32 @@ async function publishToX(account: SocialAccount, post: ScheduledPost): Promise<
           contentType
         });
         
-        // Upload to X Media API v2 (required for media upload with OAuth 2.0)
-        // Note: X Media API v2 is designed for OAuth 2.0 tokens
+        // Upload to X Media API v2 (designed for OAuth 2.0)
+        // Docs: https://docs.x.com/x-api/media/upload-media
         // Convert Buffer to ArrayBuffer for Blob
         const arrayBuffer = fileBuffer.buffer.slice(
           fileBuffer.byteOffset,
           fileBuffer.byteOffset + fileBuffer.byteLength
         ) as ArrayBuffer;
         
+        // Use tweet_image category for all tweet media (images, GIFs, videos)
+        // Per X API v2 docs: https://docs.x.com/x-api/media/upload-media
+        const mediaCategory = 'tweet_image';
+        
         const formData = new FormData();
         formData.append('media', new Blob([arrayBuffer], { type: contentType }));
+        formData.append('media_category', mediaCategory);
+        if (contentType) {
+          formData.append('media_type', contentType);
+        }
         
-        console.log('📤 Uploading to X Media API v2...');
-        const uploadResponse = await fetch('https://upload.x.com/2/media/upload', {
+        console.log('📤 Uploading to X Media API v2...', {
+          mediaCategory,
+          contentType,
+          size: fileBuffer.length
+        });
+        
+        const uploadResponse = await fetch('https://api.x.com/2/media/upload', {
           method: 'POST',
           headers: {
             'Authorization': `Bearer ${account.accessToken}`,
@@ -415,11 +428,13 @@ async function publishToX(account: SocialAccount, post: ScheduledPost): Promise<
         const mediaData = await uploadResponse.json();
         console.log('X Media API response data:', mediaData);
         
-        if (mediaData.media_id_string) {
-          mediaIds.push(mediaData.media_id_string);
-          console.log('✅ Media uploaded to X successfully:', mediaData.media_id_string);
+        // v2 API returns data.id instead of media_id_string
+        const mediaId = mediaData.data?.id || mediaData.media_id_string;
+        if (mediaId) {
+          mediaIds.push(mediaId);
+          console.log('✅ Media uploaded to X successfully:', mediaId);
         } else {
-          console.error('❌ No media_id_string in response:', mediaData);
+          console.error('❌ No media ID in response:', mediaData);
           mediaErrors.push('No media ID returned from X API');
         }
       } catch (error) {
