@@ -23,6 +23,14 @@ export function PostCard({ post, onClick, className = '' }: PostCardProps) {
     threads: '@'
   };
 
+  // Debug: Log the post data
+  console.log('PostCard rendering:', {
+    status: post.status,
+    platforms: post.platforms,
+    platformStatus: post.platformStatus,
+    showStatus: (post.status === 'published' || post.status === 'failed')
+  });
+
   return (
     <div 
       className={`bg-palette-gold text-palette-navy p-3 rounded cursor-pointer hover:bg-palette-gold/90 hover:shadow-md transition-all duration-200 ${className}`}

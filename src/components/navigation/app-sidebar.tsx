@@ -486,7 +486,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                           className={`flex items-center gap-3 p-2 rounded-lg transition-all cursor-pointer justify-center hover:bg-black/5 hover:shadow-sm`}
                         >
                           <Megaphone className={`h-4 w-4 flex-shrink-0 ${
-                            currentCampaign?.id === campaign.id ? 'text-palette-gold' : 'text-sidebar-foreground/60'
+                            currentCampaign?.id === campaign.id ? 'text-sidebar-foreground' : 'text-sidebar-foreground/60'
                           }`} />
                         </div>
                       </TooltipTrigger>
@@ -499,7 +499,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                       key={campaign.id}
                       className={`flex items-center gap-3 p-2 rounded-lg transition-all ${
                         currentCampaign?.id === campaign.id
-                          ? 'bg-palette-gold/20 text-palette-navy' 
+                          ? 'bg-black/10 text-sidebar-foreground' 
                           : 'hover:bg-black/5 hover:shadow-sm'
                       }`}
                     >
@@ -507,7 +507,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                         // Rename mode
                         <div className="flex items-center gap-2 flex-1">
                           <Megaphone className={`h-4 w-4 flex-shrink-0 ${
-                            currentCampaign?.id === campaign.id ? 'text-palette-gold' : 'text-sidebar-foreground/60'
+                            currentCampaign?.id === campaign.id ? 'text-sidebar-foreground' : 'text-sidebar-foreground/60'
                           }`} />
                           <Input
                             value={renameCampaignValue}
@@ -526,13 +526,13 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                         </div>
                       ) : (
                         <>
-                          <div 
-                            onClick={() => handleCampaignClick(campaign.id)}
-                            className="flex items-center gap-3 flex-1 min-w-0 cursor-pointer"
-                          >
-                            <Megaphone className={`h-4 w-4 flex-shrink-0 ${
-                              currentCampaign?.id === campaign.id ? 'text-palette-gold' : 'text-sidebar-foreground/60'
-                            }`} />
+                        <div
+                          onClick={() => handleCampaignClick(campaign.id)}
+                          className="flex items-center gap-3 flex-1 min-w-0 cursor-pointer"
+                        >
+                          <Megaphone className={`h-4 w-4 flex-shrink-0 ${
+                            currentCampaign?.id === campaign.id ? 'text-sidebar-foreground' : 'text-sidebar-foreground/60'
+                          }`} />
                             <span className="flex-1 text-sm font-medium truncate">
                               {campaign.name}
                             </span>

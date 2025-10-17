@@ -24,7 +24,7 @@ function OAuthCallbackHandler() {
   const { currentProject, projects, setCurrentProject } = useProject();
   const searchParams = useSearchParams();
   const router = useRouter();
-  const { startTour } = useTour();
+  const { startTour, shouldShowTour } = useTour();
 
   useEffect(() => {
     setMounted(true);
@@ -93,17 +93,16 @@ function OAuthCallbackHandler() {
     }
 
     // Handle tour trigger - wait for projects to load
-    if (showTour === 'true' && mounted && projects.length > 0 && currentProject) {
+    if (showTour === 'true' && mounted && projects.length > 0 && currentProject && !shouldShowTour) {
       // Give extra time for all UI elements to render
       const timer = setTimeout(() => {
         startTour();
-        // Clean up URL
-        router.replace('/home');
-      }, 800);
+        // Don't clean up URL here - let the tour complete/skip handlers do it
+      }, 1000);
       
       return () => clearTimeout(timer);
     }
-  }, [mounted, searchParams, router, projects, currentProject, setCurrentProject, startTour]);
+  }, [mounted, searchParams, router, projects, currentProject, setCurrentProject, startTour, shouldShowTour]);
 
   return null;
 }
@@ -112,6 +111,7 @@ function OAuthCallbackHandler() {
 function HierarchicalRedirect() {
   const [mounted, setMounted] = useState(false);
   const { currentProject, currentCampaign, teams, loading } = useProject();
+  const { shouldShowTour } = useTour();
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -131,6 +131,9 @@ function HierarchicalRedirect() {
     
     if (hasCallbackParams) return;
 
+    // Don't redirect if the tour is currently active
+    if (shouldShowTour) return;
+
     // Redirect to the appropriate hierarchical URL based on context
     if (currentProject && currentCampaign) {
       const team = teams.find(t => t.id === currentProject.teamId);
@@ -145,7 +148,7 @@ function HierarchicalRedirect() {
         router.replace(`/home/team/${team.id}/project/${currentProject.id}`);
       }
     }
-  }, [mounted, loading, currentProject, currentCampaign, teams, router, searchParams]);
+  }, [mounted, loading, currentProject, currentCampaign, teams, router, searchParams, shouldShowTour]);
 
   return null;
 }

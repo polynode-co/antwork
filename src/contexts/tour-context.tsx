@@ -36,11 +36,23 @@ export function TourProvider({ children }: { children: ReactNode }) {
   const completeTour = () => {
     setShouldShowTour(false);
     localStorage.setItem(TOUR_COMPLETED_KEY, 'true');
+    // Clean up URL parameters after tour completion
+    if (typeof window !== 'undefined' && window.location.search.includes('showTour=true')) {
+      const url = new URL(window.location.href);
+      url.searchParams.delete('showTour');
+      window.history.replaceState({}, '', url.pathname);
+    }
   };
 
   const skipTour = () => {
     setShouldShowTour(false);
     localStorage.setItem(TOUR_COMPLETED_KEY, 'true');
+    // Clean up URL parameters after tour skip
+    if (typeof window !== 'undefined' && window.location.search.includes('showTour=true')) {
+      const url = new URL(window.location.href);
+      url.searchParams.delete('showTour');
+      window.history.replaceState({}, '', url.pathname);
+    }
   };
 
   const value: TourContextType = {
