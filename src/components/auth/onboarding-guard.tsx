@@ -3,6 +3,7 @@
 import { useAuth } from '@/components/auth/auth-context';
 import { useRouter, usePathname } from 'next/navigation';
 import { useEffect } from 'react';
+import { BrandedLoading } from '@/components/ui/branded-loading';
 
 interface OnboardingGuardProps {
   children: React.ReactNode;
@@ -44,14 +45,7 @@ export function OnboardingGuard({ children }: OnboardingGuardProps) {
 
   // Show loading state while checking authentication
   if (loading) {
-    return (
-      <div className="min-h-screen bg-palette-cream flex items-center justify-center">
-        <div className="text-center space-y-4">
-          <div className="w-8 h-8 border-2 border-palette-gold border-t-transparent rounded-full animate-spin mx-auto"></div>
-          <p className="text-palette-navy">Loading...</p>
-        </div>
-      </div>
-    );
+    return <BrandedLoading message="Loading..." size="sm" />;
   }
 
   return <>{children}</>;

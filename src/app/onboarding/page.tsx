@@ -3,6 +3,7 @@
 import { UserOnboardingDialogTemplate } from '@/components/forms/auth/onboarding-form';
 import { useAuth } from '@/components/auth/auth-context';
 import { useProject } from '@/contexts/project-context';
+import { BrandedLoading } from '@/components/ui/branded-loading';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { UserProfileUpdate } from '@/types/user';
@@ -56,7 +57,7 @@ export default function OnboardingPage() {
       });
       
       // Create first campaign
-      await DatabaseService.createCampaign(user.uid, {
+      const campaignId = await DatabaseService.createCampaign(user.uid, {
         name: campaignName,
         description: '',
         projectId
@@ -67,11 +68,19 @@ export default function OnboardingPage() {
       
       toast.success('Welcome! Your workspace is ready!');
       
-      // Small delay to ensure state updates propagate
-      setTimeout(() => {
-        // Redirect to home with query param to trigger tour
-        router.push('/home?showTour=true');
-      }, 300);
+      // Clear tour completed flag so new users see the tour
+      if (typeof window !== 'undefined') {
+        localStorage.removeItem('antwork_tour_completed');
+        console.log('Cleared tour localStorage for new user');
+      }
+      
+      // Redirect directly to the hierarchical URL with the newly created team/project/campaign
+      // This avoids an unnecessary redirect through /home
+      const targetUrl = `/home/team/${teamId}/project/${projectId}/campaign/${campaignId}`;
+      console.log('Onboarding complete - redirecting to:', targetUrl + '?showTour=true');
+      
+      // Use window.location.href for a hard redirect to ensure query params are preserved
+      window.location.href = targetUrl + '?showTour=true';
     } catch (error) {
       console.error('Error during onboarding:', error);
       toast.error('Failed to complete setup. Please try again.');
@@ -79,25 +88,11 @@ export default function OnboardingPage() {
   };
 
   if (!user) {
-    return (
-      <div className="min-h-screen bg-palette-cream flex items-center justify-center">
-        <div className="text-center space-y-4">
-          <div className="w-8 h-8 border-2 border-palette-gold border-t-transparent rounded-full animate-spin mx-auto"></div>
-          <p className="text-palette-navy">Redirecting...</p>
-        </div>
-      </div>
-    );
+    return <BrandedLoading message="Redirecting..." size="sm" />;
   }
 
   if (userProfile?.onboardingCompleted) {
-    return (
-      <div className="min-h-screen bg-palette-cream flex items-center justify-center">
-        <div className="text-center space-y-4">
-          <div className="w-8 h-8 border-2 border-palette-gold border-t-transparent rounded-full animate-spin mx-auto"></div>
-          <p className="text-palette-navy">Redirecting...</p>
-        </div>
-      </div>
-    );
+    return <BrandedLoading message="Redirecting..." size="sm" />;
   }
 
   return (

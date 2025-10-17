@@ -21,6 +21,7 @@ export function TourProvider({ children }: { children: ReactNode }) {
     setMounted(true);
     // Check if tour has been completed before
     const tourCompleted = localStorage.getItem(TOUR_COMPLETED_KEY);
+    console.log('Tour context mounted. Tour completed:', tourCompleted);
     if (!tourCompleted) {
       // Don't show immediately, wait for trigger
       setShouldShowTour(false);
@@ -28,8 +29,21 @@ export function TourProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const startTour = () => {
+    console.log('startTour called, mounted:', mounted);
+    const tourCompleted = localStorage.getItem(TOUR_COMPLETED_KEY);
+    console.log('Tour completed in localStorage:', tourCompleted);
+    
     if (mounted) {
+      // Check if tour was already completed
+      if (tourCompleted === 'true') {
+        console.log('Tour already completed - not showing again. Clear localStorage to reset.');
+        return;
+      }
+      
       setShouldShowTour(true);
+      console.log('Tour started - shouldShowTour set to true');
+    } else {
+      console.log('Tour not started - component not mounted yet');
     }
   };
 
