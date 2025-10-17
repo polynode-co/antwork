@@ -73,7 +73,8 @@ const nextConfig = {
       'scontent-y.xx.fbcdn.net',
       'scontent-z.xx.fbcdn.net',
       'www.googletagmanager.com',
-      'www.google-analytics.com'
+      'www.google-analytics.com',
+      'firebasestorage.googleapis.com'
     ],
     remotePatterns: [
       {
@@ -111,6 +112,10 @@ const nextConfig = {
       {
         protocol: 'https',
         hostname: 'graph.facebook.com',
+      },
+      {
+        protocol: 'https',
+        hostname: 'firebasestorage.googleapis.com',
       },
     ],
   },

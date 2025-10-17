@@ -327,24 +327,38 @@ async function publishToX(account: SocialAccount, post: ScheduledPost): Promise<
 
   // Upload media if any
   const mediaIds: string[] = [];
+  const mediaErrors: string[] = [];
+  
   if (post.content?.mediaUrls && post.content.mediaUrls.length > 0) {
-    console.log('Uploading media to X:', post.content.mediaUrls.length, 'files');
+    console.log('🖼️  Uploading media to X:', post.content.mediaUrls.length, 'files');
+    console.log('Media URLs:', post.content.mediaUrls);
     
     for (const mediaUrl of post.content.mediaUrls) {
       try {
         // Extract the path from the Firebase Storage URL
         const pathMatch = mediaUrl.match(/\/o\/(.+?)\?/);
         if (!pathMatch || !pathMatch[1]) {
-          console.error('Invalid Firebase Storage URL:', mediaUrl);
+          const error = `Invalid Firebase Storage URL format: ${mediaUrl}`;
+          console.error('❌', error);
+          mediaErrors.push(error);
           continue;
         }
         
         const path = decodeURIComponent(pathMatch[1]);
-        console.log('Downloading media from Firebase Storage:', path);
+        console.log('📥 Downloading media from Firebase Storage:', path);
         
         // Download media from Firebase Storage using Admin SDK
         const bucket = admin.storage().bucket();
         const file = bucket.file(path);
+        
+        // Check if file exists
+        const [exists] = await file.exists();
+        if (!exists) {
+          const error = `File not found in storage: ${path}`;
+          console.error('❌', error);
+          mediaErrors.push(error);
+          continue;
+        }
         
         // Download file as buffer
         const [fileBuffer] = await file.download();
@@ -353,13 +367,14 @@ async function publishToX(account: SocialAccount, post: ScheduledPost): Promise<
         const [metadata] = await file.getMetadata();
         const contentType = metadata.contentType || 'image/jpeg';
         
-        console.log('Downloaded media:', {
+        console.log('✓ Downloaded media:', {
           path,
           size: fileBuffer.length,
           contentType
         });
         
-        // Upload to X Media API v1.1 (required for media upload)
+        // Upload to X Media API v2 (required for media upload with OAuth 2.0)
+        // Note: X Media API v2 is designed for OAuth 2.0 tokens
         // Convert Buffer to ArrayBuffer for Blob
         const arrayBuffer = fileBuffer.buffer.slice(
           fileBuffer.byteOffset,
@@ -369,7 +384,8 @@ async function publishToX(account: SocialAccount, post: ScheduledPost): Promise<
         const formData = new FormData();
         formData.append('media', new Blob([arrayBuffer], { type: contentType }));
         
-        const uploadResponse = await fetch('https://upload.twitter.com/1.1/media/upload.json', {
+        console.log('📤 Uploading to X Media API v2...');
+        const uploadResponse = await fetch('https://upload.x.com/2/media/upload', {
           method: 'POST',
           headers: {
             'Authorization': `Bearer ${account.accessToken}`,
@@ -377,22 +393,48 @@ async function publishToX(account: SocialAccount, post: ScheduledPost): Promise<
           body: formData
         });
 
+        console.log('X Media API response status:', uploadResponse.status, uploadResponse.statusText);
+
         if (!uploadResponse.ok) {
           const errorText = await uploadResponse.text();
-          console.error('X Media upload error:', errorText);
-          throw new Error(`Failed to upload media to X: ${errorText}`);
+          console.error('❌ X Media upload error:', {
+            status: uploadResponse.status,
+            statusText: uploadResponse.statusText,
+            error: errorText
+          });
+          mediaErrors.push(`Failed to upload media to X (${uploadResponse.status}): ${errorText}`);
+          
+          // If it's an auth error, don't continue trying to upload more media
+          if (uploadResponse.status === 401 || uploadResponse.status === 403) {
+            console.error('⚠️  Authentication error - X OAuth token may be missing media upload scope');
+            break;
+          }
+          continue;
         }
 
         const mediaData = await uploadResponse.json();
+        console.log('X Media API response data:', mediaData);
+        
         if (mediaData.media_id_string) {
           mediaIds.push(mediaData.media_id_string);
-          console.log('✓ Media uploaded to X:', mediaData.media_id_string);
+          console.log('✅ Media uploaded to X successfully:', mediaData.media_id_string);
+        } else {
+          console.error('❌ No media_id_string in response:', mediaData);
+          mediaErrors.push('No media ID returned from X API');
         }
       } catch (error) {
-        console.error('Error uploading media to X:', error);
+        const errorMsg = error instanceof Error ? error.message : String(error);
+        console.error('❌ Error uploading media to X:', errorMsg, error);
+        mediaErrors.push(errorMsg);
         // Continue with other media files or post without this media
       }
     }
+    
+    // Log summary
+    if (mediaErrors.length > 0) {
+      console.warn(`⚠️  Media upload issues: ${mediaErrors.length} error(s)`, mediaErrors);
+    }
+    console.log(`📊 Media upload summary: ${mediaIds.length} of ${post.content.mediaUrls.length} files uploaded successfully`);
   }
 
   // Create tweet with optional media

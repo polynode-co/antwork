@@ -17,7 +17,7 @@ import { Loader2 } from "lucide-react";
 export interface FormField {
   name: string;
   label: string;
-  type: 'text' | 'textarea' | 'select' | 'email' | 'chips' | 'multi-select' | 'date' | 'time' | 'platform-selector' | 'file' | 'media-upload';
+  type: 'text' | 'textarea' | 'select' | 'email' | 'chips' | 'multi-select' | 'date' | 'time' | 'platform-selector' | 'file' | 'media-upload' | 'custom';
   placeholder?: string;
   required?: boolean;
   maxLength?: number;
@@ -31,6 +31,7 @@ export interface FormField {
   accept?: string; // For file inputs
   currentFileUrl?: string; // For showing existing file
   helpText?: string; // Help text shown below the field
+  customRender?: () => React.ReactNode; // For custom field rendering
 }
 
 export interface ActionDialogProps {
@@ -348,6 +349,9 @@ export function ActionDialog({
             disabled={isLoading}
           />
         );
+      
+      case 'custom':
+        return field.customRender ? field.customRender() : null;
       
       default: // text
         return (

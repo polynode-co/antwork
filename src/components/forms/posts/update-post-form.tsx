@@ -170,11 +170,42 @@ export function UpdatePostDialog({ trigger, post, onSuccess }: UpdatePostDialogP
       defaultChips: post.platforms,
       availablePlatforms: availablePlatforms
     },
+    // Show existing media URLs if any
+    ...(post.content.mediaUrls && post.content.mediaUrls.length > 0 ? [{
+      name: 'existingMedia',
+      label: 'Current Media',
+      type: 'custom' as const,
+      customRender: () => (
+        <div className="space-y-2">
+          <div className="text-sm text-palette-navy/70 mb-2">
+            {post.content.mediaUrls!.length} file(s) attached
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            {post.content.mediaUrls!.map((url, index) => (
+              <div key={index} className="relative aspect-square rounded overflow-hidden border border-palette-navy/20">
+                <Image
+                  src={url}
+                  alt={`Media ${index + 1}`}
+                  fill
+                  className="object-cover"
+                  sizes="(max-width: 768px) 50vw, 200px"
+                />
+              </div>
+            ))}
+          </div>
+          <div className="text-xs text-palette-navy/60 mt-2">
+            Upload new media below to replace existing media
+          </div>
+        </div>
+      )
+    }] : []),
     {
       name: 'media',
-      label: 'Media Files',
+      label: post.content.mediaUrls && post.content.mediaUrls.length > 0 ? 'Replace Media Files' : 'Media Files',
       type: 'media-upload',
-      helpText: 'Upload images and videos to include with your post (optional)'
+      helpText: post.content.mediaUrls && post.content.mediaUrls.length > 0 
+        ? 'Upload new files to replace existing media (leave empty to keep current media)'
+        : 'Upload images and videos to include with your post (optional)'
     }
   ]
 
