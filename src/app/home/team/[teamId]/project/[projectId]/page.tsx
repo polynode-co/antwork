@@ -375,17 +375,18 @@ export default function ProjectHome() {
                                       const status = post.platformStatus?.[platform as 'x' | 'linkedin' | 'facebook' | 'threads'];
                                       const showStatus = (post.status === 'published' || post.status === 'failed') && status;
                                       
+                                      // Determine background color based on status
+                                      let bgColor = '';
+                                      if (showStatus) {
+                                        bgColor = status === 'success' ? 'bg-green-500' : 'bg-red-500';
+                                      }
+                                      
                                       return (
                                         <div key={platform} className="relative">
-                                          {showStatus && (
-                                            <div 
-                                              className={`absolute -top-1 -right-1 w-2 h-2 rounded-full border border-palette-gold ${
-                                                status === 'success' ? 'bg-green-500' : 'bg-red-500'
-                                              }`}
-                                              title={status === 'success' ? 'Published successfully' : 'Failed to publish'}
-                                            />
-                                          )}
-                                          <span className="text-xs">
+                                          <span 
+                                            className={`text-xs inline-block px-1 rounded ${bgColor}`}
+                                            title={showStatus ? (status === 'success' ? 'Published successfully' : 'Failed to publish') : ''}
+                                          >
                                             {platformIcons[platform]}
                                           </span>
                                         </div>
