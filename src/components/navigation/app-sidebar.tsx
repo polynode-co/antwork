@@ -272,20 +272,8 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         <div className="mb-3">
           <button 
             onClick={() => {
-              // Navigate to the appropriate context-aware URL
-              if (currentTeam && currentProject && currentCampaign) {
-                router.push(`/home/team/${currentTeam.id}/project/${currentProject.id}/campaign/${currentCampaign.id}`)
-              } else if (currentTeam && currentProject) {
-                router.push(`/home/team/${currentTeam.id}/project/${currentProject.id}`)
-              } else if (currentProject && currentCampaign) {
-                router.push(`/home/project/${currentProject.id}/campaign/${currentCampaign.id}`)
-              } else if (currentTeam) {
-                // Go to team page if we only have team context
-                router.push(`/home/team/${currentTeam.id}`)
-              } else {
-                // If no context, go to root which should redirect to onboarding/auth
-                router.push('/')
-              }
+              // Always navigate to the main landing page
+              router.push('/')
             }}
             className={`flex items-center gap-3 w-full p-2 rounded-lg hover:bg-black/5 transition-all ${isCollapsed ? 'justify-center' : ''}`}
           >
