@@ -54,14 +54,6 @@ export async function POST(request: NextRequest) {
 
     const post = postSnap.data() as ScheduledPost;
 
-    // Debug: Log the post content to see if mediaUrls are present
-    console.log('Retrieved post from database:', {
-      postId,
-      content: post.content,
-      mediaUrls: post.content?.mediaUrls,
-      mediaCount: post.content?.mediaUrls?.length || 0
-    });
-
     // Check if post is still scheduled
     if (post.status !== 'scheduled') {
       return NextResponse.json(
@@ -134,37 +126,75 @@ export async function POST(request: NextRequest) {
       )
     );
 
+    // Build platform status object
+    const platformStatus: { [key: string]: string } = {};
+    filteredPlatforms.forEach((platform, index) => {
+      platformStatus[platform] = results[index].status === 'fulfilled' ? 'success' : 'failed';
+    });
+    
+    console.log('Built platformStatus object:', JSON.stringify(platformStatus));
+
     // Check if any failed
     const failures = results.filter(r => r.status === 'rejected');
+    const successes = results.filter(r => r.status === 'fulfilled');
 
-    if (failures.length > 0) {
-      // Update status to failed
+    console.log('Publishing results:', {
+      platformStatus,
+      failures: failures.length,
+      successes: successes.length
+    });
+
+    if (failures.length > 0 && successes.length === 0) {
+      // All platforms failed
       await postRef.update({
         status: 'failed',
-        errorMessage: `Failed to publish to ${failures.length} platform(s)`,
+        errorMessage: `Failed to publish to all platform(s)`,
+        platformStatus,
         updatedAt: admin.firestore.FieldValue.serverTimestamp(),
       });
 
       return NextResponse.json(
         { 
-          error: 'Failed to publish to some platforms', 
-          failures: failures.map(f => f.reason) 
+          error: 'Failed to publish to all platforms', 
+          failures: failures.map(f => f.reason),
+          platformStatus 
         },
         { status: 500 }
       );
+    } else if (failures.length > 0) {
+      // Some platforms failed, some succeeded
+      await postRef.update({
+        status: 'published',
+        publishedAt: admin.firestore.FieldValue.serverTimestamp(),
+        platformStatus,
+        errorMessage: `Failed to publish to ${failures.length} platform(s)`,
+        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+      });
+
+      return NextResponse.json({
+        message: 'Post published with some failures',
+        postId,
+        platforms: post.platforms,
+        platformStatus,
+        warnings: failures.map(f => f.reason)
+      });
     }
 
-    // Update status to published
+    // All platforms succeeded
+    console.log('Updating post with platformStatus:', platformStatus);
     await postRef.update({
       status: 'published',
       publishedAt: admin.firestore.FieldValue.serverTimestamp(),
+      platformStatus,
       updatedAt: admin.firestore.FieldValue.serverTimestamp(),
     });
+    console.log('Post updated successfully with status:', 'published');
 
     return NextResponse.json({
       message: 'Post published successfully',
       postId,
-      platforms: post.platforms
+      platforms: post.platforms,
+      platformStatus
     });
 
   } catch (error) {
@@ -280,8 +310,7 @@ async function publishToX(account: SocialAccount, post: ScheduledPost): Promise<
     accountId: account.accountId,
     hasAccessToken: !!account.accessToken,
     contentLength: post.content?.text?.length || 0,
-    mediaCount: post.content?.mediaUrls?.length || 0,
-    mediaUrls: post.content?.mediaUrls || []
+    mediaCount: post.content?.mediaUrls?.length || 0
   });
 
   if (!account.accessToken) {

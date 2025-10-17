@@ -23,6 +23,14 @@ export function PostCard({ post, onClick, className = '' }: PostCardProps) {
     threads: '@'
   };
 
+  // Debug: Log the post data
+  console.log('PostCard rendering:', {
+    status: post.status,
+    platforms: post.platforms,
+    platformStatus: post.platformStatus,
+    showStatus: (post.status === 'published' || post.status === 'failed')
+  });
+
   return (
     <div 
       className={`bg-palette-gold text-palette-navy p-3 rounded cursor-pointer hover:bg-palette-gold/90 hover:shadow-md transition-all duration-200 ${className}`}
@@ -31,11 +39,26 @@ export function PostCard({ post, onClick, className = '' }: PostCardProps) {
       <div className="flex items-center justify-between mb-2">
         <span className="font-semibold">{time}</span>
         <div className="flex gap-2">
-          {post.platforms.map((platform: string) => (
-            <span key={platform} className="text-sm">
-              {platformIcons[platform]}
-            </span>
-          ))}
+          {post.platforms.map((platform: string) => {
+            const status = post.platformStatus?.[platform as 'x' | 'linkedin' | 'facebook' | 'threads'];
+            const showStatus = (post.status === 'published' || post.status === 'failed') && status;
+            
+            return (
+              <div key={platform} className="relative">
+                {showStatus && (
+                  <div 
+                    className={`absolute -top-1 -right-1 w-3 h-3 rounded-full border-2 border-palette-gold ${
+                      status === 'success' ? 'bg-green-500' : 'bg-red-500'
+                    }`}
+                    title={status === 'success' ? 'Published successfully' : 'Failed to publish'}
+                  />
+                )}
+                <span className="text-sm">
+                  {platformIcons[platform]}
+                </span>
+              </div>
+            );
+          })}
         </div>
       </div>
       

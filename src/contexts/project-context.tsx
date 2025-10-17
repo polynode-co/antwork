@@ -153,6 +153,27 @@ export function ProjectProvider({ children }: { children: ReactNode }) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.uid, loading, projects, params.projectId, params.campaignId, currentProject?.id, currentCampaign?.id, campaigns, campaignsLoading, isFetchingCampaigns]);
 
+  // Set up real-time listener for posts when campaign changes
+  useEffect(() => {
+    if (!currentCampaign) {
+      setScheduledPosts([]);
+      return;
+    }
+
+    // Set up real-time listener
+    const unsubscribe = DatabaseService.subscribeToScheduledPostsByCampaign(
+      currentCampaign.id,
+      (posts) => {
+        setScheduledPosts(posts);
+      }
+    );
+
+    // Cleanup function
+    return () => {
+      unsubscribe();
+    };
+  }, [currentCampaign]);
+
   // Clear any cached selections when the authenticated user changes
   useEffect(() => {
     // When user changes (including logout), reset all local state to avoid showing stale data
@@ -225,18 +246,8 @@ export function ProjectProvider({ children }: { children: ReactNode }) {
     
     if (campaign) {
       localStorage.setItem('currentCampaignId', campaign.id);
-      
-      // Fetch scheduled posts for the campaign
-      try {
-        const posts = await DatabaseService.getScheduledPostsByCampaign(campaign.id);
-        setScheduledPosts(posts);
-      } catch (error) {
-        console.error('Error fetching scheduled posts:', error);
-        setScheduledPosts([]);
-      }
     } else {
       localStorage.removeItem('currentCampaignId');
-      setScheduledPosts([]);
     }
   };
 
