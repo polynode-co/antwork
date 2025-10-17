@@ -217,6 +217,7 @@ export async function GET(request: NextRequest) {
     });
 
     // Redirect to the appropriate hierarchical URL with social dialog trigger
+    // Teams always exist, so we always use team-based routes
     if (teamId && projectId && campaignId) {
       return NextResponse.redirect(
         `${process.env.NEXT_PUBLIC_APP_URL}/home/team/${teamId}/project/${projectId}/campaign/${campaignId}?openSocials=true`
@@ -224,10 +225,6 @@ export async function GET(request: NextRequest) {
     } else if (teamId && projectId) {
       return NextResponse.redirect(
         `${process.env.NEXT_PUBLIC_APP_URL}/home/team/${teamId}/project/${projectId}?openSocials=true`
-      );
-    } else if (projectId && campaignId) {
-      return NextResponse.redirect(
-        `${process.env.NEXT_PUBLIC_APP_URL}/home/project/${projectId}/campaign/${campaignId}?openSocials=true`
       );
     } else {
       return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/home?openSocials=true&projectId=${projectId}`);

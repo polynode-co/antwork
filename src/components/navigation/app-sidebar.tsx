@@ -254,12 +254,10 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
       setCurrentCampaign(campaign)
       // Navigate to campaign-specific URL
       // Campaigns must be accessed through their team and project context
+      // Teams always exist, so we always use team-based routes
       const team = teams.find(t => t.id === currentProject.teamId)
       if (team) {
         router.push(`/home/team/${team.id}/project/${currentProject.id}/campaign/${campaignId}`)
-      } else {
-        // If no team found, try project/campaign route
-        router.push(`/home/project/${currentProject.id}/campaign/${campaignId}`)
       }
     }
   }
@@ -630,7 +628,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                   trigger={
                     <TooltipTrigger asChild>
                       <button 
-                        data-tour="socials"
+                        data-tour="social-connections"
                         className={`flex items-center gap-3 p-2 rounded-lg hover:bg-black/5 hover:shadow-sm transition-all w-full text-sidebar-foreground/60 hover:text-sidebar-foreground justify-center`}
                       >
                         <Share2 className="h-4 w-4 flex-shrink-0" />
@@ -647,7 +645,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                 project={currentProject}
                 trigger={
                   <button 
-                    data-tour="socials"
+                    data-tour="social-connections"
                     className={`flex items-center gap-3 p-2 rounded-lg hover:bg-black/5 hover:shadow-sm transition-all w-full text-sidebar-foreground/60 hover:text-sidebar-foreground`}
                   >
                     <Share2 className="h-4 w-4 flex-shrink-0" />

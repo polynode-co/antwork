@@ -61,12 +61,11 @@ function OAuthCallbackHandler() {
       }
 
       // Redirect to the appropriate hierarchical URL
+      // Teams always exist, so we always use team-based routes
       if (teamId && projectId && campaignId) {
         router.replace(`/home/team/${teamId}/project/${projectId}/campaign/${campaignId}`);
       } else if (teamId && projectId) {
         router.replace(`/home/team/${teamId}/project/${projectId}`);
-      } else if (projectId) {
-        router.replace(`/home/project/${projectId}`);
       } else {
         router.replace('/home');
       }
@@ -96,12 +95,11 @@ function OAuthCallbackHandler() {
       }
 
       // Redirect to the appropriate hierarchical URL
+      // Teams always exist, so we always use team-based routes
       if (teamId && projectId && campaignId) {
         router.replace(`/home/team/${teamId}/project/${projectId}/campaign/${campaignId}`);
       } else if (teamId && projectId) {
         router.replace(`/home/team/${teamId}/project/${projectId}`);
-      } else if (projectId) {
-        router.replace(`/home/project/${projectId}`);
       } else {
         router.replace('/home');
       }
@@ -373,11 +371,26 @@ export default function ProjectHome() {
                                 <div className="flex items-center justify-between">
                                   <span className="font-semibold">{time}</span>
                                   <div className="flex gap-1">
-                                    {post.platforms.map((platform) => (
-                                      <span key={platform} className="text-xs">
-                                        {platformIcons[platform]}
-                                      </span>
-                                    ))}
+                                    {post.platforms.map((platform) => {
+                                      const status = post.platformStatus?.[platform as 'x' | 'linkedin' | 'facebook' | 'threads'];
+                                      const showStatus = (post.status === 'published' || post.status === 'failed') && status;
+                                      
+                                      return (
+                                        <div key={platform} className="relative">
+                                          {showStatus && (
+                                            <div 
+                                              className={`absolute -top-1 -right-1 w-2 h-2 rounded-full border border-palette-gold ${
+                                                status === 'success' ? 'bg-green-500' : 'bg-red-500'
+                                              }`}
+                                              title={status === 'success' ? 'Published successfully' : 'Failed to publish'}
+                                            />
+                                          )}
+                                          <span className="text-xs">
+                                            {platformIcons[platform]}
+                                          </span>
+                                        </div>
+                                      );
+                                    })}
                                   </div>
                                 </div>
                               </div>
@@ -456,11 +469,26 @@ export default function ProjectHome() {
                       <div className="flex items-center justify-between mb-2">
                         <span className="font-semibold">{time}</span>
                         <div className="flex gap-2">
-                          {post.platforms.map((platform: string) => (
-                            <span key={platform} className="text-sm">
-                              {platformIcons[platform]}
-                            </span>
-                          ))}
+                          {post.platforms.map((platform: string) => {
+                            const status = post.platformStatus?.[platform as 'x' | 'linkedin' | 'facebook' | 'threads'];
+                            const showStatus = (post.status === 'published' || post.status === 'failed') && status;
+                            
+                            return (
+                              <div key={platform} className="relative">
+                                {showStatus && (
+                                  <div 
+                                    className={`absolute -top-1 -right-1 w-3 h-3 rounded-full border-2 border-palette-gold ${
+                                      status === 'success' ? 'bg-green-500' : 'bg-red-500'
+                                    }`}
+                                    title={status === 'success' ? 'Published successfully' : 'Failed to publish'}
+                                  />
+                                )}
+                                <span className="text-sm">
+                                  {platformIcons[platform]}
+                                </span>
+                              </div>
+                            );
+                          })}
                         </div>
                       </div>
                       <div className="text-sm">{post.content.text}</div>

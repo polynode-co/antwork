@@ -3,6 +3,7 @@
 import React, { useState, useEffect, Suspense } from 'react';
 import { useAuth } from '@/components/auth/auth-context';
 import { useProject } from '@/contexts/project-context';
+import { useTour } from '@/contexts/tour-context';
 import { AppSidebar } from '@/components/navigation/app-sidebar';
 import { SidebarInset, SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
@@ -11,6 +12,7 @@ import { CreatePostDialog } from '@/components/forms/posts/create-post-form';
 import { UpdatePostDialog } from '@/components/forms/posts/update-post-form';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { SocialsDialog } from '@/components/forms/social/socials-dialog';
+import { GuidedTour } from '@/components/onboarding/guided-tour';
 import { ScheduledPost } from '@/types/database';
 import Image from 'next/image';
 import { useSearchParams, useRouter, useParams } from 'next/navigation';
@@ -20,6 +22,7 @@ import { toast } from 'sonner';
 function OAuthCallbackHandler() {
   const [mounted, setMounted] = useState(false);
   const { currentProject, projects, setCurrentProject } = useProject();
+  const { startTour, shouldShowTour } = useTour();
   const searchParams = useSearchParams();
   const router = useRouter();
   const params = useParams();
@@ -28,7 +31,7 @@ function OAuthCallbackHandler() {
     setMounted(true);
   }, []);
 
-  // Handle OAuth callback messages
+  // Handle OAuth callback messages and tour trigger
   useEffect(() => {
     if (!mounted) return;
 
@@ -38,6 +41,9 @@ function OAuthCallbackHandler() {
     const teamId = searchParams.get('teamId');
     const campaignId = searchParams.get('campaignId');
     const message = searchParams.get('message');
+    const showTour = searchParams.get('showTour');
+
+    console.log('Campaign page OAuth handler - showTour param:', showTour, 'shouldShowTour:', shouldShowTour);
 
     if (success) {
       let successMessage = 'Connection successful!';
@@ -61,12 +67,11 @@ function OAuthCallbackHandler() {
       }
 
       // Redirect to the appropriate hierarchical URL
+      // Teams always exist, so we always use team-based routes
       if (teamId && projectId && campaignId) {
         router.replace(`/home/team/${teamId}/project/${projectId}/campaign/${campaignId}`);
       } else if (teamId && projectId) {
         router.replace(`/home/team/${teamId}/project/${projectId}`);
-      } else if (projectId) {
-        router.replace(`/home/project/${projectId}`);
       } else {
         router.replace('/home');
       }
@@ -96,17 +101,30 @@ function OAuthCallbackHandler() {
       }
 
       // Redirect to the appropriate hierarchical URL
+      // Teams always exist, so we always use team-based routes
       if (teamId && projectId && campaignId) {
         router.replace(`/home/team/${teamId}/project/${projectId}/campaign/${campaignId}`);
       } else if (teamId && projectId) {
         router.replace(`/home/team/${teamId}/project/${projectId}`);
-      } else if (projectId) {
-        router.replace(`/home/project/${projectId}`);
       } else {
         router.replace('/home');
       }
     }
-  }, [mounted, searchParams, router, projects, currentProject, setCurrentProject, params]);
+
+    // Handle tour trigger - check if showTour param is present
+    if (showTour === 'true' && mounted && !shouldShowTour) {
+      // Give extra time for all UI elements to render before starting tour
+      const timer = setTimeout(() => {
+        console.log('Starting tour from onboarding...');
+        startTour();
+        // Clean up URL
+        const currentPath = window.location.pathname;
+        router.replace(currentPath, { scroll: false });
+      }, 1500); // Increased delay to ensure page is fully rendered
+      
+      return () => clearTimeout(timer);
+    }
+  }, [mounted, searchParams, router, projects, currentProject, setCurrentProject, params, startTour, shouldShowTour]);
 
   return null;
 }
@@ -115,6 +133,7 @@ export default function CampaignHome() {
   const [mounted, setMounted] = useState(false);
   const { user, loading } = useAuth();
   const { currentCampaign, scheduledPosts, campaigns, refreshPosts, currentProject } = useProject();
+  const { shouldShowTour, completeTour, skipTour } = useTour();
   const [currentDate, setCurrentDate] = useState(new Date());
   const [selectedDayPosts, setSelectedDayPosts] = useState<ScheduledPost[]>([]);
   const [selectedDayDate, setSelectedDayDate] = useState<Date | null>(null);
@@ -290,7 +309,10 @@ export default function CampaignHome() {
                 campaigns={campaigns}
                 onSuccess={handlePostCreated}
                 trigger={
-                  <Button className="bg-palette-gold hover:bg-palette-gold/90 text-palette-navy font-semibold gap-2 px-6">
+                  <Button 
+                    data-tour="create-post"
+                    className="bg-palette-gold hover:bg-palette-gold/90 text-palette-navy font-semibold gap-2 px-6"
+                  >
                     Create Post
                     <Image 
                       src="/logo.png" 
@@ -306,7 +328,7 @@ export default function CampaignHome() {
           </header>
 
           {/* Calendar Grid */}
-          <div className="flex-1 flex flex-col min-h-0 px-4">
+          <div data-tour="calendar" className="flex-1 flex flex-col min-h-0 px-4">
             {/* Days of week header */}
             <div className="grid grid-cols-7 border-b border-gray-300 shrink-0">
               {daysOfWeek.map((day) => (
@@ -373,11 +395,26 @@ export default function CampaignHome() {
                                 <div className="flex items-center justify-between">
                                   <span className="font-semibold">{time}</span>
                                   <div className="flex gap-1">
-                                    {post.platforms.map((platform) => (
-                                      <span key={platform} className="text-xs">
-                                        {platformIcons[platform]}
-                                      </span>
-                                    ))}
+                                    {post.platforms.map((platform) => {
+                                      const status = post.platformStatus?.[platform as 'x' | 'linkedin' | 'facebook' | 'threads'];
+                                      const showStatus = (post.status === 'published' || post.status === 'failed') && status;
+                                      
+                                      return (
+                                        <div key={platform} className="relative">
+                                          {showStatus && (
+                                            <div 
+                                              className={`absolute -top-1 -right-1 w-2 h-2 rounded-full border border-palette-gold ${
+                                                status === 'success' ? 'bg-green-500' : 'bg-red-500'
+                                              }`}
+                                              title={status === 'success' ? 'Published successfully' : 'Failed to publish'}
+                                            />
+                                          )}
+                                          <span className="text-xs">
+                                            {platformIcons[platform]}
+                                          </span>
+                                        </div>
+                                      );
+                                    })}
                                   </div>
                                 </div>
                               </div>
@@ -456,11 +493,26 @@ export default function CampaignHome() {
                       <div className="flex items-center justify-between mb-2">
                         <span className="font-semibold">{time}</span>
                         <div className="flex gap-2">
-                          {post.platforms.map((platform: string) => (
-                            <span key={platform} className="text-sm">
-                              {platformIcons[platform]}
-                            </span>
-                          ))}
+                          {post.platforms.map((platform: string) => {
+                            const status = post.platformStatus?.[platform as 'x' | 'linkedin' | 'facebook' | 'threads'];
+                            const showStatus = (post.status === 'published' || post.status === 'failed') && status;
+                            
+                            return (
+                              <div key={platform} className="relative">
+                                {showStatus && (
+                                  <div 
+                                    className={`absolute -top-1 -right-1 w-3 h-3 rounded-full border-2 border-palette-gold ${
+                                      status === 'success' ? 'bg-green-500' : 'bg-red-500'
+                                    }`}
+                                    title={status === 'success' ? 'Published successfully' : 'Failed to publish'}
+                                  />
+                                )}
+                                <span className="text-sm">
+                                  {platformIcons[platform]}
+                                </span>
+                              </div>
+                            );
+                          })}
                         </div>
                       </div>
                       <div className="text-sm">{post.content.text}</div>
@@ -492,6 +544,43 @@ export default function CampaignHome() {
       <Suspense fallback={null}>
         <OAuthCallbackHandler />
       </Suspense>
+
+      {/* Guided Tour */}
+      <GuidedTour
+        steps={[
+          {
+            id: 'project-dropdown',
+            target: '[data-tour="project-dropdown"]',
+            title: 'Your Projects & Teams',
+            description: 'View and switch between your teams and projects here. Each project can have its own social media connections and campaigns.',
+            position: 'bottom'
+          },
+          {
+            id: 'social-connections',
+            target: '[data-tour="social-connections"]',
+            title: 'Connect Your Social Media',
+            description: 'Connect your social media accounts here. Each project can have different social media connections, so you can manage multiple brands easily.',
+            position: 'bottom'
+          },
+          {
+            id: 'create-campaign',
+            target: '[data-tour="create-campaign"]',
+            title: 'Create a Campaign',
+            description: 'Organize your content with campaigns. Create campaigns for product launches, seasonal content, or any marketing initiative.',
+            position: 'right'
+          },
+          {
+            id: 'create-post',
+            target: '[data-tour="create-post"]',
+            title: 'Create Your First Post',
+            description: 'Schedule posts for your social media accounts. You can also click on any day in the calendar to schedule a post for that specific date.',
+            position: 'bottom'
+          }
+        ]}
+        isActive={shouldShowTour}
+        onComplete={completeTour}
+        onSkip={skipTour}
+      />
     </SidebarProvider>
   );
 }

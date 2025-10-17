@@ -11,6 +11,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Separator } from '@/components/ui/separator';
 import { ArrowLeft, Mail, Lock, User, Loader2 } from 'lucide-react';
 import { useAuth } from '@/components/auth/auth-context';
+import { BrandedLoading } from '@/components/ui/branded-loading';
 
 
 
@@ -372,17 +373,7 @@ function AuthPageContent() {
   }, [user, userProfile, router, searchParams]);
 
   if (user) {
-    return (
-      <div className="min-h-screen bg-palette-cream flex items-center justify-center">
-        <div className="text-center space-y-6">
-          <Image src="/logo.png" alt="antwork" width={64} height={64} className="h-16 w-auto mx-auto opacity-90" />
-          <div className="space-y-3">
-            <div className="w-10 h-10 border-3 border-palette-gold border-t-transparent rounded-full animate-spin mx-auto"></div>
-            <p className="text-palette-navy font-medium">Redirecting...</p>
-          </div>
-        </div>
-      </div>
-    );
+    return <BrandedLoading message="Redirecting..." />;
   }
 
   return <AuthForm />;
