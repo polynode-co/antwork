@@ -2,14 +2,12 @@ import { NextRequest, NextResponse } from 'next/server';
 
 export async function GET(request: NextRequest) {
   const searchParams = request.nextUrl.searchParams;
-  const projectId = searchParams.get('projectId');
+  const workspaceId = searchParams.get('workspaceId');
   const userId = searchParams.get('userId');
-  const teamId = searchParams.get('teamId');
-  const campaignId = searchParams.get('campaignId');
 
-  if (!projectId || !userId) {
+  if (!workspaceId || !userId) {
     return NextResponse.json(
-      { error: 'Missing projectId or userId' },
+      { error: 'Missing workspaceId or userId' },
       { status: 400 }
     );
   }
@@ -26,10 +24,8 @@ export async function GET(request: NextRequest) {
 
   // Store state in query params for verification in callback
   const state = Buffer.from(JSON.stringify({ 
-    projectId, 
-    userId, 
-    teamId: teamId || null,
-    campaignId: campaignId || null
+    workspaceId, 
+    userId
   })).toString('base64');
   
   // LinkedIn API v2 scopes - added r_organization_social for company page access

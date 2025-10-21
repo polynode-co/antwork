@@ -65,7 +65,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Get the campaign to find the project
+    // Get the campaign to find the workspace
     const campaignRef = adminDb.collection('campaigns').doc(post.campaignId);
     const campaignSnap = await campaignRef.get();
     
@@ -77,33 +77,33 @@ export async function POST(request: NextRequest) {
     }
 
     const campaign = campaignSnap.data();
-    const projectId = campaign?.projectId;
+    const workspaceId = campaign?.workspaceId;
 
-    if (!projectId) {
+    if (!workspaceId) {
       return NextResponse.json(
-        { error: 'Project ID not found in campaign' },
+        { error: 'Workspace ID not found in campaign' },
         { status: 404 }
       );
     }
 
-    // Get the selected social accounts from the project
-    const projectRef = adminDb.collection('projects').doc(projectId);
-    const projectSnap = await projectRef.get();
+    // Get the selected social accounts from the workspace
+    const workspaceRef = adminDb.collection('workspaces').doc(workspaceId);
+    const workspaceSnap = await workspaceRef.get();
     
-    if (!projectSnap.exists) {
+    if (!workspaceSnap.exists) {
       return NextResponse.json(
-        { error: 'Project not found' },
+        { error: 'Workspace not found' },
         { status: 404 }
       );
     }
 
-    const selectedAccounts = projectSnap.data()?.settings?.selectedSocialAccounts || {};
+    const selectedAccounts = workspaceSnap.data()?.settings?.selectedSocialAccounts || {};
 
     console.log('Publishing post:', {
       postId,
       platforms: post.platforms,
       selectedAccounts,
-      projectId
+      workspaceId
     });
 
     // Publish to each platform

@@ -4,7 +4,7 @@ import React, { useState, useEffect } from 'react'
 import { ActionDialog, FormField } from '@/components/ui/action-dialog'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/components/auth/auth-context'
-import { useProject } from '@/contexts/project-context'
+import { useWorkspace } from '@/contexts/workspace-context'
 import { toast } from 'sonner'
 import { ScheduledPost } from '@/types/database'
 import { FORM_CONSTANTS } from '@/components/forms/shared/form-constants'
@@ -20,40 +20,47 @@ interface UpdatePostDialogProps {
   trigger: React.ReactNode
   post: ScheduledPost
   onSuccess?: () => void
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
 }
 
-export function UpdatePostDialog({ trigger, post, onSuccess }: UpdatePostDialogProps) {
+export function UpdatePostDialog({ trigger, post, onSuccess, open, onOpenChange }: UpdatePostDialogProps) {
   const { user } = useAuth()
-  const { currentProject } = useProject()
+  const { currentWorkspace } = useWorkspace()
   const [isOpen, setIsOpen] = React.useState(false)
+  
+  // Use controlled state if open/onOpenChange are provided
+  const isControlled = open !== undefined && onOpenChange !== undefined
+  const dialogOpen = isControlled ? open : isOpen
+  const setDialogOpen = isControlled ? onOpenChange : setIsOpen
   const [isDeleting, setIsDeleting] = React.useState(false)
   const [availablePlatforms, setAvailablePlatforms] = useState<string[]>([])
   const [keptMediaUrls, setKeptMediaUrls] = useState<string[]>(post.content.mediaUrls || [])
 
   // Reset kept media URLs when dialog opens/closes
   useEffect(() => {
-    if (isOpen) {
+    if (dialogOpen) {
       setKeptMediaUrls(post.content.mediaUrls || [])
     }
-  }, [isOpen, post.content.mediaUrls])
+  }, [dialogOpen, post.content.mediaUrls])
 
   // Check available platforms by verifying actual social accounts
   useEffect(() => {
     const checkAvailablePlatforms = async () => {
-      if (!currentProject?.settings?.selectedSocialAccounts || !user?.uid) {
+      if (!currentWorkspace?.settings?.selectedSocialAccounts || !user?.uid) {
         setAvailablePlatforms([])
         return
       }
 
       const platforms: string[] = []
-      const selectedAccounts = currentProject.settings.selectedSocialAccounts
+      const selectedAccounts = currentWorkspace.settings.selectedSocialAccounts
 
       try {
-        // Fetch all active social accounts for this project
+        // Fetch all active social accounts for this workspace
         const accountsRef = collection(db, 'social_accounts')
         const q = query(
           accountsRef,
-          where('projectId', '==', currentProject.id),
+          where('workspaceId', '==', currentWorkspace.id),
           where('ownerId', '==', user.uid),
           where('isActive', '==', true)
         )
@@ -127,7 +134,7 @@ export function UpdatePostDialog({ trigger, post, onSuccess }: UpdatePostDialogP
     }
 
     checkAvailablePlatforms()
-  }, [currentProject?.id, currentProject?.settings?.selectedSocialAccounts, user?.uid])
+  }, [currentWorkspace?.id, currentWorkspace?.settings?.selectedSocialAccounts, user?.uid])
 
   // Format date and time from post.scheduledFor
   const formatDate = (date: Date) => {
@@ -333,7 +340,7 @@ export function UpdatePostDialog({ trigger, post, onSuccess }: UpdatePostDialogP
       }
 
       toast.success('Post deleted successfully!')
-      setIsOpen(false)
+      setDialogOpen(false)
       onSuccess?.()
     } catch (error) {
       console.error('Error deleting post:', error)
@@ -351,8 +358,8 @@ export function UpdatePostDialog({ trigger, post, onSuccess }: UpdatePostDialogP
       fields={fields}
       onSubmit={handleSubmit}
       submitLabel="Update Post"
-      open={isOpen}
-      onOpenChange={setIsOpen}
+      open={dialogOpen}
+      onOpenChange={setDialogOpen}
       footer={({ handleSubmit: submitForm, canSubmit, isLoading, setDialogOpen }) => (
         <div className="flex justify-between gap-3">
           <Button 

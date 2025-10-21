@@ -4,20 +4,20 @@ import React from 'react'
 import { ActionDialog, FormField } from '@/components/ui/action-dialog'
 import { DatabaseService } from '@/services/database-service'
 import { useAuth } from '@/components/auth/auth-context'
-import { useProject } from '@/contexts/project-context'
+import { useWorkspace } from '@/contexts/workspace-context'
 import { toast } from 'sonner'
 import { Campaign } from '@/types/database'
 import { FORM_CONSTANTS } from '@/components/forms/shared/form-constants'
 
 interface CreateCampaignDialogProps {
   trigger: React.ReactNode
-  projectId: string
+  workspaceId: string
   onSuccess?: () => void
 }
 
-export function CreateCampaignDialog({ trigger, projectId, onSuccess }: CreateCampaignDialogProps) {
+export function CreateCampaignDialog({ trigger, workspaceId, onSuccess }: CreateCampaignDialogProps) {
   const { user } = useAuth()
-  const { refreshData, setCurrentCampaign } = useProject()
+  const { refreshData, setCurrentCampaign } = useWorkspace()
 
   const fields: FormField[] = [
     {
@@ -82,7 +82,7 @@ export function CreateCampaignDialog({ trigger, projectId, onSuccess }: CreateCa
       const campaignId = await DatabaseService.createCampaign(user.uid, {
         name: data.name,
         description: data.description || undefined,
-        projectId,
+        workspaceId,
         settings: settings as Campaign['settings']
       })
       

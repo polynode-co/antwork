@@ -3,29 +3,29 @@
 import React from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { SocialConnectionsSettings } from '@/components/forms/social/social-connections-settings';
-import { useProject } from '@/contexts/project-context';
+import { useWorkspace } from '@/contexts/workspace-context';
 import { Share2 } from 'lucide-react';
-import type { Project } from '@/types/database';
+import type { Workspace } from '@/types/database';
 
 interface SocialsDialogProps {
   trigger: React.ReactNode;
-  project: Project;
+  workspace: Workspace;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
 }
 
-export function SocialsDialog({ trigger, project, open: controlledOpen, onOpenChange }: SocialsDialogProps) {
+export function SocialsDialog({ trigger, workspace, open: controlledOpen, onOpenChange }: SocialsDialogProps) {
   const [dialogOpen, setDialogOpen] = React.useState(false);
-  const { refreshCurrentProject } = useProject();
+  const { refreshData } = useWorkspace();
   
   const isOpen = controlledOpen !== undefined ? controlledOpen : dialogOpen;
   const setIsOpen = onOpenChange || setDialogOpen;
 
-  // Refresh project when dialog closes
+  // Refresh workspace when dialog closes
   const handleOpenChange = async (open: boolean) => {
     if (!open) {
-      // Dialog is closing - refresh project data
-      await refreshCurrentProject();
+      // Dialog is closing - refresh workspace data
+      await refreshData();
     }
     setIsOpen(open);
   };
@@ -39,15 +39,15 @@ export function SocialsDialog({ trigger, project, open: controlledOpen, onOpenCh
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Share2 className="h-5 w-5" />
-            Social Connections - {project.name}
+            Social Connections - {workspace.name}
           </DialogTitle>
         </DialogHeader>
         
         <div className="space-y-6">
           <SocialConnectionsSettings
-            projectId={project.id}
-            currentConnections={project.settings.socialMediaConnections}
-            selectedAccounts={project.settings.selectedSocialAccounts}
+            workspaceId={workspace.id}
+            currentConnections={workspace.settings.socialMediaConnections}
+            selectedAccounts={workspace.settings.selectedSocialAccounts}
           />
         </div>
       </DialogContent>

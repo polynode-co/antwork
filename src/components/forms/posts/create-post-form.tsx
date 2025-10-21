@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react'
 import { ActionDialog, FormField } from '@/components/ui/action-dialog'
 import { useAuth } from '@/components/auth/auth-context'
-import { useProject } from '@/contexts/project-context'
+import { useWorkspace } from '@/contexts/workspace-context'
 import { toast } from 'sonner'
 import { ScheduledPost, Campaign } from '@/types/database'
 import { FORM_CONSTANTS } from '@/components/forms/shared/form-constants'
@@ -24,32 +24,32 @@ interface CreatePostDialogProps {
 
 export function CreatePostDialog({ trigger, campaignId, campaigns, onSuccess, defaultDate, open, onOpenChange }: CreatePostDialogProps) {
   const { user } = useAuth()
-  const { currentProject } = useProject()
+  const { currentWorkspace } = useWorkspace()
   const [availablePlatforms, setAvailablePlatforms] = useState<string[]>([])
 
   // Check available platforms by verifying actual social accounts
   useEffect(() => {
     const checkAvailablePlatforms = async () => {
-      if (!currentProject?.settings?.selectedSocialAccounts || !user?.uid) {
+      if (!currentWorkspace?.settings?.selectedSocialAccounts || !user?.uid) {
         setAvailablePlatforms([])
         return
       }
 
       const platforms: string[] = []
-      const selectedAccounts = currentProject.settings.selectedSocialAccounts
+      const selectedAccounts = currentWorkspace.settings.selectedSocialAccounts
 
       console.log('🔍 Checking available platforms...', {
-        projectId: currentProject.id,
+        workspaceId: currentWorkspace.id,
         userId: user.uid,
         selectedAccounts
       })
 
       try {
-        // Fetch all active social accounts for this project
+        // Fetch all active social accounts for this workspace
         const accountsRef = collection(db, 'social_accounts')
         const q = query(
           accountsRef,
-          where('projectId', '==', currentProject.id),
+          where('workspaceId', '==', currentWorkspace.id),
           where('ownerId', '==', user.uid),
           where('isActive', '==', true)
         )
@@ -139,7 +139,7 @@ export function CreatePostDialog({ trigger, campaignId, campaigns, onSuccess, de
     }
 
     checkAvailablePlatforms()
-  }, [currentProject?.id, currentProject?.settings?.selectedSocialAccounts, user?.uid])
+  }, [currentWorkspace?.id, currentWorkspace?.settings?.selectedSocialAccounts, user?.uid])
 
   // Format default date to YYYY-MM-DD format
   const formatDateForInput = (date?: Date) => {
@@ -218,7 +218,7 @@ export function CreatePostDialog({ trigger, campaignId, campaigns, onSuccess, de
       // Parse scheduled date and time
       const scheduledDate = new Date(data.scheduledDate)
       const [hours, minutes] = data.scheduledTime.split(':')
-      scheduledDate.setHours(parseInt(hours), parseInt(minutes))
+      scheduledDate.setHours(parseInt(hours), parseInt(minutes), 0, 0)
 
       // Parse platforms
       const platforms = data.platforms

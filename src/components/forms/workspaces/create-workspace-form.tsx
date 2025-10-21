@@ -5,27 +5,24 @@ import { ActionDialog, FormField } from '@/components/ui/action-dialog'
 import { DatabaseService } from '@/services/database-service'
 import { StorageService } from '@/services/storage-service'
 import { useAuth } from '@/components/auth/auth-context'
-import { useProject } from '@/contexts/project-context'
+import { useWorkspace } from '@/contexts/workspace-context'
 import { toast } from 'sonner'
 import { FORM_CONSTANTS } from '@/components/forms/shared/form-constants'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { Camera, Upload, Trash2 } from 'lucide-react'
 import Image from 'next/image'
-import { CreateProjectDialog } from '@/components/forms/projects/create-project-form'
 
-interface CreateTeamDialogProps {
+interface CreateWorkspaceDialogProps {
   trigger: React.ReactNode
   onSuccess?: () => void
 }
 
-export function CreateTeamDialog({ trigger, onSuccess }: CreateTeamDialogProps) {
+export function CreateWorkspaceDialog({ trigger, onSuccess }: CreateWorkspaceDialogProps) {
   const { user } = useAuth()
-  const { refreshData } = useProject()
+  const { refreshData } = useWorkspace()
   const [logoPreview, setLogoPreview] = React.useState<string | null>(null)
   const [selectedFile, setSelectedFile] = React.useState<File | null>(null)
-  const [isProjectDialogOpen, setIsProjectDialogOpen] = React.useState(false)
-  const [createdTeamId, setCreatedTeamId] = React.useState<string | null>(null)
   const fileInputRef = React.useRef<HTMLInputElement>(null)
 
   const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -48,61 +45,52 @@ export function CreateTeamDialog({ trigger, onSuccess }: CreateTeamDialogProps) 
     }
   }
 
-  const handleProjectCreated = async () => {
-    setIsProjectDialogOpen(false)
-    setCreatedTeamId(null)
-  }
-
   const fields: FormField[] = [
     {
       name: 'name',
-      label: 'Team Name',
+      label: 'Workspace Name',
       type: 'text',
-      placeholder: 'Enter team name',
+      placeholder: 'Enter workspace name',
       required: true,
-      maxLength: FORM_CONSTANTS.MAX_LENGTHS.TEAM_NAME
+      maxLength: FORM_CONSTANTS.MAX_LENGTHS.WORKSPACE_NAME
     }
   ]
 
   const handleSubmit = async (data: Record<string, string>) => {
     if (!user?.uid) {
-      toast.error('You must be logged in to create a team')
+      toast.error('You must be logged in to create a workspace')
       return
     }
 
     try {
-      // Create team first
-      const teamId = await DatabaseService.createTeam(user.uid, {
+      // Create workspace first
+      const workspaceId = await DatabaseService.createWorkspace(user.uid, {
         name: data.name
       })
       
       // Upload logo if provided
       let logoUrl: string | undefined
       if (selectedFile) {
-        logoUrl = await StorageService.uploadTeamLogo(teamId, selectedFile)
+        logoUrl = await StorageService.uploadWorkspaceLogo(workspaceId, selectedFile)
         
-        // Update team with logo URL
-        await DatabaseService.updateTeam(teamId, {
+        // Update workspace with logo URL
+        await DatabaseService.updateWorkspace(workspaceId, {
           logoUrl
         })
       }
       
-      // Refresh data to include the new team
+      // Refresh data to include the new workspace
       await refreshData()
       
       // Reset logo state
       setLogoPreview(null)
       setSelectedFile(null)
       
-      // Store team ID and open project creation dialog
-      setCreatedTeamId(teamId)
-      setIsProjectDialogOpen(true)
-      
-      toast.success('Team created successfully!')
+      toast.success('Workspace created successfully!')
       onSuccess?.()
     } catch (error) {
-      console.error('Error creating team:', error)
-      toast.error('Failed to create team. Please try again.')
+      console.error('Error creating workspace:', error)
+      toast.error('Failed to create workspace. Please try again.')
     }
   }
 
@@ -110,19 +98,19 @@ export function CreateTeamDialog({ trigger, onSuccess }: CreateTeamDialogProps) 
     <>
       <ActionDialog
         trigger={trigger}
-        title="Create New Team"
-        description="Create a new team to organize your projects and campaigns."
+        title="Create New Workspace"
+        description="Create a new workspace to organize your campaigns and content."
         fields={fields}
         onSubmit={handleSubmit}
-        submitLabel="Create Team"
+        submitLabel="Create Workspace"
         footer={({ handleSubmit: submit, canSubmit, isLoading, setDialogOpen }) => (
           <div className="w-full space-y-4">
             {/* Avatar Section */}
             <div className="flex flex-col items-center gap-3 pb-4 border-b border-palette-navy/10">
-              <label className="text-sm font-medium text-palette-navy">Team Logo</label>
+              <label className="text-sm font-medium text-palette-navy">Workspace Logo</label>
               <div className="relative">
                 <Avatar className="w-24 h-24 border-2 border-palette-navy/20">
-                  <AvatarImage src={logoPreview || undefined} alt="Team logo" />
+                  <AvatarImage src={logoPreview || undefined} alt="Workspace logo" />
                   <AvatarFallback className="bg-palette-cream text-palette-navy text-2xl">
                     <Camera className="w-10 h-10 text-palette-navy/40" />
                   </AvatarFallback>
@@ -135,7 +123,7 @@ export function CreateTeamDialog({ trigger, onSuccess }: CreateTeamDialogProps) 
                   accept="image/*"
                   onChange={handleFileSelect}
                   className="hidden"
-                  id="team-logo-upload"
+                  id="workspace-logo-upload"
                 />
                 <Button
                   type="button"
@@ -186,7 +174,7 @@ export function CreateTeamDialog({ trigger, onSuccess }: CreateTeamDialogProps) 
                   </>
                 ) : (
                   <>
-                    Create Team
+                    Create Workspace
                     <Image 
                       src="/logo.png" 
                       alt="Antwork Logo" 
@@ -201,18 +189,6 @@ export function CreateTeamDialog({ trigger, onSuccess }: CreateTeamDialogProps) 
           </div>
         )}
       />
-      
-      {/* Project Creation Dialog */}
-      {createdTeamId && (
-        <CreateProjectDialog
-          teamId={createdTeamId}
-          onSuccess={handleProjectCreated}
-          open={isProjectDialogOpen}
-          onOpenChange={setIsProjectDialogOpen}
-          trigger={<div />}
-        />
-      )}
     </>
   )
 }
-

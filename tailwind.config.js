@@ -18,6 +18,9 @@ module.exports = {
   		}
   	},
   	extend: {
+  		height: {
+  			'30': '120px', // Custom height for calendar hour slots (120px = 4 drags of 30px each)
+  		},
   		colors: {
         palette: {
           cream: '#f3e7d0', // User-provided background color

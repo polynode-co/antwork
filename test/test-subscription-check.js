@@ -39,7 +39,7 @@ async function testSubscriptionCheck() {
     console.log('\n3. Testing subscription limits...');
     const limits = SubscriptionService.getSubscriptionLimits(currentTier);
     console.log('✅ Limits for tier:', currentTier);
-    console.log('   Max projects:', limits.maxProjects);
+    console.log('   Max workspaces:', limits.maxWorkspaces);
     console.log('   Has advanced analytics:', limits.hasAdvancedAnalytics);
 
     // Test 4: Test access control
@@ -47,8 +47,8 @@ async function testSubscriptionCheck() {
     const hasAccess = await SubscriptionService.hasAccess(testUserId, 'hasAdvancedAnalytics');
     console.log('✅ Has advanced analytics access:', hasAccess);
 
-    const canCreateProject = await SubscriptionService.canCreateProject(testUserId, 0);
-    console.log('✅ Can create project:', canCreateProject);
+    const canCreateWorkspace = await SubscriptionService.canCreateWorkspace(testUserId, 0);
+    console.log('✅ Can create workspace:', canCreateWorkspace);
 
     console.log('\n🎉 All subscription check tests completed!');
 

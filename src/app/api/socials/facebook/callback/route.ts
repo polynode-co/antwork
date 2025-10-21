@@ -24,11 +24,11 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    // Decode state to get projectId, userId, teamId, and campaignId
+    // Decode state to get workspaceId and userId
     const stateData = JSON.parse(Buffer.from(state, 'base64').toString());
-    const { projectId, userId, teamId, campaignId } = stateData;
+    const { workspaceId, userId } = stateData;
 
-    if (!projectId || !userId) {
+    if (!workspaceId || !userId) {
       throw new Error('Invalid state data');
     }
 
@@ -97,6 +97,7 @@ export async function GET(request: NextRequest) {
     // Check if social account already exists
     const existingAccountQuery = await adminDb
       .collection('social_accounts')
+      .where('workspaceId', '==', workspaceId)
       .where('ownerId', '==', userId)
       .where('platform', '==', 'facebook')
       .where('accountId', '==', profileData.id)
@@ -124,7 +125,7 @@ export async function GET(request: NextRequest) {
     } else {
       // Create new social account record
       const newAccountData: Record<string, unknown> = {
-        projectId: projectId,
+        workspaceId: workspaceId,
         ownerId: userId,
         platform: 'facebook',
         accountId: profileData.id,
@@ -153,6 +154,7 @@ export async function GET(request: NextRequest) {
       // Check if page account already exists
       const existingPageQuery = await adminDb
         .collection('social_accounts')
+        .where('workspaceId', '==', workspaceId)
         .where('ownerId', '==', userId)
         .where('platform', '==', 'facebook')
         .where('accountId', '==', page.id)
@@ -160,7 +162,7 @@ export async function GET(request: NextRequest) {
         .get();
 
       const pageAccountData: Record<string, unknown> = {
-        projectId: projectId,
+        workspaceId: workspaceId,
         accountName: page.name,
         accountHandle: page.name,
         accountType: 'page',
@@ -210,29 +212,29 @@ export async function GET(request: NextRequest) {
       }
     }
 
-    // Update project settings to mark Facebook as connected
-    await adminDb.collection('projects').doc(projectId).update({
+    // Update workspace settings to mark Facebook as connected
+    await adminDb.collection('workspaces').doc(workspaceId).update({
       'settings.socialMediaConnections.facebook': true,
       updatedAt: admin.firestore.FieldValue.serverTimestamp(),
     });
 
-    // Redirect to the appropriate hierarchical URL with social dialog trigger
-    // Teams always exist, so we always use team-based routes
-    if (teamId && projectId && campaignId) {
-      return NextResponse.redirect(
-        `${process.env.NEXT_PUBLIC_APP_URL}/home/team/${teamId}/project/${projectId}/campaign/${campaignId}?openSocials=true`
-      );
-    } else if (teamId && projectId) {
-      return NextResponse.redirect(
-        `${process.env.NEXT_PUBLIC_APP_URL}/home/team/${teamId}/project/${projectId}?openSocials=true`
-      );
-    } else {
-      return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/home?openSocials=true&projectId=${projectId}`);
-    }
+    // Redirect to workspace socials page with success
+    return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/workspace/${workspaceId}/socials?success=facebook_connected`);
   } catch (error) {
     console.error('Error in Facebook OAuth callback:', error);
-    return NextResponse.redirect(
-      `${process.env.NEXT_PUBLIC_APP_URL}/home?error=facebook_connection_failed`
-    );
+    // Try to extract workspaceId from state for better error redirect
+    let workspaceId = '';
+    try {
+      if (state) {
+        const decoded = JSON.parse(Buffer.from(state, 'base64').toString('utf-8'));
+        workspaceId = decoded.workspaceId || '';
+      }
+    } catch (err) {
+      console.error('Failed to decode state in error handler:', err);
+    }
+    const redirectUrl = workspaceId 
+      ? `${process.env.NEXT_PUBLIC_APP_URL}/workspace/${workspaceId}/socials?error=connection_failed`
+      : `${process.env.NEXT_PUBLIC_APP_URL}/home?error=connection_failed`;
+    return NextResponse.redirect(redirectUrl);
   }
 }

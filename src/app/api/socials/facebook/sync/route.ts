@@ -10,14 +10,14 @@ const adminDb = getAdminDb();
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { userId, projectId } = body;
+  const { userId, workspaceId } = body;
 
-    if (!userId || !projectId) {
-      return NextResponse.json(
-        { error: 'Missing userId or projectId' },
-        { status: 400 }
-      );
-    }
+  if (!userId || !workspaceId) {
+    return NextResponse.json(
+      { error: 'Missing userId or workspaceId' },
+      { status: 400 }
+    );
+  }
 
     // Get the user's personal Facebook account to get the access token
     const personalAccountQuery = await adminDb
@@ -80,7 +80,7 @@ export async function POST(request: NextRequest) {
         .get();
 
       const pageAccountData: Record<string, unknown> = {
-        projectId: projectId,
+        workspaceId: workspaceId,
         accountName: page.name,
         accountHandle: page.name,
         accountType: 'page',

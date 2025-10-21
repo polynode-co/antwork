@@ -2,7 +2,7 @@
 
 import { UserOnboardingDialogTemplate } from '@/components/forms/auth/onboarding-form';
 import { useAuth } from '@/components/auth/auth-context';
-import { useProject } from '@/contexts/project-context';
+import { useWorkspace } from '@/contexts/workspace-context';
 import { BrandedLoading } from '@/components/ui/branded-loading';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
@@ -13,7 +13,7 @@ import { toast } from 'sonner';
 
 export default function OnboardingPage() {
   const { user, userProfile, updateUserProfile } = useAuth();
-  const { refreshData } = useProject();
+  const { refreshData } = useWorkspace();
   const router = useRouter();
   const [open] = useState(true);
 
@@ -34,8 +34,8 @@ export default function OnboardingPage() {
     }
 
     try {
-      // Extract team, project, and campaign names
-      const { teamName, projectName, campaignName, ...profileData } = data;
+      // Extract workspace name
+      const { workspaceName, ...profileData } = data;
       
       // Update user profile and mark onboarding as completed
       await updateUserProfile({
@@ -43,27 +43,13 @@ export default function OnboardingPage() {
         onboardingCompleted: true
       } as UserProfileUpdate);
       
-      // Create team
-      const teamId = await DatabaseService.createTeam(user.uid, {
-        name: teamName,
+      // Create workspace
+      const workspaceId = await DatabaseService.createWorkspace(user.uid, {
+        name: workspaceName,
         description: ''
       });
       
-      // Create project
-      const projectId = await DatabaseService.createProject(user.uid, {
-        name: projectName,
-        description: '',
-        teamId
-      });
-      
-      // Create first campaign
-      const campaignId = await DatabaseService.createCampaign(user.uid, {
-        name: campaignName,
-        description: '',
-        projectId
-      });
-      
-      // Refresh project context to load the newly created team, project, and campaign
+      // Refresh workspace context to load the newly created workspace
       await refreshData();
       
       toast.success('Welcome! Your workspace is ready!');
@@ -74,13 +60,10 @@ export default function OnboardingPage() {
         console.log('Cleared tour localStorage for new user');
       }
       
-      // Redirect directly to the hierarchical URL with the newly created team/project/campaign
-      // This avoids an unnecessary redirect through /home
-      const targetUrl = `/home/team/${teamId}/project/${projectId}/campaign/${campaignId}`;
-      console.log('Onboarding complete - redirecting to:', targetUrl + '?showTour=true');
-      
-      // Use window.location.href for a hard redirect to ensure query params are preserved
-      window.location.href = targetUrl + '?showTour=true';
+      // Redirect directly to the new workspace's calendar instead of /home
+      // This avoids the redirect loop at /home
+      console.log('Onboarding complete - redirecting to workspace');
+      router.push(`/workspace/${workspaceId}/calendar?showTour=true`);
     } catch (error) {
       console.error('Error during onboarding:', error);
       toast.error('Failed to complete setup. Please try again.');
@@ -105,7 +88,8 @@ export default function OnboardingPage() {
           firstName: userProfile?.firstName || '',
           lastName: userProfile?.lastName || '',
           company: userProfile?.company || '',
-          role: userProfile?.role || ''
+          role: userProfile?.role || '',
+          workspaceName: ''
         }}
       />
     </div>

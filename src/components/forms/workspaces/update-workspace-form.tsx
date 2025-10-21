@@ -6,21 +6,21 @@ import { DatabaseService } from '@/services/database-service'
 import { StorageService } from '@/services/storage-service'
 import { useAuth } from '@/components/auth/auth-context'
 import { toast } from 'sonner'
-import { Team } from '@/types/database'
+import { Workspace } from '@/types/database'
 import { FORM_CONSTANTS } from '@/components/forms/shared/form-constants'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { Camera, Upload, Trash2 } from 'lucide-react'
 
-interface UpdateTeamDialogProps {
+interface UpdateWorkspaceDialogProps {
   trigger: React.ReactNode
-  team: Team
+  workspace: Workspace
   onSuccess?: () => void
 }
 
-export function UpdateTeamDialog({ trigger, team, onSuccess }: UpdateTeamDialogProps) {
+export function UpdateWorkspaceDialog({ trigger, workspace, onSuccess }: UpdateWorkspaceDialogProps) {
   const { user } = useAuth()
-  const [logoPreview, setLogoPreview] = React.useState<string | null>(team.logoUrl || null)
+  const [logoPreview, setLogoPreview] = React.useState<string | null>(workspace.logoUrl || null)
   const [selectedFile, setSelectedFile] = React.useState<File | null>(null)
   const [shouldDeleteLogo, setShouldDeleteLogo] = React.useState(false)
   const fileInputRef = React.useRef<HTMLInputElement>(null)
@@ -50,18 +50,18 @@ export function UpdateTeamDialog({ trigger, team, onSuccess }: UpdateTeamDialogP
   const fields: FormField[] = [
     {
       name: 'name',
-      label: 'Team Name',
+      label: 'Workspace Name',
       type: 'text',
-      placeholder: 'Enter team name',
+      placeholder: 'Enter workspace name',
       required: true,
-      maxLength: FORM_CONSTANTS.MAX_LENGTHS.TEAM_NAME,
-      defaultValue: team.name
+      maxLength: FORM_CONSTANTS.MAX_LENGTHS.WORKSPACE_NAME,
+      defaultValue: workspace.name
     }
   ]
 
   const handleSubmit = async (data: Record<string, string>) => {
     if (!user?.uid) {
-      toast.error('You must be logged in to update a team')
+      toast.error('You must be logged in to update a workspace')
       return
     }
 
@@ -71,53 +71,53 @@ export function UpdateTeamDialog({ trigger, team, onSuccess }: UpdateTeamDialogP
       }
       
       // Handle logo deletion
-      if (shouldDeleteLogo && team.logoUrl) {
+      if (shouldDeleteLogo && workspace.logoUrl) {
         // Delete from storage
-        await StorageService.deleteTeamLogo(team.logoUrl)
+        await StorageService.deleteWorkspaceLogo(workspace.logoUrl)
         // Set logoUrl to empty string to remove it from the database (will be converted to deleteField in service)
         updateData.logoUrl = ''
       }
       // Upload new logo if provided
       else if (selectedFile) {
         // Delete old logo if it exists
-        if (team.logoUrl) {
-          await StorageService.deleteTeamLogo(team.logoUrl)
+        if (workspace.logoUrl) {
+          await StorageService.deleteWorkspaceLogo(workspace.logoUrl)
         }
         
         // Upload new logo
-        updateData.logoUrl = await StorageService.uploadTeamLogo(team.id, selectedFile)
+        updateData.logoUrl = await StorageService.uploadWorkspaceLogo(workspace.id, selectedFile)
       }
       
-      await DatabaseService.updateTeam(team.id, updateData)
+      await DatabaseService.updateWorkspace(workspace.id, updateData)
       
       // Reset states
       setShouldDeleteLogo(false)
       setSelectedFile(null)
       
-      toast.success('Team updated successfully!')
+      toast.success('Workspace updated successfully!')
       onSuccess?.()
     } catch (error) {
-      console.error('Error updating team:', error)
-      toast.error('Failed to update team. Please try again.')
+      console.error('Error updating workspace:', error)
+      toast.error('Failed to update workspace. Please try again.')
     }
   }
 
   return (
     <ActionDialog
       trigger={trigger}
-      title="Update Team"
-      description="Update your team's information."
+      title="Update Workspace"
+      description="Update your workspace's information."
       fields={fields}
       onSubmit={handleSubmit}
-      submitLabel="Update Team"
+      submitLabel="Update Workspace"
       footer={({ handleSubmit: submit, canSubmit, isLoading, setDialogOpen }) => (
         <div className="w-full space-y-4">
           {/* Avatar Section */}
           <div className="flex flex-col items-center gap-3 pb-4 border-b border-palette-navy/10">
-            <label className="text-sm font-medium text-palette-navy">Team Logo</label>
+            <label className="text-sm font-medium text-palette-navy">Workspace Logo</label>
             <div className="relative">
               <Avatar className="w-24 h-24 border-2 border-palette-navy/20">
-                <AvatarImage src={logoPreview || undefined} alt="Team logo" />
+                <AvatarImage src={logoPreview || undefined} alt="Workspace logo" />
                 <AvatarFallback className="bg-palette-cream text-palette-navy text-2xl">
                   <Camera className="w-10 h-10 text-palette-navy/40" />
                 </AvatarFallback>
@@ -130,7 +130,7 @@ export function UpdateTeamDialog({ trigger, team, onSuccess }: UpdateTeamDialogP
                 accept="image/*"
                 onChange={handleFileSelect}
                 className="hidden"
-                id="team-logo-update"
+                id="workspace-logo-update"
               />
               <Button
                 type="button"
@@ -180,7 +180,7 @@ export function UpdateTeamDialog({ trigger, team, onSuccess }: UpdateTeamDialogP
                   Updating...
                 </>
               ) : (
-                'Update Team'
+                'Update Workspace'
               )}
             </Button>
           </div>
@@ -189,4 +189,3 @@ export function UpdateTeamDialog({ trigger, team, onSuccess }: UpdateTeamDialogP
     />
   )
 }
-

@@ -11,19 +11,20 @@ export async function GET(request: NextRequest) {
 
   // Handle OAuth errors
   if (error) {
-    // Try to decode state to get projectId for redirect
-    let projectId = '';
+    // Try to get workspaceId from state for better redirect
+    let workspaceId = '';
     try {
       if (state) {
         const decoded = JSON.parse(Buffer.from(state, 'base64').toString('utf-8'));
-        projectId = decoded.projectId || '';
+        workspaceId = decoded.workspaceId || '';
       }
     } catch (e) {
       console.error('Failed to decode state:', e);
     }
-    return NextResponse.redirect(
-      `${process.env.NEXT_PUBLIC_APP_URL}/home?error=linkedin_auth_failed&message=${error}${projectId ? `&projectId=${projectId}` : ''}`
-    );
+    const redirectUrl = workspaceId 
+      ? `${process.env.NEXT_PUBLIC_APP_URL}/workspace/${workspaceId}/socials?error=linkedin_auth_failed`
+      : `${process.env.NEXT_PUBLIC_APP_URL}/home?error=linkedin_auth_failed`;
+    return NextResponse.redirect(redirectUrl);
   }
 
   if (!code || !state) {
@@ -33,8 +34,8 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    // Decode state to get projectId, userId, teamId, and campaignId
-    const { projectId, userId, teamId, campaignId } = JSON.parse(
+    // Decode state to get workspaceId and userId
+    const { workspaceId, userId } = JSON.parse(
       Buffer.from(state, 'base64').toString('utf-8')
     );
 
@@ -57,7 +58,7 @@ export async function GET(request: NextRequest) {
       const errorData = await tokenResponse.text();
       console.error('LinkedIn token exchange failed:', errorData);
       return NextResponse.redirect(
-        `${process.env.NEXT_PUBLIC_APP_URL}/home?error=token_exchange_failed&projectId=${projectId}`
+        `${process.env.NEXT_PUBLIC_APP_URL}/home?error=token_exchange_failed`
       );
     }
 
@@ -74,7 +75,7 @@ export async function GET(request: NextRequest) {
     if (!profileResponse.ok) {
       console.error('Failed to fetch LinkedIn profile');
       return NextResponse.redirect(
-        `${process.env.NEXT_PUBLIC_APP_URL}/home?error=profile_fetch_failed&projectId=${projectId}`
+        `${process.env.NEXT_PUBLIC_APP_URL}/home?error=profile_fetch_failed`
       );
     }
 
@@ -123,7 +124,7 @@ export async function GET(request: NextRequest) {
     // Helper function to sync organization accounts
     const syncOrganizationAccounts = async (
       userId: string,
-      projectId: string,
+      workspaceId: string,
       organizations: LinkedInOrganization[],
       accessToken: string,
       refreshToken: string | undefined,
@@ -144,7 +145,7 @@ export async function GET(request: NextRequest) {
         console.log('Creating/updating org account:', { orgId, orgName, orgVanityName });
         // Check if org account already exists
         const existingOrgAccounts = await adminDb.collection('social_accounts')
-          .where('projectId', '==', projectId)
+          .where('workspaceId', '==', workspaceId)
           .where('ownerId', '==', userId)
           .where('platform', '==', 'linkedin')
           .where('accountId', '==', orgId)
@@ -152,7 +153,7 @@ export async function GET(request: NextRequest) {
           .get();
         
         const orgAccountData: Record<string, unknown> = {
-          projectId: projectId,
+          workspaceId: workspaceId,
           accountName: orgName,
           accountHandle: orgVanityName || orgName,
           accountType: 'organization',
@@ -171,7 +172,7 @@ export async function GET(request: NextRequest) {
         } else {
           // Create new org account
           await adminDb.collection('social_accounts').add({
-            projectId: projectId,
+            workspaceId: workspaceId,
             ownerId: userId,
             platform: 'linkedin',
             accountId: orgId,
@@ -184,7 +185,7 @@ export async function GET(request: NextRequest) {
 
     // Check if account already exists
     const existingAccounts = await adminDb.collection('social_accounts')
-      .where('projectId', '==', projectId)
+      .where('workspaceId', '==', workspaceId)
       .where('ownerId', '==', userId)
       .where('platform', '==', 'linkedin')
       .where('accountId', '==', profileData.sub)
@@ -197,7 +198,7 @@ export async function GET(request: NextRequest) {
       // Update existing account
       const existingDoc = existingAccounts.docs[0];
       const updateData: Record<string, unknown> = {
-        projectId: projectId,
+        workspaceId: workspaceId,
         accountName: profileData.name || profileData.given_name + ' ' + profileData.family_name,
         accountHandle: profileData.email,
         accountType: 'personal',
@@ -216,11 +217,11 @@ export async function GET(request: NextRequest) {
       await adminDb.collection('social_accounts').doc(existingDoc.id).update(updateData);
       
       // Also update/create organization accounts
-      await syncOrganizationAccounts(userId, projectId, organizations, access_token, refresh_token, expiresAt);
+      await syncOrganizationAccounts(userId, workspaceId, organizations, access_token, refresh_token, expiresAt);
     } else {
       // Create new social account record
       const newAccountData: Record<string, unknown> = {
-        projectId: projectId,
+        workspaceId: workspaceId,
         ownerId: userId,
         platform: 'linkedin',
         accountId: profileData.sub,
@@ -243,43 +244,32 @@ export async function GET(request: NextRequest) {
       await adminDb.collection('social_accounts').add(newAccountData);
       
       // Also create organization accounts
-      await syncOrganizationAccounts(userId, projectId, organizations, access_token, refresh_token, expiresAt);
+      await syncOrganizationAccounts(userId, workspaceId, organizations, access_token, refresh_token, expiresAt);
     }
 
-    
-
-    // Update project settings to mark LinkedIn as connected
-    await adminDb.collection('projects').doc(projectId).update({
+    // Update workspace settings to mark LinkedIn as connected
+    await adminDb.collection('workspaces').doc(workspaceId).update({
       'settings.socialMediaConnections.linkedin': true,
       updatedAt: admin.firestore.FieldValue.serverTimestamp(),
     });
 
-    // Redirect to the appropriate hierarchical URL with social dialog trigger
-    if (teamId && projectId && campaignId) {
-      return NextResponse.redirect(
-        `${process.env.NEXT_PUBLIC_APP_URL}/home/team/${teamId}/project/${projectId}/campaign/${campaignId}?openSocials=true`
-      );
-    } else if (teamId && projectId) {
-      return NextResponse.redirect(
-        `${process.env.NEXT_PUBLIC_APP_URL}/home/team/${teamId}/project/${projectId}?openSocials=true`
-      );
-    } else {
-      return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/home?openSocials=true&projectId=${projectId}`);
-    }
+    // Redirect to workspace socials page with success
+    return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/workspace/${workspaceId}/socials?success=linkedin_connected`);
   } catch (error) {
     console.error('Error in LinkedIn OAuth callback:', error);
-    // Try to get projectId from state if available
-    let projectId = '';
+    // Try to extract workspaceId from state for better error redirect
+    let workspaceId = '';
     try {
       if (state) {
         const decoded = JSON.parse(Buffer.from(state, 'base64').toString('utf-8'));
-        projectId = decoded.projectId || '';
+        workspaceId = decoded.workspaceId || '';
       }
-    } catch (e) {
-      console.error('Failed to decode state in error handler:', e);
+    } catch (err) {
+      console.error('Failed to decode state in error handler:', err);
     }
-    return NextResponse.redirect(
-      `${process.env.NEXT_PUBLIC_APP_URL}/home?error=connection_failed${projectId ? `&projectId=${projectId}` : ''}`
-    );
+    const redirectUrl = workspaceId 
+      ? `${process.env.NEXT_PUBLIC_APP_URL}/workspace/${workspaceId}/socials?error=connection_failed`
+      : `${process.env.NEXT_PUBLIC_APP_URL}/home?error=connection_failed`;
+    return NextResponse.redirect(redirectUrl);
   }
 }

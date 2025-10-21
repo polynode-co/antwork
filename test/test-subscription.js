@@ -14,7 +14,7 @@ class MockSubscriptionService {
     switch (tier) {
       case 'pro':
         return {
-          maxProjects: -1, // Unlimited
+          maxWorkspaces: -1, // Unlimited
           maxTeamMembers: 10,
           hasAdvancedAnalytics: true,
           hasPrioritySupport: true,
@@ -23,7 +23,7 @@ class MockSubscriptionService {
         };
       case 'starter':
         return {
-          maxProjects: 1,
+          maxWorkspaces: 1,
           hasAdvancedAnalytics: false,
           hasPrioritySupport: false,
           hasWhiteLabelReports: false,
@@ -32,7 +32,7 @@ class MockSubscriptionService {
       case 'free':
       default:
         return {
-          maxProjects: 0,
+          maxWorkspaces: 0,
           hasAdvancedAnalytics: false,
           hasPrioritySupport: false,
           hasWhiteLabelReports: false,
@@ -74,16 +74,16 @@ async function testSubscriptionLogic() {
     const freeLimits = MockSubscriptionService.getSubscriptionLimits('free');
 
     console.log('✅ Pro tier limits:');
-    console.log('   Max projects:', proLimits.maxProjects);
+    console.log('   Max workspaces:', proLimits.maxWorkspaces);
     console.log('   Has advanced analytics:', proLimits.hasAdvancedAnalytics);
     console.log('   Has priority support:', proLimits.hasPrioritySupport);
 
     console.log('\n✅ Starter tier limits:');
-    console.log('   Max projects:', starterLimits.maxProjects);
+    console.log('   Max workspaces:', starterLimits.maxWorkspaces);
     console.log('   Has advanced analytics:', starterLimits.hasAdvancedAnalytics);
 
     console.log('\n✅ Free tier limits:');
-    console.log('   Max projects:', freeLimits.maxProjects);
+    console.log('   Max workspaces:', freeLimits.maxWorkspaces);
     console.log('   Has advanced analytics:', freeLimits.hasAdvancedAnalytics);
 
     // Test 2: Stripe price mapping
@@ -106,20 +106,20 @@ async function testSubscriptionLogic() {
     
     // Simulate different subscription states
     const testCases = [
-      { tier: 'pro', status: 'active', expectedAnalytics: true, expectedProjects: true },
-      { tier: 'starter', status: 'active', expectedAnalytics: false, expectedProjects: true },
-      { tier: 'free', status: 'active', expectedAnalytics: false, expectedProjects: false },
-      { tier: 'pro', status: 'canceled', expectedAnalytics: false, expectedProjects: false },
+      { tier: 'pro', status: 'active', expectedAnalytics: true, expectedWorkspaces: true },
+      { tier: 'starter', status: 'active', expectedAnalytics: false, expectedWorkspaces: true },
+      { tier: 'free', status: 'active', expectedAnalytics: false, expectedWorkspaces: false },
+      { tier: 'pro', status: 'canceled', expectedAnalytics: false, expectedWorkspaces: false },
     ];
 
     testCases.forEach((testCase, index) => {
       const limits = MockSubscriptionService.getSubscriptionLimits(testCase.tier);
       const hasAnalytics = testCase.status === 'active' && limits.hasAdvancedAnalytics;
-      const canCreateProject = testCase.status === 'active' && (limits.maxProjects === -1 || limits.maxProjects > 0);
+      const canCreateWorkspace = testCase.status === 'active' && (limits.maxWorkspaces === -1 || limits.maxWorkspaces > 0);
       
       console.log(`   Test ${index + 1}: ${testCase.tier} (${testCase.status})`);
       console.log(`     Analytics access: ${hasAnalytics} (expected: ${testCase.expectedAnalytics})`);
-      console.log(`     Can create project: ${canCreateProject} (expected: ${testCase.expectedProjects})`);
+      console.log(`     Can create workspace: ${canCreateWorkspace} (expected: ${testCase.expectedWorkspaces})`);
     });
 
     console.log('\n🎉 All subscription logic tests passed!');

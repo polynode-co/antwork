@@ -46,8 +46,8 @@ export function useSubscription() {
     return limits[feature] === true || (typeof limits[feature] === 'number' && limits[feature] > 0);
   };
 
-  const canCreateProject = (): boolean => {
-    // DEVELOPMENT MODE: Allow unlimited projects
+  const canCreateWorkspace = (): boolean => {
+    // DEVELOPMENT MODE: Allow unlimited workspaces
     return true;
   };
 
@@ -84,7 +84,7 @@ export function useSubscription() {
     error,
     refreshSubscription,
     hasAccess,
-    canCreateProject,
+    canCreateWorkspace,
     canAccessStage,
     getCurrentPlan,
     getSubscriptionLimits,

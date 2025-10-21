@@ -37,9 +37,9 @@ export async function POST(request: NextRequest) {
     // Delete the social account
     await socialAccount.ref.delete();
 
-    // Update project settings to mark Facebook as disconnected
-    if (accountData.projectId) {
-      await adminDb.collection('projects').doc(accountData.projectId).update({
+    // Update workspace settings to mark Facebook as disconnected
+    if (accountData.workspaceId) {
+      await adminDb.collection('workspaces').doc(accountData.workspaceId).update({
         'settings.socialMediaConnections.facebook': false,
         updatedAt: FieldValue.serverTimestamp(),
       });

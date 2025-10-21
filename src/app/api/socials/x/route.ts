@@ -13,13 +13,11 @@ async function generateCodeChallenge(verifier: string): Promise<string> {
 
 export async function GET(request: NextRequest) {
   const searchParams = request.nextUrl.searchParams
-  const projectId = searchParams.get('projectId')
+  const workspaceId = searchParams.get('workspaceId')
   const userId = searchParams.get('userId')
-  const teamId = searchParams.get('teamId')
-  const campaignId = searchParams.get('campaignId')
 
-  if (!projectId || !userId) {
-    return NextResponse.json({ error: 'Missing projectId or userId' }, { status: 400 })
+  if (!workspaceId || !userId) {
+    return NextResponse.json({ error: 'Missing workspaceId or userId' }, { status: 400 })
   }
 
   const clientId = process.env.X_CLIENT_ID
@@ -33,13 +31,11 @@ export async function GET(request: NextRequest) {
   const codeVerifier = base64UrlEncode(crypto.getRandomValues(new Uint8Array(32)).buffer)
   const codeChallenge = await generateCodeChallenge(codeVerifier)
 
-  // Pack state with projectId, userId, code_verifier, teamId, and campaignId
+  // Pack state with workspaceId, userId, and code_verifier
   const state = Buffer.from(JSON.stringify({ 
-    projectId, 
+    workspaceId, 
     userId, 
-    v: codeVerifier,
-    teamId: teamId || null,
-    campaignId: campaignId || null
+    v: codeVerifier
   })).toString('base64url')
 
   const scope = [

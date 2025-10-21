@@ -10,22 +10,12 @@ export const validatePostContent = (content: string): string | null => {
   return null
 }
 
-export const validateTeamName = (name: string): string | null => {
+export const validateWorkspaceName = (name: string): string | null => {
   if (!name.trim()) {
-    return 'Team name is required'
+    return 'Workspace name is required'
   }
-  if (name.length > FORM_CONSTANTS.MAX_LENGTHS.TEAM_NAME) {
-    return `Team name must be less than ${FORM_CONSTANTS.MAX_LENGTHS.TEAM_NAME} characters`
-  }
-  return null
-}
-
-export const validateProjectName = (name: string): string | null => {
-  if (!name.trim()) {
-    return 'Project name is required'
-  }
-  if (name.length > FORM_CONSTANTS.MAX_LENGTHS.PROJECT_NAME) {
-    return `Project name must be less than ${FORM_CONSTANTS.MAX_LENGTHS.PROJECT_NAME} characters`
+  if (name.length > FORM_CONSTANTS.MAX_LENGTHS.WORKSPACE_NAME) {
+    return `Workspace name must be less than ${FORM_CONSTANTS.MAX_LENGTHS.WORKSPACE_NAME} characters`
   }
   return null
 }

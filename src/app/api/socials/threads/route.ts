@@ -11,12 +11,12 @@ export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
     const token = searchParams.get('token');
-    const projectId = searchParams.get('projectId');
+    const workspaceId = searchParams.get('workspaceId');
     const userId = searchParams.get('userId');
     
-    if (!token || !projectId || !userId) {
+    if (!token || !workspaceId || !userId) {
       return NextResponse.json(
-        { error: 'Missing required parameters: token, projectId, and userId are required' },
+        { error: 'Missing required parameters: token, workspaceId, and userId are required' },
         { status: 400 }
       );
     }
@@ -50,9 +50,7 @@ export async function GET(request: NextRequest) {
 
     const state = Buffer.from(JSON.stringify({
       userId: userId,
-      projectId: projectId,
-      teamId: searchParams.get('teamId') || null,
-      campaignId: searchParams.get('campaignId') || null,
+      workspaceId: workspaceId,
       timestamp: Date.now()
     })).toString('base64');
 

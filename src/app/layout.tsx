@@ -4,7 +4,7 @@ import { Inter } from 'next/font/google'
 import '@/styles/globals.css'
 import { AuthProvider } from '@/components/auth/auth-context'
 import { OnboardingGuard } from '@/components/auth/onboarding-guard'
-import { ProjectProvider } from '@/contexts/project-context'
+import { WorkspaceProvider } from '@/contexts/workspace-context'
 import { TourProvider } from '@/contexts/tour-context'
 // Error boundary removed - customize as needed
 import { Toaster } from '@/components/ui/sonner'
@@ -18,7 +18,7 @@ export const metadata: Metadata = {
   title: `${process.env.NEXT_PUBLIC_APP_NAME || 'Antwork'} - Build Your SaaS Platform`,
   description: 'Your SaaS description',
   keywords: `${process.env.NEXT_PUBLIC_APP_NAME || 'Antwork'}, SaaS, platform, AI, authentication, dashboard, modern UI`,
-  authors: [{ name: `${process.env.NEXT_PUBLIC_APP_NAME || 'Antwork'} Team` }],
+  authors: [{ name: `${process.env.NEXT_PUBLIC_APP_NAME || 'Antwork'} Workspace` }],
   icons: {
     icon: '/favicon.ico',
     shortcut: '/favicon.ico',
@@ -58,12 +58,12 @@ export default function RootLayout({
         <GoogleAnalytics />
         <AuthProvider>
           <OnboardingGuard>
-            <ProjectProvider>
+            <WorkspaceProvider>
               <TourProvider>
                 {children}
                 <Toaster position="bottom-right" richColors />
               </TourProvider>
-            </ProjectProvider>
+            </WorkspaceProvider>
           </OnboardingGuard>
         </AuthProvider>
       </body>

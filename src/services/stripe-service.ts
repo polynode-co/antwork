@@ -70,12 +70,12 @@ export const PRICING_TIERS: PricingTier[] = [
       yearly: 228, // $19/month × 12 months = $228 total
     },
     features: [
-      '1 active project',
+      '1 active workspace',
       'All 6 journey stages',
       'Basic AI coaching',
       'Market intelligence alerts',
       'Template library access',
-      'Export project reports',
+      'Export workspace reports',
       'Email support',
     ],
     stripePriceId: {
@@ -91,7 +91,7 @@ export const PRICING_TIERS: PricingTier[] = [
       yearly: 456, // $38/month × 12 months = $456 total
     },
     features: [
-      'Unlimited projects',
+      'Unlimited workspaces',
       'All 6 journey stages',
       'Advanced AI coaching',
       'Real-time market intelligence',
@@ -101,7 +101,7 @@ export const PRICING_TIERS: PricingTier[] = [
       'Advanced analytics',
       'Priority AI responses',
       'Basic integrations',
-      'Team collaboration',
+      'Workspace collaboration',
       'White-label reports',
     ],
     stripePriceId: {

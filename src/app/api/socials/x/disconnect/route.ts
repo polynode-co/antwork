@@ -5,14 +5,15 @@ const adminDb = getAdminDb()
 
 export async function POST(request: NextRequest) {
   try {
-    const { userId, projectId } = await request.json()
-    if (!userId || !projectId) {
-      return NextResponse.json({ error: 'Missing userId or projectId' }, { status: 400 })
+    const { userId, workspaceId } = await request.json()
+    if (!userId || !workspaceId) {
+      return NextResponse.json({ error: 'Missing userId or workspaceId' }, { status: 400 })
     }
 
-    // Find all X accounts for this user
+    // Find all X accounts for this workspace
     const accountsRef = adminDb.collection('social_accounts')
     const snapshot = await accountsRef
+      .where('workspaceId', '==', workspaceId)
       .where('ownerId', '==', userId)
       .where('platform', '==', 'x')
       .get()
@@ -28,7 +29,7 @@ export async function POST(request: NextRequest) {
       await batch.commit()
     }
 
-    await adminDb.collection('projects').doc(projectId).update({
+    await adminDb.collection('workspaces').doc(workspaceId).update({
       'settings.socialMediaConnections.x': false,
       updatedAt: admin.firestore.FieldValue.serverTimestamp(),
     })
