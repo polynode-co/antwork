@@ -4,7 +4,7 @@ import React from 'react'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
-import { Avatar, AvatarFallback } from '@/components/ui/avatar'
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { useParams } from 'next/navigation'
 import { 
   Calendar, 
@@ -75,11 +75,69 @@ export default function WorkspaceDashboard() {
   if (!currentWorkspace) return null
 
   return (
-    <div className="flex-1 overflow-auto p-6 bg-sidebar">
-            <div className="max-w-7xl mx-auto space-y-6">
+    <div className="flex-1 overflow-auto p-6 bg-sidebar relative">
+      {/* Decorative Background Elements */}
+      <div className="absolute inset-0 overflow-hidden pointer-events-none">
+        {/* Top right circle */}
+        <div className="absolute -top-24 -right-24 w-96 h-96 bg-gradient-to-br from-blue-100/30 to-purple-100/30 rounded-full blur-3xl" />
+        {/* Bottom left circle */}
+        <div className="absolute -bottom-32 -left-32 w-96 h-96 bg-gradient-to-tr from-orange-100/20 to-pink-100/20 rounded-full blur-3xl" />
+        {/* Middle circle */}
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-gradient-to-br from-green-100/20 to-blue-100/20 rounded-full blur-3xl" />
+        
+        {/* Decorative shapes */}
+        <div className="absolute top-20 right-1/4 w-4 h-4 bg-blue-400/20 rounded-full animate-pulse" />
+        <div className="absolute top-40 left-1/4 w-3 h-3 bg-purple-400/20 rounded-full animate-pulse delay-75" />
+        <div className="absolute bottom-40 right-1/3 w-5 h-5 bg-orange-400/20 rounded-full animate-pulse delay-150" />
+        <div className="absolute top-60 right-1/2 w-2 h-2 bg-green-400/20 rounded-full animate-pulse delay-300" />
+        
+        {/* Decorative lines */}
+        <svg className="absolute top-0 left-0 w-full h-full opacity-10" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="gradient1" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#3B82F6" stopOpacity="0.2" />
+              <stop offset="100%" stopColor="#8B5CF6" stopOpacity="0.2" />
+            </linearGradient>
+          </defs>
+          <path d="M 0 200 Q 400 100 800 200 T 1600 200" stroke="url(#gradient1)" strokeWidth="2" fill="none" />
+          <path d="M 0 400 Q 400 300 800 400 T 1600 400" stroke="url(#gradient1)" strokeWidth="2" fill="none" />
+        </svg>
+      </div>
+
+            <div className="max-w-7xl mx-auto space-y-6 relative z-10">
+              {/* Decorative Header */}
+              <div className="relative">
+                <div className="absolute inset-0 bg-gradient-to-r from-blue-500/5 via-purple-500/5 to-pink-500/5 rounded-2xl blur-xl" />
+                <div className="relative bg-white/50 backdrop-blur-sm border border-gray-200 rounded-2xl p-8 shadow-sm">
+                  <div className="flex items-center gap-4">
+                    <div className="relative">
+                      <div className="absolute inset-0 bg-gradient-to-br from-blue-500 to-purple-600 rounded-2xl blur-md opacity-30" />
+                      <Avatar className="w-16 h-16 relative border-2 border-white shadow-lg">
+                        {currentWorkspace.logoUrl ? (
+                          <AvatarImage 
+                            src={currentWorkspace.logoUrl} 
+                            alt={`${currentWorkspace.name} logo`}
+                            className="object-cover"
+                          />
+                        ) : null}
+                        <AvatarFallback className="bg-gradient-to-br from-blue-500 to-purple-600 text-white font-bold text-2xl">
+                          {getIcon(currentWorkspace.name)}
+                        </AvatarFallback>
+                      </Avatar>
+                    </div>
+                    <div>
+                      <h1 className="text-3xl font-bold bg-gradient-to-r from-gray-900 to-gray-600 bg-clip-text text-transparent">
+                        {currentWorkspace.name}
+                      </h1>
+                      <p className="text-gray-600 mt-1">Dashboard Overview</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
               {/* Overview Cards */}
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                <Card className="bg-white border-gray-300">
+                <Card className="bg-white border-gray-300 hover:shadow-lg transition-all duration-300 hover:-translate-y-1">
                   <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                     <CardTitle className="text-sm font-medium text-gray-600">Social Accounts</CardTitle>
                     <Share2 className="h-4 w-4 text-gray-600" />
@@ -90,7 +148,7 @@ export default function WorkspaceDashboard() {
                   </CardContent>
                 </Card>
 
-                <Card className="bg-white border-gray-300">
+                <Card className="bg-white border-gray-300 hover:shadow-lg transition-all duration-300 hover:-translate-y-1">
                   <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                     <CardTitle className="text-sm font-medium text-gray-600">Campaigns</CardTitle>
                     <Megaphone className="h-4 w-4 text-gray-600" />
@@ -101,7 +159,7 @@ export default function WorkspaceDashboard() {
                   </CardContent>
                 </Card>
 
-                <Card className="bg-white border-gray-300">
+                <Card className="bg-white border-gray-300 hover:shadow-lg transition-all duration-300 hover:-translate-y-1">
                   <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                     <CardTitle className="text-sm font-medium text-gray-600">Scheduled Posts</CardTitle>
                     <BarChart3 className="h-4 w-4 text-gray-600" />
@@ -115,7 +173,7 @@ export default function WorkspaceDashboard() {
 
               {/* Activity Overview */}
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <Card className="bg-white border-gray-300">
+                <Card className="bg-white border-gray-300 hover:shadow-lg transition-all duration-300">
                   <CardHeader>
                     <CardTitle className="text-lg font-semibold text-gray-900">Post Status</CardTitle>
                     <CardDescription>Current status of all posts</CardDescription>
@@ -151,7 +209,7 @@ export default function WorkspaceDashboard() {
                   </CardContent>
                 </Card>
 
-                <Card className="bg-white border-gray-300">
+                <Card className="bg-white border-gray-300 hover:shadow-lg transition-all duration-300">
                   <CardHeader>
                     <CardTitle className="text-lg font-semibold text-gray-900">Recent Activity</CardTitle>
                     <CardDescription>Activity in the last 7 days</CardDescription>
@@ -180,7 +238,7 @@ export default function WorkspaceDashboard() {
               </div>
 
               {/* Campaigns Overview */}
-              <Card className="bg-white border-gray-300">
+              <Card className="bg-white border-gray-300 hover:shadow-lg transition-all duration-300">
                 <CardHeader>
                   <CardTitle className="text-lg font-semibold text-gray-900">Campaigns Overview</CardTitle>
                   <CardDescription>Recent campaigns in this workspace</CardDescription>
@@ -199,7 +257,7 @@ export default function WorkspaceDashboard() {
                         return (
                           <Card 
                             key={campaign.id} 
-                            className="bg-gray-50 border-gray-200 hover:bg-gray-100 transition-colors"
+                            className="bg-gray-50 border-gray-200 hover:bg-gray-100 hover:shadow-md hover:-translate-y-0.5 transition-all duration-200"
                           >
                             <CardContent className="p-4">
                               <div className="flex items-center gap-3 mb-3">

@@ -2,7 +2,6 @@
 
 import React, { useMemo, useState, useCallback } from 'react'
 import { Button } from '@/components/ui/button'
-import Image from 'next/image'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { toast } from 'sonner'
 import { CreatePostDialog } from '@/components/forms/posts/create-post-form'
