@@ -5,11 +5,7 @@ export const FORM_CONSTANTS = {
     POST_CONTENT: 500,
     DESCRIPTION: 200,
     HASHTAGS: 200,
-    FEATURE_TITLE: 100,
-    BUG_TITLE: 100,
-    SUBJECT: 100,
-    USE_CASE: 300,
-    STEPS: 500
+    SUBJECT: 100
   },
   
   PLATFORMS: ['X', 'LinkedIn', 'Facebook', 'Threads'] as const,
@@ -25,13 +21,6 @@ export const FORM_CONSTANTS = {
     { value: 'medium', label: 'Medium' },
     { value: 'high', label: 'High' },
     { value: 'urgent', label: 'Urgent' }
-  ] as const,
-  
-  SEVERITY_LEVELS: [
-    { value: 'minor', label: 'Minor' },
-    { value: 'moderate', label: 'Moderate' },
-    { value: 'major', label: 'Major' },
-    { value: 'critical', label: 'Critical' }
   ] as const
 } as const
 

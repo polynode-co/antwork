@@ -97,10 +97,10 @@ export default function HomeRedirect() {
       // Mark as redirected to prevent re-running
       setHasRedirected(true);
 
-      // Redirect to workspace calendar
+      // Redirect to workspace dashboard
       if (targetWorkspace) {
         // Preserve showTour parameter if present
-        const redirectUrl = `/workspace/${targetWorkspace.id}/calendar`;
+        const redirectUrl = `/workspace/${targetWorkspace.id}/dashboard`;
         const finalUrl = showTour === 'true' ? `${redirectUrl}?showTour=true` : redirectUrl;
         router.replace(finalUrl);
       } else {
@@ -114,6 +114,6 @@ export default function HomeRedirect() {
   }, [mounted, authLoading, workspaceLoading, hasRedirected]);
 
   // Show loading state while redirecting
-  return <BrandedLoading message="Loading your workspace..." />;
+  return <BrandedLoading message="Loading your dashboard..." />;
 }
 

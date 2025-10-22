@@ -139,27 +139,4 @@ export class FeedbackService {
     }
   }
 
-  /**
-   * Get all bug reports for a user
-   */
-  static async getUserBugReports(): Promise<BugReportData[]> {
-    // Implementation for fetching user's bug reports if needed
-    throw new Error('Method not implemented yet');
-  }
-
-  /**
-   * Get all support requests for a user
-   */
-  static async getUserSupportRequests(): Promise<SupportRequestData[]> {
-    // Implementation for fetching user's support requests if needed
-    throw new Error('Method not implemented yet');
-  }
-
-  /**
-   * Get all feature requests for a user
-   */
-  static async getUserFeatureRequests(): Promise<FeatureRequestData[]> {
-    // Implementation for fetching user's feature requests if needed
-    throw new Error('Method not implemented yet');
-  }
 } 

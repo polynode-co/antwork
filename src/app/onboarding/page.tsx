@@ -60,10 +60,10 @@ export default function OnboardingPage() {
         console.log('Cleared tour localStorage for new user');
       }
       
-      // Redirect directly to the new workspace's calendar instead of /home
+      // Redirect directly to the new workspace's dashboard instead of /home
       // This avoids the redirect loop at /home
       console.log('Onboarding complete - redirecting to workspace');
-      router.push(`/workspace/${workspaceId}/calendar?showTour=true`);
+      router.push(`/workspace/${workspaceId}/dashboard?showTour=true`);
     } catch (error) {
       console.error('Error during onboarding:', error);
       toast.error('Failed to complete setup. Please try again.');

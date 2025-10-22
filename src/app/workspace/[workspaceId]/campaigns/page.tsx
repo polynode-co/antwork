@@ -2,9 +2,11 @@
 
 import React from 'react'
 import { useWorkspace } from '@/contexts/workspace-context'
-import { Plus, Megaphone, Edit, Trash2 } from 'lucide-react'
+import { useParams, useRouter } from 'next/navigation'
+import { Plus, Megaphone, Edit, Trash2, Calendar, FileText, ArrowRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Badge } from '@/components/ui/badge'
 import { CreateCampaignDialog } from '@/components/forms/campaigns/create-campaign-form'
 import { UpdateCampaignDialog } from '@/components/forms/campaigns/update-campaign-form'
 import { DatabaseService } from '@/services/database-service'
@@ -23,10 +25,27 @@ import { Campaign } from '@/types/database'
 import { BrandedLoading } from '@/components/ui/branded-loading'
 
 export default function CampaignsPage() {
-  const { currentWorkspace, campaigns, campaignsLoading, refreshData } = useWorkspace()
+  const { currentWorkspace, campaigns, campaignsLoading, scheduledPosts, refreshData } = useWorkspace()
+  const router = useRouter()
+  const params = useParams()
+  const workspaceId = params.workspaceId as string
   const [updateDialogOpen, setUpdateDialogOpen] = React.useState(false)
   const [selectedCampaign, setSelectedCampaign] = React.useState<Campaign | null>(null)
   const [deletingCampaign, setDeletingCampaign] = React.useState<{ id: string; name: string } | null>(null)
+
+  // Get posts count for each campaign
+  const getCampaignPostsCount = (campaignId: string) => {
+    return scheduledPosts.filter(post => post.campaignId === campaignId).length
+  }
+
+  // Get upcoming posts for a campaign (next 3)
+  const getUpcomingPosts = (campaignId: string) => {
+    const now = new Date()
+    return scheduledPosts
+      .filter(post => post.campaignId === campaignId && post.scheduledFor > now)
+      .sort((a, b) => a.scheduledFor.getTime() - b.scheduledFor.getTime())
+      .slice(0, 3)
+  }
 
   const handleCampaignCreated = async () => {
     await refreshData()
@@ -121,53 +140,137 @@ export default function CampaignsPage() {
           </Card>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {campaigns.map((campaign) => (
-              <Card key={campaign.id} className="border-gray-300 bg-white hover:shadow-lg transition-shadow">
-                <CardHeader>
-                  <div className="flex items-start justify-between">
-                    <div className="flex items-center gap-3 flex-1 min-w-0">
-                      <div className="w-10 h-10 bg-palette-blue/10 rounded-lg flex items-center justify-center flex-shrink-0">
-                        <Megaphone className="h-5 w-5 text-palette-blue" />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <CardTitle className="text-lg truncate text-palette-navy">
-                          {campaign.name}
-                        </CardTitle>
-                        <CardDescription className="text-xs text-palette-navy/60">
-                          {campaign.status.charAt(0).toUpperCase() + campaign.status.slice(1)}
-                        </CardDescription>
+            {campaigns.map((campaign) => {
+              const postsCount = getCampaignPostsCount(campaign.id)
+              const upcomingPosts = getUpcomingPosts(campaign.id)
+              const platformIcons: Record<string, string> = { x: '𝕏', linkedin: 'in', facebook: 'f', threads: '@' }
+              
+              return (
+                <Card 
+                  key={campaign.id} 
+                  className="border-gray-300 bg-white hover:shadow-lg transition-all duration-200 cursor-pointer group"
+                  onClick={(e) => {
+                    // Don't navigate if clicking on action buttons
+                    if ((e.target as HTMLElement).closest('button')) return
+                    router.push(`/workspace/${workspaceId}/campaigns/${campaign.id}`)
+                  }}
+                >
+                  <CardHeader className="pb-3">
+                    <div className="flex items-start justify-between">
+                      <div className="flex items-center gap-3 flex-1 min-w-0">
+                        <div className="w-12 h-12 bg-gradient-to-br from-palette-gold/20 to-palette-blue/20 rounded-xl flex items-center justify-center flex-shrink-0 group-hover:scale-110 transition-transform">
+                          <Megaphone className="h-6 w-6 text-palette-navy" />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <CardTitle className="text-lg truncate text-palette-navy group-hover:text-palette-blue transition-colors">
+                            {campaign.name}
+                          </CardTitle>
+                          <div className="flex items-center gap-2 mt-1">
+                            <Badge 
+                              variant="secondary" 
+                              className="text-xs bg-palette-gold/10 text-palette-navy border-palette-gold/20"
+                            >
+                              {campaign.status.charAt(0).toUpperCase() + campaign.status.slice(1)}
+                            </Badge>
+                            <span className="text-xs text-gray-500 flex items-center gap-1">
+                              <Calendar className="h-3 w-3" />
+                              {postsCount} {postsCount === 1 ? 'post' : 'posts'}
+                            </span>
+                          </div>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                </CardHeader>
-                <CardContent>
-                  {campaign.description && (
-                    <p className="text-sm text-palette-navy/70 mb-4 line-clamp-2">
-                      {campaign.description}
-                    </p>
-                  )}
-                  <div className="flex items-center gap-2">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => handleEditClick(campaign)}
-                      className="flex-1 border-gray-300 hover:bg-black/5"
-                    >
-                      <Edit className="h-3.5 w-3.5 mr-1.5" />
-                      Edit
-                    </Button>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setDeletingCampaign({ id: campaign.id, name: campaign.name })}
-                      className="border-red-300 text-red-600 hover:bg-red-50"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </Button>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    {campaign.description && (
+                      <p className="text-sm text-palette-navy/70 line-clamp-2 leading-relaxed">
+                        {campaign.description}
+                      </p>
+                    )}
+
+                    {/* Upcoming Posts Preview */}
+                    {upcomingPosts.length > 0 ? (
+                      <div className="space-y-2">
+                        <div className="flex items-center gap-2">
+                          <FileText className="h-3.5 w-3.5 text-palette-blue" />
+                          <span className="text-xs font-medium text-palette-navy">Upcoming Posts</span>
+                        </div>
+                        <div className="space-y-1.5">
+                          {upcomingPosts.map((post) => (
+                            <div 
+                              key={post.id}
+                              className="bg-palette-cream/50 rounded-lg p-2 text-xs border border-gray-200"
+                            >
+                              <div className="flex items-center justify-between mb-1">
+                                <span className="font-medium text-palette-navy">
+                                  {post.scheduledFor.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                                  {' '}
+                                  {post.scheduledFor.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}
+                                </span>
+                                <div className="flex gap-0.5">
+                                  {post.platforms.map((platform) => (
+                                    <span 
+                                      key={platform} 
+                                      className="text-[10px] bg-white px-1 py-0.5 rounded border border-gray-200"
+                                    >
+                                      {platformIcons[platform]}
+                                    </span>
+                                  ))}
+                                </div>
+                              </div>
+                              <p className="text-gray-600 line-clamp-1">{post.content.text}</p>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="bg-gray-50 rounded-lg p-3 text-center">
+                        <Calendar className="h-5 w-5 text-gray-400 mx-auto mb-1" />
+                        <p className="text-xs text-gray-500">No upcoming posts</p>
+                      </div>
+                    )}
+
+                    {/* Action Buttons */}
+                    <div className="flex items-center gap-2 pt-2 border-t border-gray-100">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          router.push(`/workspace/${workspaceId}/campaigns/${campaign.id}`)
+                        }}
+                        className="flex-1 text-palette-navy hover:bg-palette-gold/10 hover:text-palette-navy font-medium"
+                      >
+                        View Details
+                        <ArrowRight className="h-3.5 w-3.5 ml-1.5" />
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          handleEditClick(campaign)
+                        }}
+                        className="border-gray-300 hover:bg-black/5"
+                      >
+                        <Edit className="h-3.5 w-3.5" />
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          setDeletingCampaign({ id: campaign.id, name: campaign.name })
+                        }}
+                        className="border-red-300 text-red-600 hover:bg-red-50"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+              )
+            })}
           </div>
         )}
       </div>

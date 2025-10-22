@@ -316,29 +316,6 @@ export default function WorkspaceCalendar() {
             </Button>
           </div>
         </div>
-        {currentCampaign && (
-          <CreatePostDialog
-            campaignId={currentCampaign.id}
-            campaigns={workspaceCampaigns}
-            onSuccess={refreshPosts}
-            trigger={
-              <Button 
-                data-tour="create-post"
-                className="bg-palette-gold hover:bg-palette-gold/90 text-palette-navy font-semibold gap-2 px-6"
-                data-testid="workspace-calendar-header"
-              >
-                Create Post
-                <Image 
-                  src="/logo.png" 
-                  alt="Antwork Logo" 
-                  width={16} 
-                  height={16}
-                  className="object-contain"
-                />
-              </Button>
-            }
-          />
-        )}
       </header>
 
       {/* Calendar Grid */}
@@ -370,73 +347,62 @@ export default function WorkspaceCalendar() {
                   onDragOver={handleDragOverDay}
                   onDrop={(e) => handleDropOnDay(e, day.fullDate)}
                 >
-                  {currentCampaign && day.isCurrentMonth ? (
-                    <CreatePostDialog
-                      campaignId={currentCampaign.id}
-                      campaigns={workspaceCampaigns}
-                      onSuccess={refreshPosts}
-                      defaultDate={day.fullDate}
-                      trigger={
-                        <div className="p-2 hover:bg-sidebar-accent transition-colors h-full">
-                          <div className="flex items-start justify-between mb-2">
-                            <span
-                              className={`text-sm font-medium ${
-                                day.isCurrentMonth ? 'text-sidebar-foreground' : 'text-sidebar-foreground/40'
-                              } ${isToday ? 'bg-yellow-400 text-black rounded-full w-6 h-6 flex items-center justify-center text-xs font-semibold' : ''}`}
-                            >
-                              {day.date}
-                            </span>
-                          </div>
-                          <div className="space-y-1" onClick={(e) => e.stopPropagation()}>
-                            {posts.slice(0, 3).map((post) => {
-                              const time = post.scheduledFor.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false })
-                              const platformIcons: Record<string, string> = { x: '𝕏', linkedin: 'in', facebook: 'f', threads: '@' }
-                              return (
-                                <UpdatePostDialog
-                                  key={post.id}
-                                  post={post}
-                                  onSuccess={refreshPosts}
-                                  trigger={
-                                    <div
-                                      className="bg-palette-gold text-palette-navy text-xs px-2 py-1 rounded cursor-pointer hover:bg-palette-gold/90 hover:shadow-md transition-all duration-200 font-medium"
-                                      draggable
-                                      onDragStart={(e) => handleDragStart(e, post.id, 0)}
-                                    >
-                                      <div className="flex items-center justify-between">
-                                        <span className="font-semibold">{time}</span>
-                                        <div className="flex gap-1">
-                                          {post.platforms.map((platform) => (
-                                            <span key={platform} className="text-xs inline-block px-1 rounded">
-                                              {platformIcons[platform]}
-                                            </span>
-                                          ))}
-                                        </div>
-                                      </div>
-                                    </div>
-                                  }
-                                />
-                              )
-                            })}
-                            {posts.length > 3 && (
-                              <button
-                                className="w-full text-xs text-gray-600 hover:bg-gray-200 rounded px-2 py-1 transition-colors"
-                              >
-                                {posts.length - 3} more
-                              </button>
-                            )}
-                          </div>
-                        </div>
+                  <div 
+                    className="p-2 hover:bg-sidebar-accent transition-colors h-full cursor-pointer"
+                    onClick={() => {
+                      if (currentCampaign && day.isCurrentMonth) {
+                        setInlineCreate({ open: true, date: day.fullDate })
                       }
-                    />
-                  ) : (
-                    <div className="p-2 h-full">
-                      <div className="flex items-start justify-between mb-2">
-                        <span className={`text-sm font-medium ${day.isCurrentMonth ? 'text-sidebar-foreground' : 'text-sidebar-foreground/40'}`}>
-                          {day.date}
-                        </span>
-                      </div>
+                    }}
+                  >
+                    <div className="flex items-start justify-between mb-2">
+                      <span
+                        className={`text-sm font-medium ${
+                          day.isCurrentMonth ? 'text-sidebar-foreground' : 'text-sidebar-foreground/40'
+                        } ${isToday ? 'bg-yellow-400 text-black rounded-full w-6 h-6 flex items-center justify-center text-xs font-semibold' : ''}`}
+                      >
+                        {day.date}
+                      </span>
                     </div>
-                  )}
+                    <div className="space-y-1" onClick={(e) => e.stopPropagation()}>
+                      {posts.slice(0, 3).map((post) => {
+                        const time = post.scheduledFor.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false })
+                        const platformIcons: Record<string, string> = { x: '𝕏', linkedin: 'in', facebook: 'f', threads: '@' }
+                        return (
+                          <UpdatePostDialog
+                            key={post.id}
+                            post={post}
+                            onSuccess={refreshPosts}
+                            trigger={
+                              <div
+                                className="bg-palette-gold text-palette-navy text-xs px-2 py-1 rounded cursor-pointer hover:bg-palette-gold/90 hover:shadow-md transition-all duration-200 font-medium"
+                                draggable
+                                onDragStart={(e) => handleDragStart(e, post.id, 0)}
+                              >
+                                <div className="flex items-center justify-between">
+                                  <span className="font-semibold">{time}</span>
+                                  <div className="flex gap-1">
+                                    {post.platforms.map((platform) => (
+                                      <span key={platform} className="text-xs inline-block px-1 rounded">
+                                        {platformIcons[platform]}
+                                      </span>
+                                    ))}
+                                  </div>
+                                </div>
+                              </div>
+                            }
+                          />
+                        )
+                      })}
+                      {posts.length > 3 && (
+                        <button
+                          className="w-full text-xs text-gray-600 hover:bg-gray-200 rounded px-2 py-1 transition-colors"
+                        >
+                          {posts.length - 3} more
+                        </button>
+                      )}
+                    </div>
+                  </div>
                 </div>
               )
             })}
@@ -576,7 +542,7 @@ export default function WorkspaceCalendar() {
                     {currentCampaign && inlineCreate.open && (
                       <CreatePostDialog
                         campaignId={currentCampaign.id}
-                        campaigns={workspaceCampaigns}
+        campaigns={workspaceCampaigns}
                         onSuccess={async () => { await refreshPosts(); setInlineCreate({ open: false, date: null }) }}
                         open={inlineCreate.open}
                         onOpenChange={(o) => !o && setInlineCreate({ open: false, date: null })}
@@ -591,6 +557,22 @@ export default function WorkspaceCalendar() {
           </div>
         )}
       </div>
+
+      {/* Inline create dialog controlled by click on calendar cells */}
+      {currentCampaign && inlineCreate.open && (
+        <CreatePostDialog
+          campaignId={currentCampaign.id}
+          campaigns={workspaceCampaigns}
+          onSuccess={async () => { 
+            await refreshPosts(); 
+            setInlineCreate({ open: false, date: null }) 
+          }}
+          open={inlineCreate.open}
+          onOpenChange={(o) => !o && setInlineCreate({ open: false, date: null })}
+          defaultDate={inlineCreate.date || new Date()}
+          trigger={<div />}
+        />
+      )}
 
       {/* Edit post dialog - opened when a post is clicked */}
       {selectedPostForEdit && (
