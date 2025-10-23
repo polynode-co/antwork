@@ -8,6 +8,8 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { useParams } from 'next/navigation'
 import { 
   Calendar, 
+  CalendarDays,
+  Repeat,
   Megaphone, 
   TrendingUp, 
   Clock,
@@ -271,6 +273,22 @@ export default function WorkspaceDashboard() {
                                   <p className="text-sm text-gray-500 truncate">{campaign.description || 'No description'}</p>
                                 </div>
                               </div>
+                              
+                              {/* Campaign Details */}
+                              <div className="mb-3 space-y-1">
+                                <div className="flex items-center gap-2 text-xs text-gray-600">
+                                  <CalendarDays className="h-3 w-3 text-blue-500" />
+                                  <span>
+                                    {campaign.startDate ? new Date(campaign.startDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : 'No start'} - 
+                                    {campaign.endDate ? new Date(campaign.endDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : 'No end'}
+                                  </span>
+                                </div>
+                                <div className="flex items-center gap-2 text-xs text-gray-600">
+                                  <Repeat className="h-3 w-3 text-green-500" />
+                                  <span>{campaign.postFrequency?.replace('-', ' ') || 'No frequency'}</span>
+                                </div>
+                              </div>
+                              
                               <div className="grid grid-cols-2 gap-2 text-center">
                                 <div>
                                   <div className="text-lg font-semibold text-gray-900">{campaignPosts.length}</div>

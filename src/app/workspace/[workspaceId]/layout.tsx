@@ -30,12 +30,11 @@ export default function WorkspaceLayout({ children }: { children: React.ReactNod
   
   useEffect(() => {
     // Only set workspace if we don't have a current workspace or it doesn't match
-    if (mounted && !authLoading && !workspaceLoading && workspace) {
-      if (!currentWorkspace || currentWorkspace.id !== workspaceId) {
-        setCurrentWorkspace(workspace)
-      }
+    // This prevents redundant workspace switches when navigating within the same workspace
+    if (mounted && !authLoading && !workspaceLoading && workspace && currentWorkspace?.id !== workspaceId) {
+      setCurrentWorkspace(workspace)
     }
-  }, [mounted, authLoading, workspaceLoading, workspaceId, workspace, currentWorkspace, setCurrentWorkspace])
+  }, [mounted, authLoading, workspaceLoading, workspaceId, workspace, currentWorkspace?.id, setCurrentWorkspace])
 
   // Redirect to home if not logged in
   useEffect(() => {

@@ -6,14 +6,16 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { User, Building, Trash2, AlertTriangle, CreditCard, ExternalLink, Download, Bell, Mail, Smartphone } from 'lucide-react';
+import { User, Building, Trash2, AlertTriangle, CreditCard, ExternalLink, Download, Bell, Mail, Smartphone, ArrowLeft } from 'lucide-react';
 import { toast } from 'sonner';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
-import { useRouter } from 'next/navigation';
+import { useRouter, useParams } from 'next/navigation';
 
 export default function ConsolidatedSettings() {
   const { user, userProfile, updateUserProfile, logout } = useAuth();
   const router = useRouter();
+  const params = useParams();
+  const workspaceId = params.workspaceId as string;
   const [isLoading, setIsLoading] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [formData, setFormData] = useState({
@@ -74,14 +76,31 @@ export default function ConsolidatedSettings() {
   };
 
   return (
-    <div className="flex justify-center w-full">
-      <div className="w-full max-w-7xl">
-        {/* Header Section */}
-        <div className="mb-10">
-          <h1 className="text-4xl font-bold text-palette-navy tracking-tight">Settings</h1>
-          <p className="text-palette-navy/60 mt-3 text-lg">
-            Manage your account, privacy, billing, and notification preferences
-          </p>
+    <div className="flex-1 overflow-auto bg-palette-cream">
+      <div className="max-w-7xl mx-auto p-6 md:p-8">
+        {/* Header */}
+        <div className="mb-8">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => router.push(`/workspace/${workspaceId}/dashboard`)}
+            className="mb-4 text-palette-navy hover:bg-palette-gold/10"
+          >
+            <ArrowLeft className="h-4 w-4 mr-2" />
+            Back to Dashboard
+          </Button>
+
+          <div className="flex items-center gap-3">
+            <div className="p-2 rounded-lg bg-palette-navy/5">
+              <User className="w-8 h-8 text-palette-navy" />
+            </div>
+            <div>
+              <h1 className="text-4xl font-bold text-palette-navy tracking-tight">Settings</h1>
+              <p className="text-palette-navy/60 text-lg">
+                Manage your account, privacy, billing, and notification preferences
+              </p>
+            </div>
+          </div>
         </div>
 
         <div className="space-y-8">

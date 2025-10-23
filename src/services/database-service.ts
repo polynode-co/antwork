@@ -114,17 +114,33 @@ export class DatabaseService {
 
   // Campaigns operations
   static async createCampaign(userId: string, data: CreateCampaignData): Promise<string> {
+    const now = new Date()
+    
+    // Determine campaign status based on dates
+    let status: 'draft' | 'active' | 'paused' | 'completed' = 'draft'
+    if (data.startDate && data.endDate) {
+      if (now < data.startDate) {
+        status = 'draft' // Campaign hasn't started yet
+      } else if (now >= data.startDate && now <= data.endDate) {
+        status = 'active' // Campaign is currently running
+      } else if (now > data.endDate) {
+        status = 'completed' // Campaign has ended
+      }
+    }
+
     const campaignData = removeUndefined({
       name: data.name,
       description: data.description,
       workspaceId: data.workspaceId,
       ownerId: userId,
       members: [userId],
+      startDate: data.startDate ? Timestamp.fromDate(data.startDate) : undefined,
+      endDate: data.endDate ? Timestamp.fromDate(data.endDate) : undefined,
+      postFrequency: data.postFrequency,
       createdAt: Timestamp.now(),
       updatedAt: Timestamp.now(),
-      status: 'draft' as const,
+      status,
       settings: {
-        postingFrequency: 'daily',
         ...data.settings
       }
     });
@@ -142,15 +158,60 @@ export class DatabaseService {
     );
     
     const snapshot = await getDocs(q);
-    return snapshot.docs.map(doc => {
+    const campaigns = snapshot.docs.map(doc => {
       const data = doc.data();
       return {
         id: doc.id,
         ...data,
+        startDate: data.startDate?.toDate?.() || undefined,
+        endDate: data.endDate?.toDate?.() || undefined,
         createdAt: data.createdAt?.toDate?.() || new Date(),
         updatedAt: data.updatedAt?.toDate?.() || new Date()
       } as Campaign;
     });
+
+    // Update campaign statuses based on current date
+    await this.updateCampaignStatuses(campaigns);
+    
+    return campaigns;
+  }
+
+  /**
+   * Update campaign statuses based on current date
+   */
+  static async updateCampaignStatuses(campaigns: Campaign[]): Promise<void> {
+    const now = new Date()
+    const updates: Promise<void>[] = []
+
+    for (const campaign of campaigns) {
+      if (!campaign.startDate || !campaign.endDate) continue
+
+      let newStatus: 'draft' | 'active' | 'paused' | 'completed' = campaign.status
+      
+      if (now < campaign.startDate) {
+        newStatus = 'draft' // Campaign hasn't started yet
+      } else if (now >= campaign.startDate && now <= campaign.endDate) {
+        newStatus = 'active' // Campaign is currently running
+      } else if (now > campaign.endDate) {
+        newStatus = 'completed' // Campaign has ended
+      }
+
+      // Only update if status has changed
+      if (newStatus !== campaign.status) {
+        const campaignRef = doc(db, 'campaigns', campaign.id)
+        updates.push(
+          updateDoc(campaignRef, {
+            status: newStatus,
+            updatedAt: Timestamp.now()
+          })
+        )
+      }
+    }
+
+    // Execute all updates in parallel
+    if (updates.length > 0) {
+      await Promise.all(updates)
+    }
   }
 
 

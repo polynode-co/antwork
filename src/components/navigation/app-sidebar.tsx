@@ -13,6 +13,7 @@ import {
   LayoutDashboard,
   Calendar,
   Sparkles,
+  FileText,
 } from "lucide-react"
 
 import { NavUser } from "./nav-user"
@@ -70,9 +71,22 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     await refreshData()
   }
 
-  const handleWorkspaceClick = (workspace: typeof workspaces[0]) => {
-    setCurrentWorkspace(workspace)
-    router.push(`/workspace/${workspace.id}/calendar`)
+  const handleWorkspaceClick = async (workspace: typeof workspaces[0]) => {
+    await setCurrentWorkspace(workspace)
+    
+    // Extract the current page path after the workspace ID
+    // e.g., /workspace/123/posts -> /posts
+    const pathParts = pathname.split('/')
+    const workspaceIndex = pathParts.indexOf('workspace')
+    
+    // Get the path after /workspace/{workspaceId}
+    let pagePath = 'dashboard' // default to dashboard
+    if (workspaceIndex !== -1 && pathParts.length > workspaceIndex + 2) {
+      // Join everything after the workspaceId
+      pagePath = pathParts.slice(workspaceIndex + 2).join('/')
+    }
+    
+    router.push(`/workspace/${workspace.id}/${pagePath}`)
   }
 
   return (
@@ -276,6 +290,39 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                 >
                   <Calendar className="h-4 w-4 flex-shrink-0" />
                   <span className="text-sm">Calendar</span>
+                </button>
+              )}
+
+              {/* Posts View */}
+              {isCollapsed ? (
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <button 
+                      onClick={() => router.push(`/workspace/${currentWorkspace.id}/posts`)}
+                      className={`flex items-center gap-3 p-2 rounded-lg transition-all w-full justify-center ${
+                        pathname?.includes('/posts') 
+                          ? 'bg-black/10 text-sidebar-foreground' 
+                          : 'hover:bg-black/5 hover:shadow-sm text-sidebar-foreground/60 hover:text-sidebar-foreground'
+                      }`}
+                    >
+                      <FileText className="h-4 w-4 flex-shrink-0" />
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent side="right" className="bg-palette-navy text-white border-palette-navy">
+                    <p>Posts</p>
+                  </TooltipContent>
+                </Tooltip>
+              ) : (
+                <button 
+                  onClick={() => router.push(`/workspace/${currentWorkspace.id}/posts`)}
+                  className={`flex items-center gap-3 p-2 rounded-lg transition-all w-full ${
+                    pathname?.includes('/posts') 
+                      ? 'bg-black/10 text-sidebar-foreground' 
+                      : 'hover:bg-black/5 hover:shadow-sm text-sidebar-foreground/60 hover:text-sidebar-foreground'
+                  }`}
+                >
+                  <FileText className="h-4 w-4 flex-shrink-0" />
+                  <span className="text-sm">Posts</span>
                 </button>
               )}
 

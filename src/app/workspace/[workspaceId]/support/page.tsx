@@ -8,13 +8,17 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { HelpCircle, MessageSquare, CheckCircle2, AlertCircle } from 'lucide-react';
+import { HelpCircle, MessageSquare, CheckCircle2, AlertCircle, ArrowLeft } from 'lucide-react';
 import { toast } from 'sonner';
 import { FeedbackService } from '@/services/feedback-service';
 import { FORM_CONSTANTS } from '@/components/forms/shared/form-constants';
+import { useRouter, useParams } from 'next/navigation';
 
 export default function SupportPage() {
   const { user } = useAuth();
+  const router = useRouter();
+  const params = useParams();
+  const workspaceId = params.workspaceId as string;
   const [isLoading, setIsLoading] = useState(false);
   const [formData, setFormData] = useState({
     subject: '',
@@ -57,19 +61,31 @@ export default function SupportPage() {
   };
 
   return (
-    <div className="flex justify-center w-full">
-      <div className="w-full max-w-7xl">
-        {/* Header Section */}
-        <div className="mb-10">
-          <div className="flex items-center gap-3 mb-3">
+    <div className="flex-1 overflow-auto bg-palette-cream">
+      <div className="max-w-7xl mx-auto p-6 md:p-8">
+        {/* Header */}
+        <div className="mb-8">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => router.push(`/workspace/${workspaceId}/dashboard`)}
+            className="mb-4 text-palette-navy hover:bg-palette-gold/10"
+          >
+            <ArrowLeft className="h-4 w-4 mr-2" />
+            Back to Dashboard
+          </Button>
+
+          <div className="flex items-center gap-3">
             <div className="p-2 rounded-lg bg-palette-navy/5">
               <HelpCircle className="w-8 h-8 text-palette-navy" />
             </div>
-            <h1 className="text-4xl font-bold text-palette-navy tracking-tight">Support</h1>
+            <div>
+              <h1 className="text-4xl font-bold text-palette-navy tracking-tight">Support</h1>
+              <p className="text-palette-navy/60 text-lg">
+                Need help? Submit a support ticket and our team will get back to you as soon as possible.
+              </p>
+            </div>
           </div>
-          <p className="text-palette-navy/60 text-lg">
-            Need help? Submit a support ticket and our team will get back to you as soon as possible.
-          </p>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">

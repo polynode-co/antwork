@@ -1,0 +1,641 @@
+'use client'
+
+import React from 'react'
+import { useParams, useRouter } from 'next/navigation'
+import { useWorkspace } from '@/contexts/workspace-context'
+import { useAuth } from '@/components/auth/auth-context'
+import { 
+  ArrowLeft, 
+  Calendar, 
+  FileText, 
+  Clock, 
+  CheckCircle2, 
+  Filter, 
+  AlertCircle, 
+  Search,
+  Plus,
+  MoreHorizontal,
+  Edit,
+  Trash2
+} from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Badge } from '@/components/ui/badge'
+import { Input } from '@/components/ui/input'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { CreatePostDialog } from '@/components/forms/posts/create-post-form'
+import { UpdatePostDialog } from '@/components/forms/posts/update-post-form'
+import { PostPreviewDialog } from '@/components/posts/post-preview-dialog'
+import { BrandedLoading } from '@/components/ui/branded-loading'
+import { ScheduledPost } from '@/types/database'
+import { toast } from 'sonner'
+import { Checkbox } from '@/components/ui/checkbox'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+
+export default function PostsPage() {
+  const params = useParams()
+  const router = useRouter()
+  const workspaceId = params.workspaceId as string
+  
+  const { campaigns, scheduledPosts, refreshPosts, currentWorkspace } = useWorkspace()
+  const { user } = useAuth()
+  
+  // State management
+  const [searchQuery, setSearchQuery] = React.useState('')
+  const [statusFilter, setStatusFilter] = React.useState<'all' | 'scheduled' | 'draft' | 'published' | 'failed'>('all')
+  const [platformFilter, setPlatformFilter] = React.useState<'all' | 'x' | 'linkedin' | 'facebook' | 'threads'>('all')
+  const [campaignFilter, setCampaignFilter] = React.useState<string>('all')
+  const [selectedPosts, setSelectedPosts] = React.useState<Set<string>>(new Set())
+  const [selectedPost, setSelectedPost] = React.useState<ScheduledPost | null>(null)
+  const [editingPost, setEditingPost] = React.useState<ScheduledPost | null>(null)
+  const [sortBy, setSortBy] = React.useState<'date' | 'status' | 'campaign'>('date')
+  const [sortOrder, setSortOrder] = React.useState<'asc' | 'desc'>('desc')
+
+  const platformIcons: Record<string, string> = {
+    x: '𝕏',
+    linkedin: 'in',
+    facebook: 'f',
+    threads: '@'
+  }
+
+  // Reset local state when workspace changes
+  React.useEffect(() => {
+    setSearchQuery('')
+    setStatusFilter('all')
+    setPlatformFilter('all')
+    setCampaignFilter('all')
+    setSelectedPosts(new Set())
+    setSelectedPost(null)
+    setEditingPost(null)
+  }, [workspaceId])
+
+  // Get workspace-specific data first
+  const workspaceCampaigns = campaigns.filter(c => c.workspaceId === workspaceId)
+  const workspacePosts = scheduledPosts.filter(p => 
+    workspaceCampaigns.some(c => c.id === p.campaignId)
+  )
+
+  // Filter and search posts
+  const getFilteredPosts = () => {
+    const filtered = workspacePosts.filter(post => {
+      // Search filter
+      if (searchQuery && !post.content.text.toLowerCase().includes(searchQuery.toLowerCase())) {
+        return false
+      }
+
+      // Status filter
+      const now = new Date()
+      switch (statusFilter) {
+        case 'scheduled':
+          return post.status === 'scheduled' && post.scheduledFor > now
+        case 'draft':
+          return post.status === 'draft'
+        case 'published':
+          return post.status === 'published' || (post.scheduledFor <= now && post.status === 'scheduled')
+        case 'failed':
+          return post.status === 'failed'
+        default:
+          break
+      }
+
+      // Platform filter
+      if (platformFilter !== 'all' && !post.platforms.includes(platformFilter)) {
+        return false
+      }
+
+      // Campaign filter
+      if (campaignFilter !== 'all' && post.campaignId !== campaignFilter) {
+        return false
+      }
+
+      return true
+    })
+
+    // Sort posts
+    return filtered.sort((a, b) => {
+      let comparison = 0
+      
+      switch (sortBy) {
+        case 'date':
+          comparison = a.scheduledFor.getTime() - b.scheduledFor.getTime()
+          break
+        case 'status':
+          comparison = a.status.localeCompare(b.status)
+          break
+        case 'campaign':
+          const campaignA = campaigns.find(c => c.id === a.campaignId)?.name || ''
+          const campaignB = campaigns.find(c => c.id === b.campaignId)?.name || ''
+          comparison = campaignA.localeCompare(campaignB)
+          break
+      }
+
+      return sortOrder === 'asc' ? comparison : -comparison
+    })
+  }
+
+  const filteredPosts = getFilteredPosts()
+
+  // Bulk operations
+  const handleBulkDelete = async () => {
+    if (selectedPosts.size === 0) return
+    
+    try {
+      const deletePromises = Array.from(selectedPosts).map(async (postId) => {
+        const response = await fetch('/api/posts/delete', {
+          method: 'DELETE',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ postId, userId: user?.uid })
+        })
+        
+        if (!response.ok) {
+          throw new Error(`Failed to delete post ${postId}`)
+        }
+      })
+
+      await Promise.all(deletePromises)
+      await refreshPosts()
+      setSelectedPosts(new Set())
+      toast.success(`Successfully deleted ${selectedPosts.size} post(s)`)
+    } catch (error) {
+      console.error('Error deleting posts:', error)
+      toast.error('Failed to delete some posts')
+    }
+  }
+
+  const handleSelectAll = () => {
+    if (selectedPosts.size === filteredPosts.length) {
+      setSelectedPosts(new Set())
+    } else {
+      setSelectedPosts(new Set(filteredPosts.map(post => post.id)))
+    }
+  }
+
+  const handlePostClick = (post: ScheduledPost) => {
+    setSelectedPost(post)
+  }
+
+
+  const getPostStatusTextColor = (post: ScheduledPost) => {
+    const now = new Date()
+    const isPast = post.scheduledFor <= now && post.status === 'scheduled'
+    
+    if (post.status === 'failed') return 'text-red-600'
+    if (post.status === 'draft') return 'text-blue-600'
+    if (isPast) return 'text-gray-600'
+    return 'text-palette-navy'
+  }
+
+  if (!currentWorkspace) {
+    return (
+      <div className="flex items-center justify-center h-full">
+        <BrandedLoading />
+      </div>
+    )
+  }
+
+  return (
+    <div className="flex-1 overflow-auto bg-palette-cream">
+      <div className="max-w-7xl mx-auto p-6 md:p-8">
+        {/* Header */}
+        <div className="mb-8">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => router.push(`/workspace/${workspaceId}/dashboard`)}
+            className="mb-4 text-palette-navy hover:bg-palette-gold/10"
+          >
+            <ArrowLeft className="h-4 w-4 mr-2" />
+            Back to Dashboard
+          </Button>
+
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="p-2 rounded-lg bg-palette-navy/5">
+                <FileText className="w-8 h-8 text-palette-navy" />
+              </div>
+              <div>
+                <h1 className="text-4xl font-bold text-palette-navy tracking-tight">Posts</h1>
+                <p className="text-palette-navy/60 text-lg">
+                  Manage all posts across {currentWorkspace.name}
+                </p>
+              </div>
+            </div>
+            <CreatePostDialog
+              campaignId={workspaceCampaigns[0]?.id || ''}
+              campaigns={workspaceCampaigns}
+              onSuccess={refreshPosts}
+              trigger={
+                <Button className="bg-palette-gold hover:bg-palette-gold/90 text-palette-navy">
+                  <Plus className="h-4 w-4 mr-2" />
+                  Create Post
+                </Button>
+              }
+            />
+          </div>
+        </div>
+
+        {/* Stats Overview */}
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
+          <Card className="border-gray-300 bg-white">
+            <CardContent className="pt-6">
+              <div className="flex items-center gap-3">
+                <div className="w-12 h-12 bg-blue-50 rounded-lg flex items-center justify-center">
+                  <FileText className="h-6 w-6 text-blue-600" />
+                </div>
+                <div>
+                  <p className="text-2xl font-bold text-palette-navy">{workspacePosts.length}</p>
+                  <p className="text-sm text-gray-500">Total Posts</p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+          
+          <Card className="border-gray-300 bg-white">
+            <CardContent className="pt-6">
+              <div className="flex items-center gap-3">
+                <div className="w-12 h-12 bg-green-50 rounded-lg flex items-center justify-center">
+                  <Clock className="h-6 w-6 text-green-600" />
+                </div>
+                <div>
+                  <p className="text-2xl font-bold text-palette-navy">
+                    {workspacePosts.filter(post => post.status === 'scheduled' && post.scheduledFor > new Date()).length}
+                  </p>
+                  <p className="text-sm text-gray-500">Scheduled</p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+          
+          <Card className="border-gray-300 bg-white">
+            <CardContent className="pt-6">
+              <div className="flex items-center gap-3">
+                <div className="w-12 h-12 bg-gray-50 rounded-lg flex items-center justify-center">
+                  <CheckCircle2 className="h-6 w-6 text-gray-600" />
+                </div>
+                <div>
+                  <p className="text-2xl font-bold text-palette-navy">
+                    {workspacePosts.filter(post => post.status === 'published' || (post.scheduledFor <= new Date() && post.status === 'scheduled')).length}
+                  </p>
+                  <p className="text-sm text-gray-500">Published</p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="border-gray-300 bg-white">
+            <CardContent className="pt-6">
+              <div className="flex items-center gap-3">
+                <div className="w-12 h-12 bg-red-50 rounded-lg flex items-center justify-center">
+                  <AlertCircle className="h-6 w-6 text-red-600" />
+                </div>
+                <div>
+                  <p className="text-2xl font-bold text-palette-navy">
+                    {workspacePosts.filter(post => post.status === 'failed').length}
+                  </p>
+                  <p className="text-sm text-gray-500">Failed</p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Filters and Search */}
+        <Card className="mb-6 border-gray-300 bg-white">
+          <CardHeader>
+            <CardTitle className="text-lg text-palette-navy flex items-center gap-2">
+              <Filter className="h-5 w-5" />
+              Filters & Search
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {/* Search Bar */}
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+              <Input
+                placeholder="Search posts by content..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="pl-10 border-gray-300"
+              />
+            </div>
+
+            {/* Filter Controls */}
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+              <div>
+                <label className="text-sm font-medium text-gray-700 mb-2 block">Status</label>
+                <Select value={statusFilter} onValueChange={(value: 'all' | 'scheduled' | 'draft' | 'published' | 'failed') => setStatusFilter(value)}>
+                  <SelectTrigger className="border-gray-300">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Status</SelectItem>
+                    <SelectItem value="scheduled">Scheduled</SelectItem>
+                    <SelectItem value="draft">Drafts</SelectItem>
+                    <SelectItem value="published">Published</SelectItem>
+                    <SelectItem value="failed">Failed</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div>
+                <label className="text-sm font-medium text-gray-700 mb-2 block">Platform</label>
+                <Select value={platformFilter} onValueChange={(value: 'all' | 'x' | 'linkedin' | 'facebook' | 'threads') => setPlatformFilter(value)}>
+                  <SelectTrigger className="border-gray-300">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Platforms</SelectItem>
+                    <SelectItem value="x">X (Twitter)</SelectItem>
+                    <SelectItem value="linkedin">LinkedIn</SelectItem>
+                    <SelectItem value="facebook">Facebook</SelectItem>
+                    <SelectItem value="threads">Threads</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div>
+                <label className="text-sm font-medium text-gray-700 mb-2 block">Campaign</label>
+                <Select value={campaignFilter} onValueChange={setCampaignFilter}>
+                  <SelectTrigger className="border-gray-300">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Campaigns</SelectItem>
+                    {workspaceCampaigns.map((campaign) => (
+                      <SelectItem key={campaign.id} value={campaign.id}>
+                        {campaign.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div>
+                <label className="text-sm font-medium text-gray-700 mb-2 block">Sort By</label>
+                <Select value={`${sortBy}-${sortOrder}`} onValueChange={(value) => {
+                  const [field, order] = value.split('-')
+                  setSortBy(field as 'date' | 'status' | 'campaign')
+                  setSortOrder(order as 'asc' | 'desc')
+                }}>
+                  <SelectTrigger className="border-gray-300">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="date-desc">Date (Newest)</SelectItem>
+                    <SelectItem value="date-asc">Date (Oldest)</SelectItem>
+                    <SelectItem value="status-asc">Status (A-Z)</SelectItem>
+                    <SelectItem value="status-desc">Status (Z-A)</SelectItem>
+                    <SelectItem value="campaign-asc">Campaign (A-Z)</SelectItem>
+                    <SelectItem value="campaign-desc">Campaign (Z-A)</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            {/* Bulk Actions */}
+            {selectedPosts.size > 0 && (
+              <div className="flex items-center gap-4 pt-4 border-t border-gray-200">
+                <span className="text-sm text-gray-600">
+                  {selectedPosts.size} post(s) selected
+                </span>
+                <Button
+                  variant="destructive"
+                  size="sm"
+                  onClick={handleBulkDelete}
+                  className="bg-red-600 hover:bg-red-700"
+                >
+                  <Trash2 className="h-4 w-4 mr-2" />
+                  Delete Selected
+                </Button>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Posts List */}
+        {filteredPosts.length > 0 ? (
+          <Card className="border-gray-300 bg-white">
+            <CardHeader>
+              <div className="flex items-center justify-between">
+                <CardTitle className="text-lg text-palette-navy">
+                  Posts ({filteredPosts.length})
+                </CardTitle>
+                <div className="flex items-center gap-2">
+                  <Checkbox
+                    checked={selectedPosts.size === filteredPosts.length && filteredPosts.length > 0}
+                    onCheckedChange={handleSelectAll}
+                  />
+                  <span className="text-sm text-gray-600">Select All</span>
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent className="p-0">
+              <div className="space-y-0">
+                {filteredPosts.map((post) => {
+                  const campaign = campaigns.find(c => c.id === post.campaignId)
+                  const isSelected = selectedPosts.has(post.id)
+                  
+                  return (
+                    <div
+                      key={post.id}
+                      className={`border-b border-gray-200 last:border-b-0 p-4 hover:bg-gray-50 transition-colors ${
+                        isSelected ? 'bg-blue-50' : ''
+                      }`}
+                    >
+                      <div className="flex items-start gap-4">
+                        <Checkbox
+                          checked={isSelected}
+                          onCheckedChange={(checked) => {
+                            const newSelected = new Set(selectedPosts)
+                            if (checked) {
+                              newSelected.add(post.id)
+                            } else {
+                              newSelected.delete(post.id)
+                            }
+                            setSelectedPosts(newSelected)
+                          }}
+                        />
+                        
+                        <div 
+                          className="flex-1 cursor-pointer"
+                          onClick={() => handlePostClick(post)}
+                        >
+                          <div className="flex items-start justify-between gap-4">
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-center gap-3 mb-2">
+                                <div className={`flex items-center gap-2 text-sm font-semibold ${getPostStatusTextColor(post)}`}>
+                                  <Calendar className="h-4 w-4" />
+                                  {post.scheduledFor.toLocaleDateString('en-US', { 
+                                    weekday: 'long', 
+                                    year: 'numeric', 
+                                    month: 'long', 
+                                    day: 'numeric' 
+                                  })}
+                                  <span className="text-gray-500">at</span>
+                                  {post.scheduledFor.toLocaleTimeString('en-US', { 
+                                    hour: '2-digit', 
+                                    minute: '2-digit' 
+                                  })}
+                                </div>
+                                <Badge 
+                                  variant={post.status === 'failed' ? 'destructive' : post.status === 'draft' ? 'secondary' : 'outline'}
+                                  className="text-xs"
+                                >
+                                  {post.status.charAt(0).toUpperCase() + post.status.slice(1)}
+                                </Badge>
+                                {campaign && (
+                                  <Badge variant="outline" className="text-xs bg-gray-100">
+                                    {campaign.name}
+                                  </Badge>
+                                )}
+                              </div>
+                              <p className={`mb-3 line-clamp-2 ${getPostStatusTextColor(post)}`}>
+                                {post.content.text}
+                              </p>
+                              <div className="flex items-center gap-2">
+                                {post.platforms.map((platform) => (
+                                  <Badge 
+                                    key={platform} 
+                                    variant="outline"
+                                    className={`text-xs bg-white ${getPostStatusTextColor(post)}`}
+                                  >
+                                    {platformIcons[platform]} {platform.charAt(0).toUpperCase() + platform.slice(1)}
+                                  </Badge>
+                                ))}
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
+                              <MoreHorizontal className="h-4 w-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem onClick={() => {
+                              setSelectedPost(null)
+                              setEditingPost(post)
+                            }}>
+                              <Edit className="h-4 w-4 mr-2" />
+                              Edit Post
+                            </DropdownMenuItem>
+                            <DropdownMenuItem 
+                              onClick={async () => {
+                                try {
+                                  const response = await fetch('/api/posts/delete', {
+                                    method: 'DELETE',
+                                    headers: { 'Content-Type': 'application/json' },
+                                    body: JSON.stringify({ postId: post.id, userId: user?.uid })
+                                  })
+                                  
+                                  if (response.ok) {
+                                    await refreshPosts()
+                                    toast.success('Post deleted successfully')
+                                  } else {
+                                    toast.error('Failed to delete post')
+                                  }
+                                } catch (error) {
+                                  console.error('Error deleting post:', error)
+                                  toast.error('Failed to delete post')
+                                }
+                              }}
+                              className="text-red-600"
+                            >
+                              <Trash2 className="h-4 w-4 mr-2" />
+                              Delete Post
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+            </CardContent>
+          </Card>
+        ) : (
+          <Card className="border-gray-300 bg-white">
+            <CardContent className="flex flex-col items-center justify-center py-12">
+              <div className="w-16 h-16 bg-palette-gold/10 rounded-full flex items-center justify-center mb-4">
+                <FileText className="h-8 w-8 text-palette-gold" />
+              </div>
+              <h3 className="text-lg font-semibold text-palette-navy mb-2">
+                {searchQuery || statusFilter !== 'all' || platformFilter !== 'all' || campaignFilter !== 'all' 
+                  ? 'No posts match your filters' 
+                  : 'No posts yet'}
+              </h3>
+              <p className="text-palette-navy/60 text-sm text-center max-w-sm mb-6">
+                {searchQuery || statusFilter !== 'all' || platformFilter !== 'all' || campaignFilter !== 'all'
+                  ? 'Try adjusting your filters or search terms'
+                  : 'Create your first post to get started'}
+              </p>
+              {(!searchQuery && statusFilter === 'all' && platformFilter === 'all' && campaignFilter === 'all') && (
+                <CreatePostDialog
+                  campaignId={workspaceCampaigns[0]?.id || ''}
+                  campaigns={workspaceCampaigns}
+                  onSuccess={refreshPosts}
+                  trigger={
+                    <Button className="bg-palette-gold hover:bg-palette-gold/90 text-palette-navy">
+                      <Plus className="h-4 w-4 mr-2" />
+                      Create First Post
+                    </Button>
+                  }
+                />
+              )}
+            </CardContent>
+          </Card>
+        )}
+      </div>
+
+      {/* Post Preview Dialog */}
+      {selectedPost && (
+        <PostPreviewDialog
+          post={selectedPost}
+          campaign={campaigns.find(c => c.id === selectedPost.campaignId)}
+          open={!!selectedPost}
+          onOpenChange={(open) => !open && setSelectedPost(null)}
+          onEdit={() => {
+            setEditingPost(selectedPost)
+            setSelectedPost(null)
+          }}
+          onDelete={async () => {
+            try {
+              const response = await fetch('/api/posts/delete', {
+                method: 'DELETE',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ postId: selectedPost.id, userId: user?.uid })
+              })
+              
+              if (response.ok) {
+                await refreshPosts()
+                setSelectedPost(null)
+                toast.success('Post deleted successfully')
+              } else {
+                toast.error('Failed to delete post')
+              }
+            } catch (error) {
+              console.error('Error deleting post:', error)
+              toast.error('Failed to delete post')
+            }
+          }}
+        />
+      )}
+
+      {/* Update Post Dialog */}
+      {editingPost && (
+        <UpdatePostDialog
+          post={editingPost}
+          onSuccess={async () => {
+            await refreshPosts()
+            setEditingPost(null)
+          }}
+          open={!!editingPost}
+          onOpenChange={(open) => !open && setEditingPost(null)}
+          trigger={<div />}
+        />
+      )}
+    </div>
+  )
+}

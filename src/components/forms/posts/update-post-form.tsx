@@ -300,6 +300,7 @@ export function UpdatePostDialog({ trigger, post, onSuccess, open, onOpenChange 
         },
         body: JSON.stringify({
           postId: post.id,
+          userId: user.uid,
           content,
           scheduledFor: scheduledDate.toISOString(),
           platforms

@@ -44,6 +44,27 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       const userWorkspaces = await DatabaseService.getWorkspacesByUser(user.uid);
       setWorkspaces(userWorkspaces);
 
+      // If we have a current workspace, also refresh its campaigns and posts
+      if (currentWorkspace) {
+        try {
+          setCampaignsLoading(true);
+          const workspaceCampaigns = await DatabaseService.getCampaignsByWorkspace(currentWorkspace.id, user.uid);
+          setCampaigns(workspaceCampaigns);
+          
+          // Fetch all posts for all campaigns in this workspace
+          const allPosts: ScheduledPost[] = [];
+          for (const campaign of workspaceCampaigns) {
+            const posts = await DatabaseService.getScheduledPostsByCampaign(campaign.id);
+            allPosts.push(...posts);
+          }
+          setScheduledPosts(allPosts);
+        } catch (error) {
+          console.error('Error refreshing campaigns:', error);
+        } finally {
+          setCampaignsLoading(false);
+        }
+      }
+
       // Note: We don't auto-select workspaces here to avoid infinite loops
       // The component using this context should handle workspace selection
     } catch (error) {
@@ -51,12 +72,13 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     } finally {
       setLoading(false);
     }
-  }, [user?.uid]);
+  }, [user?.uid, currentWorkspace]);
 
   const refreshPosts = useCallback(async () => {
     if (!currentWorkspace?.id || !user?.uid) return;
     
     try {
+      setCampaignsLoading(true);
       // Fetch all campaigns for this workspace
       const workspaceCampaigns = await DatabaseService.getCampaignsByWorkspace(currentWorkspace.id, user.uid);
       setCampaigns(workspaceCampaigns);
@@ -70,11 +92,19 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       setScheduledPosts(allPosts);
     } catch (error) {
       console.error('Error refreshing posts:', error);
+    } finally {
+      setCampaignsLoading(false);
     }
   }, [currentWorkspace?.id, user?.uid]);
 
   const setCurrentWorkspace = useCallback(async (workspace: Workspace | null) => {
     setCurrentWorkspaceState(workspace);
+    
+    // Clear previous workspace data immediately to prevent showing old data
+    setCampaigns([]);
+    setCurrentCampaignState(null);
+    setScheduledPosts([]);
+    
     if (workspace && user?.uid) {
       try {
         setCampaignsLoading(true);
@@ -84,36 +114,29 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         // Auto-select first campaign if available
         if (workspaceCampaigns.length > 0) {
           setCurrentCampaignState(workspaceCampaigns[0]);
-          const posts = await DatabaseService.getScheduledPostsByCampaign(workspaceCampaigns[0].id);
-          setScheduledPosts(posts);
         } else {
           setCurrentCampaignState(null);
-          setScheduledPosts([]);
         }
+        
+        // Always fetch posts for ALL campaigns in the workspace to prevent posts from disappearing
+        const allPosts: ScheduledPost[] = [];
+        for (const campaign of workspaceCampaigns) {
+          const posts = await DatabaseService.getScheduledPostsByCampaign(campaign.id);
+          allPosts.push(...posts);
+        }
+        setScheduledPosts(allPosts);
       } catch (error) {
         console.error('Error fetching campaigns:', error);
       } finally {
         setCampaignsLoading(false);
       }
-    } else {
-      setCampaigns([]);
-      setCurrentCampaignState(null);
-      setScheduledPosts([]);
     }
   }, [user?.uid]);
 
   const setCurrentCampaign = useCallback(async (campaign: Campaign | null) => {
     setCurrentCampaignState(campaign);
-    if (campaign) {
-      try {
-        const posts = await DatabaseService.getScheduledPostsByCampaign(campaign.id);
-        setScheduledPosts(posts);
-      } catch (error) {
-        console.error('Error fetching posts:', error);
-      }
-    } else {
-      setScheduledPosts([]);
-    }
+    // Note: We no longer fetch posts here since setCurrentWorkspace now loads all posts
+    // This function is kept for potential future use cases where we need to track the current campaign
   }, []);
 
   // Initial data fetch - only run once when user changes

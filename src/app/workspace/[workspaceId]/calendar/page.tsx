@@ -6,8 +6,10 @@ import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { toast } from 'sonner'
 import { CreatePostDialog } from '@/components/forms/posts/create-post-form'
 import { UpdatePostDialog } from '@/components/forms/posts/update-post-form'
+import { PostPreviewDialog } from '@/components/posts/post-preview-dialog'
 import { ScheduledPost } from '@/types/database'
 import { useWorkspace } from '@/contexts/workspace-context'
+import { useAuth } from '@/components/auth/auth-context'
 import { useParams } from 'next/navigation'
 
 export default function WorkspaceCalendar() {
@@ -28,11 +30,23 @@ export default function WorkspaceCalendar() {
 
   const [currentDate, setCurrentDate] = useState(new Date())
   const [viewMode, setViewMode] = useState<'month' | 'week'>('month')
+  const { user } = useAuth()
   const [inlineCreate, setInlineCreate] = useState<{ open: boolean; date: Date | null }>({ open: false, date: null })
   const [draggedPost, setDraggedPost] = useState<{ postId: string; previewOffset: number } | null>(null)
   const [isDragging, setIsDragging] = useState(false)
   const [selectedPostForEdit, setSelectedPostForEdit] = useState<ScheduledPost | null>(null)
+  const [selectedPostForPreview, setSelectedPostForPreview] = useState<ScheduledPost | null>(null)
   const [optimisticUpdates, setOptimisticUpdates] = useState<Record<string, number>>({})
+
+  // Reset local state when workspace changes
+  React.useEffect(() => {
+    setInlineCreate({ open: false, date: null })
+    setDraggedPost(null)
+    setIsDragging(false)
+    setSelectedPostForEdit(null)
+    setSelectedPostForPreview(null)
+    setOptimisticUpdates({})
+  }, [workspaceId])
 
   const monthNames = useMemo(() => (
     ['January', 'February', 'March', 'April', 'May', 'June', 
@@ -296,24 +310,26 @@ export default function WorkspaceCalendar() {
               ? `${monthNames[currentDate.getMonth()]} ${currentDate.getFullYear()} · Week of ${getStartOfWeek(currentDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`
               : `${monthNames[currentDate.getMonth()]} ${currentDate.getFullYear()}`}
           </h2>
-          <div className="ml-2 flex gap-1">
-            <Button
-              variant={viewMode === 'month' ? 'default' : 'ghost'}
-              size="sm"
-              onClick={() => setViewMode('month')}
-              className={viewMode === 'month' ? 'bg-palette-gold text-palette-navy hover:bg-palette-gold/90' : 'text-sidebar-foreground hover:bg-sidebar-accent'}
-            >
-              Month
-            </Button>
-            <Button
-              variant={viewMode === 'week' ? 'default' : 'ghost'}
-              size="sm"
-              onClick={() => setViewMode('week')}
-              className={viewMode === 'week' ? 'bg-palette-gold text-palette-navy hover:bg-palette-gold/90' : 'text-sidebar-foreground hover:bg-sidebar-accent'}
-            >
-              Week
-            </Button>
-          </div>
+        </div>
+        
+        {/* View Mode Toggle - Moved to the right */}
+        <div className="flex gap-1">
+          <Button
+            variant={viewMode === 'month' ? 'default' : 'ghost'}
+            size="sm"
+            onClick={() => setViewMode('month')}
+            className={viewMode === 'month' ? 'bg-palette-gold text-palette-navy hover:bg-palette-gold/90' : 'text-sidebar-foreground hover:bg-sidebar-accent'}
+          >
+            Month
+          </Button>
+          <Button
+            variant={viewMode === 'week' ? 'default' : 'ghost'}
+            size="sm"
+            onClick={() => setViewMode('week')}
+            className={viewMode === 'week' ? 'bg-palette-gold text-palette-navy hover:bg-palette-gold/90' : 'text-sidebar-foreground hover:bg-sidebar-accent'}
+          >
+            Week
+          </Button>
         </div>
       </header>
 
@@ -368,29 +384,24 @@ export default function WorkspaceCalendar() {
                         const time = post.scheduledFor.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false })
                         const platformIcons: Record<string, string> = { x: '𝕏', linkedin: 'in', facebook: 'f', threads: '@' }
                         return (
-                          <UpdatePostDialog
+                          <div
                             key={post.id}
-                            post={post}
-                            onSuccess={refreshPosts}
-                            trigger={
-                              <div
-                                className="bg-palette-gold text-palette-navy text-xs px-2 py-1 rounded cursor-pointer hover:bg-palette-gold/90 hover:shadow-md transition-all duration-200 font-medium"
-                                draggable
-                                onDragStart={(e) => handleDragStart(e, post.id, 0)}
-                              >
-                                <div className="flex items-center justify-between">
-                                  <span className="font-semibold">{time}</span>
-                                  <div className="flex gap-1">
-                                    {post.platforms.map((platform) => (
-                                      <span key={platform} className="text-xs inline-block px-1 rounded">
-                                        {platformIcons[platform]}
-                                      </span>
-                                    ))}
-                                  </div>
-                                </div>
+                            className="bg-white text-palette-navy text-xs px-2 py-1 rounded cursor-pointer hover:bg-gray-50 hover:shadow-md transition-all duration-200 font-medium border border-gray-300"
+                            draggable
+                            onDragStart={(e) => handleDragStart(e, post.id, 0)}
+                            onClick={() => setSelectedPostForPreview(post)}
+                          >
+                            <div className="flex items-center justify-between">
+                              <span className="font-semibold">{time}</span>
+                              <div className="flex gap-1">
+                                {post.platforms.map((platform) => (
+                                  <span key={platform} className="text-xs inline-block px-1 rounded">
+                                    {platformIcons[platform]}
+                                  </span>
+                                ))}
                               </div>
-                            }
-                          />
+                            </div>
+                          </div>
                         )
                       })}
                       {posts.length > 3 && (
@@ -504,10 +515,10 @@ export default function WorkspaceCalendar() {
                         return (
                           <div
                             key={post.id}
-                            className={`absolute left-1 right-1 bg-palette-gold text-palette-navy text-xs px-2 py-1 rounded font-medium ${
+                            className={`absolute left-1 right-1 bg-white text-palette-navy text-xs px-2 py-1 rounded font-medium border border-gray-300 ${
                               isBeingDragged 
                                 ? 'cursor-grabbing z-20 shadow-lg' 
-                                : 'cursor-grab hover:bg-palette-gold/90 hover:shadow-md transition-all duration-200 z-10'
+                                : 'cursor-grab hover:bg-gray-50 hover:shadow-md transition-all duration-200 z-10'
                             }`}
                             style={{ top: `${topOffset}px` }}
                             draggable
@@ -573,7 +584,41 @@ export default function WorkspaceCalendar() {
         />
       )}
 
-      {/* Edit post dialog - opened when a post is clicked */}
+      {/* Post Preview Dialog */}
+      {selectedPostForPreview && (
+        <PostPreviewDialog
+          post={selectedPostForPreview}
+          campaign={campaigns.find(c => c.id === selectedPostForPreview.campaignId)}
+          open={!!selectedPostForPreview}
+          onOpenChange={(open) => !open && setSelectedPostForPreview(null)}
+          onEdit={() => {
+            setSelectedPostForEdit(selectedPostForPreview)
+            setSelectedPostForPreview(null)
+          }}
+          onDelete={async () => {
+            try {
+              const response = await fetch('/api/posts/delete', {
+                method: 'DELETE',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ postId: selectedPostForPreview.id, userId: user?.uid })
+              })
+              
+              if (response.ok) {
+                await refreshPosts()
+                setSelectedPostForPreview(null)
+                toast.success('Post deleted successfully')
+              } else {
+                toast.error('Failed to delete post')
+              }
+            } catch (error) {
+              console.error('Error deleting post:', error)
+              toast.error('Failed to delete post')
+            }
+          }}
+        />
+      )}
+
+      {/* Edit post dialog - opened from preview */}
       {selectedPostForEdit && (
         <UpdatePostDialog
           post={selectedPostForEdit}

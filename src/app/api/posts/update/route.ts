@@ -7,7 +7,7 @@ const adminDb = getAdminDb();
 export async function PUT(request: NextRequest) {
   try {
     const body = await request.json();
-    const { postId, content, scheduledFor, platforms } = body;
+    const { postId, content, scheduledFor, platforms, userId } = body;
 
     if (!postId) {
       return NextResponse.json(
@@ -40,6 +40,7 @@ export async function PUT(request: NextRequest) {
     // Prepare update data
     const updateData: Record<string, unknown> = {
       updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+      updatedBy: userId,
     };
 
     if (content !== undefined) {
@@ -89,6 +90,7 @@ export async function PUT(request: NextRequest) {
             status: 'failed',
             errorMessage: 'Failed to update task schedule',
             updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+            updatedBy: userId,
           });
 
           return NextResponse.json(

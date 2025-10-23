@@ -1,17 +1,46 @@
 'use client';
 
-import { useEffect } from 'react';
-import { useSearchParams } from 'next/navigation';
+import { useEffect, useState, useCallback } from 'react';
+import { useSearchParams, useRouter, useParams } from 'next/navigation';
 import { useWorkspace } from '@/contexts/workspace-context';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Share2, Network } from 'lucide-react';
-import { SocialConnectionsSettings } from '@/components/forms/social/social-connections-settings';
+import { Button } from '@/components/ui/button';
+import { Share2, Plus, Trash2, RefreshCw, ArrowLeft } from 'lucide-react';
 import { BrandedLoading } from '@/components/ui/branded-loading';
 import { toast } from 'sonner';
+import { useAuth } from '@/components/auth/auth-context';
+import { db } from '@/lib/firebase';
+import { collection, query, where, getDocs, doc, updateDoc } from 'firebase/firestore';
+import type { SocialAccount } from '@/types/database';
+import Image from 'next/image';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 
 export default function SocialsPage() {
   const { currentWorkspace, loading } = useWorkspace();
+  const { user } = useAuth();
+  const router = useRouter();
   const searchParams = useSearchParams();
+  const params = useParams();
+  const workspaceId = params.workspaceId as string;
+  
+  const [accounts, setAccounts] = useState<SocialAccount[]>([]);
+  const [accountsLoading, setAccountsLoading] = useState(true);
+  const [disconnectDialogOpen, setDisconnectDialogOpen] = useState(false);
+  const [pendingDisconnect, setPendingDisconnect] = useState<{
+    accountId: string;
+    accountName: string;
+    platform: string;
+  } | null>(null);
+  const [syncing, setSyncing] = useState<'facebook' | 'linkedin' | null>(null);
 
   // Handle success and error messages from OAuth callbacks
   useEffect(() => {
@@ -35,8 +64,9 @@ export default function SocialsPage() {
         default:
           toast.success('Social account connected successfully!');
       }
-      // Clear the success parameter from URL
+      // Clear the success parameter from URL and reload accounts
       window.history.replaceState({}, '', window.location.pathname);
+      loadSocialAccounts();
     } else if (error) {
       switch (error) {
         case 'x_auth_failed':
@@ -66,7 +96,146 @@ export default function SocialsPage() {
       // Clear the error parameter from URL
       window.history.replaceState({}, '', window.location.pathname);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams]);
+
+  const loadSocialAccounts = useCallback(async () => {
+    if (!user?.uid || !currentWorkspace?.id) return;
+
+    try {
+      setAccountsLoading(true);
+      const accountsRef = collection(db, 'social_accounts');
+      const q = query(
+        accountsRef,
+        where('workspaceId', '==', currentWorkspace.id),
+        where('ownerId', '==', user.uid),
+        where('isActive', '==', true)
+      );
+      const snapshot = await getDocs(q);
+
+      const accountsData: SocialAccount[] = [];
+      snapshot.docs.forEach((docSnap) => {
+        const data = docSnap.data();
+        const account = {
+          id: docSnap.id,
+          ...data,
+          connectedAt: data.connectedAt?.toDate(),
+          lastSyncAt: data.lastSyncAt?.toDate(),
+          expiresAt: data.expiresAt?.toDate(),
+        } as SocialAccount;
+        accountsData.push(account);
+      });
+
+      setAccounts(accountsData);
+    } catch (error) {
+      console.error('Error loading social accounts:', error);
+      toast.error('Failed to load social accounts');
+    } finally {
+      setAccountsLoading(false);
+    }
+  }, [user?.uid, currentWorkspace?.id]);
+
+  useEffect(() => {
+    if (currentWorkspace?.id && user?.uid) {
+      loadSocialAccounts();
+    }
+  }, [currentWorkspace?.id, user?.uid, loadSocialAccounts]);
+
+  const handleDisconnectAccount = (accountId: string, accountName: string, platform: string) => {
+    setPendingDisconnect({ accountId, accountName, platform });
+    setDisconnectDialogOpen(true);
+  };
+
+  const confirmDisconnect = async () => {
+    if (!pendingDisconnect) return;
+
+    const { accountId } = pendingDisconnect;
+
+    try {
+      // Mark account as inactive
+      const accountRef = doc(db, 'social_accounts', accountId);
+      await updateDoc(accountRef, {
+        isActive: false,
+        updatedAt: new Date(),
+      });
+
+      // Remove from local state
+      setAccounts(prev => prev.filter(acc => acc.id !== accountId));
+
+      toast.success(`${pendingDisconnect.accountName} disconnected successfully`);
+    } catch (error) {
+      console.error('Error disconnecting account:', error);
+      toast.error('Failed to disconnect account');
+    } finally {
+      setDisconnectDialogOpen(false);
+      setPendingDisconnect(null);
+    }
+  };
+
+  const handleSync = async (platform: 'facebook' | 'linkedin') => {
+    if (!user?.uid || !currentWorkspace?.id) {
+      toast.error('You must be logged in to sync accounts');
+      return;
+    }
+
+    setSyncing(platform);
+    
+    try {
+      const response = await fetch(`/api/socials/${platform}/sync`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          userId: user.uid,
+          workspaceId: currentWorkspace.id,
+        }),
+      });
+
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.error || 'Failed to sync accounts');
+      }
+
+      await loadSocialAccounts();
+      toast.success(`${platform === 'facebook' ? 'Facebook' : 'LinkedIn'} accounts synced successfully!`);
+    } catch (error) {
+      console.error(`Error syncing ${platform}:`, error);
+      toast.error(error instanceof Error ? error.message : `Failed to sync ${platform} accounts`);
+    } finally {
+      setSyncing(null);
+    }
+  };
+
+  const getPlatformIcon = (platform: string) => {
+    switch (platform) {
+      case 'linkedin':
+        return { icon: 'in', color: 'bg-[#0A66C2]' };
+      case 'x':
+        return { icon: '𝕏', color: 'bg-black' };
+      case 'facebook':
+        return { icon: 'f', color: 'bg-[#1877F2]' };
+      case 'threads':
+        return { icon: '@', color: 'bg-black' };
+      default:
+        return { icon: '?', color: 'bg-gray-500' };
+    }
+  };
+
+  const getPlatformName = (platform: string) => {
+    switch (platform) {
+      case 'linkedin':
+        return 'LinkedIn';
+      case 'x':
+        return 'X (Twitter)';
+      case 'facebook':
+        return 'Facebook';
+      case 'threads':
+        return 'Threads';
+      default:
+        return platform;
+    }
+  };
 
   if (loading || !currentWorkspace) {
     return (
@@ -77,137 +246,161 @@ export default function SocialsPage() {
   }
 
   return (
-    <div className="flex justify-center w-full">
-      <div className="w-full max-w-7xl">
-        {/* Header Section */}
-        <div className="mb-10">
-          <div className="flex items-center gap-3 mb-3">
-            <div className="p-2 rounded-lg bg-palette-navy/5">
-              <Share2 className="w-8 h-8 text-palette-navy" />
-            </div>
-            <h1 className="text-4xl font-bold text-palette-navy tracking-tight">Social Connections</h1>
-          </div>
-          <p className="text-palette-navy/60 text-lg">
-            Connect and manage your social media accounts for {currentWorkspace.name}
-          </p>
-        </div>
+    <div className="flex-1 overflow-auto bg-palette-cream">
+      <div className="max-w-7xl mx-auto p-6 md:p-8">
+        {/* Header */}
+        <div className="mb-8">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => router.push(`/workspace/${workspaceId}/dashboard`)}
+            className="mb-4 text-palette-navy hover:bg-palette-gold/10"
+          >
+            <ArrowLeft className="h-4 w-4 mr-2" />
+            Back to Dashboard
+          </Button>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          {/* Main Social Connections */}
-          <div className="lg:col-span-2">
-            <Card className="bg-white border-gray-300 shadow-sm">
-              <CardHeader className="border-b border-gray-200 bg-gradient-to-r from-palette-cream/30 to-transparent pb-6">
-                <div className="flex items-center gap-3">
-                  <div className="p-2 rounded-lg bg-palette-navy/5">
-                    <Network className="w-6 h-6 text-palette-navy" />
-                  </div>
-                  <div>
-                    <CardTitle className="text-2xl text-palette-navy">Connected Accounts</CardTitle>
-                    <CardDescription className="text-base mt-1">
-                      Manage your social media connections and posting accounts
-                    </CardDescription>
-                  </div>
-                </div>
-              </CardHeader>
-              <CardContent className="pt-8 pb-8">
-                <SocialConnectionsSettings
-                  workspaceId={currentWorkspace.id}
-                  currentConnections={currentWorkspace.settings.socialMediaConnections}
-                  selectedAccounts={currentWorkspace.settings.selectedSocialAccounts}
-                />
-              </CardContent>
-            </Card>
-          </div>
-
-          {/* Sidebar Information */}
-          <div className="lg:col-span-1 space-y-6">
-            {/* Supported Platforms */}
-            <Card className="bg-white border-gray-300 shadow-sm">
-              <CardHeader className="pb-4">
-                <CardTitle className="text-lg text-palette-navy">Supported Platforms</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <ul className="space-y-3">
-                  <li className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-lg bg-[#0A66C2] flex items-center justify-center">
-                      <span className="text-white text-xs font-bold">in</span>
-                    </div>
-                    <div>
-                      <p className="font-medium text-palette-navy">LinkedIn</p>
-                      <p className="text-xs text-gray-500">Pages & Profiles</p>
-                    </div>
-                  </li>
-                  <li className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-lg bg-black flex items-center justify-center">
-                      <span className="text-white text-xs font-bold">𝕏</span>
-                    </div>
-                    <div>
-                      <p className="font-medium text-palette-navy">X (Twitter)</p>
-                      <p className="text-xs text-gray-500">Personal accounts</p>
-                    </div>
-                  </li>
-                  <li className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-lg bg-[#1877F2] flex items-center justify-center">
-                      <span className="text-white text-xs font-bold">f</span>
-                    </div>
-                    <div>
-                      <p className="font-medium text-palette-navy">Facebook</p>
-                      <p className="text-xs text-gray-500">Pages</p>
-                    </div>
-                  </li>
-                  <li className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-lg bg-black flex items-center justify-center">
-                      <span className="text-white text-xs font-bold">@</span>
-                    </div>
-                    <div>
-                      <p className="font-medium text-palette-navy">Threads</p>
-                      <p className="text-xs text-gray-500">Personal accounts</p>
-                    </div>
-                  </li>
-                </ul>
-              </CardContent>
-            </Card>
-
-            {/* Connection Tips */}
-            <Card className="bg-white border-gray-300 shadow-sm">
-              <CardHeader className="pb-4">
-                <CardTitle className="text-lg text-palette-navy">Connection Tips</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <ul className="text-sm text-gray-600 space-y-2.5">
-                  <li className="flex items-start gap-2">
-                    <span className="text-palette-navy mt-0.5">•</span>
-                    <span>Connect multiple accounts per platform</span>
-                  </li>
-                  <li className="flex items-start gap-2">
-                    <span className="text-palette-navy mt-0.5">•</span>
-                    <span>Select which accounts to post to by default</span>
-                  </li>
-                  <li className="flex items-start gap-2">
-                    <span className="text-palette-navy mt-0.5">•</span>
-                    <span>Sync Facebook and LinkedIn pages to update available accounts</span>
-                  </li>
-                  <li className="flex items-start gap-2">
-                    <span className="text-palette-navy mt-0.5">•</span>
-                    <span>Disconnect accounts you no longer need</span>
-                  </li>
-                </ul>
-              </CardContent>
-            </Card>
-
-            {/* Privacy Notice */}
-            <Card className="bg-blue-50 border-blue-200 shadow-sm">
-              <CardHeader className="pb-4">
-                <CardTitle className="text-lg text-blue-900">Privacy & Security</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p className="text-sm text-blue-800 leading-relaxed">
-                  Your social media credentials are securely stored and encrypted. We only request the minimum permissions needed to post on your behalf.
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="p-2 rounded-lg bg-palette-navy/5">
+                <Share2 className="w-8 h-8 text-palette-navy" />
+              </div>
+              <div>
+                <h1 className="text-4xl font-bold text-palette-navy tracking-tight">Social Connections</h1>
+                <p className="text-palette-navy/60 text-lg">
+                  Manage your connected social media accounts for {currentWorkspace.name}
                 </p>
-              </CardContent>
-            </Card>
+              </div>
+            </div>
+            <Button
+              onClick={() => router.push(`/workspace/${currentWorkspace.id}/socials/add`)}
+              className="bg-palette-gold hover:bg-palette-gold/90 text-palette-navy"
+            >
+              <Plus className="h-4 w-4 mr-2" />
+              Add Social Account
+            </Button>
           </div>
         </div>
+
+        {/* Connected Accounts */}
+        {accountsLoading ? (
+          <div className="flex items-center justify-center py-12">
+            <BrandedLoading />
+          </div>
+        ) : accounts.length === 0 ? (
+          <Card className="bg-white border-gray-300 shadow-sm">
+            <CardContent className="flex flex-col items-center justify-center py-12">
+              <div className="w-16 h-16 bg-palette-gold/10 rounded-full flex items-center justify-center mb-4">
+                <Share2 className="h-8 w-8 text-palette-gold" />
+              </div>
+              <h3 className="text-lg font-semibold text-palette-navy mb-2">No social accounts connected</h3>
+              <p className="text-palette-navy/60 text-sm text-center max-w-sm mb-6">
+                Connect your first social media account to start posting content
+              </p>
+              <Button
+                onClick={() => router.push(`/workspace/${currentWorkspace.id}/socials/add`)}
+                className="bg-palette-gold hover:bg-palette-gold/90 text-palette-navy"
+              >
+                <Plus className="h-4 w-4 mr-2" />
+                Connect Your First Account
+              </Button>
+            </CardContent>
+          </Card>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {accounts.map((account) => {
+              const platformIcon = getPlatformIcon(account.platform);
+              const platformName = getPlatformName(account.platform);
+              
+              return (
+                <Card key={account.id} className="bg-white border-gray-300 shadow-sm hover:shadow-md transition-shadow">
+                  <CardHeader className="pb-4">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-3">
+                        <div className={`w-10 h-10 rounded-lg ${platformIcon.color} flex items-center justify-center`}>
+                          <span className="text-white text-sm font-bold">{platformIcon.icon}</span>
+                        </div>
+                        <div>
+                          <CardTitle className="text-lg text-palette-navy">{platformName}</CardTitle>
+                          <CardDescription className="text-sm text-gray-500">
+                            {account.accountType === 'organization' ? 'Company Page' : 'Personal Account'}
+                          </CardDescription>
+                        </div>
+                      </div>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => handleDisconnectAccount(account.id, account.accountName, account.platform)}
+                        className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </CardHeader>
+                  <CardContent className="pt-0">
+                    <div className="flex items-center gap-3 mb-4">
+                      {account.profileImageUrl && (
+                        <Image
+                          src={account.profileImageUrl}
+                          alt={account.accountName}
+                          width={40}
+                          height={40}
+                          className="w-10 h-10 rounded-full"
+                        />
+                      )}
+                      <div className="flex-1 min-w-0">
+                        <p className="font-medium text-gray-900 truncate">{account.accountName}</p>
+                        <p className="text-sm text-gray-500 truncate">{account.accountHandle}</p>
+                      </div>
+                    </div>
+                    
+                    <div className="flex items-center justify-between">
+                      <div className="text-xs text-gray-500">
+                        Connected {account.connectedAt?.toLocaleDateString()}
+                      </div>
+                      {(account.platform === 'facebook' || account.platform === 'linkedin') && (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => handleSync(account.platform as 'facebook' | 'linkedin')}
+                          disabled={syncing === account.platform}
+                          className="text-xs"
+                        >
+                          <RefreshCw className={`h-3 w-3 mr-1 ${syncing === account.platform ? 'animate-spin' : ''}`} />
+                          Sync
+                        </Button>
+                      )}
+                    </div>
+                  </CardContent>
+                </Card>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Disconnect Confirmation Dialog */}
+        <AlertDialog open={disconnectDialogOpen} onOpenChange={setDisconnectDialogOpen}>
+          <AlertDialogContent className="bg-white border-gray-300">
+            <AlertDialogHeader>
+              <AlertDialogTitle className="text-palette-navy font-bold">Disconnect Account</AlertDialogTitle>
+              <AlertDialogDescription className="text-gray-600">
+                Are you sure you want to disconnect {pendingDisconnect?.accountName}? 
+                This will remove the connection and you&apos;ll need to reconnect to use it again.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel className="bg-palette-cream border-gray-300 text-gray-700 hover:bg-palette-cream/80">
+                Cancel
+              </AlertDialogCancel>
+              <AlertDialogAction 
+                onClick={confirmDisconnect} 
+                className="bg-red-600 hover:bg-red-700 text-white"
+              >
+                Disconnect
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </div>
     </div>
   );

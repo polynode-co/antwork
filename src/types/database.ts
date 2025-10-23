@@ -64,13 +64,15 @@ export interface Campaign {
   workspaceId: string; // Reference to workspace
   ownerId: string; // User ID who owns this campaign
   members: string[]; // Array of user IDs who are members
+  startDate: Date; // Campaign start date
+  endDate: Date; // Campaign end date
+  postFrequency: 'daily' | 'weekly' | 'bi-weekly' | 'monthly' | 'custom'; // How often to post
   createdAt: Date;
   updatedAt: Date;
   status: 'draft' | 'active' | 'paused' | 'completed';
   settings: {
     targetAudience?: string;
     contentTheme?: string;
-    postingFrequency?: 'daily' | 'weekly' | 'custom';
     customSchedule?: {
       days: string[]; // ['monday', 'tuesday', etc.]
       times: string[]; // ['09:00', '18:00']
@@ -94,6 +96,8 @@ export interface ScheduledPost {
   cloudTaskName?: string; // Cloud Tasks task name for cancellation
   createdAt: Date;
   updatedAt: Date;
+  createdBy: string; // User ID who created this post
+  updatedBy: string; // User ID who last updated this post
   publishedAt?: Date;
   errorMessage?: string;
   // Per-platform publishing status
@@ -134,6 +138,9 @@ export interface CreateCampaignData {
   name: string;
   description?: string;
   workspaceId: string;
+  startDate: Date;
+  endDate: Date;
+  postFrequency: Campaign['postFrequency'];
   settings?: Partial<Campaign['settings']>;
 }
 

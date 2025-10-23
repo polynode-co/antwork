@@ -3,7 +3,7 @@
 import React from 'react'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useParams, useRouter } from 'next/navigation'
-import { Plus, Megaphone, Edit, Trash2, Calendar, FileText, ArrowRight } from 'lucide-react'
+import { Plus, Megaphone, Edit, Trash2, Calendar, CalendarDays, Repeat, FileText, ArrowRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -97,18 +97,31 @@ export default function CampaignsPage() {
   return (
     <div className="flex-1 overflow-auto bg-palette-cream">
       <div className="max-w-7xl mx-auto p-6 md:p-8">
-        {/* Action Bar */}
-        <div className="flex items-center justify-end mb-6">
-          <CreateCampaignDialog
-            workspaceId={currentWorkspace.id}
-            onSuccess={handleCampaignCreated}
-            trigger={
-              <Button className="bg-palette-gold hover:bg-palette-gold/90 text-palette-navy">
-                <Plus className="h-4 w-4 mr-2" />
-                Create Campaign
-              </Button>
-            }
-          />
+        {/* Header */}
+        <div className="mb-8">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="p-2 rounded-lg bg-palette-navy/5">
+                <Megaphone className="w-8 h-8 text-palette-navy" />
+              </div>
+              <div>
+                <h1 className="text-4xl font-bold text-palette-navy tracking-tight">Campaigns</h1>
+                <p className="text-palette-navy/60 text-lg">
+                  Organize and manage your social media campaigns
+                </p>
+              </div>
+            </div>
+            <CreateCampaignDialog
+              workspaceId={currentWorkspace.id}
+              onSuccess={handleCampaignCreated}
+              trigger={
+                <Button className="bg-palette-gold hover:bg-palette-gold/90 text-palette-navy">
+                  <Plus className="h-4 w-4 mr-2" />
+                  Create Campaign
+                </Button>
+              }
+            />
+          </div>
         </div>
 
         {/* Campaigns Grid */}
@@ -187,6 +200,21 @@ export default function CampaignsPage() {
                         {campaign.description}
                       </p>
                     )}
+
+                    {/* Campaign Details */}
+                    <div className="space-y-2">
+                      <div className="flex items-center gap-2 text-xs text-gray-600">
+                        <CalendarDays className="h-3.5 w-3.5 text-blue-500" />
+                        <span>
+                          {campaign.startDate ? new Date(campaign.startDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'No start date'} - 
+                          {campaign.endDate ? new Date(campaign.endDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'No end date'}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-2 text-xs text-gray-600">
+                        <Repeat className="h-3.5 w-3.5 text-green-500" />
+                        <span>Posts {campaign.postFrequency?.replace('-', ' ')}</span>
+                      </div>
+                    </div>
 
                     {/* Upcoming Posts Preview */}
                     {upcomingPosts.length > 0 ? (

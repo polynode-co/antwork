@@ -9,10 +9,11 @@ import { Textarea } from '@/components/ui/textarea'
 import { Label } from '@/components/ui/label'
 import { DatabaseService } from '@/services/database-service'
 import { toast } from 'sonner'
-import { Sparkles, Save } from 'lucide-react'
+import { Sparkles, Save, Globe, Loader2 } from 'lucide-react'
 import { BrandedLoading } from '@/components/ui/branded-loading'
 
 interface BrandProfile {
+  website?: string
   brandName: string
   industry: string
   tagline: string
@@ -31,7 +32,9 @@ export default function BrandProfilePage() {
   const { currentWorkspace, refreshData } = useWorkspace()
   
   const [isSaving, setIsSaving] = useState(false)
+  const [isAnalyzing, setIsAnalyzing] = useState(false)
   const [brandProfile, setBrandProfile] = useState<BrandProfile>({
+    website: '',
     brandName: '',
     industry: '',
     tagline: '',
@@ -67,6 +70,56 @@ export default function BrandProfilePage() {
       ...prev,
       [field]: value
     }))
+  }
+
+  const handleAnalyzeWebsite = async () => {
+    if (!brandProfile.website) {
+      toast.error('Please enter a website URL first')
+      return
+    }
+
+    setIsAnalyzing(true)
+    try {
+      const response = await fetch('/api/brand/analyze-website', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ 
+          website: brandProfile.website,
+          workspaceId: currentWorkspace?.id
+        }),
+      })
+
+      if (!response.ok) {
+        throw new Error('Failed to analyze website')
+      }
+
+      const data = await response.json()
+      
+      // Update brand profile with extracted data, but don't overwrite existing values
+      setBrandProfile(prev => ({
+        ...prev,
+        brandName: data.brandName || prev.brandName,
+        industry: data.industry || prev.industry,
+        tagline: data.tagline || prev.tagline,
+        mission: data.mission || prev.mission,
+        values: data.values || prev.values,
+        targetAudience: data.targetAudience || prev.targetAudience,
+        toneOfVoice: data.toneOfVoice || prev.toneOfVoice,
+        brandPersonality: data.brandPersonality || prev.brandPersonality,
+        keyMessages: data.keyMessages || prev.keyMessages,
+        competitiveDifferentiators: data.competitiveDifferentiators || prev.competitiveDifferentiators,
+        contentThemes: data.contentThemes || prev.contentThemes,
+      }))
+      
+      toast.success('Brand information extracted from website!')
+    } catch (error) {
+      console.error('Error analyzing website:', error)
+      toast.error('Failed to analyze website. Please check the URL and try again.')
+    } finally {
+      setIsAnalyzing(false)
+    }
   }
 
   const handleSave = async () => {
@@ -129,6 +182,41 @@ export default function BrandProfilePage() {
             <CardDescription>Essential information about your brand</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="website" className="text-palette-navy">Website URL</Label>
+              <div className="flex gap-2">
+                <Input
+                  id="website"
+                  type="url"
+                  value={brandProfile.website}
+                  onChange={(e) => handleChange('website', e.target.value)}
+                  placeholder="https://www.yourwebsite.com"
+                  className="bg-white border-gray-300 placeholder:text-gray-400"
+                />
+                <Button
+                  onClick={handleAnalyzeWebsite}
+                  disabled={isAnalyzing || !brandProfile.website}
+                  variant="outline"
+                  className="border-palette-gold text-palette-gold hover:bg-palette-gold/10 flex-shrink-0"
+                >
+                  {isAnalyzing ? (
+                    <>
+                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                      Analyzing...
+                    </>
+                  ) : (
+                    <>
+                      <Globe className="h-4 w-4 mr-2" />
+                      Analyze
+                    </>
+                  )}
+                </Button>
+              </div>
+              <p className="text-xs text-gray-500">
+                Enter your website URL and click Analyze to automatically extract brand information
+              </p>
+            </div>
+
             <div className="space-y-2">
               <Label htmlFor="brandName" className="text-palette-navy">Brand Name</Label>
               <Input
