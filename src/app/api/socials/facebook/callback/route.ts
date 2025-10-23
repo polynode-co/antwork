@@ -67,16 +67,7 @@ export async function GET(request: NextRequest) {
       throw new Error('No access token received');
     }
 
-    // Get user profile information
-    const profileResponse = await fetch(
-      `https://graph.facebook.com/v18.0/me?fields=id,name,email,picture&access_token=${access_token}`
-    );
-
-    if (!profileResponse.ok) {
-      throw new Error('Failed to fetch user profile');
-    }
-
-    const profileData = await profileResponse.json();
+    // Skip user profile fetch since we only need pages
 
     // Get user's pages (for business accounts)
     const pagesResponse = await fetch(
@@ -87,6 +78,10 @@ export async function GET(request: NextRequest) {
     if (pagesResponse.ok) {
       const pagesData = await pagesResponse.json();
       pages = pagesData.data || [];
+    } else {
+      const errorData = await pagesResponse.text();
+      console.error('Failed to fetch Facebook pages:', errorData);
+      throw new Error('Failed to fetch Facebook pages. Please ensure you have pages to manage.');
     }
 
     // Calculate expiration time
@@ -94,57 +89,9 @@ export async function GET(request: NextRequest) {
       ? new Date(Date.now() + expires_in * 1000)
       : new Date(Date.now() + 60 * 24 * 60 * 60 * 1000); // Default 60 days
 
-    // Check if social account already exists
-    const existingAccountQuery = await adminDb
-      .collection('social_accounts')
-      .where('workspaceId', '==', workspaceId)
-      .where('ownerId', '==', userId)
-      .where('platform', '==', 'facebook')
-      .where('accountId', '==', profileData.id)
-      .limit(1)
-      .get();
-
-    if (!existingAccountQuery.empty) {
-      // Update existing account
-      const existingAccount = existingAccountQuery.docs[0];
-      const updateData: Record<string, unknown> = {
-        accountName: profileData.name,
-        accountHandle: profileData.email || profileData.id,
-        isActive: true,
-        lastSyncAt: admin.firestore.FieldValue.serverTimestamp(),
-        accessToken: access_token, // TODO: Encrypt in production
-        expiresAt,
-      };
-      
-      // Only add profileImageUrl if it exists
-      if (profileData.picture?.data?.url) {
-        updateData.profileImageUrl = profileData.picture.data.url;
-      }
-      
-      await existingAccount.ref.update(updateData);
-    } else {
-      // Create new social account record
-      const newAccountData: Record<string, unknown> = {
-        workspaceId: workspaceId,
-        ownerId: userId,
-        platform: 'facebook',
-        accountId: profileData.id,
-        accountName: profileData.name,
-        accountHandle: profileData.email || profileData.id,
-        accountType: 'personal',
-        isActive: true,
-        connectedAt: admin.firestore.FieldValue.serverTimestamp(),
-        lastSyncAt: admin.firestore.FieldValue.serverTimestamp(),
-        accessToken: access_token, // TODO: Encrypt in production
-        expiresAt,
-      };
-      
-      // Only add profileImageUrl if it exists
-      if (profileData.picture?.data?.url) {
-        newAccountData.profileImageUrl = profileData.picture.data.url;
-      }
-
-      await adminDb.collection('social_accounts').add(newAccountData);
+    // Check if user has any pages to manage
+    if (pages.length === 0) {
+      throw new Error('No Facebook pages found. Please ensure you have pages to manage and try again.');
     }
 
     // Sync page accounts (always check for new/updated pages)
@@ -170,6 +117,8 @@ export async function GET(request: NextRequest) {
         lastSyncAt: admin.firestore.FieldValue.serverTimestamp(),
         accessToken: page.access_token, // TODO: Encrypt in production
         expiresAt,
+        // Store the main user access token for future API calls
+        mainAccessToken: access_token, // TODO: Encrypt in production
       };
       
       // Only add profileImageUrl if it exists

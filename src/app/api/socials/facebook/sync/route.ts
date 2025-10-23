@@ -19,25 +19,25 @@ export async function POST(request: NextRequest) {
     );
   }
 
-    // Get the user's personal Facebook account to get the access token
-    const personalAccountQuery = await adminDb
+    // Get any Facebook page account to get the main access token
+    const pageAccountQuery = await adminDb
       .collection('social_accounts')
       .where('ownerId', '==', userId)
       .where('platform', '==', 'facebook')
-      .where('accountType', '==', 'personal')
+      .where('accountType', '==', 'page')
       .where('isActive', '==', true)
       .limit(1)
       .get();
 
-    if (personalAccountQuery.empty) {
+    if (pageAccountQuery.empty) {
       return NextResponse.json(
-        { error: 'No Facebook account found. Please connect Facebook first.' },
+        { error: 'No Facebook pages found. Please connect Facebook first.' },
         { status: 404 }
       );
     }
 
-    const personalAccount = personalAccountQuery.docs[0].data();
-    const accessToken = personalAccount.accessToken;
+    const pageAccount = pageAccountQuery.docs[0].data();
+    const accessToken = pageAccount.mainAccessToken;
 
     if (!accessToken) {
       return NextResponse.json(
@@ -88,6 +88,8 @@ export async function POST(request: NextRequest) {
         lastSyncAt: admin.firestore.FieldValue.serverTimestamp(),
         accessToken: page.access_token,
         expiresAt,
+        // Store the main user access token for future API calls
+        mainAccessToken: accessToken,
       };
 
       // Only add profileImageUrl if it exists

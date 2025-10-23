@@ -604,11 +604,8 @@ async function publishToFacebook(account: SocialAccount, post: ScheduledPost): P
   }
 
   // Publish to Facebook Page using the Graph API
-  // accountType can be 'page', 'personal', 'organization', or undefined
-  // For Facebook, we check if it's a page or personal account
-  const endpoint = (account.accountType as string) === 'page' 
-    ? `https://graph.facebook.com/v18.0/${account.accountId}/feed`
-    : `https://graph.facebook.com/v18.0/me/feed`;
+  // All Facebook accounts are now pages only
+  const endpoint = `https://graph.facebook.com/v18.0/${account.accountId}/feed`;
 
   const response = await fetch(endpoint, {
     method: 'POST',
@@ -638,6 +635,6 @@ async function publishToFacebook(account: SocialAccount, post: ScheduledPost): P
   }
 
   const data = await response.json();
-  console.log(`✓ Successfully published to Facebook ${account.accountType || 'account'}: ${account.accountName}, post ID: ${data.id || ''}`);
+  console.log(`✓ Successfully published to Facebook page: ${account.accountName}, post ID: ${data.id || ''}`);
 }
 

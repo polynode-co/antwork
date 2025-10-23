@@ -432,10 +432,8 @@ export function SocialConnectionsSettings({
     // For X and Threads, do not render selection UI – one account per connection
     if (platform === 'x' || platform === 'threads') return null;
 
-    // For Facebook, only show Pages (exclude personal accounts)
-    const selectableAccounts = platform === 'facebook' 
-      ? platformAccounts.filter(account => (account.accountType as string) === 'page')
-      : platformAccounts;
+    // All Facebook accounts are pages now
+    const selectableAccounts = platformAccounts;
 
     if (selectableAccounts.length === 0) return null;
 
@@ -540,22 +538,15 @@ export function SocialConnectionsSettings({
             onDisconnect={accounts.facebook.length > 0 ? () => handleDisconnectPlatform('facebook') : undefined}
             accountName={
               accounts.facebook.length > 0 
-                ? (() => {
-                    const personalAccount = accounts.facebook.find(acc => (acc.accountType as string) === 'personal');
-                    const pageCount = accounts.facebook.filter(acc => (acc.accountType as string) === 'page').length;
-                    return personalAccount?.accountName || `${pageCount} page(s)`;
-                  })()
+                ? `${accounts.facebook.length} page(s) connected`
                 : undefined
             }
             accountHandle={
               accounts.facebook.length > 0 
-                ? (() => {
-                    const pageCount = accounts.facebook.filter(acc => (acc.accountType as string) === 'page').length;
-                    return pageCount > 0 ? `${pageCount} page(s) • Select below` : 'No pages connected';
-                  })()
+                ? `${accounts.facebook.length} page(s) • Select below`
                 : undefined
             }
-            profileImageUrl={accounts.facebook.find(acc => (acc.accountType as string) === 'personal')?.profileImageUrl}
+            profileImageUrl={accounts.facebook[0]?.profileImageUrl}
           />
           {accounts.facebook.length > 0 && (
             <div className="mt-2">

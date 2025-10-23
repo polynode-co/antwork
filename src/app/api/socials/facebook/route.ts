@@ -28,9 +28,9 @@ export async function GET(request: NextRequest) {
     userId
   })).toString('base64');
   
-  // Facebook permissions - must match what's configured in Meta App Dashboard
+  // Facebook permissions - only request page management permissions
   // All these permissions are available in Development mode for testing
-  const scope = 'email,public_profile,pages_manage_posts,pages_read_engagement,pages_manage_metadata,business_management';
+  const scope = 'pages_manage_posts,pages_read_engagement,pages_manage_metadata,business_management';
   
   const authUrl = `https://www.facebook.com/v18.0/dialog/oauth?` +
     `response_type=code&` +

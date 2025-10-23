@@ -41,7 +41,7 @@ const platformConfig = {
     bgColor: 'bg-gray-800/5',
   },
   facebook: {
-    name: 'Facebook',
+    name: 'Facebook Pages',
     description: 'Connect your Facebook pages for business posting',
     logo: (
       <svg viewBox="0 0 24 24" className="w-12 h-12" fill="#1877F2">

@@ -15,11 +15,12 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Find and delete the Facebook social account
+    // Find and delete the Facebook page account
     const socialAccountQuery = await adminDb
       .collection('social_accounts')
       .where('ownerId', '==', userId)
       .where('platform', '==', 'facebook')
+      .where('accountType', '==', 'page')
       .where('accountId', '==', accountId)
       .limit(1)
       .get();
@@ -37,12 +38,23 @@ export async function POST(request: NextRequest) {
     // Delete the social account
     await socialAccount.ref.delete();
 
-    // Update workspace settings to mark Facebook as disconnected
+    // Check if there are any remaining Facebook pages for this user
     if (accountData.workspaceId) {
-      await adminDb.collection('workspaces').doc(accountData.workspaceId).update({
-        'settings.socialMediaConnections.facebook': false,
-        updatedAt: FieldValue.serverTimestamp(),
-      });
+      const remainingPagesQuery = await adminDb
+        .collection('social_accounts')
+        .where('ownerId', '==', userId)
+        .where('platform', '==', 'facebook')
+        .where('accountType', '==', 'page')
+        .where('isActive', '==', true)
+        .get();
+
+      // Only mark Facebook as disconnected if no pages remain
+      if (remainingPagesQuery.empty) {
+        await adminDb.collection('workspaces').doc(accountData.workspaceId).update({
+          'settings.socialMediaConnections.facebook': false,
+          updatedAt: FieldValue.serverTimestamp(),
+        });
+      }
     }
 
     return NextResponse.json({ success: true });
