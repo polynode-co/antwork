@@ -11,7 +11,7 @@ import {
 } from "@/components/ui/table"
 import { Badge } from "@/components/ui/badge"
 import { ScheduledPost } from '@/types/database'
-import { Clock, CheckCircle, FileText, AlertCircle } from 'lucide-react'
+import { Clock, CheckCircle, FileText, AlertCircle, Twitter, Linkedin, Facebook, AtSign } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 interface PostsTableProps {
@@ -19,32 +19,32 @@ interface PostsTableProps {
   onPostClick?: (post: ScheduledPost) => void
 }
 
-const platformIcons: Record<string, { icon: string; color: string }> = {
-  x: { icon: '𝕏', color: 'bg-black text-white' },
-  linkedin: { icon: 'in', color: 'bg-blue-600 text-white' },
-  facebook: { icon: 'f', color: 'bg-blue-700 text-white' },
-  threads: { icon: '@', color: 'bg-black text-white' },
+const platformConfig: Record<string, { icon: React.ElementType; bgColor: string; color: string }> = {
+  x: { icon: Twitter, bgColor: 'bg-black', color: 'text-white' },
+  linkedin: { icon: Linkedin, bgColor: 'bg-[#0A66C2]', color: 'text-white' },
+  facebook: { icon: Facebook, bgColor: 'bg-[#1877F2]', color: 'text-white' },
+  threads: { icon: AtSign, bgColor: 'bg-black', color: 'text-white' },
 }
 
 const statusConfig = {
   scheduled: {
     icon: Clock,
-    variant: 'outline' as const,
+    className: 'bg-green-100 text-green-700 border-green-300 hover:bg-green-100',
     label: 'Scheduled'
   },
   published: {
     icon: CheckCircle,
-    variant: 'default' as const,
+    className: 'bg-blue-100 text-blue-700 border-blue-300 hover:bg-blue-100',
     label: 'Published'
   },
   draft: {
     icon: FileText,
-    variant: 'secondary' as const,
+    className: 'bg-gray-100 text-gray-700 border-gray-300 hover:bg-gray-100',
     label: 'Draft'
   },
   failed: {
     icon: AlertCircle,
-    variant: 'destructive' as const,
+    className: 'bg-red-100 text-red-700 border-red-300 hover:bg-red-100',
     label: 'Failed'
   },
 }
@@ -103,26 +103,29 @@ export function PostsTable({ posts, onPostClick }: PostsTableProps) {
                     </p>
                   </TableCell>
                   <TableCell>
-                    <div className="flex gap-1">
+                    <div className="flex gap-1.5">
                       {post.platforms.map((platform) => {
-                        const platformConfig = platformIcons[platform]
+                        const config = platformConfig[platform]
+                        if (!config) return null
+                        const Icon = config.icon
                         return (
                           <div
                             key={platform}
                             className={cn(
-                              "w-6 h-6 rounded flex items-center justify-center text-xs font-bold",
-                              platformConfig.color
+                              "w-7 h-7 rounded-md flex items-center justify-center",
+                              config.bgColor,
+                              config.color
                             )}
                             title={platform}
                           >
-                            {platformConfig.icon}
+                            <Icon className="h-4 w-4" />
                           </div>
                         )
                       })}
                     </div>
                   </TableCell>
                   <TableCell>
-                    <Badge variant={status.variant} className="gap-1">
+                    <Badge className={cn("gap-1", status.className)}>
                       <StatusIcon className="h-3 w-3" />
                       {status.label}
                     </Badge>

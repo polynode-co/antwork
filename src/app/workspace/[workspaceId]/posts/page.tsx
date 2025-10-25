@@ -16,7 +16,11 @@ import {
   Plus,
   MoreHorizontal,
   Edit,
-  Trash2
+  Trash2,
+  Twitter,
+  Linkedin,
+  Facebook,
+  AtSign
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -50,11 +54,11 @@ export default function PostsPage() {
   const [sortBy, setSortBy] = React.useState<'date' | 'status' | 'campaign'>('date')
   const [sortOrder, setSortOrder] = React.useState<'asc' | 'desc'>('desc')
 
-  const platformIcons: Record<string, string> = {
-    x: '𝕏',
-    linkedin: 'in',
-    facebook: 'f',
-    threads: '@'
+  const platformConfig: Record<string, { icon: React.ElementType; color: string; bgColor: string; name: string }> = {
+    x: { icon: Twitter, color: 'text-white', bgColor: 'bg-black', name: 'X' },
+    linkedin: { icon: Linkedin, color: 'text-white', bgColor: 'bg-[#0A66C2]', name: 'LinkedIn' },
+    facebook: { icon: Facebook, color: 'text-white', bgColor: 'bg-[#1877F2]', name: 'Facebook' },
+    threads: { icon: AtSign, color: 'text-white', bgColor: 'bg-black', name: 'Threads' }
   }
 
   // Reset local state when workspace changes
@@ -470,14 +474,38 @@ export default function PostsPage() {
                                     minute: '2-digit' 
                                   })}
                                 </div>
-                                <Badge 
-                                  variant={post.status === 'failed' ? 'destructive' : post.status === 'draft' ? 'secondary' : 'outline'}
-                                  className="text-xs"
-                                >
-                                  {post.status.charAt(0).toUpperCase() + post.status.slice(1)}
-                                </Badge>
+                                {post.status === 'scheduled' && post.scheduledFor > new Date() && (
+                                  <Badge className="text-xs bg-green-100 text-green-700 border-green-300 hover:bg-green-100">
+                                    <Clock className="h-3 w-3 mr-1" />
+                                    Scheduled
+                                  </Badge>
+                                )}
+                                {post.status === 'published' && (
+                                  <Badge className="text-xs bg-blue-100 text-blue-700 border-blue-300 hover:bg-blue-100">
+                                    <CheckCircle2 className="h-3 w-3 mr-1" />
+                                    Published
+                                  </Badge>
+                                )}
+                                {post.status === 'draft' && (
+                                  <Badge className="text-xs bg-gray-100 text-gray-700 border-gray-300 hover:bg-gray-100">
+                                    <FileText className="h-3 w-3 mr-1" />
+                                    Draft
+                                  </Badge>
+                                )}
+                                {post.status === 'failed' && (
+                                  <Badge className="text-xs bg-red-100 text-red-700 border-red-300 hover:bg-red-100">
+                                    <AlertCircle className="h-3 w-3 mr-1" />
+                                    Failed
+                                  </Badge>
+                                )}
+                                {post.scheduledFor <= new Date() && post.status === 'scheduled' && (
+                                  <Badge className="text-xs bg-blue-100 text-blue-700 border-blue-300 hover:bg-blue-100">
+                                    <CheckCircle2 className="h-3 w-3 mr-1" />
+                                    Published
+                                  </Badge>
+                                )}
                                 {campaign && (
-                                  <Badge variant="outline" className="text-xs bg-gray-100">
+                                  <Badge variant="outline" className="text-xs bg-purple-50 text-purple-700 border-purple-300 hover:bg-purple-50">
                                     {campaign.name}
                                   </Badge>
                                 )}
@@ -486,15 +514,20 @@ export default function PostsPage() {
                                 {post.content.text}
                               </p>
                               <div className="flex items-center gap-2">
-                                {post.platforms.map((platform) => (
-                                  <Badge 
-                                    key={platform} 
-                                    variant="outline"
-                                    className={`text-xs bg-white ${getPostStatusTextColor(post)}`}
-                                  >
-                                    {platformIcons[platform]} {platform.charAt(0).toUpperCase() + platform.slice(1)}
-                                  </Badge>
-                                ))}
+                                {post.platforms.map((platform) => {
+                                  const config = platformConfig[platform]
+                                  if (!config) return null
+                                  const Icon = config.icon
+                                  return (
+                                    <div
+                                      key={platform}
+                                      className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md ${config.bgColor} ${config.color} text-xs font-medium`}
+                                    >
+                                      <Icon className="h-3.5 w-3.5" />
+                                      <span>{config.name}</span>
+                                    </div>
+                                  )
+                                })}
                               </div>
                             </div>
                           </div>
