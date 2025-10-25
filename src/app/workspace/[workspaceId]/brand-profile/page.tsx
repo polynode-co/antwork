@@ -7,11 +7,80 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { Label } from '@/components/ui/label'
+import { Badge } from '@/components/ui/badge'
 import { DatabaseService } from '@/services/database-service'
 import { BrandProfile } from '@/types/database'
 import { toast } from 'sonner'
-import { Sparkles, Save } from 'lucide-react'
+import { Sparkles, Save, Globe, Building2, Heart, Users, FileText, Target, Briefcase, Tag, Lightbulb, Shield, MessageSquare, Megaphone, Palette, Ban, X } from 'lucide-react'
 import { BrandedLoading } from '@/components/ui/branded-loading'
+
+// Predefined options for multi-select fields
+const INDUSTRY_OPTIONS = [
+  'Technology', 'Healthcare', 'Finance', 'E-commerce', 'Education',
+  'Real Estate', 'Fashion', 'Food & Beverage', 'Travel', 'Entertainment',
+  'Professional Services', 'Manufacturing', 'Non-profit', 'Other'
+]
+
+const TONE_OPTIONS = [
+  'Professional', 'Casual', 'Friendly', 'Authoritative', 'Conversational',
+  'Playful', 'Inspirational', 'Educational', 'Empathetic', 'Bold'
+]
+
+const PERSONALITY_OPTIONS = [
+  'Innovative', 'Trustworthy', 'Bold', 'Caring', 'Playful',
+  'Sophisticated', 'Down-to-earth', 'Adventurous', 'Reliable', 'Creative'
+]
+
+const VALUES_OPTIONS = [
+  'Innovation', 'Integrity', 'Sustainability', 'Customer-first', 'Quality',
+  'Transparency', 'Collaboration', 'Excellence', 'Diversity', 'Growth'
+]
+
+const CONTENT_THEMES_OPTIONS = [
+  'Product Education', 'Industry Insights', 'Customer Stories', 'Behind-the-scenes',
+  'Tips & How-tos', 'Company News', 'Thought Leadership', 'Case Studies', 'Trends & Analysis'
+]
+
+// Multi-select chip component
+interface MultiSelectChipsProps {
+  options: string[]
+  selected: string[]
+  onChange: (selected: string[]) => void
+  colorClass?: string
+}
+
+function MultiSelectChips({ options, selected, onChange, colorClass = 'bg-palette-blue' }: MultiSelectChipsProps) {
+  const toggleOption = (option: string) => {
+    if (selected.includes(option)) {
+      onChange(selected.filter(item => item !== option))
+    } else {
+      onChange([...selected, option])
+    }
+  }
+
+  return (
+    <div className="flex flex-wrap gap-2">
+      {options.map((option) => {
+        const isSelected = selected.includes(option)
+        return (
+          <Badge
+            key={option}
+            variant="outline"
+            className={`cursor-pointer transition-all hover:scale-105 border-transparent ${
+              isSelected 
+                ? `${colorClass} text-white hover:brightness-110` 
+                : 'bg-white border-gray-300 text-palette-navy hover:border-gray-400 hover:bg-gray-50'
+            }`}
+            onClick={() => toggleOption(option)}
+          >
+            {option}
+            {isSelected && <X className="ml-1 h-3 w-3" />}
+          </Badge>
+        )
+      })}
+    </div>
+  )
+}
 
 export default function BrandProfilePage() {
   const { currentWorkspace } = useWorkspace()
@@ -34,6 +103,27 @@ export default function BrandProfilePage() {
     contentThemes: '',
     doNotMention: ''
   })
+
+  // Selected chips state
+  const [selectedIndustries, setSelectedIndustries] = useState<string[]>([])
+  const [selectedTones, setSelectedTones] = useState<string[]>([])
+  const [selectedPersonalities, setSelectedPersonalities] = useState<string[]>([])
+  const [selectedValues, setSelectedValues] = useState<string[]>([])
+  const [selectedContentThemes, setSelectedContentThemes] = useState<string[]>([])
+
+  // Helper function to parse comma-separated values
+  const parseValues = (value: string): string[] => {
+    return value ? value.split(',').map(v => v.trim()).filter(v => v) : []
+  }
+
+  // Update chip selections when brand profile changes
+  useEffect(() => {
+    setSelectedIndustries(parseValues(brandProfile.industry))
+    setSelectedTones(parseValues(brandProfile.toneOfVoice))
+    setSelectedPersonalities(parseValues(brandProfile.brandPersonality))
+    setSelectedValues(parseValues(brandProfile.values))
+    setSelectedContentThemes(parseValues(brandProfile.contentThemes))
+  }, [brandProfile.industry, brandProfile.toneOfVoice, brandProfile.brandPersonality, brandProfile.values, brandProfile.contentThemes])
 
   useEffect(() => {
     const loadBrandProfile = async () => {
@@ -116,6 +206,32 @@ export default function BrandProfilePage() {
     }))
   }
 
+  // Handlers for chip selections
+  const handleIndustryChipsChange = (selected: string[]) => {
+    setSelectedIndustries(selected)
+    handleChange('industry', selected.join(', '))
+  }
+
+  const handleTonesChipsChange = (selected: string[]) => {
+    setSelectedTones(selected)
+    handleChange('toneOfVoice', selected.join(', '))
+  }
+
+  const handlePersonalitiesChipsChange = (selected: string[]) => {
+    setSelectedPersonalities(selected)
+    handleChange('brandPersonality', selected.join(', '))
+  }
+
+  const handleValuesChipsChange = (selected: string[]) => {
+    setSelectedValues(selected)
+    handleChange('values', selected.join(', '))
+  }
+
+  const handleContentThemesChipsChange = (selected: string[]) => {
+    setSelectedContentThemes(selected)
+    handleChange('contentThemes', selected.join(', '))
+  }
+
   const handleSave = async () => {
     if (!currentWorkspace) return
 
@@ -169,17 +285,17 @@ export default function BrandProfilePage() {
     <div className="flex-1 overflow-auto p-6 bg-sidebar">
       <div className="max-w-7xl mx-auto space-y-6">
         {/* Introduction Card */}
-        <Card className="bg-gradient-to-br from-palette-gold/10 to-palette-blue/10 border-gray-300">
+        <Card className="bg-gradient-to-br from-palette-gold/10 to-palette-blue/10 border-gray-300 shadow-md">
           <CardContent className="pt-6">
             <div className="flex items-start gap-4">
-              <div className="w-12 h-12 bg-palette-gold/20 rounded-full flex items-center justify-center flex-shrink-0">
-                <Sparkles className="h-6 w-6 text-palette-gold" />
+              <div className="w-12 h-12 bg-palette-gold rounded-lg flex items-center justify-center flex-shrink-0 shadow-sm">
+                <Sparkles className="h-6 w-6 text-white" />
               </div>
-              <div>
-                <h3 className="text-lg font-semibold text-palette-navy mb-2">
+              <div className="flex-1">
+                <h3 className="text-xl font-bold text-palette-navy mb-2 flex items-center gap-2">
                   Help AI Understand Your Brand
                 </h3>
-                <p className="text-sm text-palette-navy/70">
+                <p className="text-sm text-palette-navy/80 leading-relaxed">
                   Provide details about your brand to help our AI create more personalized and on-brand content. 
                   The more information you provide, the better the AI can match your brand&apos;s voice and values.
                 </p>
@@ -188,194 +304,293 @@ export default function BrandProfilePage() {
           </CardContent>
         </Card>
 
-        {/* Brand Basics */}
-        <Card className="border-gray-300 bg-white">
-          <CardHeader>
-            <CardTitle className="text-palette-navy">Brand Basics</CardTitle>
-            <CardDescription>Essential information about your brand</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="website" className="text-palette-navy">Website URL</Label>
-              <Input
-                id="website"
-                type="url"
-                value={brandProfile.website}
-                onChange={(e) => handleChange('website', e.target.value)}
-                placeholder="https://www.yourwebsite.com"
-                className="bg-white border-gray-300 placeholder:text-gray-400"
-              />
-            </div>
+        {/* Two Column Grid */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {/* Brand Basics */}
+          <Card className="border-gray-300 bg-white shadow-sm hover:shadow-md transition-shadow">
+            <CardHeader>
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 bg-blue-500/10 rounded-lg flex items-center justify-center">
+                  <Building2 className="h-5 w-5 text-blue-500" />
+                </div>
+                <div>
+                  <CardTitle className="text-palette-navy">Brand Basics</CardTitle>
+                  <CardDescription>Essential information about your brand</CardDescription>
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="website" className="text-palette-navy flex items-center gap-2">
+                  <Globe className="h-4 w-4 text-blue-500" />
+                  Website URL
+                </Label>
+                <Input
+                  id="website"
+                  type="url"
+                  value={brandProfile.website}
+                  onChange={(e) => handleChange('website', e.target.value)}
+                  placeholder="https://www.yourwebsite.com"
+                  className="bg-white border-gray-300 placeholder:text-gray-400"
+                />
+              </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="brandName" className="text-palette-navy">Brand Name</Label>
-              <Input
-                id="brandName"
-                value={brandProfile.brandName}
-                onChange={(e) => handleChange('brandName', e.target.value)}
-                placeholder="e.g., Acme Corp"
-                className="bg-white border-gray-300 placeholder:text-gray-400"
-              />
-            </div>
+              <div className="space-y-2">
+                <Label htmlFor="brandName" className="text-palette-navy flex items-center gap-2">
+                  <Building2 className="h-4 w-4 text-purple-500" />
+                  Brand Name
+                </Label>
+                <Input
+                  id="brandName"
+                  value={brandProfile.brandName}
+                  onChange={(e) => handleChange('brandName', e.target.value)}
+                  placeholder="e.g., Acme Corp"
+                  className="bg-white border-gray-300 placeholder:text-gray-400"
+                />
+              </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="industry" className="text-palette-navy">Industry</Label>
-              <Input
-                id="industry"
-                value={brandProfile.industry}
-                onChange={(e) => handleChange('industry', e.target.value)}
-                placeholder="e.g., Technology, Healthcare, Fashion"
-                className="bg-white border-gray-300 placeholder:text-gray-400"
-              />
-            </div>
+              <div className="space-y-2">
+                <Label htmlFor="industry" className="text-palette-navy flex items-center gap-2">
+                  <Briefcase className="h-4 w-4 text-green-500" />
+                  Industry
+                </Label>
+                <MultiSelectChips
+                  options={INDUSTRY_OPTIONS}
+                  selected={selectedIndustries}
+                  onChange={handleIndustryChipsChange}
+                  colorClass="bg-green-500"
+                />
+                <Input
+                  id="industry"
+                  value={brandProfile.industry}
+                  onChange={(e) => handleChange('industry', e.target.value)}
+                  placeholder="Or add custom industries..."
+                  className="bg-white border-gray-300 placeholder:text-gray-400 text-sm"
+                />
+              </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="tagline" className="text-palette-navy">Tagline / Slogan</Label>
-              <Input
-                id="tagline"
-                value={brandProfile.tagline}
-                onChange={(e) => handleChange('tagline', e.target.value)}
-                placeholder="e.g., Innovation that inspires"
-                className="bg-white border-gray-300 placeholder:text-gray-400"
-              />
-            </div>
-          </CardContent>
-        </Card>
+              <div className="space-y-2">
+                <Label htmlFor="tagline" className="text-palette-navy flex items-center gap-2">
+                  <Tag className="h-4 w-4 text-orange-500" />
+                  Tagline / Slogan
+                </Label>
+                <Input
+                  id="tagline"
+                  value={brandProfile.tagline}
+                  onChange={(e) => handleChange('tagline', e.target.value)}
+                  placeholder="e.g., Innovation that inspires"
+                  className="bg-white border-gray-300 placeholder:text-gray-400"
+                />
+              </div>
+            </CardContent>
+          </Card>
 
-        {/* Brand Identity */}
-        <Card className="border-gray-300 bg-white">
-          <CardHeader>
-            <CardTitle className="text-palette-navy">Brand Identity</CardTitle>
-            <CardDescription>What your brand stands for</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="mission" className="text-palette-navy">Mission Statement</Label>
-              <Textarea
-                id="mission"
-                value={brandProfile.mission}
-                onChange={(e) => handleChange('mission', e.target.value)}
-                placeholder="Describe your brand's purpose and what you aim to achieve"
-                className="bg-white border-gray-300 min-h-[100px] placeholder:text-gray-400"
-              />
-            </div>
+          {/* Brand Identity */}
+          <Card className="border-gray-300 bg-white shadow-sm hover:shadow-md transition-shadow">
+            <CardHeader>
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 bg-red-500/10 rounded-lg flex items-center justify-center">
+                  <Heart className="h-5 w-5 text-red-500" />
+                </div>
+                <div>
+                  <CardTitle className="text-palette-navy">Brand Identity</CardTitle>
+                  <CardDescription>What your brand stands for</CardDescription>
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="mission" className="text-palette-navy flex items-center gap-2">
+                  <Target className="h-4 w-4 text-red-500" />
+                  Mission Statement
+                </Label>
+                <Textarea
+                  id="mission"
+                  value={brandProfile.mission}
+                  onChange={(e) => handleChange('mission', e.target.value)}
+                  placeholder="Describe your brand's purpose and what you aim to achieve"
+                  className="bg-white border-gray-300 min-h-[100px] placeholder:text-gray-400"
+                />
+              </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="values" className="text-palette-navy">Core Values</Label>
-              <Textarea
-                id="values"
-                value={brandProfile.values}
-                onChange={(e) => handleChange('values', e.target.value)}
-                placeholder="e.g., Innovation, Integrity, Customer-first, Sustainability"
-                className="bg-white border-gray-300 min-h-[80px] placeholder:text-gray-400"
-              />
-            </div>
+              <div className="space-y-2">
+                <Label htmlFor="values" className="text-palette-navy flex items-center gap-2">
+                  <Shield className="h-4 w-4 text-indigo-500" />
+                  Core Values
+                </Label>
+                <MultiSelectChips
+                  options={VALUES_OPTIONS}
+                  selected={selectedValues}
+                  onChange={handleValuesChipsChange}
+                  colorClass="bg-indigo-500"
+                />
+                <Textarea
+                  id="values"
+                  value={brandProfile.values}
+                  onChange={(e) => handleChange('values', e.target.value)}
+                  placeholder="Or add custom values..."
+                  className="bg-white border-gray-300 min-h-[60px] placeholder:text-gray-400 text-sm"
+                />
+              </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="competitiveDifferentiators" className="text-palette-navy">
-                What Makes You Unique?
-              </Label>
-              <Textarea
-                id="competitiveDifferentiators"
-                value={brandProfile.competitiveDifferentiators}
-                onChange={(e) => handleChange('competitiveDifferentiators', e.target.value)}
-                placeholder="Describe what sets your brand apart from competitors"
-                className="bg-white border-gray-300 min-h-[80px] placeholder:text-gray-400"
-              />
-            </div>
-          </CardContent>
-        </Card>
+              <div className="space-y-2">
+                <Label htmlFor="competitiveDifferentiators" className="text-palette-navy flex items-center gap-2">
+                  <Lightbulb className="h-4 w-4 text-yellow-500" />
+                  What Makes You Unique?
+                </Label>
+                <Textarea
+                  id="competitiveDifferentiators"
+                  value={brandProfile.competitiveDifferentiators}
+                  onChange={(e) => handleChange('competitiveDifferentiators', e.target.value)}
+                  placeholder="Describe what sets your brand apart from competitors"
+                  className="bg-white border-gray-300 min-h-[80px] placeholder:text-gray-400"
+                />
+              </div>
+            </CardContent>
+          </Card>
 
-        {/* Target Audience & Voice */}
-        <Card className="border-gray-300 bg-white">
-          <CardHeader>
-            <CardTitle className="text-palette-navy">Audience & Voice</CardTitle>
-            <CardDescription>Who you&apos;re speaking to and how you communicate</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="targetAudience" className="text-palette-navy">Target Audience</Label>
-              <Textarea
-                id="targetAudience"
-                value={brandProfile.targetAudience}
-                onChange={(e) => handleChange('targetAudience', e.target.value)}
-                placeholder="Describe your ideal customers (demographics, interests, pain points)"
-                className="bg-white border-gray-300 min-h-[100px] placeholder:text-gray-400"
-              />
-            </div>
+          {/* Target Audience & Voice */}
+          <Card className="border-gray-300 bg-white shadow-sm hover:shadow-md transition-shadow">
+            <CardHeader>
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 bg-green-500/10 rounded-lg flex items-center justify-center">
+                  <Users className="h-5 w-5 text-green-500" />
+                </div>
+                <div>
+                  <CardTitle className="text-palette-navy">Audience & Voice</CardTitle>
+                  <CardDescription>Who you&apos;re speaking to and how you communicate</CardDescription>
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="targetAudience" className="text-palette-navy flex items-center gap-2">
+                  <Users className="h-4 w-4 text-green-500" />
+                  Target Audience
+                </Label>
+                <Textarea
+                  id="targetAudience"
+                  value={brandProfile.targetAudience}
+                  onChange={(e) => handleChange('targetAudience', e.target.value)}
+                  placeholder="Describe your ideal customers (demographics, interests, pain points)"
+                  className="bg-white border-gray-300 min-h-[100px] placeholder:text-gray-400"
+                />
+              </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="toneOfVoice" className="text-palette-navy">Tone of Voice</Label>
-              <Textarea
-                id="toneOfVoice"
-                value={brandProfile.toneOfVoice}
-                onChange={(e) => handleChange('toneOfVoice', e.target.value)}
-                placeholder="e.g., Professional yet approachable, Casual and friendly, Authoritative and expert"
-                className="bg-white border-gray-300 min-h-[80px] placeholder:text-gray-400"
-              />
-            </div>
+              <div className="space-y-2">
+                <Label htmlFor="toneOfVoice" className="text-palette-navy flex items-center gap-2">
+                  <MessageSquare className="h-4 w-4 text-cyan-500" />
+                  Tone of Voice
+                </Label>
+                <MultiSelectChips
+                  options={TONE_OPTIONS}
+                  selected={selectedTones}
+                  onChange={handleTonesChipsChange}
+                  colorClass="bg-cyan-500"
+                />
+                <Textarea
+                  id="toneOfVoice"
+                  value={brandProfile.toneOfVoice}
+                  onChange={(e) => handleChange('toneOfVoice', e.target.value)}
+                  placeholder="Or describe your custom tone..."
+                  className="bg-white border-gray-300 min-h-[60px] placeholder:text-gray-400 text-sm"
+                />
+              </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="brandPersonality" className="text-palette-navy">Brand Personality</Label>
-              <Textarea
-                id="brandPersonality"
-                value={brandProfile.brandPersonality}
-                onChange={(e) => handleChange('brandPersonality', e.target.value)}
-                placeholder="e.g., Innovative, Trustworthy, Bold, Caring, Playful"
-                className="bg-white border-gray-300 min-h-[80px] placeholder:text-gray-400"
-              />
-            </div>
-          </CardContent>
-        </Card>
+              <div className="space-y-2">
+                <Label htmlFor="brandPersonality" className="text-palette-navy flex items-center gap-2">
+                  <Palette className="h-4 w-4 text-pink-500" />
+                  Brand Personality
+                </Label>
+                <MultiSelectChips
+                  options={PERSONALITY_OPTIONS}
+                  selected={selectedPersonalities}
+                  onChange={handlePersonalitiesChipsChange}
+                  colorClass="bg-pink-500"
+                />
+                <Textarea
+                  id="brandPersonality"
+                  value={brandProfile.brandPersonality}
+                  onChange={(e) => handleChange('brandPersonality', e.target.value)}
+                  placeholder="Or describe custom personality traits..."
+                  className="bg-white border-gray-300 min-h-[60px] placeholder:text-gray-400 text-sm"
+                />
+              </div>
+            </CardContent>
+          </Card>
 
-        {/* Content Guidelines */}
-        <Card className="border-gray-300 bg-white">
-          <CardHeader>
-            <CardTitle className="text-palette-navy">Content Guidelines</CardTitle>
-            <CardDescription>What to include and what to avoid</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="keyMessages" className="text-palette-navy">Key Messages</Label>
-              <Textarea
-                id="keyMessages"
-                value={brandProfile.keyMessages}
-                onChange={(e) => handleChange('keyMessages', e.target.value)}
-                placeholder="Important messages you want to consistently communicate"
-                className="bg-white border-gray-300 min-h-[100px] placeholder:text-gray-400"
-              />
-            </div>
+          {/* Content Guidelines */}
+          <Card className="border-gray-300 bg-white shadow-sm hover:shadow-md transition-shadow">
+            <CardHeader>
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 bg-purple-500/10 rounded-lg flex items-center justify-center">
+                  <FileText className="h-5 w-5 text-purple-500" />
+                </div>
+                <div>
+                  <CardTitle className="text-palette-navy">Content Guidelines</CardTitle>
+                  <CardDescription>What to include and what to avoid</CardDescription>
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="keyMessages" className="text-palette-navy flex items-center gap-2">
+                  <Megaphone className="h-4 w-4 text-purple-500" />
+                  Key Messages
+                </Label>
+                <Textarea
+                  id="keyMessages"
+                  value={brandProfile.keyMessages}
+                  onChange={(e) => handleChange('keyMessages', e.target.value)}
+                  placeholder="Important messages you want to consistently communicate"
+                  className="bg-white border-gray-300 min-h-[100px] placeholder:text-gray-400"
+                />
+              </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="contentThemes" className="text-palette-navy">Preferred Content Themes</Label>
-              <Textarea
-                id="contentThemes"
-                value={brandProfile.contentThemes}
-                onChange={(e) => handleChange('contentThemes', e.target.value)}
-                placeholder="e.g., Product education, Industry insights, Customer success stories, Behind-the-scenes"
-                className="bg-white border-gray-300 min-h-[80px] placeholder:text-gray-400"
-              />
-            </div>
+              <div className="space-y-2">
+                <Label htmlFor="contentThemes" className="text-palette-navy flex items-center gap-2">
+                  <FileText className="h-4 w-4 text-teal-500" />
+                  Preferred Content Themes
+                </Label>
+                <MultiSelectChips
+                  options={CONTENT_THEMES_OPTIONS}
+                  selected={selectedContentThemes}
+                  onChange={handleContentThemesChipsChange}
+                  colorClass="bg-teal-500"
+                />
+                <Textarea
+                  id="contentThemes"
+                  value={brandProfile.contentThemes}
+                  onChange={(e) => handleChange('contentThemes', e.target.value)}
+                  placeholder="Or add custom content themes..."
+                  className="bg-white border-gray-300 min-h-[60px] placeholder:text-gray-400 text-sm"
+                />
+              </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="doNotMention" className="text-palette-navy">Topics to Avoid</Label>
-              <Textarea
-                id="doNotMention"
-                value={brandProfile.doNotMention}
-                onChange={(e) => handleChange('doNotMention', e.target.value)}
-                placeholder="Sensitive topics, competitors, or subjects you prefer not to discuss"
-                className="bg-white border-gray-300 min-h-[80px] placeholder:text-gray-400"
-              />
-            </div>
-          </CardContent>
-        </Card>
+              <div className="space-y-2">
+                <Label htmlFor="doNotMention" className="text-palette-navy flex items-center gap-2">
+                  <Ban className="h-4 w-4 text-red-500" />
+                  Topics to Avoid
+                </Label>
+                <Textarea
+                  id="doNotMention"
+                  value={brandProfile.doNotMention}
+                  onChange={(e) => handleChange('doNotMention', e.target.value)}
+                  placeholder="Sensitive topics, competitors, or subjects you prefer not to discuss"
+                  className="bg-white border-gray-300 min-h-[80px] placeholder:text-gray-400"
+                />
+              </div>
+            </CardContent>
+          </Card>
+        </div>
 
         {/* Save Button */}
         <div className="flex items-center justify-end gap-3 pb-6">
           <Button
             onClick={handleSave}
             disabled={isSaving}
-            className="bg-palette-gold hover:bg-palette-gold/90 text-palette-navy font-semibold"
+            size="lg"
+            className="bg-palette-gold hover:bg-palette-gold/90 text-palette-navy font-semibold shadow-md hover:shadow-lg transition-all"
           >
             {isSaving ? (
               <>
@@ -384,7 +599,7 @@ export default function BrandProfilePage() {
               </>
             ) : (
               <>
-                <Save className="h-4 w-4 mr-2" />
+                <Save className="h-5 w-5 mr-2" />
                 Save Brand Profile
               </>
             )}

@@ -238,7 +238,18 @@ export function ActionDialog({
             value={value}
             onChange={(e) => handleInputChange(field.name, e.target.value)}
             rows={field.rows || 3}
-            className="min-h-[80px] bg-palette-cream border-palette-navy/20 focus:!border-palette-navy/20 focus:!ring-1 focus:!ring-palette-navy/20 placeholder:text-palette-navy/40"
+            className="min-h-[80px] bg-gray-50 border-gray-300 focus:!border-palette-navy/20 focus:!ring-1 focus:!ring-palette-navy/20 placeholder:text-gray-400 resize-none"
+            style={{
+              height: 'auto',
+              minHeight: '80px',
+              maxHeight: '400px',
+              overflow: 'hidden'
+            }}
+            onInput={(e) => {
+              const target = e.target as HTMLTextAreaElement
+              target.style.height = 'auto'
+              target.style.height = Math.min(target.scrollHeight, 400) + 'px'
+            }}
           />
         );
       

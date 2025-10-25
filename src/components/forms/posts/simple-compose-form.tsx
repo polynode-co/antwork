@@ -398,7 +398,18 @@ export function SimpleComposeForm({ campaigns, onSuccess }: SimpleComposeFormPro
           onChange={(e) => setContent(e.target.value)}
           rows={12}
           maxLength={FORM_CONSTANTS.MAX_LENGTHS.POST_CONTENT}
-          className="border-gray-300 text-lg resize-none focus:ring-2 focus:ring-palette-navy/20 placeholder:text-gray-400"
+          className="border-gray-300 bg-gray-50 text-lg resize-none focus:ring-2 focus:ring-palette-navy/20 placeholder:text-gray-400 min-h-[200px]"
+          style={{
+            height: 'auto',
+            minHeight: '200px',
+            maxHeight: '600px',
+            overflow: 'hidden'
+          }}
+          onInput={(e) => {
+            const target = e.target as HTMLTextAreaElement
+            target.style.height = 'auto'
+            target.style.height = Math.min(target.scrollHeight, 600) + 'px'
+          }}
         />
 
         {/* Character Count */}
