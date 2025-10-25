@@ -30,29 +30,47 @@ import {
 import { Label } from '@/components/ui/label'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { db } from '@/lib/firebase'
-import { collection, query, where, getDocs } from 'firebase/firestore'
-import { PlatformSelector } from '@/components/ui/platform-selector'
 
 interface SimpleComposeFormProps {
   campaigns: Campaign[]
   onSuccess?: () => void
+  content: string
+  setContent: (content: string) => void
+  mediaFiles: MediaFile[]
+  setMediaFiles: (files: MediaFile[]) => void
+  selectedPlatforms: string[]
+  setSelectedPlatforms: (platforms: string[]) => void
+  publishMode: 'now' | 'schedule'
+  setPublishMode: (mode: 'now' | 'schedule') => void
+  scheduledDate: string
+  setScheduledDate: (date: string) => void
+  scheduledTime: string
+  setScheduledTime: (time: string) => void
 }
 
-export function SimpleComposeForm({ campaigns, onSuccess }: SimpleComposeFormProps) {
+export function SimpleComposeForm({ 
+  campaigns, 
+  onSuccess,
+  content,
+  setContent,
+  mediaFiles,
+  setMediaFiles,
+  selectedPlatforms,
+  setSelectedPlatforms,
+  publishMode,
+  setPublishMode,
+  scheduledDate,
+  setScheduledDate,
+  scheduledTime,
+  setScheduledTime
+}: SimpleComposeFormProps) {
   const { user } = useAuth()
   const { currentWorkspace } = useWorkspace()
   
   // Form state
-  const [content, setContent] = useState('')
-  const [mediaFiles, setMediaFiles] = useState<MediaFile[]>([])
   const [isGenerating, setIsGenerating] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [selectedCampaign, setSelectedCampaign] = useState('')
-  const [selectedPlatforms, setSelectedPlatforms] = useState<string[]>([])
-  const [scheduledDate, setScheduledDate] = useState('')
-  const [scheduledTime, setScheduledTime] = useState('')
-  const [publishMode, setPublishMode] = useState<'now' | 'schedule'>('now')
   
   // AI Generation state
   const [showAIOptions, setShowAIOptions] = useState(false)
@@ -67,9 +85,6 @@ export function SimpleComposeForm({ campaigns, onSuccess }: SimpleComposeFormPro
   
   // Brand profile state
   const [brandProfile, setBrandProfile] = useState<BrandProfile | null>(null)
-  
-  // Available platforms
-  const [availablePlatforms, setAvailablePlatforms] = useState<string[]>([])
 
   // Load brand profile
   useEffect(() => {
@@ -110,92 +125,6 @@ export function SimpleComposeForm({ campaigns, onSuccess }: SimpleComposeFormPro
     loadBrandProfile()
   }, [currentWorkspace])
 
-  // Check available platforms
-  useEffect(() => {
-    const checkAvailablePlatforms = async () => {
-      if (!currentWorkspace?.settings?.selectedSocialAccounts || !user?.uid) {
-        setAvailablePlatforms([])
-        return
-      }
-
-      const platforms: string[] = []
-      const selectedAccounts = currentWorkspace.settings.selectedSocialAccounts
-
-      try {
-        const accountsRef = collection(db, 'social_accounts')
-        const q = query(
-          accountsRef,
-          where('workspaceId', '==', currentWorkspace.id),
-          where('ownerId', '==', user.uid),
-          where('isActive', '==', true)
-        )
-        const snapshot = await getDocs(q)
-        
-        const activeAccountsByPlatform: Record<string, string[]> = {
-          x: [],
-          threads: [],
-          linkedin: [],
-          facebook: []
-        }
-        
-        snapshot.docs.forEach(doc => {
-          const data = doc.data()
-          const platform = data.platform as string
-          if (platform in activeAccountsByPlatform) {
-            activeAccountsByPlatform[platform].push(doc.id)
-          }
-        })
-
-        // Check each platform - only include if there's at least one valid, active account selected
-        if (activeAccountsByPlatform.x.length > 0) {
-          const validSelectedIds = (selectedAccounts.x || []).filter(id => id && typeof id === 'string' && id.trim().length > 0)
-          const hasActiveAccount = validSelectedIds.length > 0 && 
-            validSelectedIds.some(id => activeAccountsByPlatform.x.includes(id))
-          if (hasActiveAccount || activeAccountsByPlatform.x.length === 1) {
-            platforms.push('x')
-          }
-        }
-
-        if (activeAccountsByPlatform.threads.length > 0) {
-          const validSelectedIds = (selectedAccounts.threads || []).filter(id => id && typeof id === 'string' && id.trim().length > 0)
-          const hasActiveAccount = validSelectedIds.length > 0 && 
-            validSelectedIds.some(id => activeAccountsByPlatform.threads.includes(id))
-          if (hasActiveAccount || activeAccountsByPlatform.threads.length === 1) {
-            platforms.push('threads')
-          }
-        }
-
-        if (activeAccountsByPlatform.linkedin.length > 0) {
-          const validSelectedIds = (selectedAccounts.linkedin || []).filter(id => id && typeof id === 'string' && id.trim().length > 0)
-          const hasActiveAccount = validSelectedIds.length > 0 && 
-            validSelectedIds.some(id => activeAccountsByPlatform.linkedin.includes(id))
-          if (hasActiveAccount) {
-            platforms.push('linkedin')
-          }
-        }
-
-        if (selectedAccounts.facebook && selectedAccounts.facebook.length > 0) {
-          const validSelectedIds = (selectedAccounts.facebook || []).filter(id => id && typeof id === 'string' && id.trim().length > 0)
-          const hasPageSelected = snapshot.docs.some(doc => {
-            const data = doc.data()
-            return data.platform === 'facebook' && 
-                   data.accountType === 'page' && 
-                   validSelectedIds.includes(doc.id)
-          })
-          if (hasPageSelected) {
-            platforms.push('facebook')
-          }
-        }
-      } catch (error) {
-        console.error('Error checking available platforms:', error)
-      }
-
-      setAvailablePlatforms(platforms)
-    }
-
-    checkAvailablePlatforms()
-  }, [currentWorkspace?.id, currentWorkspace?.settings?.selectedSocialAccounts, user?.uid])
-
   // Set default campaign if only one exists
   useEffect(() => {
     if (campaigns.length === 1 && !selectedCampaign) {
@@ -214,7 +143,7 @@ export function SimpleComposeForm({ campaigns, onSuccess }: SimpleComposeFormPro
   }, [publishMode, scheduledDate])
 
   const insertEmoji = (emoji: string) => {
-    setContent(prev => prev + emoji)
+    setContent(content + emoji)
     setShowEmojiPicker(false)
   }
 
@@ -436,72 +365,6 @@ export function SimpleComposeForm({ campaigns, onSuccess }: SimpleComposeFormPro
               ))}
             </SelectContent>
           </Select>
-        </div>
-
-        {/* Publishing Options */}
-        <div className="space-y-3">
-          <Label className="text-sm font-medium text-palette-navy">Publishing Options *</Label>
-          <div className="flex gap-2">
-            <Button
-              type="button"
-              variant={publishMode === 'now' ? 'default' : 'outline'}
-              onClick={() => setPublishMode('now')}
-              className={publishMode === 'now' ? 'bg-palette-gold text-palette-navy hover:bg-palette-gold/90' : 'border-gray-300'}
-            >
-              <Plus className="h-4 w-4 mr-2" />
-              Publish Now
-            </Button>
-            <Button
-              type="button"
-              variant={publishMode === 'schedule' ? 'default' : 'outline'}
-              onClick={() => setPublishMode('schedule')}
-              className={publishMode === 'schedule' ? 'bg-palette-gold text-palette-navy hover:bg-palette-gold/90' : 'border-gray-300'}
-            >
-              <Calendar className="h-4 w-4 mr-2" />
-              Schedule
-            </Button>
-          </div>
-
-          {publishMode === 'schedule' && (
-            <div className="grid grid-cols-2 gap-3 pt-2">
-              <div>
-                <Label htmlFor="scheduled-date" className="text-sm">Scheduled Date *</Label>
-                <Input
-                  id="scheduled-date"
-                  type="date"
-                  value={scheduledDate}
-                  onChange={(e) => setScheduledDate(e.target.value)}
-                  className="mt-1 border-gray-300"
-                />
-              </div>
-              <div>
-                <Label htmlFor="scheduled-time" className="text-sm">Scheduled Time *</Label>
-                <Input
-                  id="scheduled-time"
-                  type="time"
-                  value={scheduledTime}
-                  onChange={(e) => setScheduledTime(e.target.value)}
-                  className="mt-1 border-gray-300"
-                />
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* Platform Selection */}
-        <div className="space-y-2">
-          <Label className="text-sm font-medium text-palette-navy">Platforms *</Label>
-          {availablePlatforms.length > 0 ? (
-            <PlatformSelector
-              value={selectedPlatforms}
-              onChange={setSelectedPlatforms}
-              availablePlatforms={availablePlatforms}
-            />
-          ) : (
-            <p className="text-sm text-gray-500">
-              No social media accounts connected. <a href={`/workspace/${currentWorkspace?.id}/socials`} className="text-palette-gold hover:underline">Connect accounts</a>
-            </p>
-          )}
         </div>
 
         {/* Media Preview */}
