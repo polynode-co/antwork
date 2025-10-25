@@ -236,8 +236,8 @@ export default function PostsPage() {
           <Card className="border-gray-300 bg-white">
             <CardContent className="pt-6">
               <div className="flex items-center gap-3">
-                <div className="w-12 h-12 bg-blue-50 rounded-lg flex items-center justify-center">
-                  <FileText className="h-6 w-6 text-blue-600" />
+                <div className="w-12 h-12 bg-gray-50 rounded-lg flex items-center justify-center">
+                  <FileText className="h-6 w-6 text-gray-600" />
                 </div>
                 <div>
                   <p className="text-2xl font-bold text-palette-navy">{workspacePosts.length}</p>
@@ -250,8 +250,8 @@ export default function PostsPage() {
           <Card className="border-gray-300 bg-white">
             <CardContent className="pt-6">
               <div className="flex items-center gap-3">
-                <div className="w-12 h-12 bg-green-50 rounded-lg flex items-center justify-center">
-                  <Clock className="h-6 w-6 text-green-600" />
+                <div className="w-12 h-12 bg-blue-50 rounded-lg flex items-center justify-center">
+                  <Clock className="h-6 w-6 text-blue-600" />
                 </div>
                 <div>
                   <p className="text-2xl font-bold text-palette-navy">
@@ -266,8 +266,8 @@ export default function PostsPage() {
           <Card className="border-gray-300 bg-white">
             <CardContent className="pt-6">
               <div className="flex items-center gap-3">
-                <div className="w-12 h-12 bg-gray-50 rounded-lg flex items-center justify-center">
-                  <CheckCircle2 className="h-6 w-6 text-gray-600" />
+                <div className="w-12 h-12 bg-green-50 rounded-lg flex items-center justify-center">
+                  <CheckCircle2 className="h-6 w-6 text-green-600" />
                 </div>
                 <div>
                   <p className="text-2xl font-bold text-palette-navy">
@@ -475,13 +475,13 @@ export default function PostsPage() {
                                   })}
                                 </div>
                                 {post.status === 'scheduled' && post.scheduledFor > new Date() && (
-                                  <Badge className="text-xs bg-green-100 text-green-700 border-green-300 hover:bg-green-100">
+                                  <Badge className="text-xs bg-blue-100 text-blue-700 border-blue-300 hover:bg-blue-100">
                                     <Clock className="h-3 w-3 mr-1" />
                                     Scheduled
                                   </Badge>
                                 )}
                                 {post.status === 'published' && (
-                                  <Badge className="text-xs bg-blue-100 text-blue-700 border-blue-300 hover:bg-blue-100">
+                                  <Badge className="text-xs bg-green-100 text-green-700 border-green-300 hover:bg-green-100">
                                     <CheckCircle2 className="h-3 w-3 mr-1" />
                                     Published
                                   </Badge>
@@ -499,7 +499,7 @@ export default function PostsPage() {
                                   </Badge>
                                 )}
                                 {post.scheduledFor <= new Date() && post.status === 'scheduled' && (
-                                  <Badge className="text-xs bg-blue-100 text-blue-700 border-blue-300 hover:bg-blue-100">
+                                  <Badge className="text-xs bg-green-100 text-green-700 border-green-300 hover:bg-green-100">
                                     <CheckCircle2 className="h-3 w-3 mr-1" />
                                     Published
                                   </Badge>
