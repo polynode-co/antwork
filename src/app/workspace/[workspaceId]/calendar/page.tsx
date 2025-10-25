@@ -4,7 +4,6 @@ import React, { useMemo, useState, useCallback } from 'react'
 import { Button } from '@/components/ui/button'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { toast } from 'sonner'
-import { CreatePostDialog } from '@/components/forms/posts/create-post-form'
 import { UpdatePostDialog } from '@/components/forms/posts/update-post-form'
 import { PostPreviewDialog } from '@/components/posts/post-preview-dialog'
 import { ScheduledPost } from '@/types/database'
@@ -16,7 +15,6 @@ export default function WorkspaceCalendar() {
   const { 
     campaigns, 
     scheduledPosts, 
-    currentCampaign,
     refreshPosts 
   } = useWorkspace()
   const params = useParams()
@@ -31,7 +29,6 @@ export default function WorkspaceCalendar() {
   const [currentDate, setCurrentDate] = useState(new Date())
   const [viewMode, setViewMode] = useState<'month' | 'week'>('month')
   const { user } = useAuth()
-  const [inlineCreate, setInlineCreate] = useState<{ open: boolean; date: Date | null }>({ open: false, date: null })
   const [draggedPost, setDraggedPost] = useState<{ postId: string; previewOffset: number } | null>(null)
   const [isDragging, setIsDragging] = useState(false)
   const [selectedPostForEdit, setSelectedPostForEdit] = useState<ScheduledPost | null>(null)
@@ -40,7 +37,6 @@ export default function WorkspaceCalendar() {
 
   // Reset local state when workspace changes
   React.useEffect(() => {
-    setInlineCreate({ open: false, date: null })
     setDraggedPost(null)
     setIsDragging(false)
     setSelectedPostForEdit(null)
@@ -363,12 +359,7 @@ export default function WorkspaceCalendar() {
                   onDrop={(e) => handleDropOnDay(e, day.fullDate)}
                 >
                   <div 
-                    className="p-2 hover:bg-sidebar-accent transition-colors h-full cursor-pointer"
-                    onClick={() => {
-                      if (currentCampaign && day.isCurrentMonth) {
-                        setInlineCreate({ open: true, date: day.fullDate })
-                      }
-                    }}
+                    className="p-2 transition-colors h-full"
                   >
                     <div className="flex items-start justify-between mb-2">
                       <span
@@ -450,28 +441,6 @@ export default function WorkspaceCalendar() {
                       className="absolute top-20 left-0 right-0 bottom-0"
                       onDragOver={handleDragOverDay}
                       onDrop={(e) => handleDropOnDay(e, d)}
-                      onClick={(e) => {
-                        if (!currentCampaign) return
-                        const container = e.currentTarget as HTMLDivElement
-                        const rect = container.getBoundingClientRect()
-                        const y = e.clientY - rect.top
-                        // Subtract header (80px), then compute time
-                        const yInGrid = Math.max(0, y)
-                        // Snap to 30px intervals (each drag = 30px = 15 minutes)
-                        const snappedY = Math.round(yInGrid / 30) * 30
-                        const totalMinutes = Math.round((snappedY / 30) * 15)
-                        const hours = Math.floor(totalMinutes / 60)
-                        const minutes = totalMinutes % 60
-                        const defaultDate = new Date(d)
-                        defaultDate.setHours(hours, minutes, 0, 0)
-                        // Fallback to header button if time is past
-                        if (defaultDate <= new Date()) {
-                          toast.error('Please pick a future time')
-                          return
-                        }
-                        // Trigger via a hidden CreatePostDialog instance rendered below
-                        setInlineCreate({ open: true, date: defaultDate })
-                      }}
                     >
                       {/* Today progress overlay (from 00:00 to now) */}
                       {isToday && (() => {
@@ -548,18 +517,6 @@ export default function WorkspaceCalendar() {
                         )
                       })}
                     </div>
-                    {/* Inline create dialog controlled by click on grid */}
-                    {currentCampaign && inlineCreate.open && (
-                      <CreatePostDialog
-                        campaignId={currentCampaign.id}
-        campaigns={workspaceCampaigns}
-                        onSuccess={async () => { await refreshPosts(); setInlineCreate({ open: false, date: null }) }}
-                        open={inlineCreate.open}
-                        onOpenChange={(o) => !o && setInlineCreate({ open: false, date: null })}
-                        defaultDate={inlineCreate.date || d}
-                        trigger={<div />}
-                      />
-                    )}
                   </div>
                 )
               })}
@@ -567,22 +524,6 @@ export default function WorkspaceCalendar() {
           </div>
         )}
       </div>
-
-      {/* Inline create dialog controlled by click on calendar cells */}
-      {currentCampaign && inlineCreate.open && (
-        <CreatePostDialog
-          campaignId={currentCampaign.id}
-          campaigns={workspaceCampaigns}
-          onSuccess={async () => { 
-            await refreshPosts(); 
-            setInlineCreate({ open: false, date: null }) 
-          }}
-          open={inlineCreate.open}
-          onOpenChange={(o) => !o && setInlineCreate({ open: false, date: null })}
-          defaultDate={inlineCreate.date || new Date()}
-          trigger={<div />}
-        />
-      )}
 
       {/* Post Preview Dialog */}
       {selectedPostForPreview && (

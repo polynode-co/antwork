@@ -23,7 +23,6 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { CreatePostDialog } from '@/components/forms/posts/create-post-form'
 import { UpdatePostDialog } from '@/components/forms/posts/update-post-form'
 import { PostPreviewDialog } from '@/components/posts/post-preview-dialog'
 import { BrandedLoading } from '@/components/ui/branded-loading'
@@ -220,17 +219,13 @@ export default function PostsPage() {
                 </p>
               </div>
             </div>
-            <CreatePostDialog
-              campaignId={workspaceCampaigns[0]?.id || ''}
-              campaigns={workspaceCampaigns}
-              onSuccess={refreshPosts}
-              trigger={
-                <Button className="bg-palette-gold hover:bg-palette-gold/90 text-palette-navy">
-                  <Plus className="h-4 w-4 mr-2" />
-                  Create Post
-                </Button>
-              }
-            />
+            <Button 
+              className="bg-palette-gold hover:bg-palette-gold/90 text-palette-navy"
+              onClick={() => router.push(`/workspace/${workspaceId}/compose`)}
+            >
+              <Plus className="h-4 w-4 mr-2" />
+              Create Post
+            </Button>
           </div>
         </div>
 
@@ -572,17 +567,13 @@ export default function PostsPage() {
                   : 'Create your first post to get started'}
               </p>
               {(!searchQuery && statusFilter === 'all' && platformFilter === 'all' && campaignFilter === 'all') && (
-                <CreatePostDialog
-                  campaignId={workspaceCampaigns[0]?.id || ''}
-                  campaigns={workspaceCampaigns}
-                  onSuccess={refreshPosts}
-                  trigger={
-                    <Button className="bg-palette-gold hover:bg-palette-gold/90 text-palette-navy">
-                      <Plus className="h-4 w-4 mr-2" />
-                      Create First Post
-                    </Button>
-                  }
-                />
+                <Button 
+                  className="bg-palette-gold hover:bg-palette-gold/90 text-palette-navy"
+                  onClick={() => router.push(`/workspace/${workspaceId}/compose`)}
+                >
+                  <Plus className="h-4 w-4 mr-2" />
+                  Create First Post
+                </Button>
               )}
             </CardContent>
           </Card>

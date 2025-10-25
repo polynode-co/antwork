@@ -11,7 +11,6 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { UpdateCampaignDialog } from '@/components/forms/campaigns/update-campaign-form'
 import { UpdatePostDialog } from '@/components/forms/posts/update-post-form'
-import { CreatePostDialog } from '@/components/forms/posts/create-post-form'
 import { PostPreviewDialog } from '@/components/posts/post-preview-dialog'
 import { BrandedLoading } from '@/components/ui/branded-loading'
 import { ScheduledPost } from '@/types/database'
@@ -280,17 +279,13 @@ export default function CampaignDetailsPage() {
               })}
             </div>
           </div>
-          <CreatePostDialog
-            campaignId={campaignId}
-            campaigns={campaigns.filter(c => c.workspaceId === workspaceId)}
-            onSuccess={refreshPosts}
-            trigger={
-              <Button className="bg-palette-gold hover:bg-palette-gold/90 text-palette-navy">
-                <Calendar className="h-4 w-4 mr-2" />
-                Schedule New Post
-              </Button>
-            }
-          />
+          <Button 
+            className="bg-palette-gold hover:bg-palette-gold/90 text-palette-navy"
+            onClick={() => router.push(`/workspace/${workspaceId}/compose`)}
+          >
+            <Calendar className="h-4 w-4 mr-2" />
+            Schedule New Post
+          </Button>
         </div>
 
         {/* Filtered Posts */}
@@ -408,17 +403,13 @@ export default function CampaignDetailsPage() {
                  'Failed posts will appear here if any occur'}
               </p>
               {activeFilter === 'all' && (
-                <CreatePostDialog
-                  campaignId={campaignId}
-                  campaigns={campaigns.filter(c => c.workspaceId === workspaceId)}
-                  onSuccess={refreshPosts}
-                  trigger={
-                    <Button className="bg-palette-gold hover:bg-palette-gold/90 text-palette-navy">
-                      <Calendar className="h-4 w-4 mr-2" />
-                      Schedule First Post
-                    </Button>
-                  }
-                />
+                <Button 
+                  className="bg-palette-gold hover:bg-palette-gold/90 text-palette-navy"
+                  onClick={() => router.push(`/workspace/${workspaceId}/compose`)}
+                >
+                  <Calendar className="h-4 w-4 mr-2" />
+                  Schedule First Post
+                </Button>
               )}
             </CardContent>
           </Card>
