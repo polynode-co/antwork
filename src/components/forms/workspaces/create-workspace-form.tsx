@@ -6,6 +6,7 @@ import { DatabaseService } from '@/services/database-service'
 import { StorageService } from '@/services/storage-service'
 import { useAuth } from '@/components/auth/auth-context'
 import { useWorkspace } from '@/contexts/workspace-context'
+import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import { FORM_CONSTANTS } from '@/components/forms/shared/form-constants'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
@@ -21,6 +22,7 @@ interface CreateWorkspaceDialogProps {
 export function CreateWorkspaceDialog({ trigger, onSuccess }: CreateWorkspaceDialogProps) {
   const { user } = useAuth()
   const { refreshData } = useWorkspace()
+  const router = useRouter()
   const [logoPreview, setLogoPreview] = React.useState<string | null>(null)
   const [selectedFile, setSelectedFile] = React.useState<File | null>(null)
   const fileInputRef = React.useRef<HTMLInputElement>(null)
@@ -87,6 +89,10 @@ export function CreateWorkspaceDialog({ trigger, onSuccess }: CreateWorkspaceDia
       setSelectedFile(null)
       
       toast.success('Workspace created successfully!')
+      
+      // Redirect to the new workspace
+      router.push(`/workspace/${workspaceId}/dashboard`)
+      
       onSuccess?.()
     } catch (error) {
       console.error('Error creating workspace:', error)

@@ -4,7 +4,7 @@ import {
   addDoc, 
   updateDoc, 
   deleteDoc, 
-  getDoc, 
+  getDoc as firestoreGetDoc, 
   getDocs, 
   query, 
   where, 
@@ -12,7 +12,8 @@ import {
   Timestamp,
   deleteField,
   onSnapshot,
-  Unsubscribe
+  Unsubscribe,
+  setDoc as firestoreSetDoc
 } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import {
@@ -98,7 +99,7 @@ export class DatabaseService {
 
   static async getWorkspace(workspaceId: string): Promise<Workspace | null> {
     const docRef = doc(db, 'workspaces', workspaceId);
-    const docSnap = await getDoc(docRef);
+    const docSnap = await firestoreGetDoc(docRef);
     
     if (!docSnap.exists()) return null;
     
@@ -217,7 +218,7 @@ export class DatabaseService {
 
   static async getCampaign(campaignId: string): Promise<Campaign | null> {
     const docRef = doc(db, 'campaigns', campaignId);
-    const docSnap = await getDoc(docRef);
+    const docSnap = await firestoreGetDoc(docRef);
     
     if (!docSnap.exists()) return null;
     
@@ -362,8 +363,36 @@ export class DatabaseService {
 
   // Delete operations
   static async deleteWorkspace(workspaceId: string): Promise<void> {
-    const docRef = doc(db, 'workspaces', workspaceId);
-    await deleteDoc(docRef);
+    // First, get all campaigns in this workspace
+    const campaignsQuery = query(
+      collection(db, 'campaigns'),
+      where('workspaceId', '==', workspaceId)
+    );
+    const campaignsSnapshot = await getDocs(campaignsQuery);
+    
+    // Delete all posts for each campaign
+    for (const campaignDoc of campaignsSnapshot.docs) {
+      const campaignId = campaignDoc.id;
+      
+      // Get all posts for this campaign
+      const postsQuery = query(
+        collection(db, 'posts'),
+        where('campaignId', '==', campaignId)
+      );
+      const postsSnapshot = await getDocs(postsQuery);
+      
+      // Delete each post
+      for (const postDoc of postsSnapshot.docs) {
+        await deleteDoc(doc(db, 'posts', postDoc.id));
+      }
+      
+      // Delete the campaign
+      await deleteDoc(doc(db, 'campaigns', campaignId));
+    }
+    
+    // Finally, delete the workspace itself
+    const workspaceRef = doc(db, 'workspaces', workspaceId);
+    await deleteDoc(workspaceRef);
   }
 
 
@@ -375,5 +404,20 @@ export class DatabaseService {
   static async deleteScheduledPost(postId: string): Promise<void> {
     const docRef = doc(db, 'posts', postId);
     await deleteDoc(docRef);
+  }
+
+  // Generic document operations (for subcollections like brand profiles)
+  static async getDoc(path: string) {
+    const docRef = doc(db, path);
+    return await firestoreGetDoc(docRef);
+  }
+
+  static async setDoc(path: string, data: Record<string, unknown>): Promise<void> {
+    const docRef = doc(db, path);
+    const docData = {
+      ...data,
+      updatedAt: Timestamp.now()
+    };
+    await firestoreSetDoc(docRef, docData);
   }
 }

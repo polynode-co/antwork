@@ -8,32 +8,18 @@ import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { Label } from '@/components/ui/label'
 import { DatabaseService } from '@/services/database-service'
+import { BrandProfile } from '@/types/database'
 import { toast } from 'sonner'
-import { Sparkles, Save, Globe, Loader2 } from 'lucide-react'
+import { Sparkles, Save } from 'lucide-react'
 import { BrandedLoading } from '@/components/ui/branded-loading'
 
-interface BrandProfile {
-  website?: string
-  brandName: string
-  industry: string
-  tagline: string
-  mission: string
-  values: string
-  targetAudience: string
-  toneOfVoice: string
-  brandPersonality: string
-  keyMessages: string
-  competitiveDifferentiators: string
-  contentThemes: string
-  doNotMention: string
-}
-
 export default function BrandProfilePage() {
-  const { currentWorkspace, refreshData } = useWorkspace()
+  const { currentWorkspace } = useWorkspace()
   
   const [isSaving, setIsSaving] = useState(false)
-  const [isAnalyzing, setIsAnalyzing] = useState(false)
+  const [isLoading, setIsLoading] = useState(true)
   const [brandProfile, setBrandProfile] = useState<BrandProfile>({
+    workspaceId: '',
     website: '',
     brandName: '',
     industry: '',
@@ -50,18 +36,76 @@ export default function BrandProfilePage() {
   })
 
   useEffect(() => {
-    if (currentWorkspace) {
-      // Load brand profile from workspace settings
-      const profile = currentWorkspace.settings?.brandProfile as BrandProfile | undefined
-      if (profile) {
-        setBrandProfile(profile)
-      } else {
-        // Initialize with workspace name if available
-        setBrandProfile(prev => ({
-          ...prev,
-          brandName: currentWorkspace.name
-        }))
+    const loadBrandProfile = async () => {
+      if (!currentWorkspace) return
+      
+      setIsLoading(true)
+      
+      // Reset brand profile state to default values first
+      setBrandProfile({
+        workspaceId: currentWorkspace.id,
+        website: '',
+        brandName: '',
+        industry: '',
+        tagline: '',
+        mission: '',
+        values: '',
+        targetAudience: '',
+        toneOfVoice: '',
+        brandPersonality: '',
+        keyMessages: '',
+        competitiveDifferentiators: '',
+        contentThemes: '',
+        doNotMention: ''
+      })
+      
+      try {
+        // Load brand profile from standalone collection
+        const brandProfileDoc = await DatabaseService.getDoc(
+          `brand_profiles/${currentWorkspace.id}`
+        )
+        
+        if (brandProfileDoc.exists()) {
+          const profileData = brandProfileDoc.data() as BrandProfile
+          setBrandProfile(profileData)
+        } else {
+          // Initialize with workspace name if no profile exists
+          setBrandProfile(prev => ({
+            ...prev,
+            brandName: currentWorkspace.name
+          }))
+        }
+      } catch (error) {
+        console.error('Error loading brand profile:', error)
+        toast.error('Failed to load brand profile')
+      } finally {
+        setIsLoading(false)
       }
+    }
+
+    loadBrandProfile()
+  }, [currentWorkspace])
+
+  // Reset state when workspace becomes null (cleanup effect)
+  useEffect(() => {
+    if (!currentWorkspace) {
+      setBrandProfile({
+        workspaceId: '',
+        website: '',
+        brandName: '',
+        industry: '',
+        tagline: '',
+        mission: '',
+        values: '',
+        targetAudience: '',
+        toneOfVoice: '',
+        brandPersonality: '',
+        keyMessages: '',
+        competitiveDifferentiators: '',
+        contentThemes: '',
+        doNotMention: ''
+      })
+      setIsLoading(false)
     }
   }, [currentWorkspace])
 
@@ -72,69 +116,38 @@ export default function BrandProfilePage() {
     }))
   }
 
-  const handleAnalyzeWebsite = async () => {
-    if (!brandProfile.website) {
-      toast.error('Please enter a website URL first')
-      return
-    }
-
-    setIsAnalyzing(true)
-    try {
-      const response = await fetch('/api/brand/analyze-website', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ 
-          website: brandProfile.website,
-          workspaceId: currentWorkspace?.id
-        }),
-      })
-
-      if (!response.ok) {
-        throw new Error('Failed to analyze website')
-      }
-
-      const data = await response.json()
-      
-      // Update brand profile with extracted data, but don't overwrite existing values
-      setBrandProfile(prev => ({
-        ...prev,
-        brandName: data.brandName || prev.brandName,
-        industry: data.industry || prev.industry,
-        tagline: data.tagline || prev.tagline,
-        mission: data.mission || prev.mission,
-        values: data.values || prev.values,
-        targetAudience: data.targetAudience || prev.targetAudience,
-        toneOfVoice: data.toneOfVoice || prev.toneOfVoice,
-        brandPersonality: data.brandPersonality || prev.brandPersonality,
-        keyMessages: data.keyMessages || prev.keyMessages,
-        competitiveDifferentiators: data.competitiveDifferentiators || prev.competitiveDifferentiators,
-        contentThemes: data.contentThemes || prev.contentThemes,
-      }))
-      
-      toast.success('Brand information extracted from website!')
-    } catch (error) {
-      console.error('Error analyzing website:', error)
-      toast.error('Failed to analyze website. Please check the URL and try again.')
-    } finally {
-      setIsAnalyzing(false)
-    }
-  }
-
   const handleSave = async () => {
     if (!currentWorkspace) return
 
     setIsSaving(true)
     try {
-      await DatabaseService.updateWorkspace(currentWorkspace.id, {
-        settings: {
-          ...currentWorkspace.settings,
-          brandProfile
-        }
-      })
+      // Save brand profile to standalone collection
+      await DatabaseService.setDoc(
+        `brand_profiles/${currentWorkspace.id}`,
+        brandProfile as unknown as Record<string, unknown>
+      )
       
-      await refreshData()
+      // Trigger document import to Discovery Engine
+      try {
+        const importResponse = await fetch('/api/import-documents', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+        })
+
+        if (!importResponse.ok) {
+          const errorData = await importResponse.json()
+          console.warn('Document import failed:', errorData.message)
+          // Don't fail the entire save operation if import fails
+        } else {
+          console.log('Document import completed successfully')
+        }
+      } catch (importError) {
+        console.warn('Document import error:', importError)
+        // Don't fail the entire save operation if import fails
+      }
+      
       toast.success('Brand profile saved successfully!')
     } catch (error) {
       console.error('Error saving brand profile:', error)
@@ -144,7 +157,7 @@ export default function BrandProfilePage() {
     }
   }
 
-  if (!currentWorkspace) {
+  if (!currentWorkspace || isLoading) {
     return (
       <div className="flex items-center justify-center h-full">
         <BrandedLoading />
@@ -154,7 +167,7 @@ export default function BrandProfilePage() {
 
   return (
     <div className="flex-1 overflow-auto p-6 bg-sidebar">
-      <div className="max-w-4xl mx-auto space-y-6">
+      <div className="max-w-7xl mx-auto space-y-6">
         {/* Introduction Card */}
         <Card className="bg-gradient-to-br from-palette-gold/10 to-palette-blue/10 border-gray-300">
           <CardContent className="pt-6">
@@ -184,37 +197,14 @@ export default function BrandProfilePage() {
           <CardContent className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="website" className="text-palette-navy">Website URL</Label>
-              <div className="flex gap-2">
-                <Input
-                  id="website"
-                  type="url"
-                  value={brandProfile.website}
-                  onChange={(e) => handleChange('website', e.target.value)}
-                  placeholder="https://www.yourwebsite.com"
-                  className="bg-white border-gray-300 placeholder:text-gray-400"
-                />
-                <Button
-                  onClick={handleAnalyzeWebsite}
-                  disabled={isAnalyzing || !brandProfile.website}
-                  variant="outline"
-                  className="border-palette-gold text-palette-gold hover:bg-palette-gold/10 flex-shrink-0"
-                >
-                  {isAnalyzing ? (
-                    <>
-                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                      Analyzing...
-                    </>
-                  ) : (
-                    <>
-                      <Globe className="h-4 w-4 mr-2" />
-                      Analyze
-                    </>
-                  )}
-                </Button>
-              </div>
-              <p className="text-xs text-gray-500">
-                Enter your website URL and click Analyze to automatically extract brand information
-              </p>
+              <Input
+                id="website"
+                type="url"
+                value={brandProfile.website}
+                onChange={(e) => handleChange('website', e.target.value)}
+                placeholder="https://www.yourwebsite.com"
+                className="bg-white border-gray-300 placeholder:text-gray-400"
+              />
             </div>
 
             <div className="space-y-2">

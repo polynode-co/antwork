@@ -11,6 +11,23 @@ export interface User {
   stripeCustomerId?: string;
 }
 
+export interface BrandProfile {
+  workspaceId: string;
+  website?: string;
+  brandName: string;
+  industry: string;
+  tagline: string;
+  mission: string;
+  values: string;
+  targetAudience: string;
+  toneOfVoice: string;
+  brandPersonality: string;
+  keyMessages: string;
+  competitiveDifferentiators: string;
+  contentThemes: string;
+  doNotMention: string;
+}
+
 export interface Workspace {
   id: string;
   name: string;
@@ -38,21 +55,6 @@ export interface Workspace {
     defaultPostingSchedule?: {
       timezone: string;
       preferredTimes: string[]; // Array of time strings like "09:00", "18:00"
-    };
-    // Brand profile for AI personalization
-    brandProfile?: {
-      brandName: string;
-      industry: string;
-      tagline: string;
-      mission: string;
-      values: string;
-      targetAudience: string;
-      toneOfVoice: string;
-      brandPersonality: string;
-      keyMessages: string;
-      competitiveDifferentiators: string;
-      contentThemes: string;
-      doNotMention: string;
     };
   };
 }
@@ -117,7 +119,7 @@ export interface SocialAccount {
   accountId: string; // Platform-specific account ID
   accountName: string; // Display name on the platform
   accountHandle: string; // @username or handle
-  accountType?: 'personal' | 'organization'; // Type of account (for LinkedIn, etc.)
+  accountType?: 'personal' | 'organization' | 'page'; // Type of account (for LinkedIn, Facebook, etc.)
   profileImageUrl?: string;
   isActive: boolean;
   connectedAt: Date;

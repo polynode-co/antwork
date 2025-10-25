@@ -25,6 +25,18 @@ service cloud.firestore {
         request.auth.uid in request.resource.data.members;
     }
 
+    // Brand profiles collection (standalone)
+    match /brand_profiles/{profileId} {
+      // Allow read/write if user is a member of the workspace
+      // Use exists() to handle cases where document might not exist yet
+      allow read, write: if isAuthenticated() && 
+        (resource == null || request.auth.uid in get(/databases/$(database)/documents/workspaces/$(resource.data.workspaceId)).data.members);
+      
+      // Allow create if user is a member of the workspace specified in the new document
+      allow create: if isAuthenticated() && 
+        request.auth.uid in get(/databases/$(database)/documents/workspaces/$(request.resource.data.workspaceId)).data.members;
+    }
+
     // Campaigns collection
     // Campaigns now belong directly to workspaces
     match /campaigns/{campaignId} {

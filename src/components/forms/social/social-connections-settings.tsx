@@ -473,6 +473,9 @@ export function SocialConnectionsSettings({
                   {account.accountType === 'organization' && (
                     <Badge variant="secondary" className="text-xs">Company</Badge>
                   )}
+                  {platform === 'facebook' && account.accountType === 'page' && (
+                    <Badge variant="secondary" className="text-xs">Business Account</Badge>
+                  )}
                 </div>
                 <span className={FORM_STYLES.helperText}>{account.accountHandle}</span>
               </div>

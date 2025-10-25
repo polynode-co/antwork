@@ -5,6 +5,7 @@ import { useSearchParams, useRouter, useParams } from 'next/navigation';
 import { useWorkspace } from '@/contexts/workspace-context';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 import { Share2, Plus, Trash2, RefreshCw, ArrowLeft } from 'lucide-react';
 import { BrandedLoading } from '@/components/ui/branded-loading';
 import { toast } from 'sonner';
@@ -323,7 +324,8 @@ export default function SocialsPage() {
                         <div>
                           <CardTitle className="text-lg text-palette-navy">{platformName}</CardTitle>
                           <CardDescription className="text-sm text-gray-500">
-                            {account.accountType === 'organization' ? 'Company Page' : 'Personal Account'}
+                            {account.accountType === 'organization' ? 'Company Page' : 
+                             account.accountType === 'page' ? 'Business Account' : 'Personal Account'}
                           </CardDescription>
                         </div>
                       </div>
@@ -349,7 +351,12 @@ export default function SocialsPage() {
                         />
                       )}
                       <div className="flex-1 min-w-0">
-                        <p className="font-medium text-gray-900 truncate">{account.accountName}</p>
+                        <div className="flex items-center gap-2">
+                          <p className="font-medium text-gray-900 truncate">{account.accountName}</p>
+                          {account.platform === 'facebook' && account.accountType === 'page' && (
+                            <Badge variant="secondary" className="text-xs">Business Account</Badge>
+                          )}
+                        </div>
                         <p className="text-sm text-gray-500 truncate">{account.accountHandle}</p>
                       </div>
                     </div>

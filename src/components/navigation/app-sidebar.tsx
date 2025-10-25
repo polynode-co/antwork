@@ -14,6 +14,7 @@ import {
   Calendar,
   Sparkles,
   FileText,
+  PenTool,
 } from "lucide-react"
 
 import { NavUser } from "./nav-user"
@@ -290,6 +291,39 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                 >
                   <Calendar className="h-4 w-4 flex-shrink-0" />
                   <span className="text-sm">Calendar</span>
+                </button>
+              )}
+
+              {/* Compose View */}
+              {isCollapsed ? (
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <button 
+                      onClick={() => router.push(`/workspace/${currentWorkspace.id}/compose`)}
+                      className={`flex items-center gap-3 p-2 rounded-lg transition-all w-full justify-center ${
+                        pathname?.includes('/compose') 
+                          ? 'bg-black/10 text-sidebar-foreground' 
+                          : 'hover:bg-black/5 hover:shadow-sm text-sidebar-foreground/60 hover:text-sidebar-foreground'
+                      }`}
+                    >
+                      <PenTool className="h-4 w-4 flex-shrink-0" />
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent side="right" className="bg-palette-navy text-white border-palette-navy">
+                    <p>Compose</p>
+                  </TooltipContent>
+                </Tooltip>
+              ) : (
+                <button 
+                  onClick={() => router.push(`/workspace/${currentWorkspace.id}/compose`)}
+                  className={`flex items-center gap-3 p-2 rounded-lg transition-all w-full ${
+                    pathname?.includes('/compose') 
+                      ? 'bg-black/10 text-sidebar-foreground' 
+                      : 'hover:bg-black/5 hover:shadow-sm text-sidebar-foreground/60 hover:text-sidebar-foreground'
+                  }`}
+                >
+                  <PenTool className="h-4 w-4 flex-shrink-0" />
+                  <span className="text-sm">Compose</span>
                 </button>
               )}
 
