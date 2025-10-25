@@ -16,7 +16,7 @@ export default function ComposePage() {
   const router = useRouter()
   const workspaceId = params.workspaceId as string
   
-  const { campaigns, currentWorkspace } = useWorkspace()
+  const { campaigns, currentWorkspace, refreshPosts } = useWorkspace()
 
   // Get workspace-specific campaigns
   const workspaceCampaigns = campaigns.filter(c => c.workspaceId === workspaceId)
@@ -61,7 +61,9 @@ export default function ComposePage() {
         {/* Compose Form */}
         <SimpleComposeForm
           campaigns={workspaceCampaigns}
-          onSuccess={() => {
+          onSuccess={async () => {
+            // Refresh posts before redirecting
+            await refreshPosts()
             // Redirect to posts page after successful creation
             router.push(`/workspace/${workspaceId}/posts`)
           }}

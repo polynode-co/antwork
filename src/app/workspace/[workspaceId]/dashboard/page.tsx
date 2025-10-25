@@ -30,9 +30,7 @@ export default function WorkspaceDashboard() {
   
   // Get workspace-specific data
   const workspaceCampaigns = campaigns.filter(c => c.workspaceId === workspaceId)
-  const workspacePosts = scheduledPosts.filter(p => 
-    workspaceCampaigns.some(c => c.id === p.campaignId)
-  )
+  const workspacePosts = scheduledPosts.filter(p => p.workspaceId === workspaceId)
 
   // Calculate workspace metrics
   const totalCampaigns = workspaceCampaigns.length

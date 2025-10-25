@@ -146,37 +146,41 @@ export function SimpleComposeForm({ campaigns, onSuccess }: SimpleComposeFormPro
           }
         })
 
-        // Check each platform
+        // Check each platform - only include if there's at least one valid, active account selected
         if (activeAccountsByPlatform.x.length > 0) {
-          const hasActiveAccount = selectedAccounts.x && selectedAccounts.x.length > 0 && 
-            selectedAccounts.x.some(id => activeAccountsByPlatform.x.includes(id))
+          const validSelectedIds = (selectedAccounts.x || []).filter(id => id && typeof id === 'string' && id.trim().length > 0)
+          const hasActiveAccount = validSelectedIds.length > 0 && 
+            validSelectedIds.some(id => activeAccountsByPlatform.x.includes(id))
           if (hasActiveAccount || activeAccountsByPlatform.x.length === 1) {
             platforms.push('x')
           }
         }
 
         if (activeAccountsByPlatform.threads.length > 0) {
-          const hasActiveAccount = selectedAccounts.threads && selectedAccounts.threads.length > 0 && 
-            selectedAccounts.threads.some(id => activeAccountsByPlatform.threads.includes(id))
+          const validSelectedIds = (selectedAccounts.threads || []).filter(id => id && typeof id === 'string' && id.trim().length > 0)
+          const hasActiveAccount = validSelectedIds.length > 0 && 
+            validSelectedIds.some(id => activeAccountsByPlatform.threads.includes(id))
           if (hasActiveAccount || activeAccountsByPlatform.threads.length === 1) {
             platforms.push('threads')
           }
         }
 
         if (activeAccountsByPlatform.linkedin.length > 0) {
-          const hasActiveAccount = selectedAccounts.linkedin && selectedAccounts.linkedin.length > 0 && 
-            selectedAccounts.linkedin.some(id => activeAccountsByPlatform.linkedin.includes(id))
+          const validSelectedIds = (selectedAccounts.linkedin || []).filter(id => id && typeof id === 'string' && id.trim().length > 0)
+          const hasActiveAccount = validSelectedIds.length > 0 && 
+            validSelectedIds.some(id => activeAccountsByPlatform.linkedin.includes(id))
           if (hasActiveAccount) {
             platforms.push('linkedin')
           }
         }
 
         if (selectedAccounts.facebook && selectedAccounts.facebook.length > 0) {
+          const validSelectedIds = (selectedAccounts.facebook || []).filter(id => id && typeof id === 'string' && id.trim().length > 0)
           const hasPageSelected = snapshot.docs.some(doc => {
             const data = doc.data()
             return data.platform === 'facebook' && 
                    data.accountType === 'page' && 
-                   selectedAccounts.facebook?.includes(doc.id)
+                   validSelectedIds.includes(doc.id)
           })
           if (hasPageSelected) {
             platforms.push('facebook')
@@ -265,6 +269,11 @@ export function SimpleComposeForm({ campaigns, onSuccess }: SimpleComposeFormPro
       return
     }
 
+    if (!currentWorkspace) {
+      toast.error('No workspace selected')
+      return
+    }
+
     if (!content.trim()) {
       toast.error('Please enter post content')
       return
@@ -275,12 +284,8 @@ export function SimpleComposeForm({ campaigns, onSuccess }: SimpleComposeFormPro
       return
     }
 
-    // Use first campaign as default if none selected
-    const campaignId = selectedCampaign || campaigns[0]?.id
-    if (!campaignId) {
-      toast.error('Please create a campaign first')
-      return
-    }
+    // Use selected campaign or first campaign as default, but allow posts without campaigns
+    const campaignId = selectedCampaign || campaigns[0]?.id || null
 
     setIsSubmitting(true)
     try {
@@ -335,6 +340,7 @@ export function SimpleComposeForm({ campaigns, onSuccess }: SimpleComposeFormPro
         },
         body: JSON.stringify({
           userId: user.uid,
+          workspaceId: currentWorkspace.id,
           campaignId: campaignId,
           content: postContent,
           scheduledFor: scheduledDateTime.toISOString(),

@@ -70,9 +70,7 @@ export default function PostsPage() {
 
   // Get workspace-specific data first
   const workspaceCampaigns = campaigns.filter(c => c.workspaceId === workspaceId)
-  const workspacePosts = scheduledPosts.filter(p => 
-    workspaceCampaigns.some(c => c.id === p.campaignId)
-  )
+  const workspacePosts = scheduledPosts.filter(p => p.workspaceId === workspaceId)
 
   // Filter and search posts
   const getFilteredPosts = () => {

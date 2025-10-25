@@ -7,10 +7,10 @@ const adminDb = getAdminDb();
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { userId, campaignId, content, scheduledFor, platforms } = body;
+    const { userId, workspaceId, campaignId, content, scheduledFor, platforms } = body;
 
-    // Validate required fields
-    if (!userId || !campaignId || !content || !scheduledFor || !platforms) {
+    // Validate required fields (campaignId is optional)
+    if (!userId || !workspaceId || !content || !scheduledFor || !platforms) {
       return NextResponse.json(
         { error: 'Missing required fields' },
         { status: 400 }
@@ -36,6 +36,7 @@ export async function POST(request: NextRequest) {
 
     // Create the post in Firestore
     const postData = {
+      workspaceId,
       campaignId,
       ownerId: userId,
       content,

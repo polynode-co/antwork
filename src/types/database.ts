@@ -84,7 +84,8 @@ export interface Campaign {
 
 export interface ScheduledPost {
   id: string;
-  campaignId: string; // Reference to campaign
+  workspaceId: string; // Reference to workspace
+  campaignId: string | null; // Reference to campaign (optional)
   ownerId: string; // User ID who owns this post
   content: {
     text: string;

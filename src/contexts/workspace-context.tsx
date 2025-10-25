@@ -51,12 +51,8 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
           const workspaceCampaigns = await DatabaseService.getCampaignsByWorkspace(currentWorkspace.id, user.uid);
           setCampaigns(workspaceCampaigns);
           
-          // Fetch all posts for all campaigns in this workspace
-          const allPosts: ScheduledPost[] = [];
-          for (const campaign of workspaceCampaigns) {
-            const posts = await DatabaseService.getScheduledPostsByCampaign(campaign.id);
-            allPosts.push(...posts);
-          }
+          // Fetch all posts for this workspace (including posts without campaigns)
+          const allPosts = await DatabaseService.getScheduledPostsByWorkspace(currentWorkspace.id);
           setScheduledPosts(allPosts);
         } catch (error) {
           console.error('Error refreshing campaigns:', error);
@@ -75,23 +71,25 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   }, [user?.uid, currentWorkspace]);
 
   const refreshPosts = useCallback(async () => {
-    if (!currentWorkspace?.id || !user?.uid) return;
+    if (!currentWorkspace?.id || !user?.uid) {
+      console.log('[WorkspaceContext] refreshPosts skipped - no workspace or user');
+      return;
+    }
     
+    console.log('[WorkspaceContext] refreshPosts called for workspace:', currentWorkspace.id);
     try {
       setCampaignsLoading(true);
       // Fetch all campaigns for this workspace
       const workspaceCampaigns = await DatabaseService.getCampaignsByWorkspace(currentWorkspace.id, user.uid);
+      console.log('[WorkspaceContext] Fetched campaigns:', workspaceCampaigns.length);
       setCampaigns(workspaceCampaigns);
       
-      // Fetch all posts for all campaigns in this workspace
-      const allPosts: ScheduledPost[] = [];
-      for (const campaign of workspaceCampaigns) {
-        const posts = await DatabaseService.getScheduledPostsByCampaign(campaign.id);
-        allPosts.push(...posts);
-      }
+      // Fetch all posts for this workspace (including posts without campaigns)
+      const allPosts = await DatabaseService.getScheduledPostsByWorkspace(currentWorkspace.id);
+      console.log('[WorkspaceContext] Fetched posts:', allPosts.length);
       setScheduledPosts(allPosts);
     } catch (error) {
-      console.error('Error refreshing posts:', error);
+      console.error('[WorkspaceContext] Error refreshing posts:', error);
     } finally {
       setCampaignsLoading(false);
     }
@@ -118,12 +116,8 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
           setCurrentCampaignState(null);
         }
         
-        // Always fetch posts for ALL campaigns in the workspace to prevent posts from disappearing
-        const allPosts: ScheduledPost[] = [];
-        for (const campaign of workspaceCampaigns) {
-          const posts = await DatabaseService.getScheduledPostsByCampaign(campaign.id);
-          allPosts.push(...posts);
-        }
+        // Fetch all posts for this workspace (including posts without campaigns)
+        const allPosts = await DatabaseService.getScheduledPostsByWorkspace(workspace.id);
         setScheduledPosts(allPosts);
       } catch (error) {
         console.error('Error fetching campaigns:', error);

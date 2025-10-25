@@ -50,16 +50,17 @@ service cloud.firestore {
 
     // Posts collection
     match /posts/{postId} {
-      // Any member of a campaign can read the posts within it.
-      allow read: if isAuthenticated() && request.auth.uid in get(/databases/$(database)/documents/campaigns/$(resource.data.campaignId)).data.members;
+      // Any member of a workspace can read the posts within it.
+      allow read: if isAuthenticated() && 
+        request.auth.uid in get(/databases/$(database)/documents/workspaces/$(resource.data.workspaceId)).data.members;
       
       // Only the original author can update or delete their post.
       allow update, delete: if isAuthenticated() && isOwner(resource.data.ownerId);
 
-      // A user must be a member of a campaign to create a post in it.
+      // A user must be a member of a workspace to create a post in it.
       allow create: if isAuthenticated() && 
         request.auth.uid == request.resource.data.ownerId &&
-        request.auth.uid in get(/databases/$(database)/documents/campaigns/$(request.resource.data.campaignId)).data.members;
+        request.auth.uid in get(/databases/$(database)/documents/workspaces/$(request.resource.data.workspaceId)).data.members;
     }
 
     // Social media accounts collection

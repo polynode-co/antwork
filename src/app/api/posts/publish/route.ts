@@ -65,23 +65,12 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Get the campaign to find the workspace
-    const campaignRef = adminDb.collection('campaigns').doc(post.campaignId);
-    const campaignSnap = await campaignRef.get();
-    
-    if (!campaignSnap.exists) {
-      return NextResponse.json(
-        { error: 'Campaign not found' },
-        { status: 404 }
-      );
-    }
-
-    const campaign = campaignSnap.data();
-    const workspaceId = campaign?.workspaceId;
+    // Get the workspace ID from the post
+    const workspaceId = post.workspaceId;
 
     if (!workspaceId) {
       return NextResponse.json(
-        { error: 'Workspace ID not found in campaign' },
+        { error: 'Workspace ID not found in post' },
         { status: 404 }
       );
     }
@@ -121,9 +110,12 @@ export async function POST(request: NextRequest) {
     }
 
     const results = await Promise.allSettled(
-      filteredPlatforms.map((platform) => 
-        publishToSocialMedia(platform, post, (selectedAccounts as Record<string, string[]>)[platform] || [])
-      )
+      filteredPlatforms.map((platform) => {
+        const accountIds = (selectedAccounts as Record<string, string[]>)[platform] || [];
+        // Filter out null, undefined, or empty account IDs
+        const validAccountIds = accountIds.filter(id => id && typeof id === 'string' && id.trim().length > 0);
+        return publishToSocialMedia(platform, post, validAccountIds);
+      })
     );
 
     // Build platform status object
@@ -224,10 +216,12 @@ async function publishToSocialMedia(
     throw new Error(`No accounts selected for platform: ${platform}`);
   }
 
-  // Get social accounts
+  // Get social accounts (filter out null/undefined/empty IDs)
   const accountsRef = adminDb.collection('social_accounts');
   const accounts: SocialAccount[] = [];
-  for (const id of selectedAccountIds) {
+  const validAccountIds = selectedAccountIds.filter(id => id && typeof id === 'string' && id.trim().length > 0);
+  
+  for (const id of validAccountIds) {
     const accountSnap = await accountsRef.doc(id).get();
     if (accountSnap.exists) {
       const accountData = accountSnap.data() as Omit<SocialAccount, 'id'>;

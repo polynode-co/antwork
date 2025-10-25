@@ -266,6 +266,31 @@ export class DatabaseService {
     });
   }
 
+  static async getScheduledPostsByWorkspace(workspaceId: string): Promise<ScheduledPost[]> {
+    console.log('[DatabaseService] Fetching posts for workspaceId:', workspaceId);
+    const q = query(
+      collection(db, 'posts'),
+      where('workspaceId', '==', workspaceId),
+      orderBy('scheduledFor', 'asc')
+    );
+    
+    const snapshot = await getDocs(q);
+    console.log('[DatabaseService] Found', snapshot.docs.length, 'posts for workspace', workspaceId);
+    const posts = snapshot.docs.map(doc => {
+      const data = doc.data();
+      return {
+        id: doc.id,
+        ...data,
+        scheduledFor: data.scheduledFor?.toDate?.() || new Date(),
+        createdAt: data.createdAt?.toDate?.() || new Date(),
+        updatedAt: data.updatedAt?.toDate?.() || new Date(),
+        publishedAt: data.publishedAt?.toDate?.()
+      } as ScheduledPost;
+    });
+    console.log('[DatabaseService] Returning posts:', posts);
+    return posts;
+  }
+
   // Real-time listener for scheduled posts by campaign
   static subscribeToScheduledPostsByCampaign(
     campaignId: string,

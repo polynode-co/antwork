@@ -21,10 +21,7 @@ export default function WorkspaceCalendar() {
   const workspaceId = params.workspaceId as string
   
   // Get workspace-specific data
-  const workspaceCampaigns = campaigns.filter(c => c.workspaceId === workspaceId)
-  const workspacePosts = scheduledPosts.filter(p => 
-    workspaceCampaigns.some(c => c.id === p.campaignId)
-  )
+  const workspacePosts = scheduledPosts.filter(p => p.workspaceId === workspaceId)
 
   const [currentDate, setCurrentDate] = useState(new Date())
   const [viewMode, setViewMode] = useState<'month' | 'week'>('month')
