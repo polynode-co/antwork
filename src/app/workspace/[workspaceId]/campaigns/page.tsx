@@ -7,10 +7,14 @@ import { Plus, Megaphone, Edit, Trash2, Calendar, CalendarDays, Repeat, FileText
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
-import { CreateCampaignDialog } from '@/components/forms/campaigns/create-campaign-form'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Textarea } from '@/components/ui/textarea'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { UpdateCampaignDialog } from '@/components/forms/campaigns/update-campaign-form'
 import { DatabaseService } from '@/services/database-service'
 import { toast } from 'sonner'
+import { useAuth } from '@/components/auth/auth-context'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -23,15 +27,29 @@ import {
 } from "@/components/ui/alert-dialog"
 import { Campaign } from '@/types/database'
 import { BrandedLoading } from '@/components/ui/branded-loading'
+import { FORM_CONSTANTS } from '@/components/forms/shared/form-constants'
 
 export default function CampaignsPage() {
-  const { currentWorkspace, campaigns, campaignsLoading, scheduledPosts, refreshData } = useWorkspace()
+  const { currentWorkspace, campaigns, campaignsLoading, scheduledPosts, refreshData, setCurrentCampaign } = useWorkspace()
+  const { user } = useAuth()
   const router = useRouter()
   const params = useParams()
   const workspaceId = params.workspaceId as string
   const [updateDialogOpen, setUpdateDialogOpen] = React.useState(false)
   const [selectedCampaign, setSelectedCampaign] = React.useState<Campaign | null>(null)
   const [deletingCampaign, setDeletingCampaign] = React.useState<{ id: string; name: string } | null>(null)
+  
+  // Form state
+  const [formData, setFormData] = React.useState({
+    name: '',
+    description: '',
+    startDate: '',
+    endDate: '',
+    postFrequency: '',
+    targetAudience: '',
+    contentTheme: ''
+  })
+  const [isSubmitting, setIsSubmitting] = React.useState(false)
 
   // Get posts count for each campaign
   const getCampaignPostsCount = (campaignId: string) => {
@@ -47,8 +65,81 @@ export default function CampaignsPage() {
       .slice(0, 3)
   }
 
-  const handleCampaignCreated = async () => {
-    await refreshData()
+  const handleCreateCampaign = async (e: React.FormEvent) => {
+    e.preventDefault()
+    
+    if (!user?.uid) {
+      toast.error('You must be logged in to create a campaign')
+      return
+    }
+
+    // Validate required fields
+    if (!formData.name || !formData.startDate || !formData.endDate || !formData.postFrequency) {
+      toast.error('Please fill in all required fields')
+      return
+    }
+
+    setIsSubmitting(true)
+
+    try {
+      // Validate dates
+      const startDate = new Date(formData.startDate)
+      const endDate = new Date(formData.endDate)
+      
+      if (startDate >= endDate) {
+        toast.error('End date must be after start date')
+        setIsSubmitting(false)
+        return
+      }
+
+      // Build settings object with only defined values
+      const settings: Record<string, unknown> = {}
+      
+      if (formData.targetAudience && formData.targetAudience.trim()) {
+        settings.targetAudience = formData.targetAudience.trim()
+      }
+      
+      if (formData.contentTheme && formData.contentTheme.trim()) {
+        settings.contentTheme = formData.contentTheme.trim()
+      }
+
+      const campaignId = await DatabaseService.createCampaign(user.uid, {
+        name: formData.name,
+        description: formData.description || undefined,
+        workspaceId,
+        startDate,
+        endDate,
+        postFrequency: formData.postFrequency as Campaign['postFrequency'],
+        settings: settings as Campaign['settings']
+      })
+      
+      // Refresh campaigns to include the new campaign
+      await refreshData()
+      
+      // Find and set the newly created campaign as current
+      const newCampaign = await DatabaseService.getCampaign(campaignId)
+      if (newCampaign) {
+        setCurrentCampaign(newCampaign)
+      }
+      
+      // Reset form
+      setFormData({
+        name: '',
+        description: '',
+        startDate: '',
+        endDate: '',
+        postFrequency: '',
+        targetAudience: '',
+        contentTheme: ''
+      })
+      
+      toast.success('Campaign created successfully!')
+    } catch (error) {
+      console.error('Error creating campaign:', error)
+      toast.error('Failed to create campaign. Please try again.')
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
   const handleCampaignUpdated = async () => {
@@ -99,32 +190,166 @@ export default function CampaignsPage() {
       <div className="max-w-7xl mx-auto p-6 md:p-8">
         {/* Header */}
         <div className="mb-8">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="p-2 rounded-lg bg-palette-navy/5">
-                <Megaphone className="w-8 h-8 text-palette-navy" />
-              </div>
-              <div>
-                <h1 className="text-4xl font-bold text-palette-navy tracking-tight">Campaigns</h1>
-                <p className="text-palette-navy/60 text-lg">
-                  Organize and manage your social media campaigns
-                </p>
-              </div>
+          <div className="flex items-center gap-3">
+            <div className="p-2 rounded-lg bg-palette-navy/5">
+              <Megaphone className="w-8 h-8 text-palette-navy" />
             </div>
-            <CreateCampaignDialog
-              workspaceId={currentWorkspace.id}
-              onSuccess={handleCampaignCreated}
-              trigger={
-                <Button className="bg-palette-gold hover:bg-palette-gold/90 text-palette-navy">
-                  <Plus className="h-4 w-4 mr-2" />
-                  Create Campaign
-                </Button>
-              }
-            />
+            <div>
+              <h1 className="text-4xl font-bold text-palette-navy tracking-tight">Campaigns</h1>
+              <p className="text-palette-navy/60 text-lg">
+                Organize and manage your social media campaigns
+              </p>
+            </div>
           </div>
         </div>
 
-        {/* Campaigns Grid */}
+        {/* Create Campaign Form */}
+        <Card className="border-gray-300 bg-white mb-6">
+          <CardHeader>
+            <CardTitle className="text-lg text-palette-navy flex items-center gap-2">
+              <Plus className="h-5 w-5" />
+              Create New Campaign
+            </CardTitle>
+            <p className="text-sm text-gray-600">
+              Create a new campaign to organize your social media posts.
+            </p>
+          </CardHeader>
+          <CardContent>
+            <form onSubmit={handleCreateCampaign}>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                <div>
+                  <Label htmlFor="name" className="text-palette-navy">
+                    Campaign Name <span className="text-red-500">*</span>
+                  </Label>
+                  <Input
+                    id="name"
+                    placeholder="Enter campaign name"
+                    value={formData.name}
+                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                    maxLength={FORM_CONSTANTS.MAX_LENGTHS.CAMPAIGN_NAME}
+                    required
+                    className="mt-1.5 border-gray-300 placeholder:text-gray-400"
+                  />
+                  <p className="text-xs text-gray-500 mt-1">
+                    {formData.name.length}/{FORM_CONSTANTS.MAX_LENGTHS.CAMPAIGN_NAME} characters
+                  </p>
+                </div>
+
+                <div>
+                  <Label htmlFor="startDate" className="text-palette-navy">
+                    Start Date <span className="text-red-500">*</span>
+                  </Label>
+                  <Input
+                    id="startDate"
+                    type="date"
+                    value={formData.startDate}
+                    onChange={(e) => setFormData({ ...formData, startDate: e.target.value })}
+                    required
+                    className="mt-1.5 border-gray-300 placeholder:text-gray-400 text-gray-400"
+                  />
+                </div>
+
+                <div>
+                  <Label htmlFor="endDate" className="text-palette-navy">
+                    End Date <span className="text-red-500">*</span>
+                  </Label>
+                  <Input
+                    id="endDate"
+                    type="date"
+                    value={formData.endDate}
+                    onChange={(e) => setFormData({ ...formData, endDate: e.target.value })}
+                    required
+                    className="mt-1.5 border-gray-300 placeholder:text-gray-400 text-gray-400"
+                  />
+                </div>
+
+                <div>
+                  <Label htmlFor="postFrequency" className="text-palette-navy">
+                    Post Frequency <span className="text-red-500">*</span>
+                  </Label>
+                  <Select
+                    value={formData.postFrequency}
+                    onValueChange={(value) => setFormData({ ...formData, postFrequency: value })}
+                    required
+                  >
+                    <SelectTrigger className="mt-1.5 border-gray-300">
+                      <SelectValue placeholder="Select frequency" className="text-gray-400" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {FORM_CONSTANTS.POSTING_FREQUENCIES.map((freq) => (
+                        <SelectItem key={freq.value} value={freq.value}>
+                          {freq.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div>
+                  <Label htmlFor="targetAudience" className="text-palette-navy">Target Audience</Label>
+                  <Input
+                    id="targetAudience"
+                    placeholder="e.g., Tech professionals"
+                    value={formData.targetAudience}
+                    onChange={(e) => setFormData({ ...formData, targetAudience: e.target.value })}
+                    maxLength={100}
+                    className="mt-1.5 border-gray-300 placeholder:text-gray-400"
+                  />
+                  <p className="text-xs text-gray-500 mt-1">
+                    {formData.targetAudience.length}/100 characters
+                  </p>
+                </div>
+
+                <div>
+                  <Label htmlFor="contentTheme" className="text-palette-navy">Content Theme</Label>
+                  <Input
+                    id="contentTheme"
+                    placeholder="e.g., Industry insights"
+                    value={formData.contentTheme}
+                    onChange={(e) => setFormData({ ...formData, contentTheme: e.target.value })}
+                    maxLength={100}
+                    className="mt-1.5 border-gray-300 placeholder:text-gray-400"
+                  />
+                  <p className="text-xs text-gray-500 mt-1">
+                    {formData.contentTheme.length}/100 characters
+                  </p>
+                </div>
+
+                <div className="md:col-span-2 lg:col-span-3">
+                  <Label htmlFor="description" className="text-palette-navy">Description</Label>
+                  <Textarea
+                    id="description"
+                    placeholder="Describe your campaign goals"
+                    value={formData.description}
+                    onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                    maxLength={FORM_CONSTANTS.MAX_LENGTHS.DESCRIPTION}
+                    rows={2}
+                    className="mt-1.5 border-gray-300 placeholder:text-gray-400"
+                  />
+                </div>
+              </div>
+
+              <div className="mt-4 flex justify-end">
+                <Button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="bg-palette-gold hover:bg-palette-gold/90 text-palette-navy"
+                >
+                  {isSubmitting ? (
+                    <>Creating...</>
+                  ) : (
+                    <>
+                      <Plus className="h-4 w-4 mr-2" />
+                      Create Campaign
+                    </>
+                  )}
+                </Button>
+              </div>
+            </form>
+          </CardContent>
+        </Card>
+
+        {/* Campaigns List */}
         {campaignsLoading ? (
           <div className="flex items-center justify-center py-12">
             <BrandedLoading />
@@ -136,19 +361,9 @@ export default function CampaignsPage() {
                 <Megaphone className="h-8 w-8 text-palette-gold" />
               </div>
               <h3 className="text-lg font-semibold text-palette-navy mb-2">No campaigns yet</h3>
-              <p className="text-palette-navy/60 text-sm text-center max-w-sm mb-6">
-                Create your first campaign to start organizing your social media content
+              <p className="text-palette-navy/60 text-sm text-center max-w-sm">
+                Create your first campaign using the form above
               </p>
-              <CreateCampaignDialog
-                workspaceId={currentWorkspace.id}
-                onSuccess={handleCampaignCreated}
-                trigger={
-                  <Button className="bg-palette-gold hover:bg-palette-gold/90 text-palette-navy">
-                    <Plus className="h-4 w-4 mr-2" />
-                    Create Your First Campaign
-                  </Button>
-                }
-              />
             </CardContent>
           </Card>
         ) : (

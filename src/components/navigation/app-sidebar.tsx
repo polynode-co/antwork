@@ -261,39 +261,6 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
           <div className="mb-6">
             {!isCollapsed && <h3 className="text-sm font-medium text-sidebar-foreground mb-3">Content</h3>}
             <div className="space-y-1">
-              {/* Calendar View */}
-              {isCollapsed ? (
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <button 
-                      onClick={() => router.push(`/workspace/${currentWorkspace.id}/calendar`)}
-                      className={`flex items-center gap-3 p-2 rounded-lg transition-all w-full justify-center ${
-                        pathname?.includes('/calendar') 
-                          ? 'bg-black/10 text-sidebar-foreground' 
-                          : 'hover:bg-black/5 hover:shadow-sm text-sidebar-foreground/60 hover:text-sidebar-foreground'
-                      }`}
-                    >
-                      <Calendar className="h-4 w-4 flex-shrink-0" />
-                    </button>
-                  </TooltipTrigger>
-                  <TooltipContent side="right" className="bg-palette-navy text-white border-palette-navy">
-                    <p>Calendar</p>
-                  </TooltipContent>
-                </Tooltip>
-              ) : (
-                <button 
-                  onClick={() => router.push(`/workspace/${currentWorkspace.id}/calendar`)}
-                  className={`flex items-center gap-3 p-2 rounded-lg transition-all w-full ${
-                    pathname?.includes('/calendar') 
-                      ? 'bg-black/10 text-sidebar-foreground' 
-                      : 'hover:bg-black/5 hover:shadow-sm text-sidebar-foreground/60 hover:text-sidebar-foreground'
-                  }`}
-                >
-                  <Calendar className="h-4 w-4 flex-shrink-0" />
-                  <span className="text-sm">Calendar</span>
-                </button>
-              )}
-
               {/* Compose View */}
               {isCollapsed ? (
                 <Tooltip>
@@ -327,36 +294,36 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                 </button>
               )}
 
-              {/* Posts View */}
+              {/* Calendar View */}
               {isCollapsed ? (
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <button 
-                      onClick={() => router.push(`/workspace/${currentWorkspace.id}/posts`)}
+                      onClick={() => router.push(`/workspace/${currentWorkspace.id}/calendar`)}
                       className={`flex items-center gap-3 p-2 rounded-lg transition-all w-full justify-center ${
-                        pathname?.includes('/posts') 
+                        pathname?.includes('/calendar') 
                           ? 'bg-black/10 text-sidebar-foreground' 
                           : 'hover:bg-black/5 hover:shadow-sm text-sidebar-foreground/60 hover:text-sidebar-foreground'
                       }`}
                     >
-                      <FileText className="h-4 w-4 flex-shrink-0" />
+                      <Calendar className="h-4 w-4 flex-shrink-0" />
                     </button>
                   </TooltipTrigger>
                   <TooltipContent side="right" className="bg-palette-navy text-white border-palette-navy">
-                    <p>Posts</p>
+                    <p>Calendar</p>
                   </TooltipContent>
                 </Tooltip>
               ) : (
                 <button 
-                  onClick={() => router.push(`/workspace/${currentWorkspace.id}/posts`)}
+                  onClick={() => router.push(`/workspace/${currentWorkspace.id}/calendar`)}
                   className={`flex items-center gap-3 p-2 rounded-lg transition-all w-full ${
-                    pathname?.includes('/posts') 
+                    pathname?.includes('/calendar') 
                       ? 'bg-black/10 text-sidebar-foreground' 
                       : 'hover:bg-black/5 hover:shadow-sm text-sidebar-foreground/60 hover:text-sidebar-foreground'
                   }`}
                 >
-                  <FileText className="h-4 w-4 flex-shrink-0" />
-                  <span className="text-sm">Posts</span>
+                  <Calendar className="h-4 w-4 flex-shrink-0" />
+                  <span className="text-sm">Calendar</span>
                 </button>
               )}
 
@@ -392,6 +359,39 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                 >
                   <Megaphone className="h-4 w-4 flex-shrink-0" />
                   <span className="text-sm">Campaigns</span>
+                </button>
+              )}
+
+              {/* Posts View */}
+              {isCollapsed ? (
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <button 
+                      onClick={() => router.push(`/workspace/${currentWorkspace.id}/posts`)}
+                      className={`flex items-center gap-3 p-2 rounded-lg transition-all w-full justify-center ${
+                        pathname?.includes('/posts') 
+                          ? 'bg-black/10 text-sidebar-foreground' 
+                          : 'hover:bg-black/5 hover:shadow-sm text-sidebar-foreground/60 hover:text-sidebar-foreground'
+                      }`}
+                    >
+                      <FileText className="h-4 w-4 flex-shrink-0" />
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent side="right" className="bg-palette-navy text-white border-palette-navy">
+                    <p>Posts</p>
+                  </TooltipContent>
+                </Tooltip>
+              ) : (
+                <button 
+                  onClick={() => router.push(`/workspace/${currentWorkspace.id}/posts`)}
+                  className={`flex items-center gap-3 p-2 rounded-lg transition-all w-full ${
+                    pathname?.includes('/posts') 
+                      ? 'bg-black/10 text-sidebar-foreground' 
+                      : 'hover:bg-black/5 hover:shadow-sm text-sidebar-foreground/60 hover:text-sidebar-foreground'
+                  }`}
+                >
+                  <FileText className="h-4 w-4 flex-shrink-0" />
+                  <span className="text-sm">Posts</span>
                 </button>
               )}
             </div>
