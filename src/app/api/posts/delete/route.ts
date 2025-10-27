@@ -6,8 +6,10 @@ const adminDb = getAdminDb();
 
 export async function DELETE(request: NextRequest) {
   try {
+    // Try to get postId from request body first, then from query params as fallback
+    const body = await request.json().catch(() => ({}));
     const { searchParams } = new URL(request.url);
-    const postId = searchParams.get('postId');
+    const postId = body.postId || searchParams.get('postId');
 
     if (!postId) {
       return NextResponse.json(

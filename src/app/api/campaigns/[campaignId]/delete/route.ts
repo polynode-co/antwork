@@ -1,0 +1,103 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { getAdminDb } from '@/lib/firebase-admin';
+import { CloudTasksService } from '@/services/cloud-tasks-service';
+
+const adminDb = getAdminDb();
+
+export async function POST(
+  request: NextRequest,
+  { params }: { params: { campaignId: string } }
+) {
+  try {
+    const campaignId = params.campaignId;
+    const body = await request.json().catch(() => ({}));
+    const { userId } = body;
+
+    if (!userId) {
+      return NextResponse.json(
+        { error: 'User ID is required' },
+        { status: 400 }
+      );
+    }
+
+    // Get the campaign to verify ownership/membership
+    const campaignDoc = await adminDb.collection('campaigns').doc(campaignId).get();
+    
+    if (!campaignDoc.exists) {
+      return NextResponse.json(
+        { error: 'Campaign not found' },
+        { status: 404 }
+      );
+    }
+
+    const campaignData = campaignDoc.data();
+    
+    // Verify user is a member or owner of the campaign
+    if (!campaignData?.members?.includes(userId) && campaignData?.ownerId !== userId) {
+      return NextResponse.json(
+        { error: 'Unauthorized: You are not a member of this campaign' },
+        { status: 403 }
+      );
+    }
+
+    // Get all posts associated with this campaign
+    const postsQuery = await adminDb
+      .collection('posts')
+      .where('campaignId', '==', campaignId)
+      .get();
+
+    let postsDeleted = 0;
+    let tasksCancelled = 0;
+    const errors: string[] = [];
+
+    // Delete each post and cancel associated Cloud Tasks
+    for (const postDoc of postsQuery.docs) {
+      try {
+        const postData = postDoc.data();
+        const cloudTaskName = postData?.cloudTaskName;
+
+        // Cancel the Cloud Task if it exists
+        if (cloudTaskName) {
+          try {
+            await CloudTasksService.cancelScheduledPost(cloudTaskName);
+            tasksCancelled++;
+            console.log(`Cancelled Cloud Task: ${cloudTaskName}`);
+          } catch (taskError) {
+            // Log error but don't fail the delete operation
+            console.warn(`Error cancelling Cloud Task (continuing): ${taskError}`);
+            errors.push(`Failed to cancel task for post ${postDoc.id}`);
+          }
+        }
+
+        // Delete the post
+        await postDoc.ref.delete();
+        postsDeleted++;
+      } catch (postError) {
+        console.error(`Error deleting post ${postDoc.id}:`, postError);
+        errors.push(`Failed to delete post ${postDoc.id}`);
+      }
+    }
+
+    // Delete the campaign itself
+    await campaignDoc.ref.delete();
+
+    return NextResponse.json({
+      success: true,
+      campaignId,
+      postsDeleted,
+      tasksCancelled,
+      errors: errors.length > 0 ? errors : undefined,
+    });
+
+  } catch (error) {
+    console.error('Error deleting campaign:', error);
+    return NextResponse.json(
+      { 
+        error: 'Failed to delete campaign',
+        details: error instanceof Error ? error.message : 'Unknown error'
+      },
+      { status: 500 }
+    );
+  }
+}
+

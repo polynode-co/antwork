@@ -158,14 +158,21 @@ export function SimpleComposeForm({
 
     setIsGenerating(true)
     try {
-      const query = `First, retrieve the document for brand ${brandProfile.brandName} and then generate a post for the brand with ${aiTone} tone. The post should be a ${aiTopic} campaign for general platforms, and the required length is ${aiLength}.`;
-
-      const response = await fetch('/api/generate-brand-content', {
+      const response = await fetch('/api/posts/generate', {
         method: 'POST',
         headers: {
-          'Content-Type': 'text/plain',
+          'Content-Type': 'application/json',
         },
-        body: query
+        body: JSON.stringify({
+          workspaceId: currentWorkspace.id,
+          brandName: brandProfile.brandName,
+          campaign: {
+            name: 'General Content',
+            description: aiTopic,
+          },
+          postNumber: 1,
+          totalPosts: 1,
+        })
       })
 
       if (!response.ok) {
