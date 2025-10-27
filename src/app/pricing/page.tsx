@@ -190,7 +190,7 @@ export default function PricingPage() {
                       <svg className="w-4 h-4 text-palette-blue shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
                       </svg>
-                      <span className="text-palette-navy/80">Team collaboration</span>
+                      <span className="text-palette-navy/80">Workspace collaboration</span>
                     </div>
                     <div className="flex items-center gap-3 text-sm">
                       <svg className="w-4 h-4 text-palette-blue shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">

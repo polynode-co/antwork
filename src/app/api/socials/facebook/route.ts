@@ -2,14 +2,12 @@ import { NextRequest, NextResponse } from 'next/server';
 
 export async function GET(request: NextRequest) {
   const searchParams = request.nextUrl.searchParams;
-  const projectId = searchParams.get('projectId');
+  const workspaceId = searchParams.get('workspaceId');
   const userId = searchParams.get('userId');
-  const teamId = searchParams.get('teamId');
-  const campaignId = searchParams.get('campaignId');
 
-  if (!projectId || !userId) {
+  if (!workspaceId || !userId) {
     return NextResponse.json(
-      { error: 'Missing projectId or userId' },
+      { error: 'Missing workspaceId or userId' },
       { status: 400 }
     );
   }
@@ -26,15 +24,13 @@ export async function GET(request: NextRequest) {
 
   // Store state in query params for verification in callback
   const state = Buffer.from(JSON.stringify({ 
-    projectId, 
-    userId, 
-    teamId: teamId || null,
-    campaignId: campaignId || null
+    workspaceId, 
+    userId
   })).toString('base64');
   
-  // Facebook permissions - must match what's configured in Meta App Dashboard
+  // Facebook permissions - only request page management permissions
   // All these permissions are available in Development mode for testing
-  const scope = 'email,public_profile,pages_manage_posts,pages_read_engagement,pages_manage_metadata,business_management';
+  const scope = 'pages_manage_posts,pages_read_engagement,pages_manage_metadata,business_management';
   
   const authUrl = `https://www.facebook.com/v18.0/dialog/oauth?` +
     `response_type=code&` +

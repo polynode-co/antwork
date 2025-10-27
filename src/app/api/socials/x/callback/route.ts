@@ -10,17 +10,20 @@ export async function GET(request: NextRequest) {
   const error = searchParams.get('error')
 
   if (error) {
-    // Try to decode state to get projectId for redirect
-    let projectId = '';
+    // Try to get workspaceId from state for better redirect
+    let workspaceId = '';
     try {
       if (state) {
         const decoded = JSON.parse(Buffer.from(state, 'base64').toString('utf-8'));
-        projectId = decoded.projectId || '';
+        workspaceId = decoded.workspaceId || '';
       }
     } catch (e) {
       console.error('Failed to decode state:', e);
     }
-    return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/home?error=x_auth_failed&message=${error}${projectId ? `&projectId=${projectId}` : ''}`)
+    const redirectUrl = workspaceId 
+      ? `${process.env.NEXT_PUBLIC_APP_URL}/workspace/${workspaceId}/socials?error=x_auth_failed`
+      : `${process.env.NEXT_PUBLIC_APP_URL}/home?error=x_auth_failed`;
+    return NextResponse.redirect(redirectUrl);
   }
 
   if (!code || !state) {
@@ -29,13 +32,11 @@ export async function GET(request: NextRequest) {
 
   try {
     const decoded = JSON.parse(Buffer.from(state, 'base64').toString('utf-8')) as {
-      projectId: string
+      workspaceId: string
       userId: string
       v: string
-      teamId?: string
-      campaignId?: string
     }
-    const { projectId, userId, v: codeVerifier, teamId, campaignId } = decoded
+    const { workspaceId, userId, v: codeVerifier } = decoded
 
     // Create Basic Auth header with client_id:client_secret
     const basicAuth = Buffer.from(
@@ -59,7 +60,7 @@ export async function GET(request: NextRequest) {
     if (!tokenResp.ok) {
       const txt = await tokenResp.text()
       console.error('X token exchange failed', txt)
-      return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/home?error=token_exchange_failed&projectId=${projectId}`)
+      return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/workspace/${decoded.workspaceId}/socials?error=token_exchange_failed`)
     }
 
     const tokenData = await tokenResp.json() as {
@@ -77,14 +78,14 @@ export async function GET(request: NextRequest) {
     if (!meResp.ok) {
       const t = await meResp.text()
       console.error('X users/me failed', t)
-      return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/home?error=profile_fetch_failed&projectId=${projectId}`)
+      return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/workspace/${workspaceId}/socials?error=profile_fetch_failed`)
     }
     const me = await meResp.json() as { data: { id: string; name: string; username: string } }
 
     // Query existing account using Admin SDK
     const accountsRef = adminDb.collection('social_accounts')
     const existingQuery = await accountsRef
-      .where('projectId', '==', projectId)
+      .where('workspaceId', '==', workspaceId)
       .where('ownerId', '==', userId)
       .where('platform', '==', 'x')
       .where('accountId', '==', me.data.id)
@@ -96,7 +97,7 @@ export async function GET(request: NextRequest) {
       : null
 
     const payload: Record<string, unknown> = {
-      projectId: projectId,
+      workspaceId: workspaceId,
       accountName: me.data.name,
       accountHandle: `@${me.data.username}`,
       isActive: true,
@@ -114,7 +115,7 @@ export async function GET(request: NextRequest) {
     } else {
       // Create new account
       const newAccountRef = await accountsRef.add({
-        projectId: projectId,
+        workspaceId: workspaceId,
         ownerId: userId,
         platform: 'x',
         accountId: me.data.id,
@@ -124,36 +125,32 @@ export async function GET(request: NextRequest) {
       accountId = newAccountRef.id;
     }
 
-    // Mark project as connected to x and auto-select the account
+    // Mark workspace as connected to x and auto-select the account
     // X has a one-account-per-user policy, so we auto-select it
-    await adminDb.collection('projects').doc(projectId).update({
+    await adminDb.collection('workspaces').doc(workspaceId).update({
       'settings.socialMediaConnections.x': true,
       'settings.selectedSocialAccounts.x': [accountId],
       updatedAt: admin.firestore.FieldValue.serverTimestamp(),
     })
 
-    // Redirect to the appropriate hierarchical URL with social dialog trigger
-    // Teams always exist, so we always use team-based routes
-    if (teamId && projectId && campaignId) {
-      return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/home/team/${teamId}/project/${projectId}/campaign/${campaignId}?openSocials=true`)
-    } else if (teamId && projectId) {
-      return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/home/team/${teamId}/project/${projectId}?openSocials=true`)
-    } else {
-      return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/home?openSocials=true&projectId=${projectId}`)
-    }
+    // Redirect to workspace socials page with success
+    return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/workspace/${workspaceId}/socials?success=x_connected`)
   } catch (e) {
     console.error('Error in X OAuth callback:', e)
-    // Try to get projectId from state if available
-    let projectId = '';
+    // Try to extract workspaceId from state for better error redirect
+    let workspaceId = '';
     try {
       if (state) {
         const decoded = JSON.parse(Buffer.from(state, 'base64').toString('utf-8'));
-        projectId = decoded.projectId || '';
+        workspaceId = decoded.workspaceId || '';
       }
     } catch (err) {
       console.error('Failed to decode state in error handler:', err);
     }
-    return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/home?error=connection_failed${projectId ? `&projectId=${projectId}` : ''}`)
+    const redirectUrl = workspaceId 
+      ? `${process.env.NEXT_PUBLIC_APP_URL}/workspace/${workspaceId}/socials?error=connection_failed`
+      : `${process.env.NEXT_PUBLIC_APP_URL}/home?error=connection_failed`;
+    return NextResponse.redirect(redirectUrl);
   }
 }
 

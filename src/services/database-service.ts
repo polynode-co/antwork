@@ -4,7 +4,7 @@ import {
   addDoc, 
   updateDoc, 
   deleteDoc, 
-  getDoc, 
+  getDoc as firestoreGetDoc, 
   getDocs, 
   query, 
   where, 
@@ -12,24 +12,21 @@ import {
   Timestamp,
   deleteField,
   onSnapshot,
-  Unsubscribe
+  Unsubscribe,
+  setDoc as firestoreSetDoc
 } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import {
-  Team,
-  Project,
+  Workspace,
   Campaign,
   ScheduledPost,
-  CreateTeamData,
-  CreateProjectData,
+  CreateWorkspaceData,
   CreateCampaignData,
   CreateScheduledPostData,
-  TeamWithProjects,
-  ProjectWithCampaigns,
+  WorkspaceWithCampaigns,
   CampaignWithPosts,
   UserHierarchy,
-  TeamHierarchy,
-  ProjectHierarchy
+  WorkspaceHierarchy
 } from '@/types/database';
 
 // Helper function to remove undefined values from objects (recursively)
@@ -56,9 +53,9 @@ function removeUndefined<T extends Record<string, unknown>>(obj: T): Partial<T> 
 }
 
 export class DatabaseService {
-  // Teams (Businesses) operations
-  static async createTeam(userId: string, data: CreateTeamData): Promise<string> {
-    const teamData = removeUndefined({
+  // Workspace operations
+  static async createWorkspace(userId: string, data: CreateWorkspaceData): Promise<string> {
+    const workspaceData = removeUndefined({
       name: data.name,
       description: data.description,
       ownerId: userId,
@@ -67,78 +64,23 @@ export class DatabaseService {
       updatedAt: Timestamp.now(),
       settings: {
         allowMemberInvites: true,
-        ...data.settings
-      }
-    });
-    
-    const docRef = await addDoc(collection(db, 'teams'), teamData);
-    return docRef.id;
-  }
-
-  static async getTeamsByUser(userId: string): Promise<Team[]> {
-    const q = query(
-      collection(db, 'teams'),
-      where('members', 'array-contains', userId),
-      orderBy('createdAt', 'desc')
-    );
-    
-    const snapshot = await getDocs(q);
-    return snapshot.docs.map(doc => {
-      const data = doc.data();
-      return {
-        id: doc.id,
-        ...data,
-        createdAt: data.createdAt?.toDate?.() || new Date(),
-        updatedAt: data.updatedAt?.toDate?.() || new Date()
-      } as Team;
-    });
-  }
-
-  static async getTeam(teamId: string): Promise<Team | null> {
-    const docRef = doc(db, 'teams', teamId);
-    const docSnap = await getDoc(docRef);
-    
-    if (!docSnap.exists()) return null;
-    
-    const data = docSnap.data();
-    return {
-      id: docSnap.id,
-      ...data,
-      createdAt: data.createdAt?.toDate?.() || new Date(),
-      updatedAt: data.updatedAt?.toDate?.() || new Date()
-    } as Team;
-  }
-
-  // Projects operations
-  static async createProject(userId: string, data: CreateProjectData): Promise<string> {
-    const projectData = removeUndefined({
-      name: data.name,
-      description: data.description,
-      teamId: data.teamId,
-      ownerId: userId,
-      members: [userId],
-      createdAt: Timestamp.now(),
-      updatedAt: Timestamp.now(),
-      settings: {
         socialMediaConnections: {
           x: false,
           linkedin: false,
-          instagram: false,
           facebook: false,
-          tiktok: false
+          threads: false
         },
         ...data.settings
       }
     });
     
-    const docRef = await addDoc(collection(db, 'projects'), projectData);
+    const docRef = await addDoc(collection(db, 'workspaces'), workspaceData);
     return docRef.id;
   }
 
-  static async getProjectsByTeam(teamId: string, userId: string): Promise<Project[]> {
+  static async getWorkspacesByUser(userId: string): Promise<Workspace[]> {
     const q = query(
-      collection(db, 'projects'),
-      where('teamId', '==', teamId),
+      collection(db, 'workspaces'),
       where('members', 'array-contains', userId),
       orderBy('createdAt', 'desc')
     );
@@ -151,13 +93,13 @@ export class DatabaseService {
         ...data,
         createdAt: data.createdAt?.toDate?.() || new Date(),
         updatedAt: data.updatedAt?.toDate?.() || new Date()
-      } as Project;
+      } as Workspace;
     });
   }
 
-  static async getProject(projectId: string): Promise<Project | null> {
-    const docRef = doc(db, 'projects', projectId);
-    const docSnap = await getDoc(docRef);
+  static async getWorkspace(workspaceId: string): Promise<Workspace | null> {
+    const docRef = doc(db, 'workspaces', workspaceId);
+    const docSnap = await firestoreGetDoc(docRef);
     
     if (!docSnap.exists()) return null;
     
@@ -167,22 +109,39 @@ export class DatabaseService {
       ...data,
       createdAt: data.createdAt?.toDate?.() || new Date(),
       updatedAt: data.updatedAt?.toDate?.() || new Date()
-    } as Project;
+    } as Workspace;
   }
+
 
   // Campaigns operations
   static async createCampaign(userId: string, data: CreateCampaignData): Promise<string> {
+    const now = new Date()
+    
+    // Determine campaign status based on dates
+    let status: 'draft' | 'active' | 'paused' | 'completed' = 'draft'
+    if (data.startDate && data.endDate) {
+      if (now < data.startDate) {
+        status = 'draft' // Campaign hasn't started yet
+      } else if (now >= data.startDate && now <= data.endDate) {
+        status = 'active' // Campaign is currently running
+      } else if (now > data.endDate) {
+        status = 'completed' // Campaign has ended
+      }
+    }
+
     const campaignData = removeUndefined({
       name: data.name,
       description: data.description,
-      projectId: data.projectId,
+      workspaceId: data.workspaceId,
       ownerId: userId,
       members: [userId],
+      startDate: data.startDate ? Timestamp.fromDate(data.startDate) : undefined,
+      endDate: data.endDate ? Timestamp.fromDate(data.endDate) : undefined,
+      postFrequency: data.postFrequency,
       createdAt: Timestamp.now(),
       updatedAt: Timestamp.now(),
-      status: 'draft' as const,
+      status,
       settings: {
-        postingFrequency: 'daily',
         ...data.settings
       }
     });
@@ -191,29 +150,75 @@ export class DatabaseService {
     return docRef.id;
   }
 
-  static async getCampaignsByProject(projectId: string, userId: string): Promise<Campaign[]> {
+  static async getCampaignsByWorkspace(workspaceId: string, userId: string): Promise<Campaign[]> {
     const q = query(
       collection(db, 'campaigns'),
-      where('projectId', '==', projectId),
+      where('workspaceId', '==', workspaceId),
       where('members', 'array-contains', userId),
       orderBy('createdAt', 'desc')
     );
     
     const snapshot = await getDocs(q);
-    return snapshot.docs.map(doc => {
+    const campaigns = snapshot.docs.map(doc => {
       const data = doc.data();
       return {
         id: doc.id,
         ...data,
+        startDate: data.startDate?.toDate?.() || undefined,
+        endDate: data.endDate?.toDate?.() || undefined,
         createdAt: data.createdAt?.toDate?.() || new Date(),
         updatedAt: data.updatedAt?.toDate?.() || new Date()
       } as Campaign;
     });
+
+    // Update campaign statuses based on current date
+    await this.updateCampaignStatuses(campaigns);
+    
+    return campaigns;
   }
+
+  /**
+   * Update campaign statuses based on current date
+   */
+  static async updateCampaignStatuses(campaigns: Campaign[]): Promise<void> {
+    const now = new Date()
+    const updates: Promise<void>[] = []
+
+    for (const campaign of campaigns) {
+      if (!campaign.startDate || !campaign.endDate) continue
+
+      let newStatus: 'draft' | 'active' | 'paused' | 'completed' = campaign.status
+      
+      if (now < campaign.startDate) {
+        newStatus = 'draft' // Campaign hasn't started yet
+      } else if (now >= campaign.startDate && now <= campaign.endDate) {
+        newStatus = 'active' // Campaign is currently running
+      } else if (now > campaign.endDate) {
+        newStatus = 'completed' // Campaign has ended
+      }
+
+      // Only update if status has changed
+      if (newStatus !== campaign.status) {
+        const campaignRef = doc(db, 'campaigns', campaign.id)
+        updates.push(
+          updateDoc(campaignRef, {
+            status: newStatus,
+            updatedAt: Timestamp.now()
+          })
+        )
+      }
+    }
+
+    // Execute all updates in parallel
+    if (updates.length > 0) {
+      await Promise.all(updates)
+    }
+  }
+
 
   static async getCampaign(campaignId: string): Promise<Campaign | null> {
     const docRef = doc(db, 'campaigns', campaignId);
-    const docSnap = await getDoc(docRef);
+    const docSnap = await firestoreGetDoc(docRef);
     
     if (!docSnap.exists()) return null;
     
@@ -261,6 +266,31 @@ export class DatabaseService {
     });
   }
 
+  static async getScheduledPostsByWorkspace(workspaceId: string): Promise<ScheduledPost[]> {
+    console.log('[DatabaseService] Fetching posts for workspaceId:', workspaceId);
+    const q = query(
+      collection(db, 'posts'),
+      where('workspaceId', '==', workspaceId),
+      orderBy('scheduledFor', 'asc')
+    );
+    
+    const snapshot = await getDocs(q);
+    console.log('[DatabaseService] Found', snapshot.docs.length, 'posts for workspace', workspaceId);
+    const posts = snapshot.docs.map(doc => {
+      const data = doc.data();
+      return {
+        id: doc.id,
+        ...data,
+        scheduledFor: data.scheduledFor?.toDate?.() || new Date(),
+        createdAt: data.createdAt?.toDate?.() || new Date(),
+        updatedAt: data.updatedAt?.toDate?.() || new Date(),
+        publishedAt: data.publishedAt?.toDate?.()
+      } as ScheduledPost;
+    });
+    console.log('[DatabaseService] Returning posts:', posts);
+    return posts;
+  }
+
   // Real-time listener for scheduled posts by campaign
   static subscribeToScheduledPostsByCampaign(
     campaignId: string,
@@ -290,43 +320,25 @@ export class DatabaseService {
 
   // Hierarchy queries
   static async getUserHierarchy(userId: string): Promise<UserHierarchy> {
-    const teams = await this.getTeamsByUser(userId);
-    const teamsWithProjects: TeamWithProjects[] = [];
+    const workspaces = await this.getWorkspacesByUser(userId);
+    const workspacesWithCampaigns: WorkspaceWithCampaigns[] = [];
     
-    for (const team of teams) {
-      const projects = await this.getProjectsByTeam(team.id, userId);
-      teamsWithProjects.push({ ...team, projects });
+    for (const workspace of workspaces) {
+      const campaigns = await this.getCampaignsByWorkspace(workspace.id, userId);
+      workspacesWithCampaigns.push({ ...workspace, campaigns });
     }
     
     return {
       user: { id: userId } as unknown as UserHierarchy['user'],
-      teams: teamsWithProjects
+      workspaces: workspacesWithCampaigns
     };
   }
 
-  static async getTeamHierarchy(teamId: string, userId: string): Promise<TeamHierarchy | null> {
-    const team = await this.getTeam(teamId);
-    if (!team) return null;
+  static async getWorkspaceHierarchy(workspaceId: string, userId: string): Promise<WorkspaceHierarchy | null> {
+    const workspace = await this.getWorkspace(workspaceId);
+    if (!workspace) return null;
     
-    const projects = await this.getProjectsByTeam(teamId, userId);
-    const projectsWithCampaigns: ProjectWithCampaigns[] = [];
-    
-    for (const project of projects) {
-      const campaigns = await this.getCampaignsByProject(project.id, userId);
-      projectsWithCampaigns.push({ ...project, campaigns });
-    }
-    
-    return {
-      team,
-      projects: projectsWithCampaigns
-    };
-  }
-
-  static async getProjectHierarchy(projectId: string, userId: string): Promise<ProjectHierarchy | null> {
-    const project = await this.getProject(projectId);
-    if (!project) return null;
-    
-    const campaigns = await this.getCampaignsByProject(projectId, userId);
+    const campaigns = await this.getCampaignsByWorkspace(workspaceId, userId);
     const campaignsWithPosts: CampaignWithPosts[] = [];
     
     for (const campaign of campaigns) {
@@ -335,14 +347,15 @@ export class DatabaseService {
     }
     
     return {
-      project,
+      workspace,
       campaigns: campaignsWithPosts
     };
   }
 
+
   // Update operations
-  static async updateTeam(teamId: string, data: Partial<Team>): Promise<void> {
-    const docRef = doc(db, 'teams', teamId);
+  static async updateWorkspace(workspaceId: string, data: Partial<Workspace>): Promise<void> {
+    const docRef = doc(db, 'workspaces', workspaceId);
     const updateData: Record<string, unknown> = {
       ...data,
       updatedAt: Timestamp.now()
@@ -356,13 +369,6 @@ export class DatabaseService {
     await updateDoc(docRef, updateData);
   }
 
-  static async updateProject(projectId: string, data: Partial<Project>): Promise<void> {
-    const docRef = doc(db, 'projects', projectId);
-    await updateDoc(docRef, {
-      ...data,
-      updatedAt: Timestamp.now()
-    });
-  }
 
   static async updateCampaign(campaignId: string, data: Partial<Campaign>): Promise<void> {
     const docRef = doc(db, 'campaigns', campaignId);
@@ -381,15 +387,39 @@ export class DatabaseService {
   }
 
   // Delete operations
-  static async deleteTeam(teamId: string): Promise<void> {
-    const docRef = doc(db, 'teams', teamId);
-    await deleteDoc(docRef);
+  static async deleteWorkspace(workspaceId: string): Promise<void> {
+    // First, get all campaigns in this workspace
+    const campaignsQuery = query(
+      collection(db, 'campaigns'),
+      where('workspaceId', '==', workspaceId)
+    );
+    const campaignsSnapshot = await getDocs(campaignsQuery);
+    
+    // Delete all posts for each campaign
+    for (const campaignDoc of campaignsSnapshot.docs) {
+      const campaignId = campaignDoc.id;
+      
+      // Get all posts for this campaign
+      const postsQuery = query(
+        collection(db, 'posts'),
+        where('campaignId', '==', campaignId)
+      );
+      const postsSnapshot = await getDocs(postsQuery);
+      
+      // Delete each post
+      for (const postDoc of postsSnapshot.docs) {
+        await deleteDoc(doc(db, 'posts', postDoc.id));
+      }
+      
+      // Delete the campaign
+      await deleteDoc(doc(db, 'campaigns', campaignId));
+    }
+    
+    // Finally, delete the workspace itself
+    const workspaceRef = doc(db, 'workspaces', workspaceId);
+    await deleteDoc(workspaceRef);
   }
 
-  static async deleteProject(projectId: string): Promise<void> {
-    const docRef = doc(db, 'projects', projectId);
-    await deleteDoc(docRef);
-  }
 
   static async deleteCampaign(campaignId: string): Promise<void> {
     const docRef = doc(db, 'campaigns', campaignId);
@@ -399,5 +429,20 @@ export class DatabaseService {
   static async deleteScheduledPost(postId: string): Promise<void> {
     const docRef = doc(db, 'posts', postId);
     await deleteDoc(docRef);
+  }
+
+  // Generic document operations (for subcollections like brand profiles)
+  static async getDoc(path: string) {
+    const docRef = doc(db, path);
+    return await firestoreGetDoc(docRef);
+  }
+
+  static async setDoc(path: string, data: Record<string, unknown>): Promise<void> {
+    const docRef = doc(db, path);
+    const docData = {
+      ...data,
+      updatedAt: Timestamp.now()
+    };
+    await firestoreSetDoc(docRef, docData);
   }
 }

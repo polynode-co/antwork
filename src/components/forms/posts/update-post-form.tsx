@@ -4,7 +4,7 @@ import React, { useState, useEffect } from 'react'
 import { ActionDialog, FormField } from '@/components/ui/action-dialog'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/components/auth/auth-context'
-import { useProject } from '@/contexts/project-context'
+import { useWorkspace } from '@/contexts/workspace-context'
 import { toast } from 'sonner'
 import { ScheduledPost } from '@/types/database'
 import { FORM_CONSTANTS } from '@/components/forms/shared/form-constants'
@@ -20,32 +20,47 @@ interface UpdatePostDialogProps {
   trigger: React.ReactNode
   post: ScheduledPost
   onSuccess?: () => void
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
 }
 
-export function UpdatePostDialog({ trigger, post, onSuccess }: UpdatePostDialogProps) {
+export function UpdatePostDialog({ trigger, post, onSuccess, open, onOpenChange }: UpdatePostDialogProps) {
   const { user } = useAuth()
-  const { currentProject } = useProject()
+  const { currentWorkspace } = useWorkspace()
   const [isOpen, setIsOpen] = React.useState(false)
+  
+  // Use controlled state if open/onOpenChange are provided
+  const isControlled = open !== undefined && onOpenChange !== undefined
+  const dialogOpen = isControlled ? open : isOpen
+  const setDialogOpen = isControlled ? onOpenChange : setIsOpen
   const [isDeleting, setIsDeleting] = React.useState(false)
   const [availablePlatforms, setAvailablePlatforms] = useState<string[]>([])
+  const [keptMediaUrls, setKeptMediaUrls] = useState<string[]>(post.content.mediaUrls || [])
+
+  // Reset kept media URLs when dialog opens/closes
+  useEffect(() => {
+    if (dialogOpen) {
+      setKeptMediaUrls(post.content.mediaUrls || [])
+    }
+  }, [dialogOpen, post.content.mediaUrls])
 
   // Check available platforms by verifying actual social accounts
   useEffect(() => {
     const checkAvailablePlatforms = async () => {
-      if (!currentProject?.settings?.selectedSocialAccounts || !user?.uid) {
+      if (!currentWorkspace?.settings?.selectedSocialAccounts || !user?.uid) {
         setAvailablePlatforms([])
         return
       }
 
       const platforms: string[] = []
-      const selectedAccounts = currentProject.settings.selectedSocialAccounts
+      const selectedAccounts = currentWorkspace.settings.selectedSocialAccounts
 
       try {
-        // Fetch all active social accounts for this project
+        // Fetch all active social accounts for this workspace
         const accountsRef = collection(db, 'social_accounts')
         const q = query(
           accountsRef,
-          where('projectId', '==', currentProject.id),
+          where('workspaceId', '==', currentWorkspace.id),
           where('ownerId', '==', user.uid),
           where('isActive', '==', true)
         )
@@ -119,7 +134,7 @@ export function UpdatePostDialog({ trigger, post, onSuccess }: UpdatePostDialogP
     }
 
     checkAvailablePlatforms()
-  }, [currentProject?.id, currentProject?.settings?.selectedSocialAccounts, user?.uid])
+  }, [currentWorkspace?.id, currentWorkspace?.settings?.selectedSocialAccounts, user?.uid])
 
   // Format date and time from post.scheduledFor
   const formatDate = (date: Date) => {
@@ -170,11 +185,58 @@ export function UpdatePostDialog({ trigger, post, onSuccess }: UpdatePostDialogP
       defaultChips: post.platforms,
       availablePlatforms: availablePlatforms
     },
+    // Show existing media URLs if any
+    ...(post.content.mediaUrls && post.content.mediaUrls.length > 0 ? [{
+      name: 'existingMedia',
+      label: 'Current Media',
+      type: 'custom' as const,
+      customRender: () => (
+        <div className="space-y-2">
+          <div className="text-sm text-palette-navy/70 mb-2">
+            {keptMediaUrls.length} file(s) attached
+          </div>
+          {keptMediaUrls.length > 0 ? (
+            <div className="grid grid-cols-2 gap-2">
+              {keptMediaUrls.map((url, index) => (
+                <div key={url} className="relative aspect-square rounded overflow-hidden border border-palette-navy/20 group">
+                  <Image
+                    src={url}
+                    alt={`Media ${index + 1}`}
+                    fill
+                    className="object-cover"
+                    sizes="(max-width: 768px) 50vw, 200px"
+                  />
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="destructive"
+                    className="absolute top-2 right-2 h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity"
+                    onClick={() => {
+                      setKeptMediaUrls(prev => prev.filter(u => u !== url))
+                      toast.info('Media removed')
+                    }}
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </Button>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="text-sm text-palette-navy/60 italic">
+              All existing media removed. Upload new files below.
+            </div>
+          )}
+        </div>
+      )
+    }] : []),
     {
       name: 'media',
-      label: 'Media Files',
+      label: 'Add Media Files',
       type: 'media-upload',
-      helpText: 'Upload images and videos to include with your post (optional)'
+      helpText: `Upload images and videos (${4 - keptMediaUrls.length} slots available)`,
+      maxFiles: 4 - keptMediaUrls.length,
+      maxFileSize: 10,
+      acceptedTypes: ['image/*', 'video/*']
     }
   ]
 
@@ -196,24 +258,30 @@ export function UpdatePostDialog({ trigger, post, onSuccess }: UpdatePostDialogP
         .map(p => p.toLowerCase())
         .filter(p => ['x', 'linkedin', 'facebook', 'threads'].includes(p)) as ('x' | 'linkedin' | 'facebook' | 'threads')[]
 
-      // Upload media files if any
-      let mediaUrls: string[] = []
+      // Upload new media files if any
+      let newMediaUrls: string[] = []
       if (mediaData?.media && mediaData.media.length > 0) {
+        // Check if total media (kept + new) exceeds limit
+        if (keptMediaUrls.length + mediaData.media.length > 4) {
+          toast.error(`Maximum 4 media files allowed. You have ${keptMediaUrls.length} existing file(s).`)
+          return
+        }
+        
         try {
-          toast.info('Uploading media files...')
+          toast.info('Uploading new media files...')
           const uploadPromises = mediaData.media.map(async (mediaFile) => {
             return await StorageService.uploadPostMedia(user.uid, mediaFile.file)
           })
-          mediaUrls = await Promise.all(uploadPromises)
+          newMediaUrls = await Promise.all(uploadPromises)
         } catch (error) {
           console.error('Error uploading media files:', error)
           toast.error('Failed to upload media files. Please try again.')
           return
         }
-      } else {
-        // Keep existing media URLs if no new media is uploaded
-        mediaUrls = post.content.mediaUrls || []
       }
+      
+      // Combine kept existing media with newly uploaded media
+      const mediaUrls = [...keptMediaUrls, ...newMediaUrls]
 
       // Build content object conditionally
       const content: ScheduledPost['content'] = {
@@ -232,6 +300,7 @@ export function UpdatePostDialog({ trigger, post, onSuccess }: UpdatePostDialogP
         },
         body: JSON.stringify({
           postId: post.id,
+          userId: user.uid,
           content,
           scheduledFor: scheduledDate.toISOString(),
           platforms
@@ -272,7 +341,7 @@ export function UpdatePostDialog({ trigger, post, onSuccess }: UpdatePostDialogP
       }
 
       toast.success('Post deleted successfully!')
-      setIsOpen(false)
+      setDialogOpen(false)
       onSuccess?.()
     } catch (error) {
       console.error('Error deleting post:', error)
@@ -290,8 +359,8 @@ export function UpdatePostDialog({ trigger, post, onSuccess }: UpdatePostDialogP
       fields={fields}
       onSubmit={handleSubmit}
       submitLabel="Update Post"
-      open={isOpen}
-      onOpenChange={setIsOpen}
+      open={dialogOpen}
+      onOpenChange={setDialogOpen}
       footer={({ handleSubmit: submitForm, canSubmit, isLoading, setDialogOpen }) => (
         <div className="flex justify-between gap-3">
           <Button 

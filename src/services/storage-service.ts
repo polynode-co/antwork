@@ -5,7 +5,7 @@ export class StorageService {
   /**
    * Upload a file to Firebase Storage
    * @param file The file to upload
-   * @param path The path in storage (e.g., 'teams/team-id/logo.jpg')
+   * @param path The path in storage (e.g., 'workspaces/workspace-id/logo.jpg')
    * @returns The download URL of the uploaded file
    */
   static async uploadFile(file: File, path: string): Promise<string> {
@@ -37,22 +37,22 @@ export class StorageService {
   }
 
   /**
-   * Upload team logo
-   * @param teamId The team ID
+   * Upload workspace logo
+   * @param workspaceId The workspace ID
    * @param file The logo file
    * @returns The download URL of the uploaded logo
    */
-  static async uploadTeamLogo(teamId: string, file: File): Promise<string> {
+  static async uploadWorkspaceLogo(workspaceId: string, file: File): Promise<string> {
     const fileName = `${Date.now()}-${file.name}`;
-    const path = `teams/${teamId}/logo/${fileName}`;
+    const path = `workspaces/${workspaceId}/logo/${fileName}`;
     return this.uploadFile(file, path);
   }
 
   /**
-   * Delete team logo
+   * Delete workspace logo
    * @param logoUrl The URL of the logo to delete
    */
-  static async deleteTeamLogo(logoUrl: string): Promise<void> {
+  static async deleteWorkspaceLogo(logoUrl: string): Promise<void> {
     return this.deleteFile(logoUrl);
   }
 

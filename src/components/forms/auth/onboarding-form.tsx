@@ -5,7 +5,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Button } from '@/components/ui/button'
-import { Loader2, Users, Folder, Megaphone, ArrowRight, ChevronRight, User } from 'lucide-react'
+import { Loader2, Users, ArrowRight, ChevronRight, User } from 'lucide-react'
 import Image from 'next/image'
 
 interface UserOnboardingDialogTemplateProps {
@@ -27,9 +27,7 @@ export function UserOnboardingDialogTemplate({
     lastName: initialData.lastName || '',
     company: initialData.company || '',
     role: initialData.role || '',
-    teamName: initialData.teamName || '',
-    projectName: initialData.projectName || '',
-    campaignName: initialData.campaignName || '',
+    workspaceName: initialData.workspaceName || '',
   });
   const [isLoading, setIsLoading] = useState(false);
 
@@ -38,10 +36,7 @@ export function UserOnboardingDialogTemplate({
   };
 
   const canProceedToStep2 = formData.firstName.trim() && formData.lastName.trim();
-  const canSubmit = canProceedToStep2 && 
-                     formData.teamName.trim() && 
-                     formData.projectName.trim() && 
-                     formData.campaignName.trim();
+  const canSubmit = canProceedToStep2 && formData.workspaceName.trim();
 
   const handleNext = () => {
     if (canProceedToStep2) {
@@ -109,7 +104,7 @@ export function UserOnboardingDialogTemplate({
               </div>
               <div className="flex flex-col">
                 <span className={`text-sm font-semibold ${currentStep === 2 ? 'text-palette-navy' : 'text-palette-navy/60'}`}>
-                  Project Setup
+                  Workspace Setup
                 </span>
               </div>
             </div>
@@ -193,125 +188,39 @@ export function UserOnboardingDialogTemplate({
             </div>
           )}
 
-          {/* Step 2: Project Setup */}
+          {/* Step 2: Workspace Setup */}
           {currentStep === 2 && (
             <div className="space-y-6 pb-4 animate-in fade-in duration-300">
               <div className="bg-gray-50 border border-gray-200 rounded-lg p-6">
                 <div className="mb-6">
                   <h3 className="text-xl font-bold text-palette-navy mb-2">Set up your workspace</h3>
                   <p className="text-sm text-palette-navy/60">
-                    Create your organizational structure. Don&apos;t worry, you can add more or change these later!
+                    Choose a name for your workspace. You can create campaigns and organize your posts later!
                   </p>
                 </div>
 
-                {/* Hierarchy Visual */}
-                <div className="mb-6 bg-white border border-gray-200 rounded-lg p-4">
-                  <p className="text-xs font-medium text-palette-navy/70 mb-3">ORGANIZATIONAL HIERARCHY</p>
-                  <div className="flex items-center gap-2 text-sm">
-                    <div className="flex items-center gap-2 px-3 py-1.5 bg-blue-50 border border-blue-200 rounded-md">
-                      <Users className="h-4 w-4 text-palette-blue" />
-                      <span className="font-medium text-palette-navy">Team</span>
+                <div className="space-y-3">
+                  <div className="flex items-start gap-3 p-4 bg-white border border-gray-200 rounded-lg hover:border-palette-blue/50 transition-colors">
+                    <div className="w-12 h-12 rounded-lg bg-blue-50 flex items-center justify-center flex-shrink-0">
+                      <Users className="h-6 w-6 text-palette-blue" />
                     </div>
-                    <ArrowRight className="h-4 w-4 text-gray-400" />
-                    <div className="flex items-center gap-2 px-3 py-1.5 bg-yellow-50 border border-yellow-200 rounded-md">
-                      <Folder className="h-4 w-4 text-palette-gold" />
-                      <span className="font-medium text-palette-navy">Project</span>
-                    </div>
-                    <ArrowRight className="h-4 w-4 text-gray-400" />
-                    <div className="flex items-center gap-2 px-3 py-1.5 bg-purple-50 border border-purple-200 rounded-md">
-                      <Megaphone className="h-4 w-4 text-purple-600" />
-                      <span className="font-medium text-palette-navy">Campaign</span>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  {/* Team */}
-                  <div className="space-y-3">
-                    <div className="flex items-start gap-3 p-4 bg-white border border-gray-200 rounded-lg hover:border-palette-blue/50 transition-colors">
-                      <div className="w-12 h-12 rounded-lg bg-blue-50 flex items-center justify-center flex-shrink-0">
-                        <Users className="h-6 w-6 text-palette-blue" />
+                    <div className="flex-1 space-y-2">
+                      <div>
+                        <Label htmlFor="workspaceName" className="text-base font-semibold text-palette-navy">
+                          Workspace Name <span className="text-red-500">*</span>
+                        </Label>
+                        <p className="text-xs text-palette-navy/60 mt-1">
+                          Your workspace is where you&apos;ll manage all your social media content
+                        </p>
                       </div>
-                      <div className="flex-1 space-y-2">
-                        <div>
-                          <Label htmlFor="teamName" className="text-base font-semibold text-palette-navy">
-                            Team Name <span className="text-red-500">*</span>
-                          </Label>
-                          <p className="text-xs text-palette-navy/60 mt-1">
-                            Your top-level organization unit (e.g., department or company)
-                          </p>
-                        </div>
-                        <Input
-                          id="teamName"
-                          placeholder="e.g., Marketing Team"
-                          value={formData.teamName}
-                          onChange={(e) => handleChange('teamName', e.target.value)}
-                          className="bg-white border-gray-300 focus:border-palette-gold focus:ring-palette-gold h-11 placeholder:text-gray-400"
-                          autoFocus
-                        />
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Arrow indicator */}
-                  <div className="flex items-center gap-2 pl-6">
-                    <div className="w-0.5 h-2 bg-gradient-to-b from-gray-300 to-transparent"></div>
-                  </div>
-
-                  {/* Project */}
-                  <div className="space-y-3">
-                    <div className="flex items-start gap-3 p-4 bg-white border border-gray-200 rounded-lg hover:border-palette-gold/50 transition-colors">
-                      <div className="w-12 h-12 rounded-lg bg-yellow-50 flex items-center justify-center flex-shrink-0">
-                        <Folder className="h-6 w-6 text-palette-gold" />
-                      </div>
-                      <div className="flex-1 space-y-2">
-                        <div>
-                          <Label htmlFor="projectName" className="text-base font-semibold text-palette-navy">
-                            Project Name <span className="text-red-500">*</span>
-                          </Label>
-                          <p className="text-xs text-palette-navy/60 mt-1">
-                            Projects belong to a team and contain campaigns
-                          </p>
-                        </div>
-                        <Input
-                          id="projectName"
-                          placeholder="e.g., Q1 Social Media Campaign"
-                          value={formData.projectName}
-                          onChange={(e) => handleChange('projectName', e.target.value)}
-                          className="bg-white border-gray-300 focus:border-palette-gold focus:ring-palette-gold h-11 placeholder:text-gray-400"
-                        />
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Arrow indicator */}
-                  <div className="flex items-center gap-2 pl-6">
-                    <div className="w-0.5 h-2 bg-gradient-to-b from-gray-300 to-transparent"></div>
-                  </div>
-
-                  {/* Campaign */}
-                  <div className="space-y-3">
-                    <div className="flex items-start gap-3 p-4 bg-white border border-gray-200 rounded-lg hover:border-purple-300 transition-colors">
-                      <div className="w-12 h-12 rounded-lg bg-purple-50 flex items-center justify-center flex-shrink-0">
-                        <Megaphone className="h-6 w-6 text-purple-600" />
-                      </div>
-                      <div className="flex-1 space-y-2">
-                        <div>
-                          <Label htmlFor="campaignName" className="text-base font-semibold text-palette-navy">
-                            Campaign Name <span className="text-red-500">*</span>
-                          </Label>
-                          <p className="text-xs text-palette-navy/60 mt-1">
-                            Campaigns belong to a project and organize your posts
-                          </p>
-                        </div>
-                        <Input
-                          id="campaignName"
-                          placeholder="e.g., January Product Launch"
-                          value={formData.campaignName}
-                          onChange={(e) => handleChange('campaignName', e.target.value)}
-                          className="bg-white border-gray-300 focus:border-palette-gold focus:ring-palette-gold h-11 placeholder:text-gray-400"
-                        />
-                      </div>
+                      <Input
+                        id="workspaceName"
+                        placeholder="e.g., Marketing Workspace"
+                        value={formData.workspaceName}
+                        onChange={(e) => handleChange('workspaceName', e.target.value)}
+                        className="bg-white border-gray-300 focus:border-palette-gold focus:ring-palette-gold h-11 placeholder:text-gray-400"
+                        autoFocus
+                      />
                     </div>
                   </div>
                 </div>

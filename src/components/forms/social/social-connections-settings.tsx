@@ -26,7 +26,7 @@ import {
 } from '@/components/ui/alert-dialog';
 
 interface SocialConnectionsSettingsProps {
-  projectId: string;
+  workspaceId: string;
   currentConnections: {
     linkedin?: boolean;
     x?: boolean;
@@ -42,7 +42,7 @@ interface SocialConnectionsSettingsProps {
 }
 
 export function SocialConnectionsSettings({
-  projectId,
+  workspaceId,
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   currentConnections: _currentConnections,
   selectedAccounts: initialSelectedAccounts,
@@ -89,7 +89,7 @@ export function SocialConnectionsSettings({
       const accountsRef = collection(db, 'social_accounts');
       const q = query(
         accountsRef,
-        where('projectId', '==', projectId),
+        where('workspaceId', '==', workspaceId),
         where('ownerId', '==', user.uid),
         where('isActive', '==', true)
       );
@@ -125,13 +125,13 @@ export function SocialConnectionsSettings({
 
       setAccounts(accountsData);
 
-      // Load saved selections from project settings
-      const projectRef = doc(db, 'projects', projectId);
-      const projectSnap = await getDoc(projectRef);
+      // Load saved selections from workspace settings
+      const workspaceRef = doc(db, 'workspaces', workspaceId);
+      const workspaceSnap = await getDoc(workspaceRef);
       
-      if (projectSnap.exists()) {
-        const projectData = projectSnap.data();
-        const savedSelections = projectData.settings?.selectedSocialAccounts || {};
+      if (workspaceSnap.exists()) {
+        const workspaceData = workspaceSnap.data();
+        const savedSelections = workspaceData.settings?.selectedSocialAccounts || {};
         
         const newSelectedAccounts = {
           linkedin: savedSelections.linkedin || [],
@@ -230,8 +230,8 @@ export function SocialConnectionsSettings({
         // Auto-save selections for single-account platforms
         if (needsAutoSave) {
           try {
-            const projectRef = doc(db, 'projects', projectId);
-            await updateDoc(projectRef, {
+            const workspaceRef = doc(db, 'workspaces', workspaceId);
+            await updateDoc(workspaceRef, {
               'settings.selectedSocialAccounts': newSelectedAccounts,
               updatedAt: new Date(),
             });
@@ -246,11 +246,11 @@ export function SocialConnectionsSettings({
     } finally {
       setLoading(false);
     }
-  }, [user?.uid, projectId]);
+  }, [user?.uid, workspaceId]);
 
   useEffect(() => {
     loadSocialAccounts();
-  }, [loadSocialAccounts, projectId]);
+  }, [loadSocialAccounts, workspaceId]);
 
   const handleConnect = async (platform: 'linkedin' | 'x' | 'facebook' | 'threads') => {
     if (!user?.uid) {
@@ -261,95 +261,31 @@ export function SocialConnectionsSettings({
     if (platform === 'linkedin') {
       // Redirect to LinkedIn OAuth with URL parameters
       const url = new URL('/api/socials/linkedin', window.location.origin);
-      url.searchParams.set('projectId', projectId);
+      url.searchParams.set('workspaceId', workspaceId);
       url.searchParams.set('userId', user.uid);
-      
-      // Add teamId and campaignId if available from URL params
-      const currentPath = window.location.pathname;
-      const pathParts = currentPath.split('/');
-      
-      // Extract teamId, projectId, and campaignId from URL structure
-      // Expected: /home/team/[teamId]/project/[projectId]/campaign/[campaignId]
-      const teamIndex = pathParts.indexOf('team');
-      const campaignIndex = pathParts.indexOf('campaign');
-      
-      if (teamIndex !== -1 && pathParts[teamIndex + 1]) {
-        url.searchParams.set('teamId', pathParts[teamIndex + 1]);
-      }
-      if (campaignIndex !== -1 && pathParts[campaignIndex + 1]) {
-        url.searchParams.set('campaignId', pathParts[campaignIndex + 1]);
-      }
       
       window.location.href = url.toString();
     } else if (platform === 'x') {
       // Redirect to X OAuth with URL parameters
       const url = new URL('/api/socials/x', window.location.origin);
-      url.searchParams.set('projectId', projectId);
+      url.searchParams.set('workspaceId', workspaceId);
       url.searchParams.set('userId', user.uid);
-      
-      // Add teamId and campaignId if available from URL params
-      const currentPath = window.location.pathname;
-      const pathParts = currentPath.split('/');
-      
-      // Extract teamId, projectId, and campaignId from URL structure
-      // Expected: /home/team/[teamId]/project/[projectId]/campaign/[campaignId]
-      const teamIndex = pathParts.indexOf('team');
-      const campaignIndex = pathParts.indexOf('campaign');
-      
-      if (teamIndex !== -1 && pathParts[teamIndex + 1]) {
-        url.searchParams.set('teamId', pathParts[teamIndex + 1]);
-      }
-      if (campaignIndex !== -1 && pathParts[campaignIndex + 1]) {
-        url.searchParams.set('campaignId', pathParts[campaignIndex + 1]);
-      }
       
       window.location.href = url.toString();
     } else if (platform === 'facebook') {
       // Redirect to Facebook OAuth with URL parameters
       const url = new URL('/api/socials/facebook', window.location.origin);
-      url.searchParams.set('projectId', projectId);
+      url.searchParams.set('workspaceId', workspaceId);
       url.searchParams.set('userId', user.uid);
-      
-      // Add teamId and campaignId if available from URL params
-      const currentPath = window.location.pathname;
-      const pathParts = currentPath.split('/');
-      
-      // Extract teamId, projectId, and campaignId from URL structure
-      // Expected: /home/team/[teamId]/project/[projectId]/campaign/[campaignId]
-      const teamIndex = pathParts.indexOf('team');
-      const campaignIndex = pathParts.indexOf('campaign');
-      
-      if (teamIndex !== -1 && pathParts[teamIndex + 1]) {
-        url.searchParams.set('teamId', pathParts[teamIndex + 1]);
-      }
-      if (campaignIndex !== -1 && pathParts[campaignIndex + 1]) {
-        url.searchParams.set('campaignId', pathParts[campaignIndex + 1]);
-      }
       
       window.location.href = url.toString();
     } else if (platform === 'threads') {
-      // Redirect to Threads OAuth with Firebase token and projectId
+      // Redirect to Threads OAuth with Firebase token and workspaceId
       const token = await user.getIdToken();
       const url = new URL('/api/socials/threads', window.location.origin);
       url.searchParams.set('token', token);
-      url.searchParams.set('projectId', projectId);
+      url.searchParams.set('workspaceId', workspaceId);
       url.searchParams.set('userId', user.uid);
-      
-      // Add teamId and campaignId if available from URL params
-      const currentPath = window.location.pathname;
-      const pathParts = currentPath.split('/');
-      
-      // Extract teamId, projectId, and campaignId from URL structure
-      // Expected: /home/team/[teamId]/project/[projectId]/campaign/[campaignId]
-      const teamIndex = pathParts.indexOf('team');
-      const campaignIndex = pathParts.indexOf('campaign');
-      
-      if (teamIndex !== -1 && pathParts[teamIndex + 1]) {
-        url.searchParams.set('teamId', pathParts[teamIndex + 1]);
-      }
-      if (campaignIndex !== -1 && pathParts[campaignIndex + 1]) {
-        url.searchParams.set('campaignId', pathParts[campaignIndex + 1]);
-      }
       
       window.location.href = url.toString();
     }
@@ -372,7 +308,7 @@ export function SocialConnectionsSettings({
         },
         body: JSON.stringify({
           userId: user.uid,
-          projectId: projectId,
+          workspaceId: workspaceId,
         }),
       });
 
@@ -408,8 +344,8 @@ export function SocialConnectionsSettings({
     
     // Auto-save immediately
     try {
-      const projectRef = doc(db, 'projects', projectId);
-      await updateDoc(projectRef, {
+      const workspaceRef = doc(db, 'workspaces', workspaceId);
+      await updateDoc(workspaceRef, {
         'settings.selectedSocialAccounts': newSelectedAccounts,
         updatedAt: new Date(),
       });
@@ -452,9 +388,9 @@ export function SocialConnectionsSettings({
       };
       setSelectedAccounts(newSelectedAccounts);
 
-      // Update project settings
-      const projectRef = doc(db, 'projects', projectId);
-      await updateDoc(projectRef, {
+      // Update workspace settings
+      const workspaceRef = doc(db, 'workspaces', workspaceId);
+      await updateDoc(workspaceRef, {
         'settings.selectedSocialAccounts': newSelectedAccounts,
         updatedAt: new Date(),
       });
@@ -496,10 +432,8 @@ export function SocialConnectionsSettings({
     // For X and Threads, do not render selection UI – one account per connection
     if (platform === 'x' || platform === 'threads') return null;
 
-    // For Facebook, only show Pages (exclude personal accounts)
-    const selectableAccounts = platform === 'facebook' 
-      ? platformAccounts.filter(account => (account.accountType as string) === 'page')
-      : platformAccounts;
+    // All Facebook accounts are pages now
+    const selectableAccounts = platformAccounts;
 
     if (selectableAccounts.length === 0) return null;
 
@@ -539,6 +473,9 @@ export function SocialConnectionsSettings({
                   {account.accountType === 'organization' && (
                     <Badge variant="secondary" className="text-xs">Company</Badge>
                   )}
+                  {platform === 'facebook' && account.accountType === 'page' && (
+                    <Badge variant="secondary" className="text-xs">Business Account</Badge>
+                  )}
                 </div>
                 <span className={FORM_STYLES.helperText}>{account.accountHandle}</span>
               </div>
@@ -562,7 +499,7 @@ export function SocialConnectionsSettings({
       <div>
         <h3 className={FORM_STYLES.sectionTitle}>Social Media Connections</h3>
         <p className={FORM_STYLES.sectionDescription}>
-          Connect your social media accounts and select which ones to use for this project
+          Connect your social media accounts and select which ones to use for this workspace
         </p>
       </div>
 
@@ -604,22 +541,15 @@ export function SocialConnectionsSettings({
             onDisconnect={accounts.facebook.length > 0 ? () => handleDisconnectPlatform('facebook') : undefined}
             accountName={
               accounts.facebook.length > 0 
-                ? (() => {
-                    const personalAccount = accounts.facebook.find(acc => (acc.accountType as string) === 'personal');
-                    const pageCount = accounts.facebook.filter(acc => (acc.accountType as string) === 'page').length;
-                    return personalAccount?.accountName || `${pageCount} page(s)`;
-                  })()
+                ? `${accounts.facebook.length} page(s) connected`
                 : undefined
             }
             accountHandle={
               accounts.facebook.length > 0 
-                ? (() => {
-                    const pageCount = accounts.facebook.filter(acc => (acc.accountType as string) === 'page').length;
-                    return pageCount > 0 ? `${pageCount} page(s) • Select below` : 'No pages connected';
-                  })()
+                ? `${accounts.facebook.length} page(s) • Select below`
                 : undefined
             }
-            profileImageUrl={accounts.facebook.find(acc => (acc.accountType as string) === 'personal')?.profileImageUrl}
+            profileImageUrl={accounts.facebook[0]?.profileImageUrl}
           />
           {accounts.facebook.length > 0 && (
             <div className="mt-2">

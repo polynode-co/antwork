@@ -8,7 +8,7 @@ import { Lock, Star, Zap } from 'lucide-react';
 
 interface SubscriptionGateProps {
   children: React.ReactNode;
-  feature: 'maxProjects' | 'hasAdvancedAnalytics' | 'hasPrioritySupport' | 'hasWhiteLabelReports' | 'hasCustomIntegrations';
+  feature: 'maxWorkspaces' | 'hasAdvancedAnalytics' | 'hasPrioritySupport' | 'hasWhiteLabelReports' | 'hasCustomIntegrations';
   fallback?: React.ReactNode;
   showUpgradePrompt?: boolean;
   className?: string;
@@ -37,10 +37,10 @@ export function SubscriptionGate({
 
   const getFeatureInfo = () => {
     switch (feature) {
-      case 'maxProjects':
+      case 'maxWorkspaces':
         return {
-          title: 'Multiple Projects',
-          description: 'Create unlimited projects to scale your business',
+          title: 'Multiple Workspaces',
+          description: 'Create unlimited workspaces to scale your business',
           icon: Star,
         };
       case 'hasAdvancedAnalytics':
@@ -114,15 +114,15 @@ export function SubscriptionGate({
 }
 
 // Convenience components for common features
-export function ProjectLimitGate({ children }: { children: React.ReactNode }) {
-  const { canCreateProject } = useSubscription();
+export function WorkspaceLimitGate({ children }: { children: React.ReactNode }) {
+  const { canCreateWorkspace } = useSubscription();
   
-  if (canCreateProject()) {
+  if (canCreateWorkspace()) {
     return <>{children}</>;
   }
 
   return (
-    <SubscriptionGate feature="maxProjects">
+    <SubscriptionGate feature="maxWorkspaces">
       {children}
     </SubscriptionGate>
   );

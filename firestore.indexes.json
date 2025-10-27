@@ -5,7 +5,7 @@
       "queryScope": "COLLECTION",
       "fields": [
         {
-          "fieldPath": "projectId",
+          "fieldPath": "workspaceId",
           "order": "ASCENDING"
         },
         {
@@ -19,7 +19,7 @@
       ]
     },
     {
-      "collectionGroup": "teams",
+      "collectionGroup": "workspaces",
       "queryScope": "COLLECTION",
       "fields": [
         {
@@ -33,20 +33,20 @@
       ]
     },
     {
-      "collectionGroup": "projects",
+      "collectionGroup": "social_accounts",
       "queryScope": "COLLECTION",
       "fields": [
         {
-          "fieldPath": "teamId",
+          "fieldPath": "workspaceId",
           "order": "ASCENDING"
         },
         {
-          "fieldPath": "members",
-          "arrayConfig": "CONTAINS"
+          "fieldPath": "ownerId",
+          "order": "ASCENDING"
         },
         {
-          "fieldPath": "createdAt",
-          "order": "DESCENDING"
+          "fieldPath": "isActive",
+          "order": "ASCENDING"
         }
       ]
     },
@@ -56,6 +56,20 @@
       "fields": [
         {
           "fieldPath": "campaignId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "scheduledFor",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "posts",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "workspaceId",
           "order": "ASCENDING"
         },
         {

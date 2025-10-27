@@ -4,42 +4,26 @@ import { Inter } from 'next/font/google'
 import '@/styles/globals.css'
 import { AuthProvider } from '@/components/auth/auth-context'
 import { OnboardingGuard } from '@/components/auth/onboarding-guard'
-import { ProjectProvider } from '@/contexts/project-context'
+import { WorkspaceProvider } from '@/contexts/workspace-context'
 import { TourProvider } from '@/contexts/tour-context'
 // Error boundary removed - customize as needed
 import { Toaster } from '@/components/ui/sonner'
 import { GoogleAnalytics } from '@/components/analytics/google-analytics'
+import { generatePageMetadata } from '@/lib/seo'
 
 const inter = Inter({ subsets: ['latin'] })
 
 const isDev = process.env.NEXT_PUBLIC_ENV === 'dev' || process.env.NODE_ENV === 'development';
 
 export const metadata: Metadata = {
-  title: `${process.env.NEXT_PUBLIC_APP_NAME || 'Antwork'} - Build Your SaaS Platform`,
-  description: 'Your SaaS description',
-  keywords: `${process.env.NEXT_PUBLIC_APP_NAME || 'Antwork'}, SaaS, platform, AI, authentication, dashboard, modern UI`,
-  authors: [{ name: `${process.env.NEXT_PUBLIC_APP_NAME || 'Antwork'} Team` }],
+  ...generatePageMetadata({
+    noIndex: isDev // Only index in production
+  }),
   icons: {
     icon: '/favicon.ico',
     shortcut: '/favicon.ico',
     apple: '/logo.png',
   },
-  // Prevent indexing in dev environment
-  ...(isDev && {
-    robots: {
-      index: false,
-      follow: false,
-      nocache: true,
-      googleBot: {
-        index: false,
-        follow: false,
-        noimageindex: true,
-        'max-video-preview': -1,
-        'max-image-preview': 'none',
-        'max-snippet': -1,
-      },
-    },
-  }),
 }
 
 export const viewport = {
@@ -58,12 +42,12 @@ export default function RootLayout({
         <GoogleAnalytics />
         <AuthProvider>
           <OnboardingGuard>
-            <ProjectProvider>
+            <WorkspaceProvider>
               <TourProvider>
                 {children}
                 <Toaster position="bottom-right" richColors />
               </TourProvider>
-            </ProjectProvider>
+            </WorkspaceProvider>
           </OnboardingGuard>
         </AuthProvider>
       </body>

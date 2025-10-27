@@ -7,10 +7,10 @@ const adminDb = getAdminDb();
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { userId, campaignId, content, scheduledFor, platforms } = body;
+    const { userId, workspaceId, campaignId, content, scheduledFor, platforms } = body;
 
-    // Validate required fields
-    if (!userId || !campaignId || !content || !scheduledFor || !platforms) {
+    // Validate required fields (campaignId is optional)
+    if (!userId || !workspaceId || !content || !scheduledFor || !platforms) {
       return NextResponse.json(
         { error: 'Missing required fields' },
         { status: 400 }
@@ -36,6 +36,7 @@ export async function POST(request: NextRequest) {
 
     // Create the post in Firestore
     const postData = {
+      workspaceId,
       campaignId,
       ownerId: userId,
       content,
@@ -44,6 +45,8 @@ export async function POST(request: NextRequest) {
       status: 'scheduled',
       createdAt: admin.firestore.FieldValue.serverTimestamp(),
       updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+      createdBy: userId,
+      updatedBy: userId,
     };
 
     const postRef = await adminDb.collection('posts').add(postData);
@@ -58,6 +61,7 @@ export async function POST(request: NextRequest) {
       await postRef.update({
         cloudTaskName: taskName,
         updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+        updatedBy: userId,
       });
     } catch (taskError) {
       console.error('Error creating Cloud Task:', taskError);
@@ -67,6 +71,7 @@ export async function POST(request: NextRequest) {
         status: 'failed',
         errorMessage: 'Failed to schedule task',
         updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+        updatedBy: userId,
       });
 
       return NextResponse.json(

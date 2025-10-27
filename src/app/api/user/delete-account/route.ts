@@ -75,8 +75,8 @@ async function deleteAllUserData(userId: string): Promise<void> {
     // Delete user posts
     await deleteCollection(db, 'posts', 'userId', userId);
     
-    // Delete user projects
-    await deleteCollection(db, 'projects', 'userId', userId);
+    // Delete user workspaces
+    await deleteCollection(db, 'workspaces', 'userId', userId);
     
     // Delete user campaigns
     await deleteCollection(db, 'campaigns', 'userId', userId);

@@ -65,45 +65,34 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Get the campaign to find the project
-    const campaignRef = adminDb.collection('campaigns').doc(post.campaignId);
-    const campaignSnap = await campaignRef.get();
+    // Get the workspace ID from the post
+    const workspaceId = post.workspaceId;
+
+    if (!workspaceId) {
+      return NextResponse.json(
+        { error: 'Workspace ID not found in post' },
+        { status: 404 }
+      );
+    }
+
+    // Get the selected social accounts from the workspace
+    const workspaceRef = adminDb.collection('workspaces').doc(workspaceId);
+    const workspaceSnap = await workspaceRef.get();
     
-    if (!campaignSnap.exists) {
+    if (!workspaceSnap.exists) {
       return NextResponse.json(
-        { error: 'Campaign not found' },
+        { error: 'Workspace not found' },
         { status: 404 }
       );
     }
 
-    const campaign = campaignSnap.data();
-    const projectId = campaign?.projectId;
-
-    if (!projectId) {
-      return NextResponse.json(
-        { error: 'Project ID not found in campaign' },
-        { status: 404 }
-      );
-    }
-
-    // Get the selected social accounts from the project
-    const projectRef = adminDb.collection('projects').doc(projectId);
-    const projectSnap = await projectRef.get();
-    
-    if (!projectSnap.exists) {
-      return NextResponse.json(
-        { error: 'Project not found' },
-        { status: 404 }
-      );
-    }
-
-    const selectedAccounts = projectSnap.data()?.settings?.selectedSocialAccounts || {};
+    const selectedAccounts = workspaceSnap.data()?.settings?.selectedSocialAccounts || {};
 
     console.log('Publishing post:', {
       postId,
       platforms: post.platforms,
       selectedAccounts,
-      projectId
+      workspaceId
     });
 
     // Publish to each platform
@@ -121,9 +110,12 @@ export async function POST(request: NextRequest) {
     }
 
     const results = await Promise.allSettled(
-      filteredPlatforms.map((platform) => 
-        publishToSocialMedia(platform, post, (selectedAccounts as Record<string, string[]>)[platform] || [])
-      )
+      filteredPlatforms.map((platform) => {
+        const accountIds = (selectedAccounts as Record<string, string[]>)[platform] || [];
+        // Filter out null, undefined, or empty account IDs
+        const validAccountIds = accountIds.filter(id => id && typeof id === 'string' && id.trim().length > 0);
+        return publishToSocialMedia(platform, post, validAccountIds);
+      })
     );
 
     // Build platform status object
@@ -224,10 +216,12 @@ async function publishToSocialMedia(
     throw new Error(`No accounts selected for platform: ${platform}`);
   }
 
-  // Get social accounts
+  // Get social accounts (filter out null/undefined/empty IDs)
   const accountsRef = adminDb.collection('social_accounts');
   const accounts: SocialAccount[] = [];
-  for (const id of selectedAccountIds) {
+  const validAccountIds = selectedAccountIds.filter(id => id && typeof id === 'string' && id.trim().length > 0);
+  
+  for (const id of validAccountIds) {
     const accountSnap = await accountsRef.doc(id).get();
     if (accountSnap.exists) {
       const accountData = accountSnap.data() as Omit<SocialAccount, 'id'>;
@@ -327,24 +321,38 @@ async function publishToX(account: SocialAccount, post: ScheduledPost): Promise<
 
   // Upload media if any
   const mediaIds: string[] = [];
+  const mediaErrors: string[] = [];
+  
   if (post.content?.mediaUrls && post.content.mediaUrls.length > 0) {
-    console.log('Uploading media to X:', post.content.mediaUrls.length, 'files');
+    console.log('🖼️  Uploading media to X:', post.content.mediaUrls.length, 'files');
+    console.log('Media URLs:', post.content.mediaUrls);
     
     for (const mediaUrl of post.content.mediaUrls) {
       try {
         // Extract the path from the Firebase Storage URL
         const pathMatch = mediaUrl.match(/\/o\/(.+?)\?/);
         if (!pathMatch || !pathMatch[1]) {
-          console.error('Invalid Firebase Storage URL:', mediaUrl);
+          const error = `Invalid Firebase Storage URL format: ${mediaUrl}`;
+          console.error('❌', error);
+          mediaErrors.push(error);
           continue;
         }
         
         const path = decodeURIComponent(pathMatch[1]);
-        console.log('Downloading media from Firebase Storage:', path);
+        console.log('📥 Downloading media from Firebase Storage:', path);
         
         // Download media from Firebase Storage using Admin SDK
         const bucket = admin.storage().bucket();
         const file = bucket.file(path);
+        
+        // Check if file exists
+        const [exists] = await file.exists();
+        if (!exists) {
+          const error = `File not found in storage: ${path}`;
+          console.error('❌', error);
+          mediaErrors.push(error);
+          continue;
+        }
         
         // Download file as buffer
         const [fileBuffer] = await file.download();
@@ -353,23 +361,38 @@ async function publishToX(account: SocialAccount, post: ScheduledPost): Promise<
         const [metadata] = await file.getMetadata();
         const contentType = metadata.contentType || 'image/jpeg';
         
-        console.log('Downloaded media:', {
+        console.log('✓ Downloaded media:', {
           path,
           size: fileBuffer.length,
           contentType
         });
         
-        // Upload to X Media API v1.1 (required for media upload)
+        // Upload to X Media API v2 (designed for OAuth 2.0)
+        // Docs: https://docs.x.com/x-api/media/upload-media
         // Convert Buffer to ArrayBuffer for Blob
         const arrayBuffer = fileBuffer.buffer.slice(
           fileBuffer.byteOffset,
           fileBuffer.byteOffset + fileBuffer.byteLength
         ) as ArrayBuffer;
         
+        // Use tweet_image category for all tweet media (images, GIFs, videos)
+        // Per X API v2 docs: https://docs.x.com/x-api/media/upload-media
+        const mediaCategory = 'tweet_image';
+        
         const formData = new FormData();
         formData.append('media', new Blob([arrayBuffer], { type: contentType }));
+        formData.append('media_category', mediaCategory);
+        if (contentType) {
+          formData.append('media_type', contentType);
+        }
         
-        const uploadResponse = await fetch('https://upload.twitter.com/1.1/media/upload.json', {
+        console.log('📤 Uploading to X Media API v2...', {
+          mediaCategory,
+          contentType,
+          size: fileBuffer.length
+        });
+        
+        const uploadResponse = await fetch('https://api.x.com/2/media/upload', {
           method: 'POST',
           headers: {
             'Authorization': `Bearer ${account.accessToken}`,
@@ -377,22 +400,50 @@ async function publishToX(account: SocialAccount, post: ScheduledPost): Promise<
           body: formData
         });
 
+        console.log('X Media API response status:', uploadResponse.status, uploadResponse.statusText);
+
         if (!uploadResponse.ok) {
           const errorText = await uploadResponse.text();
-          console.error('X Media upload error:', errorText);
-          throw new Error(`Failed to upload media to X: ${errorText}`);
+          console.error('❌ X Media upload error:', {
+            status: uploadResponse.status,
+            statusText: uploadResponse.statusText,
+            error: errorText
+          });
+          mediaErrors.push(`Failed to upload media to X (${uploadResponse.status}): ${errorText}`);
+          
+          // If it's an auth error, don't continue trying to upload more media
+          if (uploadResponse.status === 401 || uploadResponse.status === 403) {
+            console.error('⚠️  Authentication error - X OAuth token may be missing media upload scope');
+            break;
+          }
+          continue;
         }
 
         const mediaData = await uploadResponse.json();
-        if (mediaData.media_id_string) {
-          mediaIds.push(mediaData.media_id_string);
-          console.log('✓ Media uploaded to X:', mediaData.media_id_string);
+        console.log('X Media API response data:', mediaData);
+        
+        // v2 API returns data.id instead of media_id_string
+        const mediaId = mediaData.data?.id || mediaData.media_id_string;
+        if (mediaId) {
+          mediaIds.push(mediaId);
+          console.log('✅ Media uploaded to X successfully:', mediaId);
+        } else {
+          console.error('❌ No media ID in response:', mediaData);
+          mediaErrors.push('No media ID returned from X API');
         }
       } catch (error) {
-        console.error('Error uploading media to X:', error);
+        const errorMsg = error instanceof Error ? error.message : String(error);
+        console.error('❌ Error uploading media to X:', errorMsg, error);
+        mediaErrors.push(errorMsg);
         // Continue with other media files or post without this media
       }
     }
+    
+    // Log summary
+    if (mediaErrors.length > 0) {
+      console.warn(`⚠️  Media upload issues: ${mediaErrors.length} error(s)`, mediaErrors);
+    }
+    console.log(`📊 Media upload summary: ${mediaIds.length} of ${post.content.mediaUrls.length} files uploaded successfully`);
   }
 
   // Create tweet with optional media
@@ -547,11 +598,8 @@ async function publishToFacebook(account: SocialAccount, post: ScheduledPost): P
   }
 
   // Publish to Facebook Page using the Graph API
-  // accountType can be 'page', 'personal', 'organization', or undefined
-  // For Facebook, we check if it's a page or personal account
-  const endpoint = (account.accountType as string) === 'page' 
-    ? `https://graph.facebook.com/v18.0/${account.accountId}/feed`
-    : `https://graph.facebook.com/v18.0/me/feed`;
+  // All Facebook accounts are now pages only
+  const endpoint = `https://graph.facebook.com/v18.0/${account.accountId}/feed`;
 
   const response = await fetch(endpoint, {
     method: 'POST',
@@ -581,6 +629,6 @@ async function publishToFacebook(account: SocialAccount, post: ScheduledPost): P
   }
 
   const data = await response.json();
-  console.log(`✓ Successfully published to Facebook ${account.accountType || 'account'}: ${account.accountName}, post ID: ${data.id || ''}`);
+  console.log(`✓ Successfully published to Facebook page: ${account.accountName}, post ID: ${data.id || ''}`);
 }
 

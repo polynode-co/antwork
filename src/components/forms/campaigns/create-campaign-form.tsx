@@ -4,20 +4,20 @@ import React from 'react'
 import { ActionDialog, FormField } from '@/components/ui/action-dialog'
 import { DatabaseService } from '@/services/database-service'
 import { useAuth } from '@/components/auth/auth-context'
-import { useProject } from '@/contexts/project-context'
+import { useWorkspace } from '@/contexts/workspace-context'
 import { toast } from 'sonner'
 import { Campaign } from '@/types/database'
 import { FORM_CONSTANTS } from '@/components/forms/shared/form-constants'
 
 interface CreateCampaignDialogProps {
   trigger: React.ReactNode
-  projectId: string
+  workspaceId: string
   onSuccess?: () => void
 }
 
-export function CreateCampaignDialog({ trigger, projectId, onSuccess }: CreateCampaignDialogProps) {
+export function CreateCampaignDialog({ trigger, workspaceId, onSuccess }: CreateCampaignDialogProps) {
   const { user } = useAuth()
-  const { refreshData, setCurrentCampaign } = useProject()
+  const { refreshPosts, setCurrentCampaign } = useWorkspace()
 
   const fields: FormField[] = [
     {
@@ -37,6 +37,26 @@ export function CreateCampaignDialog({ trigger, projectId, onSuccess }: CreateCa
       maxLength: FORM_CONSTANTS.MAX_LENGTHS.DESCRIPTION
     },
     {
+      name: 'startDate',
+      label: 'Start Date',
+      type: 'date',
+      required: true
+    },
+    {
+      name: 'endDate',
+      label: 'End Date',
+      type: 'date',
+      required: true
+    },
+    {
+      name: 'postFrequency',
+      label: 'Post Frequency',
+      type: 'select',
+      placeholder: 'Select frequency',
+      required: true,
+      options: [...FORM_CONSTANTS.POSTING_FREQUENCIES]
+    },
+    {
       name: 'targetAudience',
       label: 'Target Audience',
       type: 'text',
@@ -49,13 +69,6 @@ export function CreateCampaignDialog({ trigger, projectId, onSuccess }: CreateCa
       type: 'text',
       placeholder: 'e.g., Industry insights, Educational content',
       maxLength: 100
-    },
-    {
-      name: 'postingFrequency',
-      label: 'Posting Frequency',
-      type: 'select',
-      placeholder: 'Select frequency',
-      options: [...FORM_CONSTANTS.POSTING_FREQUENCIES]
     }
   ]
 
@@ -66,10 +79,17 @@ export function CreateCampaignDialog({ trigger, projectId, onSuccess }: CreateCa
     }
 
     try {
-      // Build settings object with only defined values
-      const settings: Record<string, unknown> = {
-        postingFrequency: (data.postingFrequency as 'daily' | 'weekly' | 'custom') || 'daily'
+      // Validate dates
+      const startDate = new Date(data.startDate)
+      const endDate = new Date(data.endDate)
+      
+      if (startDate >= endDate) {
+        toast.error('End date must be after start date')
+        return
       }
+
+      // Build settings object with only defined values
+      const settings: Record<string, unknown> = {}
       
       if (data.targetAudience && data.targetAudience.trim()) {
         settings.targetAudience = data.targetAudience.trim()
@@ -82,12 +102,15 @@ export function CreateCampaignDialog({ trigger, projectId, onSuccess }: CreateCa
       const campaignId = await DatabaseService.createCampaign(user.uid, {
         name: data.name,
         description: data.description || undefined,
-        projectId,
+        workspaceId,
+        startDate,
+        endDate,
+        postFrequency: data.postFrequency as Campaign['postFrequency'],
         settings: settings as Campaign['settings']
       })
       
-      // Refresh data to include the new campaign
-      await refreshData()
+      // Refresh campaigns to include the new campaign
+      await refreshPosts()
       
       // Find and set the newly created campaign as current
       const newCampaign = await DatabaseService.getCampaign(campaignId)

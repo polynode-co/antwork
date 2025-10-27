@@ -5,17 +5,18 @@ const adminDb = getAdminDb();
 
 export async function POST(request: NextRequest) {
   try {
-    const { userId, projectId } = await request.json();
+    const { userId, workspaceId } = await request.json();
 
-    if (!userId || !projectId) {
+    if (!userId || !workspaceId) {
       return NextResponse.json(
-        { error: 'Missing userId or projectId' },
+        { error: 'Missing userId or workspaceId' },
         { status: 400 }
       );
     }
 
-    // Find and delete LinkedIn accounts
+    // Find and delete LinkedIn accounts for this workspace
     const snapshot = await adminDb.collection('social_accounts')
+      .where('workspaceId', '==', workspaceId)
       .where('ownerId', '==', userId)
       .where('platform', '==', 'linkedin')
       .get();
@@ -29,8 +30,8 @@ export async function POST(request: NextRequest) {
       await batch.commit();
     }
 
-    // Update project settings
-    await adminDb.collection('projects').doc(projectId).update({
+    // Update workspace settings
+    await adminDb.collection('workspaces').doc(workspaceId).update({
       'settings.socialMediaConnections.linkedin': false,
       updatedAt: admin.firestore.FieldValue.serverTimestamp(),
     });

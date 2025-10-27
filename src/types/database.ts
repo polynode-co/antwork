@@ -11,31 +11,34 @@ export interface User {
   stripeCustomerId?: string;
 }
 
-export interface Team {
+export interface BrandProfile {
+  workspaceId: string;
+  website?: string;
+  brandName: string;
+  industry: string;
+  tagline: string;
+  mission: string;
+  values: string;
+  targetAudience: string;
+  toneOfVoice: string;
+  brandPersonality: string;
+  keyMessages: string;
+  competitiveDifferentiators: string;
+  contentThemes: string;
+  doNotMention: string;
+}
+
+export interface Workspace {
   id: string;
   name: string;
   description?: string;
-  logoUrl?: string; // URL to team logo image
-  ownerId: string; // User ID who owns this team
+  logoUrl?: string; // URL to workspace logo image
+  ownerId: string; // User ID who owns this workspace
   members: string[]; // Array of user IDs who are members
   createdAt: Date;
   updatedAt: Date;
   settings: {
     allowMemberInvites: boolean;
-    defaultProjectSettings?: Record<string, unknown>;
-  };
-}
-
-export interface Project {
-  id: string;
-  name: string;
-  description?: string;
-  teamId: string; // Reference to team
-  ownerId: string; // User ID who owns this project
-  members: string[]; // Array of user IDs who are members
-  createdAt: Date;
-  updatedAt: Date;
-  settings: {
     socialMediaConnections: {
       x?: boolean;
       linkedin?: boolean;
@@ -60,16 +63,18 @@ export interface Campaign {
   id: string;
   name: string;
   description?: string;
-  projectId: string; // Reference to project
+  workspaceId: string; // Reference to workspace
   ownerId: string; // User ID who owns this campaign
   members: string[]; // Array of user IDs who are members
+  startDate: Date; // Campaign start date
+  endDate: Date; // Campaign end date
+  postFrequency: 'daily' | 'weekly' | 'bi-weekly' | 'monthly' | 'custom'; // How often to post
   createdAt: Date;
   updatedAt: Date;
   status: 'draft' | 'active' | 'paused' | 'completed';
   settings: {
     targetAudience?: string;
     contentTheme?: string;
-    postingFrequency?: 'daily' | 'weekly' | 'custom';
     customSchedule?: {
       days: string[]; // ['monday', 'tuesday', etc.]
       times: string[]; // ['09:00', '18:00']
@@ -79,7 +84,8 @@ export interface Campaign {
 
 export interface ScheduledPost {
   id: string;
-  campaignId: string; // Reference to campaign
+  workspaceId: string; // Reference to workspace
+  campaignId: string | null; // Reference to campaign (optional)
   ownerId: string; // User ID who owns this post
   content: {
     text: string;
@@ -93,6 +99,8 @@ export interface ScheduledPost {
   cloudTaskName?: string; // Cloud Tasks task name for cancellation
   createdAt: Date;
   updatedAt: Date;
+  createdBy: string; // User ID who created this post
+  updatedBy: string; // User ID who last updated this post
   publishedAt?: Date;
   errorMessage?: string;
   // Per-platform publishing status
@@ -106,13 +114,13 @@ export interface ScheduledPost {
 
 export interface SocialAccount {
   id: string;
-  projectId: string; // Project ID this account belongs to
+  workspaceId: string; // Workspace ID this account belongs to
   ownerId: string; // User ID who owns this account
   platform: 'x' | 'linkedin' | 'facebook' | 'threads';
   accountId: string; // Platform-specific account ID
   accountName: string; // Display name on the platform
   accountHandle: string; // @username or handle
-  accountType?: 'personal' | 'organization'; // Type of account (for LinkedIn, etc.)
+  accountType?: 'personal' | 'organization' | 'page'; // Type of account (for LinkedIn, Facebook, etc.)
   profileImageUrl?: string;
   isActive: boolean;
   connectedAt: Date;
@@ -123,23 +131,19 @@ export interface SocialAccount {
 }
 
 // Helper types for creating new documents
-export interface CreateTeamData {
+export interface CreateWorkspaceData {
   name: string;
   description?: string;
-  settings?: Partial<Team['settings']>;
-}
-
-export interface CreateProjectData {
-  name: string;
-  description?: string;
-  teamId: string;
-  settings?: Partial<Project['settings']>;
+  settings?: Partial<Workspace['settings']>;
 }
 
 export interface CreateCampaignData {
   name: string;
   description?: string;
-  projectId: string;
+  workspaceId: string;
+  startDate: Date;
+  endDate: Date;
+  postFrequency: Campaign['postFrequency'];
   settings?: Partial<Campaign['settings']>;
 }
 
@@ -151,11 +155,7 @@ export interface CreateScheduledPostData {
 }
 
 // Query result types
-export interface TeamWithProjects extends Team {
-  projects: Project[];
-}
-
-export interface ProjectWithCampaigns extends Project {
+export interface WorkspaceWithCampaigns extends Workspace {
   campaigns: Campaign[];
 }
 
@@ -166,15 +166,10 @@ export interface CampaignWithPosts extends Campaign {
 // Hierarchy query types
 export interface UserHierarchy {
   user: User;
-  teams: TeamWithProjects[];
+  workspaces: WorkspaceWithCampaigns[];
 }
 
-export interface TeamHierarchy {
-  team: Team;
-  projects: ProjectWithCampaigns[];
-}
-
-export interface ProjectHierarchy {
-  project: Project;
+export interface WorkspaceHierarchy {
+  workspace: Workspace;
   campaigns: CampaignWithPosts[];
 }

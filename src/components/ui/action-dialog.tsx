@@ -17,7 +17,7 @@ import { Loader2 } from "lucide-react";
 export interface FormField {
   name: string;
   label: string;
-  type: 'text' | 'textarea' | 'select' | 'email' | 'chips' | 'multi-select' | 'date' | 'time' | 'platform-selector' | 'file' | 'media-upload';
+  type: 'text' | 'textarea' | 'select' | 'email' | 'chips' | 'multi-select' | 'date' | 'time' | 'platform-selector' | 'file' | 'media-upload' | 'custom';
   placeholder?: string;
   required?: boolean;
   maxLength?: number;
@@ -31,6 +31,10 @@ export interface FormField {
   accept?: string; // For file inputs
   currentFileUrl?: string; // For showing existing file
   helpText?: string; // Help text shown below the field
+  customRender?: () => React.ReactNode; // For custom field rendering
+  maxFiles?: number; // For media-upload: maximum number of files
+  maxFileSize?: number; // For media-upload: maximum file size in MB
+  acceptedTypes?: string[]; // For media-upload: accepted MIME types
 }
 
 export interface ActionDialogProps {
@@ -234,7 +238,18 @@ export function ActionDialog({
             value={value}
             onChange={(e) => handleInputChange(field.name, e.target.value)}
             rows={field.rows || 3}
-            className="min-h-[80px] bg-palette-cream border-palette-navy/20 focus:!border-palette-navy/20 focus:!ring-1 focus:!ring-palette-navy/20 placeholder:text-palette-navy/40"
+            className="min-h-[80px] bg-gray-50 border-gray-300 focus:!border-palette-navy/20 focus:!ring-1 focus:!ring-palette-navy/20 placeholder:text-gray-400 resize-none"
+            style={{
+              height: 'auto',
+              minHeight: '80px',
+              maxHeight: '400px',
+              overflow: 'hidden'
+            }}
+            onInput={(e) => {
+              const target = e.target as HTMLTextAreaElement
+              target.style.height = 'auto'
+              target.style.height = Math.min(target.scrollHeight, 400) + 'px'
+            }}
           />
         );
       
@@ -342,12 +357,15 @@ export function ActionDialog({
                 [field.name]: files
               }));
             }}
-            maxFiles={4}
-            maxFileSize={10}
-            acceptedTypes={['image/*', 'video/*']}
+            maxFiles={field.maxFiles || 4}
+            maxFileSize={field.maxFileSize || 10}
+            acceptedTypes={field.acceptedTypes || ['image/*', 'video/*']}
             disabled={isLoading}
           />
         );
+      
+      case 'custom':
+        return field.customRender ? field.customRender() : null;
       
       default: // text
         return (

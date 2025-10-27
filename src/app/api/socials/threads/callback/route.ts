@@ -19,7 +19,7 @@ interface ThreadsTokenResponse {
 
 // Define the Firestore document shape we will write for Threads accounts
 interface ThreadsAccountDoc {
-  projectId: string;
+  workspaceId: string;
   ownerId: string;
   platform: 'threads';
   accountId: string;
@@ -39,25 +39,29 @@ interface ThreadsAccountDoc {
  * Handles the callback from Threads after user authorization
  */
 export async function GET(request: NextRequest) {
+  const { searchParams } = new URL(request.url);
+  const code = searchParams.get('code');
+  const state = searchParams.get('state');
+  const error = searchParams.get('error');
+  
   try {
-    const { searchParams } = new URL(request.url);
-    const code = searchParams.get('code');
-    const state = searchParams.get('state');
-    const error = searchParams.get('error');
 
     if (error) {
       console.error('Threads OAuth error:', error);
-      // Try to decode state to get projectId for redirect
-      let projectId = '';
+      // Try to get workspaceId from state for better redirect
+      let workspaceId = '';
       try {
         if (state) {
-          const stateData = JSON.parse(Buffer.from(state, 'base64').toString());
-          projectId = stateData.projectId || '';
+          const decoded = JSON.parse(Buffer.from(state, 'base64').toString());
+          workspaceId = decoded.workspaceId || '';
         }
       } catch (e) {
         console.error('Failed to decode state:', e);
       }
-      return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/home?error=threads_auth_failed${projectId ? `&projectId=${projectId}` : ''}`);
+      const redirectUrl = workspaceId 
+        ? `${process.env.NEXT_PUBLIC_APP_URL}/workspace/${workspaceId}/socials?error=threads_auth_failed`
+        : `${process.env.NEXT_PUBLIC_APP_URL}/home?error=threads_auth_failed`;
+      return NextResponse.redirect(redirectUrl);
     }
 
     if (!code || !state) {
@@ -73,11 +77,11 @@ export async function GET(request: NextRequest) {
       return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/home?error=threads_auth_invalid`);
     }
 
-    const { userId, projectId, teamId, campaignId } = stateData;
+    const { userId, workspaceId } = stateData;
     
-    if (!userId || !projectId) {
-      console.error('Missing userId or projectId in state');
-      return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/home?error=threads_auth_invalid`);
+    if (!userId || !workspaceId) {
+      console.error('Missing userId or workspaceId in state');
+      return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/workspace/${workspaceId || ''}/socials?error=threads_auth_invalid`);
     }
 
     // Exchange code for access token
@@ -85,7 +89,7 @@ export async function GET(request: NextRequest) {
     
     if (!tokenResponse.access_token) {
       console.error('Failed to get access token from Threads');
-      return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/home?error=threads_auth_failed&projectId=${projectId}`);
+      return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/workspace/${workspaceId}/socials?error=threads_auth_failed`);
     }
 
     // Get user profile from Threads
@@ -93,25 +97,31 @@ export async function GET(request: NextRequest) {
     
     if (!profileResponse.id) {
       console.error('Failed to get Threads profile');
-      return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/home?error=threads_auth_failed&projectId=${projectId}`);
+      return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/workspace/${workspaceId}/socials?error=threads_auth_failed`);
     }
 
     // Save Threads account to database
-    await saveThreadsAccount(userId, projectId, profileResponse, tokenResponse);
+    await saveThreadsAccount(userId, workspaceId, profileResponse, tokenResponse);
 
-    // Redirect to the appropriate hierarchical URL with social dialog trigger
-    // Teams always exist, so we always use team-based routes
-    if (teamId && projectId && campaignId) {
-      return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/home/team/${teamId}/project/${projectId}/campaign/${campaignId}?openSocials=true`);
-    } else if (teamId && projectId) {
-      return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/home/team/${teamId}/project/${projectId}?openSocials=true`);
-    } else {
-      return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/home?openSocials=true&projectId=${projectId}`);
-    }
+    // Redirect to workspace socials page with success
+    return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/workspace/${workspaceId}/socials?success=threads_connected`);
 
   } catch (error) {
     console.error('Threads OAuth callback error:', error);
-    return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/home?error=threads_auth_failed`);
+    // Try to extract workspaceId from state for better error redirect
+    let workspaceId = '';
+    try {
+      if (state) {
+        const decoded = JSON.parse(Buffer.from(state, 'base64').toString());
+        workspaceId = decoded.workspaceId || '';
+      }
+    } catch (err) {
+      console.error('Failed to decode state in error handler:', err);
+    }
+    const redirectUrl = workspaceId 
+      ? `${process.env.NEXT_PUBLIC_APP_URL}/workspace/${workspaceId}/socials?error=connection_failed`
+      : `${process.env.NEXT_PUBLIC_APP_URL}/home?error=connection_failed`;
+    return NextResponse.redirect(redirectUrl);
   }
 }
 
@@ -171,7 +181,7 @@ async function getThreadsProfile(accessToken: string): Promise<ThreadsProfile> {
  */
 async function saveThreadsAccount(
   userId: string,
-  projectId: string,
+  workspaceId: string,
   profile: ThreadsProfile, 
   tokenResponse: ThreadsTokenResponse
 ) {
@@ -179,7 +189,7 @@ async function saveThreadsAccount(
   
   // Build account data, only including fields that have values
   const threadsAccount: ThreadsAccountDoc = {
-    projectId: projectId,
+    workspaceId: workspaceId,
     ownerId: userId,
     platform: 'threads',
     accountId: profile.id,
@@ -203,6 +213,7 @@ async function saveThreadsAccount(
 
   // Check if account already exists
   const existingQuery = await db.collection('social_accounts')
+    .where('workspaceId', '==', workspaceId)
     .where('ownerId', '==', userId)
     .where('platform', '==', 'threads')
     .where('accountId', '==', profile.id)
@@ -219,8 +230,8 @@ async function saveThreadsAccount(
     });
   }
 
-  // Update project settings to mark Threads as connected
-  await db.collection('projects').doc(projectId).update({
+  // Update workspace settings to mark Threads as connected
+  await db.collection('workspaces').doc(workspaceId).update({
     'settings.socialMediaConnections.threads': true,
   });
 }

@@ -8,6 +8,8 @@ import { Header } from "@/components/layout/header";
 import { Footer } from "@/components/layout/footer";
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/components/auth/auth-context';
+import { StructuredData } from '@/components/seo/structured-data';
+import { organizationStructuredData, softwareApplicationStructuredData, faqStructuredData } from '@/lib/seo';
 
 const Container = ({ children, className }: { children: React.ReactNode, className?: string }) => (
   <div className={`container mx-auto px-4 ${className || ''}`}>{children}</div>
@@ -29,6 +31,33 @@ export default function LandingPage() {
   const router = useRouter();
   const { user } = useAuth();
   const [openFAQ, setOpenFAQ] = useState<number | null>(null);
+  
+  const faqs = [
+    {
+      question: "How does Antwork create content?",
+      answer: "Antwork uses advanced AI to analyze your brand voice, audience preferences, and trending news in your industry. It then generates engaging, contextually relevant posts that sound like you wrote them."
+    },
+    {
+      question: "Can I review posts before they go live?",
+      answer: "Absolutely! You can choose to auto-post or review every piece of content before it's published. You have full control over your social media presence."
+    },
+    {
+      question: "Which social media platforms are supported?",
+      answer: "Antwork currently supports X, LinkedIn, Facebook, and Threads. We're constantly adding more platforms based on user feedback."
+    },
+    {
+      question: "What happens to my data and accounts?",
+      answer: "Your data is encrypted and secure. We never share your information with third parties. You can disconnect accounts and delete your data anytime."
+    },
+    {
+      question: "Can I cancel my subscription anytime?",
+      answer: "Yes! No long-term contracts or commitments. Cancel anytime from your account settings, and you'll retain access until the end of your billing period."
+    },
+    {
+      question: "Is there a free plan?",
+      answer: "Yes! Our free plan lets you connect up to 3 social accounts with automated scheduling, content calendar, and AI generated content. No credit card required to get started."
+    }
+  ];
   
   return (
     <main>
@@ -397,32 +426,7 @@ export default function LandingPage() {
 
           <div className="max-w-4xl mx-auto">
             <div className="space-y-4">
-              {[
-                {
-                  question: "How does Antwork create content?",
-                  answer: "Antwork uses advanced AI to analyze your brand voice, audience preferences, and trending news in your industry. It then generates engaging, contextually relevant posts that sound like you wrote them."
-                },
-                {
-                  question: "Can I review posts before they go live?",
-                  answer: "Absolutely! You can choose to auto-post or review every piece of content before it's published. You have full control over your social media presence."
-                },
-                {
-                  question: "Which social media platforms are supported?",
-                  answer: "Antwork currently supports X, LinkedIn, Facebook, and Threads. We're constantly adding more platforms based on user feedback."
-                },
-                {
-                  question: "What happens to my data and accounts?",
-                  answer: "Your data is encrypted and secure. We never share your information with third parties. You can disconnect accounts and delete your data anytime."
-                },
-                {
-                  question: "Can I cancel my subscription anytime?",
-                  answer: "Yes! No long-term contracts or commitments. Cancel anytime from your account settings, and you'll retain access until the end of your billing period."
-                },
-                {
-                  question: "Is there a free plan?",
-                  answer: "Yes! Our free plan lets you connect up to 3 social accounts with automated scheduling, content calendar, and AI generated content. No credit card required to get started."
-                }
-              ].map((faq, index) => (
+              {faqs.map((faq, index) => (
                 <Card key={index} className="bg-white border border-palette-gold/20 shadow-sm hover:shadow-md transition-all duration-200">
                   <CardHeader 
                     className="cursor-pointer hover:bg-palette-gold/5 transition-colors duration-200"
@@ -480,6 +484,13 @@ export default function LandingPage() {
       </section> */}
 
       <Footer />
+      
+      {/* Structured Data for SEO */}
+      <StructuredData data={[
+        organizationStructuredData,
+        softwareApplicationStructuredData,
+        faqStructuredData(faqs)
+      ]} />
     </main>
   );
 } 

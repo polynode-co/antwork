@@ -19,8 +19,8 @@ export interface UserSubscription {
 }
 
 export interface SubscriptionLimits {
-  maxProjects: number;
-  maxTeamMembers?: number;
+  maxWorkspaces: number;
+  maxWorkspaceMembers?: number;
   hasAdvancedAnalytics: boolean;
   hasPrioritySupport: boolean;
   hasWhiteLabelReports: boolean;
@@ -154,7 +154,7 @@ export class SubscriptionService {
   }
 
   /**
-   * Check if user can access a specific project stage
+   * Check if user can access a specific workspace stage
    * DEVELOPMENT MODE: All stages are accessible without subscription
    */
   static canAccessStage(): boolean {
@@ -169,8 +169,8 @@ export class SubscriptionService {
     switch (plan) {
       case 'pro':
         return {
-          maxProjects: -1, // Unlimited
-          maxTeamMembers: 10,
+          maxWorkspaces: -1, // Unlimited
+          maxWorkspaceMembers: 10,
           hasAdvancedAnalytics: true,
           hasPrioritySupport: true,
           hasWhiteLabelReports: true,
@@ -178,7 +178,7 @@ export class SubscriptionService {
         };
       case 'starter':
         return {
-          maxProjects: 1,
+          maxWorkspaces: 1,
           hasAdvancedAnalytics: false,
           hasPrioritySupport: false,
           hasWhiteLabelReports: false,
@@ -187,7 +187,7 @@ export class SubscriptionService {
       case 'free':
       default:
         return {
-          maxProjects: 1, // Free users can have 1 project
+          maxWorkspaces: 1, // Free users can have 1 workspace
           hasAdvancedAnalytics: false,
           hasPrioritySupport: false,
           hasWhiteLabelReports: false,
@@ -216,10 +216,10 @@ export class SubscriptionService {
   }
 
   /**
-   * Check if user can create more projects
+   * Check if user can create more workspaces
    */
-  static async canCreateProject(): Promise<boolean> {
-    // DEVELOPMENT MODE: Allow unlimited projects
+  static async canCreateWorkspace(): Promise<boolean> {
+    // DEVELOPMENT MODE: Allow unlimited workspaces
     return true;
   }
 

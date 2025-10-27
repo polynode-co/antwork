@@ -52,10 +52,10 @@ async function setupProducts() {
     console.log('📦 Creating Starter product...');
     const starterProduct = await stripe.products.create({
       name: 'Starter Plan',
-      description: 'Perfect for growing businesses - includes 3 projects, AI-powered tools, and automation',
+      description: 'Perfect for growing businesses - includes 3 workspaces, AI-powered tools, and automation',
       metadata: {
         plan_id: 'starter',
-        features: '3 projects, AI tools, Automation, Basic analytics'
+        features: '3 workspaces, AI tools, Automation, Basic analytics'
       }
     });
     console.log('✅ Starter product created:', starterProduct.id);
@@ -101,10 +101,10 @@ async function setupProducts() {
     console.log('\n📦 Creating Pro product...');
     const proProduct = await stripe.products.create({
       name: 'Pro Plan',
-      description: 'Ideal for enterprises and teams - unlimited projects, advanced AI, team collaboration',
+      description: 'Ideal for enterprises and teams - unlimited workspaces, advanced AI, team collaboration',
       metadata: {
         plan_id: 'pro',
-        features: 'Unlimited projects, Advanced AI, Team collaboration, Priority support'
+        features: 'Unlimited workspaces, Advanced AI, Team collaboration, Priority support'
       }
     });
     console.log('✅ Pro product created:', proProduct.id);

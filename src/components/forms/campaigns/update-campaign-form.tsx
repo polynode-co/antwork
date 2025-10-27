@@ -39,6 +39,29 @@ export function UpdateCampaignDialog({ trigger, campaign, onSuccess, open, onOpe
       defaultValue: campaign.description || ''
     },
     {
+      name: 'startDate',
+      label: 'Start Date',
+      type: 'date',
+      required: true,
+      defaultValue: campaign.startDate ? new Date(campaign.startDate).toISOString().split('T')[0] : ''
+    },
+    {
+      name: 'endDate',
+      label: 'End Date',
+      type: 'date',
+      required: true,
+      defaultValue: campaign.endDate ? new Date(campaign.endDate).toISOString().split('T')[0] : ''
+    },
+    {
+      name: 'postFrequency',
+      label: 'Post Frequency',
+      type: 'select',
+      placeholder: 'Select frequency',
+      required: true,
+      options: [...FORM_CONSTANTS.POSTING_FREQUENCIES],
+      defaultValue: campaign.postFrequency || 'daily'
+    },
+    {
       name: 'targetAudience',
       label: 'Target Audience',
       type: 'text',
@@ -53,14 +76,6 @@ export function UpdateCampaignDialog({ trigger, campaign, onSuccess, open, onOpe
       placeholder: 'e.g., Industry insights, Educational content',
       maxLength: 100,
       defaultValue: campaign.settings.contentTheme || ''
-    },
-    {
-      name: 'postingFrequency',
-      label: 'Posting Frequency',
-      type: 'select',
-      placeholder: 'Select frequency',
-      options: [...FORM_CONSTANTS.POSTING_FREQUENCIES],
-      defaultValue: campaign.settings.postingFrequency || 'daily'
     }
   ]
 
@@ -71,10 +86,17 @@ export function UpdateCampaignDialog({ trigger, campaign, onSuccess, open, onOpe
     }
 
     try {
-      // Build settings object with only defined values
-      const settings: Record<string, unknown> = {
-        postingFrequency: (data.postingFrequency as 'daily' | 'weekly' | 'custom') || 'daily'
+      // Validate dates
+      const startDate = new Date(data.startDate)
+      const endDate = new Date(data.endDate)
+      
+      if (startDate >= endDate) {
+        toast.error('End date must be after start date')
+        return
       }
+
+      // Build settings object with only defined values
+      const settings: Record<string, unknown> = {}
       
       if (data.targetAudience && data.targetAudience.trim()) {
         settings.targetAudience = data.targetAudience.trim()
@@ -87,6 +109,9 @@ export function UpdateCampaignDialog({ trigger, campaign, onSuccess, open, onOpe
       await DatabaseService.updateCampaign(campaign.id, {
         name: data.name,
         description: data.description || undefined,
+        startDate,
+        endDate,
+        postFrequency: data.postFrequency as Campaign['postFrequency'],
         settings: settings as Campaign['settings']
       })
       

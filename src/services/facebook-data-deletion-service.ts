@@ -101,20 +101,20 @@ export class FacebookDataDeletionService {
   }
 
   /**
-   * Delete user projects
+   * Delete user workspaces
    */
-  private static async deleteUserProjects(userId: string): Promise<void> {
+  private static async deleteUserWorkspaces(userId: string): Promise<void> {
     const db = getAdminDb();
-    const projectsQuery = await db.collection('projects')
-      .where('userId', '==', userId)
+    const workspacesQuery = await db.collection('workspaces')
+      .where('ownerId', '==', userId)
       .get();
 
     const batch = db.batch();
-    projectsQuery.docs.forEach(doc => {
+    workspacesQuery.docs.forEach(doc => {
       batch.delete(doc.ref);
     });
 
-    if (!projectsQuery.empty) {
+    if (!workspacesQuery.empty) {
       await batch.commit();
     }
   }

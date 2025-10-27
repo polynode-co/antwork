@@ -4,9 +4,6 @@ import {
   LogOutIcon,
   MoreVerticalIcon,
   User,
-  Shield,
-  CreditCard,
-  Bell,
 } from "lucide-react"
 
 import {
@@ -135,21 +132,9 @@ export function NavUser() {
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
-              <DropdownMenuItem onClick={() => router.push('/settings/profile')}>
+              <DropdownMenuItem onClick={() => router.push('/settings')}>
                 <User />
-                Account
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => router.push('/settings/privacy')}>
-                <Shield />
-                Privacy & Data
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => router.push('/settings/billing')}>
-                <CreditCard />
-                Billing
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => router.push('/settings/notifications')}>
-                <Bell />
-                Notifications
+                Settings
               </DropdownMenuItem>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />

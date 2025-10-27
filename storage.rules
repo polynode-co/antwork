@@ -13,16 +13,16 @@ service firebase.storage {
       return request.auth.uid == userId;
     }
     
-    // Team logos - only team members can upload/update
-    match /teams/{teamId}/logo/{fileName} {
+    // Workspace logos - only workspace members can upload/update
+    match /workspaces/{workspaceId}/logo/{fileName} {
       // Allow read for authenticated users (for displaying logos)
       allow read: if isAuthenticated();
       
-      // Allow write only for team members
-      // Note: In production, you should verify team membership via Firestore
+      // Allow write only for workspace members
+      // Note: In production, you should verify workspace membership via Firestore
       allow write: if isAuthenticated();
       
-      // Allow delete only for team members
+      // Allow delete only for workspace members
       allow delete: if isAuthenticated();
     }
     

@@ -15,8 +15,9 @@ service cloud.firestore {
       allow read, write: if isOwner(userId);
     }
 
-    // Teams collection (Businesses)
-    match /teams/{teamId} {
+    // Workspaces collection
+    // Workspaces are the primary organizational unit
+    match /workspaces/{workspaceId} {
       allow read: if isAuthenticated() && request.auth.uid in resource.data.members;
       allow write: if isAuthenticated() && request.auth.uid in resource.data.members;
       allow create: if isAuthenticated() && 
@@ -24,47 +25,57 @@ service cloud.firestore {
         request.auth.uid in request.resource.data.members;
     }
 
-    // Projects collection
-    match /projects/{projectId} {
-      allow read: if isAuthenticated() && request.auth.uid in resource.data.members;
-      allow write: if isAuthenticated() && request.auth.uid in resource.data.members;
+    // Brand profiles collection (standalone)
+    match /brand_profiles/{profileId} {
+      // Allow read/write if user is a member of the workspace
+      // Use exists() to handle cases where document might not exist yet
+      allow read, write: if isAuthenticated() && 
+        (resource == null || request.auth.uid in get(/databases/$(database)/documents/workspaces/$(resource.data.workspaceId)).data.members);
+      
+      // Allow create if user is a member of the workspace specified in the new document
       allow create: if isAuthenticated() && 
-        request.auth.uid == request.resource.data.ownerId &&
-        request.auth.uid in request.resource.data.members &&
-        request.auth.uid in get(/databases/$(database)/documents/teams/$(request.resource.data.teamId)).data.members;
+        request.auth.uid in get(/databases/$(database)/documents/workspaces/$(request.resource.data.workspaceId)).data.members;
     }
 
     // Campaigns collection
+    // Campaigns now belong directly to workspaces
     match /campaigns/{campaignId} {
       allow read: if isAuthenticated() && request.auth.uid in resource.data.members;
       allow write: if isAuthenticated() && request.auth.uid in resource.data.members;
       allow create: if isAuthenticated() && 
         request.auth.uid == request.resource.data.ownerId &&
         request.auth.uid in request.resource.data.members &&
-        request.auth.uid in get(/databases/$(database)/documents/projects/$(request.resource.data.projectId)).data.members;
+        request.auth.uid in get(/databases/$(database)/documents/workspaces/$(request.resource.data.workspaceId)).data.members;
     }
 
     // Posts collection
     match /posts/{postId} {
-      // Any member of a campaign can read the posts within it.
-      allow read: if isAuthenticated() && request.auth.uid in get(/databases/$(database)/documents/campaigns/$(resource.data.campaignId)).data.members;
+      // Any member of a workspace can read the posts within it.
+      allow read: if isAuthenticated() && 
+        request.auth.uid in get(/databases/$(database)/documents/workspaces/$(resource.data.workspaceId)).data.members;
       
       // Only the original author can update or delete their post.
       allow update, delete: if isAuthenticated() && isOwner(resource.data.ownerId);
 
-      // A user must be a member of a campaign to create a post in it.
+      // A user must be a member of a workspace to create a post in it.
       allow create: if isAuthenticated() && 
         request.auth.uid == request.resource.data.ownerId &&
-        request.auth.uid in get(/databases/$(database)/documents/campaigns/$(request.resource.data.campaignId)).data.members;
+        request.auth.uid in get(/databases/$(database)/documents/workspaces/$(request.resource.data.workspaceId)).data.members;
     }
 
     // Social media accounts collection
+    // Social accounts now belong directly to workspaces
     // Note: Server-side API routes use Firebase Admin SDK which bypasses these rules
     match /social_accounts/{accountId} {
-      allow read: if isAuthenticated() && isOwner(resource.data.ownerId);
-      allow write: if isAuthenticated() && isOwner(resource.data.ownerId);
+      allow read: if isAuthenticated() && 
+        request.auth.uid == resource.data.ownerId &&
+        request.auth.uid in get(/databases/$(database)/documents/workspaces/$(resource.data.workspaceId)).data.members;
+      allow write: if isAuthenticated() && 
+        request.auth.uid == resource.data.ownerId &&
+        request.auth.uid in get(/databases/$(database)/documents/workspaces/$(resource.data.workspaceId)).data.members;
       allow create: if isAuthenticated() && 
-        request.auth.uid == request.resource.data.ownerId;
+        request.auth.uid == request.resource.data.ownerId &&
+        request.auth.uid in get(/databases/$(database)/documents/workspaces/$(request.resource.data.workspaceId)).data.members;
     }
 
     // Feedback collections
