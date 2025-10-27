@@ -41,7 +41,9 @@ service cloud.firestore {
     // Campaigns now belong directly to workspaces
     match /campaigns/{campaignId} {
       allow read: if isAuthenticated() && request.auth.uid in resource.data.members;
-      allow write: if isAuthenticated() && request.auth.uid in resource.data.members;
+      allow update: if isAuthenticated() && request.auth.uid in resource.data.members;
+      allow delete: if isAuthenticated() && 
+        (request.auth.uid in resource.data.members || request.auth.uid == resource.data.ownerId);
       allow create: if isAuthenticated() && 
         request.auth.uid == request.resource.data.ownerId &&
         request.auth.uid in request.resource.data.members &&
@@ -54,8 +56,19 @@ service cloud.firestore {
       allow read: if isAuthenticated() && 
         request.auth.uid in get(/databases/$(database)/documents/workspaces/$(resource.data.workspaceId)).data.members;
       
-      // Only the original author can update or delete their post.
-      allow update, delete: if isAuthenticated() && isOwner(resource.data.ownerId);
+      // Posts can be updated only by the original author
+      allow update: if isAuthenticated() && isOwner(resource.data.ownerId);
+      
+      // Posts can be deleted by:
+      // 1. The original author (ownerId)
+      // 2. Members of the campaign the post belongs to (if campaignId exists)
+      // 3. Members of the workspace the post belongs to
+      allow delete: if isAuthenticated() && (
+        isOwner(resource.data.ownerId) ||
+        (resource.data.campaignId != null && 
+         request.auth.uid in get(/databases/$(database)/documents/campaigns/$(resource.data.campaignId)).data.members) ||
+        request.auth.uid in get(/databases/$(database)/documents/workspaces/$(resource.data.workspaceId)).data.members
+      );
 
       // A user must be a member of a workspace to create a post in it.
       allow create: if isAuthenticated() && 

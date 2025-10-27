@@ -6,7 +6,7 @@ import { useWorkspace } from '@/contexts/workspace-context';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Share2, Plus, Trash2, RefreshCw, ArrowLeft } from 'lucide-react';
+import { Share2, Trash2, RefreshCw, ArrowLeft } from 'lucide-react';
 import { BrandedLoading } from '@/components/ui/branded-loading';
 import { toast } from 'sonner';
 import { useAuth } from '@/components/auth/auth-context';
@@ -24,6 +24,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import { SocialIconButton } from '@/components/socials/social-icon-button';
 
 export default function SocialsPage() {
   const { currentWorkspace, loading } = useWorkspace();
@@ -238,6 +239,37 @@ export default function SocialsPage() {
     }
   };
 
+  const handleConnect = async (platform: 'linkedin' | 'x' | 'facebook' | 'threads') => {
+    if (!user?.uid) {
+      toast.error('You must be logged in to connect social accounts');
+      return;
+    }
+
+    if (platform === 'linkedin') {
+      const url = new URL('/api/socials/linkedin', window.location.origin);
+      url.searchParams.set('workspaceId', workspaceId);
+      url.searchParams.set('userId', user.uid);
+      window.location.href = url.toString();
+    } else if (platform === 'x') {
+      const url = new URL('/api/socials/x', window.location.origin);
+      url.searchParams.set('workspaceId', workspaceId);
+      url.searchParams.set('userId', user.uid);
+      window.location.href = url.toString();
+    } else if (platform === 'facebook') {
+      const url = new URL('/api/socials/facebook', window.location.origin);
+      url.searchParams.set('workspaceId', workspaceId);
+      url.searchParams.set('userId', user.uid);
+      window.location.href = url.toString();
+    } else if (platform === 'threads') {
+      const token = await user.getIdToken();
+      const url = new URL('/api/socials/threads', window.location.origin);
+      url.searchParams.set('token', token);
+      url.searchParams.set('workspaceId', workspaceId);
+      url.searchParams.set('userId', user.uid);
+      window.location.href = url.toString();
+    }
+  };
+
   if (loading || !currentWorkspace) {
     return (
       <div className="flex items-center justify-center h-full w-full">
@@ -261,25 +293,44 @@ export default function SocialsPage() {
             Back to Dashboard
           </Button>
 
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="p-2 rounded-lg bg-palette-navy/5">
-                <Share2 className="w-8 h-8 text-palette-navy" />
-              </div>
-              <div>
-                <h1 className="text-4xl font-bold text-palette-navy tracking-tight">Social Connections</h1>
-                <p className="text-palette-navy/60 text-lg">
-                  Manage your connected social media accounts for {currentWorkspace.name}
-                </p>
-              </div>
+          <div className="flex items-center gap-3">
+            <div className="p-2 rounded-lg bg-palette-navy/5">
+              <Share2 className="w-8 h-8 text-palette-navy" />
             </div>
-            <Button
-              onClick={() => router.push(`/workspace/${currentWorkspace.id}/socials/add`)}
-              className="bg-palette-gold hover:bg-palette-gold/90 text-palette-navy"
-            >
-              <Plus className="h-4 w-4 mr-2" />
-              Add Social Account
-            </Button>
+            <div>
+              <h1 className="text-4xl font-bold text-palette-navy tracking-tight">Social Connections</h1>
+              <p className="text-palette-navy/60 text-lg">
+                Connect and manage your social media accounts for {currentWorkspace.name}
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* Connect New Accounts Section */}
+        <div className="mb-8">
+          <div className="mb-4">
+            <h2 className="text-xl font-semibold text-palette-navy mb-1">Connect Accounts</h2>
+            <p className="text-gray-600 text-sm">
+              Click on a platform to connect your account
+            </p>
+          </div>
+          <div className="flex items-center gap-4 flex-wrap">
+            <SocialIconButton
+              platform="linkedin"
+              onConnect={() => handleConnect('linkedin')}
+            />
+            <SocialIconButton
+              platform="x"
+              onConnect={() => handleConnect('x')}
+            />
+            <SocialIconButton
+              platform="facebook"
+              onConnect={() => handleConnect('facebook')}
+            />
+            <SocialIconButton
+              platform="threads"
+              onConnect={() => handleConnect('threads')}
+            />
           </div>
         </div>
 
@@ -288,26 +339,7 @@ export default function SocialsPage() {
           <div className="flex items-center justify-center py-12">
             <BrandedLoading />
           </div>
-        ) : accounts.length === 0 ? (
-          <Card className="bg-white border-gray-300 shadow-sm">
-            <CardContent className="flex flex-col items-center justify-center py-12">
-              <div className="w-16 h-16 bg-palette-gold/10 rounded-full flex items-center justify-center mb-4">
-                <Share2 className="h-8 w-8 text-palette-gold" />
-              </div>
-              <h3 className="text-lg font-semibold text-palette-navy mb-2">No social accounts connected</h3>
-              <p className="text-palette-navy/60 text-sm text-center max-w-sm mb-6">
-                Connect your first social media account to start posting content
-              </p>
-              <Button
-                onClick={() => router.push(`/workspace/${currentWorkspace.id}/socials/add`)}
-                className="bg-palette-gold hover:bg-palette-gold/90 text-palette-navy"
-              >
-                <Plus className="h-4 w-4 mr-2" />
-                Connect Your First Account
-              </Button>
-            </CardContent>
-          </Card>
-        ) : (
+        ) : accounts.length > 0 && (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {accounts.map((account) => {
               const platformIcon = getPlatformIcon(account.platform);
