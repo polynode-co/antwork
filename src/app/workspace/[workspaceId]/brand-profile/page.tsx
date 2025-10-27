@@ -331,7 +331,7 @@ export default function BrandProfilePage() {
                   value={brandProfile.website}
                   onChange={(e) => handleChange('website', e.target.value)}
                   placeholder="https://www.yourwebsite.com"
-                  className="bg-white border-gray-300 placeholder:text-gray-400"
+                  className="bg-gray-50 border-gray-300 placeholder:text-gray-400"
                 />
               </div>
 
@@ -345,7 +345,7 @@ export default function BrandProfilePage() {
                   value={brandProfile.brandName}
                   onChange={(e) => handleChange('brandName', e.target.value)}
                   placeholder="e.g., Acme Corp"
-                  className="bg-white border-gray-300 placeholder:text-gray-400"
+                  className="bg-gray-50 border-gray-300 placeholder:text-gray-400"
                 />
               </div>
 
@@ -365,7 +365,7 @@ export default function BrandProfilePage() {
                   value={brandProfile.industry}
                   onChange={(e) => handleChange('industry', e.target.value)}
                   placeholder="Or add custom industries..."
-                  className="bg-white border-gray-300 placeholder:text-gray-400 text-sm"
+                  className="bg-gray-50 border-gray-300 placeholder:text-gray-400 text-sm"
                 />
               </div>
 
@@ -379,7 +379,7 @@ export default function BrandProfilePage() {
                   value={brandProfile.tagline}
                   onChange={(e) => handleChange('tagline', e.target.value)}
                   placeholder="e.g., Innovation that inspires"
-                  className="bg-white border-gray-300 placeholder:text-gray-400"
+                  className="bg-gray-50 border-gray-300 placeholder:text-gray-400"
                 />
               </div>
             </CardContent>
@@ -409,7 +409,7 @@ export default function BrandProfilePage() {
                   value={brandProfile.mission}
                   onChange={(e) => handleChange('mission', e.target.value)}
                   placeholder="Describe your brand's purpose and what you aim to achieve"
-                  className="bg-white border-gray-300 min-h-[100px] placeholder:text-gray-400"
+                  className="bg-gray-50 border-gray-300 min-h-[100px] placeholder:text-gray-400"
                 />
               </div>
 
@@ -429,7 +429,7 @@ export default function BrandProfilePage() {
                   value={brandProfile.values}
                   onChange={(e) => handleChange('values', e.target.value)}
                   placeholder="Or add custom values..."
-                  className="bg-white border-gray-300 min-h-[60px] placeholder:text-gray-400 text-sm"
+                  className="bg-gray-50 border-gray-300 min-h-[60px] placeholder:text-gray-400 text-sm"
                 />
               </div>
 
@@ -443,7 +443,7 @@ export default function BrandProfilePage() {
                   value={brandProfile.competitiveDifferentiators}
                   onChange={(e) => handleChange('competitiveDifferentiators', e.target.value)}
                   placeholder="Describe what sets your brand apart from competitors"
-                  className="bg-white border-gray-300 min-h-[80px] placeholder:text-gray-400"
+                  className="bg-gray-50 border-gray-300 min-h-[80px] placeholder:text-gray-400"
                 />
               </div>
             </CardContent>
@@ -473,7 +473,7 @@ export default function BrandProfilePage() {
                   value={brandProfile.targetAudience}
                   onChange={(e) => handleChange('targetAudience', e.target.value)}
                   placeholder="Describe your ideal customers (demographics, interests, pain points)"
-                  className="bg-white border-gray-300 min-h-[100px] placeholder:text-gray-400"
+                  className="bg-gray-50 border-gray-300 min-h-[100px] placeholder:text-gray-400"
                 />
               </div>
 
@@ -493,7 +493,7 @@ export default function BrandProfilePage() {
                   value={brandProfile.toneOfVoice}
                   onChange={(e) => handleChange('toneOfVoice', e.target.value)}
                   placeholder="Or describe your custom tone..."
-                  className="bg-white border-gray-300 min-h-[60px] placeholder:text-gray-400 text-sm"
+                  className="bg-gray-50 border-gray-300 min-h-[60px] placeholder:text-gray-400 text-sm"
                 />
               </div>
 
@@ -513,7 +513,7 @@ export default function BrandProfilePage() {
                   value={brandProfile.brandPersonality}
                   onChange={(e) => handleChange('brandPersonality', e.target.value)}
                   placeholder="Or describe custom personality traits..."
-                  className="bg-white border-gray-300 min-h-[60px] placeholder:text-gray-400 text-sm"
+                  className="bg-gray-50 border-gray-300 min-h-[60px] placeholder:text-gray-400 text-sm"
                 />
               </div>
             </CardContent>
@@ -543,7 +543,7 @@ export default function BrandProfilePage() {
                   value={brandProfile.keyMessages}
                   onChange={(e) => handleChange('keyMessages', e.target.value)}
                   placeholder="Important messages you want to consistently communicate"
-                  className="bg-white border-gray-300 min-h-[100px] placeholder:text-gray-400"
+                  className="bg-gray-50 border-gray-300 min-h-[100px] placeholder:text-gray-400"
                 />
               </div>
 
@@ -563,7 +563,7 @@ export default function BrandProfilePage() {
                   value={brandProfile.contentThemes}
                   onChange={(e) => handleChange('contentThemes', e.target.value)}
                   placeholder="Or add custom content themes..."
-                  className="bg-white border-gray-300 min-h-[60px] placeholder:text-gray-400 text-sm"
+                  className="bg-gray-50 border-gray-300 min-h-[60px] placeholder:text-gray-400 text-sm"
                 />
               </div>
 
@@ -577,7 +577,7 @@ export default function BrandProfilePage() {
                   value={brandProfile.doNotMention}
                   onChange={(e) => handleChange('doNotMention', e.target.value)}
                   placeholder="Sensitive topics, competitors, or subjects you prefer not to discuss"
-                  className="bg-white border-gray-300 min-h-[80px] placeholder:text-gray-400"
+                  className="bg-gray-50 border-gray-300 min-h-[80px] placeholder:text-gray-400"
                 />
               </div>
             </CardContent>

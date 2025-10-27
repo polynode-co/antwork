@@ -78,9 +78,6 @@ export function ComposeSidebar({
               onScheduledTimeChange={onScheduledTimeChange}
               selectedPlatforms={selectedPlatforms}
               onSelectedPlatformsChange={onSelectedPlatformsChange}
-              userName={userName}
-              userHandle={userHandle}
-              userAvatar={userAvatar}
             />
           </TabsContent>
         </div>

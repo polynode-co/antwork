@@ -18,6 +18,8 @@ module.exports = {
     '/onboarding',
     '/settings',
     '/settings/*',
+    '/workspace/*',
+    '/data-deletion-status',
   ],
   robotsTxtOptions: {
     policies: [
@@ -65,6 +67,10 @@ module.exports = {
       },
       {
         userAgent: 'Claude-Web',
+        disallow: ['/'],
+      },
+      {
+        userAgent: 'Google-Extended',
         disallow: ['/'],
       },
     ],

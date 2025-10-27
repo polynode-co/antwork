@@ -30,9 +30,6 @@ interface ComposeScheduleProps {
   onScheduledTimeChange: (time: string) => void
   selectedPlatforms: string[]
   onSelectedPlatformsChange: (platforms: string[]) => void
-  userName?: string
-  userHandle?: string
-  userAvatar?: string
 }
 
 export function ComposeSchedule({
@@ -43,10 +40,7 @@ export function ComposeSchedule({
   onScheduledDateChange,
   onScheduledTimeChange,
   selectedPlatforms,
-  onSelectedPlatformsChange,
-  userName = "User Name",
-  userHandle = "username",
-  userAvatar
+  onSelectedPlatformsChange
 }: ComposeScheduleProps) {
   const { user } = useAuth()
   const { currentWorkspace } = useWorkspace()
@@ -75,7 +69,7 @@ export function ComposeSchedule({
 
         snapshot.docs.forEach(doc => {
           const data = doc.data()
-          const platform = data.platform as string
+          const platform = data.platform as 'linkedin' | 'x' | 'facebook' | 'threads'
           
           // Check if this account is in the selected accounts for this workspace
           const platformSelectedIds = selectedAccountIds[platform] || []
@@ -161,6 +155,7 @@ export function ComposeSchedule({
           variant="default"
           size="sm"
           className="flex-1 bg-blue-500 hover:bg-blue-600 text-white"
+          onClick={() => onPublishModeChange('now')}
         >
           Post now
         </Button>

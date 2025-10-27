@@ -41,7 +41,6 @@ interface SimpleComposeFormProps {
   selectedPlatforms: string[]
   setSelectedPlatforms: (platforms: string[]) => void
   publishMode: 'now' | 'schedule'
-  setPublishMode: (mode: 'now' | 'schedule') => void
   scheduledDate: string
   setScheduledDate: (date: string) => void
   scheduledTime: string
@@ -58,7 +57,6 @@ export function SimpleComposeForm({
   selectedPlatforms,
   setSelectedPlatforms,
   publishMode,
-  setPublishMode,
   scheduledDate,
   setScheduledDate,
   scheduledTime,
@@ -140,7 +138,7 @@ export function SimpleComposeForm({
       setScheduledDate(tomorrow.toISOString().split('T')[0])
       setScheduledTime('09:00')
     }
-  }, [publishMode, scheduledDate])
+  }, [publishMode, scheduledDate, setScheduledDate, setScheduledTime])
 
   const insertEmoji = (emoji: string) => {
     setContent(content + emoji)

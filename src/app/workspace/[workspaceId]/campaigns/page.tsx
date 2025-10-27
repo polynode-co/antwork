@@ -228,7 +228,7 @@ export default function CampaignsPage() {
                     onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                     maxLength={FORM_CONSTANTS.MAX_LENGTHS.CAMPAIGN_NAME}
                     required
-                    className="mt-1.5 border-gray-300 placeholder:text-gray-400"
+                    className="mt-1.5 bg-gray-50 border-gray-300 placeholder:text-gray-400"
                   />
                   <p className="text-xs text-gray-500 mt-1">
                     {formData.name.length}/{FORM_CONSTANTS.MAX_LENGTHS.CAMPAIGN_NAME} characters
@@ -245,7 +245,7 @@ export default function CampaignsPage() {
                     value={formData.startDate}
                     onChange={(e) => setFormData({ ...formData, startDate: e.target.value })}
                     required
-                    className="mt-1.5 border-gray-300 placeholder:text-gray-400 text-gray-400"
+                    className="mt-1.5 bg-gray-50 border-gray-300 placeholder:text-gray-400 text-gray-400"
                   />
                 </div>
 
@@ -259,7 +259,7 @@ export default function CampaignsPage() {
                     value={formData.endDate}
                     onChange={(e) => setFormData({ ...formData, endDate: e.target.value })}
                     required
-                    className="mt-1.5 border-gray-300 placeholder:text-gray-400 text-gray-400"
+                    className="mt-1.5 bg-gray-50 border-gray-300 placeholder:text-gray-400 text-gray-400"
                   />
                 </div>
 
@@ -272,7 +272,7 @@ export default function CampaignsPage() {
                     onValueChange={(value) => setFormData({ ...formData, postFrequency: value })}
                     required
                   >
-                    <SelectTrigger className="mt-1.5 border-gray-300">
+                    <SelectTrigger className="mt-1.5 bg-gray-50 border-gray-300">
                       <SelectValue placeholder="Select frequency" className="text-gray-400" />
                     </SelectTrigger>
                     <SelectContent>
@@ -293,7 +293,7 @@ export default function CampaignsPage() {
                     value={formData.targetAudience}
                     onChange={(e) => setFormData({ ...formData, targetAudience: e.target.value })}
                     maxLength={100}
-                    className="mt-1.5 border-gray-300 placeholder:text-gray-400"
+                    className="mt-1.5 bg-gray-50 border-gray-300 placeholder:text-gray-400"
                   />
                   <p className="text-xs text-gray-500 mt-1">
                     {formData.targetAudience.length}/100 characters
@@ -308,7 +308,7 @@ export default function CampaignsPage() {
                     value={formData.contentTheme}
                     onChange={(e) => setFormData({ ...formData, contentTheme: e.target.value })}
                     maxLength={100}
-                    className="mt-1.5 border-gray-300 placeholder:text-gray-400"
+                    className="mt-1.5 bg-gray-50 border-gray-300 placeholder:text-gray-400"
                   />
                   <p className="text-xs text-gray-500 mt-1">
                     {formData.contentTheme.length}/100 characters
@@ -324,7 +324,7 @@ export default function CampaignsPage() {
                     onChange={(e) => setFormData({ ...formData, description: e.target.value })}
                     maxLength={FORM_CONSTANTS.MAX_LENGTHS.DESCRIPTION}
                     rows={2}
-                    className="mt-1.5 border-gray-300 placeholder:text-gray-400"
+                    className="mt-1.5 bg-gray-50 border-gray-300 placeholder:text-gray-400"
                   />
                 </div>
               </div>

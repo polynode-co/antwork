@@ -81,7 +81,6 @@ export default function ComposePage() {
             selectedPlatforms={selectedPlatforms}
             setSelectedPlatforms={setSelectedPlatforms}
             publishMode={publishMode}
-            setPublishMode={setPublishMode}
             scheduledDate={scheduledDate}
             setScheduledDate={setScheduledDate}
             scheduledTime={scheduledTime}
