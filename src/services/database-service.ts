@@ -431,6 +431,94 @@ export class DatabaseService {
     await deleteDoc(docRef);
   }
 
+  // Draft post operations (using posts collection with status='draft')
+  static async saveDraftPost(userId: string, workspaceId: string, draftData: Partial<ScheduledPost>): Promise<string> {
+    // Check if a draft post already exists for this user and workspace
+    const existingDraftQuery = query(
+      collection(db, 'posts'),
+      where('ownerId', '==', userId),
+      where('workspaceId', '==', workspaceId),
+      where('status', '==', 'draft')
+    );
+    
+    const existingDrafts = await getDocs(existingDraftQuery);
+    
+    const now = Timestamp.now();
+    const data = removeUndefined({
+      ...draftData,
+      workspaceId,
+      ownerId: userId,
+      status: 'draft' as const,
+      updatedAt: now,
+      updatedBy: userId
+    });
+
+    if (!existingDrafts.empty) {
+      // Update existing draft post
+      const draftId = existingDrafts.docs[0].id;
+      const docRef = doc(db, 'posts', draftId);
+      await updateDoc(docRef, data);
+      return draftId;
+    } else {
+      // Create new draft post
+      const docData = {
+        ...data,
+        createdAt: now,
+        createdBy: userId
+      };
+      const docRef = await addDoc(collection(db, 'posts'), docData);
+      return docRef.id;
+    }
+  }
+
+  static async getDraftPost(userId: string, workspaceId: string): Promise<ScheduledPost | null> {
+    const q = query(
+      collection(db, 'posts'),
+      where('ownerId', '==', userId),
+      where('workspaceId', '==', workspaceId),
+      where('status', '==', 'draft')
+    );
+    
+    const snapshot = await getDocs(q);
+    
+    if (snapshot.empty) return null;
+    
+    const docSnap = snapshot.docs[0];
+    const data = docSnap.data();
+    
+    return {
+      id: docSnap.id,
+      ...data,
+      scheduledFor: data.scheduledFor?.toDate?.() || new Date(),
+      createdAt: data.createdAt?.toDate?.() || new Date(),
+      updatedAt: data.updatedAt?.toDate?.() || new Date(),
+      publishedAt: data.publishedAt?.toDate?.()
+    } as ScheduledPost;
+  }
+
+  static async getDraftPostsByWorkspace(workspaceId: string): Promise<ScheduledPost[]> {
+    const q = query(
+      collection(db, 'posts'),
+      where('workspaceId', '==', workspaceId),
+      where('status', '==', 'draft'),
+      orderBy('updatedAt', 'desc')
+    );
+    
+    const snapshot = await getDocs(q);
+    
+    return snapshot.docs.map(doc => {
+      const data = doc.data();
+      return {
+        id: doc.id,
+        ...data,
+        scheduledFor: data.scheduledFor?.toDate?.() || new Date(),
+        createdAt: data.createdAt?.toDate?.() || new Date(),
+        updatedAt: data.updatedAt?.toDate?.() || new Date(),
+        publishedAt: data.publishedAt?.toDate?.()
+      } as ScheduledPost;
+    });
+  }
+
   // Generic document operations (for subcollections like brand profiles)
   static async getDoc(path: string) {
     const docRef = doc(db, path);

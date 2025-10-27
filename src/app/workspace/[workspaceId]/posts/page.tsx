@@ -181,9 +181,30 @@ export default function PostsPage() {
     const isPast = post.scheduledFor <= now && post.status === 'scheduled'
     
     if (post.status === 'failed') return 'text-red-600'
-    if (post.status === 'draft') return 'text-blue-600'
+    if (post.status === 'draft') return 'text-gray-700'
     if (isPast) return 'text-gray-600'
     return 'text-palette-navy'
+  }
+
+  const getPostDateDisplay = (post: ScheduledPost) => {
+    if (post.status === 'draft') {
+      return `Last edited ${post.updatedAt.toLocaleDateString('en-US', { 
+        month: 'short', 
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+      })}`
+    }
+    
+    return `${post.scheduledFor.toLocaleDateString('en-US', { 
+      weekday: 'long', 
+      year: 'numeric', 
+      month: 'long', 
+      day: 'numeric' 
+    })} at ${post.scheduledFor.toLocaleTimeString('en-US', { 
+      hour: '2-digit', 
+      minute: '2-digit' 
+    })}`
   }
 
   if (!currentWorkspace) {
@@ -240,8 +261,10 @@ export default function PostsPage() {
                   <FileText className="h-6 w-6 text-gray-600" />
                 </div>
                 <div>
-                  <p className="text-2xl font-bold text-palette-navy">{workspacePosts.length}</p>
-                  <p className="text-sm text-gray-500">Total Posts</p>
+                  <p className="text-2xl font-bold text-palette-navy">
+                    {workspacePosts.filter(post => post.status === 'draft').length}
+                  </p>
+                  <p className="text-sm text-gray-500">Drafts</p>
                 </div>
               </div>
             </CardContent>
@@ -250,8 +273,8 @@ export default function PostsPage() {
           <Card className="border-gray-300 bg-white">
             <CardContent className="pt-6">
               <div className="flex items-center gap-3">
-                <div className="w-12 h-12 bg-blue-50 rounded-lg flex items-center justify-center">
-                  <Clock className="h-6 w-6 text-blue-600" />
+                <div className="w-12 h-12 bg-purple-50 rounded-lg flex items-center justify-center">
+                  <Clock className="h-6 w-6 text-purple-600" />
                 </div>
                 <div>
                   <p className="text-2xl font-bold text-palette-navy">
@@ -461,18 +484,8 @@ export default function PostsPage() {
                             <div className="flex-1 min-w-0">
                               <div className="flex items-center gap-3 mb-2">
                                 <div className={`flex items-center gap-2 text-sm font-semibold ${getPostStatusTextColor(post)}`}>
-                                  <Calendar className="h-4 w-4" />
-                                  {post.scheduledFor.toLocaleDateString('en-US', { 
-                                    weekday: 'long', 
-                                    year: 'numeric', 
-                                    month: 'long', 
-                                    day: 'numeric' 
-                                  })}
-                                  <span className="text-gray-500">at</span>
-                                  {post.scheduledFor.toLocaleTimeString('en-US', { 
-                                    hour: '2-digit', 
-                                    minute: '2-digit' 
-                                  })}
+                                  {post.status === 'draft' ? <Clock className="h-4 w-4" /> : <Calendar className="h-4 w-4" />}
+                                  {getPostDateDisplay(post)}
                                 </div>
                                 {post.status === 'scheduled' && post.scheduledFor > new Date() && (
                                   <Badge className="text-xs bg-blue-100 text-blue-700 border-blue-300 hover:bg-blue-100">
@@ -487,7 +500,7 @@ export default function PostsPage() {
                                   </Badge>
                                 )}
                                 {post.status === 'draft' && (
-                                  <Badge className="text-xs bg-gray-100 text-gray-700 border-gray-300 hover:bg-gray-100">
+                                  <Badge className="text-xs bg-gray-500 text-white border-gray-500 hover:bg-gray-500">
                                     <FileText className="h-3 w-3 mr-1" />
                                     Draft
                                   </Badge>
