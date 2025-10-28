@@ -82,7 +82,7 @@ export function PlanComparisonTable() {
             </tr>
             <tr className="border-b border-gray-100">
               <td className="py-3 px-4 text-gray-600">Workspaces</td>
-              <td className="text-center py-3 px-4">—</td>
+              <td className="text-center py-3 px-4">1</td>
               <td className="text-center py-3 px-4">5</td>
               <td className="text-center py-3 px-4 bg-palette-blue/5">50</td>
               <td className="text-center py-3 px-4">100</td>

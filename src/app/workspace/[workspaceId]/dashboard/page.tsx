@@ -5,6 +5,7 @@ import { useWorkspace } from '@/contexts/workspace-context'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { UserInvitationsBanner } from '@/components/workspace/user-invitations-banner'
 import { useParams } from 'next/navigation'
 import { 
   Calendar, 
@@ -105,6 +106,9 @@ export default function WorkspaceDashboard() {
       </div>
 
             <div className="max-w-7xl mx-auto space-y-6 relative z-10">
+              {/* Pending Invitations Banner */}
+              <UserInvitationsBanner />
+
               {/* Decorative Header */}
               <div className="relative">
                 <div className="absolute inset-0 bg-gradient-to-r from-blue-500/5 via-purple-500/5 to-pink-500/5 rounded-2xl blur-xl" />

@@ -55,13 +55,22 @@ function removeUndefined<T extends Record<string, unknown>>(obj: T): Partial<T> 
 export class DatabaseService {
   // Workspace operations
   static async createWorkspace(userId: string, data: CreateWorkspaceData): Promise<string> {
+    const now = Timestamp.now();
     const workspaceData = removeUndefined({
       name: data.name,
       description: data.description,
       ownerId: userId,
       members: [userId],
-      createdAt: Timestamp.now(),
-      updatedAt: Timestamp.now(),
+      memberDetails: [
+        {
+          userId,
+          role: 'owner',
+          addedAt: now,
+          addedBy: userId,
+        }
+      ],
+      createdAt: now,
+      updatedAt: now,
       settings: {
         allowMemberInvites: true,
         socialMediaConnections: {
@@ -92,7 +101,20 @@ export class DatabaseService {
         id: doc.id,
         ...data,
         createdAt: data.createdAt?.toDate?.() || new Date(),
-        updatedAt: data.updatedAt?.toDate?.() || new Date()
+        updatedAt: data.updatedAt?.toDate?.() || new Date(),
+        memberDetails: data.memberDetails?.map((m: {
+          userId: string;
+          role: string;
+          addedAt: unknown;
+          addedBy: string;
+        }) => ({
+          userId: m.userId,
+          role: m.role,
+          addedAt: m.addedAt && typeof m.addedAt === 'object' && 'toDate' in m.addedAt 
+            ? (m.addedAt as { toDate: () => Date }).toDate() 
+            : m.addedAt as Date,
+          addedBy: m.addedBy,
+        })) || [],
       } as Workspace;
     });
   }
@@ -108,7 +130,20 @@ export class DatabaseService {
       id: docSnap.id,
       ...data,
       createdAt: data.createdAt?.toDate?.() || new Date(),
-      updatedAt: data.updatedAt?.toDate?.() || new Date()
+      updatedAt: data.updatedAt?.toDate?.() || new Date(),
+      memberDetails: data.memberDetails?.map((m: {
+        userId: string;
+        role: string;
+        addedAt: unknown;
+        addedBy: string;
+      }) => ({
+        userId: m.userId,
+        role: m.role,
+        addedAt: m.addedAt && typeof m.addedAt === 'object' && 'toDate' in m.addedAt 
+          ? (m.addedAt as { toDate: () => Date }).toDate() 
+          : m.addedAt as Date,
+        addedBy: m.addedBy,
+      })) || [],
     } as Workspace;
   }
 

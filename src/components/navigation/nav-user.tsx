@@ -3,7 +3,7 @@
 import {
   LogOutIcon,
   MoreVerticalIcon,
-  User,
+  Settings,
 } from "lucide-react"
 
 import {
@@ -133,7 +133,7 @@ export function NavUser() {
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
               <DropdownMenuItem onClick={() => router.push('/settings')}>
-                <User />
+                <Settings />
                 Settings
               </DropdownMenuItem>
             </DropdownMenuGroup>

@@ -15,6 +15,7 @@ import {
   Sparkles,
   FileText,
   PenTool,
+  Users,
 } from "lucide-react"
 
 import { NavUser } from "./nav-user"
@@ -438,36 +439,36 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                 </button>
               )}
 
-              {/* Settings */}
+              {/* Team */}
               {isCollapsed ? (
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <button 
-                      onClick={() => router.push(`/workspace/${currentWorkspace.id}/settings`)}
+                      onClick={() => router.push(`/workspace/${currentWorkspace.id}/team`)}
                       className={`flex items-center gap-3 p-3 rounded-lg transition-all w-full justify-center ${
-                        pathname?.includes('/settings') 
+                        pathname?.includes('/team') 
                           ? 'bg-black/10 text-sidebar-foreground' 
                           : 'hover:bg-black/5 hover:shadow-sm text-sidebar-foreground/60 hover:text-sidebar-foreground'
                       }`}
                     >
-                      <Settings className="h-5 w-5 flex-shrink-0" />
+                      <Users className="h-5 w-5 flex-shrink-0" />
                     </button>
                   </TooltipTrigger>
                   <TooltipContent side="right" className="bg-palette-navy text-white border-palette-navy">
-                    <p>Settings</p>
+                    <p>Team</p>
                   </TooltipContent>
                 </Tooltip>
               ) : (
                 <button 
-                  onClick={() => router.push(`/workspace/${currentWorkspace.id}/settings`)}
+                  onClick={() => router.push(`/workspace/${currentWorkspace.id}/team`)}
                   className={`flex items-center gap-3 p-3 rounded-lg transition-all w-full ${
-                    pathname?.includes('/settings') 
+                    pathname?.includes('/team') 
                       ? 'bg-black/10 text-sidebar-foreground' 
                       : 'hover:bg-black/5 hover:shadow-sm text-sidebar-foreground/60 hover:text-sidebar-foreground'
                   }`}
                 >
-                  <Settings className="h-5 w-5 flex-shrink-0" />
-                  <span className="text-base font-medium">Settings</span>
+                  <Users className="h-5 w-5 flex-shrink-0" />
+                  <span className="text-base font-medium">Team</span>
                 </button>
               )}
             </div>

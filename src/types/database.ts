@@ -28,13 +28,23 @@ export interface BrandProfile {
   doNotMention: string;
 }
 
+export type WorkspaceRole = 'owner' | 'admin' | 'member';
+
+export interface WorkspaceMember {
+  userId: string;
+  role: WorkspaceRole;
+  addedAt: Date;
+  addedBy: string; // User ID who added this member
+}
+
 export interface Workspace {
   id: string;
   name: string;
   description?: string;
   logoUrl?: string; // URL to workspace logo image
   ownerId: string; // User ID who owns this workspace
-  members: string[]; // Array of user IDs who are members
+  members: string[]; // Array of user IDs who are members (kept for backward compatibility and Firestore queries)
+  memberDetails?: WorkspaceMember[]; // Detailed member information with roles
   createdAt: Date;
   updatedAt: Date;
   settings: {
@@ -57,6 +67,25 @@ export interface Workspace {
       preferredTimes: string[]; // Array of time strings like "09:00", "18:00"
     };
   };
+}
+
+export type InvitationStatus = 'pending' | 'accepted' | 'declined' | 'expired';
+
+export interface WorkspaceInvitation {
+  id: string;
+  workspaceId: string;
+  workspaceName: string;
+  invitedEmail: string;
+  invitedBy: string; // User ID who sent the invitation
+  invitedByName: string;
+  invitedByEmail: string;
+  role: WorkspaceRole;
+  status: InvitationStatus;
+  createdAt: Date;
+  updatedAt: Date;
+  expiresAt: Date;
+  acceptedAt?: Date;
+  declinedAt?: Date;
 }
 
 export interface Campaign {
@@ -135,6 +164,12 @@ export interface CreateWorkspaceData {
   name: string;
   description?: string;
   settings?: Partial<Workspace['settings']>;
+}
+
+export interface CreateInvitationData {
+  workspaceId: string;
+  invitedEmail: string;
+  role: WorkspaceRole;
 }
 
 export interface CreateCampaignData {
