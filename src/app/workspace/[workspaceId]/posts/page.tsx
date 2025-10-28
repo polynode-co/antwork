@@ -20,12 +20,14 @@ import {
   Twitter,
   Linkedin,
   Facebook,
-  AtSign
+  AtSign,
+  Check
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { UpdatePostDialog } from '@/components/forms/posts/update-post-form'
 import { PostPreviewDialog } from '@/components/posts/post-preview-dialog'
@@ -45,9 +47,9 @@ export default function PostsPage() {
   
   // State management
   const [searchQuery, setSearchQuery] = React.useState('')
-  const [statusFilter, setStatusFilter] = React.useState<'all' | 'scheduled' | 'draft' | 'published' | 'failed'>('all')
-  const [platformFilter, setPlatformFilter] = React.useState<'all' | 'x' | 'linkedin' | 'facebook' | 'threads'>('all')
-  const [campaignFilter, setCampaignFilter] = React.useState<string>('all')
+  const [statusFilter, setStatusFilter] = React.useState<string[]>([])
+  const [platformFilter, setPlatformFilter] = React.useState<string[]>([])
+  const [campaignFilter, setCampaignFilter] = React.useState<string[]>([])
   const [selectedPosts, setSelectedPosts] = React.useState<Set<string>>(new Set())
   const [selectedPost, setSelectedPost] = React.useState<ScheduledPost | null>(null)
   const [editingPost, setEditingPost] = React.useState<ScheduledPost | null>(null)
@@ -64,9 +66,9 @@ export default function PostsPage() {
   // Reset local state when workspace changes
   React.useEffect(() => {
     setSearchQuery('')
-    setStatusFilter('all')
-    setPlatformFilter('all')
-    setCampaignFilter('all')
+    setStatusFilter([])
+    setPlatformFilter([])
+    setCampaignFilter([])
     setSelectedPosts(new Set())
     setSelectedPost(null)
     setEditingPost(null)
@@ -85,27 +87,35 @@ export default function PostsPage() {
       }
 
       // Status filter
-      const now = new Date()
-      switch (statusFilter) {
-        case 'scheduled':
-          return post.status === 'scheduled' && post.scheduledFor > now
-        case 'draft':
-          return post.status === 'draft'
-        case 'published':
-          return post.status === 'published' || (post.scheduledFor <= now && post.status === 'scheduled')
-        case 'failed':
-          return post.status === 'failed'
-        default:
-          break
+      if (statusFilter.length > 0) {
+        const now = new Date()
+        let matchesStatus = false
+        for (const status of statusFilter) {
+          if (status === 'scheduled' && post.status === 'scheduled' && post.scheduledFor > now) {
+            matchesStatus = true
+            break
+          } else if (status === 'draft' && post.status === 'draft') {
+            matchesStatus = true
+            break
+          } else if (status === 'published' && (post.status === 'published' || (post.scheduledFor <= now && post.status === 'scheduled'))) {
+            matchesStatus = true
+            break
+          } else if (status === 'failed' && post.status === 'failed') {
+            matchesStatus = true
+            break
+          }
+        }
+        if (!matchesStatus) return false
       }
 
       // Platform filter
-      if (platformFilter !== 'all' && !post.platforms.includes(platformFilter)) {
-        return false
+      if (platformFilter.length > 0) {
+        const matchesPlatform = platformFilter.some(platform => post.platforms.includes(platform as 'x' | 'linkedin' | 'facebook' | 'threads'))
+        if (!matchesPlatform) return false
       }
 
       // Campaign filter
-      if (campaignFilter !== 'all' && post.campaignId !== campaignFilter) {
+      if (campaignFilter.length > 0 && post.campaignId && !campaignFilter.includes(post.campaignId)) {
         return false
       }
 
@@ -343,51 +353,106 @@ export default function PostsPage() {
             <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
               <div>
                 <label className="text-sm font-medium text-gray-700 mb-2 block">Status</label>
-                <Select value={statusFilter} onValueChange={(value: 'all' | 'scheduled' | 'draft' | 'published' | 'failed') => setStatusFilter(value)}>
-                  <SelectTrigger className="border-gray-300">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">All Status</SelectItem>
-                    <SelectItem value="scheduled">Scheduled</SelectItem>
-                    <SelectItem value="draft">Drafts</SelectItem>
-                    <SelectItem value="published">Published</SelectItem>
-                    <SelectItem value="failed">Failed</SelectItem>
-                  </SelectContent>
-                </Select>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="outline" className="w-full justify-start border-gray-300 bg-white">
+                      {statusFilter.length === 0 ? 'All Status' : `${statusFilter.length} selected`}
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="start" className="bg-white border-gray-300 min-w-[200px]">
+                    {['scheduled', 'draft', 'published', 'failed'].map((status) => {
+                      const isSelected = statusFilter.includes(status)
+                      return (
+                        <DropdownMenuItem
+                          key={status}
+                          onClick={(e) => {
+                            e.preventDefault()
+                            if (isSelected) {
+                              setStatusFilter(statusFilter.filter(s => s !== status))
+                            } else {
+                              setStatusFilter([...statusFilter, status])
+                            }
+                          }}
+                          className="cursor-pointer flex items-center justify-between"
+                        >
+                          <Label className="cursor-pointer capitalize">{status}</Label>
+                          {isSelected && <Check className="h-4 w-4 text-palette-navy" />}
+                        </DropdownMenuItem>
+                      )
+                    })}
+                  </DropdownMenuContent>
+                </DropdownMenu>
               </div>
 
               <div>
                 <label className="text-sm font-medium text-gray-700 mb-2 block">Platform</label>
-                <Select value={platformFilter} onValueChange={(value: 'all' | 'x' | 'linkedin' | 'facebook' | 'threads') => setPlatformFilter(value)}>
-                  <SelectTrigger className="border-gray-300">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">All Platforms</SelectItem>
-                    <SelectItem value="x">X (Twitter)</SelectItem>
-                    <SelectItem value="linkedin">LinkedIn</SelectItem>
-                    <SelectItem value="facebook">Facebook</SelectItem>
-                    <SelectItem value="threads">Threads</SelectItem>
-                  </SelectContent>
-                </Select>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="outline" className="w-full justify-start border-gray-300 bg-white">
+                      {platformFilter.length === 0 ? 'All Platforms' : `${platformFilter.length} selected`}
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="start" className="bg-white border-gray-300 min-w-[200px]">
+                    {[
+                      { value: 'x', label: 'X (Twitter)' },
+                      { value: 'linkedin', label: 'LinkedIn' },
+                      { value: 'facebook', label: 'Facebook' },
+                      { value: 'threads', label: 'Threads' }
+                    ].map((platform) => {
+                      const isSelected = platformFilter.includes(platform.value)
+                      return (
+                        <DropdownMenuItem
+                          key={platform.value}
+                          onClick={(e) => {
+                            e.preventDefault()
+                            if (isSelected) {
+                              setPlatformFilter(platformFilter.filter(p => p !== platform.value))
+                            } else {
+                              setPlatformFilter([...platformFilter, platform.value])
+                            }
+                          }}
+                          className="cursor-pointer flex items-center justify-between"
+                        >
+                          <Label className="cursor-pointer">{platform.label}</Label>
+                          {isSelected && <Check className="h-4 w-4 text-palette-navy" />}
+                        </DropdownMenuItem>
+                      )
+                    })}
+                  </DropdownMenuContent>
+                </DropdownMenu>
               </div>
 
               <div>
                 <label className="text-sm font-medium text-gray-700 mb-2 block">Campaign</label>
-                <Select value={campaignFilter} onValueChange={setCampaignFilter}>
-                  <SelectTrigger className="border-gray-300">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">All Campaigns</SelectItem>
-                    {workspaceCampaigns.map((campaign) => (
-                      <SelectItem key={campaign.id} value={campaign.id}>
-                        {campaign.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="outline" className="w-full justify-start border-gray-300 bg-white">
+                      {campaignFilter.length === 0 ? 'All Campaigns' : `${campaignFilter.length} selected`}
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="start" className="bg-white border-gray-300 min-w-[200px]">
+                    {workspaceCampaigns.map((campaign) => {
+                      const isSelected = campaignFilter.includes(campaign.id)
+                      return (
+                        <DropdownMenuItem
+                          key={campaign.id}
+                          onClick={(e) => {
+                            e.preventDefault()
+                            if (isSelected) {
+                              setCampaignFilter(campaignFilter.filter(c => c !== campaign.id))
+                            } else {
+                              setCampaignFilter([...campaignFilter, campaign.id])
+                            }
+                          }}
+                          className="cursor-pointer flex items-center justify-between"
+                        >
+                          <Label className="cursor-pointer">{campaign.name}</Label>
+                          {isSelected && <Check className="h-4 w-4 text-palette-navy" />}
+                        </DropdownMenuItem>
+                      )
+                    })}
+                  </DropdownMenuContent>
+                </DropdownMenu>
               </div>
 
               <div>
@@ -552,7 +617,7 @@ export default function PostsPage() {
                               <MoreHorizontal className="h-4 w-4" />
                             </Button>
                           </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
+                          <DropdownMenuContent align="end" className="bg-white border-gray-300">
                             <DropdownMenuItem onClick={() => {
                               setSelectedPost(null)
                               setEditingPost(post)
@@ -601,16 +666,16 @@ export default function PostsPage() {
                 <FileText className="h-8 w-8 text-palette-gold" />
               </div>
               <h3 className="text-lg font-semibold text-palette-navy mb-2">
-                {searchQuery || statusFilter !== 'all' || platformFilter !== 'all' || campaignFilter !== 'all' 
+                {searchQuery || statusFilter.length > 0 || platformFilter.length > 0 || campaignFilter.length > 0 
                   ? 'No posts match your filters' 
                   : 'No posts yet'}
               </h3>
               <p className="text-palette-navy/60 text-sm text-center max-w-sm mb-6">
-                {searchQuery || statusFilter !== 'all' || platformFilter !== 'all' || campaignFilter !== 'all'
+                {searchQuery || statusFilter.length > 0 || platformFilter.length > 0 || campaignFilter.length > 0
                   ? 'Try adjusting your filters or search terms'
                   : 'Create your first post to get started'}
               </p>
-              {(!searchQuery && statusFilter === 'all' && platformFilter === 'all' && campaignFilter === 'all') && (
+              {(!searchQuery && statusFilter.length === 0 && platformFilter.length === 0 && campaignFilter.length === 0) && (
                 <Button 
                   className="bg-palette-gold hover:bg-palette-gold/90 text-palette-navy"
                   onClick={() => router.push(`/workspace/${workspaceId}/compose`)}
