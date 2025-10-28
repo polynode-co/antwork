@@ -3,7 +3,7 @@
 import React from 'react'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useParams, useRouter } from 'next/navigation'
-import { Plus, Megaphone, Edit, Trash2, Calendar, CalendarDays, Repeat, FileText, ArrowRight } from 'lucide-react'
+import { Plus, Megaphone, Edit, Trash2, Calendar, CalendarDays, Repeat, FileText, ArrowRight, Sparkles } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -11,6 +11,8 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Switch } from '@/components/ui/switch'
+import { PlatformSelector } from '@/components/ui/platform-selector'
 import { UpdateCampaignDialog } from '@/components/forms/campaigns/update-campaign-form'
 import { DatabaseService } from '@/services/database-service'
 import { toast } from 'sonner'
@@ -47,9 +49,57 @@ export default function CampaignsPage() {
     endDate: '',
     postFrequency: '',
     targetAudience: '',
-    contentTheme: ''
+    contentTheme: '',
+    generateWithAI: true,
+    selectedPlatforms: [] as Array<'x' | 'linkedin' | 'facebook' | 'threads'>
   })
   const [isSubmitting, setIsSubmitting] = React.useState(false)
+
+  // Get available platforms from workspace
+  const availablePlatforms = React.useMemo(() => {
+    if (!currentWorkspace?.settings?.socialMediaConnections) return []
+    const connections = currentWorkspace.settings.socialMediaConnections
+    const platforms: Array<{ id: 'x' | 'linkedin' | 'facebook' | 'threads', label: string, icon: string }> = []
+    if (connections.x) platforms.push({ id: 'x', label: 'X (Twitter)', icon: '𝕏' })
+    if (connections.linkedin) platforms.push({ id: 'linkedin', label: 'LinkedIn', icon: 'in' })
+    if (connections.facebook) platforms.push({ id: 'facebook', label: 'Facebook', icon: 'f' })
+    if (connections.threads) platforms.push({ id: 'threads', label: 'Threads', icon: '@' })
+    return platforms
+  }, [currentWorkspace])
+
+  // Calculate estimated post count based on dates and frequency
+  const calculateEstimatedPosts = React.useCallback(() => {
+    if (!formData.startDate || !formData.endDate || !formData.postFrequency) {
+      return 0
+    }
+
+    try {
+      const start = new Date(formData.startDate)
+      const end = new Date(formData.endDate)
+      if (start >= end) return 0
+
+      const totalDays = Math.floor((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24))
+      
+      const frequencyDays: Record<string, number> = {
+        'every-2-days': 2,
+        'every-3-days': 3,
+        'every-4-days': 4,
+        'twice-weekly': 3.5,
+        'daily': 1,
+        'weekly': 7,
+        'bi-weekly': 14,
+        'monthly': 30,
+        'custom': 7
+      }
+
+      const interval = frequencyDays[formData.postFrequency] || 7
+      return Math.floor(totalDays / interval) + 1
+    } catch {
+      return 0
+    }
+  }, [formData.startDate, formData.endDate, formData.postFrequency])
+
+  const estimatedPosts = calculateEstimatedPosts()
 
   // Get posts count for each campaign
   const getCampaignPostsCount = (campaignId: string) => {
@@ -77,6 +127,14 @@ export default function CampaignsPage() {
     if (!formData.name || !formData.startDate || !formData.endDate || !formData.postFrequency) {
       toast.error('Please fill in all required fields')
       return
+    }
+
+    // Validate AI generation fields
+    if (formData.generateWithAI) {
+      if (formData.selectedPlatforms.length === 0) {
+        toast.error('Please select at least one social media platform')
+        return
+      }
     }
 
     setIsSubmitting(true)
@@ -113,6 +171,37 @@ export default function CampaignsPage() {
         settings: settings as Campaign['settings']
       })
       
+      // Generate AI posts if enabled
+      if (formData.generateWithAI) {
+        try {
+          const response = await fetch(`/api/campaigns/${campaignId}/generate-posts`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              userId: user.uid,
+              workspaceId,
+              numberOfPosts: estimatedPosts, // Use estimatedPosts here
+              platforms: formData.selectedPlatforms,
+            }),
+          })
+
+          if (!response.ok) {
+            const errorData = await response.json()
+            throw new Error(errorData.error || 'Failed to generate posts')
+          }
+
+          const data = await response.json()
+          toast.success(`Campaign created! Generated ${data.totalGenerated} posts with AI`)
+        } catch (aiError) {
+          console.error('Error generating AI posts:', aiError)
+          toast.warning(`Campaign created, but AI generation failed: ${aiError instanceof Error ? aiError.message : 'Unknown error'}`)
+        }
+      } else {
+        toast.success('Campaign created successfully!')
+      }
+      
       // Refresh campaigns to include the new campaign
       await refreshData()
       
@@ -130,10 +219,11 @@ export default function CampaignsPage() {
         endDate: '',
         postFrequency: '',
         targetAudience: '',
-        contentTheme: ''
+        contentTheme: '',
+        generateWithAI: true,
+        selectedPlatforms: []
       })
       
-      toast.success('Campaign created successfully!')
     } catch (error) {
       console.error('Error creating campaign:', error)
       toast.error('Failed to create campaign. Please try again.')
@@ -272,13 +362,19 @@ export default function CampaignsPage() {
                     onValueChange={(value) => setFormData({ ...formData, postFrequency: value })}
                     required
                   >
-                    <SelectTrigger className="mt-1.5 bg-gray-50 border-gray-300">
-                      <SelectValue placeholder="Select frequency" className="text-gray-400" />
+                    <SelectTrigger className="mt-1.5 bg-gradient-to-br from-white to-gray-50 border-2 border-gray-300 hover:border-palette-navy/40 transition-all h-11 shadow-sm">
+                      <div className="flex items-center gap-2">
+                        <Repeat className="h-4 w-4 text-palette-navy/70" />
+                        <SelectValue placeholder="Select frequency" className="text-gray-700 font-medium" />
+                      </div>
                     </SelectTrigger>
-                    <SelectContent>
+                    <SelectContent className="border-gray-300 shadow-lg">
                       {FORM_CONSTANTS.POSTING_FREQUENCIES.map((freq) => (
-                        <SelectItem key={freq.value} value={freq.value}>
-                          {freq.label}
+                        <SelectItem key={freq.value} value={freq.value} className="cursor-pointer py-2.5">
+                          <div className="flex items-center gap-2">
+                            <Repeat className="h-3.5 w-3.5 text-palette-navy/60" />
+                            <span className="font-medium">{freq.label}</span>
+                          </div>
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -326,6 +422,75 @@ export default function CampaignsPage() {
                     rows={2}
                     className="mt-1.5 bg-gray-50 border-gray-300 placeholder:text-gray-400"
                   />
+                </div>
+
+                {/* AI Generation Toggle */}
+                <div className="md:col-span-2 lg:col-span-3 border-t border-gray-200 pt-4">
+                  <div className="flex items-center space-x-2">
+                    <Switch
+                      id="generateWithAI"
+                      checked={formData.generateWithAI}
+                      onCheckedChange={(checked) => setFormData({ ...formData, generateWithAI: checked })}
+                      className="data-[state=checked]:bg-palette-navy data-[state=unchecked]:bg-gray-300"
+                    />
+                    <Label htmlFor="generateWithAI" className="text-base font-semibold text-palette-navy cursor-pointer">
+                      Generate Posts with AI
+                    </Label>
+                  </div>
+                </div>
+
+                {/* AI Generation Options */}
+                {formData.generateWithAI && (
+                  <>
+                    {estimatedPosts > 0 && (
+                      <div className="md:col-span-2 lg:col-span-3">
+                        <div className="p-4 bg-gradient-to-r from-palette-gold/15 to-palette-blue/10 border-2 border-palette-gold/30 rounded-xl shadow-sm">
+                          <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-3">
+                              <div className="p-3 bg-gradient-to-br from-palette-gold/30 to-palette-blue/20 rounded-lg">
+                                <Sparkles className="h-6 w-6 text-palette-navy" />
+                              </div>
+                              <div>
+                                <p className="text-sm font-semibold text-gray-700">AI-Generated Posts</p>
+                                <p className="text-3xl font-bold text-palette-navy">{estimatedPosts}</p>
+                              </div>
+                            </div>
+                            <div className="text-right">
+                              <p className="text-xs text-gray-600 font-medium">
+                                {formData.startDate && formData.endDate && 
+                                  `${Math.ceil((new Date(formData.endDate).getTime() - new Date(formData.startDate).getTime()) / (1000 * 60 * 60 * 24))} days`
+                                }
+                              </p>
+                              <p className="text-xs text-gray-600">
+                                {FORM_CONSTANTS.POSTING_FREQUENCIES.find(f => f.value === formData.postFrequency)?.label || 'Custom'} frequency
+                              </p>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </>
+                )}
+
+                {/* Platform Selection - Always visible */}
+                <div className="md:col-span-2 lg:col-span-3">
+                  <Label className="text-palette-navy mb-3 block font-semibold">
+                    Select Platforms <span className="text-red-500">*</span>
+                  </Label>
+                  {availablePlatforms.length === 0 ? (
+                    <div className="p-4 bg-yellow-50 border-2 border-yellow-200 rounded-lg">
+                      <p className="text-sm text-yellow-800 font-medium">
+                        No social media platforms connected. Please connect platforms in your workspace settings first.
+                      </p>
+                    </div>
+                  ) : (
+                    <PlatformSelector
+                      value={formData.selectedPlatforms}
+                      onChange={(platforms) => setFormData({ ...formData, selectedPlatforms: platforms as Array<'x' | 'linkedin' | 'facebook' | 'threads'> })}
+                      availablePlatforms={availablePlatforms.map(p => p.id)}
+                      className="flex flex-wrap gap-3"
+                    />
+                  )}
                 </div>
               </div>
 

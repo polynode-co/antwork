@@ -133,7 +133,7 @@ Generate the COMPLETE social media post:`;
       }],
       generationConfig: {
         temperature: 0.9, // Higher temperature for more creativity and variety
-        maxOutputTokens: 2048, // Allow for complete posts (4 chars per token = ~4000 chars max)
+        maxOutputTokens: 8192, // Allow for complete posts (4 chars per token = ~32,000 chars max)
         topP: 0.95,
         topK: 40,
       },

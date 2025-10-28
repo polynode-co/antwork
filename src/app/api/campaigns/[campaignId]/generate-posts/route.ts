@@ -132,7 +132,7 @@ export async function POST(
 ) {
   try {
     const body = await request.json();
-    const { userId, workspaceId, numberOfPosts } = body;
+    const { userId, workspaceId, numberOfPosts, platforms: requestedPlatforms } = body;
     const campaignId = params.campaignId;
 
     // Validate required fields
@@ -193,16 +193,32 @@ export async function POST(
 
     const workspace = workspaceDoc.data();
     
-    // Determine which platforms to post to (default to all connected platforms)
-    const platforms: Array<'x' | 'linkedin' | 'facebook' | 'threads'> = [];
-    if (workspace?.settings?.socialMediaConnections?.x) platforms.push('x');
-    if (workspace?.settings?.socialMediaConnections?.linkedin) platforms.push('linkedin');
-    if (workspace?.settings?.socialMediaConnections?.facebook) platforms.push('facebook');
-    if (workspace?.settings?.socialMediaConnections?.threads) platforms.push('threads');
+    // Determine which platforms to post to
+    let platforms: Array<'x' | 'linkedin' | 'facebook' | 'threads'> = [];
+    
+    if (requestedPlatforms && Array.isArray(requestedPlatforms) && requestedPlatforms.length > 0) {
+      // Use requested platforms if provided
+      platforms = requestedPlatforms;
+      
+      // Validate that requested platforms are actually connected
+      const connectedPlatforms = [];
+      if (workspace?.settings?.socialMediaConnections?.x && platforms.includes('x')) connectedPlatforms.push('x');
+      if (workspace?.settings?.socialMediaConnections?.linkedin && platforms.includes('linkedin')) connectedPlatforms.push('linkedin');
+      if (workspace?.settings?.socialMediaConnections?.facebook && platforms.includes('facebook')) connectedPlatforms.push('facebook');
+      if (workspace?.settings?.socialMediaConnections?.threads && platforms.includes('threads')) connectedPlatforms.push('threads');
+      
+      platforms = connectedPlatforms as Array<'x' | 'linkedin' | 'facebook' | 'threads'>;
+    } else {
+      // Default to all connected platforms
+      if (workspace?.settings?.socialMediaConnections?.x) platforms.push('x');
+      if (workspace?.settings?.socialMediaConnections?.linkedin) platforms.push('linkedin');
+      if (workspace?.settings?.socialMediaConnections?.facebook) platforms.push('facebook');
+      if (workspace?.settings?.socialMediaConnections?.threads) platforms.push('threads');
+    }
 
     if (platforms.length === 0) {
       return NextResponse.json(
-        { error: 'No social media platforms connected. Please connect at least one platform first.' },
+        { error: 'No social media platforms connected or selected. Please connect at least one platform first.' },
         { status: 400 }
       );
     }
