@@ -13,7 +13,6 @@ interface PaymentGuardProps {
 const exemptRoutes = [
   '/login',
   '/onboarding',
-  '/payment-setup',
   '/pricing',
   '/privacy',
   '/terms',
@@ -45,9 +44,10 @@ export function PaymentGuard({ children }: PaymentGuardProps) {
       return;
     }
 
-    // If payment method not collected, redirect to payment setup
+    // If payment method not collected, redirect to onboarding
+    // (This shouldn't happen as payment is required to complete onboarding)
     if (!userProfile?.paymentMethodCollected) {
-      router.push('/payment-setup');
+      router.push('/onboarding');
       return;
     }
 
@@ -78,7 +78,7 @@ export function PaymentGuard({ children }: PaymentGuardProps) {
 
   // If payment method not collected, don't render children (will redirect)
   if (!userProfile?.paymentMethodCollected) {
-    return <BrandedLoading message="Redirecting to payment setup..." size="sm" />;
+    return <BrandedLoading message="Redirecting to onboarding..." size="sm" />;
   }
 
   // DEVELOPMENT MODE: Skip trial expiration check
