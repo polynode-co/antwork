@@ -43,7 +43,9 @@ service cloud.firestore {
       allow read: if isAuthenticated() && request.auth.uid in resource.data.members;
       allow update: if isAuthenticated() && request.auth.uid in resource.data.members;
       allow delete: if isAuthenticated() && 
-        (request.auth.uid in resource.data.members || request.auth.uid == resource.data.ownerId);
+        (request.auth.uid in resource.data.members || 
+         request.auth.uid == resource.data.ownerId ||
+         request.auth.uid in get(/databases/$(database)/documents/workspaces/$(resource.data.workspaceId)).data.members);
       allow create: if isAuthenticated() && 
         request.auth.uid == request.resource.data.ownerId &&
         request.auth.uid in request.resource.data.members &&

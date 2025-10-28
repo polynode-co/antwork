@@ -13,7 +13,6 @@ import {
   Filter, 
   AlertCircle, 
   Search,
-  Plus,
   MoreHorizontal,
   Edit,
   Trash2,
@@ -29,13 +28,15 @@ import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { UpdatePostDialog } from '@/components/forms/posts/update-post-form'
 import { PostPreviewDialog } from '@/components/posts/post-preview-dialog'
 import { BrandedLoading } from '@/components/ui/branded-loading'
 import { ScheduledPost } from '@/types/database'
 import { toast } from 'sonner'
 import { Checkbox } from '@/components/ui/checkbox'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { POST_STATUS_COLORS } from '@/lib/status-constants'
+import { FORM_STYLES } from '@/components/forms/shared/form-styles'
+import Image from 'next/image'
 
 export default function PostsPage() {
   const params = useParams()
@@ -52,7 +53,6 @@ export default function PostsPage() {
   const [campaignFilter, setCampaignFilter] = React.useState<string[]>([])
   const [selectedPosts, setSelectedPosts] = React.useState<Set<string>>(new Set())
   const [selectedPost, setSelectedPost] = React.useState<ScheduledPost | null>(null)
-  const [editingPost, setEditingPost] = React.useState<ScheduledPost | null>(null)
   const [sortBy, setSortBy] = React.useState<'date' | 'status' | 'campaign'>('date')
   const [sortOrder, setSortOrder] = React.useState<'asc' | 'desc'>('desc')
 
@@ -71,7 +71,6 @@ export default function PostsPage() {
     setCampaignFilter([])
     setSelectedPosts(new Set())
     setSelectedPost(null)
-    setEditingPost(null)
   }, [workspaceId])
 
   // Get workspace-specific data first
@@ -253,22 +252,44 @@ export default function PostsPage() {
               </div>
             </div>
             <Button 
-              className="bg-palette-gold hover:bg-palette-gold/90 text-palette-navy"
+              className={FORM_STYLES.primaryButton}
               onClick={() => router.push(`/workspace/${workspaceId}/compose`)}
             >
-              <Plus className="h-4 w-4 mr-2" />
               Create Post
+              <Image 
+                src="/logo.png" 
+                alt="Antwork Logo" 
+                width={16} 
+                height={16}
+                className="object-contain"
+              />
             </Button>
           </div>
         </div>
 
         {/* Stats Overview */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
+        <div className="grid grid-cols-1 md:grid-cols-5 gap-4 mb-8">
           <Card className="border-gray-300 bg-white">
             <CardContent className="pt-6">
               <div className="flex items-center gap-3">
-                <div className="w-12 h-12 bg-gray-50 rounded-lg flex items-center justify-center">
-                  <FileText className="h-6 w-6 text-gray-600" />
+                <div className="w-12 h-12 bg-palette-cream rounded-lg flex items-center justify-center">
+                  <FileText className="h-6 w-6 text-palette-navy" />
+                </div>
+                <div>
+                  <p className="text-2xl font-bold text-palette-navy">
+                    {workspacePosts.length}
+                  </p>
+                  <p className="text-sm text-gray-500">Total</p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+          
+          <Card className="border-gray-300 bg-white">
+            <CardContent className="pt-6">
+              <div className="flex items-center gap-3">
+                <div className={`w-12 h-12 ${POST_STATUS_COLORS.draft.bg} rounded-lg flex items-center justify-center`}>
+                  <FileText className={`h-6 w-6 ${POST_STATUS_COLORS.draft.icon}`} />
                 </div>
                 <div>
                   <p className="text-2xl font-bold text-palette-navy">
@@ -283,8 +304,8 @@ export default function PostsPage() {
           <Card className="border-gray-300 bg-white">
             <CardContent className="pt-6">
               <div className="flex items-center gap-3">
-                <div className="w-12 h-12 bg-purple-50 rounded-lg flex items-center justify-center">
-                  <Clock className="h-6 w-6 text-purple-600" />
+                <div className={`w-12 h-12 ${POST_STATUS_COLORS.scheduled.bg} rounded-lg flex items-center justify-center`}>
+                  <Clock className={`h-6 w-6 ${POST_STATUS_COLORS.scheduled.icon}`} />
                 </div>
                 <div>
                   <p className="text-2xl font-bold text-palette-navy">
@@ -299,8 +320,8 @@ export default function PostsPage() {
           <Card className="border-gray-300 bg-white">
             <CardContent className="pt-6">
               <div className="flex items-center gap-3">
-                <div className="w-12 h-12 bg-green-50 rounded-lg flex items-center justify-center">
-                  <CheckCircle2 className="h-6 w-6 text-green-600" />
+                <div className={`w-12 h-12 ${POST_STATUS_COLORS.published.bg} rounded-lg flex items-center justify-center`}>
+                  <CheckCircle2 className={`h-6 w-6 ${POST_STATUS_COLORS.published.icon}`} />
                 </div>
                 <div>
                   <p className="text-2xl font-bold text-palette-navy">
@@ -315,8 +336,8 @@ export default function PostsPage() {
           <Card className="border-gray-300 bg-white">
             <CardContent className="pt-6">
               <div className="flex items-center gap-3">
-                <div className="w-12 h-12 bg-red-50 rounded-lg flex items-center justify-center">
-                  <AlertCircle className="h-6 w-6 text-red-600" />
+                <div className={`w-12 h-12 ${POST_STATUS_COLORS.failed.bg} rounded-lg flex items-center justify-center`}>
+                  <AlertCircle className={`h-6 w-6 ${POST_STATUS_COLORS.failed.icon}`} />
                 </div>
                 <div>
                   <p className="text-2xl font-bold text-palette-navy">
@@ -553,31 +574,31 @@ export default function PostsPage() {
                                   {getPostDateDisplay(post)}
                                 </div>
                                 {post.status === 'scheduled' && post.scheduledFor > new Date() && (
-                                  <Badge className="text-xs bg-blue-100 text-blue-700 border-blue-300 hover:bg-blue-100">
+                                  <Badge className={`text-xs ${POST_STATUS_COLORS.scheduled.full} hover:${POST_STATUS_COLORS.scheduled.bg}`}>
                                     <Clock className="h-3 w-3 mr-1" />
                                     Scheduled
                                   </Badge>
                                 )}
                                 {post.status === 'published' && (
-                                  <Badge className="text-xs bg-green-100 text-green-700 border-green-300 hover:bg-green-100">
+                                  <Badge className={`text-xs ${POST_STATUS_COLORS.published.full} hover:${POST_STATUS_COLORS.published.bg}`}>
                                     <CheckCircle2 className="h-3 w-3 mr-1" />
                                     Published
                                   </Badge>
                                 )}
                                 {post.status === 'draft' && (
-                                  <Badge className="text-xs bg-gray-500 text-white border-gray-500 hover:bg-gray-500">
+                                  <Badge className={`text-xs ${POST_STATUS_COLORS.draft.full} hover:${POST_STATUS_COLORS.draft.bg}`}>
                                     <FileText className="h-3 w-3 mr-1" />
                                     Draft
                                   </Badge>
                                 )}
                                 {post.status === 'failed' && (
-                                  <Badge className="text-xs bg-red-100 text-red-700 border-red-300 hover:bg-red-100">
+                                  <Badge className={`text-xs ${POST_STATUS_COLORS.failed.full} hover:${POST_STATUS_COLORS.failed.bg}`}>
                                     <AlertCircle className="h-3 w-3 mr-1" />
                                     Failed
                                   </Badge>
                                 )}
                                 {post.scheduledFor <= new Date() && post.status === 'scheduled' && (
-                                  <Badge className="text-xs bg-green-100 text-green-700 border-green-300 hover:bg-green-100">
+                                  <Badge className={`text-xs ${POST_STATUS_COLORS.published.full} hover:${POST_STATUS_COLORS.published.bg}`}>
                                     <CheckCircle2 className="h-3 w-3 mr-1" />
                                     Published
                                   </Badge>
@@ -619,11 +640,10 @@ export default function PostsPage() {
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end" className="bg-white border-gray-300">
                             <DropdownMenuItem onClick={() => {
-                              setSelectedPost(null)
-                              setEditingPost(post)
+                              setSelectedPost(post)
                             }}>
                               <Edit className="h-4 w-4 mr-2" />
-                              Edit Post
+                              View/Edit Post
                             </DropdownMenuItem>
                             <DropdownMenuItem 
                               onClick={async () => {
@@ -677,11 +697,17 @@ export default function PostsPage() {
               </p>
               {(!searchQuery && statusFilter.length === 0 && platformFilter.length === 0 && campaignFilter.length === 0) && (
                 <Button 
-                  className="bg-palette-gold hover:bg-palette-gold/90 text-palette-navy"
+                  className={FORM_STYLES.primaryButton}
                   onClick={() => router.push(`/workspace/${workspaceId}/compose`)}
                 >
-                  <Plus className="h-4 w-4 mr-2" />
                   Create First Post
+                  <Image 
+                    src="/logo.png" 
+                    alt="Antwork Logo" 
+                    width={16} 
+                    height={16}
+                    className="object-contain"
+                  />
                 </Button>
               )}
             </CardContent>
@@ -696,9 +722,8 @@ export default function PostsPage() {
           campaign={campaigns.find(c => c.id === selectedPost.campaignId)}
           open={!!selectedPost}
           onOpenChange={(open) => !open && setSelectedPost(null)}
-          onEdit={() => {
-            setEditingPost(selectedPost)
-            setSelectedPost(null)
+          onUpdate={async () => {
+            await refreshPosts()
           }}
           onDelete={async () => {
             try {
@@ -720,20 +745,6 @@ export default function PostsPage() {
               toast.error('Failed to delete post')
             }
           }}
-        />
-      )}
-
-      {/* Update Post Dialog */}
-      {editingPost && (
-        <UpdatePostDialog
-          post={editingPost}
-          onSuccess={async () => {
-            await refreshPosts()
-            setEditingPost(null)
-          }}
-          open={!!editingPost}
-          onOpenChange={(open) => !open && setEditingPost(null)}
-          trigger={<div />}
         />
       )}
     </div>
