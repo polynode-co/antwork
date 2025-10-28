@@ -12,6 +12,10 @@ export const FORM_CONSTANTS = {
   
   POSTING_FREQUENCIES: [
     { value: 'daily', label: 'Daily' },
+    { value: 'every-2-days', label: 'Every 2 Days' },
+    { value: 'every-3-days', label: 'Every 3 Days' },
+    { value: 'every-4-days', label: 'Every 4 Days' },
+    { value: 'twice-weekly', label: 'Twice Weekly' },
     { value: 'weekly', label: 'Weekly' },
     { value: 'bi-weekly', label: 'Bi-weekly' },
     { value: 'monthly', label: 'Monthly' },
