@@ -23,7 +23,7 @@ export function OnboardingGuard({ children }: OnboardingGuardProps) {
     if (loading) return;
 
     // Allow access to public routes
-    const publicRoutes = ['/', '/login', '/onboarding', '/payment-setup', '/pricing', '/privacy', '/terms', '/data-deletion-status'];
+    const publicRoutes = ['/', '/login', '/onboarding', '/pricing', '/privacy', '/terms', '/data-deletion-status'];
     const isPublicRoute = publicRoutes.includes(pathname) || pathname.startsWith('/api/');
     
     if (isPublicRoute) return;
