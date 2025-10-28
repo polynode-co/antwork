@@ -435,18 +435,30 @@ export default function CampaignsPage() {
                   />
                 </div>
 
-                {/* AI Generation Toggle */}
+                {/* Platform Selection */}
                 <div className="md:col-span-2 lg:col-span-3 border-t border-gray-200 pt-4">
-                  <div className="flex items-center space-x-2">
-                    <Switch
-                      id="generateWithAI"
-                      checked={formData.generateWithAI}
-                      onCheckedChange={(checked) => setFormData({ ...formData, generateWithAI: checked })}
-                      className="data-[state=checked]:bg-palette-navy data-[state=unchecked]:bg-gray-300"
-                    />
-                    <Label htmlFor="generateWithAI" className="text-base font-semibold text-palette-navy cursor-pointer">
-                      Generate Posts with AI
-                    </Label>
+                  <div>
+                    {/* Platform Selection First */}
+                    <div>
+                      <Label className="text-palette-navy mb-3 block font-semibold">
+                        Select Platforms <span className="text-red-500">*</span>
+                      </Label>
+                      {availablePlatforms.length === 0 ? (
+                        <div className="p-4 bg-yellow-50 border-2 border-yellow-200 rounded-lg">
+                          <p className="text-sm text-yellow-800 font-medium">
+                            No social media platforms connected. Please connect platforms in your workspace settings first.
+                          </p>
+                        </div>
+                      ) : (
+                        <PlatformSelector
+                          value={formData.selectedPlatforms}
+                          onChange={(platforms) => setFormData({ ...formData, selectedPlatforms: platforms as Array<'x' | 'linkedin' | 'facebook' | 'threads'> })}
+                          availablePlatforms={availablePlatforms.map(p => p.id)}
+                          className="flex flex-wrap gap-3"
+                        />
+                      )}
+                    </div>
+                    
                   </div>
                 </div>
 
@@ -454,7 +466,7 @@ export default function CampaignsPage() {
                 {formData.generateWithAI && (
                   <>
                     {estimatedPosts > 0 && (
-                      <div className="md:col-span-2 lg:col-span-3">
+                      <div className="md:col-span-2 lg:col-span-3 mt-4">
                         <div className="p-4 bg-gradient-to-r from-palette-gold/15 to-palette-blue/10 border-2 border-palette-gold/30 rounded-xl shadow-sm">
                           <div className="flex items-center justify-between">
                             <div className="flex items-center gap-3">
@@ -482,30 +494,22 @@ export default function CampaignsPage() {
                     )}
                   </>
                 )}
-
-                {/* Platform Selection - Always visible */}
-                <div className="md:col-span-2 lg:col-span-3">
-                  <Label className="text-palette-navy mb-3 block font-semibold">
-                    Select Platforms <span className="text-red-500">*</span>
-                  </Label>
-                  {availablePlatforms.length === 0 ? (
-                    <div className="p-4 bg-yellow-50 border-2 border-yellow-200 rounded-lg">
-                      <p className="text-sm text-yellow-800 font-medium">
-                        No social media platforms connected. Please connect platforms in your workspace settings first.
-                      </p>
-                    </div>
-                  ) : (
-                    <PlatformSelector
-                      value={formData.selectedPlatforms}
-                      onChange={(platforms) => setFormData({ ...formData, selectedPlatforms: platforms as Array<'x' | 'linkedin' | 'facebook' | 'threads'> })}
-                      availablePlatforms={availablePlatforms.map(p => p.id)}
-                      className="flex flex-wrap gap-3"
-                    />
-                  )}
-                </div>
               </div>
 
-              <div className="mt-4 flex justify-end">
+              <div className="mt-4 flex justify-between items-center">
+                {/* AI Generation Toggle - Aligned with button */}
+                <div className="flex items-center space-x-2">
+                  <Switch
+                    id="generateWithAI"
+                    checked={formData.generateWithAI}
+                    onCheckedChange={(checked) => setFormData({ ...formData, generateWithAI: checked })}
+                    className="data-[state=checked]:!bg-palette-navy data-[state=unchecked]:!bg-gray-300 [&_[data-slot=switch-thumb]]:!bg-white"
+                  />
+                  <Label htmlFor="generateWithAI" className="text-base font-semibold text-palette-navy cursor-pointer">
+                    Generate Posts with AI
+                  </Label>
+                </div>
+
                 <Button
                   type="submit"
                   disabled={isSubmitting}
