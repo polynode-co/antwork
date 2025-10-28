@@ -38,6 +38,12 @@ export async function POST(request: NextRequest) {
 
   try {
     switch (event.type) {
+      case 'setup_intent.succeeded':
+        const setupIntent = event.data.object as Stripe.SetupIntent;
+        console.log('Setup intent succeeded:', setupIntent.id);
+        await handleSetupIntentSucceeded(setupIntent);
+        break;
+
       case 'customer.subscription.created':
         const subscriptionCreated = event.data.object as Stripe.Subscription;
         console.log('Subscription created:', subscriptionCreated.id);
@@ -95,6 +101,22 @@ export async function POST(request: NextRequest) {
 }
 
 // Helper functions to handle subscription events
+async function handleSetupIntentSucceeded(setupIntent: Stripe.SetupIntent) {
+  try {
+    const userId = setupIntent.metadata?.firebase_uid || setupIntent.metadata?.user_id;
+    
+    if (userId) {
+      console.log('✅ Setup intent succeeded for user:', userId);
+      // The actual payment method confirmation and trial start is handled by the confirm-payment-method endpoint
+      // This webhook is mainly for logging/tracking purposes
+    } else {
+      console.log('⚠️ No Firebase UID found in setup intent metadata');
+    }
+  } catch (error) {
+    console.error('❌ Error handling setup intent succeeded:', error);
+  }
+}
+
 async function handleSubscriptionCreated(stripe: Stripe, subscription: Stripe.Subscription) {
   try {
     let customer: Stripe.Customer;

@@ -19,8 +19,8 @@ export default function WorkspaceCalendar() {
   const params = useParams()
   const workspaceId = params.workspaceId as string
   
-  // Get workspace-specific data
-  const workspacePosts = scheduledPosts.filter(p => p.workspaceId === workspaceId)
+  // Get workspace-specific data and exclude drafts
+  const workspacePosts = scheduledPosts.filter(p => p.workspaceId === workspaceId && p.status !== 'draft')
 
   const [currentDate, setCurrentDate] = useState(new Date())
   const [viewMode, setViewMode] = useState<'month' | 'week'>('month')
@@ -44,6 +44,20 @@ export default function WorkspaceCalendar() {
   ), [])
 
   const daysOfWeek = useMemo(() => (['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']), [])
+
+  // Helper function to get color classes based on post status
+  const getPostColorClasses = (status: string) => {
+    switch(status) {
+      case 'published':
+        return 'bg-green-100 border-green-300 text-green-900'
+      case 'failed':
+        return 'bg-red-100 border-red-300 text-red-900'
+      case 'scheduled':
+        return 'bg-blue-100 border-blue-300 text-blue-900'
+      default:
+        return 'bg-white border-gray-300 text-palette-navy'
+    }
+  }
 
   const getDaysInMonth = (date: Date) => {
     const year = date.getFullYear()
@@ -127,8 +141,6 @@ export default function WorkspaceCalendar() {
       setCurrentDate(new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 1))
     }
   }
-
-  const goToToday = () => setCurrentDate(new Date())
 
   const handleDragStart = (e: React.DragEvent<HTMLDivElement>, postId: string, currentOffset: number) => {
     e.dataTransfer.setData('application/x-post-id', postId)
@@ -267,48 +279,50 @@ export default function WorkspaceCalendar() {
   return (
     <div className="h-screen flex flex-col bg-sidebar overflow-hidden">
       {/* Header */}
-      <header className="flex h-16 shrink-0 items-center justify-between px-6 bg-sidebar border-b border-gray-300">
-        <div className="flex items-center gap-3">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={goToToday}
-            className="text-sidebar-foreground hover:bg-sidebar-accent"
-          >
-            Today
-          </Button>
-          <div className="flex items-center gap-2">
+      <header className="flex h-20 shrink-0 items-center justify-between px-8 bg-sidebar border-1 border-black shadow-sm">
+        <div className="flex items-center gap-4">
+          {/* Navigation Controls */}
+          <div className="flex items-center gap-0 border border-gray-300 rounded-lg overflow-hidden">
             <Button
               variant="ghost"
               size="icon"
               onClick={goToPrevious}
-              className="h-8 w-8 text-sidebar-foreground hover:bg-sidebar-accent"
+              className="h-10 w-10 hover:bg-black/5 transition-all rounded-none border-r border-gray-300"
             >
-              <ChevronLeft className="h-4 w-4" />
+              <ChevronLeft className="h-5 w-5 text-gray-700" />
             </Button>
             <Button
               variant="ghost"
               size="icon"
               onClick={goToNext}
-              className="h-8 w-8 text-sidebar-foreground hover:bg-sidebar-accent"
+              className="h-10 w-10 hover:bg-black/5 transition-all rounded-none"
             >
-              <ChevronRight className="h-4 w-4" />
+              <ChevronRight className="h-5 w-5 text-gray-700" />
             </Button>
           </div>
-          <h2 className="text-xl font-semibold text-sidebar-foreground">
-            {viewMode === 'week'
-              ? `${monthNames[currentDate.getMonth()]} ${currentDate.getFullYear()} · Week of ${getStartOfWeek(currentDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`
-              : `${monthNames[currentDate.getMonth()]} ${currentDate.getFullYear()}`}
+
+          {/* Month and Year */}
+          <h2 className="text-3xl font-bold text-gray-900">
+            {monthNames[currentDate.getMonth()]} {currentDate.getFullYear()}
           </h2>
+          
+          {/* Week subtitle if in week view */}
+          {viewMode === 'week' && (
+            <p className="text-sm text-gray-500 font-medium">
+              Week of {getStartOfWeek(currentDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+            </p>
+          )}
         </div>
         
-        {/* View Mode Toggle - Moved to the right */}
-        <div className="flex gap-1">
+        {/* View Mode Toggle */}
+        <div className="flex gap-1 bg-gray-100 p-1 rounded-lg border border-gray-300 shadow-sm">
           <Button
             variant={viewMode === 'month' ? 'default' : 'ghost'}
             size="sm"
             onClick={() => setViewMode('month')}
-            className={viewMode === 'month' ? 'bg-palette-gold text-palette-navy hover:bg-palette-gold/90' : 'text-sidebar-foreground hover:bg-sidebar-accent'}
+            className={viewMode === 'month' 
+              ? 'bg-palette-gold text-palette-navy hover:bg-palette-gold shadow-md font-semibold border-0' 
+              : 'text-gray-600 hover:bg-gray-200/50 hover:text-gray-900 font-medium'}
           >
             Month
           </Button>
@@ -316,7 +330,9 @@ export default function WorkspaceCalendar() {
             variant={viewMode === 'week' ? 'default' : 'ghost'}
             size="sm"
             onClick={() => setViewMode('week')}
-            className={viewMode === 'week' ? 'bg-palette-gold text-palette-navy hover:bg-palette-gold/90' : 'text-sidebar-foreground hover:bg-sidebar-accent'}
+            className={viewMode === 'week' 
+              ? 'bg-palette-gold text-palette-navy hover:bg-palette-gold shadow-md font-semibold border-0' 
+              : 'text-gray-600 hover:bg-gray-200/50 hover:text-gray-900 font-medium'}
           >
             Week
           </Button>
@@ -331,7 +347,7 @@ export default function WorkspaceCalendar() {
             {daysOfWeek.map((day) => (
               <div
                 key={day}
-                className="py-3 text-center text-sm font-medium text-sidebar-foreground/60 border-r border-gray-300 last:border-r-0"
+                className="py-3 text-center text-sm font-medium text-black-foreground border-r border-gray-300 last:border-r-0"
               >
                 {day}
               </div>
@@ -348,7 +364,7 @@ export default function WorkspaceCalendar() {
               return (
                 <div
                   key={index}
-                  className="border-r border-b border-gray-300 last:border-r-0 overflow-hidden"
+                  className="border-r border-b border-gray-300 last:border-r-0 overflow-hidden bg-sidebar"
                   onDragOver={handleDragOverDay}
                   onDrop={(e) => handleDropOnDay(e, day.fullDate)}
                 >
@@ -358,7 +374,7 @@ export default function WorkspaceCalendar() {
                     <div className="flex items-start justify-between mb-2">
                       <span
                         className={`text-sm font-medium ${
-                          day.isCurrentMonth ? 'text-sidebar-foreground' : 'text-sidebar-foreground/40'
+                          day.isCurrentMonth ? 'text-gray-900' : 'text-gray-400'
                         } ${isToday ? 'bg-yellow-400 text-black rounded-full w-6 h-6 flex items-center justify-center text-xs font-semibold' : ''}`}
                       >
                         {day.date}
@@ -368,10 +384,11 @@ export default function WorkspaceCalendar() {
                       {posts.slice(0, 3).map((post) => {
                         const time = post.scheduledFor.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false })
                         const platformIcons: Record<string, string> = { x: '𝕏', linkedin: 'in', facebook: 'f', threads: '@' }
+                        const colorClasses = getPostColorClasses(post.status)
                         return (
                           <div
                             key={post.id}
-                            className="bg-white text-palette-navy text-xs px-2 py-1 rounded cursor-pointer hover:bg-gray-50 hover:shadow-md transition-all duration-200 font-medium border border-gray-300"
+                            className={`${colorClasses} text-xs px-2 py-1 rounded cursor-pointer hover:shadow-md transition-all duration-200 font-medium border`}
                             draggable
                             onDragStart={(e) => handleDragStart(e, post.id, 0)}
                             onClick={() => setSelectedPostForPreview(post)}
@@ -409,7 +426,7 @@ export default function WorkspaceCalendar() {
               <div className="border-r border-gray-400 bg-sidebar">
                 <div className="h-20 border-b border-gray-300 sticky top-0 z-20 bg-sidebar" />
                 {Array.from({ length: 24 }).map((_, hr) => (
-                  <div key={hr} className="h-30 border-b border-gray-300 px-2 text-xs text-sidebar-foreground/60 flex items-start pt-1">
+                  <div key={hr} className="h-30 border-b border-gray-300 px-2 text-xs text-gray-600 flex items-start pt-1">
                     {hr.toString().padStart(2, '0')}:00
                   </div>
                 ))}
@@ -419,16 +436,16 @@ export default function WorkspaceCalendar() {
                 const posts = getPostsForDate(d).sort((a, b) => a.scheduledFor.getTime() - b.scheduledFor.getTime())
                 const isToday = d.toDateString() === today.toDateString()
                 return (
-                  <div key={i} className="border-r last:border-r-0 border-gray-400 relative">
+                  <div key={i} className="border-r last:border-r-0 border-gray-400 relative bg-sidebar">
                     {/* Day header */}
                     <div className={`h-20 border-b border-gray-400 flex items-center justify-center text-sm font-medium sticky top-0 z-10 bg-sidebar ${isToday ? 'bg-yellow-400/20' : ''}`}>
-                      <span className={isToday ? 'bg-yellow-400 text-black rounded-full w-6 h-6 flex items-center justify-center text-xs font-semibold' : 'text-sidebar-foreground'}>
+                      <span className={isToday ? 'bg-yellow-400 text-black rounded-full w-6 h-6 flex items-center justify-center text-xs font-semibold' : 'text-gray-900'}>
                         {d.getDate()}
                       </span>
                     </div>
                     {/* Hour grid lines */}
                     {Array.from({ length: 24 }).map((_, hr) => (
-                      <div key={hr} className="h-30 border-b border-gray-300" />
+                      <div key={hr} className="h-30 border-b border-gray-300 bg-sidebar" />
                     ))}
                     {/* Posts positioned absolutely by time */}
                     <div 
@@ -474,14 +491,15 @@ export default function WorkspaceCalendar() {
                         const time = `${displayHours.toString().padStart(2, '0')}:${displayMins.toString().padStart(2, '0')}`
                         
                         const platformIcons: Record<string, string> = { x: '𝕏', linkedin: 'in', facebook: 'f', threads: '@' }
+                        const colorClasses = getPostColorClasses(post.status)
                         
                         return (
                           <div
                             key={post.id}
-                            className={`absolute left-1 right-1 bg-white text-palette-navy text-xs px-2 py-1 rounded font-medium border border-gray-300 ${
+                            className={`absolute left-1 right-1 ${colorClasses} text-xs px-2 py-1 rounded font-medium border ${
                               isBeingDragged 
                                 ? 'cursor-grabbing z-20 shadow-lg' 
-                                : 'cursor-grab hover:bg-gray-50 hover:shadow-md transition-all duration-200 z-10'
+                                : 'cursor-grab hover:shadow-md transition-all duration-200 z-10'
                             }`}
                             style={{ top: `${topOffset}px` }}
                             draggable

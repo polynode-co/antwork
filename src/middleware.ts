@@ -1,10 +1,41 @@
-import { NextResponse } from 'next/server'
+import { NextResponse, NextRequest } from 'next/server'
 
-export function middleware() {
-  const response = NextResponse.next()
+// Public routes that don't require authentication or payment
+const publicRoutes = [
+  '/',
+  '/login',
+  '/pricing',
+  '/privacy',
+  '/terms',
+  '/data-deletion-status',
+]
 
+// Routes that require authentication but not payment method
+const authOnlyRoutes = [
+  '/onboarding',
+  '/payment-setup',
+]
+
+export async function middleware(request: NextRequest) {
+  const { pathname } = request.nextUrl
+  
   // Add Cross-Origin-Opener-Policy header to allow popups for Firebase Auth
+  const response = NextResponse.next()
   response.headers.set('Cross-Origin-Opener-Policy', 'same-origin-allow-popups')
+
+  // Allow public routes
+  if (publicRoutes.some(route => pathname === route)) {
+    return response
+  }
+
+  // Allow auth-only routes (onboarding, payment-setup)
+  if (authOnlyRoutes.some(route => pathname.startsWith(route))) {
+    return response
+  }
+
+  // For protected routes (workspace, home, billing, etc.), check payment method
+  // This check will be done client-side via the PaymentGuard component
+  // since middleware doesn't have direct access to Firebase user data
   
   return response
 }

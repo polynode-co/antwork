@@ -18,7 +18,7 @@ export default function PricingPage() {
   
   return (
     <main className="bg-palette-cream min-h-screen">
-      <Header onSignIn={() => router.push('/auth')} />
+      <Header onSignIn={() => router.push('/login')} />
       
       {/* Add padding for fixed header */}
       <div className="pt-20">
@@ -73,7 +73,7 @@ export default function PricingPage() {
                   </div>
                   
                   <Button 
-                    onClick={() => user ? router.push('/home') : router.push('/auth')}
+                    onClick={() => user ? router.push('/home') : router.push('/login')}
                     className="w-full text-lg py-6 bg-gradient-to-r from-palette-gold to-palette-gold/80 hover:opacity-90 text-white shadow-lg transform hover:scale-105 transition-all duration-200"
                   >
                     <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">

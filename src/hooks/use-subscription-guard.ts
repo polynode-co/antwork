@@ -26,7 +26,7 @@ export function useSubscriptionGuard() {
     if (!mounted) return;
     
     if (!user) {
-      safePush('/auth');
+      safePush('/login');
     } else if (!userProfile?.firstName) {
       safePush('/onboarding');
     }

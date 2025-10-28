@@ -39,12 +39,24 @@ export function getAdminDb() {
 }
 
 /**
+ * Get Admin Auth instance
+ */
+export function getAdminAuth() {
+  initializeAdmin();
+  return admin.auth();
+}
+
+/**
  * Verify Firebase ID token
  */
 export async function verifyIdToken(token: string) {
   initializeAdmin();
   return await admin.auth().verifyIdToken(token);
 }
+
+// Export convenience instances
+export const adminAuth = getAdminAuth();
+export const adminDb = getAdminDb();
 
 export { admin };
 

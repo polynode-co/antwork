@@ -4,6 +4,7 @@ import { Inter } from 'next/font/google'
 import '@/styles/globals.css'
 import { AuthProvider } from '@/components/auth/auth-context'
 import { OnboardingGuard } from '@/components/auth/onboarding-guard'
+import { PaymentGuard } from '@/components/auth/payment-guard'
 import { WorkspaceProvider } from '@/contexts/workspace-context'
 import { TourProvider } from '@/contexts/tour-context'
 // Error boundary removed - customize as needed
@@ -42,12 +43,14 @@ export default function RootLayout({
         <GoogleAnalytics />
         <AuthProvider>
           <OnboardingGuard>
-            <WorkspaceProvider>
-              <TourProvider>
-                {children}
-                <Toaster position="bottom-right" richColors />
-              </TourProvider>
-            </WorkspaceProvider>
+            <PaymentGuard>
+              <WorkspaceProvider>
+                <TourProvider>
+                  {children}
+                  <Toaster position="bottom-right" richColors />
+                </TourProvider>
+              </WorkspaceProvider>
+            </PaymentGuard>
           </OnboardingGuard>
         </AuthProvider>
       </body>
