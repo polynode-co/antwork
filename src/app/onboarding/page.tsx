@@ -15,7 +15,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import Image from 'next/image';
 import { db } from '@/lib/firebase';
 import { collection, query, where, getDocs } from 'firebase/firestore';
-import type { SocialAccount } from '@/types/database';
+import type { SocialAccount, BrandProfile } from '@/types/database';
 import { loadStripe } from '@stripe/stripe-js';
 import { Elements } from '@stripe/react-stripe-js';
 import { StripePaymentForm } from '@/components/forms/payment/stripe-payment-form';
@@ -101,7 +101,7 @@ export default function OnboardingPage() {
     const createDefaultWorkspace = async () => {
       if (!user?.uid || workspaceId || isCreatingWorkspace) return;
       
-      // Check if user already has a workspace
+      // First check localStorage
       const existingWorkspaceId = localStorage.getItem('onboarding_workspace_id');
       if (existingWorkspaceId) {
         setWorkspaceId(existingWorkspaceId);
@@ -110,15 +110,29 @@ export default function OnboardingPage() {
 
       setIsCreatingWorkspace(true);
       try {
-        const newWorkspaceId = await DatabaseService.createWorkspace(user.uid, {
-          name: 'My Workspace', // Default name, will be updated in step 5
-          description: ''
-        });
-        setWorkspaceId(newWorkspaceId);
-        localStorage.setItem('onboarding_workspace_id', newWorkspaceId);
-        localStorage.setItem('is_onboarding', 'true');
+        // Check if user already has workspaces in the database
+        const existingWorkspaces = await DatabaseService.getWorkspacesByUser(user.uid);
+        
+        if (existingWorkspaces.length > 0) {
+          // Use the first existing workspace
+          const firstWorkspace = existingWorkspaces[0];
+          setWorkspaceId(firstWorkspace.id);
+          localStorage.setItem('onboarding_workspace_id', firstWorkspace.id);
+          localStorage.setItem('is_onboarding', 'true');
+          console.log('Using existing workspace:', firstWorkspace.id);
+        } else {
+          // Only create a new workspace if user has none
+          const newWorkspaceId = await DatabaseService.createWorkspace(user.uid, {
+            name: 'My Workspace', // Default name, will be updated in step 5
+            description: ''
+          });
+          setWorkspaceId(newWorkspaceId);
+          localStorage.setItem('onboarding_workspace_id', newWorkspaceId);
+          localStorage.setItem('is_onboarding', 'true');
+          console.log('Created new workspace:', newWorkspaceId);
+        }
       } catch (error) {
-        console.error('Error creating default workspace:', error);
+        console.error('Error setting up workspace:', error);
         toast.error('Failed to initialize workspace');
       } finally {
         setIsCreatingWorkspace(false);
@@ -314,10 +328,35 @@ export default function OnboardingPage() {
     }
 
     try {
+      // Step 2: Save referralSource to users collection
       await updateUserProfile({
-        ...formData,
+        referralSource: formData.referralSource,
         onboardingCompleted: true
       } as UserProfileUpdate);
+      
+      // Steps 1 & 3: Save industry and website to brand_profiles collection
+      const brandProfileData: Partial<BrandProfile> = {
+        workspaceId: workspaceId,
+        industry: formData.industry,
+        website: formData.website,
+        brandName: '', // Will be updated later by user
+        tagline: '',
+        mission: '',
+        values: '',
+        targetAudience: '',
+        toneOfVoice: '',
+        brandPersonality: '',
+        keyMessages: '',
+        competitiveDifferentiators: '',
+        contentThemes: '',
+        doNotMention: ''
+      };
+      
+      // Use workspaceId as the document ID for brand_profiles
+      await DatabaseService.setDoc(
+        `brand_profiles/${workspaceId}`,
+        brandProfileData as Record<string, unknown>
+      );
       
       await refreshData();
       
