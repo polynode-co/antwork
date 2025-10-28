@@ -4,6 +4,7 @@ export async function GET(request: NextRequest) {
   const searchParams = request.nextUrl.searchParams;
   const workspaceId = searchParams.get('workspaceId');
   const userId = searchParams.get('userId');
+  const onboarding = searchParams.get('onboarding') === 'true';
 
   if (!workspaceId || !userId) {
     return NextResponse.json(
@@ -25,7 +26,8 @@ export async function GET(request: NextRequest) {
   // Store state in query params for verification in callback
   const state = Buffer.from(JSON.stringify({ 
     workspaceId, 
-    userId
+    userId,
+    onboarding
   })).toString('base64');
   
   // LinkedIn API v2 scopes - added r_organization_social for company page access

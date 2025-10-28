@@ -10,6 +10,7 @@ export interface UserProfile {
   lastName?: string;
   company?: string;
   role?: string;
+  website?: string;
   
   // Onboarding information
   industry?: string;

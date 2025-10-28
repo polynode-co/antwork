@@ -4,14 +4,21 @@ import { useAuth } from '@/components/auth/auth-context';
 import { useWorkspace } from '@/contexts/workspace-context';
 import { BrandedLoading } from '@/components/ui/branded-loading';
 import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { UserProfileUpdate } from '@/types/user';
 import { DatabaseService } from '@/services/database-service';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Badge } from '@/components/ui/badge';
 import Image from 'next/image';
+import { db } from '@/lib/firebase';
+import { collection, query, where, getDocs } from 'firebase/firestore';
+import type { SocialAccount } from '@/types/database';
+import { loadStripe } from '@stripe/stripe-js';
+import { Elements } from '@stripe/react-stripe-js';
+import { StripePaymentForm } from '@/components/forms/payment/stripe-payment-form';
 import { 
   ShoppingCart, 
   Users, 
@@ -27,8 +34,15 @@ import {
   Instagram,
   Linkedin,
   Youtube,
-  ChevronLeft
+  ChevronLeft,
+  Check
 } from 'lucide-react';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 
 const INDUSTRY_OPTIONS = [
   { id: 'ecommerce', label: 'eCommerce', icon: ShoppingCart },
@@ -60,19 +74,26 @@ const SOCIAL_PLATFORMS = [
   { id: 'youtube', label: 'YouTube', icon: Youtube, color: 'bg-red-600' },
 ];
 
+// Initialize Stripe
+const stripePromise = loadStripe(process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY!);
+
 export default function OnboardingPage() {
   const { user, userProfile, updateUserProfile } = useAuth();
   const { refreshData } = useWorkspace();
   const router = useRouter();
   const [currentStep, setCurrentStep] = useState(1);
+  const [workspaceId, setWorkspaceId] = useState<string | null>(null);
+  const [isCreatingWorkspace, setIsCreatingWorkspace] = useState(false);
+  const [connectedAccounts, setConnectedAccounts] = useState<SocialAccount[]>([]);
+  const [loadingAccounts, setLoadingAccounts] = useState(false);
+  const [selectedPlan, setSelectedPlan] = useState<string>('');
+  const [showPaymentModal, setShowPaymentModal] = useState(false);
+  const [clientSecret, setClientSecret] = useState<string | null>(null);
+  const [isLoadingPayment, setIsLoadingPayment] = useState(false);
   const [formData, setFormData] = useState({
     industry: '',
     referralSource: '',
-    firstName: userProfile?.firstName || '',
-    lastName: userProfile?.lastName || '',
-    company: userProfile?.company || '',
-    role: userProfile?.role || '',
-    workspaceName: '',
+    website: userProfile?.website || '',
   });
 
   const totalSteps = 5;
@@ -85,6 +106,101 @@ export default function OnboardingPage() {
     }
   }, [user, userProfile, router]);
 
+  // Create default workspace when onboarding starts
+  useEffect(() => {
+    const createDefaultWorkspace = async () => {
+      if (!user?.uid || workspaceId || isCreatingWorkspace) return;
+      
+      // Check if user already has a workspace
+      const existingWorkspaceId = localStorage.getItem('onboarding_workspace_id');
+      if (existingWorkspaceId) {
+        setWorkspaceId(existingWorkspaceId);
+        return;
+      }
+
+      setIsCreatingWorkspace(true);
+      try {
+        const newWorkspaceId = await DatabaseService.createWorkspace(user.uid, {
+          name: 'My Workspace', // Default name, will be updated in step 5
+          description: ''
+        });
+        setWorkspaceId(newWorkspaceId);
+        localStorage.setItem('onboarding_workspace_id', newWorkspaceId);
+        localStorage.setItem('is_onboarding', 'true');
+      } catch (error) {
+        console.error('Error creating default workspace:', error);
+        toast.error('Failed to initialize workspace');
+      } finally {
+        setIsCreatingWorkspace(false);
+      }
+    };
+
+    createDefaultWorkspace();
+  }, [user, workspaceId, isCreatingWorkspace]);
+
+  // Load connected social accounts
+  const loadConnectedAccounts = useCallback(async () => {
+    if (!user?.uid || !workspaceId) return;
+
+    try {
+      setLoadingAccounts(true);
+      const accountsRef = collection(db, 'social_accounts');
+      const q = query(
+        accountsRef,
+        where('workspaceId', '==', workspaceId),
+        where('ownerId', '==', user.uid),
+        where('isActive', '==', true)
+      );
+      const snapshot = await getDocs(q);
+
+      const accountsData: SocialAccount[] = [];
+      snapshot.docs.forEach((docSnap) => {
+        const data = docSnap.data();
+        const account = {
+          id: docSnap.id,
+          ...data,
+          connectedAt: data.connectedAt?.toDate(),
+          lastSyncAt: data.lastSyncAt?.toDate(),
+          expiresAt: data.expiresAt?.toDate(),
+        } as SocialAccount;
+        accountsData.push(account);
+      });
+
+      setConnectedAccounts(accountsData);
+    } catch (error) {
+      console.error('Error loading social accounts:', error);
+    } finally {
+      setLoadingAccounts(false);
+    }
+  }, [user?.uid, workspaceId]);
+
+  // Load accounts when workspace is created or step changes to 4
+  useEffect(() => {
+    if (workspaceId && currentStep === 4) {
+      loadConnectedAccounts();
+    }
+  }, [workspaceId, currentStep, loadConnectedAccounts]);
+
+  // Check if returning from OAuth and restore step
+  useEffect(() => {
+    const returnStep = localStorage.getItem('onboarding_return_step');
+    if (returnStep) {
+      setCurrentStep(parseInt(returnStep));
+      localStorage.removeItem('onboarding_return_step');
+      
+      // Check if there's a success message from social connection
+      const urlParams = new URLSearchParams(window.location.search);
+      const success = urlParams.get('success');
+      if (success) {
+        toast.success('Social account connected successfully!');
+        // Reload accounts to show the newly connected one
+        loadConnectedAccounts();
+        // Clean URL
+        window.history.replaceState({}, '', '/onboarding');
+      }
+    }
+  }, [loadConnectedAccounts]);
+
   const handleChange = (field: string, value: string) => {
     setFormData(prev => ({ ...prev, [field]: value }));
   };
@@ -96,11 +212,11 @@ export default function OnboardingPage() {
       case 2:
         return formData.referralSource !== '';
       case 3:
-        return formData.firstName.trim() !== '' && formData.lastName.trim() !== '';
+        return true; // All fields are optional in this step
       case 4:
         return true; // Social accounts are optional
       case 5:
-        return formData.workspaceName.trim() !== '';
+        return true; // Plans have individual buttons
       default:
         return false;
     }
@@ -124,40 +240,141 @@ export default function OnboardingPage() {
     }
   };
 
+  const handleStartTrial = async (plan: string) => {
+    if (!user) {
+      toast.error('Please sign in to continue');
+      return;
+    }
+
+    setSelectedPlan(plan);
+    setIsLoadingPayment(true);
+
+    try {
+      // Get user token
+      const token = await user.getIdToken();
+
+      // Create SetupIntent
+      const response = await fetch('/api/stripe/setup-intent', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to initialize payment');
+      }
+
+      const data = await response.json();
+      setClientSecret(data.clientSecret);
+      setIsLoadingPayment(false);
+      
+      // Only open modal after we have the clientSecret
+      setShowPaymentModal(true);
+    } catch (error) {
+      console.error('Error initializing payment:', error);
+      toast.error('Failed to initialize payment. Please try again.');
+      setIsLoadingPayment(false);
+    }
+  };
+
+  const handlePaymentSuccess = async () => {
+    setShowPaymentModal(false);
+    await handleComplete();
+  };
+
   const handleComplete = async () => {
-    if (!user?.uid) {
-      toast.error('User not authenticated');
+    if (!user?.uid || !workspaceId) {
+      toast.error('User not authenticated or workspace not created');
       return;
     }
 
     try {
-      const { workspaceName, industry, referralSource, ...profileData } = formData;
-      
       await updateUserProfile({
-        ...profileData,
-        industry,
-        referralSource,
+        ...formData,
         onboardingCompleted: true
       } as UserProfileUpdate);
       
-      await DatabaseService.createWorkspace(user.uid, {
-        name: workspaceName,
-        description: ''
-      });
-      
       await refreshData();
       
-      toast.success('Welcome! Let\'s set up your payment method.');
-      
+      // Clean up onboarding localStorage
       if (typeof window !== 'undefined') {
         localStorage.removeItem('antwork_tour_completed');
+        localStorage.removeItem('onboarding_workspace_id');
+        localStorage.removeItem('is_onboarding');
       }
       
-      router.push('/payment-setup');
+      toast.success('Welcome to Antwork! 🎉');
+      
+      router.push(`/workspace/${workspaceId}/dashboard`);
     } catch (error) {
       console.error('Error during onboarding:', error);
       toast.error('Failed to complete setup. Please try again.');
     }
+  };
+
+  const handleConnectSocial = async (platform: 'twitter' | 'facebook' | 'instagram' | 'linkedin' | 'youtube') => {
+    if (!user?.uid || !workspaceId) {
+      toast.error('Please wait while we set up your workspace');
+      return;
+    }
+
+    // Map platform names to API endpoints
+    const platformMap: Record<string, string> = {
+      twitter: 'x',
+      facebook: 'facebook',
+      instagram: 'threads', // Instagram uses Threads API
+      linkedin: 'linkedin',
+      youtube: 'youtube'
+    };
+
+    const apiPlatform = platformMap[platform];
+    
+    if (!apiPlatform) {
+      toast.error(`${platform} connection coming soon!`);
+      return;
+    }
+
+    if (apiPlatform === 'youtube') {
+      toast.error('YouTube connection coming soon!');
+      return;
+    }
+
+    try {
+      // Store current step so we can return here after OAuth
+      localStorage.setItem('onboarding_return_step', '4');
+      
+      if (apiPlatform === 'threads') {
+        const token = await user.getIdToken();
+        const url = new URL(`/api/socials/threads`, window.location.origin);
+        url.searchParams.set('token', token);
+        url.searchParams.set('workspaceId', workspaceId);
+        url.searchParams.set('userId', user.uid);
+        url.searchParams.set('onboarding', 'true'); // Mark as onboarding flow
+        window.location.href = url.toString();
+      } else {
+        const url = new URL(`/api/socials/${apiPlatform}`, window.location.origin);
+        url.searchParams.set('workspaceId', workspaceId);
+        url.searchParams.set('userId', user.uid);
+        url.searchParams.set('onboarding', 'true'); // Mark as onboarding flow
+        window.location.href = url.toString();
+      }
+    } catch (error) {
+      console.error(`Error connecting ${platform}:`, error);
+      toast.error(`Failed to connect ${platform}`);
+    }
+  };
+
+  // Helper to check if a platform is connected
+  const isPlatformConnected = (platformId: string): SocialAccount | undefined => {
+    const platformMap: Record<string, string> = {
+      twitter: 'x',
+      instagram: 'threads'
+    };
+    
+    const apiPlatform = platformMap[platformId] || platformId;
+    return connectedAccounts.find(acc => acc.platform === apiPlatform);
   };
 
   if (!user || userProfile?.onboardingCompleted) {
@@ -167,9 +384,9 @@ export default function OnboardingPage() {
   const steps = [
     { number: 1, title: 'What do you do?', subtitle: 'Current step' },
     { number: 2, title: 'Where did you hear about Antwork?' },
-    { number: 3, title: 'Tell us about yourself' },
+    { number: 3, title: 'Add your website' },
     { number: 4, title: 'Add your social media accounts' },
-    { number: 5, title: 'Create your workspace' },
+    { number: 5, title: 'Pick a plan and start your trial' },
   ];
 
   return (
@@ -268,7 +485,7 @@ export default function OnboardingPage() {
 
         {/* Main Content */}
         <div className="flex-1 flex items-center justify-center px-12 pb-12">
-          <div className="w-full max-w-2xl">
+          <div className={`w-full ${currentStep === 5 ? 'max-w-7xl' : 'max-w-2xl'}`}>
             {/* Step 1: What do you do? */}
             {currentStep === 1 && (
               <div className="animate-in fade-in duration-300">
@@ -338,68 +555,43 @@ export default function OnboardingPage() {
               </div>
             )}
 
-            {/* Step 3: Personal Information */}
+            {/* Step 3: Website */}
             {currentStep === 3 && (
               <div className="animate-in fade-in duration-300">
-                <h2 className="text-3xl font-bold text-palette-navy mb-3">Tell us about yourself</h2>
+                <h2 className="text-3xl font-bold text-palette-navy mb-3">Add your website</h2>
                 <p className="text-palette-navy/60 mb-8">
                   Help us personalize your experience.
                 </p>
                 
                 <div className="space-y-6 bg-white border border-gray-200 rounded-lg p-6">
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                      <Label htmlFor="firstName" className="text-sm font-medium text-palette-navy">
-                        First Name <span className="text-red-500">*</span>
-                      </Label>
+                  <div className="space-y-2">
+                    <Label htmlFor="website" className="text-sm font-medium text-palette-navy">
+                      Website <span className="text-gray-400 text-xs">(optional)</span>
+                    </Label>
+                    <div className="relative">
                       <Input
-                        id="firstName"
-                        placeholder="John"
-                        value={formData.firstName}
-                        onChange={(e) => handleChange('firstName', e.target.value)}
-                        className="bg-white border-gray-300 focus:border-palette-gold focus:ring-palette-gold h-11"
+                        id="website"
+                        type="url"
+                        placeholder="example.com"
+                        value={formData.website}
+                        onChange={(e) => handleChange('website', e.target.value)}
+                        className="bg-white border-gray-300 focus:border-palette-gold focus:ring-palette-gold h-12 pl-[110px] text-base rounded-xl"
                       />
-                    </div>
-                    
-                    <div className="space-y-2">
-                      <Label htmlFor="lastName" className="text-sm font-medium text-palette-navy">
-                        Last Name <span className="text-red-500">*</span>
-                      </Label>
-                      <Input
-                        id="lastName"
-                        placeholder="Doe"
-                        value={formData.lastName}
-                        onChange={(e) => handleChange('lastName', e.target.value)}
-                        className="bg-white border-gray-300 focus:border-palette-gold focus:ring-palette-gold h-11"
-                      />
-                    </div>
-                  </div>
-                  
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                      <Label htmlFor="company" className="text-sm font-medium text-palette-navy">
-                        Company <span className="text-gray-400 text-xs">(optional)</span>
-                      </Label>
-                      <Input
-                        id="company"
-                        placeholder="Acme Inc."
-                        value={formData.company}
-                        onChange={(e) => handleChange('company', e.target.value)}
-                        className="bg-white border-gray-300 focus:border-palette-gold focus:ring-palette-gold h-11"
-                      />
-                    </div>
-                    
-                    <div className="space-y-2">
-                      <Label htmlFor="role" className="text-sm font-medium text-palette-navy">
-                        Role <span className="text-gray-400 text-xs">(optional)</span>
-                      </Label>
-                      <Input
-                        id="role"
-                        placeholder="Marketing Manager"
-                        value={formData.role}
-                        onChange={(e) => handleChange('role', e.target.value)}
-                        className="bg-white border-gray-300 focus:border-palette-gold focus:ring-palette-gold h-11"
-                      />
+                      <div className="absolute left-3 top-1/2 -translate-y-1/2 flex items-center gap-2 pointer-events-none">
+                        <span className="text-gray-500 text-base">https://</span>
+                      </div>
+                      <button 
+                        type="button"
+                        className="absolute right-3 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-500 text-xs"
+                        onClick={() => {
+                          if (formData.website) {
+                            window.open(formData.website.startsWith('http') ? formData.website : `https://${formData.website}`, '_blank');
+                          }
+                        }}
+                        disabled={!formData.website}
+                      >
+                        ℹ
+                      </button>
                     </div>
                   </div>
                 </div>
@@ -417,25 +609,48 @@ export default function OnboardingPage() {
                 <div className="space-y-3">
                   {SOCIAL_PLATFORMS.map((platform) => {
                     const Icon = platform.icon;
+                    const connectedAccount = isPlatformConnected(platform.id);
+                    const isConnected = !!connectedAccount;
+                    
                     return (
                       <div
                         key={platform.id}
-                        className="flex items-center gap-4 p-4 bg-white border border-gray-200 rounded-lg hover:border-gray-300 transition-all"
+                        className={`flex items-center gap-4 p-4 bg-white border rounded-lg transition-all ${
+                          isConnected 
+                            ? 'border-palette-gold bg-palette-gold/5' 
+                            : 'border-gray-200 hover:border-gray-300'
+                        }`}
                       >
                         <div className={`w-12 h-12 rounded-lg ${platform.color} flex items-center justify-center flex-shrink-0`}>
                           <Icon className="w-6 h-6 text-white" />
                         </div>
                         <div className="flex-1">
-                          <h4 className="font-semibold text-palette-navy">{platform.label}</h4>
-                          <p className="text-sm text-gray-500">Not connected</p>
+                          <div className="flex items-center gap-2">
+                            <h4 className="font-semibold text-palette-navy">{platform.label}</h4>
+                            {isConnected && (
+                              <Badge className="bg-palette-gold text-palette-navy hover:bg-palette-gold/90">
+                                <Check className="w-3 h-3 mr-1" />
+                                Connected
+                              </Badge>
+                            )}
+                          </div>
+                          {isConnected ? (
+                            <p className="text-sm text-gray-600">{connectedAccount.accountName}</p>
+                          ) : (
+                            <p className="text-sm text-gray-500">Not connected</p>
+                          )}
                         </div>
-                        <Button 
-                          variant="outline" 
-                          size="sm"
-                          className="border-gray-300 text-palette-navy hover:bg-gray-50"
-                        >
-                          Connect
-                        </Button>
+                        {!isConnected && (
+                          <Button 
+                            variant="outline" 
+                            size="sm"
+                            onClick={() => handleConnectSocial(platform.id as 'twitter' | 'facebook' | 'instagram' | 'linkedin' | 'youtube')}
+                            disabled={!workspaceId || isCreatingWorkspace || loadingAccounts}
+                            className="border-gray-300 text-palette-navy hover:bg-gray-50 disabled:opacity-50"
+                          >
+                            {loadingAccounts ? 'Loading...' : 'Connect'}
+                          </Button>
+                        )}
                       </div>
                     );
                   })}
@@ -449,55 +664,348 @@ export default function OnboardingPage() {
               </div>
             )}
 
-            {/* Step 5: Workspace Setup */}
+            {/* Step 5: Choose Plan */}
             {currentStep === 5 && (
               <div className="animate-in fade-in duration-300">
-                <h2 className="text-3xl font-bold text-palette-navy mb-3">Create your workspace</h2>
+                <h2 className="text-3xl font-bold text-palette-navy mb-2">Start your free trial</h2>
                 <p className="text-palette-navy/60 mb-8">
-                  Your workspace is where you&apos;ll manage all your social media content and campaigns.
+                  You&apos;ll get <strong>7 days for free</strong> - you can cancel anytime!
                 </p>
                 
-                <div className="space-y-6 bg-white border border-gray-200 rounded-lg p-6">
-                  <div className="space-y-2">
-                    <Label htmlFor="workspaceName" className="text-base font-semibold text-palette-navy">
-                      Workspace Name <span className="text-red-500">*</span>
-                    </Label>
-                    <p className="text-xs text-palette-navy/60 mb-3">
-                      Choose a name that represents your brand or team
-                    </p>
-                    <Input
-                      id="workspaceName"
-                      placeholder="e.g., Marketing Workspace"
-                      value={formData.workspaceName}
-                      onChange={(e) => handleChange('workspaceName', e.target.value)}
-                      className="bg-white border-gray-300 focus:border-palette-gold focus:ring-palette-gold h-12 text-lg"
-                    />
-                  </div>
-
-                  <div className="pt-4 border-t border-gray-200">
-                    <h4 className="font-semibold text-palette-navy mb-2">What you&apos;ll get:</h4>
-                    <ul className="space-y-2 text-sm text-palette-navy/70">
-                      <li className="flex items-start gap-2">
-                        <span className="text-palette-gold mt-0.5">✓</span>
-                        <span>Unlimited post scheduling across all platforms</span>
+                <div className="grid grid-cols-4 gap-4 mb-8">
+                  {/* Creator Plan */}
+                  <div className="p-6 rounded-xl border-2 transition-all bg-white border-gray-200 flex flex-col">
+                    <div className="flex items-center gap-3 mb-4">
+                      <div className="w-12 h-12 rounded-lg bg-pink-100 flex items-center justify-center">
+                        <UserCircle className="w-6 h-6 text-pink-600" />
+                      </div>
+                      <div>
+                        <h3 className="font-bold text-lg text-palette-navy">Creator</h3>
+                        <p className="text-sm text-gray-500">Best for individual content creators</p>
+                      </div>
+                    </div>
+                    <div className="text-3xl font-bold text-palette-navy mb-4">
+                      €19 <span className="text-sm font-normal text-gray-500">/month</span>
+                    </div>
+                    <ul className="space-y-2 text-sm text-gray-600 mb-6">
+                      <li className="flex items-center gap-2">
+                        <Check className="w-4 h-4 text-palette-gold" />
+                        <span>4 social accounts</span>
                       </li>
-                      <li className="flex items-start gap-2">
-                        <span className="text-palette-gold mt-0.5">✓</span>
-                        <span>AI-powered content generation</span>
+                      <li className="flex items-center gap-2">
+                        <Check className="w-4 h-4 text-palette-gold" />
+                        <span>Posting plan</span>
                       </li>
-                      <li className="flex items-start gap-2">
-                        <span className="text-palette-gold mt-0.5">✓</span>
-                        <span>Campaign management and analytics</span>
-                      </li>
-                      <li className="flex items-start gap-2">
-                        <span className="text-palette-gold mt-0.5">✓</span>
-                        <span>Team collaboration tools</span>
+                      <li className="flex items-center gap-2">
+                        <Check className="w-4 h-4 text-palette-gold" />
+                        <span>Analytics</span>
                       </li>
                     </ul>
+                    <Button
+                      onClick={() => handleStartTrial('creator')}
+                      disabled={isLoadingPayment}
+                      className="w-full bg-palette-navy text-white hover:bg-palette-navy/90 mt-auto disabled:opacity-50"
+                    >
+                      {isLoadingPayment && selectedPlan === 'creator' ? 'Loading...' : 'Start free trial'}
+                    </Button>
                   </div>
+
+                  {/* Brand Plan */}
+                  <div className="p-6 rounded-xl border-2 transition-all bg-white border-gray-200 flex flex-col">
+                    <div className="flex items-center gap-3 mb-4">
+                      <div className="w-12 h-12 rounded-lg bg-red-100 flex items-center justify-center">
+                        <Store className="w-6 h-6 text-red-600" />
+                      </div>
+                      <div>
+                        <h3 className="font-bold text-lg text-palette-navy">Brand</h3>
+                        <p className="text-sm text-gray-500">Best for startups and small brands</p>
+                      </div>
+                    </div>
+                    <div className="text-3xl font-bold text-palette-navy mb-4">
+                      €29 <span className="text-sm font-normal text-gray-500">/month</span>
+                    </div>
+                    <ul className="space-y-2 text-sm text-gray-600 mb-6">
+                      <li className="flex items-center gap-2">
+                        <Check className="w-4 h-4 text-palette-gold" />
+                        <span>10 social accounts</span>
+                      </li>
+                      <li className="flex items-center gap-2">
+                        <Check className="w-4 h-4 text-palette-gold" />
+                        <span>5 workspaces</span>
+                      </li>
+                      <li className="flex items-center gap-2">
+                        <Check className="w-4 h-4 text-palette-gold" />
+                        <span>AI content generation</span>
+                      </li>
+                    </ul>
+                    <Button
+                      onClick={() => handleStartTrial('brand')}
+                      disabled={isLoadingPayment}
+                      className="w-full bg-palette-navy text-white hover:bg-palette-navy/90 mt-auto disabled:opacity-50"
+                    >
+                      {isLoadingPayment && selectedPlan === 'brand' ? 'Loading...' : 'Start free trial'}
+                    </Button>
+                  </div>
+
+                  {/* Business Plan - Highlighted */}
+                  <div className="p-6 rounded-xl border-2 transition-all border-palette-blue bg-palette-blue relative flex flex-col">
+                    <div className="absolute -top-3 right-4 bg-palette-gold text-palette-navy text-xs font-bold px-3 py-1 rounded-full">
+                      POPULAR
+                    </div>
+                    <div className="flex items-center gap-3 mb-4">
+                      <div className="w-12 h-12 rounded-lg bg-white flex items-center justify-center">
+                        <Briefcase className="w-6 h-6 text-palette-blue" />
+                      </div>
+                      <div>
+                        <h3 className="font-bold text-lg text-white">Business</h3>
+                        <p className="text-sm text-white/80">Best for businesses and organizations</p>
+                      </div>
+                    </div>
+                    <div className="text-3xl font-bold mb-4 text-white">
+                      €99 <span className="text-sm font-normal text-white/70">/month</span>
+                    </div>
+                    <ul className="space-y-2 text-sm text-white/90 mb-6">
+                      <li className="flex items-center gap-2">
+                        <Check className="w-4 h-4 text-white" />
+                        <span>100 social accounts</span>
+                      </li>
+                      <li className="flex items-center gap-2">
+                        <Check className="w-4 h-4 text-white" />
+                        <span>50 workspaces</span>
+                      </li>
+                      <li className="flex items-center gap-2">
+                        <Check className="w-4 h-4 text-white" />
+                        <span>Priority support</span>
+                      </li>
+                    </ul>
+                    <Button
+                      onClick={() => handleStartTrial('business')}
+                      disabled={isLoadingPayment}
+                      className="w-full bg-white text-palette-blue hover:bg-white/90 mt-auto font-semibold disabled:opacity-50"
+                    >
+                      {isLoadingPayment && selectedPlan === 'business' ? 'Loading...' : 'Start free trial'}
+                    </Button>
+                  </div>
+
+                  {/* Agency Plan */}
+                  <div className="p-6 rounded-xl border-2 transition-all bg-white border-gray-200 flex flex-col">
+                    <div className="flex items-center gap-3 mb-4">
+                      <div className="w-12 h-12 rounded-lg bg-green-100 flex items-center justify-center">
+                        <Users className="w-6 h-6 text-green-600" />
+                      </div>
+                      <div>
+                        <h3 className="font-bold text-lg text-palette-navy">Agency</h3>
+                        <p className="text-sm text-gray-500">Best for agencies with multiple clients</p>
+                      </div>
+                    </div>
+                    <div className="text-3xl font-bold text-palette-navy mb-4">
+                      €299 <span className="text-sm font-normal text-gray-500">/month</span>
+                    </div>
+                    <ul className="space-y-2 text-sm text-gray-600 mb-6">
+                      <li className="flex items-center gap-2">
+                        <Check className="w-4 h-4 text-palette-gold" />
+                        <span>∞ social accounts</span>
+                      </li>
+                      <li className="flex items-center gap-2">
+                        <Check className="w-4 h-4 text-palette-gold" />
+                        <span>∞ workspaces</span>
+                      </li>
+                      <li className="flex items-center gap-2">
+                        <Check className="w-4 h-4 text-palette-gold" />
+                        <span>White Label</span>
+                      </li>
+                    </ul>
+                    <Button
+                      onClick={() => handleStartTrial('agency')}
+                      disabled={isLoadingPayment}
+                      className="w-full bg-palette-navy text-white hover:bg-palette-navy/90 mt-auto disabled:opacity-50"
+                    >
+                      {isLoadingPayment && selectedPlan === 'agency' ? 'Loading...' : 'Start free trial'}
+                    </Button>
+                  </div>
+                </div>
+
+                {/* Detailed Comparison Table */}
+                <div className="mt-12">
+                    <h3 className="text-2xl font-bold text-palette-navy mb-6">All features</h3>
+                    <div className="overflow-x-auto">
+                      <table className="w-full border-collapse">
+                        <thead>
+                          <tr className="border-b-2 border-gray-200">
+                            <th className="text-left py-4 px-4 font-semibold text-palette-navy"></th>
+                            <th className="text-center py-4 px-4 font-semibold text-palette-navy">Creator</th>
+                            <th className="text-center py-4 px-4 font-semibold text-palette-navy">Brand</th>
+                            <th className="text-center py-4 px-4 font-semibold text-palette-navy bg-palette-blue/5">Business</th>
+                            <th className="text-center py-4 px-4 font-semibold text-palette-navy">Agency</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          <tr className="border-b border-gray-200">
+                            <td colSpan={5} className="py-3 px-4 font-bold text-palette-navy bg-gray-50">Social accounts</td>
+                          </tr>
+                          <tr className="border-b border-gray-100">
+                            <td className="py-3 px-4 text-gray-600">Allowed social accounts</td>
+                            <td className="text-center py-3 px-4">4</td>
+                            <td className="text-center py-3 px-4">10</td>
+                            <td className="text-center py-3 px-4 bg-palette-blue/5">100</td>
+                            <td className="text-center py-3 px-4">500</td>
+                          </tr>
+                          <tr className="border-b border-gray-100">
+                            <td className="py-3 px-4 text-gray-600">Social platforms</td>
+                            <td className="text-center py-3 px-4">All</td>
+                            <td className="text-center py-3 px-4">All</td>
+                            <td className="text-center py-3 px-4 bg-palette-blue/5">All</td>
+                            <td className="text-center py-3 px-4">All</td>
+                          </tr>
+                          <tr className="border-b border-gray-200">
+                            <td colSpan={5} className="py-3 px-4 font-bold text-palette-navy bg-gray-50">Scheduling</td>
+                          </tr>
+                          <tr className="border-b border-gray-100">
+                            <td className="py-3 px-4 text-gray-600">Schedule into the future</td>
+                            <td className="text-center py-3 px-4">14 days</td>
+                            <td className="text-center py-3 px-4">60 days</td>
+                            <td className="text-center py-3 px-4 bg-palette-blue/5">Unlimited</td>
+                            <td className="text-center py-3 px-4">Unlimited</td>
+                          </tr>
+                          <tr className="border-b border-gray-100">
+                            <td className="py-3 px-4 text-gray-600">Scheduled posts</td>
+                            <td className="text-center py-3 px-4">30</td>
+                            <td className="text-center py-3 px-4">500</td>
+                            <td className="text-center py-3 px-4 bg-palette-blue/5">Unlimited</td>
+                            <td className="text-center py-3 px-4">Unlimited</td>
+                          </tr>
+                          <tr className="border-b border-gray-200">
+                            <td colSpan={5} className="py-3 px-4 font-bold text-palette-navy bg-gray-50">AI</td>
+                          </tr>
+                          <tr className="border-b border-gray-100">
+                            <td className="py-3 px-4 text-gray-600">AI Writing Assistant</td>
+                            <td className="text-center py-3 px-4"><Check className="w-5 h-5 text-palette-blue mx-auto" /></td>
+                            <td className="text-center py-3 px-4"><Check className="w-5 h-5 text-palette-blue mx-auto" /></td>
+                            <td className="text-center py-3 px-4 bg-palette-blue/5"><Check className="w-5 h-5 text-palette-blue mx-auto" /></td>
+                            <td className="text-center py-3 px-4"><Check className="w-5 h-5 text-palette-blue mx-auto" /></td>
+                          </tr>
+                          <tr className="border-b border-gray-100">
+                            <td className="py-3 px-4 text-gray-600">AI credits</td>
+                            <td className="text-center py-3 px-4">2,500</td>
+                            <td className="text-center py-3 px-4">10,000</td>
+                            <td className="text-center py-3 px-4 bg-palette-blue/5">50,000</td>
+                            <td className="text-center py-3 px-4">100,000</td>
+                          </tr>
+                          <tr className="border-b border-gray-200">
+                            <td colSpan={5} className="py-3 px-4 font-bold text-palette-navy bg-gray-50">Collaboration</td>
+                          </tr>
+                          <tr className="border-b border-gray-100">
+                            <td className="py-3 px-4 text-gray-600">Workspaces</td>
+                            <td className="text-center py-3 px-4">—</td>
+                            <td className="text-center py-3 px-4">5</td>
+                            <td className="text-center py-3 px-4 bg-palette-blue/5">50</td>
+                            <td className="text-center py-3 px-4">100</td>
+                          </tr>
+                          <tr className="border-b border-gray-100">
+                            <td className="py-3 px-4 text-gray-600">Team members</td>
+                            <td className="text-center py-3 px-4">—</td>
+                            <td className="text-center py-3 px-4">5 / workspace</td>
+                            <td className="text-center py-3 px-4 bg-palette-blue/5">20 / workspace</td>
+                            <td className="text-center py-3 px-4">20 / workspace</td>
+                          </tr>
+                          <tr className="border-b border-gray-200">
+                            <td colSpan={5} className="py-3 px-4 font-bold text-palette-navy bg-gray-50">Advanced</td>
+                          </tr>
+                          <tr className="border-b border-gray-100">
+                            <td className="py-3 px-4 text-gray-600">White Label</td>
+                            <td className="text-center py-3 px-4">—</td>
+                            <td className="text-center py-3 px-4">—</td>
+                            <td className="text-center py-3 px-4 bg-palette-blue/5">—</td>
+                            <td className="text-center py-3 px-4"><Check className="w-5 h-5 text-palette-blue mx-auto" /></td>
+                          </tr>
+                          <tr className="border-b border-gray-200">
+                            <td colSpan={5} className="py-3 px-4 font-bold text-palette-navy bg-gray-50">Support</td>
+                          </tr>
+                          <tr className="border-b border-gray-100">
+                            <td className="py-3 px-4 text-gray-600">Priority</td>
+                            <td className="text-center py-3 px-4 text-gray-500">Medium</td>
+                            <td className="text-center py-3 px-4 text-gray-500">High</td>
+                            <td className="text-center py-3 px-4 bg-palette-blue/5 text-gray-700">Highest</td>
+                            <td className="text-center py-3 px-4 text-gray-700">Highest</td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
                 </div>
               </div>
             )}
+
+            {/* Payment Modal */}
+            <Dialog open={showPaymentModal} onOpenChange={setShowPaymentModal}>
+              <DialogContent className="max-w-5xl bg-white">
+                <DialogHeader>
+                  <DialogTitle className="text-2xl font-bold text-palette-navy">Payment details</DialogTitle>
+                </DialogHeader>
+                <div className="py-6">
+                  <div className="grid grid-cols-2 gap-8">
+                    {/* Left Column - Plan Details */}
+                    <div>
+                      <div className="bg-gray-50 rounded-lg p-6">
+                        <div className="flex items-center gap-3 mb-4">
+                          {selectedPlan === 'creator' && <UserCircle className="w-8 h-8 text-pink-600" />}
+                          {selectedPlan === 'brand' && <Store className="w-8 h-8 text-red-600" />}
+                          {selectedPlan === 'business' && <Briefcase className="w-8 h-8 text-palette-blue" />}
+                          {selectedPlan === 'agency' && <Users className="w-8 h-8 text-green-600" />}
+                          <div>
+                            <h3 className="font-bold text-lg capitalize text-palette-navy">{selectedPlan}</h3>
+                            <p className="text-3xl font-bold text-palette-navy">
+                              7 days for free
+                            </p>
+                            <p className="text-sm text-gray-500">
+                              Then €{selectedPlan === 'creator' ? '19' : selectedPlan === 'brand' ? '29' : selectedPlan === 'business' ? '99' : '299'} / month
+                            </p>
+                          </div>
+                        </div>
+                        <div className="border-t pt-4 mt-4">
+                          <div className="flex justify-between mb-2">
+                            <span className="text-gray-600">Subtotal</span>
+                            <span className="font-semibold">€{selectedPlan === 'creator' ? '19.00' : selectedPlan === 'brand' ? '29.00' : selectedPlan === 'business' ? '99.00' : '299.00'}</span>
+                          </div>
+                          <div className="flex justify-between mb-2">
+                            <span className="text-gray-600">Total after trial</span>
+                            <span className="font-semibold">€{selectedPlan === 'creator' ? '19.00' : selectedPlan === 'brand' ? '29.00' : selectedPlan === 'business' ? '99.00' : '299.00'}</span>
+                          </div>
+                          <div className="flex justify-between text-lg font-bold pt-2 border-t">
+                            <span>Total due today</span>
+                            <span className="text-palette-gold">€0.00</span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Right Column - Payment Form */}
+                    <div>
+                      <p className="text-sm text-gray-600 mb-4">
+                        Add your payment method to start your 7-day free trial. You won&apos;t be charged until the trial ends.
+                      </p>
+                      
+                      {clientSecret && (
+                        <Elements
+                          stripe={stripePromise}
+                          options={{
+                            clientSecret,
+                            appearance: {
+                              theme: 'stripe',
+                            },
+                          }}
+                        >
+                          <StripePaymentForm
+                            selectedPlan={selectedPlan}
+                            onSuccess={handlePaymentSuccess}
+                            onCancel={() => setShowPaymentModal(false)}
+                          />
+                        </Elements>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </DialogContent>
+            </Dialog>
           </div>
         </div>
 
@@ -528,21 +1036,13 @@ export default function OnboardingPage() {
                 </Button>
               )}
               
-              {currentStep < totalSteps ? (
+              {currentStep < totalSteps && (
                 <Button
                   onClick={handleNext}
                   disabled={!canProceedStep()}
                   className="bg-palette-gold text-palette-navy hover:bg-palette-gold/90 px-8 font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   Continue
-                </Button>
-              ) : (
-                <Button
-                  onClick={handleComplete}
-                  disabled={!canProceedStep()}
-                  className="bg-palette-gold text-palette-navy hover:bg-palette-gold/90 px-8 font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  Complete Setup
                 </Button>
               )}
             </div>

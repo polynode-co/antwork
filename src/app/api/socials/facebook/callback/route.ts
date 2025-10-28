@@ -167,8 +167,11 @@ export async function GET(request: NextRequest) {
       updatedAt: admin.firestore.FieldValue.serverTimestamp(),
     });
 
-    // Redirect to workspace socials page with success
-    return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/workspace/${workspaceId}/socials?success=facebook_connected`);
+    // Redirect based on onboarding flag
+    const redirectPath = stateData.onboarding 
+      ? `/onboarding?success=facebook_connected`
+      : `/workspace/${workspaceId}/socials?success=facebook_connected`;
+    return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}${redirectPath}`);
   } catch (error) {
     console.error('Error in Facebook OAuth callback:', error);
     // Try to extract workspaceId from state for better error redirect

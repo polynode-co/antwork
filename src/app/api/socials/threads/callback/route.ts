@@ -103,8 +103,11 @@ export async function GET(request: NextRequest) {
     // Save Threads account to database
     await saveThreadsAccount(userId, workspaceId, profileResponse, tokenResponse);
 
-    // Redirect to workspace socials page with success
-    return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/workspace/${workspaceId}/socials?success=threads_connected`);
+    // Redirect based on onboarding flag
+    const redirectPath = stateData.onboarding 
+      ? `/onboarding?success=threads_connected`
+      : `/workspace/${workspaceId}/socials?success=threads_connected`;
+    return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}${redirectPath}`);
 
   } catch (error) {
     console.error('Threads OAuth callback error:', error);
