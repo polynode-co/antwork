@@ -11,7 +11,7 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Badge } from '@/components/ui/badge';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import Image from 'next/image';
 import { db } from '@/lib/firebase';
 import { collection, query, where, getDocs } from 'firebase/firestore';
@@ -19,7 +19,7 @@ import type { SocialAccount } from '@/types/database';
 import { loadStripe } from '@stripe/stripe-js';
 import { Elements } from '@stripe/react-stripe-js';
 import { StripePaymentForm } from '@/components/forms/payment/stripe-payment-form';
-import { 
+import {
   ShoppingCart, 
   Users, 
   Briefcase, 
@@ -29,11 +29,6 @@ import {
   GraduationCap, 
   HelpCircle,
   Radio,
-  Twitter,
-  Facebook,
-  Instagram,
-  Linkedin,
-  Youtube,
   ChevronLeft,
   Check
 } from 'lucide-react';
@@ -43,6 +38,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { SocialIconButton } from '@/components/socials/social-icon-button';
 
 const INDUSTRY_OPTIONS = [
   { id: 'ecommerce', label: 'eCommerce', icon: ShoppingCart },
@@ -66,13 +62,6 @@ const REFERRAL_OPTIONS = [
   { id: 'other', label: 'Other' },
 ];
 
-const SOCIAL_PLATFORMS = [
-  { id: 'twitter', label: 'X (Twitter)', icon: Twitter, color: 'bg-black' },
-  { id: 'facebook', label: 'Facebook', icon: Facebook, color: 'bg-blue-600' },
-  { id: 'instagram', label: 'Instagram', icon: Instagram, color: 'bg-gradient-to-br from-purple-600 to-pink-500' },
-  { id: 'linkedin', label: 'LinkedIn', icon: Linkedin, color: 'bg-blue-700' },
-  { id: 'youtube', label: 'YouTube', icon: Youtube, color: 'bg-red-600' },
-];
 
 // Initialize Stripe
 const stripePromise = loadStripe(process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY!);
@@ -90,6 +79,7 @@ export default function OnboardingPage() {
   const [showPaymentModal, setShowPaymentModal] = useState(false);
   const [clientSecret, setClientSecret] = useState<string | null>(null);
   const [isLoadingPayment, setIsLoadingPayment] = useState(false);
+  const [isTransitioning, setIsTransitioning] = useState(false);
   const [formData, setFormData] = useState({
     industry: '',
     referralSource: '',
@@ -140,9 +130,13 @@ export default function OnboardingPage() {
 
   // Load connected social accounts
   const loadConnectedAccounts = useCallback(async () => {
-    if (!user?.uid || !workspaceId) return;
+    if (!user?.uid || !workspaceId) {
+      console.log('Skipping loadConnectedAccounts - missing user or workspaceId', { userId: user?.uid, workspaceId });
+      return;
+    }
 
     try {
+      console.log('Loading connected accounts for workspace:', workspaceId);
       setLoadingAccounts(true);
       const accountsRef = collection(db, 'social_accounts');
       const q = query(
@@ -166,6 +160,7 @@ export default function OnboardingPage() {
         accountsData.push(account);
       });
 
+      console.log('Loaded connected accounts:', accountsData.length);
       setConnectedAccounts(accountsData);
     } catch (error) {
       console.error('Error loading social accounts:', error);
@@ -184,25 +179,53 @@ export default function OnboardingPage() {
   // Check if returning from OAuth and restore step
   useEffect(() => {
     const returnStep = localStorage.getItem('onboarding_return_step');
+    const urlParams = new URLSearchParams(window.location.search);
+    const success = urlParams.get('success');
+    
     if (returnStep) {
       setCurrentStep(parseInt(returnStep));
       localStorage.removeItem('onboarding_return_step');
-      
-      // Check if there's a success message from social connection
-      const urlParams = new URLSearchParams(window.location.search);
-      const success = urlParams.get('success');
-      if (success) {
-        toast.success('Social account connected successfully!');
-        // Reload accounts to show the newly connected one
-        loadConnectedAccounts();
-        // Clean URL
-        window.history.replaceState({}, '', '/onboarding');
-      }
     }
-  }, [loadConnectedAccounts]);
+    
+    // Check if there's a success message from social connection
+    if (success) {
+      toast.success('Social account connected successfully!');
+      // Clean URL
+      window.history.replaceState({}, '', '/onboarding');
+      
+      // Set a flag to trigger account reload once workspaceId is available
+      localStorage.setItem('reload_social_accounts', 'true');
+    }
+  }, []);
+
+  // Reload accounts when returning from OAuth and workspaceId is available
+  useEffect(() => {
+    const shouldReload = localStorage.getItem('reload_social_accounts');
+    console.log('OAuth reload check:', { shouldReload, workspaceId, currentStep });
+    if (shouldReload && workspaceId && currentStep === 4) {
+      console.log('Triggering account reload after OAuth success');
+      localStorage.removeItem('reload_social_accounts');
+      loadConnectedAccounts();
+    }
+  }, [workspaceId, currentStep, loadConnectedAccounts]);
 
   const handleChange = (field: string, value: string) => {
     setFormData(prev => ({ ...prev, [field]: value }));
+    
+    // Auto-advance to next step for steps 1 and 2 with animation
+    if (currentStep === 1 && field === 'industry' && value !== '') {
+      setIsTransitioning(true);
+      setTimeout(() => {
+        setIsTransitioning(false);
+        setCurrentStep(2);
+      }, 500); // Delay for animation effect
+    } else if (currentStep === 2 && field === 'referralSource' && value !== '') {
+      setIsTransitioning(true);
+      setTimeout(() => {
+        setIsTransitioning(false);
+        setCurrentStep(3);
+      }, 500); // Delay for animation effect
+    }
   };
 
   const canProceedStep = () => {
@@ -366,15 +389,34 @@ export default function OnboardingPage() {
     }
   };
 
-  // Helper to check if a platform is connected
-  const isPlatformConnected = (platformId: string): SocialAccount | undefined => {
-    const platformMap: Record<string, string> = {
-      twitter: 'x',
-      instagram: 'threads'
-    };
-    
-    const apiPlatform = platformMap[platformId] || platformId;
-    return connectedAccounts.find(acc => acc.platform === apiPlatform);
+  const getPlatformIcon = (platform: string) => {
+    switch (platform) {
+      case 'linkedin':
+        return { icon: 'in', color: 'bg-[#0A66C2]' };
+      case 'x':
+        return { icon: '𝕏', color: 'bg-black' };
+      case 'facebook':
+        return { icon: 'f', color: 'bg-[#1877F2]' };
+      case 'threads':
+        return { icon: '@', color: 'bg-black' };
+      default:
+        return { icon: '?', color: 'bg-gray-500' };
+    }
+  };
+
+  const getPlatformName = (platform: string) => {
+    switch (platform) {
+      case 'linkedin':
+        return 'LinkedIn';
+      case 'x':
+        return 'X (Twitter)';
+      case 'facebook':
+        return 'Facebook';
+      case 'threads':
+        return 'Threads';
+      default:
+        return platform;
+    }
   };
 
   if (!user || userProfile?.onboardingCompleted) {
@@ -382,7 +424,7 @@ export default function OnboardingPage() {
   }
 
   const steps = [
-    { number: 1, title: 'What do you do?', subtitle: 'Current step' },
+    { number: 1, title: 'What do you do?'},
     { number: 2, title: 'Where did you hear about Antwork?' },
     { number: 3, title: 'Add your website' },
     { number: 4, title: 'Add your social media accounts' },
@@ -408,7 +450,7 @@ export default function OnboardingPage() {
                 alt="Antwork Logo" 
                 width={48} 
                 height={48}
-                className="object-contain"
+                className="object-contain brightness-0 invert"
               />
             </div>
             <h1 className="text-3xl font-bold mb-2">Welcome to Antwork! 👋</h1>
@@ -449,9 +491,6 @@ export default function OnboardingPage() {
                     }`}>
                       {step.title}
                     </div>
-                    {currentStep === step.number && step.subtitle && (
-                      <div className="text-xs text-palette-gold mt-0.5">{step.subtitle}</div>
-                    )}
                   </div>
                 </div>
               ))}
@@ -485,7 +524,7 @@ export default function OnboardingPage() {
 
         {/* Main Content */}
         <div className="flex-1 flex items-center justify-center px-12 pb-12">
-          <div className={`w-full ${currentStep === 5 ? 'max-w-7xl' : 'max-w-2xl'}`}>
+          <div className={`w-full ${currentStep === 5 ? 'max-w-7xl' : currentStep === 4 ? 'max-w-5xl' : 'max-w-2xl'}`}>
             {/* Step 1: What do you do? */}
             {currentStep === 1 && (
               <div className="animate-in fade-in duration-300">
@@ -497,21 +536,25 @@ export default function OnboardingPage() {
                 <div className="grid grid-cols-2 gap-4">
                   {INDUSTRY_OPTIONS.map((option) => {
                     const Icon = option.icon;
+                    const isSelected = formData.industry === option.id;
                     return (
                       <button
                         key={option.id}
                         onClick={() => handleChange('industry', option.id)}
+                        disabled={isTransitioning}
                         className={`flex items-center gap-3 p-4 rounded-lg border-2 transition-all text-left ${
-                          formData.industry === option.id
+                          isSelected && isTransitioning
+                            ? 'animate-flash-gold'
+                            : isSelected
                             ? 'border-palette-gold bg-palette-gold/5'
                             : 'border-gray-200 hover:border-gray-300 bg-white'
-                        }`}
+                        } ${isTransitioning ? 'pointer-events-none' : ''}`}
                       >
                         <Icon className={`w-5 h-5 ${
-                          formData.industry === option.id ? 'text-palette-navy' : 'text-gray-400'
+                          isSelected ? 'text-palette-navy' : 'text-gray-400'
                         }`} />
                         <span className={`font-medium ${
-                          formData.industry === option.id ? 'text-palette-navy' : 'text-gray-700'
+                          isSelected ? 'text-palette-navy' : 'text-gray-700'
                         }`}>
                           {option.label}
                         </span>
@@ -531,26 +574,32 @@ export default function OnboardingPage() {
                 </p>
                 
                 <div className="grid grid-cols-2 gap-4">
-                  {REFERRAL_OPTIONS.map((option) => (
-                    <button
-                      key={option.id}
-                      onClick={() => handleChange('referralSource', option.id)}
-                      className={`flex items-center gap-3 p-4 rounded-lg border-2 transition-all text-left ${
-                        formData.referralSource === option.id
-                          ? 'border-palette-gold bg-palette-gold/5'
-                          : 'border-gray-200 hover:border-gray-300 bg-white'
-                      }`}
-                    >
-                      <Radio className={`w-5 h-5 ${
-                        formData.referralSource === option.id ? 'text-palette-navy' : 'text-gray-400'
-                      }`} />
-                      <span className={`font-medium ${
-                        formData.referralSource === option.id ? 'text-palette-navy' : 'text-gray-700'
-                      }`}>
-                        {option.label}
-                      </span>
-                    </button>
-                  ))}
+                  {REFERRAL_OPTIONS.map((option) => {
+                    const isSelected = formData.referralSource === option.id;
+                    return (
+                      <button
+                        key={option.id}
+                        onClick={() => handleChange('referralSource', option.id)}
+                        disabled={isTransitioning}
+                        className={`flex items-center gap-3 p-4 rounded-lg border-2 transition-all text-left ${
+                          isSelected && isTransitioning
+                            ? 'animate-flash-gold'
+                            : isSelected
+                            ? 'border-palette-gold bg-palette-gold/5'
+                            : 'border-gray-200 hover:border-gray-300 bg-white'
+                        } ${isTransitioning ? 'pointer-events-none' : ''}`}
+                      >
+                        <Radio className={`w-5 h-5 ${
+                          isSelected ? 'text-palette-navy' : 'text-gray-400'
+                        }`} />
+                        <span className={`font-medium ${
+                          isSelected ? 'text-palette-navy' : 'text-gray-700'
+                        }`}>
+                          {option.label}
+                        </span>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             )}
@@ -575,9 +624,9 @@ export default function OnboardingPage() {
                         placeholder="example.com"
                         value={formData.website}
                         onChange={(e) => handleChange('website', e.target.value)}
-                        className="bg-white border-gray-300 focus:border-palette-gold focus:ring-palette-gold h-12 pl-[110px] text-base rounded-xl"
+                        className="bg-white border-gray-300 focus:border-palette-gold focus:ring-palette-gold h-12 pl-[59px] text-base rounded-xl placeholder:text-gray-400"
                       />
-                      <div className="absolute left-3 top-1/2 -translate-y-1/2 flex items-center gap-2 pointer-events-none">
+                      <div className="absolute left-3 top-1/2 -translate-y-1/2 flex items-center pointer-events-none">
                         <span className="text-gray-500 text-base">https://</span>
                       </div>
                       <button 
@@ -601,66 +650,96 @@ export default function OnboardingPage() {
             {/* Step 4: Social Media Accounts */}
             {currentStep === 4 && (
               <div className="animate-in fade-in duration-300">
-                <h2 className="text-3xl font-bold text-palette-navy mb-3">Add your social media accounts</h2>
-                <p className="text-palette-navy/60 mb-8">
-                  Connect your social media accounts to start scheduling posts. You can do this later too.
-                </p>
-                
-                <div className="space-y-3">
-                  {SOCIAL_PLATFORMS.map((platform) => {
-                    const Icon = platform.icon;
-                    const connectedAccount = isPlatformConnected(platform.id);
-                    const isConnected = !!connectedAccount;
-                    
-                    return (
-                      <div
-                        key={platform.id}
-                        className={`flex items-center gap-4 p-4 bg-white border rounded-lg transition-all ${
-                          isConnected 
-                            ? 'border-palette-gold bg-palette-gold/5' 
-                            : 'border-gray-200 hover:border-gray-300'
-                        }`}
-                      >
-                        <div className={`w-12 h-12 rounded-lg ${platform.color} flex items-center justify-center flex-shrink-0`}>
-                          <Icon className="w-6 h-6 text-white" />
-                        </div>
-                        <div className="flex-1">
-                          <div className="flex items-center gap-2">
-                            <h4 className="font-semibold text-palette-navy">{platform.label}</h4>
-                            {isConnected && (
-                              <Badge className="bg-palette-gold text-palette-navy hover:bg-palette-gold/90">
-                                <Check className="w-3 h-3 mr-1" />
-                                Connected
-                              </Badge>
-                            )}
-                          </div>
-                          {isConnected ? (
-                            <p className="text-sm text-gray-600">{connectedAccount.accountName}</p>
-                          ) : (
-                            <p className="text-sm text-gray-500">Not connected</p>
-                          )}
-                        </div>
-                        {!isConnected && (
-                          <Button 
-                            variant="outline" 
-                            size="sm"
-                            onClick={() => handleConnectSocial(platform.id as 'twitter' | 'facebook' | 'instagram' | 'linkedin' | 'youtube')}
-                            disabled={!workspaceId || isCreatingWorkspace || loadingAccounts}
-                            className="border-gray-300 text-palette-navy hover:bg-gray-50 disabled:opacity-50"
-                          >
-                            {loadingAccounts ? 'Loading...' : 'Connect'}
-                          </Button>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-
-                <div className="mt-6 p-4 bg-blue-50 border border-blue-200 rounded-lg">
+                <div className="mb-6 p-4 bg-blue-50 border border-blue-200 rounded-lg">
                   <p className="text-sm text-blue-900">
                     💡 <strong>Tip:</strong> You can connect more social accounts later from your workspace settings.
                   </p>
                 </div>
+
+                <h2 className="text-3xl font-bold text-palette-navy mb-3">Connect your social accounts</h2>
+                <p className="text-palette-navy/60 mb-8">
+                  Click on a platform to connect your account
+                </p>
+                
+                {/* Social Icon Buttons */}
+                <div className="flex items-center gap-4 flex-wrap mb-8">
+                  <SocialIconButton
+                    platform="linkedin"
+                    onConnect={() => handleConnectSocial('linkedin')}
+                    disabled={!workspaceId || isCreatingWorkspace || loadingAccounts}
+                  />
+                  <SocialIconButton
+                    platform="x"
+                    onConnect={() => handleConnectSocial('twitter')}
+                    disabled={!workspaceId || isCreatingWorkspace || loadingAccounts}
+                  />
+                  <SocialIconButton
+                    platform="facebook"
+                    onConnect={() => handleConnectSocial('facebook')}
+                    disabled={!workspaceId || isCreatingWorkspace || loadingAccounts}
+                  />
+                  <SocialIconButton
+                    platform="threads"
+                    onConnect={() => handleConnectSocial('instagram')}
+                    disabled={!workspaceId || isCreatingWorkspace || loadingAccounts}
+                  />
+                </div>
+
+                {/* Connected Accounts */}
+                {loadingAccounts ? (
+                  <div className="flex items-center justify-center py-8">
+                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-palette-navy"></div>
+                  </div>
+                ) : connectedAccounts.length > 0 ? (
+                  <div>
+                    <h3 className="text-lg font-semibold text-palette-navy mb-4">Connected Accounts</h3>
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                      {connectedAccounts.map((account) => {
+                        const platformIcon = getPlatformIcon(account.platform);
+                        const platformName = getPlatformName(account.platform);
+                        
+                        return (
+                          <Card key={account.id} className="bg-white border-gray-300 shadow-sm">
+                            <CardHeader className="pb-3">
+                              <div className="flex items-center gap-3">
+                                <div className={`w-10 h-10 rounded-lg ${platformIcon.color} flex items-center justify-center`}>
+                                  <span className="text-white text-sm font-bold">{platformIcon.icon}</span>
+                                </div>
+                                <div>
+                                  <CardTitle className="text-base text-palette-navy">{platformName}</CardTitle>
+                                  <p className="text-xs text-gray-500">
+                                    {account.accountType === 'organization' ? 'Company Page' : 
+                                     account.accountType === 'page' ? 'Business Account' : 'Personal Account'}
+                                  </p>
+                                </div>
+                              </div>
+                            </CardHeader>
+                            <CardContent className="pt-0">
+                              <div className="flex items-center gap-3">
+                                {account.profileImageUrl && (
+                                  <Image
+                                    src={account.profileImageUrl}
+                                    alt={account.accountName}
+                                    width={32}
+                                    height={32}
+                                    className="w-8 h-8 rounded-full"
+                                  />
+                                )}
+                                <div className="flex-1 min-w-0">
+                                  <p className="font-medium text-gray-900 text-sm truncate">{account.accountName}</p>
+                                  <p className="text-xs text-gray-500 truncate">{account.accountHandle}</p>
+                                </div>
+                              </div>
+                              <div className="text-xs text-gray-400 mt-3">
+                                Connected {account.connectedAt?.toLocaleDateString()}
+                              </div>
+                            </CardContent>
+                          </Card>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ) : null}
               </div>
             )}
 
@@ -937,53 +1016,14 @@ export default function OnboardingPage() {
 
             {/* Payment Modal */}
             <Dialog open={showPaymentModal} onOpenChange={setShowPaymentModal}>
-              <DialogContent className="max-w-5xl bg-white">
+              <DialogContent className="sm:max-w-7xl bg-white">
                 <DialogHeader>
                   <DialogTitle className="text-2xl font-bold text-palette-navy">Payment details</DialogTitle>
                 </DialogHeader>
                 <div className="py-6">
-                  <div className="grid grid-cols-2 gap-8">
-                    {/* Left Column - Plan Details */}
+                  <div className="grid grid-cols-[1.5fr_1fr] gap-12">
+                    {/* Left Column - Payment Form */}
                     <div>
-                      <div className="bg-gray-50 rounded-lg p-6">
-                        <div className="flex items-center gap-3 mb-4">
-                          {selectedPlan === 'creator' && <UserCircle className="w-8 h-8 text-pink-600" />}
-                          {selectedPlan === 'brand' && <Store className="w-8 h-8 text-red-600" />}
-                          {selectedPlan === 'business' && <Briefcase className="w-8 h-8 text-palette-blue" />}
-                          {selectedPlan === 'agency' && <Users className="w-8 h-8 text-green-600" />}
-                          <div>
-                            <h3 className="font-bold text-lg capitalize text-palette-navy">{selectedPlan}</h3>
-                            <p className="text-3xl font-bold text-palette-navy">
-                              7 days for free
-                            </p>
-                            <p className="text-sm text-gray-500">
-                              Then €{selectedPlan === 'creator' ? '19' : selectedPlan === 'brand' ? '29' : selectedPlan === 'business' ? '99' : '299'} / month
-                            </p>
-                          </div>
-                        </div>
-                        <div className="border-t pt-4 mt-4">
-                          <div className="flex justify-between mb-2">
-                            <span className="text-gray-600">Subtotal</span>
-                            <span className="font-semibold">€{selectedPlan === 'creator' ? '19.00' : selectedPlan === 'brand' ? '29.00' : selectedPlan === 'business' ? '99.00' : '299.00'}</span>
-                          </div>
-                          <div className="flex justify-between mb-2">
-                            <span className="text-gray-600">Total after trial</span>
-                            <span className="font-semibold">€{selectedPlan === 'creator' ? '19.00' : selectedPlan === 'brand' ? '29.00' : selectedPlan === 'business' ? '99.00' : '299.00'}</span>
-                          </div>
-                          <div className="flex justify-between text-lg font-bold pt-2 border-t">
-                            <span>Total due today</span>
-                            <span className="text-palette-gold">€0.00</span>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Right Column - Payment Form */}
-                    <div>
-                      <p className="text-sm text-gray-600 mb-4">
-                        Add your payment method to start your 7-day free trial. You won&apos;t be charged until the trial ends.
-                      </p>
-                      
                       {clientSecret && (
                         <Elements
                           stripe={stripePromise}
@@ -991,6 +1031,15 @@ export default function OnboardingPage() {
                             clientSecret,
                             appearance: {
                               theme: 'stripe',
+                              variables: {
+                                colorPrimary: '#0F4A8A',
+                                colorBackground: '#ffffff',
+                                colorText: '#1f2937',
+                                colorDanger: '#ef4444',
+                                fontFamily: 'system-ui, sans-serif',
+                                spacingUnit: '4px',
+                                borderRadius: '12px',
+                              },
                             },
                           }}
                         >
@@ -1001,6 +1050,69 @@ export default function OnboardingPage() {
                           />
                         </Elements>
                       )}
+                    </div>
+
+                    {/* Right Column - Plan Summary */}
+                    <div className="border-l pl-8">
+                      <div className="space-y-6">
+                        <div>
+                          <h3 className="text-sm font-medium text-gray-500 mb-1">
+                            Try FeedHive - <span className="capitalize">{selectedPlan}</span>
+                          </h3>
+                          <p className="text-4xl font-bold text-palette-navy mb-2">
+                            7 days for free
+                          </p>
+                          <p className="text-lg text-gray-600">
+                            Then €{selectedPlan === 'creator' ? '19.00' : selectedPlan === 'brand' ? '29.00' : selectedPlan === 'business' ? '99.00' : '299.00'} / month
+                          </p>
+                        </div>
+
+                        <div className="flex items-center gap-3 py-4 border-y">
+                          {selectedPlan === 'creator' && (
+                            <div className="w-10 h-10 rounded-lg bg-pink-100 flex items-center justify-center">
+                              <UserCircle className="w-5 h-5 text-pink-600" />
+                            </div>
+                          )}
+                          {selectedPlan === 'brand' && (
+                            <div className="w-10 h-10 rounded-lg bg-red-100 flex items-center justify-center">
+                              <Store className="w-5 h-5 text-red-600" />
+                            </div>
+                          )}
+                          {selectedPlan === 'business' && (
+                            <div className="w-10 h-10 rounded-lg bg-blue-100 flex items-center justify-center">
+                              <Briefcase className="w-5 h-5 text-palette-blue" />
+                            </div>
+                          )}
+                          {selectedPlan === 'agency' && (
+                            <div className="w-10 h-10 rounded-lg bg-green-100 flex items-center justify-center">
+                              <Users className="w-5 h-5 text-green-600" />
+                            </div>
+                          )}
+                          <span className="font-semibold text-lg text-palette-navy capitalize">{selectedPlan}</span>
+                        </div>
+
+                        <div className="space-y-3">
+                          <div className="flex justify-between">
+                            <span className="text-gray-600">Subtotal</span>
+                            <span className="font-semibold text-palette-navy">€{selectedPlan === 'creator' ? '19.00' : selectedPlan === 'brand' ? '29.00' : selectedPlan === 'business' ? '99.00' : '299.00'}</span>
+                          </div>
+                          <div className="flex justify-between">
+                            <span className="text-gray-600">Total after trial</span>
+                            <span className="font-semibold text-palette-navy">€{selectedPlan === 'creator' ? '19.00' : selectedPlan === 'brand' ? '29.00' : selectedPlan === 'business' ? '99.00' : '299.00'}</span>
+                          </div>
+                          <div className="flex justify-between text-lg font-bold pt-3 border-t">
+                            <span className="text-palette-navy">Total due today</span>
+                            <span className="text-palette-navy">€0.00</span>
+                          </div>
+                        </div>
+
+                        <div className="pt-4">
+                          <button className="text-sm text-gray-600 hover:text-gray-900 flex items-center gap-2">
+                            <span>Enter Promo Code</span>
+                            <ChevronLeft className="w-4 h-4 rotate-[-90deg]" />
+                          </button>
+                        </div>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -1036,7 +1148,8 @@ export default function OnboardingPage() {
                 </Button>
               )}
               
-              {currentStep < totalSteps && (
+              {/* Only show Continue button for steps 3 and 4 (steps 1 and 2 auto-advance, step 5 has plan buttons) */}
+              {currentStep >= 3 && currentStep < totalSteps && (
                 <Button
                   onClick={handleNext}
                   disabled={!canProceedStep()}

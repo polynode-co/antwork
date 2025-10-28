@@ -82,15 +82,17 @@ service cloud.firestore {
     // Social accounts now belong directly to workspaces
     // Note: Server-side API routes use Firebase Admin SDK which bypasses these rules
     match /social_accounts/{accountId} {
+      // Allow owner to read their own social accounts (important for onboarding flow)
       allow read: if isAuthenticated() && 
-        request.auth.uid == resource.data.ownerId &&
-        request.auth.uid in get(/databases/$(database)/documents/workspaces/$(resource.data.workspaceId)).data.members;
+        request.auth.uid == resource.data.ownerId;
+      
+      // Allow owner to update/delete their own social accounts
       allow write: if isAuthenticated() && 
-        request.auth.uid == resource.data.ownerId &&
-        request.auth.uid in get(/databases/$(database)/documents/workspaces/$(resource.data.workspaceId)).data.members;
+        request.auth.uid == resource.data.ownerId;
+      
+      // Allow creation if user is the owner
       allow create: if isAuthenticated() && 
-        request.auth.uid == request.resource.data.ownerId &&
-        request.auth.uid in get(/databases/$(database)/documents/workspaces/$(request.resource.data.workspaceId)).data.members;
+        request.auth.uid == request.resource.data.ownerId;
     }
 
     // Feedback collections
