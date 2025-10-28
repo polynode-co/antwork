@@ -31,12 +31,13 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const decoded = JSON.parse(Buffer.from(state, 'base64').toString('utf-8')) as {
+    const stateData = JSON.parse(Buffer.from(state, 'base64').toString('utf-8')) as {
       workspaceId: string
       userId: string
       v: string
+      onboarding?: boolean
     }
-    const { workspaceId, userId, v: codeVerifier } = decoded
+    const { workspaceId, userId, v: codeVerifier } = stateData
 
     // Create Basic Auth header with client_id:client_secret
     const basicAuth = Buffer.from(
@@ -60,7 +61,7 @@ export async function GET(request: NextRequest) {
     if (!tokenResp.ok) {
       const txt = await tokenResp.text()
       console.error('X token exchange failed', txt)
-      return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/workspace/${decoded.workspaceId}/socials?error=token_exchange_failed`)
+      return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/workspace/${stateData.workspaceId}/socials?error=token_exchange_failed`)
     }
 
     const tokenData = await tokenResp.json() as {
@@ -133,8 +134,11 @@ export async function GET(request: NextRequest) {
       updatedAt: admin.firestore.FieldValue.serverTimestamp(),
     })
 
-    // Redirect to workspace socials page with success
-    return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/workspace/${workspaceId}/socials?success=x_connected`)
+    // Redirect based on onboarding flag
+    const redirectPath = stateData.onboarding 
+      ? `/onboarding?success=x_connected`
+      : `/workspace/${workspaceId}/socials?success=x_connected`;
+    return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}${redirectPath}`)
   } catch (e) {
     console.error('Error in X OAuth callback:', e)
     // Try to extract workspaceId from state for better error redirect

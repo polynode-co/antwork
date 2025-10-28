@@ -23,14 +23,14 @@ export function OnboardingGuard({ children }: OnboardingGuardProps) {
     if (loading) return;
 
     // Allow access to public routes
-    const publicRoutes = ['/', '/auth', '/onboarding', '/pricing', '/privacy', '/terms', '/data-deletion-status'];
+    const publicRoutes = ['/', '/login', '/onboarding', '/payment-setup', '/pricing', '/privacy', '/terms', '/data-deletion-status'];
     const isPublicRoute = publicRoutes.includes(pathname) || pathname.startsWith('/api/');
     
     if (isPublicRoute) return;
 
-    // Redirect to /auth if not authenticated
+    // Redirect to /login if not authenticated
     if (!user) {
-      router.push('/auth');
+      router.push('/login');
       return;
     }
 

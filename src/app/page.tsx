@@ -64,7 +64,7 @@ export default function LandingPage() {
       <div className="relative bg-palette-cream">
         
         <Header
-          onSignIn={() => router.push('/auth')}
+          onSignIn={() => router.push('/login')}
         />
         
         <Hero
@@ -173,7 +173,7 @@ export default function LandingPage() {
             {/* Prominent CTA Section */}
             <div className="mt-4 md:mt-8 flex flex-col items-center gap-3 md:gap-6 w-full max-w-2xl mx-auto">
               <Button 
-                onClick={() => user ? router.push('/home') : router.push('/auth')}
+                onClick={() => user ? router.push('/home') : router.push('/login')}
                 size="lg" 
                 className="bg-palette-gold hover:bg-palette-gold/90 text-palette-navy font-bold px-8 md:px-12 py-6 md:py-7 text-lg md:text-xl shadow-2xl hover:shadow-3xl hover:scale-105 transition-all duration-300 rounded-xl w-full md:w-auto"
               >

@@ -341,6 +341,82 @@ export class SubscriptionService {
   }
 
   /**
+   * Check if user is currently in trial period
+   */
+  static async isInTrial(userId: string): Promise<boolean> {
+    try {
+      const userRef = doc(db, this.COLLECTION_NAME, userId);
+      const userDoc = await getDoc(userRef);
+
+      if (userDoc.exists()) {
+        const data = userDoc.data();
+        const trialEndDate = data.trialEndDate;
+        
+        if (!trialEndDate) return false;
+
+        const trialEnd = typeof trialEndDate === 'object' && typeof (trialEndDate as { toDate?: () => Date }).toDate === 'function'
+          ? (trialEndDate as { toDate: () => Date }).toDate()
+          : new Date(trialEndDate);
+        
+        return new Date() < trialEnd;
+      }
+      
+      return false;
+    } catch (error) {
+      console.error('❌ Error checking trial status:', error);
+      return false;
+    }
+  }
+
+  /**
+   * Check if user has access to platform (either in trial or has active subscription)
+   */
+  static async hasPlatformAccess(userId: string): Promise<boolean> {
+    try {
+      const [hasActiveSubscription, isInTrial] = await Promise.all([
+        this.hasActiveSubscription(userId),
+        this.isInTrial(userId),
+      ]);
+
+      return hasActiveSubscription || isInTrial;
+    } catch (error) {
+      console.error('❌ Error checking platform access:', error);
+      return false;
+    }
+  }
+
+  /**
+   * Get days remaining in trial
+   */
+  static async getTrialDaysRemaining(userId: string): Promise<number> {
+    try {
+      const userRef = doc(db, this.COLLECTION_NAME, userId);
+      const userDoc = await getDoc(userRef);
+
+      if (userDoc.exists()) {
+        const data = userDoc.data();
+        const trialEndDate = data.trialEndDate;
+        
+        if (!trialEndDate) return 0;
+
+        const trialEnd = typeof trialEndDate === 'object' && typeof (trialEndDate as { toDate?: () => Date }).toDate === 'function'
+          ? (trialEndDate as { toDate: () => Date }).toDate()
+          : new Date(trialEndDate);
+        
+        const now = new Date();
+        const daysRemaining = Math.ceil((trialEnd.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+        
+        return Math.max(0, daysRemaining);
+      }
+      
+      return 0;
+    } catch (error) {
+      console.error('❌ Error getting trial days remaining:', error);
+      return 0;
+    }
+  }
+
+  /**
    * Get subscription plan name from price ID
    */
   static getPlanNameFromPriceId(priceId: string): string {

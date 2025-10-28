@@ -214,7 +214,11 @@ export async function POST(request: NextRequest) {
     console.log('✅ Checkout session created:', session.id);
     console.log('🔍 Session metadata:', session.metadata);
     console.log('🔍 Customer ID:', session.customer);
-    return NextResponse.json({ sessionId: session.id });
+    console.log('🔍 Session URL:', session.url);
+    return NextResponse.json({ 
+      sessionId: session.id,
+      url: session.url // Return the checkout URL for client-side redirect
+    });
   } catch (error) {
     console.error('❌ Error creating checkout session:', error);
     if (error instanceof Error) {

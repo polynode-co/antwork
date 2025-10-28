@@ -14,7 +14,7 @@ export default function BillingPage() {
     const checkSubscriptionAndRedirect = async () => {
       if (!user) {
         toast.info("Please sign in to view billing information.");
-        router.push('/auth?returnUrl=/billing');
+        router.push('/login?returnUrl=/billing');
         return;
       }
 

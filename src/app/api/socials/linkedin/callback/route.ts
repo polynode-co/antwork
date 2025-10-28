@@ -34,10 +34,11 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    // Decode state to get workspaceId and userId
-    const { workspaceId, userId } = JSON.parse(
+    // Decode state to get workspaceId, userId, and onboarding flag
+    const stateData = JSON.parse(
       Buffer.from(state, 'base64').toString('utf-8')
     );
+    const { workspaceId, userId } = stateData;
 
     // Exchange authorization code for access token
     const tokenResponse = await fetch('https://www.linkedin.com/oauth/v2/accessToken', {
@@ -253,8 +254,11 @@ export async function GET(request: NextRequest) {
       updatedAt: admin.firestore.FieldValue.serverTimestamp(),
     });
 
-    // Redirect to workspace socials page with success
-    return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/workspace/${workspaceId}/socials?success=linkedin_connected`);
+    // Redirect based on onboarding flag
+    const redirectPath = stateData.onboarding 
+      ? `/onboarding?success=linkedin_connected`
+      : `/workspace/${workspaceId}/socials?success=linkedin_connected`;
+    return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}${redirectPath}`);
   } catch (error) {
     console.error('Error in LinkedIn OAuth callback:', error);
     // Try to extract workspaceId from state for better error redirect

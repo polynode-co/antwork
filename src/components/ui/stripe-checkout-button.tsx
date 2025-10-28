@@ -31,7 +31,8 @@ export function StripeCheckoutButton({
   size = 'default',
   disabled = false,
   metadata = {},
-  onSuccess,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  onSuccess: _onSuccess,
   onError,
 }: StripeCheckoutButtonProps) {
   const [isLoading, setIsLoading] = useState(false);
@@ -76,16 +77,23 @@ export function StripeCheckoutButton({
         return;
       }
 
-      const { sessionId } = response;
+      const { sessionId, url } = response;
 
       // Redirect to Stripe checkout
-      const { error } = await stripe.redirectToCheckout({ sessionId });
-      
-      if (error) {
-        throw new Error(error.message);
+      if (url) {
+        // Use the checkout URL directly
+        window.location.href = url;
+        return;
+      } else if (sessionId) {
+        // Fallback: if we only have sessionId, construct URL manually
+        window.location.href = `https://checkout.stripe.com/c/pay/${sessionId}`;
+        return;
+      } else {
+        throw new Error('No checkout session URL or ID received');
       }
 
-      onSuccess?.();
+      // Note: onSuccess is not called here because we redirect immediately
+      // The success will be handled by the success_url parameter
     } catch (error) {
       console.error('Checkout error:', error);
       const errorMessage = error instanceof Error ? error.message : 'Checkout failed';

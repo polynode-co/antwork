@@ -15,6 +15,7 @@ export async function GET(request: NextRequest) {
   const searchParams = request.nextUrl.searchParams
   const workspaceId = searchParams.get('workspaceId')
   const userId = searchParams.get('userId')
+  const onboarding = searchParams.get('onboarding') === 'true'
 
   if (!workspaceId || !userId) {
     return NextResponse.json({ error: 'Missing workspaceId or userId' }, { status: 400 })
@@ -31,11 +32,12 @@ export async function GET(request: NextRequest) {
   const codeVerifier = base64UrlEncode(crypto.getRandomValues(new Uint8Array(32)).buffer)
   const codeChallenge = await generateCodeChallenge(codeVerifier)
 
-  // Pack state with workspaceId, userId, and code_verifier
+  // Pack state with workspaceId, userId, onboarding flag, and code_verifier
   const state = Buffer.from(JSON.stringify({ 
     workspaceId, 
     userId, 
-    v: codeVerifier
+    v: codeVerifier,
+    onboarding
   })).toString('base64url')
 
   const scope = [

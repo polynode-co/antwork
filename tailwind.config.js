@@ -100,11 +100,22 @@ module.exports = {
   				to: {
   					height: '0'
   				}
+  			},
+  			'flash-gold': {
+  				'0%, 100%': {
+  					backgroundColor: 'rgba(255, 199, 0, 0.3)',
+  					borderColor: '#FFC700'
+  				},
+  				'50%': {
+  					backgroundColor: '#FFC700',
+  					borderColor: '#FFC700'
+  				}
   			}
   		},
   		animation: {
   			'accordion-down': 'accordion-down 0.2s ease-out',
-  			'accordion-up': 'accordion-up 0.2s ease-out'
+  			'accordion-up': 'accordion-up 0.2s ease-out',
+  			'flash-gold': 'flash-gold 0.5s ease-in-out'
   		}
   	}
   },

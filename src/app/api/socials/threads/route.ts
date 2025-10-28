@@ -13,6 +13,7 @@ export async function GET(request: NextRequest) {
     const token = searchParams.get('token');
     const workspaceId = searchParams.get('workspaceId');
     const userId = searchParams.get('userId');
+    const onboarding = searchParams.get('onboarding') === 'true';
     
     if (!token || !workspaceId || !userId) {
       return NextResponse.json(
@@ -51,7 +52,8 @@ export async function GET(request: NextRequest) {
     const state = Buffer.from(JSON.stringify({
       userId: userId,
       workspaceId: workspaceId,
-      timestamp: Date.now()
+      timestamp: Date.now(),
+      onboarding
     })).toString('base64');
 
     const authUrl = new URL('https://www.threads.net/oauth/authorize');
