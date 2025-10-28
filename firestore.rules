@@ -117,6 +117,21 @@ service cloud.firestore {
       allow update: if isAuthenticated() && isOwner(resource.data.userId);
     }
 
+    // Workspace invitations collection
+    match /workspace_invitations/{invitationId} {
+      // Users can read invitations sent to their email
+      allow read: if isAuthenticated() && 
+        request.auth.token.email.lower() == resource.data.invitedEmail;
+      
+      // Workspace members can read all invitations for their workspace
+      allow read: if isAuthenticated() && 
+        request.auth.uid in get(/databases/$(database)/documents/workspaces/$(resource.data.workspaceId)).data.members;
+      
+      // Only server (via Admin SDK) can create, update, or delete invitations
+      // This prevents users from manipulating invitations directly
+      allow write: if false;
+    }
+
     // Default deny all other documents
     match /{document=**} {
       allow read, write: if false;

@@ -14,6 +14,16 @@ export interface NewUserNotificationData {
   timestamp: string;
 }
 
+export interface WorkspaceInvitationEmailData {
+  invitedEmail: string;
+  invitedByName: string;
+  workspaceName: string;
+  role: string;
+  invitationId: string;
+  acceptUrl: string;
+  declineUrl: string;
+}
+
 export class EmailService {
   // Using notifications.polynode.co subdomain (already configured in DNS and Resend)
   // IMPORTANT: Must use @notifications.polynode.co (the verified subdomain), not @polynode.co
@@ -79,6 +89,137 @@ export class EmailService {
     } catch (error) {
       console.error('❌ Failed to send admin notification:', error);
       // Don't throw - we don't want email failures to block user signup
+    }
+  }
+
+  /**
+   * Send workspace invitation email
+   */
+  static async sendWorkspaceInvitation(data: WorkspaceInvitationEmailData): Promise<void> {
+    try {
+      const resend = this.getResendClient();
+      
+      const html = `
+        <!DOCTYPE html>
+        <html>
+        <head>
+          <meta charset="utf-8">
+          <meta name="viewport" content="width=device-width, initial-scale=1.0">
+          <style>
+            body {
+              font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+              line-height: 1.6;
+              color: #333;
+              max-width: 600px;
+              margin: 0 auto;
+              padding: 20px;
+            }
+            .container {
+              background: #ffffff;
+              border: 1px solid #e0e0e0;
+              border-radius: 8px;
+              padding: 32px;
+              margin: 20px 0;
+            }
+            .header {
+              text-align: center;
+              margin-bottom: 32px;
+            }
+            .logo {
+              font-size: 28px;
+              font-weight: bold;
+              color: #1a1a1a;
+            }
+            h1 {
+              color: #1a1a1a;
+              font-size: 24px;
+              margin: 0 0 16px 0;
+            }
+            .invitation-details {
+              background: #f5f5f5;
+              border-radius: 6px;
+              padding: 20px;
+              margin: 24px 0;
+            }
+            .invitation-details p {
+              margin: 8px 0;
+            }
+            .button-container {
+              text-align: center;
+              margin: 32px 0;
+            }
+            .button {
+              display: inline-block;
+              padding: 12px 32px;
+              margin: 8px;
+              border-radius: 6px;
+              text-decoration: none;
+              font-weight: 600;
+              font-size: 16px;
+            }
+            .button-accept {
+              background: #10b981;
+              color: #ffffff;
+            }
+            .button-decline {
+              background: #ef4444;
+              color: #ffffff;
+            }
+            .footer {
+              text-align: center;
+              color: #666;
+              font-size: 14px;
+              margin-top: 32px;
+              padding-top: 24px;
+              border-top: 1px solid #e0e0e0;
+            }
+          </style>
+        </head>
+        <body>
+          <div class="container">
+            <div class="header">
+              <div class="logo">Antwork</div>
+            </div>
+            
+            <h1>You've been invited to join a workspace!</h1>
+            
+            <p>Hi there,</p>
+            
+            <p><strong>${data.invitedByName}</strong> has invited you to collaborate on the <strong>${data.workspaceName}</strong> workspace on Antwork.</p>
+            
+            <div class="invitation-details">
+              <p><strong>Workspace:</strong> ${data.workspaceName}</p>
+              <p><strong>Invited by:</strong> ${data.invitedByName}</p>
+              <p><strong>Role:</strong> ${data.role.charAt(0).toUpperCase() + data.role.slice(1)}</p>
+            </div>
+            
+            <p>Accept this invitation to start collaborating on social media content, campaigns, and posts together.</p>
+            
+            <div class="button-container">
+              <a href="${data.acceptUrl}" class="button button-accept">Accept Invitation</a>
+              <a href="${data.declineUrl}" class="button button-decline">Decline</a>
+            </div>
+            
+            <div class="footer">
+              <p>This invitation will expire in 7 days.</p>
+              <p>&copy; ${new Date().getFullYear()} Antwork. All rights reserved.</p>
+            </div>
+          </div>
+        </body>
+        </html>
+      `;
+      
+      const result = await resend.emails.send({
+        from: this.fromEmail,
+        to: data.invitedEmail,
+        subject: `You've been invited to join ${data.workspaceName} on Antwork`,
+        html,
+      });
+      
+      console.log('✅ Workspace invitation email sent successfully to', data.invitedEmail, '- Result:', result);
+    } catch (error) {
+      console.error('❌ Failed to send workspace invitation email:', error);
+      throw error; // Throw error so we know invitation email failed
     }
   }
 

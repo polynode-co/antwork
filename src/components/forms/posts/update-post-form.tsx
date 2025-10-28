@@ -9,6 +9,7 @@ import { toast } from 'sonner'
 import { ScheduledPost } from '@/types/database'
 import { FORM_CONSTANTS } from '@/components/forms/shared/form-constants'
 import { FORM_STYLES } from '@/components/forms/shared/form-styles'
+import { CorporateButton } from '@/components/ui/corporate-button'
 import Image from 'next/image'
 import { Loader2, Trash2 } from 'lucide-react'
 import { db } from '@/lib/firebase'
@@ -391,30 +392,14 @@ export function UpdatePostDialog({ trigger, post, onSuccess, open, onOpenChange 
             >
               Cancel
             </Button>
-            <Button 
+            <CorporateButton 
               type="button"
               onClick={submitForm} 
-              className={`px-6 ${FORM_STYLES.primaryButton}`}
               disabled={!canSubmit || isLoading || isDeleting}
+              loading={isLoading}
             >
-              {isLoading ? (
-                <>
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  Updating...
-                </>
-              ) : (
-                <>
-                  Update Post
-                  <Image 
-                    src="/logo.png" 
-                    alt="Antwork Logo" 
-                    width={16} 
-                    height={16}
-                    className="object-contain"
-                  />
-                </>
-              )}
-            </Button>
+              {isLoading ? 'Updating...' : 'Update Post'}
+            </CorporateButton>
           </div>
         </div>
       )}

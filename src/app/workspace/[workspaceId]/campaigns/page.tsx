@@ -29,9 +29,8 @@ import {
 } from "@/components/ui/alert-dialog"
 import { Campaign } from '@/types/database'
 import { BrandedLoading } from '@/components/ui/branded-loading'
+import { CorporateButton } from '@/components/ui/corporate-button'
 import { FORM_CONSTANTS } from '@/components/forms/shared/form-constants'
-import { FORM_STYLES } from '@/components/forms/shared/form-styles'
-import Image from 'next/image'
 
 
 export default function CampaignsPage() {
@@ -510,26 +509,13 @@ export default function CampaignsPage() {
                   </Label>
                 </div>
 
-                <Button
+                <CorporateButton
                   type="submit"
                   disabled={isSubmitting}
-                  className={FORM_STYLES.primaryButton}
+                  loading={isSubmitting}
                 >
-                  {isSubmitting ? (
-                    <>Creating...</>
-                  ) : (
-                    <>
-                      Create Campaign
-                      <Image 
-                        src="/logo.png" 
-                        alt="Antwork Logo" 
-                        width={16} 
-                        height={16}
-                        className="object-contain"
-                      />
-                    </>
-                  )}
-                </Button>
+                  {isSubmitting ? 'Creating...' : 'Create Campaign'}
+                </CorporateButton>
               </div>
             </form>
           </CardContent>

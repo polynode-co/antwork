@@ -30,13 +30,12 @@ import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { PostPreviewDialog } from '@/components/posts/post-preview-dialog'
 import { BrandedLoading } from '@/components/ui/branded-loading'
+import { CorporateButton } from '@/components/ui/corporate-button'
 import { ScheduledPost } from '@/types/database'
 import { toast } from 'sonner'
 import { Checkbox } from '@/components/ui/checkbox'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { POST_STATUS_COLORS } from '@/lib/status-constants'
-import { FORM_STYLES } from '@/components/forms/shared/form-styles'
-import Image from 'next/image'
 
 export default function PostsPage() {
   const params = useParams()
@@ -251,19 +250,11 @@ export default function PostsPage() {
                 </p>
               </div>
             </div>
-            <Button 
-              className={FORM_STYLES.primaryButton}
+            <CorporateButton 
               onClick={() => router.push(`/workspace/${workspaceId}/compose`)}
             >
               Create Post
-              <Image 
-                src="/logo.png" 
-                alt="Antwork Logo" 
-                width={16} 
-                height={16}
-                className="object-contain"
-              />
-            </Button>
+            </CorporateButton>
           </div>
         </div>
 
@@ -696,19 +687,11 @@ export default function PostsPage() {
                   : 'Create your first post to get started'}
               </p>
               {(!searchQuery && statusFilter.length === 0 && platformFilter.length === 0 && campaignFilter.length === 0) && (
-                <Button 
-                  className={FORM_STYLES.primaryButton}
+                <CorporateButton 
                   onClick={() => router.push(`/workspace/${workspaceId}/compose`)}
                 >
                   Create First Post
-                  <Image 
-                    src="/logo.png" 
-                    alt="Antwork Logo" 
-                    width={16} 
-                    height={16}
-                    className="object-contain"
-                  />
-                </Button>
+                </CorporateButton>
               )}
             </CardContent>
           </Card>
