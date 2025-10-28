@@ -553,7 +553,7 @@ export default function CampaignsPage() {
             {campaigns.map((campaign) => {
               const postsCount = getCampaignPostsCount(campaign.id)
               const upcomingPosts = getUpcomingPosts(campaign.id)
-              const platformIcons: Record<string, string> = { x: '𝕏', linkedin: 'in', facebook: 'f', threads: '@' }
+              const platformIcons: Record<string, string> = { x: 'X', linkedin: 'in', facebook: 'f', threads: '@' }
               
               return (
                 <Card 

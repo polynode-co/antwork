@@ -620,10 +620,10 @@ export default function PostsPage() {
                                   return (
                                     <div
                                       key={platform}
-                                      className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md ${config.bgColor} ${config.color} text-xs font-medium`}
+                                      className={`w-7 h-7 rounded-md flex items-center justify-center ${config.bgColor} ${config.color}`}
+                                      title={config.name}
                                     >
-                                      <Icon className="h-3.5 w-3.5" />
-                                      <span>{config.name}</span>
+                                      <Icon className="h-4 w-4" />
                                     </div>
                                   )
                                 })}
