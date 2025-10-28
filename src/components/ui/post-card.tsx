@@ -17,7 +17,7 @@ export function PostCard({ post, onClick, className = '' }: PostCardProps) {
   });
 
   const platformIcons: Record<string, string> = {
-    x: '𝕏',
+    x: 'X',
     linkedin: 'in',
     facebook: 'f',
     threads: '@'

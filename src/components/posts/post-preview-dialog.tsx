@@ -139,7 +139,7 @@ export function PostPreviewDialog({
   if (!currentPost) return null
 
   const platformIcons: Record<string, string> = {
-    x: '𝕏',
+    x: 'X',
     linkedin: 'in',
     facebook: 'f',
     threads: '@'
@@ -502,12 +502,12 @@ export function PostPreviewDialog({
                       key={platform}
                       className="flex items-center gap-2 px-4 py-2 bg-white rounded-lg border-2 border-gray-200 hover:border-palette-gold/50 transition-colors"
                     >
-                      <div className={`w-8 h-8 ${platformColors[platform]} rounded flex items-center justify-center text-white font-bold`}>
+                      <div 
+                        className={`w-8 h-8 ${platformColors[platform]} rounded flex items-center justify-center text-white font-bold`}
+                        title={platformNames[platform]}
+                      >
                         {platformIcons[platform]}
                       </div>
-                      <span className="text-sm font-medium text-palette-navy">
-                        {platformNames[platform]}
-                      </span>
                       {/* Show platform-specific status if available */}
                       {currentPost.platformStatus && currentPost.platformStatus[platform as keyof typeof currentPost.platformStatus] && (
                         <div className="ml-2">
@@ -689,12 +689,12 @@ export function PostPreviewDialog({
                           className="flex items-center justify-between p-3 bg-gray-50 rounded-lg border border-gray-200"
                         >
                           <div className="flex items-center gap-3">
-                            <div className={`w-6 h-6 ${platformColors[platform]} rounded flex items-center justify-center text-white text-xs font-bold`}>
+                            <div 
+                              className={`w-6 h-6 ${platformColors[platform]} rounded flex items-center justify-center text-white text-xs font-bold`}
+                              title={platformNames[platform]}
+                            >
                               {platformIcons[platform]}
                             </div>
-                            <span className="text-sm font-medium text-palette-navy">
-                              {platformNames[platform]}
-                            </span>
                           </div>
                           <Badge 
                             variant={status === 'success' ? 'default' : 'destructive'}
