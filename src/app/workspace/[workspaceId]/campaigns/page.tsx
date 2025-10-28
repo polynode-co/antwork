@@ -30,6 +30,9 @@ import {
 import { Campaign } from '@/types/database'
 import { BrandedLoading } from '@/components/ui/branded-loading'
 import { FORM_CONSTANTS } from '@/components/forms/shared/form-constants'
+import { FORM_STYLES } from '@/components/forms/shared/form-styles'
+import Image from 'next/image'
+
 
 export default function CampaignsPage() {
   const { currentWorkspace, campaigns, campaignsLoading, scheduledPosts, refreshData, setCurrentCampaign } = useWorkspace()
@@ -239,26 +242,37 @@ export default function CampaignsPage() {
   }
 
   const handleDeleteCampaign = async () => {
-    if (!deletingCampaign) return
+    if (!deletingCampaign || !user?.uid) return
 
     try {
-      // Delete all posts associated with the campaign
-      const posts = await DatabaseService.getScheduledPostsByCampaign(deletingCampaign.id)
-      
-      // Delete each post
-      for (const post of posts) {
-        await DatabaseService.deleteScheduledPost(post.id)
+      // Use API endpoint to delete campaign (handles Cloud Tasks cancellation and uses Admin SDK)
+      const response = await fetch(`/api/campaigns/${deletingCampaign.id}/delete`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          userId: user.uid,
+        }),
+      })
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({ error: 'Unknown error' }))
+        throw new Error(errorData.error || 'Failed to delete campaign')
       }
 
-      // Delete the campaign
-      await DatabaseService.deleteCampaign(deletingCampaign.id)
-
+      const result = await response.json()
+      
       await refreshData()
       setDeletingCampaign(null)
-      toast.success("Campaign and all associated posts deleted successfully!")
+      
+      const successMessage = result.postsDeleted > 0 
+        ? `Campaign and ${result.postsDeleted} associated posts deleted successfully!`
+        : 'Campaign deleted successfully!'
+      toast.success(successMessage)
     } catch (error) {
       console.error('Error deleting campaign:', error)
-      toast.error("Failed to delete campaign")
+      toast.error(error instanceof Error ? error.message : "Failed to delete campaign")
     }
   }
 
@@ -363,10 +377,7 @@ export default function CampaignsPage() {
                     required
                   >
                     <SelectTrigger className="mt-1.5 bg-gradient-to-br from-white to-gray-50 border-2 border-gray-300 hover:border-palette-navy/40 transition-all h-11 shadow-sm">
-                      <div className="flex items-center gap-2">
-                        <Repeat className="h-4 w-4 text-palette-navy/70" />
-                        <SelectValue placeholder="Select frequency" className="text-gray-700 font-medium" />
-                      </div>
+                      <SelectValue placeholder="Select frequency" className="text-gray-700 font-medium" />
                     </SelectTrigger>
                     <SelectContent className="border-gray-300 shadow-lg">
                       {FORM_CONSTANTS.POSTING_FREQUENCIES.map((freq) => (
@@ -498,14 +509,20 @@ export default function CampaignsPage() {
                 <Button
                   type="submit"
                   disabled={isSubmitting}
-                  className="bg-palette-gold hover:bg-palette-gold/90 text-palette-navy"
+                  className={FORM_STYLES.primaryButton}
                 >
                   {isSubmitting ? (
                     <>Creating...</>
                   ) : (
                     <>
-                      <Plus className="h-4 w-4 mr-2" />
                       Create Campaign
+                      <Image 
+                        src="/logo.png" 
+                        alt="Antwork Logo" 
+                        width={16} 
+                        height={16}
+                        className="object-contain"
+                      />
                     </>
                   )}
                 </Button>

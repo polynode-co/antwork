@@ -13,6 +13,7 @@ import { Badge } from "@/components/ui/badge"
 import { ScheduledPost } from '@/types/database'
 import { Clock, CheckCircle, FileText, AlertCircle, Twitter, Linkedin, Facebook, AtSign } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { POST_STATUS_COLORS } from '@/lib/status-constants'
 
 interface PostsTableProps {
   posts: ScheduledPost[]
@@ -29,22 +30,22 @@ const platformConfig: Record<string, { icon: React.ElementType; bgColor: string;
 const statusConfig = {
   scheduled: {
     icon: Clock,
-    className: 'bg-green-100 text-green-700 border-green-300 hover:bg-green-100',
+    className: `${POST_STATUS_COLORS.scheduled.bg} ${POST_STATUS_COLORS.scheduled.text} ${POST_STATUS_COLORS.scheduled.border} hover:${POST_STATUS_COLORS.scheduled.bg}`,
     label: 'Scheduled'
   },
   published: {
     icon: CheckCircle,
-    className: 'bg-blue-100 text-blue-700 border-blue-300 hover:bg-blue-100',
+    className: `${POST_STATUS_COLORS.published.bg} ${POST_STATUS_COLORS.published.text} ${POST_STATUS_COLORS.published.border} hover:${POST_STATUS_COLORS.published.bg}`,
     label: 'Published'
   },
   draft: {
     icon: FileText,
-    className: 'bg-gray-100 text-gray-700 border-gray-300 hover:bg-gray-100',
+    className: `${POST_STATUS_COLORS.draft.bg} ${POST_STATUS_COLORS.draft.text} ${POST_STATUS_COLORS.draft.border} hover:${POST_STATUS_COLORS.draft.bg}`,
     label: 'Draft'
   },
   failed: {
     icon: AlertCircle,
-    className: 'bg-red-100 text-red-700 border-red-300 hover:bg-red-100',
+    className: `${POST_STATUS_COLORS.failed.bg} ${POST_STATUS_COLORS.failed.text} ${POST_STATUS_COLORS.failed.border} hover:${POST_STATUS_COLORS.failed.bg}`,
     label: 'Failed'
   },
 }

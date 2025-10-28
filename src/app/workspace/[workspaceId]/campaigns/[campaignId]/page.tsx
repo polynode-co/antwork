@@ -4,16 +4,16 @@ import React from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useAuth } from '@/components/auth/auth-context'
-import { ArrowLeft, Calendar, CalendarDays, Repeat, Edit, FileText, Clock, CheckCircle2, Filter, AlertCircle, Archive } from 'lucide-react'
+import { ArrowLeft, Calendar, CalendarDays, Repeat, Edit, FileText, Clock, CheckCircle2, Filter, AlertCircle, Archive, Twitter, Linkedin, Facebook, AtSign } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { UpdateCampaignDialog } from '@/components/forms/campaigns/update-campaign-form'
-import { UpdatePostDialog } from '@/components/forms/posts/update-post-form'
 import { PostPreviewDialog } from '@/components/posts/post-preview-dialog'
 import { BrandedLoading } from '@/components/ui/branded-loading'
 import { ScheduledPost } from '@/types/database'
+import { POST_STATUS_COLORS } from '@/lib/status-constants'
 
 export default function CampaignDetailsPage() {
   const params = useParams()
@@ -25,24 +25,22 @@ export default function CampaignDetailsPage() {
   const { user } = useAuth()
   const [updateDialogOpen, setUpdateDialogOpen] = React.useState(false)
   const [selectedPost, setSelectedPost] = React.useState<ScheduledPost | null>(null)
-  const [editingPost, setEditingPost] = React.useState<ScheduledPost | null>(null)
   const [activeFilter, setActiveFilter] = React.useState<'all' | 'scheduled' | 'draft' | 'published' | 'failed'>('all')
   
   const campaign = campaigns.find(c => c.id === campaignId)
   const campaignPosts = scheduledPosts.filter(post => post.campaignId === campaignId)
   
-  const platformIcons: Record<string, string> = {
-    x: '𝕏',
-    linkedin: 'in',
-    facebook: 'f',
-    threads: '@'
+  const platformConfig: Record<string, { icon: React.ElementType; color: string; bgColor: string; name: string }> = {
+    x: { icon: Twitter, color: 'text-white', bgColor: 'bg-black', name: 'X' },
+    linkedin: { icon: Linkedin, color: 'text-white', bgColor: 'bg-[#0A66C2]', name: 'LinkedIn' },
+    facebook: { icon: Facebook, color: 'text-white', bgColor: 'bg-[#1877F2]', name: 'Facebook' },
+    threads: { icon: AtSign, color: 'text-white', bgColor: 'bg-black', name: 'Threads' }
   }
   
   // Reset local state when workspace changes
   React.useEffect(() => {
     setUpdateDialogOpen(false)
     setSelectedPost(null)
-    setEditingPost(null)
     setActiveFilter('all')
   }, [workspaceId])
   
@@ -199,16 +197,16 @@ export default function CampaignDetailsPage() {
         )}
 
         {/* Stats Overview */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+        <div className="grid grid-cols-1 md:grid-cols-5 gap-4 mb-8">
           <Card className="border-gray-300 bg-white">
             <CardContent className="pt-6">
               <div className="flex items-center gap-3">
-                <div className="w-12 h-12 bg-blue-50 rounded-lg flex items-center justify-center">
-                  <FileText className="h-6 w-6 text-blue-600" />
+                <div className="w-12 h-12 bg-palette-cream rounded-lg flex items-center justify-center">
+                  <FileText className="h-6 w-6 text-palette-navy" />
                 </div>
                 <div>
                   <p className="text-2xl font-bold text-palette-navy">{campaignPosts.length}</p>
-                  <p className="text-sm text-gray-500">Total Posts</p>
+                  <p className="text-sm text-gray-500">Total</p>
                 </div>
               </div>
             </CardContent>
@@ -217,12 +215,26 @@ export default function CampaignDetailsPage() {
           <Card className="border-gray-300 bg-white">
             <CardContent className="pt-6">
               <div className="flex items-center gap-3">
-                <div className="w-12 h-12 bg-green-50 rounded-lg flex items-center justify-center">
-                  <Clock className="h-6 w-6 text-green-600" />
+                <div className={`w-12 h-12 ${POST_STATUS_COLORS.draft.bg} rounded-lg flex items-center justify-center`}>
+                  <FileText className={`h-6 w-6 ${POST_STATUS_COLORS.draft.icon}`} />
+                </div>
+                <div>
+                  <p className="text-2xl font-bold text-palette-navy">{campaignPosts.filter(post => post.status === 'draft').length}</p>
+                  <p className="text-sm text-gray-500">Drafts</p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+          
+          <Card className="border-gray-300 bg-white">
+            <CardContent className="pt-6">
+              <div className="flex items-center gap-3">
+                <div className={`w-12 h-12 ${POST_STATUS_COLORS.scheduled.bg} rounded-lg flex items-center justify-center`}>
+                  <Clock className={`h-6 w-6 ${POST_STATUS_COLORS.scheduled.icon}`} />
                 </div>
                 <div>
                   <p className="text-2xl font-bold text-palette-navy">{campaignPosts.filter(post => post.status === 'scheduled' && post.scheduledFor > new Date()).length}</p>
-                  <p className="text-sm text-gray-500">Upcoming</p>
+                  <p className="text-sm text-gray-500">Scheduled</p>
                 </div>
               </div>
             </CardContent>
@@ -231,12 +243,26 @@ export default function CampaignDetailsPage() {
           <Card className="border-gray-300 bg-white">
             <CardContent className="pt-6">
               <div className="flex items-center gap-3">
-                <div className="w-12 h-12 bg-gray-50 rounded-lg flex items-center justify-center">
-                  <CheckCircle2 className="h-6 w-6 text-gray-600" />
+                <div className={`w-12 h-12 ${POST_STATUS_COLORS.published.bg} rounded-lg flex items-center justify-center`}>
+                  <CheckCircle2 className={`h-6 w-6 ${POST_STATUS_COLORS.published.icon}`} />
                 </div>
                 <div>
                   <p className="text-2xl font-bold text-palette-navy">{campaignPosts.filter(post => post.status === 'published' || (post.scheduledFor <= new Date() && post.status === 'scheduled')).length}</p>
                   <p className="text-sm text-gray-500">Published</p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="border-gray-300 bg-white">
+            <CardContent className="pt-6">
+              <div className="flex items-center gap-3">
+                <div className={`w-12 h-12 ${POST_STATUS_COLORS.failed.bg} rounded-lg flex items-center justify-center`}>
+                  <AlertCircle className={`h-6 w-6 ${POST_STATUS_COLORS.failed.icon}`} />
+                </div>
+                <div>
+                  <p className="text-2xl font-bold text-palette-navy">{campaignPosts.filter(post => post.status === 'failed').length}</p>
+                  <p className="text-sm text-gray-500">Failed</p>
                 </div>
               </div>
             </CardContent>
@@ -292,10 +318,10 @@ export default function CampaignDetailsPage() {
         {filteredPosts.length > 0 ? (
           <div className="mb-8">
             <h2 className="text-2xl font-bold text-palette-navy mb-4 flex items-center gap-2">
-              {activeFilter === 'scheduled' && <Clock className="h-6 w-6 text-green-600" />}
-              {activeFilter === 'draft' && <FileText className="h-6 w-6 text-blue-600" />}
-              {activeFilter === 'published' && <CheckCircle2 className="h-6 w-6 text-gray-600" />}
-              {activeFilter === 'failed' && <FileText className="h-6 w-6 text-red-600" />}
+              {activeFilter === 'scheduled' && <Clock className={`h-6 w-6 ${POST_STATUS_COLORS.scheduled.icon}`} />}
+              {activeFilter === 'draft' && <FileText className={`h-6 w-6 ${POST_STATUS_COLORS.draft.icon}`} />}
+              {activeFilter === 'published' && <CheckCircle2 className={`h-6 w-6 ${POST_STATUS_COLORS.published.icon}`} />}
+              {activeFilter === 'failed' && <AlertCircle className={`h-6 w-6 ${POST_STATUS_COLORS.failed.icon}`} />}
               {activeFilter === 'all' && <FileText className="h-6 w-6 text-palette-navy" />}
               {activeFilter === 'all' ? 'All Posts' : 
                activeFilter === 'scheduled' ? 'Scheduled Posts' :
@@ -305,74 +331,77 @@ export default function CampaignDetailsPage() {
             </h2>
             <div className="space-y-3">
               {filteredPosts.map((post) => {
-                const isPast = post.scheduledFor <= new Date() && post.status === 'scheduled'
-                const isFailed = post.status === 'failed'
-                const isDraft = post.status === 'draft'
                 
                 return (
                   <Card 
                     key={post.id} 
-                    className={`border-gray-300 hover:shadow-md transition-shadow cursor-pointer ${
-                      isPast ? 'bg-gray-50 opacity-75' : 
-                      isFailed ? 'bg-red-50 border-red-200' :
-                      isDraft ? 'bg-blue-50 border-blue-200' :
-                      'bg-white'
-                    }`}
+                    className="border-gray-300 hover:shadow-md transition-shadow cursor-pointer bg-white"
                     onClick={() => handlePostClick(post)}
                   >
                     <CardContent className="py-4">
                       <div className="flex items-start justify-between gap-4">
                         <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-3 mb-2">
-                            <div className={`flex items-center gap-2 text-sm font-semibold ${
-                              isPast ? 'text-gray-600' : 
-                              isFailed ? 'text-red-600' :
-                              isDraft ? 'text-blue-600' :
-                              'text-palette-navy'
-                            }`}>
-                              <Calendar className="h-4 w-4" />
+                          <div className="flex items-center gap-3 mb-2 flex-wrap">
+                            <div className="text-sm text-gray-600">
                               {post.scheduledFor.toLocaleDateString('en-US', { 
-                                weekday: 'long', 
-                                year: 'numeric', 
-                                month: 'long', 
-                                day: 'numeric' 
+                                month: 'short', 
+                                day: 'numeric'
                               })}
-                              <span className="text-gray-500">at</span>
+                              {' '}
                               {post.scheduledFor.toLocaleTimeString('en-US', { 
                                 hour: '2-digit', 
                                 minute: '2-digit' 
                               })}
                             </div>
-                            <Badge 
-                              variant={isFailed ? 'destructive' : isDraft ? 'secondary' : 'outline'}
-                              className="text-xs"
-                            >
-                              {post.status.charAt(0).toUpperCase() + post.status.slice(1)}
-                            </Badge>
+                            {post.status === 'scheduled' && post.scheduledFor > new Date() && (
+                              <Badge className={`text-xs ${POST_STATUS_COLORS.scheduled.full} hover:${POST_STATUS_COLORS.scheduled.bg}`}>
+                                <Clock className="h-3 w-3 mr-1" />
+                                Scheduled
+                              </Badge>
+                            )}
+                            {post.status === 'published' && (
+                              <Badge className={`text-xs ${POST_STATUS_COLORS.published.full} hover:${POST_STATUS_COLORS.published.bg}`}>
+                                <CheckCircle2 className="h-3 w-3 mr-1" />
+                                Published
+                              </Badge>
+                            )}
+                            {post.status === 'draft' && (
+                              <Badge className={`text-xs ${POST_STATUS_COLORS.draft.full} hover:${POST_STATUS_COLORS.draft.bg}`}>
+                                <FileText className="h-3 w-3 mr-1" />
+                                Draft
+                              </Badge>
+                            )}
+                            {post.status === 'failed' && (
+                              <Badge className={`text-xs ${POST_STATUS_COLORS.failed.full} hover:${POST_STATUS_COLORS.failed.bg}`}>
+                                <AlertCircle className="h-3 w-3 mr-1" />
+                                Failed
+                              </Badge>
+                            )}
+                            {post.scheduledFor <= new Date() && post.status === 'scheduled' && (
+                              <Badge className={`text-xs ${POST_STATUS_COLORS.published.full} hover:${POST_STATUS_COLORS.published.bg}`}>
+                                <CheckCircle2 className="h-3 w-3 mr-1" />
+                                Published
+                              </Badge>
+                            )}
                           </div>
-                          <p className={`mb-3 line-clamp-2 ${
-                            isPast ? 'text-gray-700' : 
-                            isFailed ? 'text-red-700' :
-                            isDraft ? 'text-blue-700' :
-                            'text-palette-navy'
-                          }`}>
+                          <p className="mb-3 line-clamp-2 text-palette-navy">
                             {post.content.text}
                           </p>
                           <div className="flex items-center gap-2">
-                            {post.platforms.map((platform) => (
-                              <Badge 
-                                key={platform} 
-                                variant="outline"
-                                className={`text-xs bg-white ${
-                                  isPast ? 'text-gray-600' : 
-                                  isFailed ? 'text-red-600' :
-                                  isDraft ? 'text-blue-600' :
-                                  ''
-                                }`}
-                              >
-                                {platformIcons[platform]} {platform.charAt(0).toUpperCase() + platform.slice(1)}
-                              </Badge>
-                            ))}
+                            {post.platforms.map((platform) => {
+                              const config = platformConfig[platform]
+                              if (!config) return null
+                              const Icon = config.icon
+                              return (
+                                <div
+                                  key={platform}
+                                  className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md ${config.bgColor} ${config.color} text-xs font-medium`}
+                                >
+                                  <Icon className="h-3.5 w-3.5" />
+                                  <span>{config.name}</span>
+                                </div>
+                              )
+                            })}
                           </div>
                         </div>
                       </div>
@@ -435,9 +464,8 @@ export default function CampaignDetailsPage() {
           campaign={campaign}
           open={!!selectedPost}
           onOpenChange={(open) => !open && setSelectedPost(null)}
-          onEdit={() => {
-            setEditingPost(selectedPost)
-            setSelectedPost(null)
+          onUpdate={async () => {
+            await refreshPosts()
           }}
           onDelete={async () => {
             try {
@@ -459,20 +487,6 @@ export default function CampaignDetailsPage() {
               toast.error('Failed to delete post')
             }
           }}
-        />
-      )}
-
-      {/* Update Post Dialog */}
-      {editingPost && (
-        <UpdatePostDialog
-          post={editingPost}
-          onSuccess={async () => {
-            await refreshPosts()
-            setEditingPost(null)
-          }}
-          open={!!editingPost}
-          onOpenChange={(open) => !open && setEditingPost(null)}
-          trigger={<div />}
         />
       )}
     </div>

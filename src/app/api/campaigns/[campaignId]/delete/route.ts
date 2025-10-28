@@ -32,10 +32,20 @@ export async function POST(
 
     const campaignData = campaignDoc.data();
     
-    // Verify user is a member or owner of the campaign
-    if (!campaignData?.members?.includes(userId) && campaignData?.ownerId !== userId) {
+    // Verify user is a member or owner of the campaign OR a member of the workspace
+    const isCampaignMember = campaignData?.members?.includes(userId);
+    const isOwner = campaignData?.ownerId === userId;
+    let isWorkspaceMember = false;
+    
+    if (campaignData?.workspaceId) {
+      const workspaceDoc = await adminDb.collection('workspaces').doc(campaignData.workspaceId).get();
+      const workspaceData = workspaceDoc.data();
+      isWorkspaceMember = workspaceData?.members?.includes(userId) || false;
+    }
+    
+    if (!isCampaignMember && !isOwner && !isWorkspaceMember) {
       return NextResponse.json(
-        { error: 'Unauthorized: You are not a member of this campaign' },
+        { error: 'Unauthorized: You are not authorized to delete this campaign' },
         { status: 403 }
       );
     }

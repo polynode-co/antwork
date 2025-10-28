@@ -4,7 +4,6 @@ import React, { useMemo, useState, useCallback } from 'react'
 import { Button } from '@/components/ui/button'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { toast } from 'sonner'
-import { UpdatePostDialog } from '@/components/forms/posts/update-post-form'
 import { PostPreviewDialog } from '@/components/posts/post-preview-dialog'
 import { ScheduledPost } from '@/types/database'
 import { useWorkspace } from '@/contexts/workspace-context'
@@ -28,7 +27,6 @@ export default function WorkspaceCalendar() {
   const { user } = useAuth()
   const [draggedPost, setDraggedPost] = useState<{ postId: string; previewOffset: number } | null>(null)
   const [isDragging, setIsDragging] = useState(false)
-  const [selectedPostForEdit, setSelectedPostForEdit] = useState<ScheduledPost | null>(null)
   const [selectedPostForPreview, setSelectedPostForPreview] = useState<ScheduledPost | null>(null)
   const [optimisticUpdates, setOptimisticUpdates] = useState<Record<string, number>>({})
 
@@ -36,7 +34,6 @@ export default function WorkspaceCalendar() {
   React.useEffect(() => {
     setDraggedPost(null)
     setIsDragging(false)
-    setSelectedPostForEdit(null)
     setSelectedPostForPreview(null)
     setOptimisticUpdates({})
   }, [workspaceId])
@@ -496,7 +493,7 @@ export default function WorkspaceCalendar() {
                             onClick={() => {
                               // Only allow click to open dialog if not dragging
                               if (!isDragging) {
-                                setSelectedPostForEdit(post)
+                                setSelectedPostForPreview(post)
                               }
                             }}
                           >
@@ -529,9 +526,8 @@ export default function WorkspaceCalendar() {
           campaign={campaigns.find(c => c.id === selectedPostForPreview.campaignId)}
           open={!!selectedPostForPreview}
           onOpenChange={(open) => !open && setSelectedPostForPreview(null)}
-          onEdit={() => {
-            setSelectedPostForEdit(selectedPostForPreview)
-            setSelectedPostForPreview(null)
+          onUpdate={async () => {
+            await refreshPosts()
           }}
           onDelete={async () => {
             try {
@@ -553,20 +549,6 @@ export default function WorkspaceCalendar() {
               toast.error('Failed to delete post')
             }
           }}
-        />
-      )}
-
-      {/* Edit post dialog - opened from preview */}
-      {selectedPostForEdit && (
-        <UpdatePostDialog
-          post={selectedPostForEdit}
-          onSuccess={async () => {
-            await refreshPosts()
-            setSelectedPostForEdit(null)
-          }}
-          open={!!selectedPostForEdit}
-          onOpenChange={(open) => !open && setSelectedPostForEdit(null)}
-          trigger={<div />}
         />
       )}
     </div>
