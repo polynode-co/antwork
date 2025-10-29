@@ -4,7 +4,7 @@ import React from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Clock, Link2 } from 'lucide-react'
+import { Clock } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { PlatformSelector } from '@/components/forms/shared/platform-selector'
 
@@ -109,22 +109,6 @@ export function ComposeSchedule({
           )}
         </div>
       )}
-
-      {/* Share Draft Section */}
-      <div>
-        <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">
-          Share Draft
-        </h3>
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Link2 className="w-4 h-4 text-gray-500" />
-            <span className="text-sm text-gray-700">Create link</span>
-          </div>
-          <div className="w-10 h-5 bg-gray-200 rounded-full relative cursor-pointer">
-            <div className="w-4 h-4 bg-white rounded-full absolute top-0.5 left-0.5 shadow-sm"></div>
-          </div>
-        </div>
-      </div>
     </div>
   )
 }

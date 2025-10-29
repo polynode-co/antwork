@@ -30,7 +30,6 @@ import {
   HelpCircle,
   Radio,
   ChevronLeft,
-  Check
 } from 'lucide-react';
 import {
   Dialog,
@@ -39,6 +38,9 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { SocialIconButton } from '@/components/socials/social-icon-button';
+import { PlanCard } from '@/components/pricing/plan-card';
+import { PLANS } from '@/components/pricing/plan-data';
+import { PlanComparisonTable } from '@/components/pricing/plan-comparison-table';
 
 const INDUSTRY_OPTIONS = [
   { id: 'ecommerce', label: 'eCommerce', icon: ShoppingCart },
@@ -750,7 +752,7 @@ export default function OnboardingPage() {
           <div className="mb-12">
             <div className="mb-6">
               <Image 
-                src="/logo.png" 
+                src="/logo.svg" 
                 alt="Antwork Logo" 
                 width={48} 
                 height={48}
@@ -1056,264 +1058,63 @@ export default function OnboardingPage() {
                 </p>
                 
                 <div className="grid grid-cols-4 gap-4 mb-8">
-                  {/* Creator Plan */}
-                  <div className="p-6 rounded-xl border-2 transition-all bg-white border-gray-200 flex flex-col">
-                    <div className="flex items-center gap-3 mb-4">
-                      <div className="w-12 h-12 rounded-lg bg-pink-100 flex items-center justify-center">
-                        <UserCircle className="w-6 h-6 text-pink-600" />
-                      </div>
-                      <div>
-                        <h3 className="font-bold text-lg text-palette-navy">Creator</h3>
-                        <p className="text-sm text-gray-500">Best for individual content creators</p>
-                      </div>
-                    </div>
-                    <div className="text-3xl font-bold text-palette-navy mb-4">
-                      €19 <span className="text-sm font-normal text-gray-500">/month</span>
-                    </div>
-                    <ul className="space-y-2 text-sm text-gray-600 mb-6">
-                      <li className="flex items-center gap-2">
-                        <Check className="w-4 h-4 text-palette-gold" />
-                        <span>4 social accounts</span>
-                      </li>
-                      <li className="flex items-center gap-2">
-                        <Check className="w-4 h-4 text-palette-gold" />
-                        <span>Posting plan</span>
-                      </li>
-                      <li className="flex items-center gap-2">
-                        <Check className="w-4 h-4 text-palette-gold" />
-                        <span>Analytics</span>
-                      </li>
-                    </ul>
-                    <Button
-                      onClick={() => handleStartTrial('creator')}
-                      disabled={isLoadingPayment}
-                      className="w-full bg-palette-navy text-white hover:bg-palette-navy/90 mt-auto disabled:opacity-50"
-                    >
-                      {isLoadingPayment && selectedPlan === 'creator' ? 'Loading...' : 'Start free trial'}
-                    </Button>
-                  </div>
-
-                  {/* Brand Plan */}
-                  <div className="p-6 rounded-xl border-2 transition-all bg-white border-gray-200 flex flex-col">
-                    <div className="flex items-center gap-3 mb-4">
-                      <div className="w-12 h-12 rounded-lg bg-red-100 flex items-center justify-center">
-                        <Store className="w-6 h-6 text-red-600" />
-                      </div>
-                      <div>
-                        <h3 className="font-bold text-lg text-palette-navy">Brand</h3>
-                        <p className="text-sm text-gray-500">Best for startups and small brands</p>
-                      </div>
-                    </div>
-                    <div className="text-3xl font-bold text-palette-navy mb-4">
-                      €29 <span className="text-sm font-normal text-gray-500">/month</span>
-                    </div>
-                    <ul className="space-y-2 text-sm text-gray-600 mb-6">
-                      <li className="flex items-center gap-2">
-                        <Check className="w-4 h-4 text-palette-gold" />
-                        <span>10 social accounts</span>
-                      </li>
-                      <li className="flex items-center gap-2">
-                        <Check className="w-4 h-4 text-palette-gold" />
-                        <span>5 workspaces</span>
-                      </li>
-                      <li className="flex items-center gap-2">
-                        <Check className="w-4 h-4 text-palette-gold" />
-                        <span>AI content generation</span>
-                      </li>
-                    </ul>
-                    <Button
-                      onClick={() => handleStartTrial('brand')}
-                      disabled={isLoadingPayment}
-                      className="w-full bg-palette-navy text-white hover:bg-palette-navy/90 mt-auto disabled:opacity-50"
-                    >
-                      {isLoadingPayment && selectedPlan === 'brand' ? 'Loading...' : 'Start free trial'}
-                    </Button>
-                  </div>
-
-                  {/* Business Plan - Highlighted */}
-                  <div className="p-6 rounded-xl border-2 transition-all border-palette-blue bg-palette-blue relative flex flex-col">
-                    <div className="absolute -top-3 right-4 bg-palette-gold text-palette-navy text-xs font-bold px-3 py-1 rounded-full">
-                      POPULAR
-                    </div>
-                    <div className="flex items-center gap-3 mb-4">
-                      <div className="w-12 h-12 rounded-lg bg-white flex items-center justify-center">
-                        <Briefcase className="w-6 h-6 text-palette-blue" />
-                      </div>
-                      <div>
-                        <h3 className="font-bold text-lg text-white">Business</h3>
-                        <p className="text-sm text-white/80">Best for businesses and organizations</p>
-                      </div>
-                    </div>
-                    <div className="text-3xl font-bold mb-4 text-white">
-                      €99 <span className="text-sm font-normal text-white/70">/month</span>
-                    </div>
-                    <ul className="space-y-2 text-sm text-white/90 mb-6">
-                      <li className="flex items-center gap-2">
-                        <Check className="w-4 h-4 text-white" />
-                        <span>100 social accounts</span>
-                      </li>
-                      <li className="flex items-center gap-2">
-                        <Check className="w-4 h-4 text-white" />
-                        <span>50 workspaces</span>
-                      </li>
-                      <li className="flex items-center gap-2">
-                        <Check className="w-4 h-4 text-white" />
-                        <span>Priority support</span>
-                      </li>
-                    </ul>
-                    <Button
-                      onClick={() => handleStartTrial('business')}
-                      disabled={isLoadingPayment}
-                      className="w-full bg-white text-palette-blue hover:bg-white/90 mt-auto font-semibold disabled:opacity-50"
-                    >
-                      {isLoadingPayment && selectedPlan === 'business' ? 'Loading...' : 'Start free trial'}
-                    </Button>
-                  </div>
-
-                  {/* Agency Plan */}
-                  <div className="p-6 rounded-xl border-2 transition-all bg-white border-gray-200 flex flex-col">
-                    <div className="flex items-center gap-3 mb-4">
-                      <div className="w-12 h-12 rounded-lg bg-green-100 flex items-center justify-center">
-                        <Users className="w-6 h-6 text-green-600" />
-                      </div>
-                      <div>
-                        <h3 className="font-bold text-lg text-palette-navy">Agency</h3>
-                        <p className="text-sm text-gray-500">Best for agencies with multiple clients</p>
-                      </div>
-                    </div>
-                    <div className="text-3xl font-bold text-palette-navy mb-4">
-                      €299 <span className="text-sm font-normal text-gray-500">/month</span>
-                    </div>
-                    <ul className="space-y-2 text-sm text-gray-600 mb-6">
-                      <li className="flex items-center gap-2">
-                        <Check className="w-4 h-4 text-palette-gold" />
-                        <span>∞ social accounts</span>
-                      </li>
-                      <li className="flex items-center gap-2">
-                        <Check className="w-4 h-4 text-palette-gold" />
-                        <span>∞ workspaces</span>
-                      </li>
-                      <li className="flex items-center gap-2">
-                        <Check className="w-4 h-4 text-palette-gold" />
-                        <span>White Label</span>
-                      </li>
-                    </ul>
-                    <Button
-                      onClick={() => handleStartTrial('agency')}
-                      disabled={isLoadingPayment}
-                      className="w-full bg-palette-navy text-white hover:bg-palette-navy/90 mt-auto disabled:opacity-50"
-                    >
-                      {isLoadingPayment && selectedPlan === 'agency' ? 'Loading...' : 'Start free trial'}
-                    </Button>
-                  </div>
+                  <PlanCard
+                    planId="starter"
+                    name={PLANS.starter.name}
+                    description={PLANS.starter.onboardingDescription}
+                    price={PLANS.starter.price}
+                    features={PLANS.starter.features}
+                    isPopular={PLANS.starter.isPopular}
+                    buttonText="Start free trial"
+                    buttonOnClick={() => handleStartTrial('starter')}
+                    isLoading={isLoadingPayment && selectedPlan === 'starter'}
+                    disabled={isLoadingPayment}
+                    variant="onboarding"
+                  />
+                  <PlanCard
+                    planId="growth"
+                    name={PLANS.growth.name}
+                    description={PLANS.growth.onboardingDescription}
+                    price={PLANS.growth.price}
+                    features={PLANS.growth.features}
+                    isPopular={PLANS.growth.isPopular}
+                    buttonText="Start free trial"
+                    buttonOnClick={() => handleStartTrial('growth')}
+                    isLoading={isLoadingPayment && selectedPlan === 'growth'}
+                    disabled={isLoadingPayment}
+                    variant="onboarding"
+                  />
+                  <PlanCard
+                    planId="business"
+                    name={PLANS.business.name}
+                    description={PLANS.business.onboardingDescription}
+                    price={PLANS.business.price}
+                    features={PLANS.business.features}
+                    isPopular={PLANS.business.isPopular}
+                    buttonText="Start free trial"
+                    buttonOnClick={() => handleStartTrial('business')}
+                    isLoading={isLoadingPayment && selectedPlan === 'business'}
+                    disabled={isLoadingPayment}
+                    variant="onboarding"
+                  />
+                  <PlanCard
+                    planId="agency"
+                    name={PLANS.agency.name}
+                    description={PLANS.agency.onboardingDescription}
+                    price={PLANS.agency.price}
+                    features={PLANS.agency.features}
+                    isPopular={PLANS.agency.isPopular}
+                    buttonText="Start free trial"
+                    buttonOnClick={() => handleStartTrial('agency')}
+                    isLoading={isLoadingPayment && selectedPlan === 'agency'}
+                    disabled={isLoadingPayment}
+                    variant="onboarding"
+                  />
                 </div>
 
                 {/* Detailed Comparison Table */}
                 <div className="mt-12">
-                    <h3 className="text-2xl font-bold text-palette-navy mb-6">All features</h3>
-                    <div className="overflow-x-auto">
-                      <table className="w-full border-collapse">
-                        <thead>
-                          <tr className="border-b-2 border-gray-200">
-                            <th className="text-left py-4 px-4 font-semibold text-palette-navy"></th>
-                            <th className="text-center py-4 px-4 font-semibold text-palette-navy">Creator</th>
-                            <th className="text-center py-4 px-4 font-semibold text-palette-navy">Brand</th>
-                            <th className="text-center py-4 px-4 font-semibold text-palette-navy bg-palette-blue/5">Business</th>
-                            <th className="text-center py-4 px-4 font-semibold text-palette-navy">Agency</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          <tr className="border-b border-gray-200">
-                            <td colSpan={5} className="py-3 px-4 font-bold text-palette-navy bg-gray-50">Social accounts</td>
-                          </tr>
-                          <tr className="border-b border-gray-100">
-                            <td className="py-3 px-4 text-gray-600">Allowed social accounts</td>
-                            <td className="text-center py-3 px-4">4</td>
-                            <td className="text-center py-3 px-4">10</td>
-                            <td className="text-center py-3 px-4 bg-palette-blue/5">100</td>
-                            <td className="text-center py-3 px-4">500</td>
-                          </tr>
-                          <tr className="border-b border-gray-100">
-                            <td className="py-3 px-4 text-gray-600">Social platforms</td>
-                            <td className="text-center py-3 px-4">All</td>
-                            <td className="text-center py-3 px-4">All</td>
-                            <td className="text-center py-3 px-4 bg-palette-blue/5">All</td>
-                            <td className="text-center py-3 px-4">All</td>
-                          </tr>
-                          <tr className="border-b border-gray-200">
-                            <td colSpan={5} className="py-3 px-4 font-bold text-palette-navy bg-gray-50">Scheduling</td>
-                          </tr>
-                          <tr className="border-b border-gray-100">
-                            <td className="py-3 px-4 text-gray-600">Schedule into the future</td>
-                            <td className="text-center py-3 px-4">14 days</td>
-                            <td className="text-center py-3 px-4">60 days</td>
-                            <td className="text-center py-3 px-4 bg-palette-blue/5">Unlimited</td>
-                            <td className="text-center py-3 px-4">Unlimited</td>
-                          </tr>
-                          <tr className="border-b border-gray-100">
-                            <td className="py-3 px-4 text-gray-600">Scheduled posts</td>
-                            <td className="text-center py-3 px-4">30</td>
-                            <td className="text-center py-3 px-4">500</td>
-                            <td className="text-center py-3 px-4 bg-palette-blue/5">Unlimited</td>
-                            <td className="text-center py-3 px-4">Unlimited</td>
-                          </tr>
-                          <tr className="border-b border-gray-200">
-                            <td colSpan={5} className="py-3 px-4 font-bold text-palette-navy bg-gray-50">AI</td>
-                          </tr>
-                          <tr className="border-b border-gray-100">
-                            <td className="py-3 px-4 text-gray-600">AI Writing Assistant</td>
-                            <td className="text-center py-3 px-4"><Check className="w-5 h-5 text-palette-blue mx-auto" /></td>
-                            <td className="text-center py-3 px-4"><Check className="w-5 h-5 text-palette-blue mx-auto" /></td>
-                            <td className="text-center py-3 px-4 bg-palette-blue/5"><Check className="w-5 h-5 text-palette-blue mx-auto" /></td>
-                            <td className="text-center py-3 px-4"><Check className="w-5 h-5 text-palette-blue mx-auto" /></td>
-                          </tr>
-                          <tr className="border-b border-gray-100">
-                            <td className="py-3 px-4 text-gray-600">AI credits</td>
-                            <td className="text-center py-3 px-4">2,500</td>
-                            <td className="text-center py-3 px-4">10,000</td>
-                            <td className="text-center py-3 px-4 bg-palette-blue/5">50,000</td>
-                            <td className="text-center py-3 px-4">100,000</td>
-                          </tr>
-                          <tr className="border-b border-gray-200">
-                            <td colSpan={5} className="py-3 px-4 font-bold text-palette-navy bg-gray-50">Collaboration</td>
-                          </tr>
-                          <tr className="border-b border-gray-100">
-                            <td className="py-3 px-4 text-gray-600">Workspaces</td>
-                            <td className="text-center py-3 px-4">—</td>
-                            <td className="text-center py-3 px-4">5</td>
-                            <td className="text-center py-3 px-4 bg-palette-blue/5">50</td>
-                            <td className="text-center py-3 px-4">100</td>
-                          </tr>
-                          <tr className="border-b border-gray-100">
-                            <td className="py-3 px-4 text-gray-600">Team members</td>
-                            <td className="text-center py-3 px-4">—</td>
-                            <td className="text-center py-3 px-4">5 / workspace</td>
-                            <td className="text-center py-3 px-4 bg-palette-blue/5">20 / workspace</td>
-                            <td className="text-center py-3 px-4">20 / workspace</td>
-                          </tr>
-                          <tr className="border-b border-gray-200">
-                            <td colSpan={5} className="py-3 px-4 font-bold text-palette-navy bg-gray-50">Advanced</td>
-                          </tr>
-                          <tr className="border-b border-gray-100">
-                            <td className="py-3 px-4 text-gray-600">White Label</td>
-                            <td className="text-center py-3 px-4">—</td>
-                            <td className="text-center py-3 px-4">—</td>
-                            <td className="text-center py-3 px-4 bg-palette-blue/5">—</td>
-                            <td className="text-center py-3 px-4"><Check className="w-5 h-5 text-palette-blue mx-auto" /></td>
-                          </tr>
-                          <tr className="border-b border-gray-200">
-                            <td colSpan={5} className="py-3 px-4 font-bold text-palette-navy bg-gray-50">Support</td>
-                          </tr>
-                          <tr className="border-b border-gray-100">
-                            <td className="py-3 px-4 text-gray-600">Priority</td>
-                            <td className="text-center py-3 px-4 text-gray-500">Medium</td>
-                            <td className="text-center py-3 px-4 text-gray-500">High</td>
-                            <td className="text-center py-3 px-4 bg-palette-blue/5 text-gray-700">Highest</td>
-                            <td className="text-center py-3 px-4 text-gray-700">Highest</td>
-                          </tr>
-                        </tbody>
-                      </table>
-                    </div>
+                  <PlanComparisonTable />
                 </div>
               </div>
             )}
@@ -1367,17 +1168,17 @@ export default function OnboardingPage() {
                             7 days for free
                           </p>
                           <p className="text-lg text-gray-600">
-                            Then €{selectedPlan === 'creator' ? '19.00' : selectedPlan === 'brand' ? '29.00' : selectedPlan === 'business' ? '99.00' : '299.00'} / month
+                            Then €{selectedPlan === 'starter' ? '19.00' : selectedPlan === 'growth' ? '29.00' : selectedPlan === 'business' ? '89.00' : '249.00'} / month
                           </p>
                         </div>
 
                         <div className="flex items-center gap-3 py-4 border-y">
-                          {selectedPlan === 'creator' && (
+                          {selectedPlan === 'starter' && (
                             <div className="w-10 h-10 rounded-lg bg-pink-100 flex items-center justify-center">
                               <UserCircle className="w-5 h-5 text-pink-600" />
                             </div>
                           )}
-                          {selectedPlan === 'brand' && (
+                          {selectedPlan === 'growth' && (
                             <div className="w-10 h-10 rounded-lg bg-red-100 flex items-center justify-center">
                               <Store className="w-5 h-5 text-red-600" />
                             </div>
@@ -1398,11 +1199,11 @@ export default function OnboardingPage() {
                         <div className="space-y-3">
                           <div className="flex justify-between">
                             <span className="text-gray-600">Subtotal</span>
-                            <span className="font-semibold text-palette-navy">€{selectedPlan === 'creator' ? '19.00' : selectedPlan === 'brand' ? '29.00' : selectedPlan === 'business' ? '99.00' : '299.00'}</span>
+                            <span className="font-semibold text-palette-navy">€{selectedPlan === 'starter' ? '19.00' : selectedPlan === 'growth' ? '29.00' : selectedPlan === 'business' ? '89.00' : '249.00'}</span>
                           </div>
                           <div className="flex justify-between">
                             <span className="text-gray-600">Total after trial</span>
-                            <span className="font-semibold text-palette-navy">€{selectedPlan === 'creator' ? '19.00' : selectedPlan === 'brand' ? '29.00' : selectedPlan === 'business' ? '99.00' : '299.00'}</span>
+                            <span className="font-semibold text-palette-navy">€{selectedPlan === 'starter' ? '19.00' : selectedPlan === 'growth' ? '29.00' : selectedPlan === 'business' ? '89.00' : '249.00'}</span>
                           </div>
                           <div className="flex justify-between text-lg font-bold pt-3 border-t">
                             <span className="text-palette-navy">Total due today</span>

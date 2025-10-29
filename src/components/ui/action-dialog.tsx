@@ -456,7 +456,7 @@ export function ActionDialog({
                   <>
                     {submitLabel}
                     <Image 
-                      src="/logo.png" 
+                      src="/logo.svg" 
                       alt="Antwork Logo" 
                       width={16} 
                       height={16}

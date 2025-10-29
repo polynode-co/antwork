@@ -3,15 +3,16 @@
 import { useState, useEffect } from 'react';
 import { useAuth } from '@/components/auth/auth-context';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { toast } from 'sonner';
 import { Mail, Check, X } from 'lucide-react';
 import { WorkspaceInvitation } from '@/types/database';
 import { db } from '@/lib/firebase';
 import { collection, query, where, orderBy, getDocs } from 'firebase/firestore';
+import { useRouter } from 'next/navigation';
 
 export function UserInvitationsBanner() {
   const { user } = useAuth();
+  const router = useRouter();
   const [invitations, setInvitations] = useState<WorkspaceInvitation[]>([]);
   const [loading, setLoading] = useState(true);
   const [processingIds, setProcessingIds] = useState<Set<string>>(new Set());
@@ -80,13 +81,15 @@ export function UserInvitationsBanner() {
         throw new Error(data.error || 'Failed to accept invitation');
       }
 
-      toast.success('You have joined the workspace!');
+      toast.success('You have joined the workspace! Redirecting...');
 
       // Remove from list
       setInvitations((prev) => prev.filter((inv) => inv.id !== invitationId));
 
-      // Refresh the page to load the new workspace
-      window.location.reload();
+      // Redirect to the accepted workspace dashboard
+      setTimeout(() => {
+        router.push(`/workspace/${workspaceId}/dashboard`);
+      }, 1000); // Small delay to show the success message
     } catch (error) {
       console.error('Error accepting invitation:', error);
       toast.error(error instanceof Error ? error.message : 'Failed to accept invitation');
@@ -100,54 +103,53 @@ export function UserInvitationsBanner() {
   };
 
   if (loading || invitations.length === 0) {
-    return null;
+    return (
+      <div className="text-center py-4 text-gray-500 text-sm">
+        No pending invitations
+      </div>
+    );
   }
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       {invitations.map((invitation) => (
-        <Card key={invitation.id} className="bg-white border-gray-200">
-          <CardHeader className="pb-3">
-            <div className="flex items-start justify-between">
-              <div className="flex items-center gap-3">
-                <div className="rounded-full bg-blue-100 p-2">
-                  <Mail className="h-5 w-5 text-blue-600" />
-                </div>
-                <div>
-                  <CardTitle className="text-base">Workspace Invitation</CardTitle>
-                  <CardDescription>
-                    {invitation.invitedByName} invited you to join {invitation.workspaceName}
-                  </CardDescription>
-                </div>
-              </div>
+        <div key={invitation.id} className="border border-gray-200 rounded-lg p-4 bg-gray-50">
+          <div className="flex items-start gap-3 mb-3">
+            <div className="rounded-full bg-blue-100 p-2 flex-shrink-0">
+              <Mail className="h-4 w-4 text-blue-600" />
             </div>
-          </CardHeader>
-          <CardContent className="pt-0">
-            <div className="flex items-center gap-2">
-              <Button
-                size="sm"
-                onClick={() => handleAccept(invitation.id, invitation.workspaceId)}
-                disabled={processingIds.has(invitation.id)}
-              >
-                <Check className="mr-2 h-4 w-4" />
-                {processingIds.has(invitation.id) ? 'Accepting...' : 'Accept'}
-              </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => {
-                  // Simply remove from list (decline via API not necessary for now)
-                  setInvitations((prev) => prev.filter((inv) => inv.id !== invitation.id));
-                }}
-                disabled={processingIds.has(invitation.id)}
-                className="border-gray-200"
-              >
-                <X className="mr-2 h-4 w-4" />
-                Dismiss
-              </Button>
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-medium text-gray-900">Workspace Invitation</p>
+              <p className="text-xs text-gray-600 mt-0.5">
+                {invitation.invitedByName} invited you to join <span className="font-medium">{invitation.workspaceName}</span>
+              </p>
             </div>
-          </CardContent>
-        </Card>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button
+              size="sm"
+              onClick={() => handleAccept(invitation.id, invitation.workspaceId)}
+              disabled={processingIds.has(invitation.id)}
+              className="h-8 text-xs"
+            >
+              <Check className="mr-1 h-3 w-3" />
+              {processingIds.has(invitation.id) ? 'Accepting...' : 'Accept'}
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                // Simply remove from list (decline via API not necessary for now)
+                setInvitations((prev) => prev.filter((inv) => inv.id !== invitation.id));
+              }}
+              disabled={processingIds.has(invitation.id)}
+              className="border-gray-200 h-8 text-xs"
+            >
+              <X className="mr-1 h-3 w-3" />
+              Dismiss
+            </Button>
+          </div>
+        </div>
       ))}
     </div>
   );

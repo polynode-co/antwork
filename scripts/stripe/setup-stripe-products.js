@@ -4,27 +4,28 @@
  * Stripe Products and Prices Setup Script
  * 
  * This script programmatically creates your subscription products and pricing tiers in Stripe.
- * It's designed to be run once when setting up a new SaaS project from this template.
+ * It's designed to be run once when setting up pricing for Antwork.io.
  * 
  * Usage:
- *   node scripts/setup-stripe-products.js
+ *   node scripts/stripe/setup-stripe-products.js
  * 
  * Prerequisites:
  *   - STRIPE_SECRET_KEY must be set in your .env file
  *   - You should have a Stripe account (test or live mode)
  * 
  * What it does:
- *   1. Creates "Starter" and "Pro" products in your Stripe account
- *   2. Creates monthly and yearly price points for each product
+ *   1. Creates "Starter", "Growth", "Business", and "Agency" products in your Stripe account
+ *   2. Creates monthly and yearly price points for each product (EUR currency)
  *   3. Configures 7-day free trials on all subscriptions
- *   4. Outputs the price IDs that need to be added to your code
- *   5. Generates a stripe-price-ids.json file for reference
+ *   4. Applies 20% discount on yearly plans
+ *   5. Outputs the price IDs that need to be added to your code
+ *   6. Generates a stripe-price-ids.json file for reference
  * 
- * Customization:
- *   - Modify product names, descriptions, and features below
- *   - Change pricing amounts (in cents: 1900 = $19.00)
- *   - Add or remove tiers as needed
- *   - Adjust trial periods or billing intervals
+ * Pricing:
+ *   - Starter: €19/month or €182.40/year (5 social accounts, 1 workspace, 50 posts)
+ *   - Growth: €29/month or €278.40/year (15 social accounts, 5 workspaces, 300 posts)
+ *   - Business: €89/month or €854.40/year (100 social accounts, 50 workspaces, unlimited posts)
+ *   - Agency: €249/month or €2390.40/year (500 social accounts, 100 workspaces, unlimited posts)
  * 
  * After running:
  *   - Update PRICING_TIERS in src/services/stripe-service.ts with the new price IDs
@@ -52,10 +53,10 @@ async function setupProducts() {
     console.log('📦 Creating Starter product...');
     const starterProduct = await stripe.products.create({
       name: 'Starter Plan',
-      description: 'Perfect for growing businesses - includes 3 workspaces, AI-powered tools, and automation',
+      description: 'Best for solo creators building their online presence - 5 social accounts, 1 workspace, 50 scheduled posts',
       metadata: {
         plan_id: 'starter',
-        features: '3 workspaces, AI tools, Automation, Basic analytics'
+        features: '5 social accounts, 1 workspace, 50 scheduled posts, AntworkAI'
       }
     });
     console.log('✅ Starter product created:', starterProduct.id);
@@ -64,8 +65,8 @@ async function setupProducts() {
     console.log('💰 Creating Starter Monthly price...');
     const starterMonthly = await stripe.prices.create({
       product: starterProduct.id,
-      unit_amount: 1900, // $19.00
-      currency: 'usd',
+      unit_amount: 1900, // €19.00
+      currency: 'eur',
       recurring: {
         interval: 'month',
         trial_period_days: 7
@@ -78,12 +79,12 @@ async function setupProducts() {
     });
     console.log('✅ Starter Monthly price created:', starterMonthly.id);
 
-    // Starter Yearly Price (20% discount: $228/year instead of $228)
+    // Starter Yearly Price (20% discount)
     console.log('💰 Creating Starter Yearly price...');
     const starterYearly = await stripe.prices.create({
       product: starterProduct.id,
-      unit_amount: 22800, // $228.00 (saves 20% compared to monthly)
-      currency: 'usd',
+      unit_amount: 18240, // €182.40 (saves 20% compared to monthly)
+      currency: 'eur',
       recurring: {
         interval: 'year',
         trial_period_days: 7
@@ -97,54 +98,152 @@ async function setupProducts() {
     });
     console.log('✅ Starter Yearly price created:', starterYearly.id);
 
-    // Product 2: Pro Plan
-    console.log('\n📦 Creating Pro product...');
-    const proProduct = await stripe.products.create({
-      name: 'Pro Plan',
-      description: 'Ideal for enterprises and teams - unlimited workspaces, advanced AI, team collaboration',
+    // Product 2: Growth Plan
+    console.log('\n📦 Creating Growth product...');
+    const growthProduct = await stripe.products.create({
+      name: 'Growth Plan',
+      description: 'Perfect for startups and small brands scaling their reach - 15 social accounts, 5 workspaces, 300 scheduled posts',
       metadata: {
-        plan_id: 'pro',
-        features: 'Unlimited workspaces, Advanced AI, Team collaboration, Priority support'
+        plan_id: 'growth',
+        features: '15 social accounts, 5 workspaces, 300 scheduled posts, AntworkAI'
       }
     });
-    console.log('✅ Pro product created:', proProduct.id);
+    console.log('✅ Growth product created:', growthProduct.id);
 
-    // Pro Monthly Price
-    console.log('💰 Creating Pro Monthly price...');
-    const proMonthly = await stripe.prices.create({
-      product: proProduct.id,
-      unit_amount: 3800, // $38.00
-      currency: 'usd',
+    // Growth Monthly Price
+    console.log('💰 Creating Growth Monthly price...');
+    const growthMonthly = await stripe.prices.create({
+      product: growthProduct.id,
+      unit_amount: 2900, // €29.00
+      currency: 'eur',
       recurring: {
         interval: 'month',
         trial_period_days: 7
       },
-      nickname: 'Pro Monthly',
+      nickname: 'Growth Monthly',
       metadata: {
-        plan_id: 'pro',
+        plan_id: 'growth',
         billing_cycle: 'monthly'
       }
     });
-    console.log('✅ Pro Monthly price created:', proMonthly.id);
+    console.log('✅ Growth Monthly price created:', growthMonthly.id);
 
-    // Pro Yearly Price (20% discount: $456/year instead of $456)
-    console.log('💰 Creating Pro Yearly price...');
-    const proYearly = await stripe.prices.create({
-      product: proProduct.id,
-      unit_amount: 45600, // $456.00 (saves 20% compared to monthly)
-      currency: 'usd',
+    // Growth Yearly Price (20% discount)
+    console.log('💰 Creating Growth Yearly price...');
+    const growthYearly = await stripe.prices.create({
+      product: growthProduct.id,
+      unit_amount: 27840, // €278.40 (saves 20% compared to monthly)
+      currency: 'eur',
       recurring: {
         interval: 'year',
         trial_period_days: 7
       },
-      nickname: 'Pro Yearly',
+      nickname: 'Growth Yearly',
       metadata: {
-        plan_id: 'pro',
+        plan_id: 'growth',
         billing_cycle: 'yearly',
         savings: '20%'
       }
     });
-    console.log('✅ Pro Yearly price created:', proYearly.id);
+    console.log('✅ Growth Yearly price created:', growthYearly.id);
+
+    // Product 3: Business Plan
+    console.log('\n📦 Creating Business product...');
+    const businessProduct = await stripe.products.create({
+      name: 'Business Plan',
+      description: 'Best for businesses and organizations - 100 social accounts, 50 workspaces, unlimited scheduled posts',
+      metadata: {
+        plan_id: 'business',
+        features: '100 social accounts, 50 workspaces, Unlimited scheduled posts, Priority support'
+      }
+    });
+    console.log('✅ Business product created:', businessProduct.id);
+
+    // Business Monthly Price
+    console.log('💰 Creating Business Monthly price...');
+    const businessMonthly = await stripe.prices.create({
+      product: businessProduct.id,
+      unit_amount: 8900, // €89.00
+      currency: 'eur',
+      recurring: {
+        interval: 'month',
+        trial_period_days: 7
+      },
+      nickname: 'Business Monthly',
+      metadata: {
+        plan_id: 'business',
+        billing_cycle: 'monthly'
+      }
+    });
+    console.log('✅ Business Monthly price created:', businessMonthly.id);
+
+    // Business Yearly Price (20% discount)
+    console.log('💰 Creating Business Yearly price...');
+    const businessYearly = await stripe.prices.create({
+      product: businessProduct.id,
+      unit_amount: 85440, // €854.40 (saves 20% compared to monthly)
+      currency: 'eur',
+      recurring: {
+        interval: 'year',
+        trial_period_days: 7
+      },
+      nickname: 'Business Yearly',
+      metadata: {
+        plan_id: 'business',
+        billing_cycle: 'yearly',
+        savings: '20%'
+      }
+    });
+    console.log('✅ Business Yearly price created:', businessYearly.id);
+
+    // Product 4: Agency Plan
+    console.log('\n📦 Creating Agency product...');
+    const agencyProduct = await stripe.products.create({
+      name: 'Agency Plan',
+      description: 'Best for agencies with multiple clients - 500 social accounts, 100 workspaces, unlimited scheduled posts',
+      metadata: {
+        plan_id: 'agency',
+        features: '500 social accounts, 100 workspaces, Unlimited scheduled posts, Priority support'
+      }
+    });
+    console.log('✅ Agency product created:', agencyProduct.id);
+
+    // Agency Monthly Price
+    console.log('💰 Creating Agency Monthly price...');
+    const agencyMonthly = await stripe.prices.create({
+      product: agencyProduct.id,
+      unit_amount: 24900, // €249.00
+      currency: 'eur',
+      recurring: {
+        interval: 'month',
+        trial_period_days: 7
+      },
+      nickname: 'Agency Monthly',
+      metadata: {
+        plan_id: 'agency',
+        billing_cycle: 'monthly'
+      }
+    });
+    console.log('✅ Agency Monthly price created:', agencyMonthly.id);
+
+    // Agency Yearly Price (20% discount)
+    console.log('💰 Creating Agency Yearly price...');
+    const agencyYearly = await stripe.prices.create({
+      product: agencyProduct.id,
+      unit_amount: 239040, // €2390.40 (saves 20% compared to monthly)
+      currency: 'eur',
+      recurring: {
+        interval: 'year',
+        trial_period_days: 7
+      },
+      nickname: 'Agency Yearly',
+      metadata: {
+        plan_id: 'agency',
+        billing_cycle: 'yearly',
+        savings: '20%'
+      }
+    });
+    console.log('✅ Agency Yearly price created:', agencyYearly.id);
 
     // Print summary
     console.log('\n✨ Setup complete! Here are your price IDs:\n');
@@ -153,19 +252,37 @@ async function setupProducts() {
     console.log('  {');
     console.log('    id: \'starter\',');
     console.log('    name: \'Starter\',');
-    console.log('    price: { monthly: 19, yearly: 228 },');
+    console.log('    price: { monthly: 19, yearly: 182.40 },');
     console.log('    stripePriceId: {');
     console.log(`      monthly: '${starterMonthly.id}',`);
     console.log(`      yearly: '${starterYearly.id}',`);
     console.log('    },');
     console.log('  },');
     console.log('  {');
-    console.log('    id: \'pro\',');
-    console.log('    name: \'Pro\',');
-    console.log('    price: { monthly: 38, yearly: 456 },');
+    console.log('    id: \'growth\',');
+    console.log('    name: \'Growth\',');
+    console.log('    price: { monthly: 29, yearly: 278.40 },');
     console.log('    stripePriceId: {');
-    console.log(`      monthly: '${proMonthly.id}',`);
-    console.log(`      yearly: '${proYearly.id}',`);
+    console.log(`      monthly: '${growthMonthly.id}',`);
+    console.log(`      yearly: '${growthYearly.id}',`);
+    console.log('    },');
+    console.log('  },');
+    console.log('  {');
+    console.log('    id: \'business\',');
+    console.log('    name: \'Business\',');
+    console.log('    price: { monthly: 89, yearly: 854.40 },');
+    console.log('    stripePriceId: {');
+    console.log(`      monthly: '${businessMonthly.id}',`);
+    console.log(`      yearly: '${businessYearly.id}',`);
+    console.log('    },');
+    console.log('  },');
+    console.log('  {');
+    console.log('    id: \'agency\',');
+    console.log('    name: \'Agency\',');
+    console.log('    price: { monthly: 249, yearly: 2390.40 },');
+    console.log('    stripePriceId: {');
+    console.log(`      monthly: '${agencyMonthly.id}',`);
+    console.log(`      yearly: '${agencyYearly.id}',`);
     console.log('    },');
     console.log('  },');
     console.log('];\n');
@@ -177,10 +294,20 @@ async function setupProducts() {
         monthly_price_id: starterMonthly.id,
         yearly_price_id: starterYearly.id,
       },
-      pro: {
-        product_id: proProduct.id,
-        monthly_price_id: proMonthly.id,
-        yearly_price_id: proYearly.id,
+      growth: {
+        product_id: growthProduct.id,
+        monthly_price_id: growthMonthly.id,
+        yearly_price_id: growthYearly.id,
+      },
+      business: {
+        product_id: businessProduct.id,
+        monthly_price_id: businessMonthly.id,
+        yearly_price_id: businessYearly.id,
+      },
+      agency: {
+        product_id: agencyProduct.id,
+        monthly_price_id: agencyMonthly.id,
+        yearly_price_id: agencyYearly.id,
       }
     };
 
@@ -193,11 +320,12 @@ async function setupProducts() {
     );
     console.log('📝 Price IDs saved to scripts/stripe/stripe-price-ids.json\n');
 
-    console.log('🎉 All products and prices created successfully!');
+    console.log('🎉 All 4 plans (Starter, Growth, Business, Agency) created successfully!');
     console.log('\n📋 Next steps:');
     console.log('1. Update the PRICING_TIERS in src/services/stripe-service.ts with the price IDs above');
-    console.log('2. Restart your Next.js development server');
-    console.log('3. Test the checkout flow\n');
+    console.log('2. Add the environment variable STRIPE_SECRET_KEY to your .env file if not already present');
+    console.log('3. Restart your Next.js development server');
+    console.log('4. Test the checkout flow\n');
 
   } catch (error) {
     console.error('❌ Error setting up products:', error.message);

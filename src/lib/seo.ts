@@ -5,7 +5,7 @@ export const siteConfig = {
   title: "Antwork - AI Social Media Automation Platform",
   description: "Automate your social media with AI-powered content creation. Schedule and post to X, LinkedIn, Facebook, and Threads on autopilot. Zero effort. Maximum impact.",
   url: "https://antwork.io",
-  ogImage: "https://antwork.io/logo.png",
+  ogImage: "https://antwork.io/logo.svg",
   keywords: [
     "AI social media automation",
     "social media scheduling",

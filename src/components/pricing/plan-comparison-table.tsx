@@ -19,8 +19,8 @@ export function PlanComparisonTable() {
           <thead>
             <tr className="border-b-2 border-gray-200">
               <th className="text-left py-4 px-4 font-semibold text-palette-navy"></th>
-              <th className="text-center py-4 px-4 font-semibold text-palette-navy">Creator</th>
-              <th className="text-center py-4 px-4 font-semibold text-palette-navy">Brand</th>
+              <th className="text-center py-4 px-4 font-semibold text-palette-navy">Starter</th>
+              <th className="text-center py-4 px-4 font-semibold text-palette-navy">Growth</th>
               <th className="text-center py-4 px-4 font-semibold text-palette-navy bg-palette-blue/5">Business</th>
               <th className="text-center py-4 px-4 font-semibold text-palette-navy">Agency</th>
             </tr>
@@ -29,14 +29,14 @@ export function PlanComparisonTable() {
             <tr className="border-b border-gray-200">
               <td colSpan={5} className="py-3 px-4 font-bold text-palette-navy bg-gray-50">Social accounts</td>
             </tr>
-            <tr className="border-b border-gray-100">
+            <tr className="border-b border-gray-100 hover:bg-gray-50 transition-colors">
               <td className="py-3 px-4 text-gray-600">Allowed social accounts</td>
-              <td className="text-center py-3 px-4">4</td>
-              <td className="text-center py-3 px-4">10</td>
+              <td className="text-center py-3 px-4">5</td>
+              <td className="text-center py-3 px-4">15</td>
               <td className="text-center py-3 px-4 bg-palette-blue/5">100</td>
               <td className="text-center py-3 px-4">500</td>
             </tr>
-            <tr className="border-b border-gray-100">
+            <tr className="border-b border-gray-100 hover:bg-gray-50 transition-colors">
               <td className="py-3 px-4 text-gray-600">Social platforms</td>
               <td className="text-center py-3 px-4">All</td>
               <td className="text-center py-3 px-4">All</td>
@@ -44,33 +44,68 @@ export function PlanComparisonTable() {
               <td className="text-center py-3 px-4">All</td>
             </tr>
             <tr className="border-b border-gray-200">
-              <td colSpan={5} className="py-3 px-4 font-bold text-palette-navy bg-gray-50">Scheduling</td>
+              <td colSpan={5} className="py-3 px-4 font-bold text-palette-navy bg-gray-50">Content</td>
             </tr>
-            <tr className="border-b border-gray-100">
-              <td className="py-3 px-4 text-gray-600">Schedule into the future</td>
-              <td className="text-center py-3 px-4">14 days</td>
-              <td className="text-center py-3 px-4">60 days</td>
-              <td className="text-center py-3 px-4 bg-palette-blue/5">Unlimited</td>
-              <td className="text-center py-3 px-4">Unlimited</td>
-            </tr>
-            <tr className="border-b border-gray-100">
+            <tr className="border-b border-gray-100 hover:bg-gray-50 transition-colors">
               <td className="py-3 px-4 text-gray-600">Scheduled posts</td>
-              <td className="text-center py-3 px-4">30</td>
-              <td className="text-center py-3 px-4">500</td>
+              <td className="text-center py-3 px-4">50</td>
+              <td className="text-center py-3 px-4">300</td>
               <td className="text-center py-3 px-4 bg-palette-blue/5">Unlimited</td>
               <td className="text-center py-3 px-4">Unlimited</td>
             </tr>
-            <tr className="border-b border-gray-200">
-              <td colSpan={5} className="py-3 px-4 font-bold text-palette-navy bg-gray-50">AI</td>
-            </tr>
-            <tr className="border-b border-gray-100">
-              <td className="py-3 px-4 text-gray-600">AI Writing Assistant</td>
+            <tr className="border-b border-gray-100 hover:bg-gray-50 transition-colors">
+              <td className="py-3 px-4 text-gray-600">Campaign generation</td>
               <td className="text-center py-3 px-4"><Check className="w-5 h-5 text-palette-blue mx-auto" /></td>
               <td className="text-center py-3 px-4"><Check className="w-5 h-5 text-palette-blue mx-auto" /></td>
               <td className="text-center py-3 px-4 bg-palette-blue/5"><Check className="w-5 h-5 text-palette-blue mx-auto" /></td>
               <td className="text-center py-3 px-4"><Check className="w-5 h-5 text-palette-blue mx-auto" /></td>
             </tr>
-            <tr className="border-b border-gray-100">
+            <tr className="border-b border-gray-100 hover:bg-gray-50 transition-colors">
+              <td className="py-3 px-4 text-gray-600">Calendar view</td>
+              <td className="text-center py-3 px-4"><Check className="w-5 h-5 text-palette-blue mx-auto" /></td>
+              <td className="text-center py-3 px-4"><Check className="w-5 h-5 text-palette-blue mx-auto" /></td>
+              <td className="text-center py-3 px-4 bg-palette-blue/5"><Check className="w-5 h-5 text-palette-blue mx-auto" /></td>
+              <td className="text-center py-3 px-4"><Check className="w-5 h-5 text-palette-blue mx-auto" /></td>
+            </tr>
+            <tr className="border-b border-gray-100 hover:bg-gray-50 transition-colors">
+              <td className="py-3 px-4 text-gray-600">Media upload (images & videos)</td>
+              <td className="text-center py-3 px-4"><Check className="w-5 h-5 text-palette-blue mx-auto" /></td>
+              <td className="text-center py-3 px-4"><Check className="w-5 h-5 text-palette-blue mx-auto" /></td>
+              <td className="text-center py-3 px-4 bg-palette-blue/5"><Check className="w-5 h-5 text-palette-blue mx-auto" /></td>
+              <td className="text-center py-3 px-4"><Check className="w-5 h-5 text-palette-blue mx-auto" /></td>
+            </tr>
+            <tr className="border-b border-gray-100 hover:bg-gray-50 transition-colors">
+              <td className="py-3 px-4 text-gray-600">Draft posts</td>
+              <td className="text-center py-3 px-4"><Check className="w-5 h-5 text-palette-blue mx-auto" /></td>
+              <td className="text-center py-3 px-4"><Check className="w-5 h-5 text-palette-blue mx-auto" /></td>
+              <td className="text-center py-3 px-4 bg-palette-blue/5"><Check className="w-5 h-5 text-palette-blue mx-auto" /></td>
+              <td className="text-center py-3 px-4"><Check className="w-5 h-5 text-palette-blue mx-auto" /></td>
+            </tr>
+            <tr className="border-b border-gray-200">
+              <td colSpan={5} className="py-3 px-4 font-bold text-palette-navy bg-gray-50">AI</td>
+            </tr>
+            <tr className="border-b border-gray-100 hover:bg-gray-50 transition-colors">
+              <td className="py-3 px-4 text-gray-600">AI post generation</td>
+              <td className="text-center py-3 px-4"><Check className="w-5 h-5 text-palette-blue mx-auto" /></td>
+              <td className="text-center py-3 px-4"><Check className="w-5 h-5 text-palette-blue mx-auto" /></td>
+              <td className="text-center py-3 px-4 bg-palette-blue/5"><Check className="w-5 h-5 text-palette-blue mx-auto" /></td>
+              <td className="text-center py-3 px-4"><Check className="w-5 h-5 text-palette-blue mx-auto" /></td>
+            </tr>
+            <tr className="border-b border-gray-100 hover:bg-gray-50 transition-colors">
+              <td className="py-3 px-4 text-gray-600">Auto-generate campaign posts</td>
+              <td className="text-center py-3 px-4"><Check className="w-5 h-5 text-palette-blue mx-auto" /></td>
+              <td className="text-center py-3 px-4"><Check className="w-5 h-5 text-palette-blue mx-auto" /></td>
+              <td className="text-center py-3 px-4 bg-palette-blue/5"><Check className="w-5 h-5 text-palette-blue mx-auto" /></td>
+              <td className="text-center py-3 px-4"><Check className="w-5 h-5 text-palette-blue mx-auto" /></td>
+            </tr>
+            <tr className="border-b border-gray-100 hover:bg-gray-50 transition-colors">
+              <td className="py-3 px-4 text-gray-600">Brand profile integration</td>
+              <td className="text-center py-3 px-4"><Check className="w-5 h-5 text-palette-blue mx-auto" /></td>
+              <td className="text-center py-3 px-4"><Check className="w-5 h-5 text-palette-blue mx-auto" /></td>
+              <td className="text-center py-3 px-4 bg-palette-blue/5"><Check className="w-5 h-5 text-palette-blue mx-auto" /></td>
+              <td className="text-center py-3 px-4"><Check className="w-5 h-5 text-palette-blue mx-auto" /></td>
+            </tr>
+            <tr className="border-b border-gray-100 hover:bg-gray-50 transition-colors">
               <td className="py-3 px-4 text-gray-600">AI credits</td>
               <td className="text-center py-3 px-4">2,500</td>
               <td className="text-center py-3 px-4">10,000</td>
@@ -80,34 +115,24 @@ export function PlanComparisonTable() {
             <tr className="border-b border-gray-200">
               <td colSpan={5} className="py-3 px-4 font-bold text-palette-navy bg-gray-50">Collaboration</td>
             </tr>
-            <tr className="border-b border-gray-100">
+            <tr className="border-b border-gray-100 hover:bg-gray-50 transition-colors">
               <td className="py-3 px-4 text-gray-600">Workspaces</td>
               <td className="text-center py-3 px-4">1</td>
               <td className="text-center py-3 px-4">5</td>
               <td className="text-center py-3 px-4 bg-palette-blue/5">50</td>
               <td className="text-center py-3 px-4">100</td>
             </tr>
-            <tr className="border-b border-gray-100">
+            <tr className="border-b border-gray-100 hover:bg-gray-50 transition-colors">
               <td className="py-3 px-4 text-gray-600">Team members</td>
               <td className="text-center py-3 px-4">—</td>
               <td className="text-center py-3 px-4">5 / workspace</td>
-              <td className="text-center py-3 px-4 bg-palette-blue/5">20 / workspace</td>
-              <td className="text-center py-3 px-4">20 / workspace</td>
-            </tr>
-            <tr className="border-b border-gray-200">
-              <td colSpan={5} className="py-3 px-4 font-bold text-palette-navy bg-gray-50">Advanced</td>
-            </tr>
-            <tr className="border-b border-gray-100">
-              <td className="py-3 px-4 text-gray-600">White Label</td>
-              <td className="text-center py-3 px-4">—</td>
-              <td className="text-center py-3 px-4">—</td>
-              <td className="text-center py-3 px-4 bg-palette-blue/5">—</td>
-              <td className="text-center py-3 px-4"><Check className="w-5 h-5 text-palette-blue mx-auto" /></td>
+              <td className="text-center py-3 px-4 bg-palette-blue/5">15 / workspace</td>
+              <td className="text-center py-3 px-4">30 / workspace</td>
             </tr>
             <tr className="border-b border-gray-200">
               <td colSpan={5} className="py-3 px-4 font-bold text-palette-navy bg-gray-50">Support</td>
             </tr>
-            <tr className="border-b border-gray-100">
+            <tr className="border-b border-gray-100 hover:bg-gray-50 transition-colors">
               <td className="py-3 px-4 text-gray-600">Priority</td>
               <td className="text-center py-3 px-4 text-gray-500">Medium</td>
               <td className="text-center py-3 px-4 text-gray-500">High</td>
@@ -124,8 +149,8 @@ export function PlanComparisonTable() {
           <thead>
             <tr className="border-b-2 border-gray-200">
               <th className="text-left py-3 px-3 font-semibold text-palette-navy text-sm sticky left-0 bg-white z-10"></th>
-              <th className="text-center py-3 px-3 font-semibold text-palette-navy text-sm min-w-[80px]">Creator</th>
-              <th className="text-center py-3 px-3 font-semibold text-palette-navy text-sm min-w-[80px]">Brand</th>
+              <th className="text-center py-3 px-3 font-semibold text-palette-navy text-sm min-w-[80px]">Starter</th>
+              <th className="text-center py-3 px-3 font-semibold text-palette-navy text-sm min-w-[80px]">Growth</th>
               <th className="text-center py-3 px-3 font-semibold text-palette-navy text-sm min-w-[80px] bg-palette-blue/5">Business</th>
               <th className="text-center py-3 px-3 font-semibold text-palette-navy text-sm min-w-[80px]">Agency</th>
             </tr>
@@ -134,14 +159,14 @@ export function PlanComparisonTable() {
             <tr className="border-b border-gray-200">
               <td colSpan={5} className="py-2 px-3 font-bold text-palette-navy bg-gray-50 text-xs">Social accounts</td>
             </tr>
-            <tr className="border-b border-gray-100">
+            <tr className="border-b border-gray-100 hover:bg-gray-50 transition-colors">
               <td className="py-2 px-3 text-gray-600 text-xs sticky left-0 bg-white">Allowed social accounts</td>
-              <td className="text-center py-2 px-3 text-xs">4</td>
-              <td className="text-center py-2 px-3 text-xs">10</td>
+              <td className="text-center py-2 px-3 text-xs">5</td>
+              <td className="text-center py-2 px-3 text-xs">15</td>
               <td className="text-center py-2 px-3 bg-palette-blue/5 text-xs">100</td>
               <td className="text-center py-2 px-3 text-xs">500</td>
             </tr>
-            <tr className="border-b border-gray-100">
+            <tr className="border-b border-gray-100 hover:bg-gray-50 transition-colors">
               <td className="py-2 px-3 text-gray-600 text-xs sticky left-0 bg-white">Social platforms</td>
               <td className="text-center py-2 px-3 text-xs">All</td>
               <td className="text-center py-2 px-3 text-xs">All</td>
@@ -149,33 +174,75 @@ export function PlanComparisonTable() {
               <td className="text-center py-2 px-3 text-xs">All</td>
             </tr>
             <tr className="border-b border-gray-200">
-              <td colSpan={5} className="py-2 px-3 font-bold text-palette-navy bg-gray-50 text-xs">Scheduling</td>
+              <td colSpan={5} className="py-2 px-3 font-bold text-palette-navy bg-gray-50 text-xs">Content</td>
             </tr>
-            <tr className="border-b border-gray-100">
-              <td className="py-2 px-3 text-gray-600 text-xs sticky left-0 bg-white">Schedule into future</td>
-              <td className="text-center py-2 px-3 text-xs">14d</td>
-              <td className="text-center py-2 px-3 text-xs">60d</td>
-              <td className="text-center py-2 px-3 bg-palette-blue/5 text-xs">∞</td>
-              <td className="text-center py-2 px-3 text-xs">∞</td>
-            </tr>
-            <tr className="border-b border-gray-100">
+            <tr className="border-b border-gray-100 hover:bg-gray-50 transition-colors">
               <td className="py-2 px-3 text-gray-600 text-xs sticky left-0 bg-white">Scheduled posts</td>
-              <td className="text-center py-2 px-3 text-xs">30</td>
-              <td className="text-center py-2 px-3 text-xs">500</td>
+              <td className="text-center py-2 px-3 text-xs">50</td>
+              <td className="text-center py-2 px-3 text-xs">300</td>
               <td className="text-center py-2 px-3 bg-palette-blue/5 text-xs">∞</td>
               <td className="text-center py-2 px-3 text-xs">∞</td>
             </tr>
-            <tr className="border-b border-gray-200">
-              <td colSpan={5} className="py-2 px-3 font-bold text-palette-navy bg-gray-50 text-xs">AI</td>
-            </tr>
-            <tr className="border-b border-gray-100">
-              <td className="py-2 px-3 text-gray-600 text-xs sticky left-0 bg-white">AI Writing Assistant</td>
+            <tr className="border-b border-gray-100 hover:bg-gray-50 transition-colors">
+              <td className="py-2 px-3 text-gray-600 text-xs sticky left-0 bg-white">Campaign generation</td>
               <td className="text-center py-2 px-3"><Check className="w-4 h-4 text-palette-blue mx-auto" /></td>
               <td className="text-center py-2 px-3"><Check className="w-4 h-4 text-palette-blue mx-auto" /></td>
               <td className="text-center py-2 px-3 bg-palette-blue/5"><Check className="w-4 h-4 text-palette-blue mx-auto" /></td>
               <td className="text-center py-2 px-3"><Check className="w-4 h-4 text-palette-blue mx-auto" /></td>
             </tr>
-            <tr className="border-b border-gray-100">
+            <tr className="border-b border-gray-100 hover:bg-gray-50 transition-colors">
+              <td className="py-2 px-3 text-gray-600 text-xs sticky left-0 bg-white">Calendar view</td>
+              <td className="text-center py-2 px-3"><Check className="w-4 h-4 text-palette-blue mx-auto" /></td>
+              <td className="text-center py-2 px-3"><Check className="w-4 h-4 text-palette-blue mx-auto" /></td>
+              <td className="text-center py-2 px-3 bg-palette-blue/5"><Check className="w-4 h-4 text-palette-blue mx-auto" /></td>
+              <td className="text-center py-2 px-3"><Check className="w-4 h-4 text-palette-blue mx-auto" /></td>
+            </tr>
+            <tr className="border-b border-gray-100 hover:bg-gray-50 transition-colors">
+              <td className="py-2 px-3 text-gray-600 text-xs sticky left-0 bg-white">Media upload</td>
+              <td className="text-center py-2 px-3"><Check className="w-4 h-4 text-palette-blue mx-auto" /></td>
+              <td className="text-center py-2 px-3"><Check className="w-4 h-4 text-palette-blue mx-auto" /></td>
+              <td className="text-center py-2 px-3 bg-palette-blue/5"><Check className="w-4 h-4 text-palette-blue mx-auto" /></td>
+              <td className="text-center py-2 px-3"><Check className="w-4 h-4 text-palette-blue mx-auto" /></td>
+            </tr>
+            <tr className="border-b border-gray-100 hover:bg-gray-50 transition-colors">
+              <td className="py-2 px-3 text-gray-600 text-xs sticky left-0 bg-white">Draft posts</td>
+              <td className="text-center py-2 px-3"><Check className="w-4 h-4 text-palette-blue mx-auto" /></td>
+              <td className="text-center py-2 px-3"><Check className="w-4 h-4 text-palette-blue mx-auto" /></td>
+              <td className="text-center py-2 px-3 bg-palette-blue/5"><Check className="w-4 h-4 text-palette-blue mx-auto" /></td>
+              <td className="text-center py-2 px-3"><Check className="w-4 h-4 text-palette-blue mx-auto" /></td>
+            </tr>
+            <tr className="border-b border-gray-200">
+              <td colSpan={5} className="py-2 px-3 font-bold text-palette-navy bg-gray-50 text-xs">AI</td>
+            </tr>
+            <tr className="border-b border-gray-100 hover:bg-gray-50 transition-colors">
+              <td className="py-2 px-3 text-gray-600 text-xs sticky left-0 bg-white">AI post generation</td>
+              <td className="text-center py-2 px-3"><Check className="w-4 h-4 text-palette-blue mx-auto" /></td>
+              <td className="text-center py-2 px-3"><Check className="w-4 h-4 text-palette-blue mx-auto" /></td>
+              <td className="text-center py-2 px-3 bg-palette-blue/5"><Check className="w-4 h-4 text-palette-blue mx-auto" /></td>
+              <td className="text-center py-2 px-3"><Check className="w-4 h-4 text-palette-blue mx-auto" /></td>
+            </tr>
+            <tr className="border-b border-gray-100 hover:bg-gray-50 transition-colors">
+              <td className="py-2 px-3 text-gray-600 text-xs sticky left-0 bg-white">Auto campaign posts</td>
+              <td className="text-center py-2 px-3"><Check className="w-4 h-4 text-palette-blue mx-auto" /></td>
+              <td className="text-center py-2 px-3"><Check className="w-4 h-4 text-palette-blue mx-auto" /></td>
+              <td className="text-center py-2 px-3 bg-palette-blue/5"><Check className="w-4 h-4 text-palette-blue mx-auto" /></td>
+              <td className="text-center py-2 px-3"><Check className="w-4 h-4 text-palette-blue mx-auto" /></td>
+            </tr>
+            <tr className="border-b border-gray-100 hover:bg-gray-50 transition-colors">
+              <td className="py-2 px-3 text-gray-600 text-xs sticky left-0 bg-white">Brand profile</td>
+              <td className="text-center py-2 px-3"><Check className="w-4 h-4 text-palette-blue mx-auto" /></td>
+              <td className="text-center py-2 px-3"><Check className="w-4 h-4 text-palette-blue mx-auto" /></td>
+              <td className="text-center py-2 px-3 bg-palette-blue/5"><Check className="w-4 h-4 text-palette-blue mx-auto" /></td>
+              <td className="text-center py-2 px-3"><Check className="w-4 h-4 text-palette-blue mx-auto" /></td>
+            </tr>
+            <tr className="border-b border-gray-100 hover:bg-gray-50 transition-colors">
+              <td className="py-2 px-3 text-gray-600 text-xs sticky left-0 bg-white">Content variety</td>
+              <td className="text-center py-2 px-3"><Check className="w-4 h-4 text-palette-blue mx-auto" /></td>
+              <td className="text-center py-2 px-3"><Check className="w-4 h-4 text-palette-blue mx-auto" /></td>
+              <td className="text-center py-2 px-3 bg-palette-blue/5"><Check className="w-4 h-4 text-palette-blue mx-auto" /></td>
+              <td className="text-center py-2 px-3"><Check className="w-4 h-4 text-palette-blue mx-auto" /></td>
+            </tr>
+            <tr className="border-b border-gray-100 hover:bg-gray-50 transition-colors">
               <td className="py-2 px-3 text-gray-600 text-xs sticky left-0 bg-white">AI credits</td>
               <td className="text-center py-2 px-3 text-xs">2.5K</td>
               <td className="text-center py-2 px-3 text-xs">10K</td>
@@ -185,34 +252,24 @@ export function PlanComparisonTable() {
             <tr className="border-b border-gray-200">
               <td colSpan={5} className="py-2 px-3 font-bold text-palette-navy bg-gray-50 text-xs">Collaboration</td>
             </tr>
-            <tr className="border-b border-gray-100">
+            <tr className="border-b border-gray-100 hover:bg-gray-50 transition-colors">
               <td className="py-2 px-3 text-gray-600 text-xs sticky left-0 bg-white">Workspaces</td>
               <td className="text-center py-2 px-3 text-xs">—</td>
               <td className="text-center py-2 px-3 text-xs">5</td>
               <td className="text-center py-2 px-3 bg-palette-blue/5 text-xs">50</td>
               <td className="text-center py-2 px-3 text-xs">100</td>
             </tr>
-            <tr className="border-b border-gray-100">
+            <tr className="border-b border-gray-100 hover:bg-gray-50 transition-colors">
               <td className="py-2 px-3 text-gray-600 text-xs sticky left-0 bg-white">Team members</td>
               <td className="text-center py-2 px-3 text-xs">—</td>
               <td className="text-center py-2 px-3 text-xs">5/ws</td>
-              <td className="text-center py-2 px-3 bg-palette-blue/5 text-xs">20/ws</td>
-              <td className="text-center py-2 px-3 text-xs">20/ws</td>
-            </tr>
-            <tr className="border-b border-gray-200">
-              <td colSpan={5} className="py-2 px-3 font-bold text-palette-navy bg-gray-50 text-xs">Advanced</td>
-            </tr>
-            <tr className="border-b border-gray-100">
-              <td className="py-2 px-3 text-gray-600 text-xs sticky left-0 bg-white">White Label</td>
-              <td className="text-center py-2 px-3 text-xs">—</td>
-              <td className="text-center py-2 px-3 text-xs">—</td>
-              <td className="text-center py-2 px-3 bg-palette-blue/5 text-xs">—</td>
-              <td className="text-center py-2 px-3"><Check className="w-4 h-4 text-palette-blue mx-auto" /></td>
+              <td className="text-center py-2 px-3 bg-palette-blue/5 text-xs">15/ws</td>
+              <td className="text-center py-2 px-3 text-xs">30/ws</td>
             </tr>
             <tr className="border-b border-gray-200">
               <td colSpan={5} className="py-2 px-3 font-bold text-palette-navy bg-gray-50 text-xs">Support</td>
             </tr>
-            <tr className="border-b border-gray-100">
+            <tr className="border-b border-gray-100 hover:bg-gray-50 transition-colors">
               <td className="py-2 px-3 text-gray-600 text-xs sticky left-0 bg-white">Priority</td>
               <td className="text-center py-2 px-3 text-gray-500 text-xs">Medium</td>
               <td className="text-center py-2 px-3 text-gray-500 text-xs">High</td>

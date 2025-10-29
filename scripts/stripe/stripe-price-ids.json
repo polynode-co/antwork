@@ -1,12 +1,22 @@
 {
   "starter": {
-    "product_id": "prod_TBx9w29Dh7Nj7y",
-    "monthly_price_id": "price_1SFZFNAwJiqMayH6TpK83u2n",
-    "yearly_price_id": "price_1SFZFNAwJiqMayH6Ipevi1l2"
+    "product_id": "prod_TKC37GhojR3ytu",
+    "monthly_price_id": "price_1SNXfQAwJiqMayH6ouSBRCQz",
+    "yearly_price_id": "price_1SNXfQAwJiqMayH6KyKYYIxZ"
   },
-  "pro": {
-    "product_id": "prod_TBx925jvPKTawe",
-    "monthly_price_id": "price_1SFZFOAwJiqMayH62qy6adyt",
-    "yearly_price_id": "price_1SFZFOAwJiqMayH6UZNy9hxW"
+  "growth": {
+    "product_id": "prod_TKC3MT2nIZkKqP",
+    "monthly_price_id": "price_1SNXfRAwJiqMayH6Hdy0Khec",
+    "yearly_price_id": "price_1SNXfRAwJiqMayH6tpVRCrqG"
+  },
+  "business": {
+    "product_id": "prod_TKC3lr5Jfeq5Xa",
+    "monthly_price_id": "price_1SNXfSAwJiqMayH6NXUDDBD7",
+    "yearly_price_id": "price_1SNXfSAwJiqMayH6OxEjRCha"
+  },
+  "agency": {
+    "product_id": "prod_TKC30Qx30a5OFH",
+    "monthly_price_id": "price_1SNXfTAwJiqMayH6zSOr9Kav",
+    "yearly_price_id": "price_1SNXfTAwJiqMayH6UnxNmRNX"
   }
 }

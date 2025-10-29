@@ -32,7 +32,7 @@ export const CorporateButton = forwardRef<HTMLButtonElement, CorporateButtonProp
           <>
             {children}
             <Image 
-              src="/logo.png" 
+              src="/logo.svg" 
               alt="Antwork Logo" 
               width={16} 
               height={16}

@@ -58,7 +58,7 @@ export function Header({
               onClick={handleLogoClick}
             >
               <Image 
-                src="/logo.png" 
+                src="/logo.svg" 
                 alt={`${process.env.NEXT_PUBLIC_APP_NAME || 'Antwork'} Logo`} 
                 width={28} 
                 height={28}

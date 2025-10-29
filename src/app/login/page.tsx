@@ -161,11 +161,11 @@ function AuthForm() {
         <div className="text-center space-y-4">
           <div className="flex justify-center">
             <Image 
-              src="/logo.png" 
+              src="/logo.svg" 
               alt="antwork" 
-              width={64}
-              height={64}
-              className="h-16 w-auto"
+              width={80}
+              height={80}
+              className="h-20 w-auto"
             />
           </div>
           <div>
@@ -384,7 +384,7 @@ export default function AuthPage() {
     <Suspense fallback={
       <div className="min-h-screen bg-palette-cream flex items-center justify-center">
         <div className="text-center space-y-6">
-          <Image src="/logo.png" alt="antwork" width={64} height={64} className="h-16 w-auto mx-auto opacity-90" />
+          <Image src="/logo.svg" alt="antwork" width={80} height={80} className="h-20 w-auto mx-auto opacity-90" />
           <div className="space-y-3">
             <div className="w-10 h-10 border-3 border-palette-gold border-t-transparent rounded-full animate-spin mx-auto"></div>
             <p className="text-palette-navy font-medium">Loading...</p>

@@ -31,7 +31,7 @@ export function Footer({ className }: FooterProps) {
               className="text-palette-cream"
               icon={
                 <Image 
-                  src="/logo.png" 
+                  src="/logo.svg" 
                   alt={`${process.env.NEXT_PUBLIC_APP_NAME || 'Antwork'} Logo`} 
                   width={40} 
                   height={40} 
@@ -176,7 +176,7 @@ export function Footer({ className }: FooterProps) {
                   className="flex items-center space-x-2 hover:opacity-80 transition-opacity"
                 >
                   <Image 
-                    src="/polynode-logo.png" 
+                    src="/polynode-logo.svg" 
                     alt="Polynode Logo" 
                     width={20} 
                     height={20} 
