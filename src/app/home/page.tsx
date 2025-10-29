@@ -14,7 +14,7 @@ import { toast } from 'sonner';
 export default function HomeRedirect() {
   const [mounted, setMounted] = useState(false);
   const [hasRedirected, setHasRedirected] = useState(false);
-  const { loading: authLoading } = useAuth();
+  const { loading: authLoading, userProfile, user } = useAuth();
   const { 
     currentWorkspace, 
     workspaces, 
@@ -104,8 +104,36 @@ export default function HomeRedirect() {
         const finalUrl = showTour === 'true' ? `${redirectUrl}?showTour=true` : redirectUrl;
         router.replace(finalUrl);
       } else {
-        // No workspaces at all - redirect to onboarding
-        router.replace('/onboarding');
+        // No workspaces at all
+        console.error('[Home] No workspaces found!', { 
+          authLoading, 
+          workspaceLoading, 
+          onboardingCompleted: userProfile?.onboardingCompleted,
+          workspacesCount: workspaces.length 
+        });
+        
+        // Only redirect to onboarding if onboarding is not already completed
+        // This prevents redirect loops during onboarding completion
+        if (userProfile?.onboardingCompleted) {
+          // Onboarding is completed but no workspaces found - this shouldn't normally happen
+          // This is a recovery scenario - force them back to onboarding to create a workspace
+          console.error('[Home] CRITICAL: Onboarding completed but no workspace exists. Redirecting back to onboarding.');
+          toast.error('No workspace found. Please complete setup again.');
+          
+          // Clear onboarding flags to allow re-running (both old and user-scoped keys)
+          if (user?.uid) {
+            localStorage.removeItem(`onboarding_workspace_id_${user.uid}`);
+            localStorage.removeItem(`is_onboarding_${user.uid}`);
+          }
+          // Also clear old non-scoped keys for backward compatibility
+          localStorage.removeItem('onboarding_workspace_id');
+          localStorage.removeItem('is_onboarding');
+          
+          // Add recovery flag to skip the onboarding completed redirect
+          router.replace('/onboarding?recovery=true');
+        } else {
+          router.replace('/onboarding');
+        }
       }
     };
 

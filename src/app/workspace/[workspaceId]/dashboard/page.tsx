@@ -106,9 +106,6 @@ export default function WorkspaceDashboard() {
       </div>
 
             <div className="max-w-7xl mx-auto space-y-6 relative z-10">
-              {/* Pending Invitations Banner */}
-              <UserInvitationsBanner />
-
               {/* Decorative Header */}
               <div className="relative">
                 <div className="absolute inset-0 bg-gradient-to-r from-blue-500/5 via-purple-500/5 to-pink-500/5 rounded-2xl blur-xl" />
@@ -176,7 +173,7 @@ export default function WorkspaceDashboard() {
               </div>
 
               {/* Activity Overview */}
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 <Card className="bg-white border-gray-300 hover:shadow-lg transition-all duration-300">
                   <CardHeader>
                     <CardTitle className="text-lg font-semibold text-gray-900">Post Status</CardTitle>
@@ -237,6 +234,17 @@ export default function WorkspaceDashboard() {
                         {upcomingPosts}
                       </Badge>
                     </div>
+                  </CardContent>
+                </Card>
+
+                {/* Workspace Invitations Card */}
+                <Card className="bg-white border-gray-300 hover:shadow-lg transition-all duration-300">
+                  <CardHeader>
+                    <CardTitle className="text-lg font-semibold text-gray-900">Pending Actions</CardTitle>
+                    <CardDescription>Workspace invitations & tasks</CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <UserInvitationsBanner />
                   </CardContent>
                 </Card>
               </div>

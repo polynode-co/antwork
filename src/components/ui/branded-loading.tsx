@@ -22,7 +22,7 @@ export function BrandedLoading({ message = 'Loading...', size = 'md' }: BrandedL
     <div className="min-h-screen bg-palette-cream flex items-center justify-center">
       <div className="text-center space-y-6">
         <Image 
-          src="/logo.png" 
+          src="/logo.svg" 
           alt="antwork" 
           width={size === 'lg' ? 64 : size === 'md' ? 48 : 32} 
           height={size === 'lg' ? 64 : size === 'md' ? 48 : 32} 

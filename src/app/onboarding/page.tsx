@@ -3,8 +3,8 @@
 import { useAuth } from '@/components/auth/auth-context';
 import { useWorkspace } from '@/contexts/workspace-context';
 import { BrandedLoading } from '@/components/ui/branded-loading';
-import { useRouter } from 'next/navigation';
-import { useEffect, useState, useCallback } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { useEffect, useState, useCallback, useRef } from 'react';
 import { UserProfileUpdate } from '@/types/user';
 import { DatabaseService } from '@/services/database-service';
 import { toast } from 'sonner';
@@ -14,8 +14,8 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import Image from 'next/image';
 import { db } from '@/lib/firebase';
-import { collection, query, where, getDocs } from 'firebase/firestore';
-import type { SocialAccount, BrandProfile } from '@/types/database';
+import { collection, query, where, getDocs, doc, setDoc, Timestamp } from 'firebase/firestore';
+import type { SocialAccount } from '@/types/database';
 import { loadStripe } from '@stripe/stripe-js';
 import { Elements } from '@stripe/react-stripe-js';
 import { StripePaymentForm } from '@/components/forms/payment/stripe-payment-form';
@@ -30,7 +30,6 @@ import {
   HelpCircle,
   Radio,
   ChevronLeft,
-  Check
 } from 'lucide-react';
 import {
   Dialog,
@@ -39,6 +38,9 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { SocialIconButton } from '@/components/socials/social-icon-button';
+import { PlanCard } from '@/components/pricing/plan-card';
+import { PLANS } from '@/components/pricing/plan-data';
+import { PlanComparisonTable } from '@/components/pricing/plan-comparison-table';
 
 const INDUSTRY_OPTIONS = [
   { id: 'ecommerce', label: 'eCommerce', icon: ShoppingCart },
@@ -67,9 +69,11 @@ const REFERRAL_OPTIONS = [
 const stripePromise = loadStripe(process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY!);
 
 export default function OnboardingPage() {
-  const { user, userProfile, updateUserProfile } = useAuth();
+  const { user, userProfile, updateUserProfile, refreshUserProfile } = useAuth();
   const { refreshData } = useWorkspace();
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const isRecoveryMode = searchParams.get('recovery') === 'true';
   const [currentStep, setCurrentStep] = useState(1);
   const [workspaceId, setWorkspaceId] = useState<string | null>(null);
   const [isCreatingWorkspace, setIsCreatingWorkspace] = useState(false);
@@ -80,6 +84,8 @@ export default function OnboardingPage() {
   const [clientSecret, setClientSecret] = useState<string | null>(null);
   const [isLoadingPayment, setIsLoadingPayment] = useState(false);
   const [isTransitioning, setIsTransitioning] = useState(false);
+  const isCompletingOnboarding = useRef(false);
+  const hasCompletedRef = useRef(false);
   const [formData, setFormData] = useState({
     industry: '',
     referralSource: '',
@@ -88,59 +94,122 @@ export default function OnboardingPage() {
 
   const totalSteps = 5;
 
+  // Helper functions for user-scoped localStorage
+  const getUserStorageKey = useCallback((key: string) => {
+    if (!user?.uid) return key;
+    return `${key}_${user.uid}`;
+  }, [user?.uid]);
+
+  const getUserLocalStorage = useCallback((key: string): string | null => {
+    if (!user?.uid) return null;
+    return localStorage.getItem(getUserStorageKey(key));
+  }, [user?.uid, getUserStorageKey]);
+
+  const setUserLocalStorage = useCallback((key: string, value: string) => {
+    if (!user?.uid) return;
+    localStorage.setItem(getUserStorageKey(key), value);
+  }, [user?.uid, getUserStorageKey]);
+
+  const removeUserLocalStorage = useCallback((key: string) => {
+    if (!user?.uid) return;
+    localStorage.removeItem(getUserStorageKey(key));
+  }, [user?.uid, getUserStorageKey]);
+
+  // Clear old non-scoped keys on mount to prevent conflicts
   useEffect(() => {
+    if (user?.uid) {
+      // Clean up old shared localStorage keys if they exist
+      const oldWorkspaceId = localStorage.getItem('onboarding_workspace_id');
+      const oldIsOnboarding = localStorage.getItem('is_onboarding');
+      const oldReturnStep = localStorage.getItem('onboarding_return_step');
+      const oldReloadAccounts = localStorage.getItem('reload_social_accounts');
+      
+      if (oldWorkspaceId || oldIsOnboarding || oldReturnStep || oldReloadAccounts) {
+        console.log('[Onboarding] Cleaning up old non-scoped localStorage keys');
+        localStorage.removeItem('onboarding_workspace_id');
+        localStorage.removeItem('is_onboarding');
+        localStorage.removeItem('onboarding_return_step');
+        localStorage.removeItem('reload_social_accounts');
+      }
+    }
+  }, [user?.uid]);
+
+  useEffect(() => {
+    // Prevent redirect loop during onboarding completion
+    if (isCompletingOnboarding.current || hasCompletedRef.current) return;
+    
+    // Skip redirect if in recovery mode (user is being sent back to fix missing workspace)
+    if (isRecoveryMode) {
+      console.log('[Onboarding] Recovery mode detected, allowing workspace recreation');
+      return;
+    }
+    
     if (!user) {
       router.push('/login');
-    } else if (userProfile?.onboardingCompleted) {
+    } else if (userProfile?.onboardingCompleted && workspaceId) {
+      // Only redirect to home if user lands on onboarding page with already completed onboarding
+      // AND they have a workspaceId (meaning they're not in recovery mode)
+      // This shouldn't happen during the normal flow
+      console.log('[Onboarding] User has completed onboarding, redirecting to home');
       router.push('/home');
     }
-  }, [user, userProfile, router]);
+  }, [user, userProfile, router, workspaceId, isRecoveryMode]);
 
-  // Create default workspace when onboarding starts
+  // Check for existing workspace on mount (for users returning to onboarding)
   useEffect(() => {
-    const createDefaultWorkspace = async () => {
-      if (!user?.uid || workspaceId || isCreatingWorkspace) return;
-      
-      // First check localStorage
-      const existingWorkspaceId = localStorage.getItem('onboarding_workspace_id');
-      if (existingWorkspaceId) {
-        setWorkspaceId(existingWorkspaceId);
+    const checkExistingWorkspace = async () => {
+      if (!user?.uid || workspaceId) {
         return;
       }
+      
+      console.log('[Onboarding] Checking for existing workspaces...');
+      
+      // First check user-scoped localStorage
+      const existingWorkspaceId = getUserLocalStorage('onboarding_workspace_id');
+      if (existingWorkspaceId) {
+        console.log('[Onboarding] Found workspace ID in localStorage:', existingWorkspaceId);
+        
+        // Verify this workspace actually belongs to this user
+        try {
+          const workspaces = await DatabaseService.getWorkspacesByUser(user.uid);
+          const workspaceExists = workspaces.some(w => w.id === existingWorkspaceId);
+          
+          if (workspaceExists) {
+            console.log('[Onboarding] Verified workspace belongs to current user');
+            setWorkspaceId(existingWorkspaceId);
+            return;
+          } else {
+            console.warn('[Onboarding] Workspace in localStorage does not belong to current user, clearing');
+            removeUserLocalStorage('onboarding_workspace_id');
+          }
+        } catch (error) {
+          console.error('[Onboarding] Error verifying workspace:', error);
+          removeUserLocalStorage('onboarding_workspace_id');
+        }
+      }
 
-      setIsCreatingWorkspace(true);
       try {
         // Check if user already has workspaces in the database
         const existingWorkspaces = await DatabaseService.getWorkspacesByUser(user.uid);
+        console.log('[Onboarding] Found existing workspaces:', existingWorkspaces.length);
         
         if (existingWorkspaces.length > 0) {
           // Use the first existing workspace
           const firstWorkspace = existingWorkspaces[0];
+          console.log('[Onboarding] Using existing workspace:', firstWorkspace.id);
           setWorkspaceId(firstWorkspace.id);
-          localStorage.setItem('onboarding_workspace_id', firstWorkspace.id);
-          localStorage.setItem('is_onboarding', 'true');
-          console.log('Using existing workspace:', firstWorkspace.id);
+          setUserLocalStorage('onboarding_workspace_id', firstWorkspace.id);
+          setUserLocalStorage('is_onboarding', 'true');
         } else {
-          // Only create a new workspace if user has none
-          const newWorkspaceId = await DatabaseService.createWorkspace(user.uid, {
-            name: 'My Workspace', // Default name, will be updated in step 5
-            description: ''
-          });
-          setWorkspaceId(newWorkspaceId);
-          localStorage.setItem('onboarding_workspace_id', newWorkspaceId);
-          localStorage.setItem('is_onboarding', 'true');
-          console.log('Created new workspace:', newWorkspaceId);
+          console.log('[Onboarding] No existing workspace found. Will create after payment setup.');
         }
       } catch (error) {
-        console.error('Error setting up workspace:', error);
-        toast.error('Failed to initialize workspace');
-      } finally {
-        setIsCreatingWorkspace(false);
+        console.error('[Onboarding] Error checking workspaces:', error);
       }
     };
 
-    createDefaultWorkspace();
-  }, [user, workspaceId, isCreatingWorkspace]);
+    checkExistingWorkspace();
+  }, [user, workspaceId, getUserLocalStorage, removeUserLocalStorage, setUserLocalStorage]);
 
   // Load connected social accounts
   const loadConnectedAccounts = useCallback(async () => {
@@ -192,48 +261,127 @@ export default function OnboardingPage() {
 
   // Check if returning from OAuth and restore step
   useEffect(() => {
-    const returnStep = localStorage.getItem('onboarding_return_step');
-    const urlParams = new URLSearchParams(window.location.search);
-    const success = urlParams.get('success');
+    if (!user?.uid) return;
+    
+    const returnStep = getUserLocalStorage('onboarding_return_step');
+    const success = searchParams.get('success');
+    const error = searchParams.get('error');
+    
+    console.log('[Onboarding] OAuth callback check:', { success, error, returnStep });
     
     if (returnStep) {
+      console.log('[Onboarding] Restoring to step:', returnStep);
       setCurrentStep(parseInt(returnStep));
-      localStorage.removeItem('onboarding_return_step');
+      removeUserLocalStorage('onboarding_return_step');
     }
     
     // Check if there's a success message from social connection
     if (success) {
-      toast.success('Social account connected successfully!');
+      console.log('[Onboarding] Success param detected:', success);
+      // Map success codes to platform names
+      const platformNames: Record<string, string> = {
+        'linkedin_connected': 'LinkedIn',
+        'x_connected': 'X (Twitter)',
+        'facebook_connected': 'Facebook',
+        'threads_connected': 'Threads',
+      };
+      
+      const platformName = platformNames[success] || 'Social account';
+      console.log('[Onboarding] Showing success toast for:', platformName);
+      toast.success(`${platformName} connected successfully! 🎉`);
+      
       // Clean URL
-      window.history.replaceState({}, '', '/onboarding');
+      const newUrl = new URL(window.location.href);
+      newUrl.searchParams.delete('success');
+      window.history.replaceState({}, '', newUrl.pathname);
       
       // Set a flag to trigger account reload once workspaceId is available
-      localStorage.setItem('reload_social_accounts', 'true');
+      setUserLocalStorage('reload_social_accounts', 'true');
     }
-  }, []);
+    
+    // Check if there's an error message from social connection
+    if (error) {
+      console.log('[Onboarding] Error param detected:', error);
+      // Map error codes to user-friendly messages
+      const errorMessages: Record<string, string> = {
+        'linkedin_auth_failed': 'Failed to connect LinkedIn. Please try again.',
+        'x_auth_failed': 'Failed to connect X (Twitter). Please try again.',
+        'facebook_auth_failed': 'Failed to connect Facebook. Please try again.',
+        'threads_auth_failed': 'Failed to connect Threads. Please try again.',
+        'threads_auth_invalid': 'Invalid Threads authentication. Please try again.',
+        'token_exchange_failed': 'Failed to authenticate. Please try again.',
+        'profile_fetch_failed': 'Failed to fetch profile information. Please try again.',
+        'connection_failed': 'Failed to connect social account. Please try again.',
+        'missing_parameters': 'Invalid connection request. Please try again.',
+      };
+      
+      const errorMessage = errorMessages[error] || 'Failed to connect social account. Please try again.';
+      console.log('[Onboarding] Showing error toast:', errorMessage);
+      toast.error(errorMessage);
+      
+      // Clean URL
+      const newUrl = new URL(window.location.href);
+      newUrl.searchParams.delete('error');
+      window.history.replaceState({}, '', newUrl.pathname);
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.uid, searchParams]);
 
   // Reload accounts when returning from OAuth and workspaceId is available
   useEffect(() => {
-    const shouldReload = localStorage.getItem('reload_social_accounts');
+    if (!user?.uid) return;
+    
+    const shouldReload = getUserLocalStorage('reload_social_accounts');
     console.log('OAuth reload check:', { shouldReload, workspaceId, currentStep });
     if (shouldReload && workspaceId && currentStep === 4) {
       console.log('Triggering account reload after OAuth success');
-      localStorage.removeItem('reload_social_accounts');
+      removeUserLocalStorage('reload_social_accounts');
       loadConnectedAccounts();
     }
-  }, [workspaceId, currentStep, loadConnectedAccounts]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [workspaceId, currentStep, loadConnectedAccounts, user?.uid]);
 
-  const handleChange = (field: string, value: string) => {
+  const handleChange = async (field: string, value: string) => {
+    console.log('[Onboarding] handleChange:', { field, value, currentStep, workspaceId });
     setFormData(prev => ({ ...prev, [field]: value }));
     
     // Auto-advance to next step for steps 1 and 2 with animation
     if (currentStep === 1 && field === 'industry' && value !== '') {
+      console.log('[Onboarding] Saving industry:', value);
+      // Save industry to brand_profiles immediately
+      if (workspaceId) {
+        try {
+          const brandProfileRef = doc(db, 'brand_profiles', workspaceId);
+          await setDoc(brandProfileRef, {
+            industry: value,
+            workspaceId: workspaceId,
+            updatedAt: Timestamp.now()
+          }, { merge: true });
+          console.log('[Onboarding] Industry saved successfully');
+        } catch (error) {
+          console.error('Error saving industry:', error);
+        }
+      } else {
+        console.log('[Onboarding] No workspaceId yet, will save industry later');
+      }
+      
       setIsTransitioning(true);
       setTimeout(() => {
         setIsTransitioning(false);
         setCurrentStep(2);
       }, 500); // Delay for animation effect
     } else if (currentStep === 2 && field === 'referralSource' && value !== '') {
+      console.log('[Onboarding] Saving referral source:', value);
+      // Save referralSource to users collection immediately
+      if (user) {
+        try {
+          await updateUserProfile({ referralSource: value } as UserProfileUpdate);
+          console.log('[Onboarding] Referral source saved successfully');
+        } catch (error) {
+          console.error('Error saving referral source:', error);
+        }
+      }
+      
       setIsTransitioning(true);
       setTimeout(() => {
         setIsTransitioning(false);
@@ -259,10 +407,79 @@ export default function OnboardingPage() {
     }
   };
 
-  const handleNext = () => {
-    if (canProceedStep() && currentStep < totalSteps) {
-      setCurrentStep(currentStep + 1);
+  const handleNext = async () => {
+    if (!canProceedStep() || currentStep >= totalSteps) return;
+    
+    // Create workspace before moving to step 4 (social connections) if it doesn't exist
+    if (currentStep === 3 && !workspaceId && user?.uid) {
+      console.log('[Onboarding] Creating workspace before social connections step...');
+      console.log('[Onboarding] Current formData:', formData);
+      setIsCreatingWorkspace(true);
+      
+      try {
+        const newWorkspaceId = await DatabaseService.createWorkspace(user.uid, {
+          name: 'My Workspace',
+          description: ''
+        });
+        console.log('[Onboarding] Successfully created workspace:', newWorkspaceId);
+        setWorkspaceId(newWorkspaceId);
+        setUserLocalStorage('onboarding_workspace_id', newWorkspaceId);
+        setUserLocalStorage('is_onboarding', 'true');
+        
+        // Save both industry and website to brand profile
+        const brandProfileData: Record<string, string | Timestamp> = {
+          workspaceId: newWorkspaceId,
+          updatedAt: Timestamp.now()
+        };
+        
+        // Only add fields that have values
+        if (formData.industry) {
+          brandProfileData.industry = formData.industry;
+        }
+        if (formData.website) {
+          brandProfileData.website = formData.website;
+        }
+        
+        console.log('[Onboarding] Saving brand profile data:', brandProfileData);
+        const brandProfileRef = doc(db, 'brand_profiles', newWorkspaceId);
+        await setDoc(brandProfileRef, brandProfileData, { merge: true });
+        console.log('[Onboarding] Brand profile data saved successfully');
+      } catch (error) {
+        console.error('[Onboarding] Error creating workspace:', error);
+        toast.error('Failed to create workspace. Please try again.');
+        setIsCreatingWorkspace(false);
+        return;
+      } finally {
+        setIsCreatingWorkspace(false);
+      }
+    } else if (currentStep === 3 && workspaceId) {
+      // Save both industry and website when leaving step 3 if workspace already exists
+      console.log('[Onboarding] Updating existing workspace brand profile');
+      console.log('[Onboarding] Current formData:', formData);
+      try {
+        const brandProfileData: Record<string, string | Timestamp> = {
+          workspaceId: workspaceId,
+          updatedAt: Timestamp.now()
+        };
+        
+        // Only add fields that have values
+        if (formData.industry) {
+          brandProfileData.industry = formData.industry;
+        }
+        if (formData.website) {
+          brandProfileData.website = formData.website;
+        }
+        
+        console.log('[Onboarding] Saving brand profile data:', brandProfileData);
+        const brandProfileRef = doc(db, 'brand_profiles', workspaceId);
+        await setDoc(brandProfileRef, brandProfileData, { merge: true });
+        console.log('[Onboarding] Brand profile data saved successfully');
+      } catch (error) {
+        console.error('Error saving brand profile data:', error);
+      }
     }
+    
+    setCurrentStep(currentStep + 1);
   };
 
   const handleBack = () => {
@@ -318,61 +535,111 @@ export default function OnboardingPage() {
 
   const handlePaymentSuccess = async () => {
     setShowPaymentModal(false);
+    
+    // Refresh user profile to ensure paymentMethodCollected is updated
+    // This prevents the payment guard from redirecting back to onboarding
+    await refreshUserProfile();
+    
     await handleComplete();
   };
 
   const handleComplete = async () => {
-    if (!user?.uid || !workspaceId) {
-      toast.error('User not authenticated or workspace not created');
+    if (!user?.uid) {
+      toast.error('User not authenticated');
       return;
     }
 
+    // Prevent redirect loop by blocking the useEffect redirect
+    isCompletingOnboarding.current = true;
+    hasCompletedRef.current = true;
+
     try {
-      // Step 2: Save referralSource to users collection
+      console.log('[Onboarding] Starting completion process...');
+      
+      // Step 1: Create workspace if it doesn't exist (this happens AFTER payment setup)
+      let finalWorkspaceId = workspaceId;
+      
+      if (!finalWorkspaceId) {
+        console.log('[Onboarding] Creating workspace after payment setup...');
+        try {
+          finalWorkspaceId = await DatabaseService.createWorkspace(user.uid, {
+            name: 'My Workspace',
+            description: ''
+          });
+          console.log('[Onboarding] Successfully created workspace:', finalWorkspaceId);
+          setWorkspaceId(finalWorkspaceId);
+          setUserLocalStorage('onboarding_workspace_id', finalWorkspaceId);
+        } catch (workspaceError) {
+          console.error('[Onboarding] Failed to create workspace:', workspaceError);
+          toast.error('Failed to create workspace. Please try again.');
+          isCompletingOnboarding.current = false;
+          return;
+        }
+      } else {
+        console.log('[Onboarding] Using existing workspace:', finalWorkspaceId);
+      }
+      
+      // Step 2: Mark onboarding as completed in users collection
+      console.log('[Onboarding] Marking onboarding as completed...');
       await updateUserProfile({
-        referralSource: formData.referralSource,
         onboardingCompleted: true
       } as UserProfileUpdate);
       
-      // Steps 1 & 3: Save industry and website to brand_profiles collection
-      const brandProfileData: Partial<BrandProfile> = {
-        workspaceId: workspaceId,
-        industry: formData.industry,
-        website: formData.website,
-        brandName: '', // Will be updated later by user
-        tagline: '',
-        mission: '',
-        values: '',
-        targetAudience: '',
-        toneOfVoice: '',
-        brandPersonality: '',
-        keyMessages: '',
-        competitiveDifferentiators: '',
-        contentThemes: '',
-        doNotMention: ''
+      // Step 3: Create/update brand profile with all collected data
+      console.log('[Onboarding] Saving brand profile...');
+      console.log('[Onboarding] Current formData:', formData);
+      
+      // Only include fields that have values to avoid overwriting with empty strings
+      const brandProfileData: Record<string, string | Timestamp> = {
+        workspaceId: finalWorkspaceId,
+        updatedAt: Timestamp.now()
       };
       
-      // Use workspaceId as the document ID for brand_profiles
-      await DatabaseService.setDoc(
-        `brand_profiles/${workspaceId}`,
-        brandProfileData as Record<string, unknown>
-      );
+      // Only add industry and website if they have values
+      if (formData.industry) {
+        brandProfileData.industry = formData.industry;
+      }
+      if (formData.website) {
+        brandProfileData.website = formData.website;
+      }
       
+      console.log('[Onboarding] Brand profile data to save:', brandProfileData);
+      const brandProfileRef = doc(db, 'brand_profiles', finalWorkspaceId);
+      await setDoc(brandProfileRef, brandProfileData, { merge: true });
+      console.log('[Onboarding] Brand profile saved successfully');
+      
+      // Step 4: Refresh workspace context and verify
+      console.log('[Onboarding] Refreshing workspace data...');
       await refreshData();
       
-      // Clean up onboarding localStorage
+      // Verify workspace exists before redirecting
+      const verifyWorkspace = await DatabaseService.getWorkspacesByUser(user.uid);
+      console.log('[Onboarding] Verification: workspaces found:', verifyWorkspace.length);
+      
+      if (verifyWorkspace.length === 0) {
+        console.error('[Onboarding] CRITICAL: No workspace found after creation attempt!');
+        toast.error('Failed to create workspace. Please refresh and try again.');
+        isCompletingOnboarding.current = false;
+        return;
+      }
+      
+      // Step 5: Clean up onboarding localStorage
+      console.log('[Onboarding] Cleaning up localStorage...');
       if (typeof window !== 'undefined') {
         localStorage.removeItem('antwork_tour_completed');
-        localStorage.removeItem('onboarding_workspace_id');
-        localStorage.removeItem('is_onboarding');
+        removeUserLocalStorage('onboarding_workspace_id');
+        removeUserLocalStorage('is_onboarding');
       }
       
       toast.success('Welcome to Antwork! 🎉');
       
-      router.push(`/workspace/${workspaceId}/dashboard`);
+      console.log('[Onboarding] Redirecting to workspace dashboard...');
+      // Use replace instead of push to avoid back button issues
+      router.replace(`/workspace/${finalWorkspaceId}/dashboard`);
     } catch (error) {
-      console.error('Error during onboarding:', error);
+      console.error('[Onboarding] Error during onboarding completion:', error);
       toast.error('Failed to complete setup. Please try again.');
+      isCompletingOnboarding.current = false;
     }
   };
 
@@ -405,7 +672,7 @@ export default function OnboardingPage() {
 
     try {
       // Store current step so we can return here after OAuth
-      localStorage.setItem('onboarding_return_step', '4');
+      setUserLocalStorage('onboarding_return_step', '4');
       
       if (apiPlatform === 'threads') {
         const token = await user.getIdToken();
@@ -485,7 +752,7 @@ export default function OnboardingPage() {
           <div className="mb-12">
             <div className="mb-6">
               <Image 
-                src="/logo.png" 
+                src="/logo.svg" 
                 alt="Antwork Logo" 
                 width={48} 
                 height={48}
@@ -791,271 +1058,70 @@ export default function OnboardingPage() {
                 </p>
                 
                 <div className="grid grid-cols-4 gap-4 mb-8">
-                  {/* Creator Plan */}
-                  <div className="p-6 rounded-xl border-2 transition-all bg-white border-gray-200 flex flex-col">
-                    <div className="flex items-center gap-3 mb-4">
-                      <div className="w-12 h-12 rounded-lg bg-pink-100 flex items-center justify-center">
-                        <UserCircle className="w-6 h-6 text-pink-600" />
-                      </div>
-                      <div>
-                        <h3 className="font-bold text-lg text-palette-navy">Creator</h3>
-                        <p className="text-sm text-gray-500">Best for individual content creators</p>
-                      </div>
-                    </div>
-                    <div className="text-3xl font-bold text-palette-navy mb-4">
-                      €19 <span className="text-sm font-normal text-gray-500">/month</span>
-                    </div>
-                    <ul className="space-y-2 text-sm text-gray-600 mb-6">
-                      <li className="flex items-center gap-2">
-                        <Check className="w-4 h-4 text-palette-gold" />
-                        <span>4 social accounts</span>
-                      </li>
-                      <li className="flex items-center gap-2">
-                        <Check className="w-4 h-4 text-palette-gold" />
-                        <span>Posting plan</span>
-                      </li>
-                      <li className="flex items-center gap-2">
-                        <Check className="w-4 h-4 text-palette-gold" />
-                        <span>Analytics</span>
-                      </li>
-                    </ul>
-                    <Button
-                      onClick={() => handleStartTrial('creator')}
-                      disabled={isLoadingPayment}
-                      className="w-full bg-palette-navy text-white hover:bg-palette-navy/90 mt-auto disabled:opacity-50"
-                    >
-                      {isLoadingPayment && selectedPlan === 'creator' ? 'Loading...' : 'Start free trial'}
-                    </Button>
-                  </div>
-
-                  {/* Brand Plan */}
-                  <div className="p-6 rounded-xl border-2 transition-all bg-white border-gray-200 flex flex-col">
-                    <div className="flex items-center gap-3 mb-4">
-                      <div className="w-12 h-12 rounded-lg bg-red-100 flex items-center justify-center">
-                        <Store className="w-6 h-6 text-red-600" />
-                      </div>
-                      <div>
-                        <h3 className="font-bold text-lg text-palette-navy">Brand</h3>
-                        <p className="text-sm text-gray-500">Best for startups and small brands</p>
-                      </div>
-                    </div>
-                    <div className="text-3xl font-bold text-palette-navy mb-4">
-                      €29 <span className="text-sm font-normal text-gray-500">/month</span>
-                    </div>
-                    <ul className="space-y-2 text-sm text-gray-600 mb-6">
-                      <li className="flex items-center gap-2">
-                        <Check className="w-4 h-4 text-palette-gold" />
-                        <span>10 social accounts</span>
-                      </li>
-                      <li className="flex items-center gap-2">
-                        <Check className="w-4 h-4 text-palette-gold" />
-                        <span>5 workspaces</span>
-                      </li>
-                      <li className="flex items-center gap-2">
-                        <Check className="w-4 h-4 text-palette-gold" />
-                        <span>AI content generation</span>
-                      </li>
-                    </ul>
-                    <Button
-                      onClick={() => handleStartTrial('brand')}
-                      disabled={isLoadingPayment}
-                      className="w-full bg-palette-navy text-white hover:bg-palette-navy/90 mt-auto disabled:opacity-50"
-                    >
-                      {isLoadingPayment && selectedPlan === 'brand' ? 'Loading...' : 'Start free trial'}
-                    </Button>
-                  </div>
-
-                  {/* Business Plan - Highlighted */}
-                  <div className="p-6 rounded-xl border-2 transition-all border-palette-blue bg-palette-blue relative flex flex-col">
-                    <div className="absolute -top-3 right-4 bg-palette-gold text-palette-navy text-xs font-bold px-3 py-1 rounded-full">
-                      POPULAR
-                    </div>
-                    <div className="flex items-center gap-3 mb-4">
-                      <div className="w-12 h-12 rounded-lg bg-white flex items-center justify-center">
-                        <Briefcase className="w-6 h-6 text-palette-blue" />
-                      </div>
-                      <div>
-                        <h3 className="font-bold text-lg text-white">Business</h3>
-                        <p className="text-sm text-white/80">Best for businesses and organizations</p>
-                      </div>
-                    </div>
-                    <div className="text-3xl font-bold mb-4 text-white">
-                      €99 <span className="text-sm font-normal text-white/70">/month</span>
-                    </div>
-                    <ul className="space-y-2 text-sm text-white/90 mb-6">
-                      <li className="flex items-center gap-2">
-                        <Check className="w-4 h-4 text-white" />
-                        <span>100 social accounts</span>
-                      </li>
-                      <li className="flex items-center gap-2">
-                        <Check className="w-4 h-4 text-white" />
-                        <span>50 workspaces</span>
-                      </li>
-                      <li className="flex items-center gap-2">
-                        <Check className="w-4 h-4 text-white" />
-                        <span>Priority support</span>
-                      </li>
-                    </ul>
-                    <Button
-                      onClick={() => handleStartTrial('business')}
-                      disabled={isLoadingPayment}
-                      className="w-full bg-white text-palette-blue hover:bg-white/90 mt-auto font-semibold disabled:opacity-50"
-                    >
-                      {isLoadingPayment && selectedPlan === 'business' ? 'Loading...' : 'Start free trial'}
-                    </Button>
-                  </div>
-
-                  {/* Agency Plan */}
-                  <div className="p-6 rounded-xl border-2 transition-all bg-white border-gray-200 flex flex-col">
-                    <div className="flex items-center gap-3 mb-4">
-                      <div className="w-12 h-12 rounded-lg bg-green-100 flex items-center justify-center">
-                        <Users className="w-6 h-6 text-green-600" />
-                      </div>
-                      <div>
-                        <h3 className="font-bold text-lg text-palette-navy">Agency</h3>
-                        <p className="text-sm text-gray-500">Best for agencies with multiple clients</p>
-                      </div>
-                    </div>
-                    <div className="text-3xl font-bold text-palette-navy mb-4">
-                      €299 <span className="text-sm font-normal text-gray-500">/month</span>
-                    </div>
-                    <ul className="space-y-2 text-sm text-gray-600 mb-6">
-                      <li className="flex items-center gap-2">
-                        <Check className="w-4 h-4 text-palette-gold" />
-                        <span>∞ social accounts</span>
-                      </li>
-                      <li className="flex items-center gap-2">
-                        <Check className="w-4 h-4 text-palette-gold" />
-                        <span>∞ workspaces</span>
-                      </li>
-                      <li className="flex items-center gap-2">
-                        <Check className="w-4 h-4 text-palette-gold" />
-                        <span>White Label</span>
-                      </li>
-                    </ul>
-                    <Button
-                      onClick={() => handleStartTrial('agency')}
-                      disabled={isLoadingPayment}
-                      className="w-full bg-palette-navy text-white hover:bg-palette-navy/90 mt-auto disabled:opacity-50"
-                    >
-                      {isLoadingPayment && selectedPlan === 'agency' ? 'Loading...' : 'Start free trial'}
-                    </Button>
-                  </div>
+                  <PlanCard
+                    planId="starter"
+                    name={PLANS.starter.name}
+                    description={PLANS.starter.onboardingDescription}
+                    price={PLANS.starter.price}
+                    features={PLANS.starter.features}
+                    isPopular={PLANS.starter.isPopular}
+                    buttonText="Start free trial"
+                    buttonOnClick={() => handleStartTrial('starter')}
+                    isLoading={isLoadingPayment && selectedPlan === 'starter'}
+                    disabled={isLoadingPayment}
+                    variant="onboarding"
+                  />
+                  <PlanCard
+                    planId="growth"
+                    name={PLANS.growth.name}
+                    description={PLANS.growth.onboardingDescription}
+                    price={PLANS.growth.price}
+                    features={PLANS.growth.features}
+                    isPopular={PLANS.growth.isPopular}
+                    buttonText="Start free trial"
+                    buttonOnClick={() => handleStartTrial('growth')}
+                    isLoading={isLoadingPayment && selectedPlan === 'growth'}
+                    disabled={isLoadingPayment}
+                    variant="onboarding"
+                  />
+                  <PlanCard
+                    planId="business"
+                    name={PLANS.business.name}
+                    description={PLANS.business.onboardingDescription}
+                    price={PLANS.business.price}
+                    features={PLANS.business.features}
+                    isPopular={PLANS.business.isPopular}
+                    buttonText="Start free trial"
+                    buttonOnClick={() => handleStartTrial('business')}
+                    isLoading={isLoadingPayment && selectedPlan === 'business'}
+                    disabled={isLoadingPayment}
+                    variant="onboarding"
+                  />
+                  <PlanCard
+                    planId="agency"
+                    name={PLANS.agency.name}
+                    description={PLANS.agency.onboardingDescription}
+                    price={PLANS.agency.price}
+                    features={PLANS.agency.features}
+                    isPopular={PLANS.agency.isPopular}
+                    buttonText="Start free trial"
+                    buttonOnClick={() => handleStartTrial('agency')}
+                    isLoading={isLoadingPayment && selectedPlan === 'agency'}
+                    disabled={isLoadingPayment}
+                    variant="onboarding"
+                  />
                 </div>
 
                 {/* Detailed Comparison Table */}
                 <div className="mt-12">
-                    <h3 className="text-2xl font-bold text-palette-navy mb-6">All features</h3>
-                    <div className="overflow-x-auto">
-                      <table className="w-full border-collapse">
-                        <thead>
-                          <tr className="border-b-2 border-gray-200">
-                            <th className="text-left py-4 px-4 font-semibold text-palette-navy"></th>
-                            <th className="text-center py-4 px-4 font-semibold text-palette-navy">Creator</th>
-                            <th className="text-center py-4 px-4 font-semibold text-palette-navy">Brand</th>
-                            <th className="text-center py-4 px-4 font-semibold text-palette-navy bg-palette-blue/5">Business</th>
-                            <th className="text-center py-4 px-4 font-semibold text-palette-navy">Agency</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          <tr className="border-b border-gray-200">
-                            <td colSpan={5} className="py-3 px-4 font-bold text-palette-navy bg-gray-50">Social accounts</td>
-                          </tr>
-                          <tr className="border-b border-gray-100">
-                            <td className="py-3 px-4 text-gray-600">Allowed social accounts</td>
-                            <td className="text-center py-3 px-4">4</td>
-                            <td className="text-center py-3 px-4">10</td>
-                            <td className="text-center py-3 px-4 bg-palette-blue/5">100</td>
-                            <td className="text-center py-3 px-4">500</td>
-                          </tr>
-                          <tr className="border-b border-gray-100">
-                            <td className="py-3 px-4 text-gray-600">Social platforms</td>
-                            <td className="text-center py-3 px-4">All</td>
-                            <td className="text-center py-3 px-4">All</td>
-                            <td className="text-center py-3 px-4 bg-palette-blue/5">All</td>
-                            <td className="text-center py-3 px-4">All</td>
-                          </tr>
-                          <tr className="border-b border-gray-200">
-                            <td colSpan={5} className="py-3 px-4 font-bold text-palette-navy bg-gray-50">Scheduling</td>
-                          </tr>
-                          <tr className="border-b border-gray-100">
-                            <td className="py-3 px-4 text-gray-600">Schedule into the future</td>
-                            <td className="text-center py-3 px-4">14 days</td>
-                            <td className="text-center py-3 px-4">60 days</td>
-                            <td className="text-center py-3 px-4 bg-palette-blue/5">Unlimited</td>
-                            <td className="text-center py-3 px-4">Unlimited</td>
-                          </tr>
-                          <tr className="border-b border-gray-100">
-                            <td className="py-3 px-4 text-gray-600">Scheduled posts</td>
-                            <td className="text-center py-3 px-4">30</td>
-                            <td className="text-center py-3 px-4">500</td>
-                            <td className="text-center py-3 px-4 bg-palette-blue/5">Unlimited</td>
-                            <td className="text-center py-3 px-4">Unlimited</td>
-                          </tr>
-                          <tr className="border-b border-gray-200">
-                            <td colSpan={5} className="py-3 px-4 font-bold text-palette-navy bg-gray-50">AI</td>
-                          </tr>
-                          <tr className="border-b border-gray-100">
-                            <td className="py-3 px-4 text-gray-600">AI Writing Assistant</td>
-                            <td className="text-center py-3 px-4"><Check className="w-5 h-5 text-palette-blue mx-auto" /></td>
-                            <td className="text-center py-3 px-4"><Check className="w-5 h-5 text-palette-blue mx-auto" /></td>
-                            <td className="text-center py-3 px-4 bg-palette-blue/5"><Check className="w-5 h-5 text-palette-blue mx-auto" /></td>
-                            <td className="text-center py-3 px-4"><Check className="w-5 h-5 text-palette-blue mx-auto" /></td>
-                          </tr>
-                          <tr className="border-b border-gray-100">
-                            <td className="py-3 px-4 text-gray-600">AI credits</td>
-                            <td className="text-center py-3 px-4">2,500</td>
-                            <td className="text-center py-3 px-4">10,000</td>
-                            <td className="text-center py-3 px-4 bg-palette-blue/5">50,000</td>
-                            <td className="text-center py-3 px-4">100,000</td>
-                          </tr>
-                          <tr className="border-b border-gray-200">
-                            <td colSpan={5} className="py-3 px-4 font-bold text-palette-navy bg-gray-50">Collaboration</td>
-                          </tr>
-                          <tr className="border-b border-gray-100">
-                            <td className="py-3 px-4 text-gray-600">Workspaces</td>
-                            <td className="text-center py-3 px-4">—</td>
-                            <td className="text-center py-3 px-4">5</td>
-                            <td className="text-center py-3 px-4 bg-palette-blue/5">50</td>
-                            <td className="text-center py-3 px-4">100</td>
-                          </tr>
-                          <tr className="border-b border-gray-100">
-                            <td className="py-3 px-4 text-gray-600">Team members</td>
-                            <td className="text-center py-3 px-4">—</td>
-                            <td className="text-center py-3 px-4">5 / workspace</td>
-                            <td className="text-center py-3 px-4 bg-palette-blue/5">20 / workspace</td>
-                            <td className="text-center py-3 px-4">20 / workspace</td>
-                          </tr>
-                          <tr className="border-b border-gray-200">
-                            <td colSpan={5} className="py-3 px-4 font-bold text-palette-navy bg-gray-50">Advanced</td>
-                          </tr>
-                          <tr className="border-b border-gray-100">
-                            <td className="py-3 px-4 text-gray-600">White Label</td>
-                            <td className="text-center py-3 px-4">—</td>
-                            <td className="text-center py-3 px-4">—</td>
-                            <td className="text-center py-3 px-4 bg-palette-blue/5">—</td>
-                            <td className="text-center py-3 px-4"><Check className="w-5 h-5 text-palette-blue mx-auto" /></td>
-                          </tr>
-                          <tr className="border-b border-gray-200">
-                            <td colSpan={5} className="py-3 px-4 font-bold text-palette-navy bg-gray-50">Support</td>
-                          </tr>
-                          <tr className="border-b border-gray-100">
-                            <td className="py-3 px-4 text-gray-600">Priority</td>
-                            <td className="text-center py-3 px-4 text-gray-500">Medium</td>
-                            <td className="text-center py-3 px-4 text-gray-500">High</td>
-                            <td className="text-center py-3 px-4 bg-palette-blue/5 text-gray-700">Highest</td>
-                            <td className="text-center py-3 px-4 text-gray-700">Highest</td>
-                          </tr>
-                        </tbody>
-                      </table>
-                    </div>
+                  <PlanComparisonTable />
                 </div>
               </div>
             )}
 
             {/* Payment Modal */}
             <Dialog open={showPaymentModal} onOpenChange={setShowPaymentModal}>
-              <DialogContent className="sm:max-w-7xl bg-white">
+              <DialogContent className="sm:max-w-7xl bg-white" onInteractOutside={(e) => e.preventDefault()}>
                 <DialogHeader>
                   <DialogTitle className="text-2xl font-bold text-palette-navy">Payment details</DialogTitle>
                 </DialogHeader>
@@ -1102,17 +1168,17 @@ export default function OnboardingPage() {
                             7 days for free
                           </p>
                           <p className="text-lg text-gray-600">
-                            Then €{selectedPlan === 'creator' ? '19.00' : selectedPlan === 'brand' ? '29.00' : selectedPlan === 'business' ? '99.00' : '299.00'} / month
+                            Then €{selectedPlan === 'starter' ? '19.00' : selectedPlan === 'growth' ? '29.00' : selectedPlan === 'business' ? '89.00' : '249.00'} / month
                           </p>
                         </div>
 
                         <div className="flex items-center gap-3 py-4 border-y">
-                          {selectedPlan === 'creator' && (
+                          {selectedPlan === 'starter' && (
                             <div className="w-10 h-10 rounded-lg bg-pink-100 flex items-center justify-center">
                               <UserCircle className="w-5 h-5 text-pink-600" />
                             </div>
                           )}
-                          {selectedPlan === 'brand' && (
+                          {selectedPlan === 'growth' && (
                             <div className="w-10 h-10 rounded-lg bg-red-100 flex items-center justify-center">
                               <Store className="w-5 h-5 text-red-600" />
                             </div>
@@ -1133,11 +1199,11 @@ export default function OnboardingPage() {
                         <div className="space-y-3">
                           <div className="flex justify-between">
                             <span className="text-gray-600">Subtotal</span>
-                            <span className="font-semibold text-palette-navy">€{selectedPlan === 'creator' ? '19.00' : selectedPlan === 'brand' ? '29.00' : selectedPlan === 'business' ? '99.00' : '299.00'}</span>
+                            <span className="font-semibold text-palette-navy">€{selectedPlan === 'starter' ? '19.00' : selectedPlan === 'growth' ? '29.00' : selectedPlan === 'business' ? '89.00' : '249.00'}</span>
                           </div>
                           <div className="flex justify-between">
                             <span className="text-gray-600">Total after trial</span>
-                            <span className="font-semibold text-palette-navy">€{selectedPlan === 'creator' ? '19.00' : selectedPlan === 'brand' ? '29.00' : selectedPlan === 'business' ? '99.00' : '299.00'}</span>
+                            <span className="font-semibold text-palette-navy">€{selectedPlan === 'starter' ? '19.00' : selectedPlan === 'growth' ? '29.00' : selectedPlan === 'business' ? '89.00' : '249.00'}</span>
                           </div>
                           <div className="flex justify-between text-lg font-bold pt-3 border-t">
                             <span className="text-palette-navy">Total due today</span>
@@ -1191,10 +1257,10 @@ export default function OnboardingPage() {
               {currentStep >= 3 && currentStep < totalSteps && (
                 <Button
                   onClick={handleNext}
-                  disabled={!canProceedStep()}
+                  disabled={!canProceedStep() || isCreatingWorkspace}
                   className="bg-palette-gold text-palette-navy hover:bg-palette-gold/90 px-8 font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  Continue
+                  {isCreatingWorkspace ? 'Creating workspace...' : 'Continue'}
                 </Button>
               )}
             </div>

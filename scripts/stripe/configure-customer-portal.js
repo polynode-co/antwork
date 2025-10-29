@@ -29,13 +29,19 @@ async function configureCustomerPortal() {
       const pricesPath = path.resolve(__dirname, 'stripe-price-ids.json');
       if (fs.existsSync(pricesPath)) {
         const priceIds = JSON.parse(fs.readFileSync(pricesPath, 'utf8'));
-        // Optional: if present, include products for allowed updates
+        // Include all 4 pricing tiers for allowed updates
         productsConfig = [
           priceIds.starter && priceIds.starter.product_id
             ? { product: priceIds.starter.product_id, prices: [priceIds.starter.monthly_price_id, priceIds.starter.yearly_price_id].filter(Boolean) }
             : null,
-          priceIds.pro && priceIds.pro.product_id
-            ? { product: priceIds.pro.product_id, prices: [priceIds.pro.monthly_price_id, priceIds.pro.yearly_price_id].filter(Boolean) }
+          priceIds.growth && priceIds.growth.product_id
+            ? { product: priceIds.growth.product_id, prices: [priceIds.growth.monthly_price_id, priceIds.growth.yearly_price_id].filter(Boolean) }
+            : null,
+          priceIds.business && priceIds.business.product_id
+            ? { product: priceIds.business.product_id, prices: [priceIds.business.monthly_price_id, priceIds.business.yearly_price_id].filter(Boolean) }
+            : null,
+          priceIds.agency && priceIds.agency.product_id
+            ? { product: priceIds.agency.product_id, prices: [priceIds.agency.monthly_price_id, priceIds.agency.yearly_price_id].filter(Boolean) }
             : null,
         ].filter(Boolean);
         if (productsConfig.length === 0) productsConfig = undefined;
@@ -119,12 +125,19 @@ async function updateCustomerPortal(configurationId) {
       const pricesPath = path.resolve(__dirname, 'stripe-price-ids.json');
       if (fs.existsSync(pricesPath)) {
         const priceIds = JSON.parse(fs.readFileSync(pricesPath, 'utf8'));
+        // Include all 4 pricing tiers for allowed updates
         productsConfig = [
           priceIds.starter && priceIds.starter.product_id
             ? { product: priceIds.starter.product_id, prices: [priceIds.starter.monthly_price_id, priceIds.starter.yearly_price_id].filter(Boolean) }
             : null,
-          priceIds.pro && priceIds.pro.product_id
-            ? { product: priceIds.pro.product_id, prices: [priceIds.pro.monthly_price_id, priceIds.pro.yearly_price_id].filter(Boolean) }
+          priceIds.growth && priceIds.growth.product_id
+            ? { product: priceIds.growth.product_id, prices: [priceIds.growth.monthly_price_id, priceIds.growth.yearly_price_id].filter(Boolean) }
+            : null,
+          priceIds.business && priceIds.business.product_id
+            ? { product: priceIds.business.product_id, prices: [priceIds.business.monthly_price_id, priceIds.business.yearly_price_id].filter(Boolean) }
+            : null,
+          priceIds.agency && priceIds.agency.product_id
+            ? { product: priceIds.agency.product_id, prices: [priceIds.agency.monthly_price_id, priceIds.agency.yearly_price_id].filter(Boolean) }
             : null,
         ].filter(Boolean);
         if (productsConfig.length === 0) productsConfig = undefined;

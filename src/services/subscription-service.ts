@@ -11,7 +11,7 @@ export interface UserSubscription {
   stripeCustomerId: string;
   subscriptionId: string;
   subscriptionStatus: 'active' | 'canceled' | 'incomplete' | 'incomplete_expired' | 'past_due' | 'trialing' | 'unpaid';
-  plan: 'starter' | 'pro' | 'free';
+  plan: 'starter' | 'growth' | 'business' | 'agency' | 'free';
   currentPeriodStart?: Date;
   currentPeriodEnd?: Date;
   trialEnd?: Date;
@@ -167,10 +167,28 @@ export class SubscriptionService {
    */
   static getSubscriptionLimits(plan: UserSubscription['plan']): SubscriptionLimits {
     switch (plan) {
-      case 'pro':
+      case 'growth':
         return {
-          maxWorkspaces: -1, // Unlimited
-          maxWorkspaceMembers: 10,
+          maxWorkspaces: 5,
+          maxWorkspaceMembers: 5,
+          hasAdvancedAnalytics: true,
+          hasPrioritySupport: true,
+          hasWhiteLabelReports: false,
+          hasCustomIntegrations: false,
+        };
+      case 'business':
+        return {
+          maxWorkspaces: 50,
+          maxWorkspaceMembers: 20,
+          hasAdvancedAnalytics: true,
+          hasPrioritySupport: true,
+          hasWhiteLabelReports: false,
+          hasCustomIntegrations: true,
+        };
+      case 'agency':
+        return {
+          maxWorkspaces: 100,
+          maxWorkspaceMembers: 20,
           hasAdvancedAnalytics: true,
           hasPrioritySupport: true,
           hasWhiteLabelReports: true,
@@ -304,13 +322,23 @@ export class SubscriptionService {
   static mapStripePriceToPlan(priceId: string): UserSubscription['plan'] {
     // Map based on your actual price IDs from stripe-service.ts
     const starterPrices = [
-      'price_1SE6QWBpr65SSTMTUkpBUCLH', // Starter Monthly
-      'price_1SE6QXBpr65SSTMTRYJsbK6H',  // Starter Yearly
+      'price_1SNXfQAwJiqMayH6ouSBRCQz', // Starter Monthly
+      'price_1SNXfQAwJiqMayH6KyKYYIxZ',  // Starter Yearly
     ];
     
-    const proPrices = [
-      'price_1SE6QXBpr65SSTMTronIslk3', // Pro Monthly
-      'price_1SE6QYBpr65SSTMTdGOYZ4FR', // Pro Yearly
+    const growthPrices = [
+      'price_1SNXfRAwJiqMayH6Hdy0Khec', // Growth Monthly
+      'price_1SNXfRAwJiqMayH6tpVRCrqG', // Growth Yearly
+    ];
+
+    const businessPrices = [
+      'price_1SNXfSAwJiqMayH6NXUDDBD7', // Business Monthly
+      'price_1SNXfSAwJiqMayH6OxEjRCha', // Business Yearly
+    ];
+
+    const agencyPrices = [
+      'price_1SNXfTAwJiqMayH6zSOr9Kav', // Agency Monthly
+      'price_1SNXfTAwJiqMayH6UnxNmRNX', // Agency Yearly
     ];
 
     console.log('🔍 Mapping price ID to plan:', priceId);
@@ -318,9 +346,15 @@ export class SubscriptionService {
     if (starterPrices.includes(priceId)) {
       console.log('✅ Mapped to starter plan');
       return 'starter';
-    } else if (proPrices.includes(priceId)) {
-      console.log('✅ Mapped to pro plan');
-      return 'pro';
+    } else if (growthPrices.includes(priceId)) {
+      console.log('✅ Mapped to growth plan');
+      return 'growth';
+    } else if (businessPrices.includes(priceId)) {
+      console.log('✅ Mapped to business plan');
+      return 'business';
+    } else if (agencyPrices.includes(priceId)) {
+      console.log('✅ Mapped to agency plan');
+      return 'agency';
     }
 
     console.log('⚠️ Price ID not recognized, defaulting to free:', priceId);
@@ -421,19 +455,33 @@ export class SubscriptionService {
    */
   static getPlanNameFromPriceId(priceId: string): string {
     const starterPrices = [
-      'price_1SE6QWBpr65SSTMTUkpBUCLH', // Starter Monthly
-      'price_1SE6QXBpr65SSTMTRYJsbK6H',  // Starter Yearly
+      'price_1SNXfQAwJiqMayH6ouSBRCQz', // Starter Monthly
+      'price_1SNXfQAwJiqMayH6KyKYYIxZ',  // Starter Yearly
     ];
     
-    const proPrices = [
-      'price_1SE6QXBpr65SSTMTronIslk3', // Pro Monthly
-      'price_1SE6QYBpr65SSTMTdGOYZ4FR', // Pro Yearly
+    const growthPrices = [
+      'price_1SNXfRAwJiqMayH6Hdy0Khec', // Growth Monthly
+      'price_1SNXfRAwJiqMayH6tpVRCrqG', // Growth Yearly
+    ];
+
+    const businessPrices = [
+      'price_1SNXfSAwJiqMayH6NXUDDBD7', // Business Monthly
+      'price_1SNXfSAwJiqMayH6OxEjRCha', // Business Yearly
+    ];
+
+    const agencyPrices = [
+      'price_1SNXfTAwJiqMayH6zSOr9Kav', // Agency Monthly
+      'price_1SNXfTAwJiqMayH6UnxNmRNX', // Agency Yearly
     ];
 
     if (starterPrices.includes(priceId)) {
       return 'Starter';
-    } else if (proPrices.includes(priceId)) {
-      return 'Pro';
+    } else if (growthPrices.includes(priceId)) {
+      return 'Growth';
+    } else if (businessPrices.includes(priceId)) {
+      return 'Business';
+    } else if (agencyPrices.includes(priceId)) {
+      return 'Agency';
     }
 
     return 'Unknown';

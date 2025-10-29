@@ -67,46 +67,71 @@ export const PRICING_TIERS: PricingTier[] = [
     name: 'Starter',
     price: {
       monthly: 19,
-      yearly: 228, // $19/month × 12 months = $228 total
+      yearly: 182.40, // €19/month × 12 months × 0.8 (20% discount) = €182.40
     },
     features: [
-      '1 active workspace',
-      'All 6 journey stages',
-      'Basic AI coaching',
-      'Market intelligence alerts',
-      'Template library access',
-      'Export workspace reports',
-      'Email support',
+      '5 social accounts',
+      '1 workspace',
+      '50 scheduled posts',
+      'AntworkAI',
     ],
     stripePriceId: {
-      monthly: 'price_1SE6QWBpr65SSTMTUkpBUCLH', // Starter Monthly
-      yearly: 'price_1SE6QXBpr65SSTMTRYJsbK6H',   // Starter Yearly
+      monthly: 'price_1SNXfQAwJiqMayH6ouSBRCQz', // Starter Monthly
+      yearly: 'price_1SNXfQAwJiqMayH6KyKYYIxZ',   // Starter Yearly
     },
   },
   {
-    id: 'pro',
-    name: 'Pro',
+    id: 'growth',
+    name: 'Growth',
     price: {
-      monthly: 38,
-      yearly: 456, // $38/month × 12 months = $456 total
+      monthly: 29,
+      yearly: 278.40, // €29/month × 12 months × 0.8 (20% discount) = €278.40
     },
     features: [
-      'Unlimited workspaces',
-      'All 6 journey stages',
-      'Advanced AI coaching',
-      'Real-time market intelligence',
-      'Premium template library',
-      'Advanced export options',
-      'Priority email support',
-      'Advanced analytics',
-      'Priority AI responses',
-      'Basic integrations',
-      'Workspace collaboration',
-      'White-label reports',
+      '15 social accounts',
+      '5 workspaces',
+      '300 scheduled posts',
+      'AntworkAI',
     ],
     stripePriceId: {
-      monthly: 'price_1SE6QXBpr65SSTMTronIslk3', // Pro Monthly
-      yearly: 'price_1SE6QYBpr65SSTMTdGOYZ4FR',   // Pro Yearly
+      monthly: 'price_1SNXfRAwJiqMayH6Hdy0Khec', // Growth Monthly
+      yearly: 'price_1SNXfRAwJiqMayH6tpVRCrqG',   // Growth Yearly
+    },
+  },
+  {
+    id: 'business',
+    name: 'Business',
+    price: {
+      monthly: 89,
+      yearly: 854.40, // €89/month × 12 months × 0.8 (20% discount) = €854.40
+    },
+    features: [
+      '100 social accounts',
+      '50 workspaces',
+      'Unlimited scheduled posts',
+      'Priority support',
+    ],
+    stripePriceId: {
+      monthly: 'price_1SNXfSAwJiqMayH6NXUDDBD7', // Business Monthly
+      yearly: 'price_1SNXfSAwJiqMayH6OxEjRCha',   // Business Yearly
+    },
+  },
+  {
+    id: 'agency',
+    name: 'Agency',
+    price: {
+      monthly: 249,
+      yearly: 2390.40, // €249/month × 12 months × 0.8 (20% discount) = €2390.40
+    },
+    features: [
+      '500 social accounts',
+      '100 workspaces',
+      'Unlimited scheduled posts',
+      'Priority support',
+    ],
+    stripePriceId: {
+      monthly: 'price_1SNXfTAwJiqMayH6zSOr9Kav', // Agency Monthly
+      yearly: 'price_1SNXfTAwJiqMayH6UnxNmRNX',   // Agency Yearly
     },
   },
 ]; 

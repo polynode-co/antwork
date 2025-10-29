@@ -182,7 +182,7 @@ export function CreateWorkspaceDialog({ trigger, onSuccess }: CreateWorkspaceDia
                   <>
                     Create Workspace
                     <Image 
-                      src="/logo.png" 
+                      src="/logo.svg" 
                       alt="Antwork Logo" 
                       width={16} 
                       height={16}
