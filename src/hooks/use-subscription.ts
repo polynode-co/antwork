@@ -57,7 +57,7 @@ export function useSubscription() {
   };
 
   const getCurrentPlan = (): UserSubscription['plan'] => {
-    return subscription?.plan || 'free';
+    return subscription?.plan || 'starter'; // Default to starter plan
   };
 
   const getSubscriptionLimits = (): SubscriptionLimits => {

@@ -11,7 +11,7 @@ export interface UserSubscription {
   stripeCustomerId: string;
   subscriptionId: string;
   subscriptionStatus: 'active' | 'canceled' | 'incomplete' | 'incomplete_expired' | 'past_due' | 'trialing' | 'unpaid';
-  plan: 'starter' | 'growth' | 'business' | 'agency' | 'free';
+  plan: 'starter' | 'growth' | 'business' | 'agency';
   currentPeriodStart?: Date;
   currentPeriodEnd?: Date;
   trialEnd?: Date;
@@ -89,7 +89,7 @@ export class SubscriptionService {
             stripeCustomerId: (data.stripeCustomerId as string) || null,
             subscriptionId: (data.subscriptionId as string) || null,
             subscriptionStatus: (data.subscriptionStatus as UserSubscription['subscriptionStatus']) || 'active',
-            plan: (data.plan as UserSubscription['plan']) || 'free',
+            plan: (data.plan as UserSubscription['plan']) || 'starter', // Default to starter plan
             currentPeriodStart: data.currentPeriodStart && typeof (data.currentPeriodStart as { toDate?: () => Date }).toDate === 'function'
               ? (data.currentPeriodStart as { toDate: () => Date }).toDate()
               : undefined,
@@ -207,23 +207,12 @@ export class SubscriptionService {
           hasCustomIntegrations: true,
         };
       case 'starter':
+      default:
         return {
           maxWorkspaces: 1,
           maxSocialAccounts: 5,
           maxScheduledPosts: 50,
           maxAICredits: 2500,
-          hasAdvancedAnalytics: false,
-          hasPrioritySupport: false,
-          hasWhiteLabelReports: false,
-          hasCustomIntegrations: false,
-        };
-      case 'free':
-      default:
-        return {
-          maxWorkspaces: 1, // Free users can have 1 workspace
-          maxSocialAccounts: 0,
-          maxScheduledPosts: 0,
-          maxAICredits: 0,
           hasAdvancedAnalytics: false,
           hasPrioritySupport: false,
           hasWhiteLabelReports: false,
@@ -265,10 +254,10 @@ export class SubscriptionService {
   static async getCurrentPlan(userId: string): Promise<UserSubscription['plan']> {
     try {
       const subscription = await this.getUserSubscription(userId);
-      return subscription?.plan || 'free';
+      return subscription?.plan || 'starter'; // Default to starter plan
     } catch (error) {
       console.error('❌ Error getting current plan:', error);
-      return 'free';
+      return 'starter'; // Default to starter plan
     }
   }
 
@@ -283,7 +272,7 @@ export class SubscriptionService {
         stripeCustomerId: null,
         subscriptionId: null,
         subscriptionStatus: 'canceled',
-        plan: 'free',
+        plan: 'starter', // Reset to starter plan
       });
 
       console.log('✅ Subscription data cleared for user:', userId);
@@ -375,8 +364,8 @@ export class SubscriptionService {
       return 'agency';
     }
 
-    console.log('⚠️ Price ID not recognized, defaulting to free:', priceId);
-    return 'free';
+    console.log('⚠️ Price ID not recognized, defaulting to starter:', priceId);
+    return 'starter'; // Default to starter plan
   }
 
   /**
@@ -539,7 +528,7 @@ export class SubscriptionService {
   static async getAICreditsRemaining(userId: string): Promise<number> {
     try {
       const subscription = await this.getUserSubscription(userId);
-      const plan = subscription?.plan || 'free';
+      const plan = subscription?.plan || 'starter'; // Default to starter plan
       const limits = this.getSubscriptionLimits(plan);
 
       const userRef = doc(db, this.COLLECTION_NAME, userId);

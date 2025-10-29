@@ -10,28 +10,24 @@ import { getAdminDb } from './firebase-admin';
 // Plan limits configuration
 const PLAN_LIMITS = {
   socialAccounts: {
-    free: 0,
     starter: 5,
     growth: 15,
     business: 100,
     agency: 500,
   },
   scheduledPosts: {
-    free: 0,
     starter: 50,
     growth: 300,
     business: null, // unlimited
     agency: null, // unlimited
   },
   aiCredits: {
-    free: 0,
     starter: 2500,
     growth: 10000,
     business: 50000,
     agency: 100000,
   },
   workspaces: {
-    free: 1,
     starter: 1,
     growth: 5,
     business: 50,
@@ -39,7 +35,7 @@ const PLAN_LIMITS = {
   },
 };
 
-type PlanType = 'free' | 'starter' | 'growth' | 'business' | 'agency';
+type PlanType = 'starter' | 'growth' | 'business' | 'agency';
 type QuotaType = keyof typeof PLAN_LIMITS;
 
 /**
@@ -49,7 +45,33 @@ type QuotaType = keyof typeof PLAN_LIMITS;
 export async function checkSocialAccountLimit(userId: string): Promise<void> {
   const adminDb = getAdminDb();
   
-  // Get current count of active social accounts
+  // Get user's plan and onboarding status
+  const userDoc = await adminDb.collection('users').doc(userId).get();
+  const userData = userDoc.data();
+  const plan = (userData?.plan as PlanType) || 'starter'; // Default to starter plan
+  const onboardingCompleted = userData?.onboardingCompleted || false;
+  
+  // During onboarding (before plan selection), allow up to 5 social accounts
+  // This matches the "starter" plan limit and allows users to connect accounts before choosing a plan
+  if (!onboardingCompleted) {
+    const accountsSnapshot = await adminDb
+      .collection('social_accounts')
+      .where('ownerId', '==', userId)
+      .where('isActive', '==', true)
+      .get();
+    
+    const currentCount = accountsSnapshot.size;
+    const onboardingLimit = 5; // Starter plan limit
+    
+    if (currentCount >= onboardingLimit) {
+      throw new Error(
+        `Please complete onboarding to connect more accounts. You can connect up to ${onboardingLimit} accounts during setup.`
+      );
+    }
+    return;
+  }
+  
+  // After onboarding, enforce plan limits
   const accountsSnapshot = await adminDb
     .collection('social_accounts')
     .where('ownerId', '==', userId)
@@ -57,12 +79,6 @@ export async function checkSocialAccountLimit(userId: string): Promise<void> {
     .get();
 
   const currentCount = accountsSnapshot.size;
-
-  // Get user's plan
-  const userDoc = await adminDb.collection('users').doc(userId).get();
-  const userData = userDoc.data();
-  const plan = (userData?.plan as PlanType) || 'free';
-
   const limit = PLAN_LIMITS.socialAccounts[plan];
 
   if (currentCount >= limit) {
@@ -90,7 +106,7 @@ export async function checkWorkspaceLimit(userId: string): Promise<void> {
   // Get user's plan
   const userDoc = await adminDb.collection('users').doc(userId).get();
   const userData = userDoc.data();
-  const plan = (userData?.plan as PlanType) || 'free';
+  const plan = (userData?.plan as PlanType) || 'starter'; // Default to starter plan
 
   const limit = PLAN_LIMITS.workspaces[plan];
 
@@ -111,7 +127,7 @@ export async function checkScheduledPostLimit(userId: string): Promise<void> {
   // Get user's plan
   const userDoc = await adminDb.collection('users').doc(userId).get();
   const userData = userDoc.data();
-  const plan = (userData?.plan as PlanType) || 'free';
+  const plan = (userData?.plan as PlanType) || 'starter'; // Default to starter plan
 
   const limit = PLAN_LIMITS.scheduledPosts[plan];
 
@@ -146,7 +162,7 @@ export async function checkAICredits(userId: string, requiredCredits: number): P
   // Get user's plan and credits used
   const userDoc = await adminDb.collection('users').doc(userId).get();
   const userData = userDoc.data();
-  const plan = (userData?.plan as PlanType) || 'free';
+  const plan = (userData?.plan as PlanType) || 'starter'; // Default to starter plan
   const creditsUsed = (userData?.aiCreditsUsed as number) || 0;
 
   const totalCredits = PLAN_LIMITS.aiCredits[plan];
@@ -174,6 +190,6 @@ export async function getUserPlan(userId: string): Promise<PlanType> {
   
   const userDoc = await adminDb.collection('users').doc(userId).get();
   const userData = userDoc.data();
-  return (userData?.plan as PlanType) || 'free';
+  return (userData?.plan as PlanType) || 'starter'; // Default to starter plan
 }
 

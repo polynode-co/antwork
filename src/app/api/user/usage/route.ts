@@ -6,12 +6,6 @@ import { getAuth } from 'firebase-admin/auth';
 export const dynamic = 'force-dynamic';
 
 const PLAN_LIMITS = {
-  free: {
-    socialAccounts: 0,
-    scheduledPosts: 0,
-    aiCredits: 0,
-    workspaces: 1,
-  },
   starter: {
     socialAccounts: 5,
     scheduledPosts: 50,
@@ -76,12 +70,12 @@ export async function GET(request: NextRequest) {
     }
 
     const userData = userDoc.data();
-    const plan = (userData?.plan as keyof typeof PLAN_LIMITS) || 'free';
+    const plan = (userData?.plan as keyof typeof PLAN_LIMITS) || 'starter'; // Default to starter plan
     const subscriptionStatus = userData?.subscriptionStatus || 'inactive';
     const aiCreditsUsed = (userData?.aiCreditsUsed as number) || 0;
 
     // Get plan limits
-    const limits = PLAN_LIMITS[plan] || PLAN_LIMITS.free;
+    const limits = PLAN_LIMITS[plan] || PLAN_LIMITS.starter;
 
     // Count social accounts owned by the user
     const socialAccountsSnapshot = await adminDb

@@ -21,7 +21,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 
 interface UsageData {
-  plan: 'starter' | 'growth' | 'business' | 'agency' | 'free';
+  plan: 'starter' | 'growth' | 'business' | 'agency';
   subscriptionStatus: string;
   usage: {
     socialAccounts: {

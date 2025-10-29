@@ -71,7 +71,7 @@ export function CreateWorkspaceDialog({ trigger, onSuccess }: CreateWorkspaceDia
       const ownedWorkspaces = userWorkspaces.filter(ws => ws.ownerId === user.uid)
       
       const subscription = await SubscriptionService.getUserSubscription(user.uid)
-      const plan = subscription?.plan || 'free'
+      const plan = subscription?.plan || 'starter' // Default to starter plan
       const limits = SubscriptionService.getSubscriptionLimits(plan)
       
       if (ownedWorkspaces.length >= limits.maxWorkspaces) {

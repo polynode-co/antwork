@@ -5,7 +5,7 @@
  * These limits are used for quota enforcement and usage tracking.
  */
 
-export type PlanType = 'free' | 'starter' | 'growth' | 'business' | 'agency';
+export type PlanType = 'starter' | 'growth' | 'business' | 'agency';
 
 export interface PlanLimits {
   socialAccounts: number;
@@ -15,12 +15,6 @@ export interface PlanLimits {
 }
 
 export const PLAN_LIMITS: Record<PlanType, PlanLimits> = {
-  free: {
-    socialAccounts: 0,
-    scheduledPosts: 0,
-    aiCredits: 0,
-    workspaces: 1,
-  },
   starter: {
     socialAccounts: 5,
     scheduledPosts: 50,
@@ -51,7 +45,7 @@ export const PLAN_LIMITS: Record<PlanType, PlanLimits> = {
  * Get plan limits for a specific plan
  */
 export function getPlanLimits(plan: PlanType): PlanLimits {
-  return PLAN_LIMITS[plan] || PLAN_LIMITS.free;
+  return PLAN_LIMITS[plan] || PLAN_LIMITS.starter;
 }
 
 /**
