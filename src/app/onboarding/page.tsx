@@ -10,7 +10,6 @@ import { DatabaseService } from '@/services/database-service';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import Image from 'next/image';
 import { db } from '@/lib/firebase';
@@ -823,13 +822,6 @@ export default function OnboardingPage() {
 
       {/* Right Content Area - White */}
       <div className="flex-1 flex flex-col">
-        {/* User Avatar in Top Right */}
-        <div className="flex justify-end p-6">
-          <div className="w-10 h-10 rounded-full bg-palette-navy text-white flex items-center justify-center font-semibold text-sm">
-            {user?.email?.[0].toUpperCase() || 'U'}
-          </div>
-        </div>
-
         {/* Main Content */}
         <div className="flex-1 flex items-center justify-center px-12 pb-12">
           <div className={`w-full ${currentStep === 5 ? 'max-w-7xl' : currentStep === 4 ? 'max-w-5xl' : 'max-w-2xl'}`}>
@@ -920,36 +912,17 @@ export default function OnboardingPage() {
                   Help us personalize your experience.
                 </p>
                 
-                <div className="space-y-6 bg-white border border-gray-200 rounded-lg p-6">
-                  <div className="space-y-2">
-                    <Label htmlFor="website" className="text-sm font-medium text-palette-navy">
-                      Website <span className="text-gray-400 text-xs">(optional)</span>
-                    </Label>
-                    <div className="relative">
-                      <Input
-                        id="website"
-                        type="url"
-                        placeholder="example.com"
-                        value={formData.website}
-                        onChange={(e) => handleChange('website', e.target.value)}
-                        className="bg-white border-gray-300 focus:border-palette-gold focus:ring-palette-gold h-12 pl-[59px] text-base rounded-xl placeholder:text-gray-400"
-                      />
-                      <div className="absolute left-3 top-1/2 -translate-y-1/2 flex items-center pointer-events-none">
-                        <span className="text-gray-500 text-base">https://</span>
-                      </div>
-                      <button 
-                        type="button"
-                        className="absolute right-3 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-500 text-xs"
-                        onClick={() => {
-                          if (formData.website) {
-                            window.open(formData.website.startsWith('http') ? formData.website : `https://${formData.website}`, '_blank');
-                          }
-                        }}
-                        disabled={!formData.website}
-                      >
-                        ℹ
-                      </button>
-                    </div>
+                <div className="relative">
+                  <Input
+                    id="website"
+                    type="url"
+                    placeholder="example.com"
+                    value={formData.website}
+                    onChange={(e) => handleChange('website', e.target.value)}
+                    className="bg-white border-gray-300 focus:border-palette-gold focus:ring-palette-gold h-12 pl-[59px] text-base rounded-xl placeholder:text-gray-400"
+                  />
+                  <div className="absolute left-3 top-1/2 -translate-y-1/2 flex items-center pointer-events-none">
+                    <span className="text-gray-500 text-base">https://</span>
                   </div>
                 </div>
               </div>
@@ -1053,7 +1026,7 @@ export default function OnboardingPage() {
 
             {/* Step 5: Choose Plan */}
             {currentStep === 5 && (
-              <div className="animate-in fade-in duration-300">
+              <div className="animate-in fade-in duration-300 mt-20">
                 <h2 className="text-3xl font-bold text-palette-navy mb-2">Start your free trial</h2>
                 <p className="text-palette-navy/60 mb-8">
                   You&apos;ll get <strong>7 days for free</strong> - you can cancel anytime!
@@ -1245,7 +1218,7 @@ export default function OnboardingPage() {
             </div>
 
             <div className="flex items-center gap-3">
-              {currentStep === 4 && (
+              {(currentStep === 3 || currentStep === 4) && (
                 <Button
                   variant="ghost"
                   onClick={handleSkip}
