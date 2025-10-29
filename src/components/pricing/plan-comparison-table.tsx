@@ -10,18 +10,18 @@ import {
 export function PlanComparisonTable() {
   return (
     <TooltipProvider>
-      <div className="w-full max-w-7xl mx-auto">
-        <div className="text-center mb-12">
-          <h2 className="text-3xl lg:text-4xl font-black text-black mb-4">
-            All features
-          </h2>
-          <p className="text-lg text-palette-navy/70">
-            See what&apos;s included in each plan
-          </p>
-        </div>
+    <div className="w-full max-w-7xl mx-auto">
+      <div className="text-center mb-12">
+        <h2 className="text-3xl lg:text-4xl font-black text-black mb-4">
+          All features
+        </h2>
+        <p className="text-lg text-palette-navy/70">
+          See what&apos;s included in each plan
+        </p>
+      </div>
 
-        {/* Desktop View */}
-        <div className="hidden md:block bg-white border border-gray-300 rounded-lg shadow-lg overflow-x-auto">
+      {/* Desktop View */}
+      <div className="hidden md:block bg-white border border-gray-300 rounded-lg shadow-lg overflow-x-auto">
         <table className="w-full border-collapse">
           <thead>
             <tr className="border-b-2 border-gray-200">
@@ -306,7 +306,7 @@ export function PlanComparisonTable() {
           </tbody>
         </table>
       </div>
-      </div>
+    </div>
     </TooltipProvider>
   );
 }

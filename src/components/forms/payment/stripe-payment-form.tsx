@@ -84,7 +84,17 @@ export function StripePaymentForm({ selectedPlan, onSuccess }: StripePaymentForm
             layout: {
               type: 'tabs',
               defaultCollapsed: false,
-            }
+            },
+            wallets: {
+              applePay: 'never',
+              googlePay: 'never',
+            },
+            // Disable Link autofill
+            defaultValues: {
+              billingDetails: {
+                email: user?.email || '',
+              },
+            },
           }}
         />
       </div>

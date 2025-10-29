@@ -17,6 +17,7 @@ interface StripeCheckoutButtonProps {
   size?: 'default' | 'sm' | 'lg' | 'icon';
   disabled?: boolean;
   metadata?: Record<string, string>;
+  isBusiness?: boolean; // Whether the customer is a business
   onSuccess?: () => void;
   onError?: (error: string) => void;
 }
@@ -31,6 +32,7 @@ export function StripeCheckoutButton({
   size = 'default',
   disabled = false,
   metadata = {},
+  isBusiness = false,
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   onSuccess: _onSuccess,
   onError,
@@ -66,6 +68,7 @@ export function StripeCheckoutButton({
           firebase_uid: user.uid, // Ensure Firebase UID is in metadata
           ...metadata,
         },
+        isBusiness: isBusiness, // Pass business status to checkout
         successUrl: `${window.location.origin}/home?success=true`,
         cancelUrl: `${window.location.origin}/#pricing?canceled=true`,
       });

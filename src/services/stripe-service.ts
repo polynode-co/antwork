@@ -1,4 +1,5 @@
 import { PricingTier } from '@/types/stripe';
+import { STRIPE_PRICE_IDS } from '@/lib/stripe-price-ids';
 
 export interface CreateCheckoutSessionParams {
   priceId: string;
@@ -8,6 +9,7 @@ export interface CreateCheckoutSessionParams {
   successUrl?: string;
   cancelUrl?: string;
   metadata?: Record<string, string>;
+  isBusiness?: boolean; // Whether the customer is a business (affects tax calculation)
 }
 
 export interface CustomerPortalParams {
@@ -76,8 +78,8 @@ export const PRICING_TIERS: PricingTier[] = [
       'AntworkAI',
     ],
     stripePriceId: {
-      monthly: 'price_1SNXfQAwJiqMayH6ouSBRCQz', // Starter Monthly
-      yearly: 'price_1SNXfQAwJiqMayH6KyKYYIxZ',   // Starter Yearly
+      monthly: STRIPE_PRICE_IDS.starter.monthly,
+      yearly: STRIPE_PRICE_IDS.starter.yearly,
     },
   },
   {
@@ -94,8 +96,8 @@ export const PRICING_TIERS: PricingTier[] = [
       'AntworkAI',
     ],
     stripePriceId: {
-      monthly: 'price_1SNXfRAwJiqMayH6Hdy0Khec', // Growth Monthly
-      yearly: 'price_1SNXfRAwJiqMayH6tpVRCrqG',   // Growth Yearly
+      monthly: STRIPE_PRICE_IDS.growth.monthly,
+      yearly: STRIPE_PRICE_IDS.growth.yearly,
     },
   },
   {
@@ -112,8 +114,8 @@ export const PRICING_TIERS: PricingTier[] = [
       'Priority support',
     ],
     stripePriceId: {
-      monthly: 'price_1SNXfSAwJiqMayH6NXUDDBD7', // Business Monthly
-      yearly: 'price_1SNXfSAwJiqMayH6OxEjRCha',   // Business Yearly
+      monthly: STRIPE_PRICE_IDS.business.monthly,
+      yearly: STRIPE_PRICE_IDS.business.yearly,
     },
   },
   {
@@ -130,8 +132,8 @@ export const PRICING_TIERS: PricingTier[] = [
       'Priority support',
     ],
     stripePriceId: {
-      monthly: 'price_1SNXfTAwJiqMayH6zSOr9Kav', // Agency Monthly
-      yearly: 'price_1SNXfTAwJiqMayH6UnxNmRNX',   // Agency Yearly
+      monthly: STRIPE_PRICE_IDS.agency.monthly,
+      yearly: STRIPE_PRICE_IDS.agency.yearly,
     },
   },
 ]; 

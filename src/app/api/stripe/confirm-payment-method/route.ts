@@ -2,13 +2,14 @@ import { NextRequest, NextResponse } from 'next/server';
 import Stripe from 'stripe';
 import { adminAuth, adminDb } from '@/lib/firebase-admin';
 import { SubscriptionService } from '@/services/subscription-service';
+import { STRIPE_PRICE_IDS } from '@/lib/stripe-price-ids';
 
 // Map plan IDs to monthly Stripe price IDs
 const PLAN_TO_PRICE_ID: Record<string, string> = {
-  starter: 'price_1SNXfQAwJiqMayH6ouSBRCQz', // Starter Monthly
-  growth: 'price_1SNXfRAwJiqMayH6Hdy0Khec', // Growth Monthly
-  business: 'price_1SNXfSAwJiqMayH6NXUDDBD7', // Business Monthly
-  agency: 'price_1SNXfTAwJiqMayH6zSOr9Kav', // Agency Monthly
+  starter: STRIPE_PRICE_IDS.starter.monthly,
+  growth: STRIPE_PRICE_IDS.growth.monthly,
+  business: STRIPE_PRICE_IDS.business.monthly,
+  agency: STRIPE_PRICE_IDS.agency.monthly,
 };
 
 export async function POST(request: NextRequest) {

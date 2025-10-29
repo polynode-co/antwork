@@ -376,7 +376,7 @@ export default function BrandProfilePage() {
                 {!isProfileComplete && (
                   <p className="text-xs text-amber-700">
                     <strong>Help AI Understand Your Brand:</strong> The more details you add about your brand, the better the AI can match your brand&apos;s target audience, goals, voice and values.
-                  </p>
+                </p>
                 )}
               </div>
             </div>
