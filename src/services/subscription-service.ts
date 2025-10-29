@@ -5,6 +5,7 @@ import {
   updateDoc
 } from 'firebase/firestore';
 import Stripe from 'stripe';
+import { getPlanFromPriceId } from '@/lib/stripe-price-ids';
 
 export interface UserSubscription {
   userId: string;
@@ -327,41 +328,14 @@ export class SubscriptionService {
    * Map Stripe price ID to subscription plan
    */
   static mapStripePriceToPlan(priceId: string): UserSubscription['plan'] {
-    // Map based on your actual price IDs from stripe-service.ts
-    const starterPrices = [
-      'price_1SNXfQAwJiqMayH6ouSBRCQz', // Starter Monthly
-      'price_1SNXfQAwJiqMayH6KyKYYIxZ',  // Starter Yearly
-    ];
-    
-    const growthPrices = [
-      'price_1SNXfRAwJiqMayH6Hdy0Khec', // Growth Monthly
-      'price_1SNXfRAwJiqMayH6tpVRCrqG', // Growth Yearly
-    ];
-
-    const businessPrices = [
-      'price_1SNXfSAwJiqMayH6NXUDDBD7', // Business Monthly
-      'price_1SNXfSAwJiqMayH6OxEjRCha', // Business Yearly
-    ];
-
-    const agencyPrices = [
-      'price_1SNXfTAwJiqMayH6zSOr9Kav', // Agency Monthly
-      'price_1SNXfTAwJiqMayH6UnxNmRNX', // Agency Yearly
-    ];
-
     console.log('🔍 Mapping price ID to plan:', priceId);
     
-    if (starterPrices.includes(priceId)) {
-      console.log('✅ Mapped to starter plan');
-      return 'starter';
-    } else if (growthPrices.includes(priceId)) {
-      console.log('✅ Mapped to growth plan');
-      return 'growth';
-    } else if (businessPrices.includes(priceId)) {
-      console.log('✅ Mapped to business plan');
-      return 'business';
-    } else if (agencyPrices.includes(priceId)) {
-      console.log('✅ Mapped to agency plan');
-      return 'agency';
+    // Use centralized price ID lookup
+    const plan = getPlanFromPriceId(priceId);
+    
+    if (plan) {
+      console.log(`✅ Mapped to ${plan} plan`);
+      return plan;
     }
 
     console.log('⚠️ Price ID not recognized, defaulting to starter:', priceId);
@@ -461,37 +435,14 @@ export class SubscriptionService {
    * Get subscription plan name from price ID
    */
   static getPlanNameFromPriceId(priceId: string): string {
-    const starterPrices = [
-      'price_1SNXfQAwJiqMayH6ouSBRCQz', // Starter Monthly
-      'price_1SNXfQAwJiqMayH6KyKYYIxZ',  // Starter Yearly
-    ];
+    const plan = getPlanFromPriceId(priceId);
     
-    const growthPrices = [
-      'price_1SNXfRAwJiqMayH6Hdy0Khec', // Growth Monthly
-      'price_1SNXfRAwJiqMayH6tpVRCrqG', // Growth Yearly
-    ];
-
-    const businessPrices = [
-      'price_1SNXfSAwJiqMayH6NXUDDBD7', // Business Monthly
-      'price_1SNXfSAwJiqMayH6OxEjRCha', // Business Yearly
-    ];
-
-    const agencyPrices = [
-      'price_1SNXfTAwJiqMayH6zSOr9Kav', // Agency Monthly
-      'price_1SNXfTAwJiqMayH6UnxNmRNX', // Agency Yearly
-    ];
-
-    if (starterPrices.includes(priceId)) {
-      return 'Starter';
-    } else if (growthPrices.includes(priceId)) {
-      return 'Growth';
-    } else if (businessPrices.includes(priceId)) {
-      return 'Business';
-    } else if (agencyPrices.includes(priceId)) {
-      return 'Agency';
+    if (!plan) {
+      return 'Unknown';
     }
-
-    return 'Unknown';
+    
+    // Capitalize first letter
+    return plan.charAt(0).toUpperCase() + plan.slice(1);
   }
 
   /**

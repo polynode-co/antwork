@@ -15,7 +15,7 @@ export async function POST(request: NextRequest) {
     const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
       apiVersion: '2025-07-30.basil',
     });
-    const { priceId, customerId, userEmail, userName, successUrl, cancelUrl, metadata } = await request.json();
+    const { priceId, customerId, userEmail, userName, successUrl, cancelUrl, metadata, isBusiness } = await request.json();
 
     console.log('🔍 Checkout session request:', {
       priceId,
@@ -138,6 +138,7 @@ export async function POST(request: NextRequest) {
                 metadata: {
                   firebase_uid: customerId,
                   user_id: customerId,
+                  is_business: isBusiness ? 'true' : 'false',
                   ...metadata
                 }
               });
@@ -156,6 +157,7 @@ export async function POST(request: NextRequest) {
             metadata: {
               firebase_uid: customerId, // Store Firebase UID for reference
               user_id: customerId, // Alternative key for compatibility
+              is_business: isBusiness ? 'true' : 'false',
               ...metadata
             }
           });
@@ -183,19 +185,43 @@ export async function POST(request: NextRequest) {
         },
       ],
       customer: stripeCustomerId,
+      customer_email: userEmail, // Pre-fill and lock email from signed-in user
       success_url: successUrl || `${process.env.NEXT_PUBLIC_APP_URL}/home?success=true`,
       cancel_url: cancelUrl || `${process.env.NEXT_PUBLIC_APP_URL}/#pricing?canceled=true`,
       metadata: {
         firebase_uid: customerId,
+        is_business: isBusiness ? 'true' : 'false',
         ...metadata
       },
       allow_promotion_codes: true,
       billing_address_collection: 'required',
+      automatic_tax: {
+        enabled: true, // Enable automatic tax calculation (requires Stripe Tax to be enabled in dashboard)
+      },
+      customer_update: {
+        address: 'auto', // Allow customers to update their address
+        name: 'auto', // Allow customers to update their name
+      },
+      tax_id_collection: {
+        enabled: true, // Allow customers to enter their tax ID (VAT number for businesses)
+      },
+      payment_method_collection: 'if_required',
       subscription_data: {
         trial_period_days: 7, // 7-day free trial
         metadata: {
           firebase_uid: customerId,
           ...metadata
+        },
+      },
+      consent_collection: {
+        payment_method_reuse_agreement: {
+          position: 'auto', // Show payment reuse consent if needed
+        },
+      },
+      // Configure Link to not auto-expand optional fields
+      custom_text: {
+        submit: {
+          message: 'Your payment is secure and encrypted',
         },
       },
     };

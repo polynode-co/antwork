@@ -42,6 +42,9 @@ import { PlanCard } from '@/components/pricing/plan-card';
 import { PLANS } from '@/components/pricing/plan-data';
 import { PlanComparisonTable } from '@/components/pricing/plan-comparison-table';
 
+// Initialize Stripe
+const stripePromise = loadStripe(process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY!);
+
 const INDUSTRY_OPTIONS = [
   { id: 'ecommerce', label: 'eCommerce', icon: ShoppingCart },
   { id: 'agency', label: 'Agency', icon: Users },
@@ -65,8 +68,6 @@ const REFERRAL_OPTIONS = [
 ];
 
 
-// Initialize Stripe
-const stripePromise = loadStripe(process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY!);
 
 export default function OnboardingPage() {
   const { user, userProfile, updateUserProfile, refreshUserProfile } = useAuth();
@@ -508,7 +509,7 @@ export default function OnboardingPage() {
       // Get user token
       const token = await user.getIdToken();
 
-      // Create SetupIntent
+      // Create SetupIntent for payment method collection
       const response = await fetch('/api/stripe/setup-intent', {
         method: 'POST',
         headers: {
@@ -525,7 +526,7 @@ export default function OnboardingPage() {
       setClientSecret(data.clientSecret);
       setIsLoadingPayment(false);
       
-      // Only open modal after we have the clientSecret
+      // Open modal with payment form
       setShowPaymentModal(true);
     } catch (error) {
       console.error('Error initializing payment:', error);
@@ -1147,6 +1148,7 @@ export default function OnboardingPage() {
                                 borderRadius: '12px',
                               },
                             },
+                            loader: 'auto',
                           }}
                         >
                           <StripePaymentForm
@@ -1159,11 +1161,35 @@ export default function OnboardingPage() {
                     </div>
 
                     {/* Right Column - Plan Summary */}
-                    <div className="border-l pl-8">
+                    <div className="border-l border-gray-200 pl-8">
                       <div className="space-y-6">
-                        <div>
-                          <h3 className="text-sm font-medium text-gray-500 mb-1">
-                            Try FeedHive - <span className="capitalize">{selectedPlan}</span>
+                        <div className="flex items-center gap-3">
+                          {selectedPlan === 'starter' && (
+                            <div className="w-12 h-12 rounded-xl bg-pink-100 flex items-center justify-center">
+                              <UserCircle className="w-6 h-6 text-pink-600" />
+                            </div>
+                          )}
+                          {selectedPlan === 'growth' && (
+                            <div className="w-12 h-12 rounded-xl bg-red-100 flex items-center justify-center">
+                              <Store className="w-6 h-6 text-red-600" />
+                            </div>
+                          )}
+                          {selectedPlan === 'business' && (
+                            <div className="w-12 h-12 rounded-xl bg-blue-100 flex items-center justify-center">
+                              <Briefcase className="w-6 h-6 text-palette-blue" />
+                            </div>
+                          )}
+                          {selectedPlan === 'agency' && (
+                            <div className="w-12 h-12 rounded-xl bg-green-100 flex items-center justify-center">
+                              <Users className="w-6 h-6 text-green-600" />
+                            </div>
+                          )}
+                          <span className="font-semibold text-xl text-palette-navy capitalize">{selectedPlan}</span>
+                        </div>
+
+                        <div className="bg-gradient-to-br from-palette-navy/5 to-palette-blue/5 rounded-2xl p-6">
+                          <h3 className="text-sm font-medium text-gray-600 mb-2">
+                            Try Antwork - <span className="capitalize">{selectedPlan}</span>
                           </h3>
                           <p className="text-4xl font-bold text-palette-navy mb-2">
                             7 days for free
@@ -1173,50 +1199,25 @@ export default function OnboardingPage() {
                           </p>
                         </div>
 
-                        <div className="flex items-center gap-3 py-4 border-y">
-                          {selectedPlan === 'starter' && (
-                            <div className="w-10 h-10 rounded-lg bg-pink-100 flex items-center justify-center">
-                              <UserCircle className="w-5 h-5 text-pink-600" />
-                            </div>
-                          )}
-                          {selectedPlan === 'growth' && (
-                            <div className="w-10 h-10 rounded-lg bg-red-100 flex items-center justify-center">
-                              <Store className="w-5 h-5 text-red-600" />
-                            </div>
-                          )}
-                          {selectedPlan === 'business' && (
-                            <div className="w-10 h-10 rounded-lg bg-blue-100 flex items-center justify-center">
-                              <Briefcase className="w-5 h-5 text-palette-blue" />
-                            </div>
-                          )}
-                          {selectedPlan === 'agency' && (
-                            <div className="w-10 h-10 rounded-lg bg-green-100 flex items-center justify-center">
-                              <Users className="w-5 h-5 text-green-600" />
-                            </div>
-                          )}
-                          <span className="font-semibold text-lg text-palette-navy capitalize">{selectedPlan}</span>
-                        </div>
-
-                        <div className="space-y-3">
-                          <div className="flex justify-between">
-                            <span className="text-gray-600">Subtotal</span>
-                            <span className="font-semibold text-palette-navy">€{selectedPlan === 'starter' ? '19.00' : selectedPlan === 'growth' ? '29.00' : selectedPlan === 'business' ? '89.00' : '249.00'}</span>
+                        <div className="space-y-4 bg-gray-50 rounded-xl p-5">
+                          <div className="flex justify-between items-center">
+                            <span className="text-gray-700 font-medium">Subtotal</span>
+                            <span className="font-bold text-lg text-palette-navy">€{selectedPlan === 'starter' ? '19.00' : selectedPlan === 'growth' ? '29.00' : selectedPlan === 'business' ? '89.00' : '249.00'}</span>
                           </div>
-                          <div className="flex justify-between">
-                            <span className="text-gray-600">Total after trial</span>
-                            <span className="font-semibold text-palette-navy">€{selectedPlan === 'starter' ? '19.00' : selectedPlan === 'growth' ? '29.00' : selectedPlan === 'business' ? '89.00' : '249.00'}</span>
+                          
+                          <div className="h-px bg-gray-200"></div>
+                          
+                          <div className="flex justify-between items-center">
+                            <span className="text-gray-700 font-medium">Total after trial</span>
+                            <span className="font-bold text-lg text-palette-navy">€{selectedPlan === 'starter' ? '19.00' : selectedPlan === 'growth' ? '29.00' : selectedPlan === 'business' ? '89.00' : '249.00'}</span>
                           </div>
-                          <div className="flex justify-between text-lg font-bold pt-3 border-t">
-                            <span className="text-palette-navy">Total due today</span>
-                            <span className="text-palette-navy">€0.00</span>
+                          
+                          <div className="h-px bg-gray-200"></div>
+                          
+                          <div className="flex justify-between items-center">
+                            <span className="text-palette-navy font-bold text-lg">Total due today</span>
+                            <span className="text-palette-navy font-bold text-2xl">€0.00</span>
                           </div>
-                        </div>
-
-                        <div className="pt-4">
-                          <button className="text-sm text-gray-600 hover:text-gray-900 flex items-center gap-2">
-                            <span>Enter Promo Code</span>
-                            <ChevronLeft className="w-4 h-4 rotate-[-90deg]" />
-                          </button>
                         </div>
                       </div>
                     </div>

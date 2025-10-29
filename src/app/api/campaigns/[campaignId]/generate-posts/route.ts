@@ -405,7 +405,7 @@ export async function POST(
     // Determine success status based on results
     const allSucceeded = generatedPosts.length === futureDates.length;
     const someSucceeded = generatedPosts.length > 0;
-    
+
     return NextResponse.json({
       success: someSucceeded, // Partial success is still success
       message: allSucceeded 

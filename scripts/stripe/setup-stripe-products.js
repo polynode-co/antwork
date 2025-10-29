@@ -67,6 +67,7 @@ async function setupProducts() {
       product: starterProduct.id,
       unit_amount: 1900, // €19.00
       currency: 'eur',
+      tax_behavior: 'exclusive', // Exclude tax from price
       recurring: {
         interval: 'month',
         trial_period_days: 7
@@ -85,6 +86,7 @@ async function setupProducts() {
       product: starterProduct.id,
       unit_amount: 18240, // €182.40 (saves 20% compared to monthly)
       currency: 'eur',
+      tax_behavior: 'exclusive', // Exclude tax from price
       recurring: {
         interval: 'year',
         trial_period_days: 7
@@ -116,6 +118,7 @@ async function setupProducts() {
       product: growthProduct.id,
       unit_amount: 2900, // €29.00
       currency: 'eur',
+      tax_behavior: 'exclusive', // Exclude tax from price
       recurring: {
         interval: 'month',
         trial_period_days: 7
@@ -134,6 +137,7 @@ async function setupProducts() {
       product: growthProduct.id,
       unit_amount: 27840, // €278.40 (saves 20% compared to monthly)
       currency: 'eur',
+      tax_behavior: 'exclusive', // Exclude tax from price
       recurring: {
         interval: 'year',
         trial_period_days: 7
@@ -165,6 +169,7 @@ async function setupProducts() {
       product: businessProduct.id,
       unit_amount: 8900, // €89.00
       currency: 'eur',
+      tax_behavior: 'exclusive', // Exclude tax from price
       recurring: {
         interval: 'month',
         trial_period_days: 7
@@ -183,6 +188,7 @@ async function setupProducts() {
       product: businessProduct.id,
       unit_amount: 85440, // €854.40 (saves 20% compared to monthly)
       currency: 'eur',
+      tax_behavior: 'exclusive', // Exclude tax from price
       recurring: {
         interval: 'year',
         trial_period_days: 7
@@ -214,6 +220,7 @@ async function setupProducts() {
       product: agencyProduct.id,
       unit_amount: 24900, // €249.00
       currency: 'eur',
+      tax_behavior: 'exclusive', // Exclude tax from price
       recurring: {
         interval: 'month',
         trial_period_days: 7
@@ -232,6 +239,7 @@ async function setupProducts() {
       product: agencyProduct.id,
       unit_amount: 239040, // €2390.40 (saves 20% compared to monthly)
       currency: 'eur',
+      tax_behavior: 'exclusive', // Exclude tax from price
       recurring: {
         interval: 'year',
         trial_period_days: 7

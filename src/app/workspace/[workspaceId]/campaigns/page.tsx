@@ -578,20 +578,20 @@ export default function CampaignsPage() {
               <div className="mt-4 flex justify-between items-center">
                 {/* AI Generation Toggle - Aligned with button */}
                 <div className="flex flex-col gap-2">
-                  <div className="flex items-center space-x-2">
-                    <Switch
-                      id="generateWithAI"
-                      checked={formData.generateWithAI}
-                      onCheckedChange={(checked) => setFormData({ ...formData, generateWithAI: checked })}
+                <div className="flex items-center space-x-2">
+                  <Switch
+                    id="generateWithAI"
+                    checked={formData.generateWithAI}
+                    onCheckedChange={(checked) => setFormData({ ...formData, generateWithAI: checked })}
                       disabled={!isProfileComplete}
                       className="data-[state=checked]:!bg-palette-navy data-[state=unchecked]:!bg-gray-300 [&_[data-slot=switch-thumb]]:!bg-white disabled:opacity-50 disabled:cursor-not-allowed"
-                    />
+                  />
                     <Label 
                       htmlFor="generateWithAI" 
                       className={`text-base font-semibold ${isProfileComplete ? 'text-palette-navy cursor-pointer' : 'text-gray-400 cursor-not-allowed'}`}
                     >
-                      Generate Posts with AI
-                    </Label>
+                    Generate Posts with AI
+                  </Label>
                   </div>
                   
                   {!isProfileComplete && (
