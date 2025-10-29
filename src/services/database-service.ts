@@ -55,6 +55,7 @@ function removeUndefined<T extends Record<string, unknown>>(obj: T): Partial<T> 
 export class DatabaseService {
   // Workspace operations
   static async createWorkspace(userId: string, data: CreateWorkspaceData): Promise<string> {
+    // Note: Workspace limit checking is done server-side in the create workspace form/API
     const now = Timestamp.now();
     const workspaceData = removeUndefined({
       name: data.name,

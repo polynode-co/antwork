@@ -220,6 +220,17 @@ export async function GET(request: NextRequest) {
       // Also update/create organization accounts
       await syncOrganizationAccounts(userId, workspaceId, organizations, access_token, refresh_token, expiresAt);
     } else {
+      // Check social account limit before creating new account
+      try {
+        const { checkSocialAccountLimit } = await import('@/lib/quota-helpers');
+        await checkSocialAccountLimit(userId);
+      } catch (error) {
+        const errorMessage = error instanceof Error ? error.message : 'Social account limit reached';
+        return NextResponse.redirect(
+          `${process.env.NEXT_PUBLIC_APP_URL}/workspace/${workspaceId}/socials?error=${encodeURIComponent(errorMessage)}`
+        );
+      }
+      
       // Create new social account record
       const newAccountData: Record<string, unknown> = {
         workspaceId: workspaceId,

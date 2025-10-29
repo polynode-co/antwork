@@ -131,6 +131,16 @@ export async function GET(request: NextRequest) {
         const existingPage = existingPageQuery.docs[0];
         await existingPage.ref.update(pageAccountData);
       } else {
+        // Check social account limit before creating new account
+        try {
+          const { checkSocialAccountLimit } = await import('@/lib/quota-helpers');
+          await checkSocialAccountLimit(userId);
+        } catch (error) {
+          console.error('Social account limit reached:', error);
+          // Skip this page but continue with others
+          continue;
+        }
+        
         // Create new page account
         await adminDb.collection('social_accounts').add({
           ...pageAccountData,
