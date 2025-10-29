@@ -6,7 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { User, Building, Trash2, AlertTriangle, CreditCard, ExternalLink, Download, Bell, Mail, Smartphone, ArrowLeft } from 'lucide-react';
+import { User, Building, Trash2, AlertTriangle, Download, Bell, Mail, Smartphone, ArrowLeft } from 'lucide-react';
 import { toast } from 'sonner';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { CorporateButton } from '@/components/ui/corporate-button';
@@ -138,7 +138,7 @@ export default function SettingsPage() {
                         value={formData.firstName}
                         onChange={(e) => handleInputChange('firstName', e.target.value)}
                         placeholder="Enter your first name"
-                        className="h-11 border-gray-300 focus:border-palette-navy focus:ring-palette-navy/20"
+                        className="h-11 border-gray-300 focus:border-palette-navy focus:ring-palette-navy/20 placeholder:text-gray-400"
                       />
                     </div>
                     <div className="space-y-2.5">
@@ -149,7 +149,7 @@ export default function SettingsPage() {
                         value={formData.lastName}
                         onChange={(e) => handleInputChange('lastName', e.target.value)}
                         placeholder="Enter your last name"
-                        className="h-11 border-gray-300 focus:border-palette-navy focus:ring-palette-navy/20"
+                        className="h-11 border-gray-300 focus:border-palette-navy focus:ring-palette-navy/20 placeholder:text-gray-400"
                       />
                     </div>
                   </div>
@@ -162,7 +162,7 @@ export default function SettingsPage() {
                       value={formData.displayName}
                       onChange={(e) => handleInputChange('displayName', e.target.value)}
                       placeholder="How you'd like to be displayed"
-                      className="h-11 border-gray-300 focus:border-palette-navy focus:ring-palette-navy/20"
+                      className="h-11 border-gray-300 focus:border-palette-navy focus:ring-palette-navy/20 placeholder:text-gray-400"
                     />
                   </div>
 
@@ -199,7 +199,7 @@ export default function SettingsPage() {
                       value={formData.company}
                       onChange={(e) => handleInputChange('company', e.target.value)}
                       placeholder="Your company or organization"
-                      className="h-11 border-gray-300 focus:border-palette-navy focus:ring-palette-navy/20"
+                      className="h-11 border-gray-300 focus:border-palette-navy focus:ring-palette-navy/20 placeholder:text-gray-400"
                     />
                   </div>
 
@@ -211,7 +211,7 @@ export default function SettingsPage() {
                       value={formData.role}
                       onChange={(e) => handleInputChange('role', e.target.value)}
                       placeholder="Your job title or role"
-                      className="h-11 border-gray-300 focus:border-palette-navy focus:ring-palette-navy/20"
+                      className="h-11 border-gray-300 focus:border-palette-navy focus:ring-palette-navy/20 placeholder:text-gray-400"
                     />
                   </div>
                 </div>
@@ -226,36 +226,6 @@ export default function SettingsPage() {
                   </CorporateButton>
                 </div>
               </form>
-            </CardContent>
-          </Card>
-
-          {/* Billing & Subscription */}
-          <Card className="bg-white border-gray-300 shadow-sm">
-            <CardHeader className="border-b border-gray-200 bg-gradient-to-r from-palette-cream/30 to-transparent pb-6">
-              <div className="flex items-center gap-3">
-                <div className="p-2 rounded-lg bg-palette-navy/5">
-                  <CreditCard className="w-6 h-6 text-palette-navy" />
-                </div>
-                <div>
-                  <CardTitle className="text-2xl text-palette-navy">Billing & Subscription</CardTitle>
-                  <CardDescription className="text-base mt-1">
-                    Manage your subscription, billing information, and payment methods
-                  </CardDescription>
-                </div>
-              </div>
-            </CardHeader>
-            <CardContent className="pt-8 pb-8">
-              <div className="space-y-5">
-                <p className="text-sm text-gray-600 leading-relaxed">
-                  Manage your subscription plan, update payment methods, view invoices, and access your complete billing history through our secure customer portal.
-                </p>
-                <CorporateButton 
-                  onClick={() => router.push('/billing')}
-                >
-                  <ExternalLink className="w-4 h-4 mr-2" />
-                  Go to Billing Dashboard
-                </CorporateButton>
-              </div>
             </CardContent>
           </Card>
 

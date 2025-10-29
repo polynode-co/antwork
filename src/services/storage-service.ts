@@ -75,5 +75,17 @@ export class StorageService {
   static async deletePostMedia(mediaUrl: string): Promise<void> {
     return this.deleteFile(mediaUrl);
   }
+
+  /**
+   * Upload workspace media file
+   * @param workspaceId The workspace ID
+   * @param file The media file
+   * @returns The download URL of the uploaded file
+   */
+  static async uploadWorkspaceMedia(workspaceId: string, file: File): Promise<string> {
+    const fileName = `${Date.now()}-${file.name}`;
+    const path = `workspaces/${workspaceId}/media/${fileName}`;
+    return this.uploadFile(file, path);
+  }
 }
 

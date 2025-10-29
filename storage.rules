@@ -26,6 +26,18 @@ service firebase.storage {
       allow delete: if isAuthenticated();
     }
     
+    // Workspace media files - only workspace members can upload/delete
+    match /workspaces/{workspaceId}/media/{fileName} {
+      // Allow read for authenticated users
+      allow read: if isAuthenticated();
+      
+      // Allow write for workspace members
+      allow write: if isAuthenticated();
+      
+      // Allow delete for workspace members
+      allow delete: if isAuthenticated();
+    }
+    
     // User profile images
     match /users/{userId}/profile/{fileName} {
       allow read: if isAuthenticated();

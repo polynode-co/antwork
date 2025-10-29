@@ -231,11 +231,11 @@ export default function PostsPage() {
           <Button
             variant="ghost"
             size="sm"
-            onClick={() => router.push(`/workspace/${workspaceId}/dashboard`)}
+            onClick={() => router.push(`/workspace/${workspaceId}/campaigns`)}
             className="mb-4 text-palette-navy hover:bg-palette-gold/10"
           >
             <ArrowLeft className="h-4 w-4 mr-2" />
-            Back to Dashboard
+            See campaigns
           </Button>
 
           <div className="flex items-center justify-between">
