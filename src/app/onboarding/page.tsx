@@ -313,6 +313,7 @@ export default function OnboardingPage() {
         'profile_fetch_failed': 'Failed to fetch profile information. Please try again.',
         'connection_failed': 'Failed to connect social account. Please try again.',
         'missing_parameters': 'Invalid connection request. Please try again.',
+        'social_limit_reached': 'You have reached the maximum number of social accounts allowed during onboarding. Please complete setup to upgrade your plan.',
       };
       
       const errorMessage = errorMessages[error] || 'Failed to connect social account. Please try again.';
@@ -958,7 +959,7 @@ export default function OnboardingPage() {
               <div className="animate-in fade-in duration-300">
                 <div className="mb-6 p-4 bg-blue-50 border border-blue-200 rounded-lg">
                   <p className="text-sm text-blue-900">
-                    💡 <strong>Tip:</strong> You can connect more social accounts later from your workspace settings.
+                    💡 <strong>Tip:</strong> You can connect up to 5 social accounts now. You can connect more later from your workspace settings depending on your plan.
                   </p>
                 </div>
 

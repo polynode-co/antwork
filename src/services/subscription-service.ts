@@ -11,7 +11,7 @@ export interface UserSubscription {
   stripeCustomerId: string;
   subscriptionId: string;
   subscriptionStatus: 'active' | 'canceled' | 'incomplete' | 'incomplete_expired' | 'past_due' | 'trialing' | 'unpaid';
-  plan: 'starter' | 'growth' | 'business' | 'agency' | 'free';
+  plan: 'starter' | 'growth' | 'business' | 'agency';
   currentPeriodStart?: Date;
   currentPeriodEnd?: Date;
   trialEnd?: Date;
@@ -20,6 +20,9 @@ export interface UserSubscription {
 
 export interface SubscriptionLimits {
   maxWorkspaces: number;
+  maxSocialAccounts: number;
+  maxScheduledPosts: number | null; // null means unlimited
+  maxAICredits: number;
   maxWorkspaceMembers?: number;
   hasAdvancedAnalytics: boolean;
   hasPrioritySupport: boolean;
@@ -86,7 +89,7 @@ export class SubscriptionService {
             stripeCustomerId: (data.stripeCustomerId as string) || null,
             subscriptionId: (data.subscriptionId as string) || null,
             subscriptionStatus: (data.subscriptionStatus as UserSubscription['subscriptionStatus']) || 'active',
-            plan: (data.plan as UserSubscription['plan']) || 'free',
+            plan: (data.plan as UserSubscription['plan']) || 'starter', // Default to starter plan
             currentPeriodStart: data.currentPeriodStart && typeof (data.currentPeriodStart as { toDate?: () => Date }).toDate === 'function'
               ? (data.currentPeriodStart as { toDate: () => Date }).toDate()
               : undefined,
@@ -170,6 +173,9 @@ export class SubscriptionService {
       case 'growth':
         return {
           maxWorkspaces: 5,
+          maxSocialAccounts: 15,
+          maxScheduledPosts: 300,
+          maxAICredits: 10000,
           maxWorkspaceMembers: 5,
           hasAdvancedAnalytics: true,
           hasPrioritySupport: true,
@@ -179,6 +185,9 @@ export class SubscriptionService {
       case 'business':
         return {
           maxWorkspaces: 50,
+          maxSocialAccounts: 100,
+          maxScheduledPosts: null, // unlimited
+          maxAICredits: 50000,
           maxWorkspaceMembers: 20,
           hasAdvancedAnalytics: true,
           hasPrioritySupport: true,
@@ -188,6 +197,9 @@ export class SubscriptionService {
       case 'agency':
         return {
           maxWorkspaces: 100,
+          maxSocialAccounts: 500,
+          maxScheduledPosts: null, // unlimited
+          maxAICredits: 100000,
           maxWorkspaceMembers: 20,
           hasAdvancedAnalytics: true,
           hasPrioritySupport: true,
@@ -195,17 +207,12 @@ export class SubscriptionService {
           hasCustomIntegrations: true,
         };
       case 'starter':
-        return {
-          maxWorkspaces: 1,
-          hasAdvancedAnalytics: false,
-          hasPrioritySupport: false,
-          hasWhiteLabelReports: false,
-          hasCustomIntegrations: false,
-        };
-      case 'free':
       default:
         return {
-          maxWorkspaces: 1, // Free users can have 1 workspace
+          maxWorkspaces: 1,
+          maxSocialAccounts: 5,
+          maxScheduledPosts: 50,
+          maxAICredits: 2500,
           hasAdvancedAnalytics: false,
           hasPrioritySupport: false,
           hasWhiteLabelReports: false,
@@ -247,10 +254,10 @@ export class SubscriptionService {
   static async getCurrentPlan(userId: string): Promise<UserSubscription['plan']> {
     try {
       const subscription = await this.getUserSubscription(userId);
-      return subscription?.plan || 'free';
+      return subscription?.plan || 'starter'; // Default to starter plan
     } catch (error) {
       console.error('❌ Error getting current plan:', error);
-      return 'free';
+      return 'starter'; // Default to starter plan
     }
   }
 
@@ -265,7 +272,7 @@ export class SubscriptionService {
         stripeCustomerId: null,
         subscriptionId: null,
         subscriptionStatus: 'canceled',
-        plan: 'free',
+        plan: 'starter', // Reset to starter plan
       });
 
       console.log('✅ Subscription data cleared for user:', userId);
@@ -357,8 +364,8 @@ export class SubscriptionService {
       return 'agency';
     }
 
-    console.log('⚠️ Price ID not recognized, defaulting to free:', priceId);
-    return 'free';
+    console.log('⚠️ Price ID not recognized, defaulting to starter:', priceId);
+    return 'starter'; // Default to starter plan
   }
 
   /**
@@ -485,5 +492,89 @@ export class SubscriptionService {
     }
 
     return 'Unknown';
+  }
+
+  /**
+   * Increment AI credits used for a user
+   */
+  static async incrementAICredits(userId: string, creditsUsed: number): Promise<void> {
+    try {
+      const userRef = doc(db, this.COLLECTION_NAME, userId);
+      const userDoc = await getDoc(userRef);
+
+      if (!userDoc.exists()) {
+        console.error('❌ User not found:', userId);
+        return;
+      }
+
+      const userData = userDoc.data();
+      const currentCreditsUsed = (userData?.aiCreditsUsed as number) || 0;
+      const newCreditsUsed = currentCreditsUsed + creditsUsed;
+
+      await updateDoc(userRef, {
+        aiCreditsUsed: newCreditsUsed,
+      });
+
+      console.log('✅ AI credits incremented for user:', userId, 'New total:', newCreditsUsed);
+    } catch (error) {
+      console.error('❌ Error incrementing AI credits:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Get AI credits remaining for a user
+   */
+  static async getAICreditsRemaining(userId: string): Promise<number> {
+    try {
+      const subscription = await this.getUserSubscription(userId);
+      const plan = subscription?.plan || 'starter'; // Default to starter plan
+      const limits = this.getSubscriptionLimits(plan);
+
+      const userRef = doc(db, this.COLLECTION_NAME, userId);
+      const userDoc = await getDoc(userRef);
+
+      if (!userDoc.exists()) {
+        return limits.maxAICredits;
+      }
+
+      const userData = userDoc.data();
+      const creditsUsed = (userData?.aiCreditsUsed as number) || 0;
+
+      return Math.max(0, limits.maxAICredits - creditsUsed);
+    } catch (error) {
+      console.error('❌ Error getting AI credits remaining:', error);
+      return 0;
+    }
+  }
+
+  /**
+   * Check if user has sufficient AI credits
+   */
+  static async hasAICredits(userId: string, requiredCredits: number): Promise<boolean> {
+    try {
+      const remaining = await this.getAICreditsRemaining(userId);
+      return remaining >= requiredCredits;
+    } catch (error) {
+      console.error('❌ Error checking AI credits:', error);
+      return false;
+    }
+  }
+
+  /**
+   * Reset AI credits used (typically done at billing cycle renewal)
+   */
+  static async resetAICredits(userId: string): Promise<void> {
+    try {
+      const userRef = doc(db, this.COLLECTION_NAME, userId);
+      await updateDoc(userRef, {
+        aiCreditsUsed: 0,
+      });
+
+      console.log('✅ AI credits reset for user:', userId);
+    } catch (error) {
+      console.error('❌ Error resetting AI credits:', error);
+      throw error;
+    }
   }
 } 

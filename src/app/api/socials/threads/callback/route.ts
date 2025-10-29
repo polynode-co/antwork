@@ -224,6 +224,10 @@ async function saveThreadsAccount(
     .get();
 
   if (existingQuery.empty) {
+    // Check social account limit before creating new account
+    const { checkSocialAccountLimit } = await import('@/lib/quota-helpers');
+    await checkSocialAccountLimit(userId);
+    
     await db.collection('social_accounts').add(threadsAccount);
   } else {
     const existingDoc = existingQuery.docs[0];
