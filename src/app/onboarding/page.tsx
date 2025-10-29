@@ -3,8 +3,8 @@
 import { useAuth } from '@/components/auth/auth-context';
 import { useWorkspace } from '@/contexts/workspace-context';
 import { BrandedLoading } from '@/components/ui/branded-loading';
-import { useRouter } from 'next/navigation';
-import { useEffect, useState, useCallback } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { useEffect, useState, useCallback, useRef } from 'react';
 import { UserProfileUpdate } from '@/types/user';
 import { DatabaseService } from '@/services/database-service';
 import { toast } from 'sonner';
@@ -14,7 +14,7 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import Image from 'next/image';
 import { db } from '@/lib/firebase';
-import { collection, query, where, getDocs } from 'firebase/firestore';
+import { collection, query, where, getDocs, doc, setDoc, Timestamp } from 'firebase/firestore';
 import type { SocialAccount, BrandProfile } from '@/types/database';
 import { loadStripe } from '@stripe/stripe-js';
 import { Elements } from '@stripe/react-stripe-js';
@@ -67,9 +67,11 @@ const REFERRAL_OPTIONS = [
 const stripePromise = loadStripe(process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY!);
 
 export default function OnboardingPage() {
-  const { user, userProfile, updateUserProfile } = useAuth();
+  const { user, userProfile, updateUserProfile, refreshUserProfile } = useAuth();
   const { refreshData } = useWorkspace();
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const isRecoveryMode = searchParams.get('recovery') === 'true';
   const [currentStep, setCurrentStep] = useState(1);
   const [workspaceId, setWorkspaceId] = useState<string | null>(null);
   const [isCreatingWorkspace, setIsCreatingWorkspace] = useState(false);
@@ -80,6 +82,8 @@ export default function OnboardingPage() {
   const [clientSecret, setClientSecret] = useState<string | null>(null);
   const [isLoadingPayment, setIsLoadingPayment] = useState(false);
   const [isTransitioning, setIsTransitioning] = useState(false);
+  const isCompletingOnboarding = useRef(false);
+  const hasCompletedRef = useRef(false);
   const [formData, setFormData] = useState({
     industry: '',
     referralSource: '',
@@ -88,59 +92,122 @@ export default function OnboardingPage() {
 
   const totalSteps = 5;
 
+  // Helper functions for user-scoped localStorage
+  const getUserStorageKey = useCallback((key: string) => {
+    if (!user?.uid) return key;
+    return `${key}_${user.uid}`;
+  }, [user?.uid]);
+
+  const getUserLocalStorage = useCallback((key: string): string | null => {
+    if (!user?.uid) return null;
+    return localStorage.getItem(getUserStorageKey(key));
+  }, [user?.uid, getUserStorageKey]);
+
+  const setUserLocalStorage = useCallback((key: string, value: string) => {
+    if (!user?.uid) return;
+    localStorage.setItem(getUserStorageKey(key), value);
+  }, [user?.uid, getUserStorageKey]);
+
+  const removeUserLocalStorage = useCallback((key: string) => {
+    if (!user?.uid) return;
+    localStorage.removeItem(getUserStorageKey(key));
+  }, [user?.uid, getUserStorageKey]);
+
+  // Clear old non-scoped keys on mount to prevent conflicts
   useEffect(() => {
+    if (user?.uid) {
+      // Clean up old shared localStorage keys if they exist
+      const oldWorkspaceId = localStorage.getItem('onboarding_workspace_id');
+      const oldIsOnboarding = localStorage.getItem('is_onboarding');
+      const oldReturnStep = localStorage.getItem('onboarding_return_step');
+      const oldReloadAccounts = localStorage.getItem('reload_social_accounts');
+      
+      if (oldWorkspaceId || oldIsOnboarding || oldReturnStep || oldReloadAccounts) {
+        console.log('[Onboarding] Cleaning up old non-scoped localStorage keys');
+        localStorage.removeItem('onboarding_workspace_id');
+        localStorage.removeItem('is_onboarding');
+        localStorage.removeItem('onboarding_return_step');
+        localStorage.removeItem('reload_social_accounts');
+      }
+    }
+  }, [user?.uid]);
+
+  useEffect(() => {
+    // Prevent redirect loop during onboarding completion
+    if (isCompletingOnboarding.current || hasCompletedRef.current) return;
+    
+    // Skip redirect if in recovery mode (user is being sent back to fix missing workspace)
+    if (isRecoveryMode) {
+      console.log('[Onboarding] Recovery mode detected, allowing workspace recreation');
+      return;
+    }
+    
     if (!user) {
       router.push('/login');
-    } else if (userProfile?.onboardingCompleted) {
+    } else if (userProfile?.onboardingCompleted && workspaceId) {
+      // Only redirect to home if user lands on onboarding page with already completed onboarding
+      // AND they have a workspaceId (meaning they're not in recovery mode)
+      // This shouldn't happen during the normal flow
+      console.log('[Onboarding] User has completed onboarding, redirecting to home');
       router.push('/home');
     }
-  }, [user, userProfile, router]);
+  }, [user, userProfile, router, workspaceId, isRecoveryMode]);
 
-  // Create default workspace when onboarding starts
+  // Check for existing workspace on mount (for users returning to onboarding)
   useEffect(() => {
-    const createDefaultWorkspace = async () => {
-      if (!user?.uid || workspaceId || isCreatingWorkspace) return;
-      
-      // First check localStorage
-      const existingWorkspaceId = localStorage.getItem('onboarding_workspace_id');
-      if (existingWorkspaceId) {
-        setWorkspaceId(existingWorkspaceId);
+    const checkExistingWorkspace = async () => {
+      if (!user?.uid || workspaceId) {
         return;
       }
+      
+      console.log('[Onboarding] Checking for existing workspaces...');
+      
+      // First check user-scoped localStorage
+      const existingWorkspaceId = getUserLocalStorage('onboarding_workspace_id');
+      if (existingWorkspaceId) {
+        console.log('[Onboarding] Found workspace ID in localStorage:', existingWorkspaceId);
+        
+        // Verify this workspace actually belongs to this user
+        try {
+          const workspaces = await DatabaseService.getWorkspacesByUser(user.uid);
+          const workspaceExists = workspaces.some(w => w.id === existingWorkspaceId);
+          
+          if (workspaceExists) {
+            console.log('[Onboarding] Verified workspace belongs to current user');
+            setWorkspaceId(existingWorkspaceId);
+            return;
+          } else {
+            console.warn('[Onboarding] Workspace in localStorage does not belong to current user, clearing');
+            removeUserLocalStorage('onboarding_workspace_id');
+          }
+        } catch (error) {
+          console.error('[Onboarding] Error verifying workspace:', error);
+          removeUserLocalStorage('onboarding_workspace_id');
+        }
+      }
 
-      setIsCreatingWorkspace(true);
       try {
         // Check if user already has workspaces in the database
         const existingWorkspaces = await DatabaseService.getWorkspacesByUser(user.uid);
+        console.log('[Onboarding] Found existing workspaces:', existingWorkspaces.length);
         
         if (existingWorkspaces.length > 0) {
           // Use the first existing workspace
           const firstWorkspace = existingWorkspaces[0];
+          console.log('[Onboarding] Using existing workspace:', firstWorkspace.id);
           setWorkspaceId(firstWorkspace.id);
-          localStorage.setItem('onboarding_workspace_id', firstWorkspace.id);
-          localStorage.setItem('is_onboarding', 'true');
-          console.log('Using existing workspace:', firstWorkspace.id);
+          setUserLocalStorage('onboarding_workspace_id', firstWorkspace.id);
+          setUserLocalStorage('is_onboarding', 'true');
         } else {
-          // Only create a new workspace if user has none
-          const newWorkspaceId = await DatabaseService.createWorkspace(user.uid, {
-            name: 'My Workspace', // Default name, will be updated in step 5
-            description: ''
-          });
-          setWorkspaceId(newWorkspaceId);
-          localStorage.setItem('onboarding_workspace_id', newWorkspaceId);
-          localStorage.setItem('is_onboarding', 'true');
-          console.log('Created new workspace:', newWorkspaceId);
+          console.log('[Onboarding] No existing workspace found. Will create after payment setup.');
         }
       } catch (error) {
-        console.error('Error setting up workspace:', error);
-        toast.error('Failed to initialize workspace');
-      } finally {
-        setIsCreatingWorkspace(false);
+        console.error('[Onboarding] Error checking workspaces:', error);
       }
     };
 
-    createDefaultWorkspace();
-  }, [user, workspaceId, isCreatingWorkspace]);
+    checkExistingWorkspace();
+  }, [user, workspaceId, getUserLocalStorage, removeUserLocalStorage, setUserLocalStorage]);
 
   // Load connected social accounts
   const loadConnectedAccounts = useCallback(async () => {
@@ -192,13 +259,15 @@ export default function OnboardingPage() {
 
   // Check if returning from OAuth and restore step
   useEffect(() => {
-    const returnStep = localStorage.getItem('onboarding_return_step');
+    if (!user?.uid) return;
+    
+    const returnStep = getUserLocalStorage('onboarding_return_step');
     const urlParams = new URLSearchParams(window.location.search);
     const success = urlParams.get('success');
     
     if (returnStep) {
       setCurrentStep(parseInt(returnStep));
-      localStorage.removeItem('onboarding_return_step');
+      removeUserLocalStorage('onboarding_return_step');
     }
     
     // Check if there's a success message from social connection
@@ -208,32 +277,59 @@ export default function OnboardingPage() {
       window.history.replaceState({}, '', '/onboarding');
       
       // Set a flag to trigger account reload once workspaceId is available
-      localStorage.setItem('reload_social_accounts', 'true');
+      setUserLocalStorage('reload_social_accounts', 'true');
     }
-  }, []);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.uid]);
 
   // Reload accounts when returning from OAuth and workspaceId is available
   useEffect(() => {
-    const shouldReload = localStorage.getItem('reload_social_accounts');
+    if (!user?.uid) return;
+    
+    const shouldReload = getUserLocalStorage('reload_social_accounts');
     console.log('OAuth reload check:', { shouldReload, workspaceId, currentStep });
     if (shouldReload && workspaceId && currentStep === 4) {
       console.log('Triggering account reload after OAuth success');
-      localStorage.removeItem('reload_social_accounts');
+      removeUserLocalStorage('reload_social_accounts');
       loadConnectedAccounts();
     }
-  }, [workspaceId, currentStep, loadConnectedAccounts]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [workspaceId, currentStep, loadConnectedAccounts, user?.uid]);
 
-  const handleChange = (field: string, value: string) => {
+  const handleChange = async (field: string, value: string) => {
     setFormData(prev => ({ ...prev, [field]: value }));
     
     // Auto-advance to next step for steps 1 and 2 with animation
     if (currentStep === 1 && field === 'industry' && value !== '') {
+      // Save industry to brand_profiles immediately
+      if (workspaceId) {
+        try {
+          const brandProfileRef = doc(db, 'brand_profiles', workspaceId);
+          await setDoc(brandProfileRef, {
+            industry: value,
+            workspaceId: workspaceId,
+            updatedAt: Timestamp.now()
+          }, { merge: true });
+        } catch (error) {
+          console.error('Error saving industry:', error);
+        }
+      }
+      
       setIsTransitioning(true);
       setTimeout(() => {
         setIsTransitioning(false);
         setCurrentStep(2);
       }, 500); // Delay for animation effect
     } else if (currentStep === 2 && field === 'referralSource' && value !== '') {
+      // Save referralSource to users collection immediately
+      if (user) {
+        try {
+          await updateUserProfile({ referralSource: value } as UserProfileUpdate);
+        } catch (error) {
+          console.error('Error saving referral source:', error);
+        }
+      }
+      
       setIsTransitioning(true);
       setTimeout(() => {
         setIsTransitioning(false);
@@ -259,10 +355,54 @@ export default function OnboardingPage() {
     }
   };
 
-  const handleNext = () => {
-    if (canProceedStep() && currentStep < totalSteps) {
-      setCurrentStep(currentStep + 1);
+  const handleNext = async () => {
+    if (!canProceedStep() || currentStep >= totalSteps) return;
+    
+    // Create workspace before moving to step 4 (social connections) if it doesn't exist
+    if (currentStep === 3 && !workspaceId && user?.uid) {
+      console.log('[Onboarding] Creating workspace before social connections step...');
+      setIsCreatingWorkspace(true);
+      
+      try {
+        const newWorkspaceId = await DatabaseService.createWorkspace(user.uid, {
+          name: 'My Workspace',
+          description: ''
+        });
+        console.log('[Onboarding] Successfully created workspace:', newWorkspaceId);
+        setWorkspaceId(newWorkspaceId);
+        setUserLocalStorage('onboarding_workspace_id', newWorkspaceId);
+        setUserLocalStorage('is_onboarding', 'true');
+        
+        // Save website to brand profile
+        const brandProfileRef = doc(db, 'brand_profiles', newWorkspaceId);
+        await setDoc(brandProfileRef, {
+          website: formData.website || '',
+          workspaceId: newWorkspaceId,
+          updatedAt: Timestamp.now()
+        }, { merge: true });
+      } catch (error) {
+        console.error('[Onboarding] Error creating workspace:', error);
+        toast.error('Failed to create workspace. Please try again.');
+        setIsCreatingWorkspace(false);
+        return;
+      } finally {
+        setIsCreatingWorkspace(false);
+      }
+    } else if (currentStep === 3 && workspaceId) {
+      // Save website when leaving step 3 if workspace already exists
+      try {
+        const brandProfileRef = doc(db, 'brand_profiles', workspaceId);
+        await setDoc(brandProfileRef, {
+          website: formData.website || '',
+          workspaceId: workspaceId,
+          updatedAt: Timestamp.now()
+        }, { merge: true });
+      } catch (error) {
+        console.error('Error saving website:', error);
+      }
     }
+    
+    setCurrentStep(currentStep + 1);
   };
 
   const handleBack = () => {
@@ -318,25 +458,60 @@ export default function OnboardingPage() {
 
   const handlePaymentSuccess = async () => {
     setShowPaymentModal(false);
+    
+    // Refresh user profile to ensure paymentMethodCollected is updated
+    // This prevents the payment guard from redirecting back to onboarding
+    await refreshUserProfile();
+    
     await handleComplete();
   };
 
   const handleComplete = async () => {
-    if (!user?.uid || !workspaceId) {
-      toast.error('User not authenticated or workspace not created');
+    if (!user?.uid) {
+      toast.error('User not authenticated');
       return;
     }
 
+    // Prevent redirect loop by blocking the useEffect redirect
+    isCompletingOnboarding.current = true;
+    hasCompletedRef.current = true;
+
     try {
-      // Step 2: Save referralSource to users collection
+      console.log('[Onboarding] Starting completion process...');
+      
+      // Step 1: Create workspace if it doesn't exist (this happens AFTER payment setup)
+      let finalWorkspaceId = workspaceId;
+      
+      if (!finalWorkspaceId) {
+        console.log('[Onboarding] Creating workspace after payment setup...');
+        try {
+          finalWorkspaceId = await DatabaseService.createWorkspace(user.uid, {
+            name: 'My Workspace',
+            description: ''
+          });
+          console.log('[Onboarding] Successfully created workspace:', finalWorkspaceId);
+          setWorkspaceId(finalWorkspaceId);
+          setUserLocalStorage('onboarding_workspace_id', finalWorkspaceId);
+        } catch (workspaceError) {
+          console.error('[Onboarding] Failed to create workspace:', workspaceError);
+          toast.error('Failed to create workspace. Please try again.');
+          isCompletingOnboarding.current = false;
+          return;
+        }
+      } else {
+        console.log('[Onboarding] Using existing workspace:', finalWorkspaceId);
+      }
+      
+      // Step 2: Mark onboarding as completed in users collection
+      console.log('[Onboarding] Marking onboarding as completed...');
       await updateUserProfile({
-        referralSource: formData.referralSource,
         onboardingCompleted: true
       } as UserProfileUpdate);
       
-      // Steps 1 & 3: Save industry and website to brand_profiles collection
+      // Step 3: Create/update brand profile with all collected data
+      console.log('[Onboarding] Saving brand profile...');
       const brandProfileData: Partial<BrandProfile> = {
-        workspaceId: workspaceId,
+        workspaceId: finalWorkspaceId,
         industry: formData.industry,
         website: formData.website,
         brandName: '', // Will be updated later by user
@@ -352,27 +527,44 @@ export default function OnboardingPage() {
         doNotMention: ''
       };
       
-      // Use workspaceId as the document ID for brand_profiles
-      await DatabaseService.setDoc(
-        `brand_profiles/${workspaceId}`,
-        brandProfileData as Record<string, unknown>
-      );
+      const brandProfileRef = doc(db, 'brand_profiles', finalWorkspaceId);
+      await setDoc(brandProfileRef, {
+        ...brandProfileData,
+        updatedAt: Timestamp.now()
+      }, { merge: true });
       
+      // Step 4: Refresh workspace context and verify
+      console.log('[Onboarding] Refreshing workspace data...');
       await refreshData();
       
-      // Clean up onboarding localStorage
+      // Verify workspace exists before redirecting
+      const verifyWorkspace = await DatabaseService.getWorkspacesByUser(user.uid);
+      console.log('[Onboarding] Verification: workspaces found:', verifyWorkspace.length);
+      
+      if (verifyWorkspace.length === 0) {
+        console.error('[Onboarding] CRITICAL: No workspace found after creation attempt!');
+        toast.error('Failed to create workspace. Please refresh and try again.');
+        isCompletingOnboarding.current = false;
+        return;
+      }
+      
+      // Step 5: Clean up onboarding localStorage
+      console.log('[Onboarding] Cleaning up localStorage...');
       if (typeof window !== 'undefined') {
         localStorage.removeItem('antwork_tour_completed');
-        localStorage.removeItem('onboarding_workspace_id');
-        localStorage.removeItem('is_onboarding');
+        removeUserLocalStorage('onboarding_workspace_id');
+        removeUserLocalStorage('is_onboarding');
       }
       
       toast.success('Welcome to Antwork! 🎉');
       
-      router.push(`/workspace/${workspaceId}/dashboard`);
+      console.log('[Onboarding] Redirecting to workspace dashboard...');
+      // Use replace instead of push to avoid back button issues
+      router.replace(`/workspace/${finalWorkspaceId}/dashboard`);
     } catch (error) {
-      console.error('Error during onboarding:', error);
+      console.error('[Onboarding] Error during onboarding completion:', error);
       toast.error('Failed to complete setup. Please try again.');
+      isCompletingOnboarding.current = false;
     }
   };
 
@@ -405,7 +597,7 @@ export default function OnboardingPage() {
 
     try {
       // Store current step so we can return here after OAuth
-      localStorage.setItem('onboarding_return_step', '4');
+      setUserLocalStorage('onboarding_return_step', '4');
       
       if (apiPlatform === 'threads') {
         const token = await user.getIdToken();
@@ -1055,7 +1247,7 @@ export default function OnboardingPage() {
 
             {/* Payment Modal */}
             <Dialog open={showPaymentModal} onOpenChange={setShowPaymentModal}>
-              <DialogContent className="sm:max-w-7xl bg-white">
+              <DialogContent className="sm:max-w-7xl bg-white" onInteractOutside={(e) => e.preventDefault()}>
                 <DialogHeader>
                   <DialogTitle className="text-2xl font-bold text-palette-navy">Payment details</DialogTitle>
                 </DialogHeader>
@@ -1191,10 +1383,10 @@ export default function OnboardingPage() {
               {currentStep >= 3 && currentStep < totalSteps && (
                 <Button
                   onClick={handleNext}
-                  disabled={!canProceedStep()}
+                  disabled={!canProceedStep() || isCreatingWorkspace}
                   className="bg-palette-gold text-palette-navy hover:bg-palette-gold/90 px-8 font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  Continue
+                  {isCreatingWorkspace ? 'Creating workspace...' : 'Continue'}
                 </Button>
               )}
             </div>

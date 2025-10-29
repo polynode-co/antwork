@@ -7,6 +7,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { toast } from 'sonner';
 import { Mail, Check, X } from 'lucide-react';
 import { WorkspaceInvitation } from '@/types/database';
+import { db } from '@/lib/firebase';
+import { collection, query, where, orderBy, getDocs } from 'firebase/firestore';
 
 export function UserInvitationsBanner() {
   const { user } = useAuth();
@@ -16,27 +18,30 @@ export function UserInvitationsBanner() {
 
   useEffect(() => {
     const fetchInvitations = async () => {
-      if (!user) return;
+      if (!user || !user.email) {
+        setLoading(false);
+        return;
+      }
 
       try {
         setLoading(true);
-        const { getAuth } = await import('firebase/auth');
-        const auth = getAuth();
-        const token = await auth.currentUser?.getIdToken();
+        
+        // Query Firestore directly for invitations for this user's email
+        const invitationsRef = collection(db, 'workspace_invitations');
+        const q = query(
+          invitationsRef,
+          where('invitedEmail', '==', user.email.toLowerCase()),
+          where('status', '==', 'pending'),
+          orderBy('createdAt', 'desc')
+        );
 
-        if (!token) return;
+        const snapshot = await getDocs(q);
+        const invitationsList = snapshot.docs.map(doc => ({
+          id: doc.id,
+          ...doc.data(),
+        })) as WorkspaceInvitation[];
 
-        const response = await fetch('/api/workspace/invitations/list?forUser=true', {
-          headers: {
-            'Authorization': `Bearer ${token}`,
-          },
-        });
-
-        const data = await response.json();
-
-        if (response.ok) {
-          setInvitations(data.invitations);
-        }
+        setInvitations(invitationsList);
       } catch (error) {
         console.error('Error fetching invitations:', error);
       } finally {
@@ -47,7 +52,7 @@ export function UserInvitationsBanner() {
     fetchInvitations();
   }, [user]);
 
-  const handleAccept = async (invitationId: string) => {
+  const handleAccept = async (invitationId: string, workspaceId: string) => {
     setProcessingIds((prev) => new Set(prev).add(invitationId));
 
     try {
@@ -59,7 +64,8 @@ export function UserInvitationsBanner() {
         throw new Error('Not authenticated');
       }
 
-      const response = await fetch('/api/workspace/invitations/accept', {
+      // Use the workspace-specific accept endpoint
+      const response = await fetch(`/api/workspace/${workspaceId}/invitations/accept`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -120,7 +126,7 @@ export function UserInvitationsBanner() {
             <div className="flex items-center gap-2">
               <Button
                 size="sm"
-                onClick={() => handleAccept(invitation.id)}
+                onClick={() => handleAccept(invitation.id, invitation.workspaceId)}
                 disabled={processingIds.has(invitation.id)}
               >
                 <Check className="mr-2 h-4 w-4" />
