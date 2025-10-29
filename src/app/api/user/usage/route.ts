@@ -1,36 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { adminDb } from '@/lib/firebase-admin';
 import { getAuth } from 'firebase-admin/auth';
+import { PLAN_LIMITS } from '@/lib/plan-limits';
 
 // Force dynamic rendering
 export const dynamic = 'force-dynamic';
-
-const PLAN_LIMITS = {
-  starter: {
-    socialAccounts: 5,
-    scheduledPosts: 50,
-    aiCredits: 2500,
-    workspaces: 1,
-  },
-  growth: {
-    socialAccounts: 15,
-    scheduledPosts: 300,
-    aiCredits: 10000,
-    workspaces: 5,
-  },
-  business: {
-    socialAccounts: 100,
-    scheduledPosts: null, // unlimited
-    aiCredits: 50000,
-    workspaces: 50,
-  },
-  agency: {
-    socialAccounts: 500,
-    scheduledPosts: null, // unlimited
-    aiCredits: 100000,
-    workspaces: 100,
-  },
-} as const;
 
 export async function GET(request: NextRequest) {
   try {
@@ -70,12 +44,12 @@ export async function GET(request: NextRequest) {
     }
 
     const userData = userDoc.data();
-    const plan = (userData?.plan as keyof typeof PLAN_LIMITS) || 'starter'; // Default to starter plan
+    const plan = (userData?.plan as 'starter' | 'growth' | 'business' | 'agency') || 'starter'; // Default to starter plan
     const subscriptionStatus = userData?.subscriptionStatus || 'inactive';
     const aiCreditsUsed = (userData?.aiCreditsUsed as number) || 0;
 
     // Get plan limits
-    const limits = PLAN_LIMITS[plan] || PLAN_LIMITS.starter;
+    const limits = PLAN_LIMITS[plan];
 
     // Count social accounts owned by the user
     const socialAccountsSnapshot = await adminDb
@@ -100,9 +74,6 @@ export async function GET(request: NextRequest) {
       .get();
     const workspacesCount = workspacesSnapshot.size;
 
-    // Calculate AI credits remaining
-    const aiCreditsRemaining = Math.max(0, limits.aiCredits - aiCreditsUsed);
-
     // Build response
     const usageData = {
       plan,
@@ -117,8 +88,8 @@ export async function GET(request: NextRequest) {
           limit: limits.scheduledPosts,
         },
         aiCredits: {
-          current: aiCreditsRemaining,
-          limit: limits.aiCredits,
+          current: aiCreditsUsed, // Amount of credits used
+          limit: limits.aiCredits, // Total credits available
         },
         workspaces: {
           current: workspacesCount,

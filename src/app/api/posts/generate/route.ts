@@ -147,13 +147,29 @@ Generate the COMPLETE social media post:`;
       throw new Error('No content generated from Gemini');
     }
 
+    // Extract token usage from the response
+    const usageMetadata = response.usageMetadata;
+    const promptTokens = usageMetadata?.promptTokenCount || 0;
+    const outputTokens = usageMetadata?.candidatesTokenCount || 0;
+    const totalTokens = usageMetadata?.totalTokenCount || promptTokens + outputTokens;
+
+    // Calculate AI credits used
+    const { calculateCreditsFromTokens } = await import('@/lib/ai-credits');
+    const creditsUsed = calculateCreditsFromTokens(promptTokens, outputTokens);
+
     // Check if response was truncated
     if (finishReason === 'MAX_TOKENS') {
       console.warn(`⚠️ Response truncated! Generated ${generatedText.length} chars. Consider increasing maxOutputTokens.`);
     }
 
     console.log('Gemini Response:', generatedText.substring(0, 100) + '...');
-    console.log('Response length:', generatedText.length, 'chars | Finish reason:', finishReason);
+    console.log('Token Usage:', {
+      promptTokens,
+      outputTokens,
+      totalTokens,
+      creditsUsed,
+      finishReason
+    });
 
     return NextResponse.json({
       success: true,
@@ -161,6 +177,12 @@ Generate the COMPLETE social media post:`;
       postNumber,
       contentAngle,
       hookStyle,
+      tokenUsage: {
+        promptTokens,
+        outputTokens,
+        totalTokens,
+        creditsUsed,
+      },
     });
 
   } catch (error) {

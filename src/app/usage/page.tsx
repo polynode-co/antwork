@@ -307,7 +307,7 @@ export default function UsagePage() {
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
                   <span className="text-3xl font-bold text-palette-navy">
-                    {usage.aiCredits.current.toLocaleString()}
+                    {(usage.aiCredits.limit - usage.aiCredits.current).toLocaleString()}
                   </span>
                   <span className="text-lg text-palette-navy/60">
                     / {usage.aiCredits.limit.toLocaleString()} credits
@@ -318,6 +318,9 @@ export default function UsagePage() {
                   className="h-3"
                   indicatorClassName={getUsageColor(getUsagePercentage(usage.aiCredits.current, usage.aiCredits.limit))}
                 />
+                <div className="text-sm text-palette-navy/60">
+                  Used: {usage.aiCredits.current.toLocaleString()} credits this billing cycle
+                </div>
                 {usage.aiCredits.current >= usage.aiCredits.limit && (
                   <Alert variant="destructive" className="mt-4">
                     <AlertCircle className="h-4 w-4" />
