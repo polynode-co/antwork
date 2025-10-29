@@ -16,6 +16,7 @@ import {
   FileText,
   PenTool,
   Users,
+  Image as ImageIcon,
 } from "lucide-react"
 
 import { NavUser } from "./nav-user"
@@ -393,6 +394,39 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                 >
                   <FileText className="h-5 w-5 flex-shrink-0" />
                   <span className="text-base font-medium">Posts</span>
+                </button>
+              )}
+
+              {/* Media View */}
+              {isCollapsed ? (
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <button 
+                      onClick={() => router.push(`/workspace/${currentWorkspace.id}/media`)}
+                      className={`flex items-center gap-3 p-3 rounded-lg transition-all w-full justify-center ${
+                        pathname?.includes('/media') 
+                          ? 'bg-black/10 text-sidebar-foreground' 
+                          : 'hover:bg-black/5 hover:shadow-sm text-sidebar-foreground/60 hover:text-sidebar-foreground'
+                      }`}
+                    >
+                      <ImageIcon className="h-5 w-5 flex-shrink-0" />
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent side="right" className="bg-palette-navy text-white border-palette-navy">
+                    <p>Media</p>
+                  </TooltipContent>
+                </Tooltip>
+              ) : (
+                <button 
+                  onClick={() => router.push(`/workspace/${currentWorkspace.id}/media`)}
+                  className={`flex items-center gap-3 p-3 rounded-lg transition-all w-full ${
+                    pathname?.includes('/media') 
+                      ? 'bg-black/10 text-sidebar-foreground' 
+                      : 'hover:bg-black/5 hover:shadow-sm text-sidebar-foreground/60 hover:text-sidebar-foreground'
+                  }`}
+                >
+                  <ImageIcon className="h-5 w-5 flex-shrink-0" />
+                  <span className="text-base font-medium">Media</span>
                 </button>
               )}
             </div>

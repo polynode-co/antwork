@@ -240,20 +240,40 @@ export function SimpleComposeForm({
         scheduledDateTime.setHours(parseInt(hours), parseInt(minutes), 0, 0)
       }
 
-      // Upload media files if any
+      // Use existing Firebase URLs or upload new files
       let mediaUrls: string[] = []
       if (mediaFiles.length > 0) {
-        try {
-          toast.info('Uploading media files...')
-          const uploadPromises = mediaFiles.map(async (mediaFile) => {
-            return await StorageService.uploadPostMedia(user.uid, mediaFile.file)
-          })
-          mediaUrls = await Promise.all(uploadPromises)
-        } catch (error) {
-          console.error('Error uploading media files:', error)
-          toast.error('Failed to upload media files. Please try again.')
-          setIsSubmitting(false)
-          return
+        // Check if files already have Firebase URLs (uploaded to workspace media)
+        const filesNeedingUpload = mediaFiles.filter(file => {
+          // If preview is a Firebase URL, it's already uploaded
+          return !(file.preview?.startsWith('http') && file.preview.includes('firebasestorage.googleapis.com'))
+        })
+
+        if (filesNeedingUpload.length > 0) {
+          try {
+            toast.info('Uploading media files...')
+            const uploadPromises = filesNeedingUpload.map(async (mediaFile) => {
+              return await StorageService.uploadPostMedia(user.uid, mediaFile.file)
+            })
+            const newUrls = await Promise.all(uploadPromises)
+            
+            // Combine existing Firebase URLs with newly uploaded ones
+            const existingUrls = mediaFiles
+              .filter(file => file.preview?.startsWith('http') && file.preview.includes('firebasestorage.googleapis.com'))
+              .map(file => file.preview)
+            
+            mediaUrls = [...existingUrls, ...newUrls]
+          } catch (error) {
+            console.error('Error uploading media files:', error)
+            toast.error('Failed to upload media files. Please try again.')
+            setIsSubmitting(false)
+            return
+          }
+        } else {
+          // All files already have Firebase URLs
+          mediaUrls = mediaFiles
+            .map(file => file.preview)
+            .filter((url): url is string => !!url && url.startsWith('http'))
         }
       }
 

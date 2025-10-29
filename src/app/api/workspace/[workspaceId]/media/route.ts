@@ -1,0 +1,103 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { adminDb } from '@/lib/firebase-admin';
+import type { DocumentSnapshot } from 'firebase-admin/firestore';
+
+export async function GET(
+  request: NextRequest,
+  { params }: { params: { workspaceId: string } }
+) {
+  try {
+    const workspaceId = params.workspaceId;
+
+    // Get all media for this workspace
+    const mediaSnapshot = await adminDb
+      .collection('media')
+      .where('workspaceId', '==', workspaceId)
+      .orderBy('uploadedAt', 'desc')
+      .get();
+
+    const media = mediaSnapshot.docs.map((doc: DocumentSnapshot) => ({
+      id: doc.id,
+      ...doc.data(),
+      uploadedAt: doc.data()?.uploadedAt?.toDate?.()?.toISOString() || new Date().toISOString(),
+    }));
+
+    return NextResponse.json({ media });
+  } catch (error) {
+    console.error('Error fetching media:', error);
+    return NextResponse.json(
+      { error: 'Failed to fetch media' },
+      { status: 500 }
+    );
+  }
+}
+
+export async function POST(
+  request: NextRequest,
+  { params }: { params: { workspaceId: string } }
+) {
+  try {
+    const workspaceId = params.workspaceId;
+    const body = await request.json();
+    const { url, name, type, size, userId, tags } = body;
+
+    if (!url || !name || !type || !userId) {
+      return NextResponse.json(
+        { error: 'Missing required fields' },
+        { status: 400 }
+      );
+    }
+
+    // Create media record
+    const mediaRef = await adminDb.collection('media').add({
+      workspaceId,
+      url,
+      name,
+      type,
+      size: size || 0,
+      uploadedAt: new Date(),
+      uploadedBy: userId,
+      usedInPosts: 0,
+      tags: tags || [],
+    });
+
+    return NextResponse.json({ 
+      success: true, 
+      mediaId: mediaRef.id 
+    });
+  } catch (error) {
+    console.error('Error saving media:', error);
+    return NextResponse.json(
+      { error: 'Failed to save media' },
+      { status: 500 }
+    );
+  }
+}
+
+export async function DELETE(
+  request: NextRequest
+) {
+  try {
+    const { searchParams } = new URL(request.url);
+    const mediaId = searchParams.get('mediaId');
+
+    if (!mediaId) {
+      return NextResponse.json(
+        { error: 'Media ID is required' },
+        { status: 400 }
+      );
+    }
+
+    // Delete media record
+    await adminDb.collection('media').doc(mediaId).delete();
+
+    return NextResponse.json({ success: true });
+  } catch (error) {
+    console.error('Error deleting media:', error);
+    return NextResponse.json(
+      { error: 'Failed to delete media' },
+      { status: 500 }
+    );
+  }
+}
+

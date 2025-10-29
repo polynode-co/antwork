@@ -12,6 +12,7 @@ export interface MediaFile {
   file: File;
   preview: string;
   type: 'image' | 'video' | 'other';
+  firebaseUrl?: string; // Optional Firebase Storage URL if already uploaded
 }
 
 interface MediaUploadProps {
