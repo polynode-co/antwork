@@ -15,7 +15,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import Image from 'next/image';
 import { db } from '@/lib/firebase';
 import { collection, query, where, getDocs, doc, setDoc, Timestamp } from 'firebase/firestore';
-import type { SocialAccount, BrandProfile } from '@/types/database';
+import type { SocialAccount } from '@/types/database';
 import { loadStripe } from '@stripe/stripe-js';
 import { Elements } from '@stripe/react-stripe-js';
 import { StripePaymentForm } from '@/components/forms/payment/stripe-payment-form';
@@ -262,25 +262,68 @@ export default function OnboardingPage() {
     if (!user?.uid) return;
     
     const returnStep = getUserLocalStorage('onboarding_return_step');
-    const urlParams = new URLSearchParams(window.location.search);
-    const success = urlParams.get('success');
+    const success = searchParams.get('success');
+    const error = searchParams.get('error');
+    
+    console.log('[Onboarding] OAuth callback check:', { success, error, returnStep });
     
     if (returnStep) {
+      console.log('[Onboarding] Restoring to step:', returnStep);
       setCurrentStep(parseInt(returnStep));
       removeUserLocalStorage('onboarding_return_step');
     }
     
     // Check if there's a success message from social connection
     if (success) {
-      toast.success('Social account connected successfully!');
+      console.log('[Onboarding] Success param detected:', success);
+      // Map success codes to platform names
+      const platformNames: Record<string, string> = {
+        'linkedin_connected': 'LinkedIn',
+        'x_connected': 'X (Twitter)',
+        'facebook_connected': 'Facebook',
+        'threads_connected': 'Threads',
+      };
+      
+      const platformName = platformNames[success] || 'Social account';
+      console.log('[Onboarding] Showing success toast for:', platformName);
+      toast.success(`${platformName} connected successfully! 🎉`);
+      
       // Clean URL
-      window.history.replaceState({}, '', '/onboarding');
+      const newUrl = new URL(window.location.href);
+      newUrl.searchParams.delete('success');
+      window.history.replaceState({}, '', newUrl.pathname);
       
       // Set a flag to trigger account reload once workspaceId is available
       setUserLocalStorage('reload_social_accounts', 'true');
     }
+    
+    // Check if there's an error message from social connection
+    if (error) {
+      console.log('[Onboarding] Error param detected:', error);
+      // Map error codes to user-friendly messages
+      const errorMessages: Record<string, string> = {
+        'linkedin_auth_failed': 'Failed to connect LinkedIn. Please try again.',
+        'x_auth_failed': 'Failed to connect X (Twitter). Please try again.',
+        'facebook_auth_failed': 'Failed to connect Facebook. Please try again.',
+        'threads_auth_failed': 'Failed to connect Threads. Please try again.',
+        'threads_auth_invalid': 'Invalid Threads authentication. Please try again.',
+        'token_exchange_failed': 'Failed to authenticate. Please try again.',
+        'profile_fetch_failed': 'Failed to fetch profile information. Please try again.',
+        'connection_failed': 'Failed to connect social account. Please try again.',
+        'missing_parameters': 'Invalid connection request. Please try again.',
+      };
+      
+      const errorMessage = errorMessages[error] || 'Failed to connect social account. Please try again.';
+      console.log('[Onboarding] Showing error toast:', errorMessage);
+      toast.error(errorMessage);
+      
+      // Clean URL
+      const newUrl = new URL(window.location.href);
+      newUrl.searchParams.delete('error');
+      window.history.replaceState({}, '', newUrl.pathname);
+    }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user?.uid]);
+  }, [user?.uid, searchParams]);
 
   // Reload accounts when returning from OAuth and workspaceId is available
   useEffect(() => {
@@ -297,10 +340,12 @@ export default function OnboardingPage() {
   }, [workspaceId, currentStep, loadConnectedAccounts, user?.uid]);
 
   const handleChange = async (field: string, value: string) => {
+    console.log('[Onboarding] handleChange:', { field, value, currentStep, workspaceId });
     setFormData(prev => ({ ...prev, [field]: value }));
     
     // Auto-advance to next step for steps 1 and 2 with animation
     if (currentStep === 1 && field === 'industry' && value !== '') {
+      console.log('[Onboarding] Saving industry:', value);
       // Save industry to brand_profiles immediately
       if (workspaceId) {
         try {
@@ -310,9 +355,12 @@ export default function OnboardingPage() {
             workspaceId: workspaceId,
             updatedAt: Timestamp.now()
           }, { merge: true });
+          console.log('[Onboarding] Industry saved successfully');
         } catch (error) {
           console.error('Error saving industry:', error);
         }
+      } else {
+        console.log('[Onboarding] No workspaceId yet, will save industry later');
       }
       
       setIsTransitioning(true);
@@ -321,10 +369,12 @@ export default function OnboardingPage() {
         setCurrentStep(2);
       }, 500); // Delay for animation effect
     } else if (currentStep === 2 && field === 'referralSource' && value !== '') {
+      console.log('[Onboarding] Saving referral source:', value);
       // Save referralSource to users collection immediately
       if (user) {
         try {
           await updateUserProfile({ referralSource: value } as UserProfileUpdate);
+          console.log('[Onboarding] Referral source saved successfully');
         } catch (error) {
           console.error('Error saving referral source:', error);
         }
@@ -361,6 +411,7 @@ export default function OnboardingPage() {
     // Create workspace before moving to step 4 (social connections) if it doesn't exist
     if (currentStep === 3 && !workspaceId && user?.uid) {
       console.log('[Onboarding] Creating workspace before social connections step...');
+      console.log('[Onboarding] Current formData:', formData);
       setIsCreatingWorkspace(true);
       
       try {
@@ -373,13 +424,24 @@ export default function OnboardingPage() {
         setUserLocalStorage('onboarding_workspace_id', newWorkspaceId);
         setUserLocalStorage('is_onboarding', 'true');
         
-        // Save website to brand profile
-        const brandProfileRef = doc(db, 'brand_profiles', newWorkspaceId);
-        await setDoc(brandProfileRef, {
-          website: formData.website || '',
+        // Save both industry and website to brand profile
+        const brandProfileData: Record<string, string | Timestamp> = {
           workspaceId: newWorkspaceId,
           updatedAt: Timestamp.now()
-        }, { merge: true });
+        };
+        
+        // Only add fields that have values
+        if (formData.industry) {
+          brandProfileData.industry = formData.industry;
+        }
+        if (formData.website) {
+          brandProfileData.website = formData.website;
+        }
+        
+        console.log('[Onboarding] Saving brand profile data:', brandProfileData);
+        const brandProfileRef = doc(db, 'brand_profiles', newWorkspaceId);
+        await setDoc(brandProfileRef, brandProfileData, { merge: true });
+        console.log('[Onboarding] Brand profile data saved successfully');
       } catch (error) {
         console.error('[Onboarding] Error creating workspace:', error);
         toast.error('Failed to create workspace. Please try again.');
@@ -389,16 +451,29 @@ export default function OnboardingPage() {
         setIsCreatingWorkspace(false);
       }
     } else if (currentStep === 3 && workspaceId) {
-      // Save website when leaving step 3 if workspace already exists
+      // Save both industry and website when leaving step 3 if workspace already exists
+      console.log('[Onboarding] Updating existing workspace brand profile');
+      console.log('[Onboarding] Current formData:', formData);
       try {
-        const brandProfileRef = doc(db, 'brand_profiles', workspaceId);
-        await setDoc(brandProfileRef, {
-          website: formData.website || '',
+        const brandProfileData: Record<string, string | Timestamp> = {
           workspaceId: workspaceId,
           updatedAt: Timestamp.now()
-        }, { merge: true });
+        };
+        
+        // Only add fields that have values
+        if (formData.industry) {
+          brandProfileData.industry = formData.industry;
+        }
+        if (formData.website) {
+          brandProfileData.website = formData.website;
+        }
+        
+        console.log('[Onboarding] Saving brand profile data:', brandProfileData);
+        const brandProfileRef = doc(db, 'brand_profiles', workspaceId);
+        await setDoc(brandProfileRef, brandProfileData, { merge: true });
+        console.log('[Onboarding] Brand profile data saved successfully');
       } catch (error) {
-        console.error('Error saving website:', error);
+        console.error('Error saving brand profile data:', error);
       }
     }
     
@@ -510,28 +585,26 @@ export default function OnboardingPage() {
       
       // Step 3: Create/update brand profile with all collected data
       console.log('[Onboarding] Saving brand profile...');
-      const brandProfileData: Partial<BrandProfile> = {
+      console.log('[Onboarding] Current formData:', formData);
+      
+      // Only include fields that have values to avoid overwriting with empty strings
+      const brandProfileData: Record<string, string | Timestamp> = {
         workspaceId: finalWorkspaceId,
-        industry: formData.industry,
-        website: formData.website,
-        brandName: '', // Will be updated later by user
-        tagline: '',
-        mission: '',
-        values: '',
-        targetAudience: '',
-        toneOfVoice: '',
-        brandPersonality: '',
-        keyMessages: '',
-        competitiveDifferentiators: '',
-        contentThemes: '',
-        doNotMention: ''
+        updatedAt: Timestamp.now()
       };
       
+      // Only add industry and website if they have values
+      if (formData.industry) {
+        brandProfileData.industry = formData.industry;
+      }
+      if (formData.website) {
+        brandProfileData.website = formData.website;
+      }
+      
+      console.log('[Onboarding] Brand profile data to save:', brandProfileData);
       const brandProfileRef = doc(db, 'brand_profiles', finalWorkspaceId);
-      await setDoc(brandProfileRef, {
-        ...brandProfileData,
-        updatedAt: Timestamp.now()
-      }, { merge: true });
+      await setDoc(brandProfileRef, brandProfileData, { merge: true });
+      console.log('[Onboarding] Brand profile saved successfully');
       
       // Step 4: Refresh workspace context and verify
       console.log('[Onboarding] Refreshing workspace data...');
