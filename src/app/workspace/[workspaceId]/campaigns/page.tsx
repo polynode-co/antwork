@@ -17,6 +17,8 @@ import { UpdateCampaignDialog } from '@/components/forms/campaigns/update-campai
 import { DatabaseService } from '@/services/database-service'
 import { toast } from 'sonner'
 import { useAuth } from '@/components/auth/auth-context'
+import { collection, query, where, getDocs } from 'firebase/firestore'
+import { db } from '@/lib/firebase'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -27,10 +29,12 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
-import { Campaign } from '@/types/database'
+import { Campaign, BrandProfile } from '@/types/database'
 import { BrandedLoading } from '@/components/ui/branded-loading'
 import { CorporateButton } from '@/components/ui/corporate-button'
 import { FORM_CONSTANTS } from '@/components/forms/shared/form-constants'
+import Link from 'next/link'
+import { AlertCircle } from 'lucide-react'
 
 
 export default function CampaignsPage() {
@@ -42,6 +46,11 @@ export default function CampaignsPage() {
   const [updateDialogOpen, setUpdateDialogOpen] = React.useState(false)
   const [selectedCampaign, setSelectedCampaign] = React.useState<Campaign | null>(null)
   const [deletingCampaign, setDeletingCampaign] = React.useState<{ id: string; name: string } | null>(null)
+  
+  // Brand profile state
+  const [hasBrandProfile, setHasBrandProfile] = React.useState<boolean | null>(null) // null = loading
+  const [isProfileComplete, setIsProfileComplete] = React.useState<boolean>(false)
+  const [profileCompletion, setProfileCompletion] = React.useState<number>(0)
   
   // Form state
   const [formData, setFormData] = React.useState({
@@ -56,6 +65,71 @@ export default function CampaignsPage() {
     selectedPlatforms: [] as Array<'x' | 'linkedin' | 'facebook' | 'threads'>
   })
   const [isSubmitting, setIsSubmitting] = React.useState(false)
+
+  // Calculate profile completion (same logic as brand profile page)
+  const calculateCompletion = (profile: BrandProfile): number => {
+    const requiredFields = [
+      { field: profile.brandName, weight: 2 },
+      { field: profile.industry, weight: 1 },
+      { field: profile.mission, weight: 2 },
+      { field: profile.values, weight: 1 },
+      { field: profile.targetAudience, weight: 2 },
+      { field: profile.toneOfVoice, weight: 1 },
+      { field: profile.brandPersonality, weight: 1 },
+      { field: profile.keyMessages, weight: 1 },
+      { field: profile.contentThemes, weight: 1 },
+    ]
+
+    const totalWeight = requiredFields.reduce((sum, item) => sum + item.weight, 0)
+    const filledWeight = requiredFields.reduce((sum, item) => {
+      return sum + (item.field && item.field.trim() ? item.weight : 0)
+    }, 0)
+
+    return Math.round((filledWeight / totalWeight) * 100)
+  }
+
+  // Check for brand profile on mount
+  React.useEffect(() => {
+    const checkBrandProfile = async () => {
+      if (!workspaceId) return
+      
+      try {
+        const q = query(
+          collection(db, 'brand_profiles'),
+          where('workspaceId', '==', workspaceId)
+        )
+        const snapshot = await getDocs(q)
+        
+        if (!snapshot.empty) {
+          const profile = snapshot.docs[0].data() as BrandProfile
+          const completion = calculateCompletion(profile)
+          const complete = completion === 100
+          
+          setHasBrandProfile(true)
+          setIsProfileComplete(complete)
+          setProfileCompletion(completion)
+          
+          // Auto-disable AI generation if profile is not complete
+          if (!complete) {
+            setFormData(prev => ({ ...prev, generateWithAI: false }))
+          }
+        } else {
+          setHasBrandProfile(false)
+          setIsProfileComplete(false)
+          setProfileCompletion(0)
+          // Auto-disable AI generation if no brand profile
+          setFormData(prev => ({ ...prev, generateWithAI: false }))
+        }
+      } catch (error) {
+        console.error('Error checking brand profile:', error)
+        setHasBrandProfile(false)
+        setIsProfileComplete(false)
+        setProfileCompletion(0)
+      }
+    }
+    
+    checkBrandProfile()
+  }, [workspaceId])
 
   // Get available platforms from workspace
   const availablePlatforms = React.useMemo(() => {
@@ -133,6 +207,12 @@ export default function CampaignsPage() {
 
     // Validate AI generation fields
     if (formData.generateWithAI) {
+      // Check if profile is complete
+      if (!isProfileComplete) {
+        toast.error(`Brand profile must be 100% complete to use AI generation. Current completion: ${profileCompletion}%`)
+        return
+      }
+      
       if (formData.selectedPlatforms.length === 0) {
         toast.error('Please select at least one social media platform')
         return
@@ -497,16 +577,58 @@ export default function CampaignsPage() {
 
               <div className="mt-4 flex justify-between items-center">
                 {/* AI Generation Toggle - Aligned with button */}
-                <div className="flex items-center space-x-2">
-                  <Switch
-                    id="generateWithAI"
-                    checked={formData.generateWithAI}
-                    onCheckedChange={(checked) => setFormData({ ...formData, generateWithAI: checked })}
-                    className="data-[state=checked]:!bg-palette-navy data-[state=unchecked]:!bg-gray-300 [&_[data-slot=switch-thumb]]:!bg-white"
-                  />
-                  <Label htmlFor="generateWithAI" className="text-base font-semibold text-palette-navy cursor-pointer">
-                    Generate Posts with AI
-                  </Label>
+                <div className="flex flex-col gap-2">
+                  <div className="flex items-center space-x-2">
+                    <Switch
+                      id="generateWithAI"
+                      checked={formData.generateWithAI}
+                      onCheckedChange={(checked) => setFormData({ ...formData, generateWithAI: checked })}
+                      disabled={!isProfileComplete}
+                      className="data-[state=checked]:!bg-palette-navy data-[state=unchecked]:!bg-gray-300 [&_[data-slot=switch-thumb]]:!bg-white disabled:opacity-50 disabled:cursor-not-allowed"
+                    />
+                    <Label 
+                      htmlFor="generateWithAI" 
+                      className={`text-base font-semibold ${isProfileComplete ? 'text-palette-navy cursor-pointer' : 'text-gray-400 cursor-not-allowed'}`}
+                    >
+                      Generate Posts with AI
+                    </Label>
+                  </div>
+                  
+                  {!isProfileComplete && (
+                    <div className="flex items-start gap-2 p-3 bg-amber-50 border border-amber-200 rounded-lg">
+                      <AlertCircle className="w-4 h-4 text-amber-600 mt-0.5 flex-shrink-0" />
+                      <div className="text-sm">
+                        <p className="text-amber-800 font-medium">
+                          {hasBrandProfile === false 
+                            ? 'Brand profile required' 
+                            : `Brand profile incomplete (${profileCompletion}%)`}
+                        </p>
+                        <p className="text-amber-700 mt-0.5">
+                          {hasBrandProfile === false ? (
+                            <>
+                              Create a brand profile to use AI generation.{' '}
+                              <Link 
+                                href={`/workspace/${workspaceId}/brand-profile`}
+                                className="underline font-semibold hover:text-amber-900"
+                              >
+                                Set up now →
+                              </Link>
+                            </>
+                          ) : (
+                            <>
+                              Complete your brand profile to 100% to enable AI generation.{' '}
+                              <Link 
+                                href={`/workspace/${workspaceId}/brand-profile`}
+                                className="underline font-semibold hover:text-amber-900"
+                              >
+                                Complete profile →
+                              </Link>
+                            </>
+                          )}
+                        </p>
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 <CorporateButton

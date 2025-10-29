@@ -11,8 +11,9 @@ import { Badge } from '@/components/ui/badge'
 import { DatabaseService } from '@/services/database-service'
 import { BrandProfile } from '@/types/database'
 import { toast } from 'sonner'
-import { Sparkles, Save, Globe, Building2, Heart, Users, FileText, Target, Briefcase, Tag, Lightbulb, Shield, MessageSquare, Megaphone, Palette, Ban, X } from 'lucide-react'
+import { Save, Globe, Building2, Heart, Users, FileText, Target, Briefcase, Tag, Lightbulb, Shield, MessageSquare, Megaphone, Palette, Ban, X, CheckCircle2, AlertCircle } from 'lucide-react'
 import { BrandedLoading } from '@/components/ui/branded-loading'
+import { Progress } from '@/components/ui/progress'
 
 // Predefined options for multi-select fields
 const INDUSTRY_OPTIONS = [
@@ -232,6 +233,31 @@ export default function BrandProfilePage() {
     handleChange('contentThemes', selected.join(', '))
   }
 
+  // Calculate completion percentage
+  const calculateCompletion = (): number => {
+    const requiredFields = [
+      { field: brandProfile.brandName, weight: 2 }, // Brand name is critical
+      { field: brandProfile.industry, weight: 1 },
+      { field: brandProfile.mission, weight: 2 },
+      { field: brandProfile.values, weight: 1 },
+      { field: brandProfile.targetAudience, weight: 2 },
+      { field: brandProfile.toneOfVoice, weight: 1 },
+      { field: brandProfile.brandPersonality, weight: 1 },
+      { field: brandProfile.keyMessages, weight: 1 },
+      { field: brandProfile.contentThemes, weight: 1 },
+    ]
+
+    const totalWeight = requiredFields.reduce((sum, item) => sum + item.weight, 0)
+    const filledWeight = requiredFields.reduce((sum, item) => {
+      return sum + (item.field && item.field.trim() ? item.weight : 0)
+    }, 0)
+
+    return Math.round((filledWeight / totalWeight) * 100)
+  }
+
+  const completionPercentage = calculateCompletion()
+  const isProfileComplete = completionPercentage === 100
+
   const handleSave = async () => {
     if (!currentWorkspace) return
 
@@ -284,21 +310,74 @@ export default function BrandProfilePage() {
   return (
     <div className="flex-1 overflow-auto p-6 bg-sidebar">
       <div className="max-w-7xl mx-auto space-y-6">
-        {/* Introduction Card */}
-        <Card className="bg-gradient-to-br from-palette-gold/10 to-palette-blue/10 border-gray-300 shadow-md">
-          <CardContent className="pt-6">
-            <div className="flex items-start gap-4">
-              <div className="w-12 h-12 bg-palette-gold rounded-lg flex items-center justify-center flex-shrink-0 shadow-sm">
-                <Sparkles className="h-6 w-6 text-white" />
+        {/* Profile Completion Bar */}
+        <Card className={`border-2 shadow-md ${
+          isProfileComplete 
+            ? 'bg-green-50 border-green-300' 
+            : 'bg-amber-50 border-amber-300'
+        }`}>
+          <CardContent className="pt-6 pb-6">
+            <div className="space-y-4">
+              <div className="flex items-start justify-between gap-4">
+                <div className="flex items-start gap-3 flex-1">
+                  {isProfileComplete ? (
+                    <div className="w-10 h-10 bg-green-500 rounded-full flex items-center justify-center flex-shrink-0">
+                      <CheckCircle2 className="h-6 w-6 text-white" />
+                    </div>
+                  ) : (
+                    <div className="w-10 h-10 bg-amber-500 rounded-full flex items-center justify-center flex-shrink-0">
+                      <AlertCircle className="h-6 w-6 text-white" />
+                    </div>
+                  )}
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2 mb-1">
+                      <h3 className={`text-lg font-bold ${
+                        isProfileComplete ? 'text-green-800' : 'text-amber-800'
+                      }`}>
+                        Profile Completion: {completionPercentage}%
+                      </h3>
+                    </div>
+                    <p className={`text-sm leading-relaxed ${
+                      isProfileComplete ? 'text-green-700' : 'text-amber-700'
+                    }`}>
+                      {isProfileComplete ? (
+                        <>
+                          <CheckCircle2 className="inline h-4 w-4 mr-1" />
+                          Your brand profile is complete! You can now generate AI-powered posts for your campaigns.
+                        </>
+                      ) : (
+                        <>
+                          Complete your brand profile to unlock AI-powered post generation. 
+                          Fill in all essential fields (Brand Name, Mission, Target Audience, etc.) to reach 100%.
+                        </>
+                      )}
+                    </p>
+                  </div>
+                </div>
+                <div className="text-right flex-shrink-0">
+                  <div className={`text-3xl font-bold ${
+                    isProfileComplete ? 'text-green-600' : 'text-amber-600'
+                  }`}>
+                    {completionPercentage}%
+                  </div>
+                  <div className="text-xs text-gray-600 mt-1">
+                    {isProfileComplete ? 'Complete' : 'In Progress'}
+                  </div>
+                </div>
               </div>
-              <div className="flex-1">
-                <h3 className="text-xl font-bold text-palette-navy mb-2 flex items-center gap-2">
-                  Help AI Understand Your Brand
-                </h3>
-                <p className="text-sm text-palette-navy/80 leading-relaxed">
-                  Provide details about your brand to help our AI create more personalized and on-brand content. 
-                  The more information you provide, the better the AI can match your brand&apos;s voice and values.
-                </p>
+              
+              {/* Progress Bar */}
+              <div className="space-y-2">
+                <Progress 
+                  value={completionPercentage} 
+                  className="h-3 bg-white/50"
+                  indicatorClassName={isProfileComplete ? 'bg-green-500' : 'bg-amber-500'}
+                />
+                {!isProfileComplete && (
+                  <p className="text-xs text-amber-700">
+                    <strong>Help AI Understand Your Brand:</strong> The more details you add about your brand, the better the AI can match your brand&apos;s target audience, goals, voice and values.
+                  </p>
+                )}
               </div>
             </div>
           </CardContent>
@@ -324,6 +403,9 @@ export default function BrandProfilePage() {
                 <Label htmlFor="website" className="text-palette-navy flex items-center gap-2">
                   <Globe className="h-4 w-4 text-blue-500" />
                   Website URL
+                  <Badge variant="outline" className="ml-auto text-xs bg-gray-100 text-gray-600 border-gray-300">
+                    Optional
+                  </Badge>
                 </Label>
                 <Input
                   id="website"
@@ -373,6 +455,9 @@ export default function BrandProfilePage() {
                 <Label htmlFor="tagline" className="text-palette-navy flex items-center gap-2">
                   <Tag className="h-4 w-4 text-orange-500" />
                   Tagline / Slogan
+                  <Badge variant="outline" className="ml-auto text-xs bg-gray-100 text-gray-600 border-gray-300">
+                    Optional
+                  </Badge>
                 </Label>
                 <Input
                   id="tagline"
@@ -437,6 +522,9 @@ export default function BrandProfilePage() {
                 <Label htmlFor="competitiveDifferentiators" className="text-palette-navy flex items-center gap-2">
                   <Lightbulb className="h-4 w-4 text-yellow-500" />
                   What Makes You Unique?
+                  <Badge variant="outline" className="ml-auto text-xs bg-gray-100 text-gray-600 border-gray-300">
+                    Optional
+                  </Badge>
                 </Label>
                 <Textarea
                   id="competitiveDifferentiators"
@@ -571,6 +659,9 @@ export default function BrandProfilePage() {
                 <Label htmlFor="doNotMention" className="text-palette-navy flex items-center gap-2">
                   <Ban className="h-4 w-4 text-red-500" />
                   Topics to Avoid
+                  <Badge variant="outline" className="ml-auto text-xs bg-gray-100 text-gray-600 border-gray-300">
+                    Optional
+                  </Badge>
                 </Label>
                 <Textarea
                   id="doNotMention"

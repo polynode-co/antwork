@@ -24,6 +24,9 @@ export interface UserProfile {
   trialStartDate?: Date;
   trialEndDate?: Date;
   
+  // AI Credits tracking (for quota management)
+  aiCreditsUsed?: number; // Total credits consumed in current billing cycle
+  
   // Metadata
   createdAt?: Date;
   updatedAt?: Date;

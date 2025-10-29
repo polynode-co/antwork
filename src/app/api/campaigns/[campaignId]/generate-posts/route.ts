@@ -2,12 +2,35 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDb, admin } from '@/lib/firebase-admin';
 import { CloudTasksService } from '@/services/cloud-tasks-service';
 import { Campaign } from '@/types/database';
+import { checkAICredits } from '@/lib/quota-helpers';
 
 const adminDb = getAdminDb();
 
 interface BrandContext {
   workspaceId: string;
-  brandName?: string;
+  brandName: string; // Required for AI generation
+}
+
+// Calculate profile completion (must match frontend logic)
+function calculateProfileCompletion(profile: Record<string, unknown>): number {
+  const requiredFields = [
+    { field: profile.brandName as string | undefined, weight: 2 },
+    { field: profile.industry as string | undefined, weight: 1 },
+    { field: profile.mission as string | undefined, weight: 2 },
+    { field: profile.values as string | undefined, weight: 1 },
+    { field: profile.targetAudience as string | undefined, weight: 2 },
+    { field: profile.toneOfVoice as string | undefined, weight: 1 },
+    { field: profile.brandPersonality as string | undefined, weight: 1 },
+    { field: profile.keyMessages as string | undefined, weight: 1 },
+    { field: profile.contentThemes as string | undefined, weight: 1 },
+  ];
+
+  const totalWeight = requiredFields.reduce((sum, item) => sum + item.weight, 0);
+  const filledWeight = requiredFields.reduce((sum, item) => {
+    return sum + (item.field && String(item.field).trim() ? item.weight : 0);
+  }, 0);
+
+  return Math.round((filledWeight / totalWeight) * 100);
 }
 
 // Helper function to calculate posting dates based on campaign frequency
@@ -79,7 +102,7 @@ async function generateAIContent(
   brandContext: BrandContext,
   postNumber: number,
   totalPosts: number
-): Promise<string> {
+): Promise<{ content: string; tokenUsage: { creditsUsed: number } }> {
   try {
     // Directly call the content generation endpoint
     const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
@@ -114,15 +137,16 @@ async function generateAIContent(
     }
 
     // Content is already cleaned by the generate-brand-content endpoint
-    return data.content;
+    // Return both content and token usage for credit tracking
+    return {
+      content: data.content,
+      tokenUsage: data.tokenUsage || { creditsUsed: 1 }, // Fallback to 1 credit if no usage data
+    };
   } catch (error) {
     console.error('Error generating AI content:', error);
-    // Return a fallback template
-    return `${campaign.name} - Post ${postNumber}
-
-Join us as we ${campaign.description || 'share valuable insights and updates'}.
-
-${campaign.settings?.contentTheme ? `#${campaign.settings.contentTheme.replace(/\s+/g, '')}` : ''}`;
+    // Re-throw the error instead of using fallback content
+    // This ensures proper error handling and prevents silent failures
+    throw error;
   }
 }
 
@@ -161,8 +185,9 @@ export async function POST(
       endDate: campaignData?.endDate?.toDate ? campaignData.endDate.toDate() : campaignData?.endDate,
     } as Campaign & { id: string };
 
-    // Fetch brand profile to get brand name for accurate Discovery Engine filtering
+    // Fetch brand profile to get brand name for accurate AI generation
     let brandName: string | undefined;
+    let brandProfile: Record<string, unknown> | undefined;
     try {
       const brandProfileDoc = await adminDb
         .collection('brand_profiles')
@@ -171,10 +196,36 @@ export async function POST(
         .get();
       
       if (!brandProfileDoc.empty) {
-        brandName = brandProfileDoc.docs[0].data()?.brandName;
+        brandProfile = brandProfileDoc.docs[0].data();
+        brandName = brandProfile?.brandName as string | undefined;
       }
     } catch (error) {
-      console.warn('Could not fetch brand name:', error);
+      console.warn('Could not fetch brand profile:', error);
+    }
+
+    // Require brand profile exists
+    if (!brandProfile || !brandName) {
+      return NextResponse.json(
+        { 
+          error: 'Brand profile required',
+          message: 'Please create a brand profile for this workspace before generating campaign posts. Go to Brand Settings to set up your brand profile.',
+          completion: 0
+        },
+        { status: 400 }
+      );
+    }
+
+    // Validate brand profile is 100% complete
+    const profileCompletion = calculateProfileCompletion(brandProfile);
+    if (profileCompletion < 100) {
+      return NextResponse.json(
+        { 
+          error: 'Brand profile incomplete',
+          message: `Your brand profile is only ${profileCompletion}% complete. Please complete all essential fields (Brand Name, Mission, Target Audience, Industry, Values, Tone, Personality, Key Messages, and Content Themes) to use AI generation.`,
+          completion: profileCompletion
+        },
+        { status: 400 }
+      );
     }
 
     const brandContext: BrandContext = {
@@ -241,6 +292,19 @@ export async function POST(
       );
     }
 
+    // Check if user has sufficient AI credits (estimate 1 credit per post)
+    try {
+      await checkAICredits(userId, futureDates.length);
+    } catch (error) {
+      return NextResponse.json(
+        { 
+          error: error instanceof Error ? error.message : 'Insufficient AI credits',
+          requiredCredits: futureDates.length,
+        },
+        { status: 403 }
+      );
+    }
+
     const generatedPosts: Array<{
       postId: string;
       scheduledFor: string;
@@ -249,6 +313,7 @@ export async function POST(
       taskName?: string;
     }> = [];
     const errors: string[] = [];
+    let totalCreditsUsed = 0;
 
     // Generate and schedule posts
     for (let i = 0; i < futureDates.length; i++) {
@@ -256,12 +321,15 @@ export async function POST(
       
       try {
         // Generate AI content for this post using Discovery Engine RAG
-        const content = await generateAIContent(
+        const result = await generateAIContent(
           campaign,
           brandContext,
           i + 1,
           futureDates.length
         );
+
+        // Track credits used for this post
+        totalCreditsUsed += result.tokenUsage.creditsUsed;
 
         // Create the post in Firestore
         const postData = {
@@ -269,7 +337,7 @@ export async function POST(
           campaignId,
           ownerId: userId,
           content: {
-            text: content,
+            text: result.content,
           },
           scheduledFor: admin.firestore.Timestamp.fromDate(scheduledDate),
           platforms,
@@ -297,7 +365,7 @@ export async function POST(
           generatedPosts.push({
             postId,
             scheduledFor: scheduledDate.toISOString(),
-            content: content.substring(0, 100) + '...', // Preview
+            content: result.content.substring(0, 100) + '...', // Preview
             platforms,
             taskName,
           });
@@ -320,14 +388,40 @@ export async function POST(
       }
     }
 
+    // Deduct AI credits from user account
+    if (totalCreditsUsed > 0) {
+      try {
+        // Update user's AI credits in Firestore
+        await adminDb.collection('users').doc(userId).update({
+          aiCreditsUsed: admin.firestore.FieldValue.increment(totalCreditsUsed),
+        });
+        console.log(`✅ Deducted ${totalCreditsUsed} AI credits from user ${userId}`);
+      } catch (error) {
+        console.error('❌ Error deducting AI credits:', error);
+        // Don't fail the request if credit deduction fails, just log it
+      }
+    }
+
+    // Determine success status based on results
+    const allSucceeded = generatedPosts.length === futureDates.length;
+    const someSucceeded = generatedPosts.length > 0;
+    
     return NextResponse.json({
-      success: true,
-      message: `Generated ${generatedPosts.length} posts out of ${futureDates.length} scheduled dates`,
+      success: someSucceeded, // Partial success is still success
+      message: allSucceeded 
+        ? `Successfully generated all ${generatedPosts.length} posts`
+        : someSucceeded
+        ? `Generated ${generatedPosts.length} out of ${futureDates.length} posts. ${errors.length} failed.`
+        : 'Failed to generate any posts',
       posts: generatedPosts,
       errors: errors.length > 0 ? errors : undefined,
       totalGenerated: generatedPosts.length,
       totalScheduled: futureDates.length,
+      totalFailed: errors.length,
       platforms,
+      creditsUsed: totalCreditsUsed,
+    }, { 
+      status: allSucceeded ? 200 : someSucceeded ? 207 : 500 
     });
 
   } catch (error) {

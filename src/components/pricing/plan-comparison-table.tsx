@@ -1,20 +1,27 @@
 import React from 'react';
-import { Check } from 'lucide-react';
+import { Check, Info } from 'lucide-react';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 
 export function PlanComparisonTable() {
   return (
-    <div className="w-full max-w-7xl mx-auto">
-      <div className="text-center mb-12">
-        <h2 className="text-3xl lg:text-4xl font-black text-black mb-4">
-          All features
-        </h2>
-        <p className="text-lg text-palette-navy/70">
-          See what&apos;s included in each plan
-        </p>
-      </div>
+    <TooltipProvider>
+      <div className="w-full max-w-7xl mx-auto">
+        <div className="text-center mb-12">
+          <h2 className="text-3xl lg:text-4xl font-black text-black mb-4">
+            All features
+          </h2>
+          <p className="text-lg text-palette-navy/70">
+            See what&apos;s included in each plan
+          </p>
+        </div>
 
-      {/* Desktop View */}
-      <div className="hidden md:block bg-white border border-gray-300 rounded-lg shadow-lg overflow-x-auto">
+        {/* Desktop View */}
+        <div className="hidden md:block bg-white border border-gray-300 rounded-lg shadow-lg overflow-x-auto">
         <table className="w-full border-collapse">
           <thead>
             <tr className="border-b-2 border-gray-200">
@@ -106,11 +113,21 @@ export function PlanComparisonTable() {
               <td className="text-center py-3 px-4"><Check className="w-5 h-5 text-palette-blue mx-auto" /></td>
             </tr>
             <tr className="border-b border-gray-100 hover:bg-gray-50 transition-colors">
-              <td className="py-3 px-4 text-gray-600">AI credits</td>
-              <td className="text-center py-3 px-4">2,500</td>
-              <td className="text-center py-3 px-4">10,000</td>
-              <td className="text-center py-3 px-4 bg-palette-blue/5">50,000</td>
-              <td className="text-center py-3 px-4">100,000</td>
+              <td className="py-3 px-4 text-gray-600 flex items-center gap-2">
+                AI credits per month
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Info className="w-4 h-4 text-palette-navy/50 cursor-help" />
+                  </TooltipTrigger>
+                  <TooltipContent className="max-w-xs">
+                    <p>1 AI credit ≈ 1 AI-generated post. Credits are based on actual token usage from our AI model.</p>
+                  </TooltipContent>
+                </Tooltip>
+              </td>
+              <td className="text-center py-3 px-4">200</td>
+              <td className="text-center py-3 px-4">600</td>
+              <td className="text-center py-3 px-4 bg-palette-blue/5">3,000</td>
+              <td className="text-center py-3 px-4">8,000</td>
             </tr>
             <tr className="border-b border-gray-200">
               <td colSpan={5} className="py-3 px-4 font-bold text-palette-navy bg-gray-50">Collaboration</td>
@@ -243,11 +260,21 @@ export function PlanComparisonTable() {
               <td className="text-center py-2 px-3"><Check className="w-4 h-4 text-palette-blue mx-auto" /></td>
             </tr>
             <tr className="border-b border-gray-100 hover:bg-gray-50 transition-colors">
-              <td className="py-2 px-3 text-gray-600 text-xs sticky left-0 bg-white">AI credits</td>
-              <td className="text-center py-2 px-3 text-xs">2.5K</td>
-              <td className="text-center py-2 px-3 text-xs">10K</td>
-              <td className="text-center py-2 px-3 bg-palette-blue/5 text-xs">50K</td>
-              <td className="text-center py-2 px-3 text-xs">100K</td>
+              <td className="py-2 px-3 text-gray-600 text-xs sticky left-0 bg-white flex items-center gap-1">
+                AI credits/mo
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Info className="w-3 h-3 text-palette-navy/50 cursor-help flex-shrink-0" />
+                  </TooltipTrigger>
+                  <TooltipContent className="max-w-xs text-xs">
+                    <p>1 credit ≈ 1 AI post</p>
+                  </TooltipContent>
+                </Tooltip>
+              </td>
+              <td className="text-center py-2 px-3 text-xs">200</td>
+              <td className="text-center py-2 px-3 text-xs">600</td>
+              <td className="text-center py-2 px-3 bg-palette-blue/5 text-xs">3K</td>
+              <td className="text-center py-2 px-3 text-xs">8K</td>
             </tr>
             <tr className="border-b border-gray-200">
               <td colSpan={5} className="py-2 px-3 font-bold text-palette-navy bg-gray-50 text-xs">Collaboration</td>
@@ -279,7 +306,8 @@ export function PlanComparisonTable() {
           </tbody>
         </table>
       </div>
-    </div>
+      </div>
+    </TooltipProvider>
   );
 }
 
