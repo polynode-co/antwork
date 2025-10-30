@@ -36,6 +36,7 @@ import { toast } from 'sonner'
 import { Checkbox } from '@/components/ui/checkbox'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { POST_STATUS_COLORS } from '@/lib/status-constants'
+import { renderBoldText } from '@/lib/utils'
 
 export default function PostsPage() {
   const params = useParams()
@@ -601,7 +602,7 @@ export default function PostsPage() {
                                 )}
                               </div>
                               <p className={`mb-3 line-clamp-2 ${getPostStatusTextColor(post)}`}>
-                                {post.content.text}
+                                {renderBoldText(post.content.text)}
                               </p>
                               <div className="flex items-center gap-2">
                                 {post.platforms.map((platform) => {

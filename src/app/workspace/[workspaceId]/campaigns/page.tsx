@@ -35,6 +35,7 @@ import { CorporateButton } from '@/components/ui/corporate-button'
 import { FORM_CONSTANTS } from '@/components/forms/shared/form-constants'
 import Link from 'next/link'
 import { AlertCircle } from 'lucide-react'
+import { CampaignGenerationOverlay } from '@/components/ui/campaign-generation-overlay'
 
 
 export default function CampaignsPage() {
@@ -65,6 +66,10 @@ export default function CampaignsPage() {
     selectedPlatforms: [] as Array<'x' | 'linkedin' | 'facebook' | 'threads'>
   })
   const [isSubmitting, setIsSubmitting] = React.useState(false)
+  const [genOpen, setGenOpen] = React.useState(false)
+  const [genTotal, setGenTotal] = React.useState(0)
+  const [genCount, setGenCount] = React.useState(0)
+  const genIntervalRef = React.useRef<number | null>(null)
 
   // Calculate profile completion (same logic as brand profile page)
   const calculateCompletion = (profile: BrandProfile): number => {
@@ -182,6 +187,11 @@ export default function CampaignsPage() {
     return scheduledPosts.filter(post => post.campaignId === campaignId).length
   }
 
+  // Get draft posts count for a campaign
+  const getDraftPostsCount = (campaignId: string) => {
+    return scheduledPosts.filter(post => post.campaignId === campaignId && post.status === 'draft').length
+  }
+
   // Get upcoming posts for a campaign (next 3)
   const getUpcomingPosts = (campaignId: string) => {
     const now = new Date()
@@ -256,6 +266,38 @@ export default function CampaignsPage() {
       // Generate AI posts if enabled
       if (formData.generateWithAI) {
         try {
+          // Open generation overlay and start polling for real progress
+          setGenOpen(true)
+          setGenTotal(estimatedPosts)
+          setGenCount(0)
+          
+          // Clear any existing polling interval
+          if (genIntervalRef.current) window.clearInterval(genIntervalRef.current)
+          
+          // Start polling Firestore for actual post count in real-time
+          const pollInterval = 1500 // Poll every 1.5 seconds
+          genIntervalRef.current = window.setInterval(async () => {
+            try {
+              // Query Firestore for posts created for this campaign
+              const postsQuery = query(
+                collection(db, 'posts'),
+                where('campaignId', '==', campaignId),
+                where('workspaceId', '==', workspaceId)
+              )
+              const snapshot = await getDocs(postsQuery)
+              const currentCount = snapshot.size
+              setGenCount(currentCount)
+              
+              // If we've reached the total, stop polling (the API will handle final cleanup)
+              if (currentCount >= estimatedPosts) {
+                if (genIntervalRef.current) window.clearInterval(genIntervalRef.current)
+              }
+            } catch (pollError) {
+              console.error('Error polling post count:', pollError)
+              // Don't throw - continue polling even if one poll fails
+            }
+          }, pollInterval)
+
           const response = await fetch(`/api/campaigns/${campaignId}/generate-posts`, {
             method: 'POST',
             headers: {
@@ -264,7 +306,6 @@ export default function CampaignsPage() {
             body: JSON.stringify({
               userId: user.uid,
               workspaceId,
-              numberOfPosts: estimatedPosts, // Use estimatedPosts here
               platforms: formData.selectedPlatforms,
             }),
           })
@@ -275,9 +316,40 @@ export default function CampaignsPage() {
           }
 
           const data = await response.json()
-          toast.success(`Campaign created! Generated ${data.totalGenerated} posts with AI`)
+          
+          // Stop polling and get final accurate count
+          if (genIntervalRef.current) window.clearInterval(genIntervalRef.current)
+          
+          // Final poll to get accurate count from Firestore
+          try {
+            const postsQuery = query(
+              collection(db, 'posts'),
+              where('campaignId', '==', campaignId),
+              where('workspaceId', '==', workspaceId)
+            )
+            const snapshot = await getDocs(postsQuery)
+            setGenTotal(data.totalScheduled || estimatedPosts)
+            setGenCount(snapshot.size)
+          } catch {
+            // Fallback to API response if polling fails
+            setGenTotal(data.totalScheduled || estimatedPosts)
+            setGenCount(data.totalGenerated || estimatedPosts)
+          }
+          
+          // Close overlay after showing final count briefly
+          setTimeout(() => setGenOpen(false), 800)
+          toast.success(`Campaign successfully created!`)
+          
+          // Refresh campaigns to include the new campaign
+          await refreshData()
+          
+          // Redirect to review page
+          router.push(`/workspace/${workspaceId}/campaigns/${campaignId}/review`)
+          return // Exit early to prevent form reset and other navigation
         } catch (aiError) {
           console.error('Error generating AI posts:', aiError)
+          if (genIntervalRef.current) window.clearInterval(genIntervalRef.current)
+          setGenOpen(false)
           toast.warning(`Campaign created, but AI generation failed: ${aiError instanceof Error ? aiError.message : 'Unknown error'}`)
         }
       } else {
@@ -664,6 +736,7 @@ export default function CampaignsPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {campaigns.map((campaign) => {
               const postsCount = getCampaignPostsCount(campaign.id)
+              const draftCount = getDraftPostsCount(campaign.id)
               const upcomingPosts = getUpcomingPosts(campaign.id)
               const platformIcons: Record<string, string> = { x: 'X', linkedin: 'in', facebook: 'f', threads: '@' }
               
@@ -687,7 +760,7 @@ export default function CampaignsPage() {
                           <CardTitle className="text-lg truncate text-palette-navy group-hover:text-palette-blue transition-colors">
                             {campaign.name}
                           </CardTitle>
-                          <div className="flex items-center gap-2 mt-1">
+                          <div className="flex items-center gap-2 mt-1 flex-wrap">
                             <Badge 
                               variant="secondary" 
                               className="text-xs bg-palette-gold/10 text-palette-navy border-palette-gold/20"
@@ -698,6 +771,15 @@ export default function CampaignsPage() {
                               <Calendar className="h-3 w-3" />
                               {postsCount} {postsCount === 1 ? 'post' : 'posts'}
                             </span>
+                            {draftCount > 0 && (
+                              <Badge 
+                                variant="secondary" 
+                                className="text-xs bg-orange-50 text-orange-700 border-orange-200 flex items-center gap-1"
+                              >
+                                <Sparkles className="h-3 w-3" />
+                                {draftCount} to review
+                              </Badge>
+                            )}
                           </div>
                         </div>
                       </div>
@@ -768,41 +850,56 @@ export default function CampaignsPage() {
                     )}
 
                     {/* Action Buttons */}
-                    <div className="flex items-center gap-2 pt-2 border-t border-gray-100">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={(e) => {
-                          e.stopPropagation()
-                          router.push(`/workspace/${workspaceId}/campaigns/${campaign.id}`)
-                        }}
-                        className="flex-1 text-palette-navy hover:bg-palette-gold/10 hover:text-palette-navy font-medium"
-                      >
-                        View Details
-                        <ArrowRight className="h-3.5 w-3.5 ml-1.5" />
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={(e) => {
-                          e.stopPropagation()
-                          handleEditClick(campaign)
-                        }}
-                        className="border-gray-300 hover:bg-black/5"
-                      >
-                        <Edit className="h-3.5 w-3.5" />
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={(e) => {
-                          e.stopPropagation()
-                          setDeletingCampaign({ id: campaign.id, name: campaign.name })
-                        }}
-                        className="border-red-300 text-red-600 hover:bg-red-50"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </Button>
+                    <div className="flex flex-col gap-2 pt-2 border-t border-gray-100">
+                      {draftCount > 0 && (
+                        <Button
+                          size="sm"
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            router.push(`/workspace/${workspaceId}/campaigns/${campaign.id}/review`)
+                          }}
+                          className="w-full bg-orange-500 hover:bg-orange-600 text-white font-medium"
+                        >
+                          <Sparkles className="h-3.5 w-3.5 mr-1.5" />
+                          Review {draftCount} Draft {draftCount === 1 ? 'Post' : 'Posts'}
+                        </Button>
+                      )}
+                      <div className="flex items-center gap-2">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            router.push(`/workspace/${workspaceId}/campaigns/${campaign.id}`)
+                          }}
+                          className="flex-1 text-palette-navy hover:bg-palette-gold/10 hover:text-palette-navy font-medium"
+                        >
+                          View Details
+                          <ArrowRight className="h-3.5 w-3.5 ml-1.5" />
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            handleEditClick(campaign)
+                          }}
+                          className="border-gray-300 hover:bg-black/5"
+                        >
+                          <Edit className="h-3.5 w-3.5" />
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            setDeletingCampaign({ id: campaign.id, name: campaign.name })
+                          }}
+                          className="border-red-300 text-red-600 hover:bg-red-50"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </Button>
+                      </div>
                     </div>
                   </CardContent>
                 </Card>
@@ -851,6 +948,7 @@ export default function CampaignsPage() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+      <CampaignGenerationOverlay open={genOpen} totalPosts={genTotal} currentCount={genCount} />
     </div>
   )
 }

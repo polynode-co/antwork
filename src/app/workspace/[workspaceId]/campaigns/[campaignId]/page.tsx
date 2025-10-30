@@ -14,6 +14,7 @@ import { PostPreviewDialog } from '@/components/posts/post-preview-dialog'
 import { BrandedLoading } from '@/components/ui/branded-loading'
 import { ScheduledPost } from '@/types/database'
 import { POST_STATUS_COLORS } from '@/lib/status-constants'
+import { renderBoldText } from '@/lib/utils'
 
 export default function CampaignDetailsPage() {
   const params = useParams()
@@ -305,13 +306,24 @@ export default function CampaignDetailsPage() {
               })}
             </div>
           </div>
-          <Button 
-            className="bg-palette-gold hover:bg-palette-gold/90 text-palette-navy"
-            onClick={() => router.push(`/workspace/${workspaceId}/compose`)}
-          >
-            <Calendar className="h-4 w-4 mr-2" />
-            Schedule New Post
-          </Button>
+          <div className="flex gap-2">
+            {campaignPosts.filter(post => post.status === 'draft').length > 0 && (
+              <Button 
+                className="bg-palette-navy hover:bg-palette-navy/90 text-white"
+                onClick={() => router.push(`/workspace/${workspaceId}/campaigns/${campaignId}/review`)}
+              >
+                <CheckCircle2 className="h-4 w-4 mr-2" />
+                Review & Approve Drafts
+              </Button>
+            )}
+            <Button 
+              className="bg-palette-gold hover:bg-palette-gold/90 text-palette-navy"
+              onClick={() => router.push(`/workspace/${workspaceId}/compose`)}
+            >
+              <Calendar className="h-4 w-4 mr-2" />
+              Schedule New Post
+            </Button>
+          </div>
         </div>
 
         {/* Filtered Posts */}
@@ -385,7 +397,7 @@ export default function CampaignDetailsPage() {
                             )}
                           </div>
                           <p className="mb-3 line-clamp-2 text-palette-navy">
-                            {post.content.text}
+                            {renderBoldText(post.content.text)}
                           </p>
                           <div className="flex items-center gap-2">
                             {post.platforms.map((platform) => {

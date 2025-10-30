@@ -99,6 +99,13 @@ export function CreateCampaignDialog({ trigger, workspaceId, onSuccess }: Create
         settings.contentTheme = data.contentTheme.trim()
       }
 
+      // Parse preferred time if provided
+      if (data.preferredTime) {
+        const [hours, minutes] = data.preferredTime.split(':')
+        settings.preferredHour = parseInt(hours, 10)
+        settings.preferredMinute = parseInt(minutes, 10)
+      }
+
       const campaignId = await DatabaseService.createCampaign(user.uid, {
         name: data.name,
         description: data.description || undefined,

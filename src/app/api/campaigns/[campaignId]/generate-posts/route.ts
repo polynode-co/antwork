@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDb, admin } from '@/lib/firebase-admin';
-import { CloudTasksService } from '@/services/cloud-tasks-service';
 import { Campaign } from '@/types/database';
 import { checkAICredits } from '@/lib/quota-helpers';
 
@@ -38,7 +37,9 @@ function calculatePostingDates(
   startDate: Date,
   endDate: Date,
   frequency: Campaign['postFrequency'],
-  numberOfPosts?: number
+  numberOfPosts?: number,
+  preferredHour: number = 9,
+  preferredMinute: number = 0
 ): Date[] {
   const dates: Date[] = [];
   const start = new Date(startDate);
@@ -46,51 +47,66 @@ function calculatePostingDates(
   
   // If numberOfPosts is specified, distribute evenly
   if (numberOfPosts) {
-    const totalDays = Math.floor((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24));
-    const daysBetweenPosts = Math.floor(totalDays / numberOfPosts);
+    const totalDays = Math.ceil((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)) + 1;
+    const interval = numberOfPosts > 1 ? Math.floor(totalDays / numberOfPosts) : 0;
     
     for (let i = 0; i < numberOfPosts; i++) {
       const postDate = new Date(start);
-      postDate.setDate(start.getDate() + (i * daysBetweenPosts));
+      // Calculate days to add from the start date properly
+      const daysToAdd = i * interval;
+      postDate.setDate(postDate.getDate() + daysToAdd);
       
-      // Set a default time (9:00 AM)
-      postDate.setHours(9, 0, 0, 0);
+      // Set preferred time
+      postDate.setHours(preferredHour, preferredMinute, 0, 0);
       
-      if (postDate <= end) {
-        dates.push(postDate);
+      // Only add if it's within the date range
+      if (postDate >= start && postDate <= end) {
+        dates.push(new Date(postDate));
       }
     }
+    
+    // Ensure we have at least one post on the start date if range is small
+    if (dates.length === 0) {
+      const postDate = new Date(start);
+      postDate.setHours(preferredHour, preferredMinute, 0, 0);
+      dates.push(postDate);
+    }
+    
     return dates;
   }
   
   // Calculate based on frequency
   const currentDate = new Date(start);
-  currentDate.setHours(9, 0, 0, 0); // Default to 9:00 AM
+  currentDate.setHours(preferredHour, preferredMinute, 0, 0);
   
-  while (currentDate <= end) {
+  // Normalize end date to end of day for comparison
+  const endOfDay = new Date(end);
+  endOfDay.setHours(23, 59, 59, 999);
+  
+  while (currentDate <= endOfDay) {
     dates.push(new Date(currentDate));
     
-    const updatedDate = new Date(currentDate);
+    const nextDate = new Date(currentDate);
     switch (frequency) {
       case 'daily':
-        updatedDate.setDate(currentDate.getDate() + 1);
+        nextDate.setDate(currentDate.getDate() + 1);
         break;
       case 'weekly':
-        updatedDate.setDate(currentDate.getDate() + 7);
+        nextDate.setDate(currentDate.getDate() + 7);
         break;
       case 'bi-weekly':
-        updatedDate.setDate(currentDate.getDate() + 14);
+        nextDate.setDate(currentDate.getDate() + 14);
         break;
       case 'monthly':
-        updatedDate.setMonth(currentDate.getMonth() + 1);
+        nextDate.setMonth(currentDate.getMonth() + 1);
         break;
       case 'custom':
         // For custom, default to weekly
-        updatedDate.setDate(currentDate.getDate() + 7);
+        nextDate.setDate(currentDate.getDate() + 7);
         break;
     }
-    // Update currentDate for next iteration
-    currentDate.setTime(updatedDate.getTime());
+    nextDate.setHours(preferredHour, preferredMinute, 0, 0);
+    currentDate.setTime(nextDate.getTime());
   }
   
   return dates;
@@ -156,7 +172,7 @@ export async function POST(
 ) {
   try {
     const body = await request.json();
-    const { userId, workspaceId, numberOfPosts, platforms: requestedPlatforms } = body;
+    const { userId, workspaceId, platforms: requestedPlatforms } = body;
     const campaignId = params.campaignId;
 
     // Validate required fields
@@ -274,12 +290,19 @@ export async function POST(
       );
     }
 
-    // Calculate posting dates (dates already converted above)
+    // Extract preferred hours from campaign settings (default to 9 AM)
+    const preferredHour = campaign.settings?.preferredHour ?? 9;
+    const preferredMinute = campaign.settings?.preferredMinute ?? 0;
+
+    // Calculate posting dates (dates already converted above).
+    // If numberOfPosts is omitted, this produces inclusive dates based on frequency
     const postingDates = calculatePostingDates(
       campaign.startDate,
       campaign.endDate,
       campaign.postFrequency,
-      numberOfPosts
+      undefined,
+      preferredHour,
+      preferredMinute
     );
 
     // Filter out past dates
@@ -331,7 +354,7 @@ export async function POST(
         // Track credits used for this post
         totalCreditsUsed += result.tokenUsage.creditsUsed;
 
-        // Create the post in Firestore
+        // Create the post in Firestore as DRAFT (not scheduled yet)
         const postData = {
           workspaceId,
           campaignId,
@@ -341,7 +364,7 @@ export async function POST(
           },
           scheduledFor: admin.firestore.Timestamp.fromDate(scheduledDate),
           platforms,
-          status: 'scheduled',
+          status: 'draft',
           createdAt: admin.firestore.FieldValue.serverTimestamp(),
           updatedAt: admin.firestore.FieldValue.serverTimestamp(),
           createdBy: userId,
@@ -351,37 +374,13 @@ export async function POST(
         const postRef = await adminDb.collection('posts').add(postData);
         const postId = postRef.id;
 
-        // Schedule the Cloud Task
-        try {
-          const taskName = await CloudTasksService.schedulePost(postId, scheduledDate);
-          
-          // Update the post with the task name
-          await postRef.update({
-            cloudTaskName: taskName,
-            updatedAt: admin.firestore.FieldValue.serverTimestamp(),
-            updatedBy: userId,
-          });
-
-          generatedPosts.push({
-            postId,
-            scheduledFor: scheduledDate.toISOString(),
-            content: result.content.substring(0, 100) + '...', // Preview
-            platforms,
-            taskName,
-          });
-        } catch (taskError) {
-          console.error(`Error creating Cloud Task for post ${postId}:`, taskError);
-          
-          // Update post status to indicate task creation failed
-          await postRef.update({
-            status: 'failed',
-            errorMessage: 'Failed to schedule task',
-            updatedAt: admin.firestore.FieldValue.serverTimestamp(),
-            updatedBy: userId,
-          });
-
-          errors.push(`Post ${i + 1}: Failed to schedule task`);
-        }
+        // Don't schedule Cloud Tasks here; approval flow will schedule them
+        generatedPosts.push({
+          postId,
+          scheduledFor: scheduledDate.toISOString(),
+          content: result.content.substring(0, 100) + '...',
+          platforms,
+        });
       } catch (error) {
         console.error(`Error generating post ${i + 1}:`, error);
         errors.push(`Post ${i + 1}: ${error instanceof Error ? error.message : 'Unknown error'}`);
