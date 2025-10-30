@@ -28,6 +28,7 @@ import {
   X as XIcon
 } from 'lucide-react'
 import Image from 'next/image'
+import { renderBoldText } from '@/lib/utils'
 import { UserService } from '@/services/user-service'
 import { StorageService } from '@/services/storage-service'
 import { useAuth } from '@/components/auth/auth-context'
@@ -544,7 +545,7 @@ export function PostPreviewDialog({
             ) : (
               <div className="p-4 bg-gray-50 rounded-lg border border-gray-200">
                 <p className="text-palette-navy whitespace-pre-wrap leading-relaxed">
-                  {currentPost.content.text}
+                  {renderBoldText(currentPost.content.text)}
                 </p>
               </div>
             )}

@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/badge'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { UserInvitationsBanner } from '@/components/workspace/user-invitations-banner'
 import { useParams } from 'next/navigation'
+import Link from 'next/link'
 import { 
   Calendar, 
   CalendarDays,
@@ -109,7 +110,7 @@ export default function WorkspaceDashboard() {
               {/* Decorative Header */}
               <div className="relative">
                 <div className="absolute inset-0 bg-gradient-to-r from-blue-500/5 via-purple-500/5 to-pink-500/5 rounded-2xl blur-xl" />
-                <div className="relative bg-white/50 backdrop-blur-sm border border-gray-200 rounded-2xl p-8 shadow-sm">
+                <div className="relative bg-transparent backdrop-blur-0 border-transparent rounded-2xl p-8 shadow-none">
                   <div className="flex items-center gap-4">
                     <div className="relative">
                       <div className="absolute inset-0 bg-gradient-to-br from-blue-500 to-purple-600 rounded-2xl blur-md opacity-30" />
@@ -250,13 +251,12 @@ export default function WorkspaceDashboard() {
               </div>
 
               {/* Campaigns Overview */}
-              <Card className="bg-white border-gray-300 hover:shadow-lg transition-all duration-300">
-                <CardHeader>
-                  <CardTitle className="text-lg font-semibold text-gray-900">Campaigns Overview</CardTitle>
-                  <CardDescription>Recent campaigns in this workspace</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  {workspaceCampaigns.length === 0 ? (
+              <div>
+                <div className="mb-4">
+                  <h2 className="text-lg font-semibold text-gray-900">Campaigns Overview</h2>
+                  <p className="text-sm text-gray-500">Recent campaigns in this workspace</p>
+                </div>
+                {workspaceCampaigns.length === 0 ? (
                     <div className="text-center py-8 text-gray-500">
                       <Megaphone className="h-12 w-12 mx-auto mb-4 text-gray-300" />
                       <p>No campaigns yet. Create your first campaign to get started.</p>
@@ -267,57 +267,62 @@ export default function WorkspaceDashboard() {
                         const campaignPosts = getPostsByCampaign(campaign.id)
                         
                         return (
-                          <Card 
-                            key={campaign.id} 
-                            className="bg-gray-50 border-gray-200 hover:bg-gray-100 hover:shadow-md hover:-translate-y-0.5 transition-all duration-200"
+                          <Link
+                            key={campaign.id}
+                            href={`/workspace/${workspaceId}/campaigns/${campaign.id}`}
+                            className="block"
+                            aria-label={`Open campaign ${campaign.name}`}
                           >
-                            <CardContent className="p-4">
-                              <div className="flex items-center gap-3 mb-3">
-                                <Avatar className="w-10 h-10">
-                                  <AvatarFallback className="bg-palette-gold text-palette-navy font-bold">
-                                    {getIcon(campaign.name)}
-                                  </AvatarFallback>
-                                </Avatar>
-                                <div className="flex-1 min-w-0">
-                                  <h3 className="font-semibold text-gray-900 truncate">{campaign.name}</h3>
-                                  <p className="text-sm text-gray-500 truncate">{campaign.description || 'No description'}</p>
+                            <Card 
+                              className="bg-gray-50 border-gray-200 hover:bg-gray-100 hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 cursor-pointer"
+                            >
+                              <CardContent className="p-4">
+                                <div className="flex items-center gap-3 mb-3">
+                                  <Avatar className="w-10 h-10">
+                                    <AvatarFallback className="bg-palette-gold text-palette-navy font-bold">
+                                      {getIcon(campaign.name)}
+                                    </AvatarFallback>
+                                  </Avatar>
+                                  <div className="flex-1 min-w-0">
+                                    <h3 className="font-semibold text-gray-900 truncate">{campaign.name}</h3>
+                                    <p className="text-sm text-gray-500 truncate">{campaign.description || 'No description'}</p>
+                                  </div>
                                 </div>
-                              </div>
-                              
-                              {/* Campaign Details */}
-                              <div className="mb-3 space-y-1">
-                                <div className="flex items-center gap-2 text-xs text-gray-600">
-                                  <CalendarDays className="h-3 w-3 text-blue-500" />
-                                  <span>
-                                    {campaign.startDate ? new Date(campaign.startDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : 'No start'} - 
-                                    {campaign.endDate ? new Date(campaign.endDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : 'No end'}
-                                  </span>
+                                
+                                {/* Campaign Details */}
+                                <div className="mb-3 space-y-1">
+                                  <div className="flex items-center gap-2 text-xs text-gray-600">
+                                    <CalendarDays className="h-3 w-3 text-blue-500" />
+                                    <span>
+                                      {campaign.startDate ? new Date(campaign.startDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : 'No start'} - 
+                                      {campaign.endDate ? new Date(campaign.endDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : 'No end'}
+                                    </span>
+                                  </div>
+                                  <div className="flex items-center gap-2 text-xs text-gray-600">
+                                    <Repeat className="h-3 w-3 text-green-500" />
+                                    <span>{campaign.postFrequency?.replace('-', ' ') || 'No frequency'}</span>
+                                  </div>
                                 </div>
-                                <div className="flex items-center gap-2 text-xs text-gray-600">
-                                  <Repeat className="h-3 w-3 text-green-500" />
-                                  <span>{campaign.postFrequency?.replace('-', ' ') || 'No frequency'}</span>
+                                
+                                <div className="grid grid-cols-2 gap-2 text-center">
+                                  <div>
+                                    <div className="text-lg font-semibold text-gray-900">{campaignPosts.length}</div>
+                                    <div className="text-xs text-gray-500">Posts</div>
+                                  </div>
+                                  <div>
+                                    <Badge variant={campaign.status === 'active' ? 'default' : 'secondary'} className="text-xs">
+                                      {campaign.status}
+                                    </Badge>
+                                  </div>
                                 </div>
-                              </div>
-                              
-                              <div className="grid grid-cols-2 gap-2 text-center">
-                                <div>
-                                  <div className="text-lg font-semibold text-gray-900">{campaignPosts.length}</div>
-                                  <div className="text-xs text-gray-500">Posts</div>
-                                </div>
-                                <div>
-                                  <Badge variant={campaign.status === 'active' ? 'default' : 'secondary'} className="text-xs">
-                                    {campaign.status}
-                                  </Badge>
-                                </div>
-                              </div>
-                            </CardContent>
-                          </Card>
+                              </CardContent>
+                            </Card>
+                          </Link>
                         )
                       })}
                     </div>
                   )}
-                </CardContent>
-              </Card>
+              </div>
             </div>
     </div>
   )

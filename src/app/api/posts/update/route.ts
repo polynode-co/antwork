@@ -29,10 +29,10 @@ export async function PUT(request: NextRequest) {
 
     const postData = postDoc.data();
     
-    // Only allow updating scheduled posts
-    if (postData?.status !== 'scheduled') {
+    // Only allow updating scheduled or draft posts
+    if (postData?.status !== 'scheduled' && postData?.status !== 'draft') {
       return NextResponse.json(
-        { error: 'Can only update scheduled posts' },
+        { error: 'Can only update scheduled or draft posts' },
         { status: 400 }
       );
     }
@@ -72,51 +72,55 @@ export async function PUT(request: NextRequest) {
 
       updateData.scheduledFor = admin.firestore.Timestamp.fromDate(newScheduledDate);
 
-      // Update the Cloud Task
-      const oldTaskName = postData?.cloudTaskName;
-      if (oldTaskName) {
-        try {
-          newTaskName = await CloudTasksService.updateScheduledPost(
-            oldTaskName,
-            postId,
-            newScheduledDate
-          );
-          updateData.cloudTaskName = newTaskName;
-        } catch (taskError) {
-          console.error('Error updating Cloud Task:', taskError);
-          
-          // If task update fails, mark the post as failed
-          await postRef.update({
-            status: 'failed',
-            errorMessage: 'Failed to update task schedule',
-            updatedAt: admin.firestore.FieldValue.serverTimestamp(),
-            updatedBy: userId,
-          });
+      // Only update Cloud Task if post is scheduled (not draft)
+      if (postData?.status === 'scheduled') {
+        // Update the Cloud Task
+        const oldTaskName = postData?.cloudTaskName;
+        if (oldTaskName) {
+          try {
+            newTaskName = await CloudTasksService.updateScheduledPost(
+              oldTaskName,
+              postId,
+              newScheduledDate
+            );
+            updateData.cloudTaskName = newTaskName;
+          } catch (taskError) {
+            console.error('Error updating Cloud Task:', taskError);
+            
+            // If task update fails, mark the post as failed
+            await postRef.update({
+              status: 'failed',
+              errorMessage: 'Failed to update task schedule',
+              updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+              updatedBy: userId,
+            });
 
-          return NextResponse.json(
-            { 
-              error: 'Failed to update task schedule',
-              details: taskError instanceof Error ? taskError.message : 'Unknown error'
-            },
-            { status: 500 }
-          );
-        }
-      } else {
-        // If there's no existing task, create a new one
-        try {
-          newTaskName = await CloudTasksService.schedulePost(postId, newScheduledDate);
-          updateData.cloudTaskName = newTaskName;
-        } catch (taskError) {
-          console.error('Error creating Cloud Task:', taskError);
-          return NextResponse.json(
-            { 
-              error: 'Failed to create task',
-              details: taskError instanceof Error ? taskError.message : 'Unknown error'
-            },
-            { status: 500 }
-          );
+            return NextResponse.json(
+              { 
+                error: 'Failed to update task schedule',
+                details: taskError instanceof Error ? taskError.message : 'Unknown error'
+              },
+              { status: 500 }
+            );
+          }
+        } else {
+          // If there's no existing task, create a new one
+          try {
+            newTaskName = await CloudTasksService.schedulePost(postId, newScheduledDate);
+            updateData.cloudTaskName = newTaskName;
+          } catch (taskError) {
+            console.error('Error creating Cloud Task:', taskError);
+            return NextResponse.json(
+              { 
+                error: 'Failed to create task',
+                details: taskError instanceof Error ? taskError.message : 'Unknown error'
+              },
+              { status: 500 }
+            );
+          }
         }
       }
+      // For draft posts, don't create/update Cloud Tasks yet
     }
 
     // Update the post

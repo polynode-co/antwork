@@ -104,6 +104,8 @@ export interface Campaign {
   settings: {
     targetAudience?: string;
     contentTheme?: string;
+    preferredHour?: number; // Preferred hour for posting (0-23), default 9
+    preferredMinute?: number; // Preferred minute for posting (0-59), default 0
     customSchedule?: {
       days: string[]; // ['monday', 'tuesday', etc.]
       times: string[]; // ['09:00', '18:00']
