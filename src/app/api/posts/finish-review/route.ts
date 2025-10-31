@@ -1,0 +1,252 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { getAdminDb, admin } from '@/lib/firebase-admin';
+import { CloudTasksService } from '@/services/cloud-tasks-service';
+
+const adminDb = getAdminDb();
+
+export async function POST(request: NextRequest) {
+  try {
+    const body = await request.json();
+    const { toApprove, toKeepAsDraft, toDiscard, userId } = body;
+
+    if (!userId) {
+      return NextResponse.json(
+        { error: 'userId is required' },
+        { status: 400 }
+      );
+    }
+
+    if ((!toApprove || !Array.isArray(toApprove)) && 
+        (!toKeepAsDraft || !Array.isArray(toKeepAsDraft)) && 
+        (!toDiscard || !Array.isArray(toDiscard))) {
+      return NextResponse.json(
+        { error: 'At least one of toApprove, toKeepAsDraft, or toDiscard arrays is required' },
+        { status: 400 }
+      );
+    }
+
+    const results: {
+      approved: { postId: string; success: boolean; error?: string }[];
+      keptAsDraft: { postId: string; success: boolean; error?: string }[];
+      discarded: { postId: string; success: boolean; error?: string }[];
+    } = {
+      approved: [],
+      keptAsDraft: [],
+      discarded: []
+    };
+
+    // Process approved posts: schedule them
+    if (toApprove && Array.isArray(toApprove) && toApprove.length > 0) {
+      for (const postId of toApprove) {
+        try {
+          const postDoc = await adminDb.collection('posts').doc(postId).get();
+          
+          if (!postDoc.exists) {
+            results.approved.push({
+              postId,
+              success: false,
+              error: 'Post not found',
+            });
+            continue;
+          }
+
+          const postData = postDoc.data();
+
+          // Verify post is in draft status
+          if (postData?.status !== 'draft') {
+            results.approved.push({
+              postId,
+              success: false,
+              error: `Post is not in draft status (current: ${postData?.status})`,
+            });
+            continue;
+          }
+
+          // Get the scheduled date
+          const scheduledFor = postData?.scheduledFor?.toDate?.() || new Date(postData?.scheduledFor);
+          
+          if (!scheduledFor || isNaN(new Date(scheduledFor).getTime())) {
+            results.approved.push({
+              postId,
+              success: false,
+              error: 'Invalid scheduledFor date',
+            });
+            continue;
+          }
+
+          const scheduledDate = new Date(scheduledFor);
+
+          // Check if scheduled time is in the future
+          if (scheduledDate <= new Date()) {
+            results.approved.push({
+              postId,
+              success: false,
+              error: 'Scheduled time must be in the future',
+            });
+            continue;
+          }
+
+          // Schedule the Cloud Task
+          let taskName: string | undefined;
+          try {
+            taskName = await CloudTasksService.schedulePost(postId, scheduledDate);
+          } catch (taskError) {
+            console.error(`Error creating Cloud Task for post ${postId}:`, taskError);
+            results.approved.push({
+              postId,
+              success: false,
+              error: `Failed to schedule task: ${taskError instanceof Error ? taskError.message : 'Unknown error'}`,
+            });
+            continue;
+          }
+
+          // Update the post to scheduled status
+          await postDoc.ref.update({
+            status: 'scheduled',
+            cloudTaskName: taskName,
+            updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+            updatedBy: userId,
+          });
+
+          results.approved.push({
+            postId,
+            success: true,
+          });
+        } catch (error) {
+          console.error(`Error processing approved post ${postId}:`, error);
+          results.approved.push({
+            postId,
+            success: false,
+            error: error instanceof Error ? error.message : 'Unknown error',
+          });
+        }
+      }
+    }
+
+    // Process drafts: keep them as-is (no action needed, but we'll verify they exist)
+    if (toKeepAsDraft && Array.isArray(toKeepAsDraft) && toKeepAsDraft.length > 0) {
+      for (const postId of toKeepAsDraft) {
+        try {
+          const postDoc = await adminDb.collection('posts').doc(postId).get();
+          
+          if (!postDoc.exists) {
+            results.keptAsDraft.push({
+              postId,
+              success: false,
+              error: 'Post not found',
+            });
+            continue;
+          }
+
+          const postData = postDoc.data();
+
+          // Verify post is in draft status
+          if (postData?.status !== 'draft') {
+            // If it's not draft, we'll still consider it successful since the goal is to keep it as draft
+            // But we'll log a warning
+            console.warn(`Post ${postId} is not in draft status (current: ${postData?.status}), but keeping as requested`);
+          }
+
+          // Post already exists as draft, no action needed
+          results.keptAsDraft.push({
+            postId,
+            success: true,
+          });
+        } catch (error) {
+          console.error(`Error processing draft post ${postId}:`, error);
+          results.keptAsDraft.push({
+            postId,
+            success: false,
+            error: error instanceof Error ? error.message : 'Unknown error',
+          });
+        }
+      }
+    }
+
+    // Process discarded posts: delete them
+    if (toDiscard && Array.isArray(toDiscard) && toDiscard.length > 0) {
+      for (const postId of toDiscard) {
+        try {
+          const postDoc = await adminDb.collection('posts').doc(postId).get();
+          
+          if (!postDoc.exists) {
+            results.discarded.push({
+              postId,
+              success: false,
+              error: 'Post not found',
+            });
+            continue;
+          }
+
+          const postData = postDoc.data();
+          const cloudTaskName = postData?.cloudTaskName;
+
+          // Cancel the Cloud Task if it exists (shouldn't exist for drafts, but check anyway)
+          if (cloudTaskName) {
+            try {
+              await CloudTasksService.cancelScheduledPost(cloudTaskName);
+              console.log(`Cancelled Cloud Task: ${cloudTaskName}`);
+            } catch (taskError) {
+              // Log error but continue - task might have already been executed or deleted
+              console.warn(`Error cancelling Cloud Task (continuing with deletion): ${taskError}`);
+            }
+          }
+
+          // Delete the post
+          await postDoc.ref.delete();
+
+          results.discarded.push({
+            postId,
+            success: true,
+          });
+        } catch (error) {
+          console.error(`Error processing discarded post ${postId}:`, error);
+          results.discarded.push({
+            postId,
+            success: false,
+            error: error instanceof Error ? error.message : 'Unknown error',
+          });
+        }
+      }
+    }
+
+    const approvedCount = results.approved.filter(r => r.success).length;
+    const keptAsDraftCount = results.keptAsDraft.filter(r => r.success).length;
+    const discardedCount = results.discarded.filter(r => r.success).length;
+    const totalSuccess = approvedCount + keptAsDraftCount + discardedCount;
+    const totalFailure = (results.approved.length - approvedCount) + 
+                         (results.keptAsDraft.length - keptAsDraftCount) + 
+                         (results.discarded.length - discardedCount);
+
+    const messageParts: string[] = [];
+    if (approvedCount > 0) messageParts.push(`${approvedCount} approved`);
+    if (keptAsDraftCount > 0) messageParts.push(`${keptAsDraftCount} kept as draft`);
+    if (discardedCount > 0) messageParts.push(`${discardedCount} discarded`);
+    
+    const message = messageParts.length > 0 
+      ? `Review completed: ${messageParts.join(', ')}`
+      : 'Review completed';
+
+    return NextResponse.json({
+      success: totalSuccess > 0,
+      message: message + (totalFailure > 0 ? `, ${totalFailure} failed` : ''),
+      results,
+      approvedCount,
+      keptAsDraftCount,
+      discardedCount,
+      totalSuccess,
+      totalFailure,
+    });
+
+  } catch (error) {
+    console.error('Error finishing review:', error);
+    return NextResponse.json(
+      { 
+        error: 'Failed to finish review',
+        details: error instanceof Error ? error.message : 'Unknown error'
+      },
+      { status: 500 }
+    );
+  }
+}
+

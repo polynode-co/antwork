@@ -19,6 +19,7 @@ import {
   Eye,
   Loader2,
   XCircle,
+  FileText,
   ChevronLeft,
   ChevronRight
 } from 'lucide-react'
@@ -27,11 +28,14 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { BrandedLoading } from '@/components/ui/branded-loading'
 import { ScheduledPost, Campaign } from '@/types/database'
-import { Checkbox } from '@/components/ui/checkbox'
 import { PostPreviewDialog } from '@/components/posts/post-preview-dialog'
 import { Textarea } from '@/components/ui/textarea'
 import { Input } from '@/components/ui/input'
 import { renderBoldText } from '@/lib/utils'
+import { PostHoverPreviewWrapper } from '@/components/posts/post-hover-preview'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
+import { MultiPlatformPreview } from '@/components/posts/multi-platform-preview'
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 
 // Small monthly calendar showing expected publish dates
 function ScheduleOverviewCalendar({ posts, campaigns, campaignId, className = '', onOpenPost }: { posts: ScheduledPost[]; campaigns: Campaign[]; campaignId: string; className?: string; onOpenPost: (post: ScheduledPost) => void }) {
@@ -138,13 +142,19 @@ function ScheduleOverviewCalendar({ posts, campaigns, campaignId, className = ''
                       <div className="flex items-center justify-center gap-1 flex-wrap">
                         {dayPosts.slice(0, 8).map(p => {
                           const postColor = p.campaignId ? (campaignColors.get(p.campaignId) || 'bg-gray-400') : 'bg-gray-400'
+                          const postCampaign = campaigns.find(c => c.id === p.campaignId)
                           return (
-                            <button
+                            <PostHoverPreviewWrapper
                               key={p.id}
-                              onClick={() => onOpenPost(p)}
-                              title={p.content?.text?.slice(0, 60) || 'Post'}
-                              className={`h-2.5 w-2.5 rounded-full shadow ${postColor} hover:ring-2 hover:ring-palette-gold transition`}
-                            />
+                              post={p}
+                              campaignName={postCampaign?.name}
+                            >
+                              <button
+                                onClick={() => onOpenPost(p)}
+                                title={p.content?.text?.slice(0, 60) || 'Post'}
+                                className={`h-2.5 w-2.5 rounded-full shadow ${postColor} hover:ring-2 hover:ring-palette-gold transition`}
+                              />
+                            </PostHoverPreviewWrapper>
                           )
                         })}
                         {dayPosts.length > 8 && (
@@ -191,15 +201,16 @@ export default function CampaignReviewPage() {
   const { user } = useAuth()
   
   const [selectedPosts, setSelectedPosts] = React.useState<Set<string>>(new Set())
-  const [approvedPosts, setApprovedPosts] = React.useState<Set<string>>(new Set())
-  const [isApproving, setIsApproving] = React.useState(false)
-  const [isDisapproving, setIsDisapproving] = React.useState(false)
+  // Track review decisions: 'approve', 'draft', or 'discard'
+  const [reviewDecisions, setReviewDecisions] = React.useState<Map<string, 'approve' | 'draft' | 'discard'>>(new Map())
+  const [isFinishingReview, setIsFinishingReview] = React.useState(false)
   const [editingPost, setEditingPost] = React.useState<ScheduledPost | null>(null)
   const [editContent, setEditContent] = React.useState('')
   const [editDate, setEditDate] = React.useState('')
   const [editTime, setEditTime] = React.useState('')
   const [isSavingEdit, setIsSavingEdit] = React.useState(false)
   const [selectedPostForPreview, setSelectedPostForPreview] = React.useState<ScheduledPost | null>(null)
+  const [previewPost, setPreviewPost] = React.useState<ScheduledPost | null>(null)
   const [editingDateTime, setEditingDateTime] = React.useState<{ postId: string; field: 'date' | 'time' } | null>(null)
   const [editDateTimeDate, setEditDateTimeDate] = React.useState('')
   const [editDateTimeTime, setEditDateTimeTime] = React.useState('')
@@ -211,7 +222,11 @@ export default function CampaignReviewPage() {
     .sort((a, b) => a.scheduledFor.getTime() - b.scheduledFor.getTime())
   
   const draftPosts = reviewPosts.filter(post => post.status === 'draft')
-  const approvedPostsFromList = reviewPosts.filter(post => post.status === 'scheduled')
+  
+  // Calculate pending decisions count and unresolved posts
+  const pendingDecisionsCount = reviewDecisions.size
+  const unresolvedPosts = draftPosts.filter(post => !reviewDecisions.has(post.id))
+  const allPostsResolved = draftPosts.length > 0 && unresolvedPosts.length === 0
 
   const platformConfig: Record<string, { icon: React.ElementType; color: string; bgColor: string; name: string }> = {
     x: { icon: Twitter, color: 'text-white', bgColor: 'bg-black', name: 'X' },
@@ -242,145 +257,158 @@ export default function CampaignReviewPage() {
     }
   }
   
-  // Check if a post is approved (either in state or actually scheduled)
-  const isPostApproved = (postId: string) => {
-    return approvedPosts.has(postId) || approvedPostsFromList.some(p => p.id === postId)
+  // Check if a post has a review decision
+  const getPostReviewDecision = (postId: string): 'approve' | 'draft' | 'discard' | null => {
+    return reviewDecisions.get(postId) || null
+  }
+  
+  // Check if a post is marked for approval
+  const isPostMarkedForApproval = (postId: string) => {
+    return reviewDecisions.get(postId) === 'approve'
+  }
+  
+  // Check if a post is marked to save as draft
+  const isPostMarkedAsDraft = (postId: string) => {
+    return reviewDecisions.get(postId) === 'draft'
+  }
+  
+  // Check if a post is marked for discard
+  const isPostMarkedForDiscard = (postId: string) => {
+    return reviewDecisions.get(postId) === 'discard'
   }
 
-  const handleApprovePost = async (postId: string) => {
-    setIsApproving(true)
-    try {
-      const response = await fetch('/api/posts/approve', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          postIds: [postId],
-          userId: user?.uid
-        })
-      })
-
-      const data = await response.json()
-
-      if (response.ok && data.success) {
-        // Add successfully approved post to approvedPosts state for visual feedback
-        const successfulPostIds = data.results
-          .filter((r: { success: boolean; postId: string }) => r.success)
-          .map((r: { postId: string }) => r.postId)
-        
-        setApprovedPosts(new Set([...Array.from(approvedPosts), ...successfulPostIds]))
-        // Remove from selected if it was selected
-        const newSelected = new Set(selectedPosts)
-        newSelected.delete(postId)
-        setSelectedPosts(newSelected)
-        
-        toast.success('Post approved successfully')
-        
-        // Refresh posts after a short delay to show the green background
-        setTimeout(async () => {
-          await refreshPosts()
-        }, 800)
-      } else {
-        toast.error(data.error || 'Failed to approve post')
-      }
-    } catch (error) {
-      console.error('Error approving post:', error)
-      toast.error('Failed to approve post')
-    } finally {
-      setIsApproving(false)
-    }
+  const handleMarkPostForApproval = (postId: string) => {
+    const newDecisions = new Map(reviewDecisions)
+    newDecisions.set(postId, 'approve')
+    setReviewDecisions(newDecisions)
+    
+    // Remove from selected
+    const newSelected = new Set(selectedPosts)
+    newSelected.delete(postId)
+    setSelectedPosts(newSelected)
+    
+    toast.success('Post marked for approval')
   }
 
-  const handleDisapprovePost = async (postId: string) => {
-    setIsDisapproving(true)
-    try {
-      const response = await fetch('/api/posts/disapprove', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          postIds: [postId],
-          userId: user?.uid
-        })
-      })
-
-      const data = await response.json()
-
-      if (response.ok && data.success) {
-        // Remove from approvedPosts state
-        const newApproved = new Set(approvedPosts)
-        newApproved.delete(postId)
-        setApprovedPosts(newApproved)
-        
-        toast.success('Post disapproved successfully')
-        
-        // Refresh posts after a short delay
-        setTimeout(async () => {
-          await refreshPosts()
-        }, 800)
-      } else {
-        toast.error(data.error || 'Failed to disapprove post')
-      }
-    } catch (error) {
-      console.error('Error disapproving post:', error)
-      toast.error('Failed to disapprove post')
-    } finally {
-      setIsDisapproving(false)
-    }
+  const handleMarkPostAsDraft = (postId: string) => {
+    const newDecisions = new Map(reviewDecisions)
+    newDecisions.set(postId, 'draft')
+    setReviewDecisions(newDecisions)
+    
+    // Remove from selected
+    const newSelected = new Set(selectedPosts)
+    newSelected.delete(postId)
+    setSelectedPosts(newSelected)
+    
+    toast.success('Post marked to save as draft')
   }
 
-  const handleApproveSelected = async () => {
+  const handleMarkPostForDiscard = (postId: string) => {
+    const newDecisions = new Map(reviewDecisions)
+    newDecisions.set(postId, 'discard')
+    setReviewDecisions(newDecisions)
+    
+    // Remove from selected
+    const newSelected = new Set(selectedPosts)
+    newSelected.delete(postId)
+    setSelectedPosts(newSelected)
+    
+    toast.success('Post marked for discard')
+  }
+
+  const handleClearDecision = (postId: string) => {
+    const newDecisions = new Map(reviewDecisions)
+    newDecisions.delete(postId)
+    setReviewDecisions(newDecisions)
+  }
+
+  const handleMarkSelectedForApproval = () => {
     if (selectedPosts.size === 0) {
-      toast.error('Please select at least one post to approve')
+      toast.error('Please select at least one post')
       return
     }
 
-    setIsApproving(true)
-    try {
-      const response = await fetch('/api/posts/approve', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          postIds: Array.from(selectedPosts),
-          userId: user?.uid
-        })
-      })
-
-      const data = await response.json()
-
-      if (response.ok && data.success) {
-        // Add successfully approved posts to approvedPosts state for visual feedback
-        const successfulPostIds = data.results
-          .filter((r: { success: boolean; postId: string }) => r.success)
-          .map((r: { postId: string }) => r.postId)
-        
-        setApprovedPosts(new Set([...Array.from(approvedPosts), ...successfulPostIds]))
-        setSelectedPosts(new Set())
-        
-        toast.success(data.message || `Successfully approved ${data.successCount} post(s)`)
-        
-        // Refresh posts after a short delay to show the green background
-        setTimeout(async () => {
-          await refreshPosts()
-        }, 800)
-      } else {
-        toast.error(data.error || 'Failed to approve posts')
-      }
-    } catch (error) {
-      console.error('Error approving posts:', error)
-      toast.error('Failed to approve posts')
-    } finally {
-      setIsApproving(false)
-    }
+    const selectedCount = selectedPosts.size
+    const newDecisions = new Map(reviewDecisions)
+    selectedPosts.forEach(postId => {
+      newDecisions.set(postId, 'approve')
+    })
+    setReviewDecisions(newDecisions)
+    setSelectedPosts(new Set())
+    
+    toast.success(`Marked ${selectedCount} post(s) for approval`)
   }
 
-  const handleApproveAll = async () => {
-    setIsApproving(true)
+
+  const handleMarkSelectedAsDraft = () => {
+    if (selectedPosts.size === 0) {
+      toast.error('Please select at least one post')
+      return
+    }
+
+    const selectedCount = selectedPosts.size
+    const newDecisions = new Map(reviewDecisions)
+    selectedPosts.forEach(postId => {
+      newDecisions.set(postId, 'draft')
+    })
+    setReviewDecisions(newDecisions)
+    setSelectedPosts(new Set())
+    
+    toast.success(`Marked ${selectedCount} post(s) to save as draft`)
+  }
+
+  const handleMarkSelectedForDiscard = () => {
+    if (selectedPosts.size === 0) {
+      toast.error('Please select at least one post')
+      return
+    }
+
+    const selectedCount = selectedPosts.size
+    const newDecisions = new Map(reviewDecisions)
+    selectedPosts.forEach(postId => {
+      newDecisions.set(postId, 'discard')
+    })
+    setReviewDecisions(newDecisions)
+    setSelectedPosts(new Set())
+    
+    toast.success(`Marked ${selectedCount} post(s) for discard`)
+  }
+
+  const handleFinishReview = async () => {
+    if (reviewDecisions.size === 0) {
+      toast.error('No review decisions to process')
+      return
+    }
+
+    if (unresolvedPosts.length > 0) {
+      toast.error(`Please resolve all posts before finishing review. ${unresolvedPosts.length} post${unresolvedPosts.length === 1 ? '' : 's'} still need${unresolvedPosts.length === 1 ? 's' : ''} a decision.`)
+      return
+    }
+
+    setIsFinishingReview(true)
     try {
-      const allPostIds = draftPosts.map(post => post.id)
-      const response = await fetch('/api/posts/approve', {
+      // Group posts by decision type
+      const toApprove: string[] = []
+      const toKeepAsDraft: string[] = []
+      const toDiscard: string[] = []
+
+      reviewDecisions.forEach((decision, postId) => {
+        if (decision === 'approve') {
+          toApprove.push(postId)
+        } else if (decision === 'draft') {
+          toKeepAsDraft.push(postId)
+        } else if (decision === 'discard') {
+          toDiscard.push(postId)
+        }
+      })
+
+      const response = await fetch('/api/posts/finish-review', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          postIds: allPostIds,
+          toApprove,
+          toKeepAsDraft,
+          toDiscard,
           userId: user?.uid
         })
       })
@@ -388,27 +416,20 @@ export default function CampaignReviewPage() {
       const data = await response.json()
 
       if (response.ok && data.success) {
-        // Add successfully approved posts to approvedPosts state for visual feedback
-        const successfulPostIds = data.results
-          .filter((r: { success: boolean; postId: string }) => r.success)
-          .map((r: { postId: string }) => r.postId)
-        
-        setApprovedPosts(new Set([...Array.from(approvedPosts), ...successfulPostIds]))
-        
-        toast.success(data.message || `Successfully approved all ${data.successCount} post(s)`)
+        toast.success(data.message || 'Review completed successfully')
+        setReviewDecisions(new Map())
+        setSelectedPosts(new Set())
         
         // Refresh posts to show updated status
-        setTimeout(async () => {
-          await refreshPosts()
-        }, 800)
+        await refreshPosts()
       } else {
-        toast.error(data.error || 'Failed to approve all posts')
+        toast.error(data.error || 'Failed to finish review')
       }
     } catch (error) {
-      console.error('Error approving all posts:', error)
-      toast.error('Failed to approve all posts')
+      console.error('Error finishing review:', error)
+      toast.error('Failed to finish review')
     } finally {
-      setIsApproving(false)
+      setIsFinishingReview(false)
     }
   }
 
@@ -570,7 +591,17 @@ export default function CampaignReviewPage() {
                 <div>
                   <h1 className="text-4xl font-bold text-palette-navy">Review & Approve Posts</h1>
                   <p className="text-lg text-palette-navy/70">
-                    {campaign.name} • {reviewPosts.length} total posts ({draftPosts.length} draft{draftPosts.length === 1 ? '' : 's'}, {approvedPostsFromList.length} approved)
+                    {campaign.name} • {reviewPosts.length} total posts
+                    {unresolvedPosts.length > 0 && (
+                      <span className="ml-2 px-2 py-1 bg-amber-100 text-amber-800 rounded text-sm font-medium">
+                        {unresolvedPosts.length} unresolved
+                      </span>
+                    )}
+                    {allPostsResolved && (
+                      <span className="ml-2 px-2 py-1 bg-green-100 text-green-800 rounded text-sm font-medium">
+                        All posts resolved - Ready to finish review
+                      </span>
+                    )}
                   </p>
                 </div>
               </div>
@@ -588,55 +619,75 @@ export default function CampaignReviewPage() {
         />
 
         {/* Action Buttons */}
-        <div className="mb-6 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <Checkbox
-              checked={selectedPosts.size === draftPosts.length && draftPosts.length > 0}
-              onCheckedChange={handleSelectAll}
-            />
-            <span className="text-sm text-gray-600">
-              {selectedPosts.size > 0 ? `${selectedPosts.size} selected` : 'Select all'}
-            </span>
-          </div>
+        <div className="mb-6 flex items-center justify-between gap-4 flex-wrap">
+          <Button
+            variant="outline"
+            onClick={handleSelectAll}
+            className={`border-2 transition-all ${
+              selectedPosts.size === draftPosts.length && draftPosts.length > 0
+                ? 'bg-palette-gold border-palette-gold text-palette-navy hover:bg-palette-gold/90'
+                : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50'
+            }`}
+          >
+            <CheckCheck className={`h-4 w-4 mr-2 ${selectedPosts.size === draftPosts.length && draftPosts.length > 0 ? 'text-palette-navy' : 'text-gray-600'}`} />
+            {selectedPosts.size > 0 
+              ? `${selectedPosts.size} selected` 
+              : 'Select All'}
+          </Button>
           
-          <div className="flex gap-2">
+          <div className="flex gap-2 flex-wrap">
             {selectedPosts.size > 0 && (
+              <>
+                <Button
+                  onClick={handleMarkSelectedForApproval}
+                  className="bg-green-600 hover:bg-green-700 text-white"
+                >
+                  <CheckCircle2 className="h-4 w-4 mr-2" />
+                  Approve ({selectedPosts.size})
+                </Button>
+                <Button
+                  onClick={handleMarkSelectedAsDraft}
+                  className="bg-blue-600 hover:bg-blue-700 text-white"
+                >
+                  <FileText className="h-4 w-4 mr-2" />
+                  Draft ({selectedPosts.size})
+                </Button>
+                <Button
+                  onClick={handleMarkSelectedForDiscard}
+                  className="bg-red-600 hover:bg-red-700 text-white"
+                >
+                  <XCircle className="h-4 w-4 mr-2" />
+                  Discard ({selectedPosts.size})
+                </Button>
+              </>
+            )}
+
+            {pendingDecisionsCount > 0 && (
               <Button
-                onClick={handleApproveSelected}
-                disabled={isApproving}
-                className="bg-palette-navy hover:bg-palette-navy/90 text-white"
+                onClick={handleFinishReview}
+                disabled={isFinishingReview || !allPostsResolved}
+                className={`${
+                  allPostsResolved 
+                    ? 'bg-green-600 hover:bg-green-700' 
+                    : 'bg-gray-400 hover:bg-gray-500 cursor-not-allowed'
+                } text-white font-semibold`}
+                size="lg"
+                title={!allPostsResolved ? `Resolve all ${unresolvedPosts.length} remaining post${unresolvedPosts.length === 1 ? '' : 's'} before finishing review` : 'Finish review and process all decisions'}
               >
-                {isApproving ? (
+                {isFinishingReview ? (
                   <>
-                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                    Approving...
+                    <Loader2 className="h-5 w-5 mr-2 animate-spin" />
+                    Processing...
                   </>
                 ) : (
                   <>
-                    <CheckCircle2 className="h-4 w-4 mr-2" />
-                    Approve Selected ({selectedPosts.size})
+                    <CheckCheck className="h-5 w-5 mr-2" />
+                    Finish Review ({pendingDecisionsCount} decision{pendingDecisionsCount === 1 ? '' : 's'})
+                    {!allPostsResolved && ` • ${unresolvedPosts.length} unresolved`}
                   </>
                 )}
               </Button>
             )}
-            
-            <Button
-              onClick={handleApproveAll}
-              disabled={isApproving}
-              className="bg-palette-gold hover:bg-palette-gold/90 text-palette-navy"
-            >
-              {isApproving ? (
-                <>
-                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                  Approving...
-                </>
-              ) : (
-                <>
-                  <CheckCheck className="h-4 w-4 mr-2" />
-                  Approve & Schedule All
-                </>
-              )}
-            </Button>
           </div>
         </div>
 
@@ -644,34 +695,56 @@ export default function CampaignReviewPage() {
         <div className="space-y-4">
           {reviewPosts.map((post) => {
             const isSelected = selectedPosts.has(post.id)
-            const isApproved = isPostApproved(post.id)
+            const decision = getPostReviewDecision(post.id)
+            const isMarkedForApproval = isPostMarkedForApproval(post.id)
+            const isMarkedAsDraft = isPostMarkedAsDraft(post.id)
+            const isMarkedForDiscard = isPostMarkedForDiscard(post.id)
+            
+            // Only show draft posts that don't have a decision yet
+            if (post.status === 'scheduled') {
+              return null
+            }
             
             return (
               <Card 
                 key={post.id} 
-                className={`border-gray-300 transition-all ${
-                  isApproved 
-                    ? 'bg-green-50 border-green-200' 
+                className={`border-gray-300 transition-all relative ${
+                  isMarkedForApproval 
+                    ? 'bg-green-50 border-green-300' 
+                    : isMarkedAsDraft
+                    ? 'bg-blue-50 border-blue-300'
+                    : isMarkedForDiscard
+                    ? 'bg-red-50 border-red-300'
                     : 'bg-white'
-                } ${
-                  isSelected ? 'ring-2 ring-palette-gold' : ''
                 }`}
               >
+                {isSelected && (
+                  <div className="absolute -top-2 -right-2 w-6 h-6 bg-palette-gold rounded-full border-2 border-white shadow-md flex items-center justify-center z-10">
+                    <CheckCheck className="h-4 w-4 text-palette-navy" />
+                  </div>
+                )}
                 <CardContent className="py-4">
                   <div className="flex items-start gap-4">
-                    <Checkbox
-                      checked={isSelected}
-                      onCheckedChange={(checked) => {
+                    <button
+                      onClick={() => {
                         const newSelected = new Set(selectedPosts)
-                        if (checked) {
-                          newSelected.add(post.id)
-                        } else {
+                        if (isSelected) {
                           newSelected.delete(post.id)
+                        } else {
+                          newSelected.add(post.id)
                         }
                         setSelectedPosts(newSelected)
                       }}
-                      className="mt-1"
-                    />
+                      className={`mt-1 w-6 h-6 rounded-full border-2 transition-all flex items-center justify-center ${
+                        isSelected
+                          ? 'bg-palette-gold border-palette-gold'
+                          : 'bg-white border-gray-300 hover:border-palette-gold hover:bg-palette-gold/10'
+                      }`}
+                    >
+                      {isSelected && (
+                        <CheckCheck className="h-4 w-4 text-palette-navy" />
+                      )}
+                    </button>
                     
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between mb-3">
@@ -696,14 +769,14 @@ export default function CampaignReviewPage() {
                             </div>
                           ) : (
                             <button
-                              onClick={() => !isApproved && handleEditDateTime(post, 'date')}
-                              disabled={isApproved}
+                              onClick={() => handleEditDateTime(post, 'date')}
+                              disabled={!!decision}
                               className={`flex items-center gap-2 text-sm rounded-full px-3 py-1 transition-colors border bg-gray-100 ${
-                                isApproved 
+                                decision 
                                   ? 'text-gray-600 border-gray-200 cursor-default' 
                                   : 'text-gray-700 border-gray-200 hover:bg-gray-200 hover:border-gray-300'
                               }`}
-                              title={isApproved ? 'Cannot edit date' : 'Click to edit date'}
+                              title={decision ? 'Cannot edit date after decision' : 'Click to edit date'}
                             >
                               <Calendar className="h-4 w-4" />
                               <span>
@@ -737,14 +810,14 @@ export default function CampaignReviewPage() {
                             </div>
                           ) : (
                             <button
-                              onClick={() => !isApproved && handleEditDateTime(post, 'time')}
-                              disabled={isApproved}
+                              onClick={() => handleEditDateTime(post, 'time')}
+                              disabled={!!decision}
                               className={`flex items-center gap-2 text-sm rounded-full px-3 py-1 transition-colors border bg-gray-100 ${
-                                isApproved 
+                                decision 
                                   ? 'text-gray-600 border-gray-200 cursor-default' 
                                   : 'text-gray-700 border-gray-200 hover:bg-gray-200 hover:border-gray-300'
                               }`}
-                              title={isApproved ? 'Cannot edit time' : 'Click to edit time'}
+                              title={decision ? 'Cannot edit time after decision' : 'Click to edit time'}
                             >
                               <Clock className="h-4 w-4" />
                               <span>
@@ -757,66 +830,110 @@ export default function CampaignReviewPage() {
                           )}
                         </div>
                         
-                        <div className="flex gap-2">
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => setSelectedPostForPreview(post)}
-                            className="border-gray-300 bg-white hover:bg-gray-50"
-                            disabled={isApproved}
-                          >
-                            <Eye className="h-4 w-4 mr-2" />
-                            Preview
-                          </Button>
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => handleEditPost(post)}
-                            className="border-gray-300 bg-white hover:bg-gray-50"
-                            disabled={isApproved}
-                          >
-                            <Edit className="h-4 w-4 mr-2" />
-                            Edit
-                          </Button>
-                          {!isApproved && (
-                            <Button
-                              size="sm"
-                              onClick={() => handleApprovePost(post.id)}
-                              disabled={isApproving}
-                              className="bg-green-600 hover:bg-green-700 text-white"
-                            >
-                              {isApproving ? (
-                                <>
-                                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                                  Approving...
-                                </>
-                              ) : (
-                                <>
-                                  <CheckCircle2 className="h-4 w-4 mr-2" />
-                                  Approve
-                                </>
+                        <div className="flex gap-2 flex-wrap">
+                          {decision && (
+                            <div className="flex items-center gap-2 px-3 py-1.5 rounded-full text-sm font-medium mr-auto">
+                              {isMarkedForApproval && (
+                                <span className="text-green-700 bg-green-100 px-2 py-1 rounded-full">
+                                  ✓ Marked for Approval
+                                </span>
                               )}
-                            </Button>
+                              {isMarkedAsDraft && (
+                                <span className="text-blue-700 bg-blue-100 px-2 py-1 rounded-full">
+                                  📝 Save as Draft
+                                </span>
+                              )}
+                              {isMarkedForDiscard && (
+                                <span className="text-red-700 bg-red-100 px-2 py-1 rounded-full">
+                                  🗑️ Marked for Discard
+                                </span>
+                              )}
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => handleClearDecision(post.id)}
+                                className="h-6 px-2 text-xs hover:bg-gray-200"
+                              >
+                                Clear
+                              </Button>
+                            </div>
                           )}
-                          {isApproved && (
-                            <Button
-                              size="sm"
-                              onClick={() => handleDisapprovePost(post.id)}
-                              disabled={isDisapproving}
-                              className="bg-red-600 hover:bg-red-700 text-white border-red-600"
-                            >
-                              {isDisapproving ? (
-                                <>
-                                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                                  Disapproving...
-                                </>
-                              ) : (
-                                <>
-                                  <XCircle className="h-4 w-4 mr-2" />
-                                  Disapprove
-                                </>
-                              )}
-                            </Button>
+                          
+                          {!decision && (
+                            <TooltipProvider delayDuration={300}>
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <Button
+                                    size="icon"
+                                    variant="outline"
+                                    onClick={() => setPreviewPost(post)}
+                                    className="border-gray-300 bg-white hover:bg-gray-50 h-9 w-9"
+                                  >
+                                    <Eye className="h-5 w-5" />
+                                  </Button>
+                                </TooltipTrigger>
+                                <TooltipContent className="bg-gray-800 text-white">
+                                  <p>Preview</p>
+                                </TooltipContent>
+                              </Tooltip>
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <Button
+                                    size="icon"
+                                    variant="outline"
+                                    onClick={() => handleEditPost(post)}
+                                    className="border-gray-300 bg-white hover:bg-gray-50 h-9 w-9"
+                                  >
+                                    <Edit className="h-5 w-5" />
+                                  </Button>
+                                </TooltipTrigger>
+                                <TooltipContent className="bg-gray-800 text-white">
+                                  <p>Edit</p>
+                                </TooltipContent>
+                              </Tooltip>
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <Button
+                                    size="icon"
+                                    onClick={() => handleMarkPostForApproval(post.id)}
+                                    className="bg-green-600 hover:bg-green-700 text-white h-9 w-9"
+                                  >
+                                    <CheckCircle2 className="h-5 w-5" />
+                                  </Button>
+                                </TooltipTrigger>
+                                <TooltipContent className="bg-gray-800 text-white">
+                                  <p>Approve</p>
+                                </TooltipContent>
+                              </Tooltip>
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <Button
+                                    size="icon"
+                                    onClick={() => handleMarkPostAsDraft(post.id)}
+                                    className="bg-blue-600 hover:bg-blue-700 text-white h-9 w-9"
+                                  >
+                                    <FileText className="h-5 w-5" />
+                                  </Button>
+                                </TooltipTrigger>
+                                <TooltipContent className="bg-gray-800 text-white">
+                                  <p>Save as draft</p>
+                                </TooltipContent>
+                              </Tooltip>
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <Button
+                                    size="icon"
+                                    onClick={() => handleMarkPostForDiscard(post.id)}
+                                    className="bg-red-600 hover:bg-red-700 text-white h-9 w-9"
+                                  >
+                                    <XCircle className="h-5 w-5" />
+                                  </Button>
+                                </TooltipTrigger>
+                                <TooltipContent className="bg-gray-800 text-white">
+                                  <p>Discard</p>
+                                </TooltipContent>
+                              </Tooltip>
+                            </TooltipProvider>
                           )}
                         </div>
                       </div>
@@ -936,7 +1053,28 @@ export default function CampaignReviewPage() {
         .hide-picker { -moz-appearance: textfield; }
       `}</style>
 
-      {/* Post Preview Dialog */}
+      {/* Multi-Platform Preview Dialog */}
+      {previewPost && (
+        <Dialog open={!!previewPost} onOpenChange={(open) => !open && setPreviewPost(null)}>
+          <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto bg-white">
+            <DialogHeader>
+              <DialogTitle className="text-2xl font-bold text-palette-navy">
+                Post Preview - All Platforms
+              </DialogTitle>
+            </DialogHeader>
+            <div className="mt-4">
+              <MultiPlatformPreview
+                post={previewPost}
+                userName={user?.displayName || user?.email || 'User'}
+                userHandle={user?.email?.split('@')[0] || 'username'}
+                userAvatar={user?.photoURL || undefined}
+              />
+            </div>
+          </DialogContent>
+        </Dialog>
+      )}
+
+      {/* Post Preview Dialog (for full edit mode) */}
       {selectedPostForPreview && (
         <PostPreviewDialog
           post={selectedPostForPreview}
