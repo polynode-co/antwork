@@ -77,6 +77,41 @@ export default function CampaignsPage() {
       .slice(0, 3)
   }
 
+  // Calculate campaign status based on dates
+  const getCampaignStatus = (campaign: Campaign): { status: string; label: string; color: string } => {
+    const now = new Date()
+    
+    // If campaign is manually paused, show paused
+    if (campaign.status === 'paused') {
+      return { status: 'paused', label: 'Paused', color: 'bg-gray-100 text-gray-700' }
+    }
+    
+    // Calculate based on dates if available
+    if (campaign.startDate && campaign.endDate) {
+      const startDate = new Date(campaign.startDate)
+      const endDate = new Date(campaign.endDate)
+      
+      if (now < startDate) {
+        return { status: 'scheduled', label: 'Scheduled', color: 'bg-blue-100 text-blue-700' }
+      } else if (now >= startDate && now <= endDate) {
+        return { status: 'running', label: 'Running', color: 'bg-green-100 text-green-700' }
+      } else if (now > endDate) {
+        return { status: 'finished', label: 'Finished', color: 'bg-gray-100 text-gray-700' }
+      }
+    }
+    
+    // Fallback to stored status with better labels
+    const statusMap: Record<string, { label: string; color: string }> = {
+      'draft': { label: 'Scheduled', color: 'bg-blue-100 text-blue-700' },
+      'active': { label: 'Running', color: 'bg-green-100 text-green-700' },
+      'completed': { label: 'Finished', color: 'bg-gray-100 text-gray-700' },
+      'paused': { label: 'Paused', color: 'bg-gray-100 text-gray-700' }
+    }
+    
+    const mapped = statusMap[campaign.status] || { label: 'Draft', color: 'bg-gray-100 text-gray-700' }
+    return { status: campaign.status, label: mapped.label, color: mapped.color }
+  }
+
 
   const handleCampaignUpdated = async () => {
     await refreshData()
@@ -184,6 +219,7 @@ export default function CampaignsPage() {
               const upcomingPosts = getUpcomingPosts(campaign.id)
               const platformIcons: Record<string, string> = { x: 'X', linkedin: 'in', facebook: 'f', threads: '@' }
               const isExpanded = expandedCampaigns.has(campaign.id)
+              const campaignStatus = getCampaignStatus(campaign)
               
               return (
                 <Card 
@@ -225,12 +261,8 @@ export default function CampaignsPage() {
                       </div>
 
                       {/* Status Chip */}
-                      <div className={`px-2.5 py-1 rounded-full text-xs font-medium shrink-0 ${
-                        campaign.status === 'active'
-                          ? 'bg-palette-gold text-palette-navy'
-                          : 'bg-gray-100 text-gray-700'
-                      }`}>
-                        {campaign.status.charAt(0).toUpperCase() + campaign.status.slice(1)}
+                      <div className={`px-2.5 py-1 rounded-full text-xs font-medium shrink-0 ${campaignStatus.color}`}>
+                        {campaignStatus.label}
                       </div>
 
                       {/* Date Range Chip */}
