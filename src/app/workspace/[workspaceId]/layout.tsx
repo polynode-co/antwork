@@ -6,7 +6,7 @@ import { useWorkspace } from '@/contexts/workspace-context'
 import { AppSidebar } from '@/components/navigation/app-sidebar'
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
 import { BrandedLoading } from '@/components/ui/branded-loading'
-import { useParams, useRouter } from 'next/navigation'
+import { useParams, useRouter, usePathname } from 'next/navigation'
 
 export default function WorkspaceLayout({ children }: { children: React.ReactNode }) {
   const [mounted, setMounted] = useState(false)
@@ -19,6 +19,7 @@ export default function WorkspaceLayout({ children }: { children: React.ReactNod
   } = useWorkspace()
   const params = useParams()
   const router = useRouter()
+  const pathname = usePathname()
   const workspaceId = params.workspaceId as string
 
   useEffect(() => {
@@ -61,11 +62,14 @@ export default function WorkspaceLayout({ children }: { children: React.ReactNod
     )
   }
 
+  // Check if current route is calendar page
+  const isCalendarPage = pathname?.includes('/calendar') || false
+  
   return (
     <SidebarProvider>
       <AppSidebar variant="inset" />
       <SidebarInset>
-        <div className="flex flex-1 flex-col overflow-auto">
+        <div className={`flex flex-1 flex-col ${isCalendarPage ? 'overflow-hidden h-screen' : 'overflow-auto'}`}>
           {children}
         </div>
       </SidebarInset>
