@@ -260,30 +260,31 @@ export default function ComposePage() {
   }
 
   return (
-    <div className="fixed inset-0 flex bg-palette-cream" style={{ marginLeft: 'var(--sidebar-width, 16rem)' }}>
+    <div className="fixed inset-0 flex flex-col lg:flex-row bg-palette-cream overflow-hidden md:ml-[var(--sidebar-width,16rem)]">
       {/* Main Content Area */}
-      <div className="flex-1 overflow-auto">
-        <div className="max-w-4xl mx-auto p-6 md:p-8">
+      <div className="flex-1 overflow-y-auto pb-20 md:pb-0 w-full">
+        <div className="max-w-4xl mx-auto p-3 sm:p-4 md:p-6 lg:p-8 w-full">
           {/* Header */}
-          <div className="mb-8">
+          <div className="mb-6 sm:mb-8">
             <Button
               variant="ghost"
               size="sm"
               onClick={() => router.push(`/workspace/${workspaceId}/dashboard`)}
-              className="mb-4 text-palette-navy hover:bg-palette-gold/10"
+              className="mb-3 sm:mb-4 text-palette-navy hover:bg-palette-gold/10 text-sm"
             >
               <ArrowLeft className="h-4 w-4 mr-2" />
-              Back to Dashboard
+              <span className="hidden sm:inline">Back to Dashboard</span>
+              <span className="sm:hidden">Back</span>
             </Button>
 
-            <div className="mb-6">
-              <div className="flex items-center gap-3">
-                <div className="p-2 rounded-lg bg-palette-navy/5">
-                  <FileText className="w-8 h-8 text-palette-navy" />
+            <div className="mb-4 sm:mb-6">
+              <div className="flex items-center gap-2 sm:gap-3">
+                <div className="p-1.5 sm:p-2 rounded-lg bg-palette-navy/5">
+                  <FileText className="w-6 h-6 sm:w-8 sm:h-8 text-palette-navy" />
                 </div>
                 <div>
-                  <h1 className="text-4xl font-bold text-palette-navy tracking-tight">Compose</h1>
-                  <p className="text-palette-navy/60 text-lg">
+                  <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold text-palette-navy tracking-tight">Compose</h1>
+                  <p className="text-palette-navy/60 text-sm sm:text-base md:text-lg">
                     Create engaging content with AI assistance
                   </p>
                 </div>
@@ -314,8 +315,8 @@ export default function ComposePage() {
         </div>
       </div>
 
-      {/* Right Sidebar - Full Height, No Margins */}
-      <div className="w-[400px] h-screen border-l border-gray-300 bg-white flex-shrink-0">
+      {/* Right Sidebar - Full Height, No Margins - Hidden on Mobile */}
+      <div className="hidden lg:block w-[400px] h-screen border-l border-gray-300 bg-white flex-shrink-0">
         <ComposeSidebar
           content={content}
           mediaFiles={mediaFiles}

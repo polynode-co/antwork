@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react'
 import { useAuth } from '@/components/auth/auth-context'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { AppSidebar } from '@/components/navigation/app-sidebar'
+import { MobileBottomNav } from '@/components/navigation/mobile-bottom-nav'
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
 import { BrandedLoading } from '@/components/ui/branded-loading'
 import { useParams, useRouter, usePathname } from 'next/navigation'
@@ -69,10 +70,11 @@ export default function WorkspaceLayout({ children }: { children: React.ReactNod
     <SidebarProvider>
       <AppSidebar variant="inset" />
       <SidebarInset>
-        <div className={`flex flex-1 flex-col ${isCalendarPage ? 'overflow-hidden h-screen' : 'overflow-auto'}`}>
+        <div className={`flex flex-1 flex-col ${isCalendarPage ? 'overflow-hidden h-screen' : 'overflow-auto'} w-full pb-16 md:pb-0`}>
           {children}
         </div>
       </SidebarInset>
+      <MobileBottomNav />
     </SidebarProvider>
   )
 }

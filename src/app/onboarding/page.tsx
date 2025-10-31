@@ -739,9 +739,9 @@ export default function OnboardingPage() {
   ];
 
   return (
-    <div className="min-h-screen flex bg-white">
-      {/* Left Sidebar - Navy Blue with Progress */}
-      <div className="w-[400px] bg-palette-navy text-white p-8 flex flex-col relative overflow-hidden">
+    <div className="min-h-screen flex flex-col md:flex-row bg-white">
+      {/* Left Sidebar - Navy Blue with Progress - Hidden on Mobile */}
+      <div className="hidden md:flex w-[400px] bg-palette-navy text-white p-8 flex-col relative overflow-hidden">
         {/* Decorative background pattern */}
         <div className="absolute inset-0 opacity-5">
           <div className="absolute top-0 left-0 w-64 h-64 bg-palette-gold rounded-full -translate-x-1/2 -translate-y-1/2"></div>
@@ -820,20 +820,48 @@ export default function OnboardingPage() {
         </div>
       </div>
 
+      {/* Mobile Progress Header - Shown only on Mobile */}
+      <div className="md:hidden bg-palette-navy text-white px-4 py-4">
+        <div className="flex items-center gap-3 mb-3">
+          <Image 
+            src="/logo.svg" 
+            alt="Antwork Logo" 
+            width={32} 
+            height={32}
+            className="object-contain brightness-0 invert"
+          />
+          <div className="flex-1">
+            <h1 className="text-lg font-bold">Welcome! 👋</h1>
+            <p className="text-xs text-white/70">
+              Step {currentStep} of {totalSteps}
+            </p>
+          </div>
+        </div>
+        <div className="h-2 bg-white/10 rounded-full overflow-hidden">
+          <div 
+            className="h-full bg-palette-gold rounded-full transition-all duration-500 ease-out"
+            style={{ width: `${(currentStep / totalSteps) * 100}%` }}
+          ></div>
+        </div>
+        <div className="mt-3">
+          <p className="text-xs text-white/80">{steps[currentStep - 1]?.title}</p>
+        </div>
+      </div>
+
       {/* Right Content Area - White */}
       <div className="flex-1 flex flex-col">
         {/* Main Content */}
-        <div className="flex-1 flex items-center justify-center px-12 pb-12">
+        <div className="flex-1 flex items-center justify-center px-4 sm:px-6 md:px-12 pb-12 pt-6 md:pt-12">
           <div className={`w-full ${currentStep === 5 ? 'max-w-7xl' : currentStep === 4 ? 'max-w-5xl' : 'max-w-2xl'}`}>
             {/* Step 1: What do you do? */}
             {currentStep === 1 && (
               <div className="animate-in fade-in duration-300">
-                <h2 className="text-3xl font-bold text-palette-navy mb-3">What do you do?</h2>
-                <p className="text-palette-navy/60 mb-8">
+                <h2 className="text-2xl md:text-3xl font-bold text-palette-navy mb-3">What do you do?</h2>
+                <p className="text-palette-navy/60 mb-6 md:mb-8 text-sm md:text-base">
                   Please select the option that best describes you/your company and what it does.
                 </p>
                 
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 md:gap-4">
                   {INDUSTRY_OPTIONS.map((option) => {
                     const Icon = option.icon;
                     const isSelected = formData.industry === option.id;
@@ -842,7 +870,7 @@ export default function OnboardingPage() {
                         key={option.id}
                         onClick={() => handleChange('industry', option.id)}
                         disabled={isTransitioning}
-                        className={`flex items-center gap-3 p-4 rounded-lg border-2 transition-all text-left ${
+                        className={`flex items-center gap-3 p-3 md:p-4 rounded-lg border-2 transition-all text-left ${
                           isSelected && isTransitioning
                             ? 'animate-flash-gold'
                             : isSelected
@@ -850,10 +878,10 @@ export default function OnboardingPage() {
                             : 'border-gray-200 hover:border-gray-300 bg-white'
                         } ${isTransitioning ? 'pointer-events-none' : ''}`}
                       >
-                        <Icon className={`w-5 h-5 ${
+                        <Icon className={`w-5 h-5 flex-shrink-0 ${
                           isSelected ? 'text-palette-navy' : 'text-gray-400'
                         }`} />
-                        <span className={`font-medium ${
+                        <span className={`font-medium text-sm md:text-base ${
                           isSelected ? 'text-palette-navy' : 'text-gray-700'
                         }`}>
                           {option.label}
@@ -868,12 +896,12 @@ export default function OnboardingPage() {
             {/* Step 2: Where did you hear about us? */}
             {currentStep === 2 && (
               <div className="animate-in fade-in duration-300">
-                <h2 className="text-3xl font-bold text-palette-navy mb-3">Where did you hear about Antwork?</h2>
-                <p className="text-palette-navy/60 mb-8">
+                <h2 className="text-2xl md:text-3xl font-bold text-palette-navy mb-3">Where did you hear about Antwork?</h2>
+                <p className="text-palette-navy/60 mb-6 md:mb-8 text-sm md:text-base">
                   Help us understand how you discovered us.
                 </p>
                 
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 md:gap-4">
                   {REFERRAL_OPTIONS.map((option) => {
                     const isSelected = formData.referralSource === option.id;
                     return (
@@ -881,7 +909,7 @@ export default function OnboardingPage() {
                         key={option.id}
                         onClick={() => handleChange('referralSource', option.id)}
                         disabled={isTransitioning}
-                        className={`flex items-center gap-3 p-4 rounded-lg border-2 transition-all text-left ${
+                        className={`flex items-center gap-3 p-3 md:p-4 rounded-lg border-2 transition-all text-left ${
                           isSelected && isTransitioning
                             ? 'animate-flash-gold'
                             : isSelected
@@ -889,10 +917,10 @@ export default function OnboardingPage() {
                             : 'border-gray-200 hover:border-gray-300 bg-white'
                         } ${isTransitioning ? 'pointer-events-none' : ''}`}
                       >
-                        <Radio className={`w-5 h-5 ${
+                        <Radio className={`w-5 h-5 flex-shrink-0 ${
                           isSelected ? 'text-palette-navy' : 'text-gray-400'
                         }`} />
-                        <span className={`font-medium ${
+                        <span className={`font-medium text-sm md:text-base ${
                           isSelected ? 'text-palette-navy' : 'text-gray-700'
                         }`}>
                           {option.label}
@@ -907,8 +935,8 @@ export default function OnboardingPage() {
             {/* Step 3: Website */}
             {currentStep === 3 && (
               <div className="animate-in fade-in duration-300">
-                <h2 className="text-3xl font-bold text-palette-navy mb-3">Add your website</h2>
-                <p className="text-palette-navy/60 mb-8">
+                <h2 className="text-2xl md:text-3xl font-bold text-palette-navy mb-3">Add your website</h2>
+                <p className="text-palette-navy/60 mb-6 md:mb-8 text-sm md:text-base">
                   Help us personalize your experience.
                 </p>
                 
@@ -931,19 +959,19 @@ export default function OnboardingPage() {
             {/* Step 4: Social Media Accounts */}
             {currentStep === 4 && (
               <div className="animate-in fade-in duration-300">
-                <div className="mb-6 p-4 bg-blue-50 border border-blue-200 rounded-lg">
-                  <p className="text-sm text-blue-900">
+                <div className="mb-4 md:mb-6 p-3 md:p-4 bg-blue-50 border border-blue-200 rounded-lg">
+                  <p className="text-xs md:text-sm text-blue-900">
                     💡 <strong>Tip:</strong> You can connect up to 5 social accounts now. You can connect more later from your workspace settings depending on your plan.
                   </p>
                 </div>
 
-                <h2 className="text-3xl font-bold text-palette-navy mb-3">Connect your social accounts</h2>
-                <p className="text-palette-navy/60 mb-8">
+                <h2 className="text-2xl md:text-3xl font-bold text-palette-navy mb-3">Connect your social accounts</h2>
+                <p className="text-palette-navy/60 mb-6 md:mb-8 text-sm md:text-base">
                   Click on a platform to connect your account
                 </p>
                 
                 {/* Social Icon Buttons */}
-                <div className="flex items-center gap-4 flex-wrap mb-8">
+                <div className="flex items-center gap-3 md:gap-4 flex-wrap mb-6 md:mb-8">
                   <SocialIconButton
                     platform="linkedin"
                     onConnect={() => handleConnectSocial('linkedin')}
@@ -973,8 +1001,8 @@ export default function OnboardingPage() {
                   </div>
                 ) : connectedAccounts.length > 0 ? (
                   <div>
-                    <h3 className="text-lg font-semibold text-palette-navy mb-4">Connected Accounts</h3>
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <h3 className="text-base md:text-lg font-semibold text-palette-navy mb-3 md:mb-4">Connected Accounts</h3>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 md:gap-4">
                       {connectedAccounts.map((account) => {
                         const platformIcon = getPlatformIcon(account.platform);
                         const platformName = getPlatformName(account.platform);
@@ -1026,13 +1054,13 @@ export default function OnboardingPage() {
 
             {/* Step 5: Choose Plan */}
             {currentStep === 5 && (
-              <div className="animate-in fade-in duration-300 mt-20">
-                <h2 className="text-3xl font-bold text-palette-navy mb-2">Start your free trial</h2>
-                <p className="text-palette-navy/60 mb-8">
+              <div className="animate-in fade-in duration-300 mt-4 md:mt-20">
+                <h2 className="text-2xl md:text-3xl font-bold text-palette-navy mb-2">Start your free trial</h2>
+                <p className="text-palette-navy/60 mb-6 md:mb-8 text-sm md:text-base">
                   You&apos;ll get <strong>7 days for free</strong> - you can cancel anytime!
                 </p>
                 
-                <div className="grid grid-cols-4 gap-4 mb-8">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6 md:mb-8">
                   <PlanCard
                     planId="starter"
                     name={PLANS.starter.name}
@@ -1088,7 +1116,7 @@ export default function OnboardingPage() {
                 </div>
 
                 {/* Detailed Comparison Table */}
-                <div className="mt-12">
+                <div className="mt-6 md:mt-12 overflow-x-auto">
                   <PlanComparisonTable />
                 </div>
               </div>
@@ -1096,12 +1124,12 @@ export default function OnboardingPage() {
 
             {/* Payment Modal */}
             <Dialog open={showPaymentModal} onOpenChange={setShowPaymentModal}>
-              <DialogContent className="sm:max-w-7xl bg-white" onInteractOutside={(e) => e.preventDefault()}>
+              <DialogContent className="sm:max-w-7xl bg-white max-h-[90vh] overflow-y-auto" onInteractOutside={(e) => e.preventDefault()}>
                 <DialogHeader>
-                  <DialogTitle className="text-2xl font-bold text-palette-navy">Payment details</DialogTitle>
+                  <DialogTitle className="text-xl md:text-2xl font-bold text-palette-navy">Payment details</DialogTitle>
                 </DialogHeader>
-                <div className="py-6">
-                  <div className="grid grid-cols-[1.5fr_1fr] gap-12">
+                <div className="py-4 md:py-6">
+                  <div className="grid grid-cols-1 lg:grid-cols-[1.5fr_1fr] gap-6 lg:gap-12">
                     {/* Left Column - Payment Form */}
                     <div>
                       {clientSecret && (
@@ -1134,62 +1162,62 @@ export default function OnboardingPage() {
                     </div>
 
                     {/* Right Column - Plan Summary */}
-                    <div className="border-l border-gray-200 pl-8">
-                      <div className="space-y-6">
+                    <div className="lg:border-l lg:border-gray-200 lg:pl-8 pt-6 lg:pt-0 border-t lg:border-t-0 border-gray-200">
+                      <div className="space-y-4 md:space-y-6">
                         <div className="flex items-center gap-3">
                           {selectedPlan === 'starter' && (
-                            <div className="w-12 h-12 rounded-xl bg-pink-100 flex items-center justify-center">
-                              <UserCircle className="w-6 h-6 text-pink-600" />
+                            <div className="w-10 h-10 md:w-12 md:h-12 rounded-xl bg-pink-100 flex items-center justify-center">
+                              <UserCircle className="w-5 h-5 md:w-6 md:h-6 text-pink-600" />
                             </div>
                           )}
                           {selectedPlan === 'growth' && (
-                            <div className="w-12 h-12 rounded-xl bg-red-100 flex items-center justify-center">
-                              <Store className="w-6 h-6 text-red-600" />
+                            <div className="w-10 h-10 md:w-12 md:h-12 rounded-xl bg-red-100 flex items-center justify-center">
+                              <Store className="w-5 h-5 md:w-6 md:h-6 text-red-600" />
                             </div>
                           )}
                           {selectedPlan === 'business' && (
-                            <div className="w-12 h-12 rounded-xl bg-blue-100 flex items-center justify-center">
-                              <Briefcase className="w-6 h-6 text-palette-blue" />
+                            <div className="w-10 h-10 md:w-12 md:h-12 rounded-xl bg-blue-100 flex items-center justify-center">
+                              <Briefcase className="w-5 h-5 md:w-6 md:h-6 text-palette-blue" />
                             </div>
                           )}
                           {selectedPlan === 'agency' && (
-                            <div className="w-12 h-12 rounded-xl bg-green-100 flex items-center justify-center">
-                              <Users className="w-6 h-6 text-green-600" />
+                            <div className="w-10 h-10 md:w-12 md:h-12 rounded-xl bg-green-100 flex items-center justify-center">
+                              <Users className="w-5 h-5 md:w-6 md:h-6 text-green-600" />
                             </div>
                           )}
-                          <span className="font-semibold text-xl text-palette-navy capitalize">{selectedPlan}</span>
+                          <span className="font-semibold text-lg md:text-xl text-palette-navy capitalize">{selectedPlan}</span>
                         </div>
 
-                        <div className="bg-gradient-to-br from-palette-navy/5 to-palette-blue/5 rounded-2xl p-6">
-                          <h3 className="text-sm font-medium text-gray-600 mb-2">
+                        <div className="bg-gradient-to-br from-palette-navy/5 to-palette-blue/5 rounded-2xl p-4 md:p-6">
+                          <h3 className="text-xs md:text-sm font-medium text-gray-600 mb-2">
                             Try Antwork - <span className="capitalize">{selectedPlan}</span>
                           </h3>
-                          <p className="text-4xl font-bold text-palette-navy mb-2">
+                          <p className="text-3xl md:text-4xl font-bold text-palette-navy mb-2">
                             7 days for free
                           </p>
-                          <p className="text-lg text-gray-600">
+                          <p className="text-base md:text-lg text-gray-600">
                             Then €{selectedPlan === 'starter' ? '19.00' : selectedPlan === 'growth' ? '29.00' : selectedPlan === 'business' ? '89.00' : '249.00'} / month
                           </p>
                         </div>
 
-                        <div className="space-y-4 bg-gray-50 rounded-xl p-5">
+                        <div className="space-y-3 md:space-y-4 bg-gray-50 rounded-xl p-4 md:p-5">
                           <div className="flex justify-between items-center">
-                            <span className="text-gray-700 font-medium">Subtotal</span>
-                            <span className="font-bold text-lg text-palette-navy">€{selectedPlan === 'starter' ? '19.00' : selectedPlan === 'growth' ? '29.00' : selectedPlan === 'business' ? '89.00' : '249.00'}</span>
+                            <span className="text-sm md:text-base text-gray-700 font-medium">Subtotal</span>
+                            <span className="font-bold text-base md:text-lg text-palette-navy">€{selectedPlan === 'starter' ? '19.00' : selectedPlan === 'growth' ? '29.00' : selectedPlan === 'business' ? '89.00' : '249.00'}</span>
                           </div>
                           
                           <div className="h-px bg-gray-200"></div>
                           
                           <div className="flex justify-between items-center">
-                            <span className="text-gray-700 font-medium">Total after trial</span>
-                            <span className="font-bold text-lg text-palette-navy">€{selectedPlan === 'starter' ? '19.00' : selectedPlan === 'growth' ? '29.00' : selectedPlan === 'business' ? '89.00' : '249.00'}</span>
+                            <span className="text-sm md:text-base text-gray-700 font-medium">Total after trial</span>
+                            <span className="font-bold text-base md:text-lg text-palette-navy">€{selectedPlan === 'starter' ? '19.00' : selectedPlan === 'growth' ? '29.00' : selectedPlan === 'business' ? '89.00' : '249.00'}</span>
                           </div>
                           
                           <div className="h-px bg-gray-200"></div>
                           
                           <div className="flex justify-between items-center">
-                            <span className="text-palette-navy font-bold text-lg">Total due today</span>
-                            <span className="text-palette-navy font-bold text-2xl">€0.00</span>
+                            <span className="text-palette-navy font-bold text-base md:text-lg">Total due today</span>
+                            <span className="text-palette-navy font-bold text-xl md:text-2xl">€0.00</span>
                           </div>
                         </div>
                       </div>
@@ -1202,27 +1230,29 @@ export default function OnboardingPage() {
         </div>
 
         {/* Footer Navigation */}
-        <div className="border-t border-gray-200 bg-white px-12 py-6">
-          <div className="max-w-2xl mx-auto flex items-center justify-between">
+        <div className="border-t border-gray-200 bg-white px-4 sm:px-6 md:px-12 py-4 md:py-6">
+          <div className="max-w-2xl mx-auto flex items-center justify-between gap-3">
             <div>
               {currentStep > 1 && (
                 <Button
                   variant="ghost"
                   onClick={handleBack}
-                  className="text-palette-navy hover:bg-gray-100 gap-2"
+                  className="text-palette-navy hover:bg-gray-100 gap-2 text-sm md:text-base"
+                  size="sm"
                 >
                   <ChevronLeft className="w-4 h-4" />
-                  Back
+                  <span className="hidden sm:inline">Back</span>
                 </Button>
               )}
             </div>
 
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2 md:gap-3">
               {(currentStep === 3 || currentStep === 4) && (
                 <Button
                   variant="ghost"
                   onClick={handleSkip}
-                  className="text-palette-navy/60 hover:bg-gray-100"
+                  className="text-palette-navy/60 hover:bg-gray-100 text-sm md:text-base"
+                  size="sm"
                 >
                   Skip
                 </Button>
@@ -1233,7 +1263,8 @@ export default function OnboardingPage() {
                 <Button
                   onClick={handleNext}
                   disabled={!canProceedStep() || isCreatingWorkspace}
-                  className="bg-palette-gold text-palette-navy hover:bg-palette-gold/90 px-8 font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="bg-palette-gold text-palette-navy hover:bg-palette-gold/90 px-4 md:px-8 font-semibold disabled:opacity-50 disabled:cursor-not-allowed text-sm md:text-base"
+                  size="sm"
                 >
                   {isCreatingWorkspace ? 'Creating workspace...' : 'Continue'}
                 </Button>

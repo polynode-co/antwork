@@ -12,9 +12,44 @@ import { Badge } from '@/components/ui/badge'
 import { UpdateCampaignDialog } from '@/components/forms/campaigns/update-campaign-form'
 import { PostPreviewDialog } from '@/components/posts/post-preview-dialog'
 import { BrandedLoading } from '@/components/ui/branded-loading'
-import { ScheduledPost } from '@/types/database'
+import { ScheduledPost, Campaign } from '@/types/database'
 import { POST_STATUS_COLORS } from '@/lib/status-constants'
 import { renderBoldText } from '@/lib/utils'
+
+// Calculate campaign status based on dates
+const getCampaignStatus = (campaign: Campaign): { status: string; label: string; color: string } => {
+  const now = new Date()
+  
+  // If campaign is manually paused, show paused
+  if (campaign.status === 'paused') {
+    return { status: 'paused', label: 'Paused', color: 'bg-gray-100 text-gray-700' }
+  }
+  
+  // Calculate based on dates if available
+  if (campaign.startDate && campaign.endDate) {
+    const startDate = new Date(campaign.startDate)
+    const endDate = new Date(campaign.endDate)
+    
+    if (now < startDate) {
+      return { status: 'scheduled', label: 'Scheduled', color: 'bg-blue-100 text-blue-700' }
+    } else if (now >= startDate && now <= endDate) {
+      return { status: 'running', label: 'Running', color: 'bg-green-100 text-green-700' }
+    } else if (now > endDate) {
+      return { status: 'finished', label: 'Finished', color: 'bg-gray-100 text-gray-700' }
+    }
+  }
+  
+  // Fallback to stored status with better labels
+  const statusMap: Record<string, { label: string; color: string }> = {
+    'draft': { label: 'Scheduled', color: 'bg-blue-100 text-blue-700' },
+    'active': { label: 'Running', color: 'bg-green-100 text-green-700' },
+    'completed': { label: 'Finished', color: 'bg-gray-100 text-gray-700' },
+    'paused': { label: 'Paused', color: 'bg-gray-100 text-gray-700' }
+  }
+  
+  const mapped = statusMap[campaign.status] || { label: 'Draft', color: 'bg-gray-100 text-gray-700' }
+  return { status: campaign.status, label: mapped.label, color: mapped.color }
+}
 
 export default function CampaignDetailsPage() {
   const params = useParams()
@@ -81,6 +116,8 @@ export default function CampaignDetailsPage() {
     setSelectedPost(post)
   }
 
+  const campaignStatus = getCampaignStatus(campaign)
+
   return (
     <div className="flex-1 overflow-auto bg-palette-cream">
       <div className="max-w-7xl mx-auto p-6 md:p-8">
@@ -102,9 +139,9 @@ export default function CampaignDetailsPage() {
                 <h1 className="text-4xl font-bold text-palette-navy">{campaign.name}</h1>
                 <Badge 
                   variant="secondary" 
-                  className="bg-palette-gold/10 text-palette-navy border-palette-gold/20"
+                  className={`${campaignStatus.color} border-gray-200`}
                 >
-                  {campaign.status.charAt(0).toUpperCase() + campaign.status.slice(1)}
+                  {campaignStatus.label}
                 </Badge>
               </div>
               {campaign.description && (
