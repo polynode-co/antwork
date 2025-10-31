@@ -164,26 +164,27 @@ export default function CampaignsPage() {
 
   return (
     <div className="flex-1 overflow-auto bg-palette-cream">
-      <div className="max-w-7xl mx-auto p-6 md:p-8">
+      <div className="max-w-7xl mx-auto p-4 sm:p-6 md:p-8">
         {/* Header */}
-        <div className="mb-8 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="p-2 rounded-lg bg-palette-navy/5">
-              <Megaphone className="w-8 h-8 text-palette-navy" />
+        <div className="mb-6 sm:mb-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-2 sm:gap-3">
+            <div className="p-1.5 sm:p-2 rounded-lg bg-palette-navy/5">
+              <Megaphone className="w-6 h-6 sm:w-8 sm:h-8 text-palette-navy" />
             </div>
             <div>
-              <h1 className="text-4xl font-bold text-palette-navy tracking-tight">Campaigns</h1>
-              <p className="text-palette-navy/60 text-lg">
+              <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold text-palette-navy tracking-tight">Campaigns</h1>
+              <p className="text-palette-navy/60 text-sm sm:text-base md:text-lg">
                 Organize and manage your social media campaigns
               </p>
             </div>
           </div>
           <Button
             onClick={() => setCreateModalOpen(true)}
-            className="bg-palette-gold hover:bg-palette-gold/90 text-palette-navy font-semibold"
+            className="bg-palette-gold hover:bg-palette-gold/90 text-palette-navy font-semibold text-sm sm:text-base w-full sm:w-auto"
           >
             <Plus className="h-4 w-4 mr-2" />
-            Create Campaign
+            <span className="hidden sm:inline">Create Campaign</span>
+            <span className="sm:hidden">Create</span>
           </Button>
         </div>
 
@@ -233,41 +234,41 @@ export default function CampaignsPage() {
                     toggleCampaignPosts(campaign.id)
                   }}
                 >
-                  <CardContent className="py-3 px-4">
-                    <div className="flex items-center gap-3 w-full">
+                  <CardContent className="py-3 px-3 sm:px-4">
+                    <div className="flex flex-wrap items-center gap-2 sm:gap-3 w-full">
                       {/* Icon */}
                       <div className="relative flex-shrink-0">
-                        <div className="w-10 h-10 bg-gradient-to-br from-palette-gold/20 via-blue-400/20 to-purple-400/20 rounded-lg flex items-center justify-center border border-gray-200">
-                          <Megaphone className="h-5 w-5 text-palette-navy" />
+                        <div className="w-8 h-8 sm:w-10 sm:h-10 bg-gradient-to-br from-palette-gold/20 via-blue-400/20 to-purple-400/20 rounded-lg flex items-center justify-center border border-gray-200">
+                          <Megaphone className="h-4 w-4 sm:h-5 sm:w-5 text-palette-navy" />
                         </div>
                       </div>
 
                       {/* Campaign Name - Clickable for navigation */}
-                      <div className="flex-1 min-w-0">
+                      <div className="flex-1 min-w-0 flex-grow sm:flex-grow-0">
                         <h3 
                           onClick={(e) => {
                             e.stopPropagation()
                             router.push(`/workspace/${workspaceId}/campaigns/${campaign.id}`)
                           }}
-                          className="text-base font-bold inline-block text-gray-900 hover:text-blue-600 hover:underline cursor-pointer transition-all max-w-full truncate"
+                          className="text-sm sm:text-base font-bold inline-block text-gray-900 hover:text-blue-600 hover:underline cursor-pointer transition-all max-w-full truncate"
                         >
                           {campaign.name}
                         </h3>
                         {campaign.description && (
-                          <p className="text-xs text-gray-500 truncate mt-0.5">
+                          <p className="text-xs text-gray-500 truncate mt-0.5 hidden sm:block">
                             {campaign.description}
                           </p>
                         )}
                       </div>
 
                       {/* Status Chip */}
-                      <div className={`px-2.5 py-1 rounded-full text-xs font-medium shrink-0 ${campaignStatus.color}`}>
+                      <div className={`px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full text-xs font-medium shrink-0 ${campaignStatus.color}`}>
                         {campaignStatus.label}
                       </div>
 
                       {/* Date Range Chip */}
-                      <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-blue-50 text-xs text-gray-700 shrink-0 hidden md:flex">
-                        <CalendarDays className="h-3.5 w-3.5 text-blue-600" />
+                      <div className="flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full bg-blue-50 text-xs text-gray-700 shrink-0 hidden md:flex">
+                        <CalendarDays className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-blue-600" />
                         <span className="whitespace-nowrap">
                           {campaign.startDate ? new Date(campaign.startDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : 'No start'} - 
                           {campaign.endDate ? new Date(campaign.endDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : 'No end'}
@@ -275,20 +276,20 @@ export default function CampaignsPage() {
                       </div>
 
                       {/* Frequency Chip */}
-                      <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-green-50 text-xs text-gray-700 shrink-0 hidden lg:flex">
-                        <Repeat className="h-3.5 w-3.5 text-green-600" />
+                      <div className="flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full bg-green-50 text-xs text-gray-700 shrink-0 hidden lg:flex">
+                        <Repeat className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-green-600" />
                         <span className="whitespace-nowrap">{campaign.postFrequency?.replace('-', ' ') || 'N/A'}</span>
                       </div>
 
                       {/* Posts Count Chip */}
-                      <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-gray-100 text-xs text-gray-700 shrink-0">
-                        <Calendar className="h-3.5 w-3.5 text-gray-600" />
+                      <div className="flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full bg-gray-100 text-xs text-gray-700 shrink-0">
+                        <Calendar className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-gray-600" />
                         <span>{postsCount}</span>
                       </div>
 
                       {/* Draft Count Chip */}
                       {draftCount > 0 && (
-                        <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-orange-100 text-orange-700 text-xs font-medium shrink-0">
+                        <div className="flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full bg-orange-100 text-orange-700 text-xs font-medium shrink-0">
                           <Sparkles className="h-3 w-3" />
                           <span>{draftCount}</span>
                         </div>
@@ -301,14 +302,14 @@ export default function CampaignsPage() {
                             e.stopPropagation()
                             toggleCampaignPosts(campaign.id)
                           }}
-                          className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-blue-50 text-xs text-gray-700 hover:bg-blue-100 transition-colors shrink-0"
+                          className="flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full bg-blue-50 text-xs text-gray-700 hover:bg-blue-100 transition-colors shrink-0"
                         >
-                          <FileText className="h-3.5 w-3.5 text-blue-600" />
+                          <FileText className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-blue-600" />
                           <span>{upcomingPosts.length}</span>
                           {isExpanded ? (
-                            <ChevronUp className="h-3.5 w-3.5 text-gray-600" />
+                            <ChevronUp className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-gray-600" />
                           ) : (
-                            <ChevronDown className="h-3.5 w-3.5 text-gray-600" />
+                            <ChevronDown className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-gray-600" />
                           )}
                         </button>
                       )}
@@ -321,7 +322,7 @@ export default function CampaignsPage() {
                               e.stopPropagation()
                               router.push(`/workspace/${workspaceId}/campaigns/${campaign.id}/review`)
                             }}
-                            className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-orange-500 hover:bg-orange-600 text-white text-xs font-medium transition-colors"
+                            className="flex items-center gap-1 px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full bg-orange-500 hover:bg-orange-600 text-white text-xs font-medium transition-colors"
                             title="Review drafts"
                           >
                             <Sparkles className="h-3 w-3" />

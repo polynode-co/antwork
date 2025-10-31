@@ -77,7 +77,7 @@ export default function WorkspaceDashboard() {
   if (!currentWorkspace) return null
 
   return (
-    <div className="flex-1 overflow-auto p-6 bg-sidebar relative">
+    <div className="flex-1 overflow-auto p-4 sm:p-6 bg-sidebar relative">
       {/* Decorative Background Elements */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
         {/* Top right circle */}
@@ -106,15 +106,15 @@ export default function WorkspaceDashboard() {
         </svg>
       </div>
 
-            <div className="max-w-7xl mx-auto space-y-6 relative z-10">
+            <div className="max-w-7xl mx-auto space-y-4 sm:space-y-6 relative z-10">
               {/* Decorative Header */}
               <div className="relative">
                 <div className="absolute inset-0 bg-gradient-to-r from-blue-500/5 via-purple-500/5 to-pink-500/5 rounded-2xl blur-xl" />
-                <div className="relative bg-transparent backdrop-blur-0 border-transparent rounded-2xl p-8 shadow-none">
-                  <div className="flex items-center gap-4">
+                <div className="relative bg-transparent backdrop-blur-0 border-transparent rounded-2xl p-4 sm:p-6 md:p-8 shadow-none">
+                  <div className="flex items-center gap-3 sm:gap-4">
                     <div className="relative">
                       <div className="absolute inset-0 bg-gradient-to-br from-blue-500 to-purple-600 rounded-2xl blur-md opacity-30" />
-                      <Avatar className="w-16 h-16 relative border-2 border-white shadow-lg">
+                      <Avatar className="w-12 h-12 sm:w-14 sm:h-14 md:w-16 md:h-16 relative border-2 border-white shadow-lg">
                         {currentWorkspace.logoUrl ? (
                           <AvatarImage 
                             src={currentWorkspace.logoUrl} 
@@ -128,17 +128,17 @@ export default function WorkspaceDashboard() {
                       </Avatar>
                     </div>
                     <div>
-                      <h1 className="text-3xl font-bold bg-gradient-to-r from-gray-900 to-gray-600 bg-clip-text text-transparent">
+                      <h1 className="text-xl sm:text-2xl md:text-3xl font-bold bg-gradient-to-r from-gray-900 to-gray-600 bg-clip-text text-transparent">
                         {currentWorkspace.name}
                       </h1>
-                      <p className="text-gray-600 mt-1">Dashboard Overview</p>
+                      <p className="text-gray-600 mt-1 text-sm sm:text-base">Dashboard Overview</p>
                     </div>
                   </div>
                 </div>
               </div>
 
               {/* Overview Cards */}
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
                 <Card className="bg-white border-gray-300 hover:shadow-lg transition-all duration-300 hover:-translate-y-1">
                   <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                     <CardTitle className="text-sm font-medium text-gray-600">Social Accounts</CardTitle>
@@ -174,7 +174,7 @@ export default function WorkspaceDashboard() {
               </div>
 
               {/* Activity Overview */}
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
                 <Card className="bg-white border-gray-300 hover:shadow-lg transition-all duration-300">
                   <CardHeader>
                     <CardTitle className="text-lg font-semibold text-gray-900">Post Status</CardTitle>
@@ -252,17 +252,17 @@ export default function WorkspaceDashboard() {
 
               {/* Campaigns Overview */}
               <div>
-                <div className="mb-4">
-                  <h2 className="text-lg font-semibold text-gray-900">Campaigns Overview</h2>
-                  <p className="text-sm text-gray-500">Recent campaigns in this workspace</p>
+                <div className="mb-3 sm:mb-4">
+                  <h2 className="text-base sm:text-lg font-semibold text-gray-900">Campaigns Overview</h2>
+                  <p className="text-xs sm:text-sm text-gray-500">Recent campaigns in this workspace</p>
                 </div>
                 {workspaceCampaigns.length === 0 ? (
-                    <div className="text-center py-8 text-gray-500">
-                      <Megaphone className="h-12 w-12 mx-auto mb-4 text-gray-300" />
-                      <p>No campaigns yet. Create your first campaign to get started.</p>
+                    <div className="text-center py-6 sm:py-8 text-gray-500">
+                      <Megaphone className="h-8 w-8 sm:h-12 sm:w-12 mx-auto mb-3 sm:mb-4 text-gray-300" />
+                      <p className="text-sm sm:text-base">No campaigns yet. Create your first campaign to get started.</p>
                     </div>
                   ) : (
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
                       {workspaceCampaigns.slice(0, 6).map((campaign) => {
                         const campaignPosts = getPostsByCampaign(campaign.id)
                         const publishedCount = campaignPosts.filter(p => p.status === 'published').length
@@ -281,29 +281,29 @@ export default function WorkspaceDashboard() {
                               {/* Gradient accent bar */}
                               <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-palette-gold via-blue-400 to-purple-400 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
                               
-                              <CardContent className="p-5">
-                                <div className="flex items-start gap-4 mb-4">
+                              <CardContent className="p-3 sm:p-4 md:p-5">
+                                <div className="flex items-start gap-3 sm:gap-4 mb-3 sm:mb-4">
                                   {/* Enhanced Avatar with gradient */}
                                   <div className="relative">
                                     <div className="absolute inset-0 bg-gradient-to-br from-palette-gold/20 to-blue-400/20 rounded-xl blur-sm group-hover:blur-md transition-all duration-300" />
-                                    <Avatar className="w-14 h-14 relative border-2 border-white shadow-md group-hover:scale-110 transition-transform duration-300">
+                                    <Avatar className="w-12 h-12 sm:w-14 sm:h-14 relative border-2 border-white shadow-md group-hover:scale-110 transition-transform duration-300">
                                       <AvatarFallback className="bg-gradient-to-br from-palette-gold to-blue-400 text-white font-bold text-lg shadow-lg">
                                         {getIcon(campaign.name)}
                                       </AvatarFallback>
                                     </Avatar>
                                   </div>
                                   <div className="flex-1 min-w-0">
-                                    <h3 className="font-bold text-gray-900 truncate text-lg mb-1 group-hover:text-palette-navy transition-colors">
+                                    <h3 className="font-bold text-gray-900 truncate text-base sm:text-lg mb-1 group-hover:text-palette-navy transition-colors">
                                       {campaign.name}
                                     </h3>
-                                    <p className="text-sm text-gray-600 line-clamp-2 leading-relaxed">
+                                    <p className="text-xs sm:text-sm text-gray-600 line-clamp-2 leading-relaxed">
                                       {campaign.description || 'No description provided'}
                                     </p>
                                   </div>
                                 </div>
                                 
                                 {/* Campaign Details with improved styling */}
-                                <div className="mb-4 space-y-2.5 p-3 bg-gray-50 rounded-lg border border-gray-200">
+                                <div className="mb-3 sm:mb-4 space-y-2 sm:space-y-2.5 p-2 sm:p-3 bg-gray-50 rounded-lg border border-gray-200">
                                   <div className="flex items-center gap-2 text-xs text-gray-700">
                                     <div className="p-1 bg-blue-100 rounded">
                                       <CalendarDays className="h-3.5 w-3.5 text-blue-600" />
@@ -322,17 +322,17 @@ export default function WorkspaceDashboard() {
                                 </div>
                                 
                                 {/* Enhanced Stats Grid */}
-                                <div className="grid grid-cols-3 gap-3">
-                                  <div className="text-center p-3 bg-gradient-to-br from-blue-50 to-blue-100/50 rounded-lg border border-blue-200/50">
-                                    <div className="text-2xl font-bold text-blue-700 mb-0.5">{campaignPosts.length}</div>
+                                <div className="grid grid-cols-3 gap-2 sm:gap-3">
+                                  <div className="text-center p-2 sm:p-3 bg-gradient-to-br from-blue-50 to-blue-100/50 rounded-lg border border-blue-200/50">
+                                    <div className="text-xl sm:text-2xl font-bold text-blue-700 mb-0.5">{campaignPosts.length}</div>
                                     <div className="text-xs font-medium text-blue-600">Total Posts</div>
                                   </div>
-                                  <div className="text-center p-3 bg-gradient-to-br from-green-50 to-green-100/50 rounded-lg border border-green-200/50">
-                                    <div className="text-2xl font-bold text-green-700 mb-0.5">{publishedCount}</div>
+                                  <div className="text-center p-2 sm:p-3 bg-gradient-to-br from-green-50 to-green-100/50 rounded-lg border border-green-200/50">
+                                    <div className="text-xl sm:text-2xl font-bold text-green-700 mb-0.5">{publishedCount}</div>
                                     <div className="text-xs font-medium text-green-600">Published</div>
                                   </div>
-                                  <div className="text-center p-3 bg-gradient-to-br from-purple-50 to-purple-100/50 rounded-lg border border-purple-200/50">
-                                    <div className="text-2xl font-bold text-purple-700 mb-0.5">{scheduledCount}</div>
+                                  <div className="text-center p-2 sm:p-3 bg-gradient-to-br from-purple-50 to-purple-100/50 rounded-lg border border-purple-200/50">
+                                    <div className="text-xl sm:text-2xl font-bold text-purple-700 mb-0.5">{scheduledCount}</div>
                                     <div className="text-xs font-medium text-purple-600">Scheduled</div>
                                   </div>
                                 </div>

@@ -345,16 +345,16 @@ export function SimpleComposeForm({
   }
 
   return (
-    <Card className="border-gray-300 bg-white p-6">
-      <div className="space-y-4">
+    <Card className="border-gray-300 bg-white p-4 sm:p-6">
+      <div className="space-y-3 sm:space-y-4">
         {/* Header */}
-        <div className="flex items-center gap-3">
-          <div className="w-12 h-12 rounded-full bg-palette-navy/10 flex items-center justify-center">
-            <Sparkles className="w-6 h-6 text-palette-navy" />
+        <div className="flex items-center gap-2 sm:gap-3">
+          <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-palette-navy/10 flex items-center justify-center flex-shrink-0">
+            <Sparkles className="w-5 h-5 sm:w-6 sm:h-6 text-palette-navy" />
           </div>
-          <div>
-            <h2 className="text-xl font-semibold text-palette-navy">Create a post</h2>
-            <p className="text-sm text-gray-500">Create a high-performing post to get your message across.</p>
+          <div className="min-w-0">
+            <h2 className="text-lg sm:text-xl font-semibold text-palette-navy">Create a post</h2>
+            <p className="text-xs sm:text-sm text-gray-500">Create a high-performing post to get your message across.</p>
           </div>
         </div>
 
@@ -363,19 +363,20 @@ export function SimpleComposeForm({
           placeholder="What would you like to share?"
           value={content}
           onChange={(e) => setContent(e.target.value)}
-          rows={12}
+          rows={8}
           maxLength={FORM_CONSTANTS.MAX_LENGTHS.POST_CONTENT}
-          className="border-gray-300 bg-gray-50 text-lg resize-none focus:ring-2 focus:ring-palette-navy/20 placeholder:text-gray-400 min-h-[200px]"
+          className="border-gray-300 bg-gray-50 text-base sm:text-lg resize-none focus:ring-2 focus:ring-palette-navy/20 placeholder:text-gray-400 min-h-[150px] sm:min-h-[200px] w-full"
           style={{
             height: 'auto',
-            minHeight: '200px',
-            maxHeight: '600px',
-            overflow: 'hidden'
+            minHeight: '150px',
+            maxHeight: '400px',
+            overflow: 'auto'
           }}
           onInput={(e) => {
             const target = e.target as HTMLTextAreaElement
             target.style.height = 'auto'
-            target.style.height = Math.min(target.scrollHeight, 600) + 'px'
+            const maxHeight = window.innerWidth < 640 ? 400 : 600
+            target.style.height = Math.min(target.scrollHeight, maxHeight) + 'px'
           }}
         />
 
@@ -442,8 +443,8 @@ export function SimpleComposeForm({
         )}
 
         {/* Action Bar */}
-        <div className="flex items-center justify-between pt-4 border-t border-gray-200">
-          <div className="flex items-center gap-2">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 sm:gap-0 pt-4 border-t border-gray-200">
+          <div className="flex items-center gap-2 justify-center sm:justify-start flex-wrap">
             {/* More Options */}
             <Button
               variant="ghost"
@@ -464,8 +465,8 @@ export function SimpleComposeForm({
                   <Smile className="w-5 h-5" />
                 </Button>
               </PopoverTrigger>
-              <PopoverContent className="w-96 bg-white border-gray-300 p-0" align="start">
-                <div className="flex flex-col h-[400px]">
+              <PopoverContent className="w-[calc(100vw-2rem)] sm:w-96 max-w-[400px] bg-white border-gray-300 p-0" align="start">
+                <div className="flex flex-col h-[300px] sm:h-[400px] max-h-[70vh]">
                   {/* Header */}
                   <div className="p-4 border-b border-gray-200">
                     <h3 className="font-semibold text-palette-navy mb-2">Emojis</h3>
@@ -778,7 +779,7 @@ export function SimpleComposeForm({
                   <Sparkles className="w-5 h-5" />
                 </Button>
               </PopoverTrigger>
-              <PopoverContent className="w-80 bg-white border-gray-300" align="start">
+              <PopoverContent className="w-[calc(100vw-2rem)] sm:w-80 max-w-[400px] bg-white border-gray-300" align="start">
                 <div className="space-y-4">
                   <div>
                     <h3 className="font-semibold text-palette-navy mb-2">AI Content Generation</h3>
@@ -850,24 +851,27 @@ export function SimpleComposeForm({
           </div>
 
           {/* Action Buttons */}
-          <div className="flex items-center gap-3">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-3 w-full sm:w-auto">
             {/* Save as Draft Button */}
             {onSaveDraft && (
               <Button
                 onClick={onSaveDraft}
                 disabled={isSavingDraft || !content.trim()}
                 variant="outline"
-                className="border-gray-300 bg-white hover:bg-gray-50"
+                className="border-gray-300 bg-white hover:bg-gray-50 flex-1 sm:flex-initial text-sm sm:text-base"
+                size="sm"
               >
                 {isSavingDraft ? (
                   <>
                     <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                    Saving...
+                    <span className="hidden sm:inline">Saving...</span>
+                    <span className="sm:hidden">Saving...</span>
                   </>
                 ) : (
                   <>
                     <Save className="h-4 w-4 mr-2" />
-                    Save as Draft
+                    <span className="hidden sm:inline">Save as Draft</span>
+                    <span className="sm:hidden">Draft</span>
                   </>
                 )}
               </Button>
@@ -877,17 +881,20 @@ export function SimpleComposeForm({
             <Button
               onClick={handleSubmit}
               disabled={!content.trim() || selectedPlatforms.length === 0 || isSubmitting}
-              className="bg-palette-gold hover:bg-palette-gold/90 text-palette-navy font-semibold"
+              className="bg-palette-gold hover:bg-palette-gold/90 text-palette-navy font-semibold flex-1 sm:flex-initial text-sm sm:text-base"
+              size="sm"
             >
               {isSubmitting ? (
                 <>
                   <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                  {publishMode === 'now' ? 'Publishing...' : 'Scheduling...'}
+                  <span className="hidden sm:inline">{publishMode === 'now' ? 'Publishing...' : 'Scheduling...'}</span>
+                  <span className="sm:hidden">{publishMode === 'now' ? 'Publishing...' : 'Scheduling...'}</span>
                 </>
               ) : (
                 <>
                   {publishMode === 'now' ? <Plus className="h-4 w-4 mr-2" /> : <Calendar className="h-4 w-4 mr-2" />}
-                  {publishMode === 'now' ? 'Publish Now' : 'Schedule Post'}
+                  <span className="hidden sm:inline">{publishMode === 'now' ? 'Publish Now' : 'Schedule Post'}</span>
+                  <span className="sm:hidden">{publishMode === 'now' ? 'Publish' : 'Schedule'}</span>
                 </>
               )}
             </Button>
