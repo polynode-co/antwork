@@ -265,55 +265,90 @@ export default function WorkspaceDashboard() {
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                       {workspaceCampaigns.slice(0, 6).map((campaign) => {
                         const campaignPosts = getPostsByCampaign(campaign.id)
+                        const publishedCount = campaignPosts.filter(p => p.status === 'published').length
+                        const scheduledCount = campaignPosts.filter(p => p.status === 'scheduled' && p.scheduledFor > new Date()).length
                         
                         return (
                           <Link
                             key={campaign.id}
                             href={`/workspace/${workspaceId}/campaigns/${campaign.id}`}
-                            className="block"
+                            className="block group"
                             aria-label={`Open campaign ${campaign.name}`}
                           >
                             <Card 
-                              className="bg-gray-50 border-gray-200 hover:bg-gray-100 hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 cursor-pointer"
+                              className="bg-white border-gray-300 hover:border-palette-gold/50 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 cursor-pointer overflow-hidden relative"
                             >
-                              <CardContent className="p-4">
-                                <div className="flex items-center gap-3 mb-3">
-                                  <Avatar className="w-10 h-10">
-                                    <AvatarFallback className="bg-palette-gold text-palette-navy font-bold">
-                                      {getIcon(campaign.name)}
-                                    </AvatarFallback>
-                                  </Avatar>
+                              {/* Gradient accent bar */}
+                              <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-palette-gold via-blue-400 to-purple-400 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+                              
+                              <CardContent className="p-5">
+                                <div className="flex items-start gap-4 mb-4">
+                                  {/* Enhanced Avatar with gradient */}
+                                  <div className="relative">
+                                    <div className="absolute inset-0 bg-gradient-to-br from-palette-gold/20 to-blue-400/20 rounded-xl blur-sm group-hover:blur-md transition-all duration-300" />
+                                    <Avatar className="w-14 h-14 relative border-2 border-white shadow-md group-hover:scale-110 transition-transform duration-300">
+                                      <AvatarFallback className="bg-gradient-to-br from-palette-gold to-blue-400 text-white font-bold text-lg shadow-lg">
+                                        {getIcon(campaign.name)}
+                                      </AvatarFallback>
+                                    </Avatar>
+                                  </div>
                                   <div className="flex-1 min-w-0">
-                                    <h3 className="font-semibold text-gray-900 truncate">{campaign.name}</h3>
-                                    <p className="text-sm text-gray-500 truncate">{campaign.description || 'No description'}</p>
+                                    <h3 className="font-bold text-gray-900 truncate text-lg mb-1 group-hover:text-palette-navy transition-colors">
+                                      {campaign.name}
+                                    </h3>
+                                    <p className="text-sm text-gray-600 line-clamp-2 leading-relaxed">
+                                      {campaign.description || 'No description provided'}
+                                    </p>
                                   </div>
                                 </div>
                                 
-                                {/* Campaign Details */}
-                                <div className="mb-3 space-y-1">
-                                  <div className="flex items-center gap-2 text-xs text-gray-600">
-                                    <CalendarDays className="h-3 w-3 text-blue-500" />
-                                    <span>
+                                {/* Campaign Details with improved styling */}
+                                <div className="mb-4 space-y-2.5 p-3 bg-gray-50 rounded-lg border border-gray-200">
+                                  <div className="flex items-center gap-2 text-xs text-gray-700">
+                                    <div className="p-1 bg-blue-100 rounded">
+                                      <CalendarDays className="h-3.5 w-3.5 text-blue-600" />
+                                    </div>
+                                    <span className="font-medium">
                                       {campaign.startDate ? new Date(campaign.startDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : 'No start'} - 
                                       {campaign.endDate ? new Date(campaign.endDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : 'No end'}
                                     </span>
                                   </div>
-                                  <div className="flex items-center gap-2 text-xs text-gray-600">
-                                    <Repeat className="h-3 w-3 text-green-500" />
-                                    <span>{campaign.postFrequency?.replace('-', ' ') || 'No frequency'}</span>
+                                  <div className="flex items-center gap-2 text-xs text-gray-700">
+                                    <div className="p-1 bg-green-100 rounded">
+                                      <Repeat className="h-3.5 w-3.5 text-green-600" />
+                                    </div>
+                                    <span className="font-medium">{campaign.postFrequency?.replace('-', ' ') || 'No frequency'}</span>
                                   </div>
                                 </div>
                                 
-                                <div className="grid grid-cols-2 gap-2 text-center">
-                                  <div>
-                                    <div className="text-lg font-semibold text-gray-900">{campaignPosts.length}</div>
-                                    <div className="text-xs text-gray-500">Posts</div>
+                                {/* Enhanced Stats Grid */}
+                                <div className="grid grid-cols-3 gap-3">
+                                  <div className="text-center p-3 bg-gradient-to-br from-blue-50 to-blue-100/50 rounded-lg border border-blue-200/50">
+                                    <div className="text-2xl font-bold text-blue-700 mb-0.5">{campaignPosts.length}</div>
+                                    <div className="text-xs font-medium text-blue-600">Total Posts</div>
                                   </div>
-                                  <div>
-                                    <Badge variant={campaign.status === 'active' ? 'default' : 'secondary'} className="text-xs">
-                                      {campaign.status}
-                                    </Badge>
+                                  <div className="text-center p-3 bg-gradient-to-br from-green-50 to-green-100/50 rounded-lg border border-green-200/50">
+                                    <div className="text-2xl font-bold text-green-700 mb-0.5">{publishedCount}</div>
+                                    <div className="text-xs font-medium text-green-600">Published</div>
                                   </div>
+                                  <div className="text-center p-3 bg-gradient-to-br from-purple-50 to-purple-100/50 rounded-lg border border-purple-200/50">
+                                    <div className="text-2xl font-bold text-purple-700 mb-0.5">{scheduledCount}</div>
+                                    <div className="text-xs font-medium text-purple-600">Scheduled</div>
+                                  </div>
+                                </div>
+                                
+                                {/* Status Badge */}
+                                <div className="mt-4 flex justify-center">
+                                  <Badge 
+                                    variant={campaign.status === 'active' ? 'default' : 'secondary'} 
+                                    className={`text-xs px-3 py-1 font-semibold ${
+                                      campaign.status === 'active' 
+                                        ? 'bg-gradient-to-r from-palette-gold to-yellow-400 text-palette-navy border-0 shadow-sm' 
+                                        : 'bg-gray-200 text-gray-700 border-gray-300'
+                                    }`}
+                                  >
+                                    {campaign.status.charAt(0).toUpperCase() + campaign.status.slice(1)}
+                                  </Badge>
                                 </div>
                               </CardContent>
                             </Card>

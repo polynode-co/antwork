@@ -19,7 +19,8 @@ import {
   MoreHorizontal,
   Loader2,
   Plus,
-  Calendar
+  Calendar,
+  Save
 } from 'lucide-react'
 import { Card } from '@/components/ui/card'
 import {
@@ -45,6 +46,10 @@ interface SimpleComposeFormProps {
   setScheduledDate: (date: string) => void
   scheduledTime: string
   setScheduledTime: (time: string) => void
+  onSaveDraft?: () => void
+  isSavingDraft?: boolean
+  selectedCampaign?: string
+  setSelectedCampaign?: (campaignId: string) => void
 }
 
 export function SimpleComposeForm({ 
@@ -60,7 +65,11 @@ export function SimpleComposeForm({
   scheduledDate,
   setScheduledDate,
   scheduledTime,
-  setScheduledTime
+  setScheduledTime,
+  onSaveDraft,
+  isSavingDraft = false,
+  selectedCampaign: externalSelectedCampaign,
+  setSelectedCampaign: externalSetSelectedCampaign
 }: SimpleComposeFormProps) {
   const { user } = useAuth()
   const { currentWorkspace } = useWorkspace()
@@ -68,7 +77,11 @@ export function SimpleComposeForm({
   // Form state
   const [isGenerating, setIsGenerating] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
-  const [selectedCampaign, setSelectedCampaign] = useState('')
+  const [internalSelectedCampaign, setInternalSelectedCampaign] = useState('')
+  
+  // Use external campaign if provided, otherwise use internal state
+  const selectedCampaign = externalSelectedCampaign !== undefined ? externalSelectedCampaign : internalSelectedCampaign
+  const setSelectedCampaign = externalSetSelectedCampaign || setInternalSelectedCampaign
   
   // AI Generation state
   const [showAIOptions, setShowAIOptions] = useState(false)
@@ -128,7 +141,7 @@ export function SimpleComposeForm({
     if (campaigns.length === 1 && !selectedCampaign) {
       setSelectedCampaign(campaigns[0].id)
     }
-  }, [campaigns, selectedCampaign])
+  }, [campaigns, selectedCampaign, setSelectedCampaign])
 
   // Set default date/time for scheduling
   useEffect(() => {
@@ -836,24 +849,49 @@ export function SimpleComposeForm({
             </Popover>
           </div>
 
-          {/* Submit Button */}
-          <Button
-            onClick={handleSubmit}
-            disabled={!content.trim() || selectedPlatforms.length === 0 || isSubmitting}
-            className="bg-palette-gold hover:bg-palette-gold/90 text-palette-navy font-semibold"
-          >
-            {isSubmitting ? (
-              <>
-                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                {publishMode === 'now' ? 'Publishing...' : 'Scheduling...'}
-              </>
-            ) : (
-              <>
-                {publishMode === 'now' ? <Plus className="h-4 w-4 mr-2" /> : <Calendar className="h-4 w-4 mr-2" />}
-                {publishMode === 'now' ? 'Publish Now' : 'Schedule Post'}
-              </>
+          {/* Action Buttons */}
+          <div className="flex items-center gap-3">
+            {/* Save as Draft Button */}
+            {onSaveDraft && (
+              <Button
+                onClick={onSaveDraft}
+                disabled={isSavingDraft || !content.trim()}
+                variant="outline"
+                className="border-gray-300 bg-white hover:bg-gray-50"
+              >
+                {isSavingDraft ? (
+                  <>
+                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                    Saving...
+                  </>
+                ) : (
+                  <>
+                    <Save className="h-4 w-4 mr-2" />
+                    Save as Draft
+                  </>
+                )}
+              </Button>
             )}
-          </Button>
+
+            {/* Submit Button */}
+            <Button
+              onClick={handleSubmit}
+              disabled={!content.trim() || selectedPlatforms.length === 0 || isSubmitting}
+              className="bg-palette-gold hover:bg-palette-gold/90 text-palette-navy font-semibold"
+            >
+              {isSubmitting ? (
+                <>
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  {publishMode === 'now' ? 'Publishing...' : 'Scheduling...'}
+                </>
+              ) : (
+                <>
+                  {publishMode === 'now' ? <Plus className="h-4 w-4 mr-2" /> : <Calendar className="h-4 w-4 mr-2" />}
+                  {publishMode === 'now' ? 'Publish Now' : 'Schedule Post'}
+                </>
+              )}
+            </Button>
+          </div>
         </div>
       </div>
     </Card>

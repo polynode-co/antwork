@@ -204,6 +204,9 @@ export default function CampaignReviewPage() {
   // Track review decisions: 'approve', 'draft', or 'discard'
   const [reviewDecisions, setReviewDecisions] = React.useState<Map<string, 'approve' | 'draft' | 'discard'>>(new Map())
   const [isFinishingReview, setIsFinishingReview] = React.useState(false)
+  
+  // Storage key for persisting review decisions
+  const storageKey = `review-decisions-${campaignId}`
   const [editingPost, setEditingPost] = React.useState<ScheduledPost | null>(null)
   const [editContent, setEditContent] = React.useState('')
   const [editDate, setEditDate] = React.useState('')
@@ -234,6 +237,55 @@ export default function CampaignReviewPage() {
     facebook: { icon: Facebook, color: 'text-white', bgColor: 'bg-[#1877F2]', name: 'Facebook' },
     threads: { icon: AtSign, color: 'text-white', bgColor: 'bg-black', name: 'Threads' }
   }
+
+  // Track if we've loaded initial decisions to prevent overwriting user changes
+  const hasLoadedInitialDecisions = React.useRef(false)
+  
+  // Load saved review decisions from localStorage after posts are loaded
+  React.useEffect(() => {
+    // Only load once on initial mount when posts are available
+    if (draftPosts.length > 0 && !hasLoadedInitialDecisions.current && reviewDecisions.size === 0) {
+      try {
+        const saved = localStorage.getItem(storageKey)
+        if (saved) {
+          const parsed = JSON.parse(saved) as Record<string, 'approve' | 'draft' | 'discard'>
+          const decisionsMap = new Map<string, 'approve' | 'draft' | 'discard'>()
+          // Only load decisions for posts that still exist
+          const draftPostIds = new Set(draftPosts.map(p => p.id))
+          Object.entries(parsed).forEach(([postId, decision]) => {
+            if (draftPostIds.has(postId)) {
+              decisionsMap.set(postId, decision)
+            }
+          })
+          if (decisionsMap.size > 0) {
+            setReviewDecisions(decisionsMap)
+          }
+          hasLoadedInitialDecisions.current = true
+        }
+      } catch (error) {
+        console.error('Error loading saved review decisions:', error)
+      }
+    }
+    // Reset the flag if all posts are resolved and review is complete
+    if (draftPosts.length === 0) {
+      hasLoadedInitialDecisions.current = false
+    }
+  }, [storageKey, draftPosts, reviewDecisions.size])
+
+  // Save review decisions to localStorage whenever they change
+  React.useEffect(() => {
+    try {
+      if (reviewDecisions.size > 0) {
+        const serializable = Object.fromEntries(reviewDecisions)
+        localStorage.setItem(storageKey, JSON.stringify(serializable))
+      } else {
+        // Remove from localStorage if no decisions
+        localStorage.removeItem(storageKey)
+      }
+    } catch (error) {
+      console.error('Error saving review decisions:', error)
+    }
+  }, [reviewDecisions, storageKey])
 
   // Refresh posts on mount to get latest draft posts
   React.useEffect(() => {
@@ -286,8 +338,6 @@ export default function CampaignReviewPage() {
     const newSelected = new Set(selectedPosts)
     newSelected.delete(postId)
     setSelectedPosts(newSelected)
-    
-    toast.success('Post marked for approval')
   }
 
   const handleMarkPostAsDraft = (postId: string) => {
@@ -299,8 +349,6 @@ export default function CampaignReviewPage() {
     const newSelected = new Set(selectedPosts)
     newSelected.delete(postId)
     setSelectedPosts(newSelected)
-    
-    toast.success('Post marked to save as draft')
   }
 
   const handleMarkPostForDiscard = (postId: string) => {
@@ -312,8 +360,6 @@ export default function CampaignReviewPage() {
     const newSelected = new Set(selectedPosts)
     newSelected.delete(postId)
     setSelectedPosts(newSelected)
-    
-    toast.success('Post marked for discard')
   }
 
   const handleClearDecision = (postId: string) => {
@@ -416,12 +462,18 @@ export default function CampaignReviewPage() {
       const data = await response.json()
 
       if (response.ok && data.success) {
-        toast.success(data.message || 'Review completed successfully')
-        setReviewDecisions(new Map())
-        setSelectedPosts(new Set())
+        // Clear saved decisions from localStorage
+        localStorage.removeItem(storageKey)
+        
+        // Reset the initial load flag so new decisions can be loaded if needed
+        hasLoadedInitialDecisions.current = false
         
         // Refresh posts to show updated status
         await refreshPosts()
+        
+        // Show success message and redirect to campaign page
+        toast.success(data.message || 'Review completed successfully')
+        router.push(`/workspace/${workspaceId}/campaigns/${campaignId}`)
       } else {
         toast.error(data.error || 'Failed to finish review')
       }
@@ -660,33 +712,6 @@ export default function CampaignReviewPage() {
                   Discard ({selectedPosts.size})
                 </Button>
               </>
-            )}
-
-            {pendingDecisionsCount > 0 && (
-              <Button
-                onClick={handleFinishReview}
-                disabled={isFinishingReview || !allPostsResolved}
-                className={`${
-                  allPostsResolved 
-                    ? 'bg-green-600 hover:bg-green-700' 
-                    : 'bg-gray-400 hover:bg-gray-500 cursor-not-allowed'
-                } text-white font-semibold`}
-                size="lg"
-                title={!allPostsResolved ? `Resolve all ${unresolvedPosts.length} remaining post${unresolvedPosts.length === 1 ? '' : 's'} before finishing review` : 'Finish review and process all decisions'}
-              >
-                {isFinishingReview ? (
-                  <>
-                    <Loader2 className="h-5 w-5 mr-2 animate-spin" />
-                    Processing...
-                  </>
-                ) : (
-                  <>
-                    <CheckCheck className="h-5 w-5 mr-2" />
-                    Finish Review ({pendingDecisionsCount} decision{pendingDecisionsCount === 1 ? '' : 's'})
-                    {!allPostsResolved && ` • ${unresolvedPosts.length} unresolved`}
-                  </>
-                )}
-              </Button>
             )}
           </div>
         </div>
@@ -1089,6 +1114,31 @@ export default function CampaignReviewPage() {
             toast.info('Please approve or edit posts from the review screen')
           }}
         />
+      )}
+
+      {/* Fixed Finish Review Button - Bottom Right */}
+      {allPostsResolved && draftPosts.length > 0 && (
+        <div className="fixed bottom-6 right-6 z-50">
+          <Button
+            onClick={handleFinishReview}
+            disabled={isFinishingReview}
+            className="bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 text-white font-semibold shadow-2xl hover:shadow-3xl transition-all duration-200 px-6 py-6 text-lg rounded-full h-auto"
+            size="lg"
+            title="Finish review and process all decisions"
+          >
+            {isFinishingReview ? (
+              <>
+                <Loader2 className="h-6 w-6 mr-3 animate-spin" />
+                Processing...
+              </>
+            ) : (
+              <>
+                <CheckCheck className="h-6 w-6 mr-3" />
+                Finish Review ({pendingDecisionsCount} decision{pendingDecisionsCount === 1 ? '' : 's'})
+              </>
+            )}
+          </Button>
+        </div>
       )}
     </div>
   )
