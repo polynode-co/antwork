@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState, useEffect, useCallback, useRef } from 'react'
+import React, { useState, useEffect, useCallback } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useAuth } from '@/components/auth/auth-context'
@@ -15,8 +15,6 @@ import { ComposeSidebar } from '@/components/posts/compose-sidebar'
 import { MediaFile } from '@/components/ui/media-upload'
 import { DatabaseService } from '@/services/database-service'
 import { StorageService } from '@/services/storage-service'
-import { Badge } from '@/components/ui/badge'
-import { Save } from 'lucide-react'
 import { ScheduledPost } from '@/types/database'
 import { toast } from 'sonner'
 
@@ -41,9 +39,7 @@ export default function ComposePage() {
   const [scheduledTime, setScheduledTime] = useState('')
   const [selectedCampaign, setSelectedCampaign] = useState('')
   const [isSaving, setIsSaving] = useState(false)
-  const [lastSaved, setLastSaved] = useState<Date | null>(null)
   const [draftId, setDraftId] = useState<string | null>(null)
-  const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null)
 
   // Load existing draft post on mount
   useEffect(() => {
@@ -82,8 +78,6 @@ export default function ComposePage() {
           } else {
             setPublishMode('now')
           }
-          
-          setLastSaved(draftPost.updatedAt)
         }
       } catch (error) {
         console.error('Error loading draft:', error)
@@ -93,12 +87,18 @@ export default function ComposePage() {
     loadDraft()
   }, [user?.uid, workspaceId])
 
-  // Auto-save draft post with debouncing
-  const saveDraft = useCallback(async () => {
-    if (!user?.uid || !workspaceId) return
+  // Manual save draft function
+  const handleSaveDraft = async () => {
+    if (!user?.uid || !workspaceId) {
+      toast.error('You must be logged in to save a draft')
+      return
+    }
     
     // Don't save if there's no content
-    if (!content.trim()) return
+    if (!content.trim()) {
+      toast.error('Please enter some content before saving as draft')
+      return
+    }
 
     setIsSaving(true)
     
@@ -125,33 +125,14 @@ export default function ComposePage() {
       } as Partial<ScheduledPost>)
       
       setDraftId(id)
-      setLastSaved(new Date())
+      toast.success('Draft saved successfully')
     } catch (error) {
       console.error('Error saving draft:', error)
+      toast.error('Failed to save draft')
     } finally {
       setIsSaving(false)
     }
-  }, [user?.uid, workspaceId, content, mediaUrls, selectedPlatforms, publishMode, scheduledDate, scheduledTime, selectedCampaign])
-
-  // Debounced auto-save
-  useEffect(() => {
-    // Clear existing timeout
-    if (saveTimeoutRef.current) {
-      clearTimeout(saveTimeoutRef.current)
-    }
-
-    // Set new timeout
-    saveTimeoutRef.current = setTimeout(() => {
-      saveDraft()
-    }, 1000) // Save 1 second after user stops typing
-
-    // Cleanup
-    return () => {
-      if (saveTimeoutRef.current) {
-        clearTimeout(saveTimeoutRef.current)
-      }
-    }
-  }, [content, selectedPlatforms, mediaUrls, publishMode, scheduledDate, scheduledTime, selectedCampaign, saveDraft])
+  }
 
   // Handle media file addition/removal - upload immediately to workspace media library
   const handleMediaFilesChange = useCallback(async (newFiles: MediaFile[]) => {
@@ -295,7 +276,7 @@ export default function ComposePage() {
               Back to Dashboard
             </Button>
 
-            <div className="flex items-center justify-between mb-6">
+            <div className="mb-6">
               <div className="flex items-center gap-3">
                 <div className="p-2 rounded-lg bg-palette-navy/5">
                   <FileText className="w-8 h-8 text-palette-navy" />
@@ -306,21 +287,6 @@ export default function ComposePage() {
                     Create engaging content with AI assistance
                   </p>
                 </div>
-              </div>
-              
-              {/* Auto-save indicator */}
-              <div className="flex items-center gap-2">
-                {isSaving ? (
-                  <Badge variant="outline" className="bg-blue-50 text-blue-600 border-blue-200">
-                    <Save className="w-3 h-3 mr-1 animate-pulse" />
-                    Saving...
-                  </Badge>
-                ) : lastSaved && (
-                  <Badge variant="outline" className="bg-green-50 text-green-600 border-green-200">
-                    <Save className="w-3 h-3 mr-1" />
-                    Saved {new Date(lastSaved).toLocaleTimeString()}
-                  </Badge>
-                )}
               </div>
             </div>
           </div>
@@ -340,6 +306,10 @@ export default function ComposePage() {
             scheduledTime={scheduledTime}
             setScheduledTime={setScheduledTime}
             onSuccess={handleSuccess}
+            onSaveDraft={handleSaveDraft}
+            isSavingDraft={isSaving}
+            selectedCampaign={selectedCampaign}
+            setSelectedCampaign={setSelectedCampaign}
           />
         </div>
       </div>
