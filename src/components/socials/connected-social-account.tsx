@@ -38,6 +38,8 @@ const getPlatformIcon = (platform: string) => {
       return { icon: '/tiktok-logo.svg', color: 'bg-black', isImage: true };
     case 'pinterest':
       return { icon: '/pinterest-logo.svg', color: 'bg-white', isImage: true };
+    case 'discord':
+      return { icon: '/discord-logo.svg', color: 'bg-[#5865F2]', isImage: true };
     default:
       return { icon: '?', color: 'bg-gray-500', isImage: false };
   }
@@ -145,6 +147,7 @@ export function ConnectedSocialAccount({
               width={16}
               height={16}
               className={`object-contain w-full h-full ${account.platform === 'tiktok' ? 'brightness-0 invert' : ''}`}
+              style={account.platform === 'discord' ? { filter: 'brightness(0) invert(1)' } : undefined}
             />
           ) : (
             <span className={cn('text-white font-bold', sizes.badgeText)}>

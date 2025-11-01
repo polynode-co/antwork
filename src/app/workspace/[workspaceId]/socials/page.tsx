@@ -128,6 +128,9 @@ export default function SocialsPage() {
         case 'pinterest_connected':
           toast.success('Pinterest account connected successfully!');
           break;
+        case 'discord_connected':
+          toast.success('Discord account connected successfully!');
+          break;
         default:
           toast.success('Social account connected successfully!');
       }
@@ -173,6 +176,12 @@ export default function SocialsPage() {
           break;
         case 'pinterest_config_missing':
           toast.error('Pinterest configuration is missing. Please contact support.');
+          break;
+        case 'discord_auth_failed':
+          toast.error('Failed to connect Discord account. Please try again.');
+          break;
+        case 'discord_config_missing':
+          toast.error('Discord configuration is missing. Please contact support.');
           break;
         case 'connection_failed':
           toast.error('Failed to connect social account. Please try again.');
@@ -230,7 +239,7 @@ export default function SocialsPage() {
 
 
 
-  const handleConnect = async (platform: 'linkedin' | 'x' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'reddit' | 'tiktok' | 'pinterest') => {
+  const handleConnect = async (platform: 'linkedin' | 'x' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'reddit' | 'tiktok' | 'pinterest' | 'discord') => {
     if (!user?.uid) {
       toast.error('You must be logged in to connect social accounts');
       return;
@@ -280,6 +289,11 @@ export default function SocialsPage() {
       window.location.href = url.toString();
     } else if (platform === 'pinterest') {
       const url = new URL('/api/socials/pinterest/connect', window.location.origin);
+      url.searchParams.set('workspaceId', workspaceId);
+      url.searchParams.set('userId', user.uid);
+      window.location.href = url.toString();
+    } else if (platform === 'discord') {
+      const url = new URL('/api/socials/discord/connect', window.location.origin);
       url.searchParams.set('workspaceId', workspaceId);
       url.searchParams.set('userId', user.uid);
       window.location.href = url.toString();
@@ -366,6 +380,10 @@ export default function SocialsPage() {
             <SocialIconButton
               platform="pinterest"
               onConnect={() => handleConnect('pinterest')}
+            />
+            <SocialIconButton
+              platform="discord"
+              onConnect={() => handleConnect('discord')}
             />
           </div>
         </div>
