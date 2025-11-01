@@ -48,7 +48,7 @@ export function PlatformSelector({
 
         snapshot.docs.forEach(doc => {
           const data = doc.data()
-          const platform = data.platform as 'linkedin' | 'x' | 'facebook' | 'threads' | 'youtube'
+          const platform = data.platform as 'linkedin' | 'x' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'reddit'
           
           // Check if this account is in the selected accounts for this workspace
           const platformSelectedIds = selectedAccountIds[platform] || []
@@ -166,7 +166,7 @@ export function useSocialAccounts() {
 
         snapshot.docs.forEach(doc => {
           const data = doc.data()
-          const platform = data.platform as 'linkedin' | 'x' | 'facebook' | 'threads' | 'youtube'
+          const platform = data.platform as 'linkedin' | 'x' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'reddit'
           
           // Check if this account is in the selected accounts for this workspace
           const platformSelectedIds = selectedAccountIds[platform] || []

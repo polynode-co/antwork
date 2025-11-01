@@ -227,7 +227,7 @@ export default function SocialsPage() {
   };
 
 
-  const handleConnect = async (platform: 'linkedin' | 'x' | 'facebook' | 'threads' | 'youtube' | 'instagram') => {
+  const handleConnect = async (platform: 'linkedin' | 'x' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'reddit') => {
     if (!user?.uid) {
       toast.error('You must be logged in to connect social accounts');
       return;
@@ -262,6 +262,11 @@ export default function SocialsPage() {
       window.location.href = url.toString();
     } else if (platform === 'instagram') {
       const url = new URL('/api/socials/instagram', window.location.origin);
+      url.searchParams.set('workspaceId', workspaceId);
+      url.searchParams.set('userId', user.uid);
+      window.location.href = url.toString();
+    } else if (platform === 'reddit') {
+      const url = new URL('/api/socials/reddit', window.location.origin);
       url.searchParams.set('workspaceId', workspaceId);
       url.searchParams.set('userId', user.uid);
       window.location.href = url.toString();
@@ -317,6 +322,10 @@ export default function SocialsPage() {
               platform="linkedin"
               onConnect={() => handleConnect('linkedin')}
             />
+              <SocialIconButton
+                platform="youtube"
+                onConnect={() => handleConnect('youtube')}
+              />
             <SocialIconButton
               platform="x"
               onConnect={() => handleConnect('x')}
@@ -326,16 +335,16 @@ export default function SocialsPage() {
               onConnect={() => handleConnect('facebook')}
             />
             <SocialIconButton
-              platform="threads"
-              onConnect={() => handleConnect('threads')}
-            />
-            <SocialIconButton
-              platform="youtube"
-              onConnect={() => handleConnect('youtube')}
-            />
-            <SocialIconButton
               platform="instagram"
               onConnect={() => handleConnect('instagram')}
+            />
+            <SocialIconButton
+              platform="reddit"
+              onConnect={() => handleConnect('reddit')}
+            />
+            <SocialIconButton
+              platform="threads"
+              onConnect={() => handleConnect('threads')}
             />
           </div>
         </div>

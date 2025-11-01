@@ -96,7 +96,7 @@ export async function POST(request: NextRequest) {
     });
 
     // Publish to each platform
-    const supportedPlatforms = ['linkedin', 'x', 'youtube', 'threads', 'facebook', 'instagram'] as const;
+    const supportedPlatforms = ['linkedin', 'x', 'youtube', 'threads', 'facebook', 'instagram', 'reddit'] as const;
     type SupportedPlatform = typeof supportedPlatforms[number];
 
     const filteredPlatforms = (post.platforms as string[])
@@ -202,7 +202,7 @@ export async function POST(request: NextRequest) {
  * Publish to social media platform
  */
 async function publishToSocialMedia(
-  platform: 'linkedin' | 'x' | 'youtube' | 'threads' | 'facebook' | 'instagram',
+  platform: 'linkedin' | 'x' | 'youtube' | 'threads' | 'facebook' | 'instagram' | 'reddit',
   post: ScheduledPost,
   selectedAccountIds: string[]
 ): Promise<void> {
@@ -251,6 +251,8 @@ async function publishToSocialMedia(
       await publishToFacebook(account, post);
     } else if (platform === 'instagram') {
       await publishToInstagram(account, post);
+    } else if (platform === 'reddit') {
+      await publishToReddit(account, post);
     }
   }
 }
@@ -1001,5 +1003,85 @@ async function publishToInstagram(account: SocialAccount, post: ScheduledPost): 
 
   const publishData = await publishResponse.json();
   console.log(`✓ Successfully published to Instagram account: ${account.accountName}, post ID: ${publishData.id || ''}`);
+}
+
+/**
+ * Publish to Reddit
+ * Reddit API allows posting to subreddits. We'll post as a text post.
+ * Note: Reddit requires the subreddit to be specified. For now, we'll use the user's profile
+ * or allow it to be configured later via post content metadata.
+ */
+async function publishToReddit(account: SocialAccount, post: ScheduledPost): Promise<void> {
+  console.log('Publishing to Reddit:', {
+    accountName: account.accountName,
+    accountId: account.accountId,
+    hasAccessToken: !!account.accessToken,
+    contentLength: post.content?.text?.length || 0
+  });
+
+  if (!account.accessToken) {
+    console.error('No access token for Reddit account:', account.accountName);
+    throw new Error(`No Reddit access token found for account: ${account.accountName}`);
+  }
+
+  const postText = post.content?.text?.trim();
+  if (!postText) {
+    throw new Error('Post text is required for Reddit');
+  }
+
+  // Extract subreddit from post content if mentioned (format: r/subreddit)
+  // For now, we'll post to the user's profile subreddit (u_username)
+  // In a future enhancement, users can specify subreddit in the post content
+  let subreddit = `u_${account.accountName}`; // Post to user profile as default
+  
+  // Try to extract subreddit from text (look for r/subreddit pattern)
+  const subredditMatch = postText.match(/\br\/(\w+)/i);
+  if (subredditMatch && subredditMatch[1]) {
+    subreddit = subredditMatch[1];
+  }
+
+  const clientId = process.env.REDDIT_CLIENT_ID || '';
+  const userAgent = `${process.env.NEXT_PUBLIC_APP_NAME || 'Antwork'}/1.0 by ${clientId}`;
+
+  // Reddit API endpoint for submitting a post
+  // POST /api/submit requires: sr (subreddit), kind (self for text, link for link), title, text
+  const submitData = new URLSearchParams({
+    sr: subreddit,
+    kind: 'self', // Text post
+    title: postText.substring(0, 300), // Reddit title limit is 300 chars
+    text: postText.substring(0, 40000), // Reddit text limit is 40000 chars
+    api_type: 'json',
+  });
+
+  const response = await fetch('https://oauth.reddit.com/api/submit', {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${account.accessToken}`,
+      'Content-Type': 'application/x-www-form-urlencoded',
+      'User-Agent': userAgent,
+    },
+    body: submitData.toString(),
+  });
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    console.error('Reddit API error:', {
+      status: response.status,
+      statusText: response.statusText,
+      error: errorText,
+      accountName: account.accountName,
+    });
+    
+    if (response.status === 401 || response.status === 403) {
+      throw new Error(`Reddit API auth error (${response.status}): token may be expired or missing permissions. ${errorText}`);
+    }
+    throw new Error(`Reddit API error (${response.status}): ${errorText}`);
+  }
+
+  const data = await response.json();
+  
+  // Reddit API returns {json: {data: {id: ...}}}
+  const postId = data?.json?.data?.id || data?.data?.id;
+  console.log(`✓ Successfully published to Reddit (${subreddit}): ${account.accountName}, post ID: ${postId || ''}`);
 }
 

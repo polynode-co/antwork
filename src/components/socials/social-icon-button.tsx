@@ -5,7 +5,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 import Image from 'next/image'
 
 interface SocialIconButtonProps {
-  platform: 'linkedin' | 'x' | 'facebook' | 'threads' | 'youtube' | 'instagram'
+  platform: 'linkedin' | 'x' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'reddit'
   onConnect: () => void
   disabled?: boolean
 }
@@ -34,15 +34,15 @@ const platformConfig = {
   },
   threads: {
     name: 'Threads',
-    icon: '@',
+    icon: '/threads-logo.webp',
     color: 'bg-black hover:bg-gray-800',
     description: 'Connect your Threads account',
-    isImage: false,
+    isImage: true,
   },
   youtube: {
     name: 'YouTube',
-    icon: '/youtube-logo.png',
-    color: 'bg-[#FF0000] hover:bg-[#CC0000]',
+    icon: '/youtube-logo.svg',
+    color: 'bg-white hover:bg-gray-100 border-2 border-gray-200',
     description: 'Connect your YouTube channel for video uploads',
     isImage: true,
   },
@@ -51,6 +51,13 @@ const platformConfig = {
     icon: '/instagram-logo.png',
     color: 'bg-gradient-to-r from-[#E4405F] via-[#F56040] to-[#FCAF45] hover:from-[#C13584] hover:via-[#E1306C]',
     description: 'Connect your Instagram Business account (linked to Facebook Page)',
+    isImage: true,
+  },
+  reddit: {
+    name: 'Reddit',
+    icon: '/reddit-logo.svg',
+    color: 'bg-white hover:bg-gray-100 border-2 border-gray-200',
+    description: 'Connect your Reddit account to post to subreddits',
     isImage: true,
   },
 }
