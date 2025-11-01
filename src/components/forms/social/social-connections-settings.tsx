@@ -36,6 +36,7 @@ interface SocialConnectionsSettingsProps {
     instagram?: boolean;
     reddit?: boolean;
     tiktok?: boolean;
+    pinterest?: boolean;
   };
   selectedAccounts?: {
     linkedin?: string[];
@@ -46,6 +47,7 @@ interface SocialConnectionsSettingsProps {
     instagram?: string[];
     reddit?: string[];
     tiktok?: string[];
+    pinterest?: string[];
   };
 }
 
@@ -65,6 +67,7 @@ export function SocialConnectionsSettings({
     instagram: SocialAccount[];
     reddit: SocialAccount[];
     tiktok: SocialAccount[];
+    pinterest: SocialAccount[];
   }>({
     linkedin: [],
     x: [],
@@ -74,6 +77,7 @@ export function SocialConnectionsSettings({
     instagram: [],
     reddit: [],
     tiktok: [],
+    pinterest: [],
   });
   const [selectedAccounts, setSelectedAccounts] = useState<{
     linkedin: string[];
@@ -84,6 +88,7 @@ export function SocialConnectionsSettings({
     instagram: string[];
     reddit: string[];
     tiktok: string[];
+    pinterest: string[];
   }>({
     linkedin: initialSelectedAccounts?.linkedin || [],
     x: initialSelectedAccounts?.x || [],
@@ -93,13 +98,14 @@ export function SocialConnectionsSettings({
     instagram: initialSelectedAccounts?.instagram || [],
     reddit: initialSelectedAccounts?.reddit || [],
     tiktok: initialSelectedAccounts?.tiktok || [],
+    pinterest: initialSelectedAccounts?.pinterest || [],
   });
   const [loading, setLoading] = useState(true);
   const [disconnectDialogOpen, setDisconnectDialogOpen] = useState(false);
   const [pendingDisconnect, setPendingDisconnect] = useState<{
     accountId: string;
     accountName: string;
-    platform: 'linkedin' | 'x' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'reddit' | 'tiktok';
+    platform: 'linkedin' | 'x' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'reddit' | 'tiktok' | 'pinterest';
   } | null>(null);
 
   const loadSocialAccounts = useCallback(async () => {
@@ -127,6 +133,7 @@ export function SocialConnectionsSettings({
         instagram: SocialAccount[];
         reddit: SocialAccount[];
         tiktok: SocialAccount[];
+        pinterest: SocialAccount[];
       } = {
         linkedin: [],
         x: [],
@@ -136,6 +143,7 @@ export function SocialConnectionsSettings({
         instagram: [],
         reddit: [],
         tiktok: [],
+        pinterest: [],
       };
 
       snapshot.docs.forEach((docSnap) => {
@@ -148,8 +156,8 @@ export function SocialConnectionsSettings({
           expiresAt: data.expiresAt?.toDate(),
         } as SocialAccount;
         
-        if (data.platform === 'linkedin' || data.platform === 'x' || data.platform === 'facebook' || data.platform === 'threads' || data.platform === 'youtube' || data.platform === 'instagram' || data.platform === 'reddit' || data.platform === 'tiktok') {
-          const platform = data.platform as 'linkedin' | 'x' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'reddit' | 'tiktok';
+        if (data.platform === 'linkedin' || data.platform === 'x' || data.platform === 'facebook' || data.platform === 'threads' || data.platform === 'youtube' || data.platform === 'instagram' || data.platform === 'reddit' || data.platform === 'tiktok' || data.platform === 'pinterest') {
+          const platform = data.platform as 'linkedin' | 'x' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'reddit' | 'tiktok' | 'pinterest';
           accountsData[platform].push(account);
         }
       });
@@ -173,6 +181,7 @@ export function SocialConnectionsSettings({
           instagram: savedSelections.instagram || [],
           reddit: savedSelections.reddit || [],
           tiktok: savedSelections.tiktok || [],
+          pinterest: savedSelections.pinterest || [],
         };
 
         // Clean up stale account IDs and auto-select single-account platforms
@@ -320,6 +329,28 @@ export function SocialConnectionsSettings({
           }
         }
 
+        // Clean up Pinterest accounts - remove stale IDs and auto-select if needed
+        if (accountsData.pinterest.length > 0) {
+          const validPinterestIds = newSelectedAccounts.pinterest.filter((id: string) => 
+            accountsData.pinterest.some(acc => acc.id === id)
+          );
+          if (validPinterestIds.length === 0) {
+            // No valid selections, auto-select all Pinterest accounts
+            newSelectedAccounts.pinterest = accountsData.pinterest.map(acc => acc.id);
+            needsAutoSave = true;
+          } else if (validPinterestIds.length !== newSelectedAccounts.pinterest.length) {
+            // Some stale IDs found, clean them up
+            newSelectedAccounts.pinterest = validPinterestIds;
+            needsAutoSave = true;
+          }
+        } else {
+          // No Pinterest accounts, clear selection
+          if (newSelectedAccounts.pinterest.length > 0) {
+            newSelectedAccounts.pinterest = [];
+            needsAutoSave = true;
+          }
+        }
+
         console.log('🧹 Account cleanup completed:', {
           originalSelections: savedSelections,
           cleanedSelections: newSelectedAccounts,
@@ -353,7 +384,7 @@ export function SocialConnectionsSettings({
     loadSocialAccounts();
   }, [loadSocialAccounts, workspaceId]);
 
-  const handleConnect = async (platform: 'linkedin' | 'x' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'reddit' | 'tiktok') => {
+  const handleConnect = async (platform: 'linkedin' | 'x' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'reddit' | 'tiktok' | 'pinterest') => {
     if (!user?.uid) {
       toast.error('You must be logged in to connect social accounts');
       return;
@@ -417,11 +448,18 @@ export function SocialConnectionsSettings({
       url.searchParams.set('userId', user.uid);
       
       window.location.href = url.toString();
+    } else if (platform === 'pinterest') {
+      // Redirect to Pinterest OAuth with URL parameters
+      const url = new URL('/api/socials/pinterest', window.location.origin);
+      url.searchParams.set('workspaceId', workspaceId);
+      url.searchParams.set('userId', user.uid);
+      
+      window.location.href = url.toString();
     }
   };
 
 
-  const handleAccountSelection = async (platform: 'linkedin' | 'x' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'reddit' | 'tiktok', accountId: string, checked: boolean) => {
+  const handleAccountSelection = async (platform: 'linkedin' | 'x' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'reddit' | 'tiktok' | 'pinterest', accountId: string, checked: boolean) => {
     const newSelectedAccounts = { ...selectedAccounts };
     
     if (checked) {
@@ -449,7 +487,7 @@ export function SocialConnectionsSettings({
   };
 
 
-  const handleDisconnectAccount = (accountId: string, accountName: string, platform: 'linkedin' | 'x' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'reddit' | 'tiktok') => {
+  const handleDisconnectAccount = (accountId: string, accountName: string, platform: 'linkedin' | 'x' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'reddit' | 'tiktok' | 'pinterest') => {
     setPendingDisconnect({ accountId, accountName, platform });
     setDisconnectDialogOpen(true);
   };
@@ -497,7 +535,7 @@ export function SocialConnectionsSettings({
     }
   };
 
-  const handleDisconnectPlatform = async (platform: 'linkedin' | 'x' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'reddit' | 'tiktok') => {
+  const handleDisconnectPlatform = async (platform: 'linkedin' | 'x' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'reddit' | 'tiktok' | 'pinterest') => {
     const platformAccounts = accounts[platform];
     if (platformAccounts.length === 0) return;
 
@@ -518,11 +556,11 @@ export function SocialConnectionsSettings({
     );
   }
 
-  const renderAccountsList = (platform: 'linkedin' | 'x' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'reddit' | 'tiktok', platformAccounts: SocialAccount[]) => {
+  const renderAccountsList = (platform: 'linkedin' | 'x' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'reddit' | 'tiktok' | 'pinterest', platformAccounts: SocialAccount[]) => {
     if (platformAccounts.length === 0) return null;
 
-    // For X, Threads, YouTube, Reddit, and TikTok, do not render selection UI – one account per connection
-    if (platform === 'x' || platform === 'threads' || platform === 'youtube' || platform === 'reddit' || platform === 'tiktok') return null;
+    // For X, Threads, YouTube, Reddit, TikTok, and Pinterest, do not render selection UI – one account per connection
+    if (platform === 'x' || platform === 'threads' || platform === 'youtube' || platform === 'reddit' || platform === 'tiktok' || platform === 'pinterest') return null;
 
     // All Facebook accounts are pages now
     const selectableAccounts = platformAccounts;
@@ -701,6 +739,20 @@ export function SocialConnectionsSettings({
           />
           {/* No account selection for TikTok - one account per connection */}
         </div>
+
+        {/* Pinterest */}
+        <div>
+          <SocialConnectionCard
+            platform="pinterest"
+            isConnected={accounts.pinterest.length > 0}
+            onConnect={() => handleConnect('pinterest')}
+            onDisconnect={accounts.pinterest.length > 0 ? () => handleDisconnectPlatform('pinterest') : undefined}
+            accountName={accounts.pinterest[0]?.accountName}
+            accountHandle={accounts.pinterest[0]?.accountHandle}
+            profileImageUrl={accounts.pinterest[0]?.profileImageUrl}
+          />
+          {/* No account selection for Pinterest - one account per connection */}
+        </div>
       </div>
 
       {/* Disconnect Confirmation Dialog */}
@@ -709,7 +761,7 @@ export function SocialConnectionsSettings({
           <AlertDialogHeader>
             <AlertDialogTitle className="text-palette-navy font-bold">Disconnect Account</AlertDialogTitle>
             <AlertDialogDescription className="text-gray-600">
-              Are you sure you want to disconnect your {pendingDisconnect?.platform === 'x' ? 'X' : pendingDisconnect?.platform === 'linkedin' ? 'LinkedIn' : pendingDisconnect?.platform === 'facebook' ? 'Facebook' : pendingDisconnect?.platform === 'threads' ? 'Threads' : pendingDisconnect?.platform === 'instagram' ? 'Instagram' : pendingDisconnect?.platform === 'reddit' ? 'Reddit' : pendingDisconnect?.platform === 'tiktok' ? 'TikTok' : 'YouTube'} account? 
+              Are you sure you want to disconnect your {pendingDisconnect?.platform === 'x' ? 'X' : pendingDisconnect?.platform === 'linkedin' ? 'LinkedIn' : pendingDisconnect?.platform === 'facebook' ? 'Facebook' : pendingDisconnect?.platform === 'threads' ? 'Threads' : pendingDisconnect?.platform === 'instagram' ? 'Instagram' : pendingDisconnect?.platform === 'reddit' ? 'Reddit' : pendingDisconnect?.platform === 'tiktok' ? 'TikTok' : pendingDisconnect?.platform === 'pinterest' ? 'Pinterest' : 'YouTube'} account? 
               This will remove the connection and you&apos;ll need to reconnect to use it again.
             </AlertDialogDescription>
           </AlertDialogHeader>

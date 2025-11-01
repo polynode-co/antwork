@@ -70,9 +70,9 @@ export async function GET(request: NextRequest) {
     // Skip user profile fetch since we only need pages
 
     // Get user's pages (for business accounts)
-    // Request picture field to get page logo
+    // Request picture field with width/height to get high-quality page logo
     const pagesResponse = await fetch(
-      `https://graph.facebook.com/v18.0/me/accounts?fields=id,name,access_token,picture{url}&access_token=${access_token}`
+      `https://graph.facebook.com/v18.0/me/accounts?fields=id,name,access_token,picture.width(500).height(500){url}&access_token=${access_token}`
     );
 
     let pages = [];
