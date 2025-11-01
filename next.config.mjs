@@ -76,7 +76,9 @@ const nextConfig = {
       'www.google-analytics.com',
       'firebasestorage.googleapis.com',
       'yt3.ggpht.com',
-      'www.redditstatic.com'
+      'www.redditstatic.com',
+      's.pinimg.com',
+      'i.pinimg.com'
     ],
     remotePatterns: [
       {
@@ -138,6 +140,14 @@ const nextConfig = {
       {
         protocol: 'https',
         hostname: '*.redditstatic.com',
+      },
+      {
+        protocol: 'https',
+        hostname: 's.pinimg.com',
+      },
+      {
+        protocol: 'https',
+        hostname: '*.pinimg.com',
       },
     ],
   },
