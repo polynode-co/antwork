@@ -27,9 +27,15 @@ const getPlatformIcon = (platform: string) => {
     case 'facebook':
       return { icon: 'f', color: 'bg-[#1877F2]', isImage: false };
     case 'threads':
-      return { icon: '@', color: 'bg-black', isImage: false };
+      return { icon: '/threads-logo.webp', color: 'bg-black', isImage: true };
     case 'youtube':
-      return { icon: '/youtube-logo.png', color: 'bg-[#FF0000]', isImage: true };
+      return { icon: '/youtube-logo.svg', color: 'bg-[#FF0000]', isImage: true };
+    case 'instagram':
+      return { icon: '/instagram-logo.png', color: 'bg-gradient-to-r from-[#E4405F] to-[#FCAF45]', isImage: true };
+    case 'reddit':
+      return { icon: '/reddit-logo.svg', color: 'bg-[#FF4500]', isImage: true };
+    case 'tiktok':
+      return { icon: '/tiktok-logo.svg', color: 'bg-black', isImage: true };
     default:
       return { icon: '?', color: 'bg-gray-500', isImage: false };
   }
@@ -121,9 +127,13 @@ export function ConnectedSocialAccount({
         {/* Platform Icon Badge */}
         <div
           className={cn(
-            `absolute -bottom-1 -right-1 ${platformIcon.color} rounded-full flex items-center justify-center border-2 border-white shadow-md`,
+            `absolute -bottom-1 -right-1 rounded-full flex items-center justify-center border-2 border-white shadow-md`,
             sizes.badge,
-            platformIcon.isImage && 'p-0.5'
+            platformIcon.isImage 
+              ? (account.platform === 'youtube' || account.platform === 'reddit')
+                ? 'bg-white p-0.5'
+                : `${platformIcon.color} p-0.5`
+              : `${platformIcon.color}`
           )}
         >
           {platformIcon.isImage ? (
@@ -132,7 +142,7 @@ export function ConnectedSocialAccount({
               alt={account.platform}
               width={16}
               height={16}
-              className="object-contain w-full h-full"
+              className={`object-contain w-full h-full ${account.platform === 'tiktok' ? 'brightness-0 invert' : ''}`}
             />
           ) : (
             <span className={cn('text-white font-bold', sizes.badgeText)}>

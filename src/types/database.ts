@@ -55,6 +55,10 @@ export interface Workspace {
       facebook?: boolean;
       threads?: boolean;
       youtube?: boolean;
+      instagram?: boolean;
+      reddit?: boolean;
+      tiktok?: boolean;
+      pinterest?: boolean;
     };
     // Selected social accounts for posting (account IDs from social_accounts collection)
     selectedSocialAccounts?: {
@@ -63,6 +67,10 @@ export interface Workspace {
       facebook?: string[];
       threads?: string[];
       youtube?: string[];
+      instagram?: string[];
+      reddit?: string[];
+      tiktok?: string[];
+      pinterest?: string[];
     };
     defaultPostingSchedule?: {
       timezone: string;
@@ -106,8 +114,8 @@ export interface Campaign {
   settings: {
     targetAudience?: string;
     contentTheme?: string;
-    preferredHour?: number; // Preferred hour for posting (0-23), default 9
-    preferredMinute?: number; // Preferred minute for posting (0-59), default 0
+    preferredHour?: number; // Preferred hour for posting (0-23)
+    preferredMinute?: number; // Preferred minute for posting (0-59)
     customSchedule?: {
       days: string[]; // ['monday', 'tuesday', etc.]
       times: string[]; // ['09:00', '18:00']
@@ -127,7 +135,7 @@ export interface ScheduledPost {
     mediaUrls?: string[];
   };
   scheduledFor: Date;
-  platforms: ('x' | 'linkedin' | 'facebook' | 'threads' | 'youtube')[];
+  platforms: ('x' | 'linkedin' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'reddit' | 'tiktok' | 'pinterest')[];
   status: 'draft' | 'scheduled' | 'published' | 'failed';
   cloudTaskName?: string; // Cloud Tasks task name for cancellation
   createdAt: Date;
@@ -143,6 +151,10 @@ export interface ScheduledPost {
     facebook?: 'success' | 'failed';
     threads?: 'success' | 'failed';
     youtube?: 'success' | 'failed';
+    instagram?: 'success' | 'failed';
+    reddit?: 'success' | 'failed';
+    tiktok?: 'success' | 'failed';
+    pinterest?: 'success' | 'failed';
   };
 }
 
@@ -150,7 +162,7 @@ export interface SocialAccount {
   id: string;
   workspaceId: string; // Workspace ID this account belongs to
   ownerId: string; // User ID who owns this account
-  platform: 'x' | 'linkedin' | 'facebook' | 'threads' | 'youtube';
+  platform: 'x' | 'linkedin' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'reddit' | 'tiktok' | 'pinterest';
   accountId: string; // Platform-specific account ID
   accountName: string; // Display name on the platform
   accountHandle: string; // @username or handle

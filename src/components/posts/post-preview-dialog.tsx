@@ -143,21 +143,36 @@ export function PostPreviewDialog({
     x: 'X',
     linkedin: 'in',
     facebook: 'f',
-    threads: '@'
+    threads: '@',
+    youtube: 'YT',
+    instagram: 'IG',
+    reddit: 'r',
+    tiktok: 'TT',
+    pinterest: 'P'
   }
 
   const platformNames: Record<string, string> = {
     x: 'X (Twitter)',
     linkedin: 'LinkedIn',
     facebook: 'Facebook',
-    threads: 'Threads'
+    threads: 'Threads',
+    youtube: 'YouTube',
+    instagram: 'Instagram',
+    reddit: 'Reddit',
+    tiktok: 'TikTok',
+    pinterest: 'Pinterest'
   }
 
   const platformColors: Record<string, string> = {
     x: 'bg-gray-900',
     linkedin: 'bg-[#0A66C2]',
     facebook: 'bg-[#1877F2]',
-    threads: 'bg-gray-900'
+    threads: 'bg-gray-900',
+    youtube: 'bg-[#FF0000]',
+    instagram: 'bg-gradient-to-r from-[#E4405F] via-[#F56040] to-[#FCAF45]',
+    reddit: 'bg-[#FF4500]',
+    tiktok: 'bg-black',
+    pinterest: 'bg-[#BD081C]'
   }
 
   const getStatusIcon = (status: string) => {
@@ -493,11 +508,7 @@ export function PostPreviewDialog({
               />
             ) : (
               <div className="flex flex-wrap gap-3">
-                {(['x', 'linkedin', 'facebook', 'threads'] as const).map((platform) => {
-                  const isSelected = currentPost.platforms.includes(platform)
-                  
-                  if (!isSelected) return null
-                  
+                {currentPost.platforms.map((platform) => {
                   return (
                     <div 
                       key={platform}

@@ -5,7 +5,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 import Image from 'next/image'
 
 interface SocialIconButtonProps {
-  platform: 'linkedin' | 'x' | 'facebook' | 'threads' | 'youtube'
+  platform: 'linkedin' | 'x' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'reddit' | 'tiktok' | 'pinterest'
   onConnect: () => void
   disabled?: boolean
 }
@@ -34,16 +34,44 @@ const platformConfig = {
   },
   threads: {
     name: 'Threads',
-    icon: '@',
+    icon: '/threads-logo.webp',
     color: 'bg-black hover:bg-gray-800',
     description: 'Connect your Threads account',
-    isImage: false,
+    isImage: true,
   },
   youtube: {
     name: 'YouTube',
-    icon: '/youtube-logo.png',
-    color: 'bg-[#FF0000] hover:bg-[#CC0000]',
+    icon: '/youtube-logo.svg',
+    color: 'bg-white hover:bg-gray-100 border-2 border-gray-200',
     description: 'Connect your YouTube channel for video uploads',
+    isImage: true,
+  },
+  instagram: {
+    name: 'Instagram',
+    icon: '/instagram-logo.png',
+    color: 'bg-gradient-to-r from-[#E4405F] via-[#F56040] to-[#FCAF45] hover:from-[#C13584] hover:via-[#E1306C]',
+    description: 'Connect your Instagram Business account (linked to Facebook Page)',
+    isImage: true,
+  },
+  reddit: {
+    name: 'Reddit',
+    icon: '/reddit-logo.svg',
+    color: 'bg-white hover:bg-gray-100 border-2 border-gray-200',
+    description: 'Connect your Reddit account to post to subreddits',
+    isImage: true,
+  },
+  tiktok: {
+    name: 'TikTok',
+    icon: '/tiktok-logo.svg',
+    color: 'bg-black hover:bg-gray-800',
+    description: 'Connect your TikTok account to post videos',
+    isImage: true,
+  },
+  pinterest: {
+    name: 'Pinterest',
+    icon: '/pinterest-logo.svg',
+    color: 'bg-white hover:bg-gray-100 border-2 border-gray-200',
+    description: 'Connect your Pinterest account to create pins',
     isImage: true,
   },
 }
@@ -61,7 +89,13 @@ export function SocialIconButton({ platform, onConnect, disabled }: SocialIconBu
             className={`w-16 h-16 rounded-2xl ${config.color} text-white text-2xl font-bold shadow-lg transition-all hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100 flex items-center justify-center`}
           >
             {config.isImage ? (
-              <Image src={config.icon} alt={config.name} width={32} height={32} className="object-contain" />
+              <Image 
+                src={config.icon} 
+                alt={config.name} 
+                width={32} 
+                height={32} 
+                className={`object-contain ${platform === 'tiktok' ? 'brightness-0 invert' : ''}`}
+              />
             ) : (
               config.icon
             )}

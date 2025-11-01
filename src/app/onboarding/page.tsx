@@ -644,7 +644,7 @@ export default function OnboardingPage() {
     }
   };
 
-  const handleConnectSocial = async (platform: 'twitter' | 'facebook' | 'instagram' | 'linkedin' | 'youtube') => {
+  const handleConnectSocial = async (platform: 'twitter' | 'facebook' | 'instagram' | 'linkedin' | 'youtube' | 'threads' | 'reddit' | 'tiktok') => {
     if (!user?.uid) {
       toast.error('Please sign in to continue');
       return;
@@ -699,9 +699,12 @@ export default function OnboardingPage() {
     const platformMap: Record<string, string> = {
       twitter: 'x',
       facebook: 'facebook',
-      instagram: 'threads', // Instagram uses Threads API
+      instagram: 'instagram',
       linkedin: 'linkedin',
-      youtube: 'youtube'
+      youtube: 'youtube',
+      threads: 'threads',
+      reddit: 'reddit',
+      tiktok: 'tiktok'
     };
 
     const apiPlatform = platformMap[platform];
@@ -991,6 +994,11 @@ export default function OnboardingPage() {
                     disabled={isCreatingWorkspace || loadingAccounts}
                   />
                   <SocialIconButton
+                    platform="youtube"
+                    onConnect={() => handleConnectSocial('youtube')}
+                    disabled={isCreatingWorkspace || loadingAccounts}
+                  />
+                  <SocialIconButton
                     platform="x"
                     onConnect={() => handleConnectSocial('twitter')}
                     disabled={isCreatingWorkspace || loadingAccounts}
@@ -1001,13 +1009,23 @@ export default function OnboardingPage() {
                     disabled={isCreatingWorkspace || loadingAccounts}
                   />
                   <SocialIconButton
-                    platform="threads"
+                    platform="instagram"
                     onConnect={() => handleConnectSocial('instagram')}
                     disabled={isCreatingWorkspace || loadingAccounts}
                   />
                   <SocialIconButton
-                    platform="youtube"
-                    onConnect={() => handleConnectSocial('youtube')}
+                    platform="reddit"
+                    onConnect={() => handleConnectSocial('reddit')}
+                    disabled={isCreatingWorkspace || loadingAccounts}
+                  />
+                  <SocialIconButton
+                    platform="threads"
+                    onConnect={() => handleConnectSocial('threads')}
+                    disabled={isCreatingWorkspace || loadingAccounts}
+                  />
+                  <SocialIconButton
+                    platform="tiktok"
+                    onConnect={() => handleConnectSocial('tiktok')}
                     disabled={isCreatingWorkspace || loadingAccounts}
                   />
                 </div>

@@ -100,7 +100,7 @@ export default function PrivacyPolicyPage() {
               <div>
                 <h3 className="text-lg font-semibold mb-2">2.2 Social Media Account Information</h3>
                 <ul className="list-disc pl-6 space-y-1 text-sidebar-foreground">
-                  <li>LinkedIn, X (Twitter), and YouTube account credentials</li>
+                  <li>Social media account credentials for LinkedIn, X (Twitter), YouTube, Facebook, Instagram, Pinterest, Reddit, Threads, and TikTok</li>
                   <li>Access tokens for social media platforms (encrypted and securely stored)</li>
                   <li>Social media profile information (name, handle, profile images)</li>
                   <li>Content you create, schedule, or publish through our platform</li>
@@ -175,7 +175,7 @@ export default function PrivacyPolicyPage() {
                   <li>Google Cloud Platform (hosting and infrastructure)</li>
                   <li>Firebase (authentication and database)</li>
                   <li>Stripe (payment processing)</li>
-                  <li>Social media platforms (LinkedIn, X, YouTube APIs)</li>
+                  <li>Social media platforms (LinkedIn, X, YouTube, Facebook, Instagram, Pinterest, Reddit, Threads, and TikTok APIs)</li>
                 </ul>
               </div>
 
@@ -287,6 +287,12 @@ export default function PrivacyPolicyPage() {
                 <li><strong>LinkedIn:</strong> <a href="https://www.linkedin.com/legal/privacy-policy" className="text-blue-600 hover:underline" target="_blank" rel="noopener noreferrer">LinkedIn Privacy Policy</a></li>
                 <li><strong>X (Twitter):</strong> <a href="https://twitter.com/privacy" className="text-blue-600 hover:underline" target="_blank" rel="noopener noreferrer">X Privacy Policy</a></li>
                 <li><strong>YouTube:</strong> <a href="https://policies.google.com/privacy" className="text-blue-600 hover:underline" target="_blank" rel="noopener noreferrer">Google Privacy Policy</a></li>
+                <li><strong>Facebook:</strong> <a href="https://www.facebook.com/privacy/" className="text-blue-600 hover:underline" target="_blank" rel="noopener noreferrer">Facebook Privacy Policy</a></li>
+                <li><strong>Instagram:</strong> <a href="https://privacycenter.instagram.com/policy" className="text-blue-600 hover:underline" target="_blank" rel="noopener noreferrer">Instagram Privacy Policy</a></li>
+                <li><strong>Pinterest:</strong> <a href="https://policy.pinterest.com/privacy-policy" className="text-blue-600 hover:underline" target="_blank" rel="noopener noreferrer">Pinterest Privacy Policy</a></li>
+                <li><strong>Reddit:</strong> <a href="https://www.reddit.com/policies/privacy-policy" className="text-blue-600 hover:underline" target="_blank" rel="noopener noreferrer">Reddit Privacy Policy</a></li>
+                <li><strong>Threads:</strong> <a href="https://www.threads.net/privacy" className="text-blue-600 hover:underline" target="_blank" rel="noopener noreferrer">Threads Privacy Policy</a></li>
+                <li><strong>TikTok:</strong> <a href="https://www.tiktok.com/legal/privacy-policy" className="text-blue-600 hover:underline" target="_blank" rel="noopener noreferrer">TikTok Privacy Policy</a></li>
                 <li><strong>Stripe:</strong> <a href="https://stripe.com/privacy" className="text-blue-600 hover:underline" target="_blank" rel="noopener noreferrer">Stripe Privacy Policy</a></li>
               </ul>
             </CardContent>

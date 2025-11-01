@@ -51,7 +51,7 @@ const PLATFORM_CONFIG = {
   threads: {
     name: 'Threads',
     icon: (
-      <Image src="/threads.webp" alt="Threads" width={20} height={20} className="object-contain" />
+      <Image src="/threads-logo.webp" alt="Threads" width={20} height={20} className="object-contain" />
     ),
     color: 'text-gray-400',
     selectedColor: 'text-black',
