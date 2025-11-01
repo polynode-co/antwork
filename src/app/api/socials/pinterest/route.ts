@@ -34,7 +34,8 @@ export async function GET(request: NextRequest) {
   // Pinterest OAuth 2.0 scopes
   // pins:read, pins:write - for creating and reading pins
   // boards:read, boards:write - for accessing and managing boards
-  const scope = 'pins:read,pins:write,boards:read,boards:write';
+  // user_accounts:read - for reading user account information
+  const scope = 'pins:read,pins:write,boards:read,boards:write,user_accounts:read';
 
   // Pinterest OAuth 2.0 authorization URL
   // Docs: https://developers.pinterest.com/docs/api/v5/#tag/oauth2

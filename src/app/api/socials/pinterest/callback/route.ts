@@ -52,15 +52,19 @@ export async function GET(request: NextRequest) {
     // Exchange authorization code for access token
     // Pinterest OAuth 2.0 token endpoint
     // Docs: https://developers.pinterest.com/docs/api/v5/#tag/oauth2
+    // Pinterest uses Basic Authentication with client_id:client_secret
+    const basicAuth = Buffer.from(
+      `${clientId}:${clientSecret}`
+    ).toString('base64');
+
     const tokenResponse = await fetch('https://api.pinterest.com/v5/oauth/token', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/x-www-form-urlencoded',
+        'Authorization': `Basic ${basicAuth}`,
       },
       body: new URLSearchParams({
         grant_type: 'authorization_code',
-        client_id: clientId,
-        client_secret: clientSecret,
         code,
         redirect_uri: redirectUri,
       }),
@@ -68,7 +72,12 @@ export async function GET(request: NextRequest) {
 
     if (!tokenResponse.ok) {
       const errorData = await tokenResponse.text();
-      console.error('Pinterest token exchange failed:', errorData);
+      console.error('Pinterest token exchange failed:', {
+        status: tokenResponse.status,
+        statusText: tokenResponse.statusText,
+        error: errorData,
+        redirectUri: redirectUri,
+      });
       return NextResponse.redirect(
         `${process.env.NEXT_PUBLIC_APP_URL}/workspace/${workspaceId}/socials?error=token_exchange_failed`
       );

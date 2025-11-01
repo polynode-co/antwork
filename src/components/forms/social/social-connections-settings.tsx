@@ -12,7 +12,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Trash2, RefreshCw } from 'lucide-react';
+import { Trash2 } from 'lucide-react';
 import { FORM_STYLES } from '@/components/forms/shared/form-styles';
 import {
   AlertDialog,
@@ -95,7 +95,6 @@ export function SocialConnectionsSettings({
     tiktok: initialSelectedAccounts?.tiktok || [],
   });
   const [loading, setLoading] = useState(true);
-  const [syncing, setSyncing] = useState<'facebook' | 'linkedin' | 'instagram' | null>(null);
   const [disconnectDialogOpen, setDisconnectDialogOpen] = useState(false);
   const [pendingDisconnect, setPendingDisconnect] = useState<{
     accountId: string;
@@ -421,44 +420,6 @@ export function SocialConnectionsSettings({
     }
   };
 
-  const handleSync = async (platform: 'facebook' | 'linkedin' | 'instagram') => {
-    if (!user?.uid) {
-      toast.error('You must be logged in to sync accounts');
-      return;
-    }
-
-    setSyncing(platform);
-    
-    try {
-      // Call the sync API endpoint
-      const response = await fetch(`/api/socials/${platform}/sync`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          userId: user.uid,
-          workspaceId: workspaceId,
-        }),
-      });
-
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.error || 'Failed to sync accounts');
-      }
-
-      // Reload accounts to show the updated list
-      await loadSocialAccounts();
-      
-      const platformName = platform === 'facebook' ? 'Facebook' : platform === 'linkedin' ? 'LinkedIn' : 'Instagram';
-      toast.success(`${platformName} accounts synced successfully!`);
-    } catch (error) {
-      console.error(`Error syncing ${platform}:`, error);
-      toast.error(error instanceof Error ? error.message : `Failed to sync ${platform} accounts`);
-    } finally {
-      setSyncing(null);
-    }
-  };
 
   const handleAccountSelection = async (platform: 'linkedin' | 'x' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'reddit' | 'tiktok', accountId: string, checked: boolean) => {
     const newSelectedAccounts = { ...selectedAccounts };
@@ -682,20 +643,6 @@ export function SocialConnectionsSettings({
             }
             profileImageUrl={accounts.facebook[0]?.profileImageUrl}
           />
-          {accounts.facebook.length > 0 && (
-            <div className="mt-2">
-              <Button
-                onClick={() => handleSync('facebook')}
-                disabled={syncing === 'facebook'}
-                variant="outline"
-                size="sm"
-                className="w-full bg-white border-gray-300 text-gray-700 hover:bg-gray-50"
-              >
-                <RefreshCw className={`h-4 w-4 mr-2 ${syncing === 'facebook' ? 'animate-spin' : ''}`} />
-                {syncing === 'facebook' ? 'Syncing...' : 'Sync Pages'}
-              </Button>
-            </div>
-          )}
           {renderAccountsList('facebook', accounts.facebook)}
         </div>
 

@@ -230,24 +230,25 @@ export default function LandingPage() {
       </div>
 
       {/* How It Works Section */}
-      <section id="how-it-works" className="py-24 bg-palette-cream relative overflow-hidden">
-        {/* Background decoration */}
+      <section id="how-it-works" className="py-24 md:py-32 bg-palette-cream relative overflow-hidden">
+        {/* Enhanced Background decoration */}
         <div className="absolute inset-0 pointer-events-none">
-          <div className="absolute top-20 left-10 w-72 h-72 bg-palette-gold/10 rounded-full blur-3xl"></div>
-          <div className="absolute bottom-20 right-10 w-96 h-96 bg-palette-blue/10 rounded-full blur-3xl"></div>
+          <div className="absolute top-20 left-10 w-72 h-72 bg-palette-gold/10 rounded-full blur-3xl animate-pulse"></div>
+          <div className="absolute bottom-20 right-10 w-96 h-96 bg-palette-blue/10 rounded-full blur-3xl animate-pulse delay-1000"></div>
+          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] bg-palette-gold/5 rounded-full blur-3xl"></div>
         </div>
 
         <Container>
-          <div className="text-center mb-20 max-w-3xl mx-auto relative z-10">
-            <div className="inline-block mb-4">
-              <span className="bg-palette-gold/20 text-palette-navy px-4 py-2 rounded-full text-sm font-semibold">
+          <div className="text-center mb-16 md:mb-24 max-w-3xl mx-auto relative z-10">
+            <div className="inline-block mb-4 animate-fade-in-up">
+              <span className="bg-gradient-to-r from-palette-gold/20 to-palette-gold/10 text-palette-navy px-5 py-2.5 rounded-full text-sm font-semibold border border-palette-gold/30 shadow-sm">
                 Simple & Powerful
               </span>
             </div>
-            <h2 className="text-5xl md:text-6xl font-black text-black mb-6 leading-tight">
+            <h2 className="text-4xl sm:text-5xl md:text-6xl font-black text-black mb-6 leading-tight animate-fade-in-up">
               How It Works
             </h2>
-            <p className="text-xl text-palette-navy/70">
+            <p className="text-lg md:text-xl text-palette-navy/70 animate-fade-in-up">
               From setup to automation in <span className="text-black font-bold">three simple steps</span>
             </p>
           </div>
@@ -255,145 +256,170 @@ export default function LandingPage() {
           <div className="max-w-7xl mx-auto relative z-10">
             {/* Steps Container */}
             <div className="relative">
-              {/* Flowing connector path - desktop only */}
-              <div className="hidden lg:block absolute top-1/3 left-0 right-0 h-1">
-                <svg className="w-full h-24" viewBox="0 0 1200 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+              {/* Enhanced Flowing connector path - desktop only */}
+              <div className="hidden lg:block absolute top-1/3 left-0 right-0 h-24 pointer-events-none">
+                <svg className="w-full h-full" viewBox="0 0 1200 100" fill="none" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none">
                   <path 
                     d="M0 50 Q 300 20, 600 50 T 1200 50" 
-                    stroke="url(#gradient)" 
-                    strokeWidth="3" 
-                    strokeDasharray="8 8"
-                    className="animate-pulse"
+                    stroke="url(#flowGradient)" 
+                    strokeWidth="4" 
+                    strokeDasharray="12 8"
+                    className="animate-dash"
+                    style={{ filter: 'drop-shadow(0 0 8px rgba(212, 175, 55, 0.3))' }}
                   />
                   <defs>
-                    <linearGradient id="gradient" x1="0%" y1="0%" x2="100%" y2="0%">
-                      <stop offset="0%" stopColor="#D4AF37" stopOpacity="0.3" />
-                      <stop offset="50%" stopColor="#4A90E2" stopOpacity="0.5" />
-                      <stop offset="100%" stopColor="#D4AF37" stopOpacity="0.3" />
+                    <linearGradient id="flowGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                      <stop offset="0%" stopColor="#D4AF37" stopOpacity="0.4" />
+                      <stop offset="50%" stopColor="#4A90E2" stopOpacity="0.6" />
+                      <stop offset="100%" stopColor="#D4AF37" stopOpacity="0.4" />
                     </linearGradient>
                   </defs>
                 </svg>
               </div>
 
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-12 lg:gap-8">
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 lg:gap-6">
                 {/* Step 1 */}
-                <div className="group relative">
-                  <div className="bg-white border border-palette-gold/20 rounded-3xl p-8 shadow-lg hover:shadow-2xl transition-all duration-500 transform hover:-translate-y-2">
+                <div className="group relative animate-fade-in-up">
+                  <div className="bg-white border-2 border-palette-gold/20 rounded-3xl p-8 md:p-10 shadow-xl hover:shadow-2xl transition-all duration-500 transform hover:-translate-y-3 hover:border-palette-gold/40 relative overflow-hidden">
+                    {/* Glowing effect on hover */}
+                    <div className="absolute inset-0 bg-gradient-to-br from-palette-gold/0 via-palette-gold/0 to-palette-gold/0 group-hover:from-palette-gold/5 group-hover:via-palette-gold/0 group-hover:to-palette-blue/5 transition-all duration-500 pointer-events-none"></div>
+                    
                     {/* Icon Container */}
-                    <div className="relative mb-6">
-                      <div className="w-24 h-24 mx-auto bg-gradient-to-br from-palette-blue to-palette-gold rounded-2xl flex items-center justify-center shadow-xl group-hover:scale-110 transition-transform duration-300 rotate-3 group-hover:rotate-6">
-                        <svg className="w-12 h-12 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
-                        </svg>
+                    <div className="relative mb-6 z-10">
+                      <div className="relative w-28 h-28 mx-auto">
+                        <div className="absolute inset-0 bg-gradient-to-br from-palette-blue via-palette-blue/90 to-palette-gold rounded-2xl shadow-2xl group-hover:scale-110 transition-transform duration-500 rotate-3 group-hover:rotate-6"></div>
+                        <div className="absolute inset-0 bg-gradient-to-br from-palette-blue/80 to-palette-gold rounded-2xl flex items-center justify-center">
+                          <svg className="w-14 h-14 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
+                          </svg>
+                        </div>
+                        {/* Animated ring */}
+                        <div className="absolute -inset-2 border-2 border-palette-gold/30 rounded-2xl group-hover:border-palette-gold/60 group-hover:scale-110 transition-all duration-500 animate-pulse"></div>
                       </div>
-                      <div className="absolute -top-2 -right-2 w-10 h-10 bg-palette-gold rounded-full flex items-center justify-center text-white font-bold text-lg shadow-lg">
+                      <div className="absolute -top-2 -right-2 w-12 h-12 bg-gradient-to-br from-palette-gold to-palette-gold/80 rounded-full flex items-center justify-center text-white font-bold text-xl shadow-xl ring-4 ring-white z-20 group-hover:scale-110 transition-transform duration-300">
                         1
                       </div>
                     </div>
                     
-                    <h3 className="text-2xl font-bold text-palette-navy mb-4 text-center">
+                    <h3 className="text-2xl md:text-3xl font-bold text-palette-navy mb-4 text-center z-10 relative">
                       Connect Your Accounts
                     </h3>
                     
-                    <p className="text-palette-navy/70 leading-relaxed text-center mb-6">
-                      Link your social media accounts in seconds. X, LinkedIn, Facebook, and Threads—all in one place.
+                    <p className="text-palette-navy/70 leading-relaxed text-center mb-6 text-base md:text-lg z-10 relative">
+                      Link your social media accounts in seconds. Support for LinkedIn, X, Facebook, Threads, YouTube, Instagram, Reddit, TikTok, and Pinterest—all in one place.
                     </p>
 
                     {/* Feature highlights */}
-                    <div className="space-y-2">
-                      <div className="flex items-center gap-2 text-sm text-palette-navy/80">
-                        <div className="w-1.5 h-1.5 bg-palette-gold rounded-full"></div>
-                        <span>One-click integration</span>
+                    <div className="space-y-3 z-10 relative">
+                      <div className="flex items-center gap-3 text-sm md:text-base text-palette-navy/80 group/item hover:text-palette-navy transition-colors">
+                        <div className="w-2 h-2 bg-palette-gold rounded-full group-hover/item:scale-150 transition-transform"></div>
+                        <span>One-click OAuth integration</span>
                       </div>
-                      <div className="flex items-center gap-2 text-sm text-palette-navy/80">
-                        <div className="w-1.5 h-1.5 bg-palette-gold rounded-full"></div>
-                        <span>Secure OAuth connection</span>
+                      <div className="flex items-center gap-3 text-sm md:text-base text-palette-navy/80 group/item hover:text-palette-navy transition-colors">
+                        <div className="w-2 h-2 bg-palette-gold rounded-full group-hover/item:scale-150 transition-transform"></div>
+                        <span>Secure & encrypted connections</span>
                       </div>
-                      <div className="flex items-center gap-2 text-sm text-palette-navy/80">
-                        <div className="w-1.5 h-1.5 bg-palette-gold rounded-full"></div>
-                        <span>Multiple platforms</span>
+                      <div className="flex items-center gap-3 text-sm md:text-base text-palette-navy/80 group/item hover:text-palette-navy transition-colors">
+                        <div className="w-2 h-2 bg-palette-gold rounded-full group-hover/item:scale-150 transition-transform"></div>
+                        <span>9+ platforms supported</span>
                       </div>
                     </div>
                   </div>
                 </div>
 
                 {/* Step 2 */}
-                <div className="group relative lg:mt-8">
-                  <div className="bg-white border border-palette-gold/20 rounded-3xl p-8 shadow-lg hover:shadow-2xl transition-all duration-500 transform hover:-translate-y-2">
+                <div className="group relative lg:mt-12 animate-fade-in-up delay-200" style={{ animationDelay: '0.2s' }}>
+                  <div className="bg-white border-2 border-palette-gold/20 rounded-3xl p-8 md:p-10 shadow-xl hover:shadow-2xl transition-all duration-500 transform hover:-translate-y-3 hover:border-palette-gold/40 relative overflow-hidden">
+                    {/* Glowing effect on hover */}
+                    <div className="absolute inset-0 bg-gradient-to-br from-palette-gold/0 via-palette-blue/0 to-palette-gold/0 group-hover:from-palette-blue/5 group-hover:via-palette-gold/5 group-hover:to-palette-blue/5 transition-all duration-500 pointer-events-none"></div>
+                    
                     {/* Icon Container */}
-                    <div className="relative mb-6">
-                      <div className="w-24 h-24 mx-auto bg-gradient-to-br from-palette-gold to-palette-blue rounded-2xl flex items-center justify-center shadow-xl group-hover:scale-110 transition-transform duration-300 -rotate-3 group-hover:-rotate-6">
-                        <svg className="w-12 h-12 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
-                        </svg>
+                    <div className="relative mb-6 z-10">
+                      <div className="relative w-28 h-28 mx-auto">
+                        <div className="absolute inset-0 bg-gradient-to-br from-palette-gold via-palette-gold/90 to-palette-blue rounded-2xl shadow-2xl group-hover:scale-110 transition-transform duration-500 -rotate-3 group-hover:-rotate-6"></div>
+                        <div className="absolute inset-0 bg-gradient-to-br from-palette-gold/80 to-palette-blue rounded-2xl flex items-center justify-center">
+                          <svg className="w-14 h-14 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+                          </svg>
+                        </div>
+                        {/* Animated ring */}
+                        <div className="absolute -inset-2 border-2 border-palette-blue/30 rounded-2xl group-hover:border-palette-blue/60 group-hover:scale-110 transition-all duration-500 animate-pulse"></div>
                       </div>
-                      <div className="absolute -top-2 -right-2 w-10 h-10 bg-palette-blue rounded-full flex items-center justify-center text-white font-bold text-lg shadow-lg">
+                      <div className="absolute -top-2 -right-2 w-12 h-12 bg-gradient-to-br from-palette-blue to-palette-blue/80 rounded-full flex items-center justify-center text-white font-bold text-xl shadow-xl ring-4 ring-white z-20 group-hover:scale-110 transition-transform duration-300">
                         2
                       </div>
                     </div>
                     
-                    <h3 className="text-2xl font-bold text-palette-navy mb-4 text-center">
-                      Train Your AI
+                    <h3 className="text-2xl md:text-3xl font-bold text-palette-navy mb-4 text-center z-10 relative">
+                      Complete Your Brand Profile
                     </h3>
                     
-                    <p className="text-palette-navy/70 leading-relaxed text-center mb-6">
-                      Tell us about your brand, audience, and interests. Our AI learns your unique voice and what matters to your followers.
+                    <p className="text-palette-navy/70 leading-relaxed text-center mb-6 text-base md:text-lg z-10 relative">
+                      Build your brand profile with mission, values, target audience, and tone of voice. Our AI uses Discovery Engine (RAG) to learn your unique brand identity.
                     </p>
 
                     {/* Feature highlights */}
-                    <div className="space-y-2">
-                      <div className="flex items-center gap-2 text-sm text-palette-navy/80">
-                        <div className="w-1.5 h-1.5 bg-palette-blue rounded-full"></div>
-                        <span>Brand voice analysis</span>
+                    <div className="space-y-3 z-10 relative">
+                      <div className="flex items-center gap-3 text-sm md:text-base text-palette-navy/80 group/item hover:text-palette-navy transition-colors">
+                        <div className="w-2 h-2 bg-palette-blue rounded-full group-hover/item:scale-150 transition-transform"></div>
+                        <span>Brand voice & personality</span>
                       </div>
-                      <div className="flex items-center gap-2 text-sm text-palette-navy/80">
-                        <div className="w-1.5 h-1.5 bg-palette-blue rounded-full"></div>
-                        <span>Audience insights</span>
+                      <div className="flex items-center gap-3 text-sm md:text-base text-palette-navy/80 group/item hover:text-palette-navy transition-colors">
+                        <div className="w-2 h-2 bg-palette-blue rounded-full group-hover/item:scale-150 transition-transform"></div>
+                        <span>Audience & key messages</span>
                       </div>
-                      <div className="flex items-center gap-2 text-sm text-palette-navy/80">
-                        <div className="w-1.5 h-1.5 bg-palette-blue rounded-full"></div>
-                        <span>Custom preferences</span>
+                      <div className="flex items-center gap-3 text-sm md:text-base text-palette-navy/80 group/item hover:text-palette-navy transition-colors">
+                        <div className="w-2 h-2 bg-palette-blue rounded-full group-hover/item:scale-150 transition-transform"></div>
+                        <span>AI-powered RAG learning</span>
                       </div>
                     </div>
                   </div>
                 </div>
 
                 {/* Step 3 */}
-                <div className="group relative">
-                  <div className="bg-white border border-palette-gold/20 rounded-3xl p-8 shadow-lg hover:shadow-2xl transition-all duration-500 transform hover:-translate-y-2">
+                <div className="group relative animate-fade-in-up delay-400" style={{ animationDelay: '0.4s' }}>
+                  <div className="bg-white border-2 border-palette-gold/20 rounded-3xl p-8 md:p-10 shadow-xl hover:shadow-2xl transition-all duration-500 transform hover:-translate-y-3 hover:border-palette-gold/40 relative overflow-hidden">
+                    {/* Glowing effect on hover */}
+                    <div className="absolute inset-0 bg-gradient-to-br from-palette-navy/0 via-palette-gold/0 to-palette-navy/0 group-hover:from-palette-navy/5 group-hover:via-palette-gold/5 group-hover:to-palette-navy/5 transition-all duration-500 pointer-events-none"></div>
+                    
                     {/* Icon Container */}
-                    <div className="relative mb-6">
-                      <div className="w-24 h-24 mx-auto bg-gradient-to-br from-palette-navy to-palette-gold rounded-2xl flex items-center justify-center shadow-xl group-hover:scale-110 transition-transform duration-300 rotate-3 group-hover:rotate-6">
-                        <svg className="w-12 h-12 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14.828 14.828a4 4 0 01-5.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                        </svg>
+                    <div className="relative mb-6 z-10">
+                      <div className="relative w-28 h-28 mx-auto">
+                        <div className="absolute inset-0 bg-gradient-to-br from-palette-navy via-palette-navy/90 to-palette-gold rounded-2xl shadow-2xl group-hover:scale-110 transition-transform duration-500 rotate-3 group-hover:rotate-6"></div>
+                        <div className="absolute inset-0 bg-gradient-to-br from-palette-navy/80 to-palette-gold rounded-2xl flex items-center justify-center">
+                          <svg className="w-14 h-14 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M13 10V3L4 14h7v7l9-11h-7z" />
+                          </svg>
+                        </div>
+                        {/* Animated ring */}
+                        <div className="absolute -inset-2 border-2 border-palette-navy/30 rounded-2xl group-hover:border-palette-navy/60 group-hover:scale-110 transition-all duration-500 animate-pulse"></div>
                       </div>
-                      <div className="absolute -top-2 -right-2 w-10 h-10 bg-palette-navy rounded-full flex items-center justify-center text-white font-bold text-lg shadow-lg">
+                      <div className="absolute -top-2 -right-2 w-12 h-12 bg-gradient-to-br from-palette-navy to-palette-navy/80 rounded-full flex items-center justify-center text-white font-bold text-xl shadow-xl ring-4 ring-white z-20 group-hover:scale-110 transition-transform duration-300">
                         3
                       </div>
                     </div>
                     
-                    <h3 className="text-2xl font-bold text-palette-navy mb-4 text-center">
-                      Sit Back & Relax
+                    <h3 className="text-2xl md:text-3xl font-bold text-palette-navy mb-4 text-center z-10 relative">
+                      Create & Automate
                     </h3>
                     
-                    <p className="text-palette-navy/70 leading-relaxed text-center mb-6">
-                      Watch as Antwork creates, schedules, and posts engaging content automatically. Review, edit, or let it run on autopilot.
+                    <p className="text-palette-navy/70 leading-relaxed text-center mb-6 text-base md:text-lg z-10 relative">
+                      Create campaigns with AI auto-generation. Our AI creates personalized posts based on your brand profile, schedules them automatically, and lets you review before publishing.
                     </p>
 
                     {/* Feature highlights */}
-                    <div className="space-y-2">
-                      <div className="flex items-center gap-2 text-sm text-palette-navy/80">
-                        <div className="w-1.5 h-1.5 bg-palette-navy rounded-full"></div>
-                        <span>Auto-scheduling</span>
+                    <div className="space-y-3 z-10 relative">
+                      <div className="flex items-center gap-3 text-sm md:text-base text-palette-navy/80 group/item hover:text-palette-navy transition-colors">
+                        <div className="w-2 h-2 bg-palette-navy rounded-full group-hover/item:scale-150 transition-transform"></div>
+                        <span>AI auto-generation</span>
                       </div>
-                      <div className="flex items-center gap-2 text-sm text-palette-navy/80">
-                        <div className="w-1.5 h-1.5 bg-palette-navy rounded-full"></div>
-                        <span>Review & approve</span>
+                      <div className="flex items-center gap-3 text-sm md:text-base text-palette-navy/80 group/item hover:text-palette-navy transition-colors">
+                        <div className="w-2 h-2 bg-palette-navy rounded-full group-hover/item:scale-150 transition-transform"></div>
+                        <span>Review & approve workflow</span>
                       </div>
-                      <div className="flex items-center gap-2 text-sm text-palette-navy/80">
-                        <div className="w-1.5 h-1.5 bg-palette-navy rounded-full"></div>
-                        <span>Autopilot mode</span>
+                      <div className="flex items-center gap-3 text-sm md:text-base text-palette-navy/80 group/item hover:text-palette-navy transition-colors">
+                        <div className="w-2 h-2 bg-palette-navy rounded-full group-hover/item:scale-150 transition-transform"></div>
+                        <span>Smart scheduling & publishing</span>
                       </div>
                     </div>
                   </div>
@@ -401,18 +427,24 @@ export default function LandingPage() {
               </div>
             </div>
 
-            {/* Bottom CTA */}
-            <div className="mt-16 text-center">
-              <div className="inline-flex items-center gap-3 bg-white/80 backdrop-blur-sm border border-palette-gold/30 rounded-full px-8 py-4 shadow-lg">
+            {/* Enhanced Bottom CTA */}
+            <div className="mt-16 md:mt-20 text-center">
+              <Button
+                onClick={() => user ? router.push('/home') : router.push('/login')}
+                className="inline-flex items-center gap-4 bg-white/90 backdrop-blur-md border-2 border-palette-gold/40 rounded-full px-8 py-5 shadow-xl hover:shadow-2xl hover:border-palette-gold/60 transition-all duration-300 hover:scale-105 group"
+              >
                 <div className="flex -space-x-2">
-                  <div className="w-8 h-8 bg-gradient-to-br from-palette-gold to-palette-blue rounded-full border-2 border-white"></div>
-                  <div className="w-8 h-8 bg-gradient-to-br from-palette-blue to-palette-navy rounded-full border-2 border-white"></div>
-                  <div className="w-8 h-8 bg-gradient-to-br from-palette-navy to-palette-gold rounded-full border-2 border-white"></div>
+                  <div className="w-10 h-10 bg-gradient-to-br from-palette-gold to-palette-blue rounded-full border-2 border-white shadow-lg group-hover:scale-110 transition-transform"></div>
+                  <div className="w-10 h-10 bg-gradient-to-br from-palette-blue to-palette-navy rounded-full border-2 border-white shadow-lg group-hover:scale-110 transition-transform delay-75"></div>
+                  <div className="w-10 h-10 bg-gradient-to-br from-palette-navy to-palette-gold rounded-full border-2 border-white shadow-lg group-hover:scale-110 transition-transform delay-150"></div>
                 </div>
-                <p className="text-palette-navy font-semibold">
+                <p className="text-palette-navy font-bold text-base md:text-lg">
                   Join <span className="text-palette-gold">1,000+</span> users automating their social media
                 </p>
-              </div>
+                <svg className="w-5 h-5 text-palette-navy group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7l5 5m0 0l-5 5m5-5H6" />
+                </svg>
+              </Button>
             </div>
           </div>
         </Container>
