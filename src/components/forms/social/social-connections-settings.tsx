@@ -392,21 +392,21 @@ export function SocialConnectionsSettings({
 
     if (platform === 'linkedin') {
       // Redirect to LinkedIn OAuth with URL parameters
-      const url = new URL('/api/socials/linkedin', window.location.origin);
+      const url = new URL('/api/socials/linkedin/connect', window.location.origin);
       url.searchParams.set('workspaceId', workspaceId);
       url.searchParams.set('userId', user.uid);
       
       window.location.href = url.toString();
     } else if (platform === 'x') {
       // Redirect to X OAuth with URL parameters
-      const url = new URL('/api/socials/x', window.location.origin);
+      const url = new URL('/api/socials/x/connect', window.location.origin);
       url.searchParams.set('workspaceId', workspaceId);
       url.searchParams.set('userId', user.uid);
       
       window.location.href = url.toString();
     } else if (platform === 'facebook') {
       // Redirect to Facebook OAuth with URL parameters
-      const url = new URL('/api/socials/facebook', window.location.origin);
+      const url = new URL('/api/socials/facebook/connect', window.location.origin);
       url.searchParams.set('workspaceId', workspaceId);
       url.searchParams.set('userId', user.uid);
       
@@ -414,7 +414,7 @@ export function SocialConnectionsSettings({
     } else if (platform === 'threads') {
       // Redirect to Threads OAuth with Firebase token and workspaceId
       const token = await user.getIdToken();
-      const url = new URL('/api/socials/threads', window.location.origin);
+      const url = new URL('/api/socials/threads/connect', window.location.origin);
       url.searchParams.set('token', token);
       url.searchParams.set('workspaceId', workspaceId);
       url.searchParams.set('userId', user.uid);
@@ -422,35 +422,35 @@ export function SocialConnectionsSettings({
       window.location.href = url.toString();
     } else if (platform === 'youtube') {
       // Redirect to YouTube OAuth with URL parameters
-      const url = new URL('/api/socials/youtube', window.location.origin);
+      const url = new URL('/api/socials/youtube/connect', window.location.origin);
       url.searchParams.set('workspaceId', workspaceId);
       url.searchParams.set('userId', user.uid);
       
       window.location.href = url.toString();
     } else if (platform === 'instagram') {
       // Redirect to Instagram OAuth with URL parameters
-      const url = new URL('/api/socials/instagram', window.location.origin);
+      const url = new URL('/api/socials/instagram/connect', window.location.origin);
       url.searchParams.set('workspaceId', workspaceId);
       url.searchParams.set('userId', user.uid);
       
       window.location.href = url.toString();
     } else if (platform === 'reddit') {
       // Redirect to Reddit OAuth with URL parameters
-      const url = new URL('/api/socials/reddit', window.location.origin);
+      const url = new URL('/api/socials/reddit/connect', window.location.origin);
       url.searchParams.set('workspaceId', workspaceId);
       url.searchParams.set('userId', user.uid);
       
       window.location.href = url.toString();
     } else if (platform === 'tiktok') {
       // Redirect to TikTok OAuth with URL parameters
-      const url = new URL('/api/socials/tiktok', window.location.origin);
+      const url = new URL('/api/socials/tiktok/connect', window.location.origin);
       url.searchParams.set('workspaceId', workspaceId);
       url.searchParams.set('userId', user.uid);
       
       window.location.href = url.toString();
     } else if (platform === 'pinterest') {
       // Redirect to Pinterest OAuth with URL parameters
-      const url = new URL('/api/socials/pinterest', window.location.origin);
+      const url = new URL('/api/socials/pinterest/connect', window.location.origin);
       url.searchParams.set('workspaceId', workspaceId);
       url.searchParams.set('userId', user.uid);
       

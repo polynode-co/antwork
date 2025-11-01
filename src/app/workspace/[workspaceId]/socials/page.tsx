@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useRef } from 'react';
 import { useSearchParams, useRouter, useParams } from 'next/navigation';
 import { useWorkspace } from '@/contexts/workspace-context';
 import { Button } from '@/components/ui/button';
@@ -41,12 +41,65 @@ export default function SocialsPage() {
     platform: string;
   } | null>(null);
 
+  // Track processed success/error params to prevent duplicate toasts
+  const processedParamsRef = useRef<string>('');
+
+  const loadSocialAccounts = useCallback(async () => {
+    if (!user?.uid || !currentWorkspace?.id) return;
+
+    try {
+      setAccountsLoading(true);
+      const accountsRef = collection(db, 'social_accounts');
+      const q = query(
+        accountsRef,
+        where('workspaceId', '==', currentWorkspace.id),
+        where('ownerId', '==', user.uid),
+        where('isActive', '==', true)
+      );
+      const snapshot = await getDocs(q);
+
+      const accountsData: SocialAccount[] = [];
+      snapshot.docs.forEach((docSnap) => {
+        const data = docSnap.data();
+        const account = {
+          id: docSnap.id,
+          ...data,
+          connectedAt: data.connectedAt?.toDate(),
+          lastSyncAt: data.lastSyncAt?.toDate(),
+          expiresAt: data.expiresAt?.toDate(),
+        } as SocialAccount;
+        accountsData.push(account);
+      });
+
+      setAccounts(accountsData);
+    } catch (error) {
+      console.error('Error loading social accounts:', error);
+      toast.error('Failed to load social accounts');
+    } finally {
+      setAccountsLoading(false);
+    }
+  }, [user?.uid, currentWorkspace?.id]);
+
   // Handle success and error messages from OAuth callbacks
   useEffect(() => {
     const success = searchParams.get('success');
     const error = searchParams.get('error');
+    
+    // Create a unique key for this combination of params
+    const paramsKey = `${success || ''}_${error || ''}`;
+    
+    // Skip if we've already processed these exact params
+    if (paramsKey === processedParamsRef.current || (!success && !error)) {
+      return;
+    }
+    
+    // Mark as processed immediately
+    processedParamsRef.current = paramsKey;
 
     if (success) {
+      // Clear the success parameter from URL immediately to prevent re-processing
+      window.history.replaceState({}, '', window.location.pathname);
+      
       switch (success) {
         case 'x_connected':
           toast.success('X (Twitter) account connected successfully!');
@@ -78,8 +131,7 @@ export default function SocialsPage() {
         default:
           toast.success('Social account connected successfully!');
       }
-      // Clear the success parameter from URL and reload accounts
-      window.history.replaceState({}, '', window.location.pathname);
+      // Reload accounts
       loadSocialAccounts();
     } else if (error) {
       switch (error) {
@@ -134,47 +186,10 @@ export default function SocialsPage() {
         default:
           toast.error('An error occurred while connecting your account.');
       }
-      // Clear the error parameter from URL
+      // Clear the error parameter from URL immediately
       window.history.replaceState({}, '', window.location.pathname);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchParams]);
-
-  const loadSocialAccounts = useCallback(async () => {
-    if (!user?.uid || !currentWorkspace?.id) return;
-
-    try {
-      setAccountsLoading(true);
-      const accountsRef = collection(db, 'social_accounts');
-      const q = query(
-        accountsRef,
-        where('workspaceId', '==', currentWorkspace.id),
-        where('ownerId', '==', user.uid),
-        where('isActive', '==', true)
-      );
-      const snapshot = await getDocs(q);
-
-      const accountsData: SocialAccount[] = [];
-      snapshot.docs.forEach((docSnap) => {
-        const data = docSnap.data();
-        const account = {
-          id: docSnap.id,
-          ...data,
-          connectedAt: data.connectedAt?.toDate(),
-          lastSyncAt: data.lastSyncAt?.toDate(),
-          expiresAt: data.expiresAt?.toDate(),
-        } as SocialAccount;
-        accountsData.push(account);
-      });
-
-      setAccounts(accountsData);
-    } catch (error) {
-      console.error('Error loading social accounts:', error);
-      toast.error('Failed to load social accounts');
-    } finally {
-      setAccountsLoading(false);
-    }
-  }, [user?.uid, currentWorkspace?.id]);
+  }, [searchParams, loadSocialAccounts]);
 
   useEffect(() => {
     if (currentWorkspace?.id && user?.uid) {
@@ -222,49 +237,49 @@ export default function SocialsPage() {
     }
 
     if (platform === 'linkedin') {
-      const url = new URL('/api/socials/linkedin', window.location.origin);
+      const url = new URL('/api/socials/linkedin/connect', window.location.origin);
       url.searchParams.set('workspaceId', workspaceId);
       url.searchParams.set('userId', user.uid);
       window.location.href = url.toString();
     } else if (platform === 'x') {
-      const url = new URL('/api/socials/x', window.location.origin);
+      const url = new URL('/api/socials/x/connect', window.location.origin);
       url.searchParams.set('workspaceId', workspaceId);
       url.searchParams.set('userId', user.uid);
       window.location.href = url.toString();
     } else if (platform === 'facebook') {
-      const url = new URL('/api/socials/facebook', window.location.origin);
+      const url = new URL('/api/socials/facebook/connect', window.location.origin);
       url.searchParams.set('workspaceId', workspaceId);
       url.searchParams.set('userId', user.uid);
       window.location.href = url.toString();
     } else if (platform === 'threads') {
       const token = await user.getIdToken();
-      const url = new URL('/api/socials/threads', window.location.origin);
+      const url = new URL('/api/socials/threads/connect', window.location.origin);
       url.searchParams.set('token', token);
       url.searchParams.set('workspaceId', workspaceId);
       url.searchParams.set('userId', user.uid);
       window.location.href = url.toString();
     } else if (platform === 'youtube') {
-      const url = new URL('/api/socials/youtube', window.location.origin);
+      const url = new URL('/api/socials/youtube/connect', window.location.origin);
       url.searchParams.set('workspaceId', workspaceId);
       url.searchParams.set('userId', user.uid);
       window.location.href = url.toString();
     } else if (platform === 'instagram') {
-      const url = new URL('/api/socials/instagram', window.location.origin);
+      const url = new URL('/api/socials/instagram/connect', window.location.origin);
       url.searchParams.set('workspaceId', workspaceId);
       url.searchParams.set('userId', user.uid);
       window.location.href = url.toString();
     } else if (platform === 'reddit') {
-      const url = new URL('/api/socials/reddit', window.location.origin);
+      const url = new URL('/api/socials/reddit/connect', window.location.origin);
       url.searchParams.set('workspaceId', workspaceId);
       url.searchParams.set('userId', user.uid);
       window.location.href = url.toString();
     } else if (platform === 'tiktok') {
-      const url = new URL('/api/socials/tiktok', window.location.origin);
+      const url = new URL('/api/socials/tiktok/connect', window.location.origin);
       url.searchParams.set('workspaceId', workspaceId);
       url.searchParams.set('userId', user.uid);
       window.location.href = url.toString();
     } else if (platform === 'pinterest') {
-      const url = new URL('/api/socials/pinterest', window.location.origin);
+      const url = new URL('/api/socials/pinterest/connect', window.location.origin);
       url.searchParams.set('workspaceId', workspaceId);
       url.searchParams.set('userId', user.uid);
       window.location.href = url.toString();
