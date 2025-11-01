@@ -12,6 +12,7 @@ import { Badge } from '@/components/ui/badge'
 import { UpdateCampaignDialog } from '@/components/forms/campaigns/update-campaign-form'
 import { PostPreviewDialog } from '@/components/posts/post-preview-dialog'
 import { BrandedLoading } from '@/components/ui/branded-loading'
+import { EmptyState } from '@/components/ui/empty-state'
 import { ScheduledPost, Campaign } from '@/types/database'
 import { POST_STATUS_COLORS } from '@/lib/status-constants'
 import { renderBoldText } from '@/lib/utils'
@@ -461,36 +462,30 @@ export default function CampaignDetailsPage() {
             </div>
           </div>
         ) : (
-          <Card className="border-gray-300 bg-white">
-            <CardContent className="flex flex-col items-center justify-center py-12">
-              <div className="w-16 h-16 bg-palette-gold/10 rounded-full flex items-center justify-center mb-4">
-                <FileText className="h-8 w-8 text-palette-gold" />
-              </div>
-              <h3 className="text-lg font-semibold text-palette-navy mb-2">
-                {activeFilter === 'all' ? 'No posts yet' :
-                 activeFilter === 'scheduled' ? 'No scheduled posts' :
-                 activeFilter === 'draft' ? 'No draft posts' :
-                 activeFilter === 'published' ? 'No published posts' :
-                 'No failed posts'}
-              </h3>
-              <p className="text-palette-navy/60 text-sm text-center max-w-sm mb-6">
-                {activeFilter === 'all' ? 'Schedule your first post for this campaign to get started' :
-                 activeFilter === 'scheduled' ? 'Create scheduled posts to see them here' :
-                 activeFilter === 'draft' ? 'Create draft posts to see them here' :
-                 activeFilter === 'published' ? 'Published posts will appear here' :
-                 'Failed posts will appear here if any occur'}
-              </p>
-              {activeFilter === 'all' && (
-                <Button 
-                  className="bg-palette-gold hover:bg-palette-gold/90 text-palette-navy"
-                  onClick={() => router.push(`/workspace/${workspaceId}/compose`)}
-                >
-                  <Calendar className="h-4 w-4 mr-2" />
-                  Schedule First Post
-                </Button>
-              )}
-            </CardContent>
-          </Card>
+          <EmptyState
+            icon={FileText}
+            title={
+              activeFilter === 'all' ? 'No posts yet' :
+              activeFilter === 'scheduled' ? 'No scheduled posts' :
+              activeFilter === 'draft' ? 'No draft posts' :
+              activeFilter === 'published' ? 'No published posts' :
+              'No failed posts'
+            }
+            description={
+              activeFilter === 'all' ? 'Schedule your first post for this campaign to get started' :
+              activeFilter === 'scheduled' ? 'Create scheduled posts to see them here' :
+              activeFilter === 'draft' ? 'Create draft posts to see them here' :
+              activeFilter === 'published' ? 'Published posts will appear here' :
+              'Failed posts will appear here if any occur'
+            }
+            action={
+              activeFilter === 'all' ? {
+                label: 'Schedule First Post',
+                onClick: () => router.push(`/workspace/${workspaceId}/compose`),
+                icon: Calendar,
+              } : undefined
+            }
+          />
         )}
 
       </div>

@@ -21,6 +21,7 @@ import {
 } from "@/components/ui/alert-dialog"
 import { Campaign } from '@/types/database'
 import { BrandedLoading } from '@/components/ui/branded-loading'
+import { EmptyState } from '@/components/ui/empty-state'
 import { CreateCampaignModal } from '@/components/forms/campaigns/create-campaign-modal'
 import { PostPreviewDialog } from '@/components/posts/post-preview-dialog'
 import { ScheduledPost } from '@/types/database'
@@ -194,24 +195,16 @@ export default function CampaignsPage() {
             <BrandedLoading />
           </div>
         ) : campaigns.length === 0 ? (
-          <Card className="border-gray-300 bg-white">
-            <CardContent className="flex flex-col items-center justify-center py-12">
-              <div className="w-16 h-16 bg-palette-gold/10 rounded-full flex items-center justify-center mb-4">
-                <Megaphone className="h-8 w-8 text-palette-gold" />
-              </div>
-              <h3 className="text-lg font-semibold text-palette-navy mb-2">No campaigns yet</h3>
-              <p className="text-palette-navy/60 text-sm text-center max-w-sm mb-4">
-                Create your first campaign to get started
-              </p>
-              <Button
-                onClick={() => setCreateModalOpen(true)}
-                className="bg-palette-gold hover:bg-palette-gold/90 text-palette-navy font-semibold"
-              >
-                <Plus className="h-4 w-4 mr-2" />
-                Create Campaign
-              </Button>
-            </CardContent>
-          </Card>
+          <EmptyState
+            icon={Megaphone}
+            title="No campaigns yet"
+            description="Create your first campaign to organize and schedule your social media posts"
+            action={{
+              label: 'Create Campaign',
+              onClick: () => setCreateModalOpen(true),
+              icon: Plus,
+            }}
+          />
         ) : (
           <div className="space-y-6">
             {campaigns.map((campaign) => {

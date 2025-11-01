@@ -10,7 +10,6 @@ import { DatabaseService } from '@/services/database-service';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import Image from 'next/image';
 import { db } from '@/lib/firebase';
 import { collection, query, where, getDocs, doc, setDoc, Timestamp } from 'firebase/firestore';
@@ -37,6 +36,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { SocialIconButton } from '@/components/socials/social-icon-button';
+import { ConnectedSocialAccount } from '@/components/socials/connected-social-account';
 import { PlanCard } from '@/components/pricing/plan-card';
 import { PLANS } from '@/components/pricing/plan-data';
 import { PlanComparisonTable } from '@/components/pricing/plan-comparison-table';
@@ -645,9 +645,54 @@ export default function OnboardingPage() {
   };
 
   const handleConnectSocial = async (platform: 'twitter' | 'facebook' | 'instagram' | 'linkedin' | 'youtube') => {
-    if (!user?.uid || !workspaceId) {
-      toast.error('Please wait while we set up your workspace');
+    if (!user?.uid) {
+      toast.error('Please sign in to continue');
       return;
+    }
+
+    // Create workspace if it doesn't exist
+    let targetWorkspaceId = workspaceId;
+    if (!targetWorkspaceId) {
+      console.log('[Onboarding] Creating workspace before connecting social account...');
+      setIsCreatingWorkspace(true);
+      
+      try {
+        const newWorkspaceId = await DatabaseService.createWorkspace(user.uid, {
+          name: 'My Workspace',
+          description: ''
+        });
+        console.log('[Onboarding] Successfully created workspace:', newWorkspaceId);
+        targetWorkspaceId = newWorkspaceId;
+        setWorkspaceId(newWorkspaceId);
+        setUserLocalStorage('onboarding_workspace_id', newWorkspaceId);
+        setUserLocalStorage('is_onboarding', 'true');
+        
+        // Save form data to brand profile if available
+        const brandProfileData: Record<string, string | Timestamp> = {
+          workspaceId: newWorkspaceId,
+          updatedAt: Timestamp.now()
+        };
+        
+        if (formData.industry) {
+          brandProfileData.industry = formData.industry;
+        }
+        if (formData.website) {
+          brandProfileData.website = formData.website;
+        }
+        
+        if (Object.keys(brandProfileData).length > 2) {
+          console.log('[Onboarding] Saving brand profile data:', brandProfileData);
+          const brandProfileRef = doc(db, 'brand_profiles', newWorkspaceId);
+          await setDoc(brandProfileRef, brandProfileData, { merge: true });
+        }
+      } catch (error) {
+        console.error('[Onboarding] Error creating workspace:', error);
+        toast.error('Failed to create workspace. Please try again.');
+        setIsCreatingWorkspace(false);
+        return;
+      } finally {
+        setIsCreatingWorkspace(false);
+      }
     }
 
     // Map platform names to API endpoints
@@ -679,13 +724,13 @@ export default function OnboardingPage() {
         const token = await user.getIdToken();
         const url = new URL(`/api/socials/threads`, window.location.origin);
         url.searchParams.set('token', token);
-        url.searchParams.set('workspaceId', workspaceId);
+        url.searchParams.set('workspaceId', targetWorkspaceId);
         url.searchParams.set('userId', user.uid);
         url.searchParams.set('onboarding', 'true'); // Mark as onboarding flow
         window.location.href = url.toString();
       } else {
         const url = new URL(`/api/socials/${apiPlatform}`, window.location.origin);
-        url.searchParams.set('workspaceId', workspaceId);
+        url.searchParams.set('workspaceId', targetWorkspaceId);
         url.searchParams.set('userId', user.uid);
         url.searchParams.set('onboarding', 'true'); // Mark as onboarding flow
         window.location.href = url.toString();
@@ -696,35 +741,6 @@ export default function OnboardingPage() {
     }
   };
 
-  const getPlatformIcon = (platform: string) => {
-    switch (platform) {
-      case 'linkedin':
-        return { icon: 'in', color: 'bg-[#0A66C2]' };
-      case 'x':
-        return { icon: '𝕏', color: 'bg-black' };
-      case 'facebook':
-        return { icon: 'f', color: 'bg-[#1877F2]' };
-      case 'threads':
-        return { icon: '@', color: 'bg-black' };
-      default:
-        return { icon: '?', color: 'bg-gray-500' };
-    }
-  };
-
-  const getPlatformName = (platform: string) => {
-    switch (platform) {
-      case 'linkedin':
-        return 'LinkedIn';
-      case 'x':
-        return 'X (Twitter)';
-      case 'facebook':
-        return 'Facebook';
-      case 'threads':
-        return 'Threads';
-      default:
-        return platform;
-    }
-  };
 
   if (!user || userProfile?.onboardingCompleted) {
     return <BrandedLoading message="Redirecting..." size="sm" />;
@@ -975,22 +991,22 @@ export default function OnboardingPage() {
                   <SocialIconButton
                     platform="linkedin"
                     onConnect={() => handleConnectSocial('linkedin')}
-                    disabled={!workspaceId || isCreatingWorkspace || loadingAccounts}
+                    disabled={isCreatingWorkspace || loadingAccounts}
                   />
                   <SocialIconButton
                     platform="x"
                     onConnect={() => handleConnectSocial('twitter')}
-                    disabled={!workspaceId || isCreatingWorkspace || loadingAccounts}
+                    disabled={isCreatingWorkspace || loadingAccounts}
                   />
                   <SocialIconButton
                     platform="facebook"
                     onConnect={() => handleConnectSocial('facebook')}
-                    disabled={!workspaceId || isCreatingWorkspace || loadingAccounts}
+                    disabled={isCreatingWorkspace || loadingAccounts}
                   />
                   <SocialIconButton
                     platform="threads"
                     onConnect={() => handleConnectSocial('instagram')}
-                    disabled={!workspaceId || isCreatingWorkspace || loadingAccounts}
+                    disabled={isCreatingWorkspace || loadingAccounts}
                   />
                 </div>
 
@@ -1002,50 +1018,15 @@ export default function OnboardingPage() {
                 ) : connectedAccounts.length > 0 ? (
                   <div>
                     <h3 className="text-base md:text-lg font-semibold text-palette-navy mb-3 md:mb-4">Connected Accounts</h3>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 md:gap-4">
-                      {connectedAccounts.map((account) => {
-                        const platformIcon = getPlatformIcon(account.platform);
-                        const platformName = getPlatformName(account.platform);
-                        
-                        return (
-                          <Card key={account.id} className="bg-white border-gray-300 shadow-sm">
-                            <CardHeader className="pb-3">
-                              <div className="flex items-center gap-3">
-                                <div className={`w-10 h-10 rounded-lg ${platformIcon.color} flex items-center justify-center`}>
-                                  <span className="text-white text-sm font-bold">{platformIcon.icon}</span>
-                                </div>
-                                <div>
-                                  <CardTitle className="text-base text-palette-navy">{platformName}</CardTitle>
-                                  <p className="text-xs text-gray-500">
-                                    {account.accountType === 'organization' ? 'Company Page' : 
-                                     account.accountType === 'page' ? 'Business Account' : 'Personal Account'}
-                                  </p>
-                                </div>
-                              </div>
-                            </CardHeader>
-                            <CardContent className="pt-0">
-                              <div className="flex items-center gap-3">
-                                {account.profileImageUrl && (
-                                  <Image
-                                    src={account.profileImageUrl}
-                                    alt={account.accountName}
-                                    width={32}
-                                    height={32}
-                                    className="w-8 h-8 rounded-full"
-                                  />
-                                )}
-                                <div className="flex-1 min-w-0">
-                                  <p className="font-medium text-gray-900 text-sm truncate">{account.accountName}</p>
-                                  <p className="text-xs text-gray-500 truncate">{account.accountHandle}</p>
-                                </div>
-                              </div>
-                              <div className="text-xs text-gray-400 mt-3">
-                                Connected {account.connectedAt?.toLocaleDateString()}
-                              </div>
-                            </CardContent>
-                          </Card>
-                        );
-                      })}
+                    <div className="flex flex-wrap gap-6 sm:gap-8">
+                      {connectedAccounts.map((account) => (
+                        <ConnectedSocialAccount
+                          key={account.id}
+                          account={account}
+                          showDisconnect={false}
+                          size="md"
+                        />
+                      ))}
                     </div>
                   </div>
                 ) : null}

@@ -1,0 +1,193 @@
+'use client';
+
+import React from 'react';
+import Image from 'next/image';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { Check } from 'lucide-react';
+import type { SocialAccount } from '@/types/database';
+import { cn } from '@/lib/utils';
+
+interface ConnectedSocialAccountProps {
+  account: SocialAccount;
+  onDisconnect?: (accountId: string, accountName: string, platform: string) => void;
+  showDisconnect?: boolean;
+  // Selection props
+  selectable?: boolean;
+  selected?: boolean;
+  onSelect?: (accountId: string) => void;
+  size?: 'sm' | 'md' | 'lg';
+}
+
+const getPlatformIcon = (platform: string) => {
+  switch (platform) {
+    case 'linkedin':
+      return { icon: 'in', color: 'bg-[#0A66C2]' };
+    case 'x':
+      return { icon: '𝕏', color: 'bg-black' };
+    case 'facebook':
+      return { icon: 'f', color: 'bg-[#1877F2]' };
+    case 'threads':
+      return { icon: '@', color: 'bg-black' };
+    default:
+      return { icon: '?', color: 'bg-gray-500' };
+  }
+};
+
+const getIcon = (name: string) => {
+  if (name.length <= 2) return name.toUpperCase();
+  return name.substring(0, 1).toUpperCase();
+};
+
+export function ConnectedSocialAccount({
+  account,
+  onDisconnect,
+  showDisconnect = false,
+  selectable = false,
+  selected = false,
+  onSelect,
+  size = 'md',
+}: ConnectedSocialAccountProps) {
+  const platformIcon = getPlatformIcon(account.platform);
+
+  // Size variants
+  const sizeClasses = {
+    sm: {
+      avatar: 'w-12 h-12',
+      badge: 'w-4 h-4',
+      badgeText: 'text-[10px]',
+      name: 'text-xs',
+      handle: 'text-[10px]',
+      maxWidth: 'max-w-[80px]',
+    },
+    md: {
+      avatar: 'w-16 h-16 sm:w-20 sm:h-20',
+      badge: 'w-5 h-5 sm:w-6 sm:h-6',
+      badgeText: 'text-xs',
+      name: 'text-sm sm:text-base',
+      handle: 'text-xs sm:text-sm',
+      maxWidth: 'max-w-[100px] sm:max-w-[120px]',
+    },
+    lg: {
+      avatar: 'w-20 h-20 sm:w-24 sm:h-24',
+      badge: 'w-6 h-6 sm:w-7 sm:h-7',
+      badgeText: 'text-xs sm:text-sm',
+      name: 'text-sm sm:text-base',
+      handle: 'text-xs sm:text-sm',
+      maxWidth: 'max-w-[120px] sm:max-w-[150px]',
+    },
+  };
+
+  const sizes = sizeClasses[size];
+
+  const handleClick = () => {
+    if (selectable && onSelect) {
+      onSelect(account.id);
+    }
+  };
+
+  const content = (
+    <>
+      {/* Profile Picture with Platform Badge */}
+      <div className="relative">
+        <Avatar
+          className={cn(
+            sizes.avatar,
+            'border-2 shadow-md transition-all relative overflow-hidden',
+            selectable
+              ? selected
+                ? 'border-palette-gold ring-2 ring-palette-gold/30'
+                : 'border-gray-200 hover:border-palette-gold/50 cursor-pointer'
+              : 'border-gray-200 group-hover:shadow-lg',
+            selectable && 'cursor-pointer'
+          )}
+          onClick={selectable ? handleClick : undefined}
+        >
+          {account.profileImageUrl ? (
+            <Image
+              src={account.profileImageUrl}
+              alt={account.accountName}
+              fill
+              sizes="(max-width: 768px) 64px, 80px"
+              className="object-cover"
+              quality={95}
+            />
+          ) : null}
+          <AvatarFallback className="bg-gradient-to-br from-gray-400 to-gray-600 text-white font-bold">
+            {getIcon(account.accountName)}
+          </AvatarFallback>
+        </Avatar>
+        {/* Platform Icon Badge */}
+        <div
+          className={cn(
+            `absolute -bottom-1 -right-1 ${platformIcon.color} rounded-full flex items-center justify-center border-2 border-white shadow-md`,
+            sizes.badge
+          )}
+        >
+          <span className={cn('text-white font-bold', sizes.badgeText)}>
+            {platformIcon.icon}
+          </span>
+        </div>
+        {/* Selected indicator */}
+        {selectable && selected && (
+          <div className="absolute -top-1 -right-1 w-5 h-5 bg-palette-gold rounded-full flex items-center justify-center border-2 border-white shadow-md">
+            <Check className="w-3 h-3 text-white" />
+          </div>
+        )}
+      </div>
+
+      {/* Account Info */}
+      <div className="mt-2 text-center">
+        <p className={cn('font-medium text-gray-900 truncate', sizes.name, sizes.maxWidth)}>
+          {account.accountName}
+        </p>
+        {account.accountHandle && (
+          <p className={cn('text-gray-500 truncate', sizes.handle, sizes.maxWidth)}>
+            {account.accountHandle}
+          </p>
+        )}
+        {!selectable && (
+          <p className="text-xs text-gray-400 mt-1">
+            {account.connectedAt?.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+          </p>
+        )}
+      </div>
+
+      {/* Disconnect Button (optional) */}
+      {showDisconnect && onDisconnect && (
+        <button
+          onClick={(e) => {
+            e.stopPropagation();
+            onDisconnect(account.id, account.accountName, account.platform);
+          }}
+          className="mt-2 text-xs text-red-600 hover:text-red-700 opacity-0 group-hover:opacity-100 transition-opacity"
+          aria-label={`Disconnect ${account.accountName}`}
+        >
+          Disconnect
+        </button>
+      )}
+
+    </>
+  );
+
+  if (selectable) {
+    return (
+      <button
+        type="button"
+        onClick={handleClick}
+        className={cn(
+          'relative flex flex-col items-center group transition-all',
+          selected && 'scale-105'
+        )}
+        aria-label={`Select ${account.accountName}`}
+        aria-pressed={selected}
+      >
+        {content}
+      </button>
+    );
+  }
+
+  return (
+    <div className="relative flex flex-col items-center group">{content}</div>
+  );
+}
+

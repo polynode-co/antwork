@@ -30,6 +30,7 @@ import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { PostPreviewDialog } from '@/components/posts/post-preview-dialog'
 import { BrandedLoading } from '@/components/ui/branded-loading'
+import { EmptyState } from '@/components/ui/empty-state'
 import { CorporateButton } from '@/components/ui/corporate-button'
 import { ScheduledPost } from '@/types/database'
 import { toast } from 'sonner'
@@ -672,30 +673,27 @@ export default function PostsPage() {
             </CardContent>
           </Card>
         ) : (
-          <Card className="border-gray-300 bg-white">
-            <CardContent className="flex flex-col items-center justify-center py-12">
-              <div className="w-16 h-16 bg-palette-gold/10 rounded-full flex items-center justify-center mb-4">
-                <FileText className="h-8 w-8 text-palette-gold" />
-              </div>
-              <h3 className="text-lg font-semibold text-palette-navy mb-2">
-                {searchQuery || statusFilter.length > 0 || platformFilter.length > 0 || campaignFilter.length > 0 
-                  ? 'No posts match your filters' 
-                  : 'No posts yet'}
-              </h3>
-              <p className="text-palette-navy/60 text-sm text-center max-w-sm mb-6">
-                {searchQuery || statusFilter.length > 0 || platformFilter.length > 0 || campaignFilter.length > 0
-                  ? 'Try adjusting your filters or search terms'
-                  : 'Create your first post to get started'}
-              </p>
-              {(!searchQuery && statusFilter.length === 0 && platformFilter.length === 0 && campaignFilter.length === 0) && (
-                <CorporateButton 
-                  onClick={() => router.push(`/workspace/${workspaceId}/compose`)}
-                >
-                  Create First Post
-                </CorporateButton>
-              )}
-            </CardContent>
-          </Card>
+          <EmptyState
+            icon={FileText}
+            title={
+              searchQuery || statusFilter.length > 0 || platformFilter.length > 0 || campaignFilter.length > 0
+                ? 'No posts match your filters'
+                : 'No posts yet'
+            }
+            description={
+              searchQuery || statusFilter.length > 0 || platformFilter.length > 0 || campaignFilter.length > 0
+                ? 'Try adjusting your filters or search terms to find what you\'re looking for'
+                : 'Create your first post to get started with scheduling and publishing content'
+            }
+            action={
+              !searchQuery && statusFilter.length === 0 && platformFilter.length === 0 && campaignFilter.length === 0
+                ? {
+                    label: 'Create First Post',
+                    onClick: () => router.push(`/workspace/${workspaceId}/compose`),
+                  }
+                : undefined
+            }
+          />
         )}
       </div>
 
