@@ -32,12 +32,14 @@ interface SocialConnectionsSettingsProps {
     x?: boolean;
     facebook?: boolean;
     threads?: boolean;
+    youtube?: boolean;
   };
   selectedAccounts?: {
     linkedin?: string[];
     x?: string[];
     facebook?: string[];
     threads?: string[];
+    youtube?: string[];
   };
 }
 
@@ -53,22 +55,26 @@ export function SocialConnectionsSettings({
     x: SocialAccount[];
     facebook: SocialAccount[];
     threads: SocialAccount[];
+    youtube: SocialAccount[];
   }>({
     linkedin: [],
     x: [],
     facebook: [],
     threads: [],
+    youtube: [],
   });
   const [selectedAccounts, setSelectedAccounts] = useState<{
     linkedin: string[];
     x: string[];
     facebook: string[];
     threads: string[];
+    youtube: string[];
   }>({
     linkedin: initialSelectedAccounts?.linkedin || [],
     x: initialSelectedAccounts?.x || [],
     facebook: initialSelectedAccounts?.facebook || [],
     threads: initialSelectedAccounts?.threads || [],
+    youtube: initialSelectedAccounts?.youtube || [],
   });
   const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState<'facebook' | 'linkedin' | null>(null);
@@ -76,7 +82,7 @@ export function SocialConnectionsSettings({
   const [pendingDisconnect, setPendingDisconnect] = useState<{
     accountId: string;
     accountName: string;
-    platform: 'linkedin' | 'x' | 'facebook' | 'threads';
+    platform: 'linkedin' | 'x' | 'facebook' | 'threads' | 'youtube';
   } | null>(null);
 
   const loadSocialAccounts = useCallback(async () => {
@@ -100,11 +106,13 @@ export function SocialConnectionsSettings({
         x: SocialAccount[];
         facebook: SocialAccount[];
         threads: SocialAccount[];
+        youtube: SocialAccount[];
       } = {
         linkedin: [],
         x: [],
         facebook: [],
         threads: [],
+        youtube: [],
       };
 
       snapshot.docs.forEach((docSnap) => {
@@ -117,8 +125,8 @@ export function SocialConnectionsSettings({
           expiresAt: data.expiresAt?.toDate(),
         } as SocialAccount;
         
-        if (data.platform === 'linkedin' || data.platform === 'x' || data.platform === 'facebook' || data.platform === 'threads') {
-          const platform = data.platform as 'linkedin' | 'x' | 'facebook' | 'threads';
+        if (data.platform === 'linkedin' || data.platform === 'x' || data.platform === 'facebook' || data.platform === 'threads' || data.platform === 'youtube') {
+          const platform = data.platform as 'linkedin' | 'x' | 'facebook' | 'threads' | 'youtube';
           accountsData[platform].push(account);
         }
       });
@@ -138,6 +146,7 @@ export function SocialConnectionsSettings({
           x: savedSelections.x || [],
           facebook: savedSelections.facebook || [],
           threads: savedSelections.threads || [],
+          youtube: savedSelections.youtube || [],
         };
 
         // Clean up stale account IDs and auto-select single-account platforms
@@ -219,6 +228,28 @@ export function SocialConnectionsSettings({
           }
         }
 
+        // Clean up YouTube accounts - remove stale IDs and auto-select if needed
+        if (accountsData.youtube.length > 0) {
+          const validYouTubeIds = newSelectedAccounts.youtube.filter((id: string) => 
+            accountsData.youtube.some(acc => acc.id === id)
+          );
+          if (validYouTubeIds.length === 0) {
+            // No valid selections, auto-select all YouTube accounts
+            newSelectedAccounts.youtube = accountsData.youtube.map(acc => acc.id);
+            needsAutoSave = true;
+          } else if (validYouTubeIds.length !== newSelectedAccounts.youtube.length) {
+            // Some stale IDs found, clean them up
+            newSelectedAccounts.youtube = validYouTubeIds;
+            needsAutoSave = true;
+          }
+        } else {
+          // No YouTube accounts, clear selection
+          if (newSelectedAccounts.youtube.length > 0) {
+            newSelectedAccounts.youtube = [];
+            needsAutoSave = true;
+          }
+        }
+
         console.log('🧹 Account cleanup completed:', {
           originalSelections: savedSelections,
           cleanedSelections: newSelectedAccounts,
@@ -252,7 +283,7 @@ export function SocialConnectionsSettings({
     loadSocialAccounts();
   }, [loadSocialAccounts, workspaceId]);
 
-  const handleConnect = async (platform: 'linkedin' | 'x' | 'facebook' | 'threads') => {
+  const handleConnect = async (platform: 'linkedin' | 'x' | 'facebook' | 'threads' | 'youtube') => {
     if (!user?.uid) {
       toast.error('You must be logged in to connect social accounts');
       return;
@@ -284,6 +315,13 @@ export function SocialConnectionsSettings({
       const token = await user.getIdToken();
       const url = new URL('/api/socials/threads', window.location.origin);
       url.searchParams.set('token', token);
+      url.searchParams.set('workspaceId', workspaceId);
+      url.searchParams.set('userId', user.uid);
+      
+      window.location.href = url.toString();
+    } else if (platform === 'youtube') {
+      // Redirect to YouTube OAuth with URL parameters
+      const url = new URL('/api/socials/youtube', window.location.origin);
       url.searchParams.set('workspaceId', workspaceId);
       url.searchParams.set('userId', user.uid);
       
@@ -329,7 +367,7 @@ export function SocialConnectionsSettings({
     }
   };
 
-  const handleAccountSelection = async (platform: 'linkedin' | 'x' | 'facebook' | 'threads', accountId: string, checked: boolean) => {
+  const handleAccountSelection = async (platform: 'linkedin' | 'x' | 'facebook' | 'threads' | 'youtube', accountId: string, checked: boolean) => {
     const newSelectedAccounts = { ...selectedAccounts };
     
     if (checked) {
@@ -357,7 +395,7 @@ export function SocialConnectionsSettings({
   };
 
 
-  const handleDisconnectAccount = (accountId: string, accountName: string, platform: 'linkedin' | 'x' | 'facebook' | 'threads') => {
+  const handleDisconnectAccount = (accountId: string, accountName: string, platform: 'linkedin' | 'x' | 'facebook' | 'threads' | 'youtube') => {
     setPendingDisconnect({ accountId, accountName, platform });
     setDisconnectDialogOpen(true);
   };
@@ -405,7 +443,7 @@ export function SocialConnectionsSettings({
     }
   };
 
-  const handleDisconnectPlatform = async (platform: 'linkedin' | 'x' | 'facebook' | 'threads') => {
+  const handleDisconnectPlatform = async (platform: 'linkedin' | 'x' | 'facebook' | 'threads' | 'youtube') => {
     const platformAccounts = accounts[platform];
     if (platformAccounts.length === 0) return;
 
@@ -426,11 +464,11 @@ export function SocialConnectionsSettings({
     );
   }
 
-  const renderAccountsList = (platform: 'linkedin' | 'x' | 'facebook' | 'threads', platformAccounts: SocialAccount[]) => {
+  const renderAccountsList = (platform: 'linkedin' | 'x' | 'facebook' | 'threads' | 'youtube', platformAccounts: SocialAccount[]) => {
     if (platformAccounts.length === 0) return null;
 
-    // For X and Threads, do not render selection UI – one account per connection
-    if (platform === 'x' || platform === 'threads') return null;
+    // For X, Threads, and YouTube, do not render selection UI – one account per connection
+    if (platform === 'x' || platform === 'threads' || platform === 'youtube') return null;
 
     // All Facebook accounts are pages now
     const selectableAccounts = platformAccounts;
@@ -581,6 +619,20 @@ export function SocialConnectionsSettings({
           />
           {/* No account selection for Threads - one account per connection */}
         </div>
+
+        {/* YouTube */}
+        <div>
+          <SocialConnectionCard
+            platform="youtube"
+            isConnected={accounts.youtube.length > 0}
+            onConnect={() => handleConnect('youtube')}
+            onDisconnect={accounts.youtube.length > 0 ? () => handleDisconnectPlatform('youtube') : undefined}
+            accountName={accounts.youtube[0]?.accountName}
+            accountHandle={accounts.youtube[0]?.accountHandle}
+            profileImageUrl={accounts.youtube[0]?.profileImageUrl}
+          />
+          {/* No account selection for YouTube - one account per connection */}
+        </div>
       </div>
 
       {/* Disconnect Confirmation Dialog */}
@@ -589,7 +641,7 @@ export function SocialConnectionsSettings({
           <AlertDialogHeader>
             <AlertDialogTitle className="text-palette-navy font-bold">Disconnect Account</AlertDialogTitle>
             <AlertDialogDescription className="text-gray-600">
-              Are you sure you want to disconnect your {pendingDisconnect?.platform === 'x' ? 'X' : pendingDisconnect?.platform === 'linkedin' ? 'LinkedIn' : pendingDisconnect?.platform === 'facebook' ? 'Facebook' : 'Threads'} account? 
+              Are you sure you want to disconnect your {pendingDisconnect?.platform === 'x' ? 'X' : pendingDisconnect?.platform === 'linkedin' ? 'LinkedIn' : pendingDisconnect?.platform === 'facebook' ? 'Facebook' : pendingDisconnect?.platform === 'threads' ? 'Threads' : 'YouTube'} account? 
               This will remove the connection and you&apos;ll need to reconnect to use it again.
             </AlertDialogDescription>
           </AlertDialogHeader>

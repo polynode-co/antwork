@@ -54,6 +54,7 @@ export interface Workspace {
       linkedin?: boolean;
       facebook?: boolean;
       threads?: boolean;
+      youtube?: boolean;
     };
     // Selected social accounts for posting (account IDs from social_accounts collection)
     selectedSocialAccounts?: {
@@ -61,6 +62,7 @@ export interface Workspace {
       x?: string[];
       facebook?: string[];
       threads?: string[];
+      youtube?: string[];
     };
     defaultPostingSchedule?: {
       timezone: string;
@@ -125,7 +127,7 @@ export interface ScheduledPost {
     mediaUrls?: string[];
   };
   scheduledFor: Date;
-  platforms: ('x' | 'linkedin' | 'facebook' | 'threads')[];
+  platforms: ('x' | 'linkedin' | 'facebook' | 'threads' | 'youtube')[];
   status: 'draft' | 'scheduled' | 'published' | 'failed';
   cloudTaskName?: string; // Cloud Tasks task name for cancellation
   createdAt: Date;
@@ -140,6 +142,7 @@ export interface ScheduledPost {
     linkedin?: 'success' | 'failed';
     facebook?: 'success' | 'failed';
     threads?: 'success' | 'failed';
+    youtube?: 'success' | 'failed';
   };
 }
 
@@ -147,7 +150,7 @@ export interface SocialAccount {
   id: string;
   workspaceId: string; // Workspace ID this account belongs to
   ownerId: string; // User ID who owns this account
-  platform: 'x' | 'linkedin' | 'facebook' | 'threads';
+  platform: 'x' | 'linkedin' | 'facebook' | 'threads' | 'youtube';
   accountId: string; // Platform-specific account ID
   accountName: string; // Display name on the platform
   accountHandle: string; // @username or handle

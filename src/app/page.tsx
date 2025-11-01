@@ -197,18 +197,21 @@ export default function LandingPage() {
               <p className="text-palette-navy font-semibold text-base md:text-lg tracking-wide">Works With Your Platforms</p>
               <div className="flex flex-wrap justify-center gap-4 md:gap-6">
                 {[
-                  { name: "X", icon: "𝕏", color: "bg-black", isImage: false },
-                  { name: "LinkedIn", icon: "in", color: "bg-blue-600", isImage: false },
-                  { name: "Facebook", icon: "f", color: "bg-blue-500", isImage: false },
-                  { name: "Threads", icon: "/threads.webp", color: "bg-black", isImage: true }
+                  { name: "LinkedIn", logo: "/linkedin-logo.png", isImage: true },
+                  { name: "X", logo: "/x-logo.png", isImage: true },
+                  { name: "YouTube", logo: "/youtube-logo.png", isImage: true },
+                  { name: "Facebook", logo: "/facebook-logo.png", isImage: true },
+                  { name: "Threads", logo: "/threads-logo.webp", isImage: true }
                 ].map((platform, index) => (
                   <div key={index} className="group flex flex-col items-center gap-2">
-                    <div className={`w-14 h-14 md:w-16 md:h-16 rounded-2xl ${platform.color} flex items-center justify-center text-white font-bold text-xl md:text-2xl shadow-lg group-hover:scale-110 group-hover:shadow-xl transition-all duration-200`}>
-                      {platform.isImage ? (
-                        <Image src={platform.icon} alt={platform.name} width={32} height={32} className="object-contain md:w-9 md:h-9" />
-                      ) : (
-                        platform.icon
-                      )}
+                    <div className="w-10 h-10 md:w-12 md:h-12 flex items-center justify-center group-hover:scale-110 transition-all duration-200">
+                      <Image 
+                        src={platform.logo} 
+                        alt={platform.name} 
+                        width={32} 
+                        height={32} 
+                        className="object-contain w-full h-full" 
+                      />
                     </div>
                     <span className="text-xs md:text-sm font-medium text-palette-navy/70 group-hover:text-palette-navy transition-colors duration-200">
                       {platform.name}

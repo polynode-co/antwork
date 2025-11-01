@@ -61,6 +61,9 @@ export default function SocialsPage() {
         case 'threads_connected':
           toast.success('Threads account connected successfully!');
           break;
+        case 'youtube_connected':
+          toast.success('YouTube account connected successfully!');
+          break;
         default:
           toast.success('Social account connected successfully!');
       }
@@ -80,6 +83,18 @@ export default function SocialsPage() {
           break;
         case 'threads_auth_failed':
           toast.error('Failed to connect Threads account. Please try again.');
+          break;
+        case 'youtube_auth_failed':
+          toast.error('Failed to connect YouTube account. Please try again.');
+          break;
+        case 'youtube_config_missing':
+          toast.error('YouTube configuration is missing. Please contact support.');
+          break;
+        case 'channel_fetch_failed':
+          toast.error('Failed to fetch YouTube channel information. Please try again.');
+          break;
+        case 'no_channel_found':
+          toast.error('No YouTube channel found. Please ensure you have a YouTube channel.');
           break;
         case 'connection_failed':
           toast.error('Failed to connect social account. Please try again.');
@@ -208,7 +223,7 @@ export default function SocialsPage() {
   };
 
 
-  const handleConnect = async (platform: 'linkedin' | 'x' | 'facebook' | 'threads') => {
+  const handleConnect = async (platform: 'linkedin' | 'x' | 'facebook' | 'threads' | 'youtube') => {
     if (!user?.uid) {
       toast.error('You must be logged in to connect social accounts');
       return;
@@ -233,6 +248,11 @@ export default function SocialsPage() {
       const token = await user.getIdToken();
       const url = new URL('/api/socials/threads', window.location.origin);
       url.searchParams.set('token', token);
+      url.searchParams.set('workspaceId', workspaceId);
+      url.searchParams.set('userId', user.uid);
+      window.location.href = url.toString();
+    } else if (platform === 'youtube') {
+      const url = new URL('/api/socials/youtube', window.location.origin);
       url.searchParams.set('workspaceId', workspaceId);
       url.searchParams.set('userId', user.uid);
       window.location.href = url.toString();
@@ -299,6 +319,10 @@ export default function SocialsPage() {
             <SocialIconButton
               platform="threads"
               onConnect={() => handleConnect('threads')}
+            />
+            <SocialIconButton
+              platform="youtube"
+              onConnect={() => handleConnect('youtube')}
             />
           </div>
         </div>

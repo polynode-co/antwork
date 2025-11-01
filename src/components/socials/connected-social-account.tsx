@@ -21,15 +21,17 @@ interface ConnectedSocialAccountProps {
 const getPlatformIcon = (platform: string) => {
   switch (platform) {
     case 'linkedin':
-      return { icon: 'in', color: 'bg-[#0A66C2]' };
+      return { icon: 'in', color: 'bg-[#0A66C2]', isImage: false };
     case 'x':
-      return { icon: '𝕏', color: 'bg-black' };
+      return { icon: '𝕏', color: 'bg-black', isImage: false };
     case 'facebook':
-      return { icon: 'f', color: 'bg-[#1877F2]' };
+      return { icon: 'f', color: 'bg-[#1877F2]', isImage: false };
     case 'threads':
-      return { icon: '@', color: 'bg-black' };
+      return { icon: '@', color: 'bg-black', isImage: false };
+    case 'youtube':
+      return { icon: '/youtube-logo.png', color: 'bg-[#FF0000]', isImage: true };
     default:
-      return { icon: '?', color: 'bg-gray-500' };
+      return { icon: '?', color: 'bg-gray-500', isImage: false };
   }
 };
 
@@ -120,12 +122,23 @@ export function ConnectedSocialAccount({
         <div
           className={cn(
             `absolute -bottom-1 -right-1 ${platformIcon.color} rounded-full flex items-center justify-center border-2 border-white shadow-md`,
-            sizes.badge
+            sizes.badge,
+            platformIcon.isImage && 'p-0.5'
           )}
         >
-          <span className={cn('text-white font-bold', sizes.badgeText)}>
-            {platformIcon.icon}
-          </span>
+          {platformIcon.isImage ? (
+            <Image
+              src={platformIcon.icon}
+              alt={account.platform}
+              width={16}
+              height={16}
+              className="object-contain w-full h-full"
+            />
+          ) : (
+            <span className={cn('text-white font-bold', sizes.badgeText)}>
+              {platformIcon.icon}
+            </span>
+          )}
         </div>
         {/* Selected indicator */}
         {selectable && selected && (

@@ -711,10 +711,7 @@ export default function OnboardingPage() {
       return;
     }
 
-    if (apiPlatform === 'youtube') {
-      toast.error('YouTube connection coming soon!');
-      return;
-    }
+    // YouTube is now supported, no need to block it
 
     try {
       // Store current step so we can return here after OAuth
@@ -1006,6 +1003,11 @@ export default function OnboardingPage() {
                   <SocialIconButton
                     platform="threads"
                     onConnect={() => handleConnectSocial('instagram')}
+                    disabled={isCreatingWorkspace || loadingAccounts}
+                  />
+                  <SocialIconButton
+                    platform="youtube"
+                    onConnect={() => handleConnectSocial('youtube')}
                     disabled={isCreatingWorkspace || loadingAccounts}
                   />
                 </div>

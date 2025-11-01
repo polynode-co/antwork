@@ -72,7 +72,8 @@ export function UpdatePostDialog({ trigger, post, onSuccess, open, onOpenChange 
           x: [],
           threads: [],
           linkedin: [],
-          facebook: []
+          facebook: [],
+          youtube: []
         }
         
         snapshot.docs.forEach(doc => {
@@ -100,6 +101,16 @@ export function UpdatePostDialog({ trigger, post, onSuccess, open, onOpenChange 
           )
           if (hasActiveAccount) {
             platforms.push('threads')
+          }
+        }
+
+        // YouTube - verify account exists and is selected
+        if (selectedAccounts.youtube && selectedAccounts.youtube.length > 0) {
+          const hasActiveAccount = selectedAccounts.youtube.some(id => 
+            activeAccountsByPlatform.youtube.includes(id)
+          )
+          if (hasActiveAccount) {
+            platforms.push('youtube')
           }
         }
 

@@ -1,0 +1,49 @@
+import { NextRequest, NextResponse } from 'next/server';
+
+export async function GET(request: NextRequest) {
+  const searchParams = request.nextUrl.searchParams;
+  const workspaceId = searchParams.get('workspaceId');
+  const userId = searchParams.get('userId');
+  const onboarding = searchParams.get('onboarding') === 'true';
+
+  if (!workspaceId || !userId) {
+    return NextResponse.json(
+      { error: 'Missing workspaceId or userId' },
+      { status: 400 }
+    );
+  }
+
+  const clientId = process.env.YOUTUBE_CLIENT_ID;
+  const redirectUri = `${process.env.NEXT_PUBLIC_APP_URL}/api/socials/youtube/callback`;
+
+  if (!clientId) {
+    return NextResponse.json(
+      { error: 'YouTube client ID not configured' },
+      { status: 500 }
+    );
+  }
+
+  // Store state in query params for verification in callback
+  const state = Buffer.from(JSON.stringify({
+    workspaceId,
+    userId,
+    onboarding,
+  })).toString('base64url');
+
+  // YouTube Data API v3 scopes
+  // https://www.googleapis.com/auth/youtube.upload - Upload videos
+  // https://www.googleapis.com/auth/youtube - Full access (includes upload)
+  const scope = 'https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly';
+
+  const authUrl = `https://accounts.google.com/o/oauth2/v2/auth?` +
+    `client_id=${encodeURIComponent(clientId)}&` +
+    `redirect_uri=${encodeURIComponent(redirectUri)}&` +
+    `response_type=code&` +
+    `scope=${encodeURIComponent(scope)}&` +
+    `access_type=offline&` +
+    `prompt=consent&` +
+    `state=${encodeURIComponent(state)}`;
+
+  return NextResponse.redirect(authUrl);
+}
+
