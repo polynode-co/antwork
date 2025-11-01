@@ -722,7 +722,7 @@ export default function OnboardingPage() {
       
       if (apiPlatform === 'threads') {
         const token = await user.getIdToken();
-        const url = new URL(`/api/socials/threads`, window.location.origin);
+        const url = new URL(`/api/socials/threads/connect`, window.location.origin);
         url.searchParams.set('token', token);
         url.searchParams.set('workspaceId', targetWorkspaceId);
         url.searchParams.set('userId', user.uid);

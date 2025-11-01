@@ -8,7 +8,7 @@ import Image from 'next/image';
 import { toast } from 'sonner';
 
 interface SocialConnectionCardProps {
-  platform: 'linkedin' | 'x' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'reddit' | 'tiktok';
+  platform: 'linkedin' | 'x' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'reddit' | 'tiktok' | 'pinterest';
   isConnected: boolean;
   onConnect: () => void;
   onDisconnect?: () => void;
@@ -97,6 +97,15 @@ const platformConfig = {
     ),
     color: 'border-gray-800',
     bgColor: 'bg-gray-800/5',
+  },
+  pinterest: {
+    name: 'Pinterest',
+    description: 'Connect your Pinterest account to create and manage pins',
+    logo: (
+      <Image src="/pinterest-logo.svg" alt="Pinterest" width={48} height={48} className="object-contain" />
+    ),
+    color: 'border-[#BD081C]',
+    bgColor: 'bg-[#BD081C]/5',
   },
 };
 
