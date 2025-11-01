@@ -36,6 +36,7 @@ const DEV_DATABASE_ID = '(default)';
 // Collections to clean up (in order of dependencies)
 const COLLECTIONS = [
   'posts',
+  'media',
   'social_accounts',
   'campaigns',
   'brand_profiles',

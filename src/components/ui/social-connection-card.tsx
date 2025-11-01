@@ -8,7 +8,7 @@ import Image from 'next/image';
 import { toast } from 'sonner';
 
 interface SocialConnectionCardProps {
-  platform: 'linkedin' | 'x' | 'facebook' | 'threads';
+  platform: 'linkedin' | 'x' | 'facebook' | 'threads' | 'youtube';
   isConnected: boolean;
   onConnect: () => void;
   onDisconnect?: () => void;
@@ -59,6 +59,15 @@ const platformConfig = {
     ),
     color: 'border-gray-800',
     bgColor: 'bg-gray-800/5',
+  },
+  youtube: {
+    name: 'YouTube',
+    description: 'Connect your YouTube channel for video uploads',
+    logo: (
+      <Image src="/youtube-logo.png" alt="YouTube" width={48} height={48} className="object-contain" />
+    ),
+    color: 'border-[#FF0000]',
+    bgColor: 'bg-[#FF0000]/5',
   },
 };
 

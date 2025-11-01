@@ -486,13 +486,184 @@ async function publishToX(account: SocialAccount, post: ScheduledPost): Promise<
 }
 
 /**
- * Publish to YouTube (placeholder)
+ * Publish to YouTube
+ * YouTube primarily supports video uploads, so we'll upload the first video from mediaUrls
+ * If no video is provided, we'll throw an error explaining that YouTube requires video content
  */
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
 async function publishToYouTube(account: SocialAccount, post: ScheduledPost): Promise<void> {
-  console.log(`Publishing to YouTube account: ${account.accountName}`);
-  // TODO: Implement YouTube API publishing
-  throw new Error('YouTube publishing not yet implemented');
+  console.log('Publishing to YouTube:', {
+    accountName: account.accountName,
+    accountId: account.accountId,
+    hasAccessToken: !!account.accessToken,
+    contentLength: post.content?.text?.length || 0,
+    mediaCount: post.content?.mediaUrls?.length || 0
+  });
+
+  if (!account.accessToken) {
+    console.error('No access token for YouTube account:', account.accountName);
+    throw new Error(`No YouTube access token found for account: ${account.accountName}`);
+  }
+
+  const postText = post.content?.text?.trim() || '';
+  
+  // YouTube requires video content - check if we have video media
+  if (!post.content?.mediaUrls || post.content.mediaUrls.length === 0) {
+    throw new Error('YouTube requires video content. Please add a video file to your post.');
+  }
+
+  // Find the first video file
+  let videoPath: string | null = null;
+  let videoContentType: string = 'video/mp4';
+
+  for (const mediaUrl of post.content.mediaUrls) {
+    try {
+      // Extract the path from the Firebase Storage URL
+      const pathMatch = mediaUrl.match(/\/o\/(.+?)\?/);
+      if (!pathMatch || !pathMatch[1]) {
+        console.warn(`Invalid Firebase Storage URL format: ${mediaUrl}`);
+        continue;
+      }
+
+      const path = decodeURIComponent(pathMatch[1]);
+      
+      // Check if this is a video file
+      const isVideo = /\.(mp4|mov|avi|wmv|flv|webm|mkv)$/i.test(path);
+      if (!isVideo) {
+        console.log(`Skipping non-video file: ${path}`);
+        continue;
+      }
+
+      // Download from Firebase Storage to verify it exists and get metadata
+      const bucket = admin.storage().bucket();
+      const file = bucket.file(path);
+
+      const [exists] = await file.exists();
+      if (!exists) {
+        console.warn(`File not found in storage: ${path}`);
+        continue;
+      }
+
+      const [metadata] = await file.getMetadata();
+      const contentType = metadata.contentType || 'video/mp4';
+
+      // Use the first video file found
+      videoPath = path;
+      videoContentType = contentType;
+      break;
+    } catch (error) {
+      console.error(`Error checking media file ${mediaUrl}:`, error);
+      continue;
+    }
+  }
+
+  if (!videoPath) {
+    throw new Error('No video file found in post media. YouTube requires video content.');
+  }
+
+  console.log('Found video file:', { videoPath, videoContentType });
+
+  // Download video from Firebase Storage
+  const bucket = admin.storage().bucket();
+  const file = bucket.file(videoPath);
+  const [fileBuffer] = await file.download();
+
+  console.log('Downloaded video:', {
+    path: videoPath,
+    size: fileBuffer.length,
+    contentType: videoContentType
+  });
+
+  // Prepare video metadata for YouTube
+  const videoTitle = postText || `Post from ${new Date().toLocaleDateString()}`;
+  const videoDescription = postText || '';
+  const videoTags = post.content.hashtags?.join(',') || '';
+
+  // YouTube Data API v3 - Resumable upload
+  // Step 1: Initialize resumable upload
+  const videoMetadata = {
+    snippet: {
+      title: videoTitle.substring(0, 100), // YouTube title limit is 100 chars
+      description: videoDescription.substring(0, 5000), // YouTube description limit is 5000 chars
+      tags: videoTags.split(',').map(tag => tag.trim().substring(0, 30)).filter(Boolean),
+      categoryId: '22', // People & Blogs category
+    },
+    status: {
+      privacyStatus: 'public', // Can be changed to 'unlisted' or 'private' if needed
+    },
+  };
+
+  // Initialize resumable upload session
+  const initiateResponse = await fetch(
+    `https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status`,
+    {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${account.accessToken}`,
+        'Content-Type': 'application/json',
+        'X-Upload-Content-Type': videoContentType,
+        'X-Upload-Content-Length': fileBuffer.length.toString(),
+      },
+      body: JSON.stringify(videoMetadata),
+    }
+  );
+
+  if (!initiateResponse.ok) {
+    const errorText = await initiateResponse.text();
+    console.error('YouTube upload initiation failed:', {
+      status: initiateResponse.status,
+      statusText: initiateResponse.statusText,
+      error: errorText,
+    });
+
+    // Try to refresh token if expired
+    if (initiateResponse.status === 401 && account.refreshToken) {
+      throw new Error('YouTube access token expired. Please reconnect your YouTube account.');
+    }
+
+    throw new Error(`YouTube API error (${initiateResponse.status}): ${errorText}`);
+  }
+
+  // Get the upload URL from Location header
+  const uploadUrl = initiateResponse.headers.get('Location');
+  if (!uploadUrl) {
+    throw new Error('YouTube did not return an upload URL');
+  }
+
+  console.log('Initiated YouTube resumable upload, uploading video data...');
+
+  // Step 2: Upload the video file
+  // Convert Buffer to ArrayBuffer for fetch body
+  const arrayBuffer = fileBuffer.buffer.slice(
+    fileBuffer.byteOffset,
+    fileBuffer.byteOffset + fileBuffer.byteLength
+  ) as ArrayBuffer;
+
+  const uploadResponse = await fetch(uploadUrl, {
+    method: 'PUT',
+    headers: {
+      'Content-Type': videoContentType,
+      'Content-Length': fileBuffer.length.toString(),
+    },
+    body: arrayBuffer,
+  });
+
+  if (!uploadResponse.ok) {
+    const errorText = await uploadResponse.text();
+    console.error('YouTube video upload failed:', {
+      status: uploadResponse.status,
+      statusText: uploadResponse.statusText,
+      error: errorText,
+    });
+    throw new Error(`YouTube video upload failed (${uploadResponse.status}): ${errorText}`);
+  }
+
+  const uploadResult = await uploadResponse.json();
+  const videoId = uploadResult.id;
+
+  console.log(`✓ Successfully published to YouTube channel: ${account.accountName}, video ID: ${videoId}`);
+
+  // Optional: Return video URL for reference
+  return;
 }
 
 /**
