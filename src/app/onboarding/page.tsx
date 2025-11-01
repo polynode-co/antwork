@@ -284,6 +284,11 @@ export default function OnboardingPage() {
         'x_connected': 'X (Twitter)',
         'facebook_connected': 'Facebook',
         'threads_connected': 'Threads',
+        'youtube_connected': 'YouTube',
+        'instagram_connected': 'Instagram',
+        'reddit_connected': 'Reddit',
+        'tiktok_connected': 'TikTok',
+        'pinterest_connected': 'Pinterest',
       };
       
       const platformName = platformNames[success] || 'Social account';
@@ -644,7 +649,7 @@ export default function OnboardingPage() {
     }
   };
 
-  const handleConnectSocial = async (platform: 'twitter' | 'facebook' | 'instagram' | 'linkedin' | 'youtube' | 'threads' | 'reddit' | 'tiktok') => {
+  const handleConnectSocial = async (platform: 'twitter' | 'facebook' | 'instagram' | 'linkedin' | 'youtube' | 'threads' | 'reddit' | 'tiktok' | 'pinterest') => {
     if (!user?.uid) {
       toast.error('Please sign in to continue');
       return;
@@ -704,7 +709,8 @@ export default function OnboardingPage() {
       youtube: 'youtube',
       threads: 'threads',
       reddit: 'reddit',
-      tiktok: 'tiktok'
+      tiktok: 'tiktok',
+      pinterest: 'pinterest'
     };
 
     const apiPlatform = platformMap[platform];
@@ -729,7 +735,7 @@ export default function OnboardingPage() {
         url.searchParams.set('onboarding', 'true'); // Mark as onboarding flow
         window.location.href = url.toString();
       } else {
-        const url = new URL(`/api/socials/${apiPlatform}`, window.location.origin);
+        const url = new URL(`/api/socials/${apiPlatform}/connect`, window.location.origin);
         url.searchParams.set('workspaceId', targetWorkspaceId);
         url.searchParams.set('userId', user.uid);
         url.searchParams.set('onboarding', 'true'); // Mark as onboarding flow
@@ -1028,6 +1034,11 @@ export default function OnboardingPage() {
                     onConnect={() => handleConnectSocial('tiktok')}
                     disabled={isCreatingWorkspace || loadingAccounts}
                   />
+                  <SocialIconButton
+                    platform="pinterest"
+                    onConnect={() => handleConnectSocial('pinterest')}
+                    disabled={isCreatingWorkspace || loadingAccounts}
+                  />
                 </div>
 
                 {/* Connected Accounts */}
@@ -1041,11 +1052,11 @@ export default function OnboardingPage() {
                     <div className="flex flex-wrap gap-6 sm:gap-8">
                       {connectedAccounts.map((account) => (
                         <div key={account.id} className="w-[120px] sm:w-[140px] flex-shrink-0">
-                          <ConnectedSocialAccount
-                            account={account}
-                            showDisconnect={false}
-                            size="md"
-                          />
+                        <ConnectedSocialAccount
+                          account={account}
+                          showDisconnect={false}
+                          size="md"
+                        />
                         </div>
                       ))}
                     </div>

@@ -396,10 +396,80 @@ export default function SocialsPage() {
             </div>
           </div>
         ) : (
-          <div className="text-center py-12 text-gray-500">
-            <Share2 className="h-12 w-12 mx-auto mb-4 text-gray-300" />
-            <p className="text-base">No social accounts connected yet.</p>
-            <p className="text-sm mt-1">Connect an account above to get started.</p>
+          <div>
+            <div className="mb-4">
+              <h2 className="text-xl font-semibold text-palette-navy mb-1">Connected Accounts</h2>
+              <p className="text-gray-600 text-sm">
+                Your connected accounts will appear here
+              </p>
+            </div>
+            
+            {/* Enhanced Empty State */}
+            <div className="bg-white border-2 border-dashed border-palette-gold/30 rounded-2xl p-8 md:p-12 relative overflow-hidden">
+              {/* Background decoration */}
+              <div className="absolute inset-0 pointer-events-none">
+                <div className="absolute top-0 right-0 w-32 h-32 bg-palette-gold/5 rounded-full blur-3xl"></div>
+                <div className="absolute bottom-0 left-0 w-24 h-24 bg-palette-blue/5 rounded-full blur-2xl"></div>
+              </div>
+              
+              <div className="relative z-10">
+                {/* Icon Container */}
+                <div className="flex justify-center mb-6">
+                  <div className="relative">
+                    <div className="absolute inset-0 bg-gradient-to-br from-palette-gold/20 to-palette-blue/20 rounded-full blur-xl animate-pulse"></div>
+                    <div className="relative bg-gradient-to-br from-palette-gold/10 via-palette-blue/10 to-palette-gold/10 p-6 rounded-full border-2 border-palette-gold/30">
+                      <Share2 className="w-12 h-12 text-palette-navy/60" />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Text Content */}
+                <div className="text-center mb-8">
+                  <h3 className="text-lg font-semibold text-palette-navy mb-2">
+                    No social accounts connected yet
+                  </h3>
+                  <p className="text-gray-600 text-sm max-w-md mx-auto">
+                    Connect your social media accounts above to start managing and scheduling your content all in one place.
+                  </p>
+                </div>
+
+                {/* Placeholder Grid - Visual alignment with connected accounts */}
+                <div className="flex flex-wrap gap-6 sm:gap-8 justify-center items-center max-w-3xl mx-auto">
+                  {[1, 2, 3].map((i) => (
+                    <div 
+                      key={i} 
+                      className="relative w-[120px] sm:w-[140px] flex-shrink-0 opacity-30"
+                      style={{ animationDelay: `${i * 150}ms` }}
+                    >
+                      <div className="bg-white border-2 border-gray-200 rounded-2xl p-4 flex flex-col items-center gap-3">
+                        {/* Placeholder Avatar */}
+                        <div className="relative w-16 h-16 sm:w-20 sm:h-20">
+                          <div className="w-full h-full rounded-full bg-gradient-to-br from-gray-200 to-gray-300 flex items-center justify-center">
+                            <Share2 className="w-6 h-6 sm:w-8 sm:h-8 text-gray-400" />
+                          </div>
+                          {/* Placeholder Badge */}
+                          <div className="absolute -bottom-1 -right-1 w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-gray-300 border-2 border-white flex items-center justify-center">
+                            <div className="w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full bg-gray-400"></div>
+                          </div>
+                        </div>
+                        {/* Placeholder Text */}
+                        <div className="w-full space-y-1">
+                          <div className="h-3 bg-gray-200 rounded-full w-3/4 mx-auto"></div>
+                          <div className="h-2 bg-gray-100 rounded-full w-1/2 mx-auto"></div>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Call to Action */}
+                <div className="text-center mt-8">
+                  <p className="text-sm text-palette-navy/70 mb-4">
+                    👆 Click any platform icon above to connect
+                  </p>
+                </div>
+              </div>
+            </div>
           </div>
         )}
 
