@@ -22,6 +22,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { BrandedLoading } from '@/components/ui/branded-loading'
+import { EmptyState } from '@/components/ui/empty-state'
 import { CorporateButton } from '@/components/ui/corporate-button'
 import { toast } from 'sonner'
 import { Badge } from '@/components/ui/badge'
@@ -750,29 +751,28 @@ export default function MediaPage() {
             })}
           </div>
         ) : (
-          <Card className="border-gray-300 bg-white">
-            <CardContent className="flex flex-col items-center justify-center py-12">
-              <div className="w-16 h-16 bg-palette-gold/10 rounded-full flex items-center justify-center mb-4">
-                <ImageIcon className="h-8 w-8 text-palette-gold" />
-              </div>
-              <h3 className="text-lg font-semibold text-palette-navy mb-2">
-                {searchQuery || typeFilter.length > 0 ? 'No media matches your filters' : 'No media files yet'}
-              </h3>
-              <p className="text-palette-navy/60 text-sm text-center max-w-sm mb-6">
-                {searchQuery || typeFilter.length > 0
-                  ? 'Try adjusting your filters or search terms'
-                  : 'Upload your first media file to get started'}
-              </p>
-              {(!searchQuery && typeFilter.length === 0) && (
-                <CorporateButton 
-                  onClick={() => setUploadDialogOpen(true)}
-                >
-                  <Upload className="w-4 h-4 mr-2" />
-                  Upload First Media
-                </CorporateButton>
-              )}
-            </CardContent>
-          </Card>
+          <EmptyState
+            icon={ImageIcon}
+            title={
+              searchQuery || typeFilter.length > 0
+                ? 'No media matches your filters'
+                : 'No media files yet'
+            }
+            description={
+              searchQuery || typeFilter.length > 0
+                ? 'Try adjusting your filters or search terms to find what you\'re looking for'
+                : 'Upload your first media file to start adding images and videos to your posts'
+            }
+            action={
+              !searchQuery && typeFilter.length === 0
+                ? {
+                    label: 'Upload First Media',
+                    onClick: () => setUploadDialogOpen(true),
+                    icon: Upload,
+                  }
+                : undefined
+            }
+          />
         )}
       </div>
 

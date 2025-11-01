@@ -40,6 +40,16 @@ export default function ComposePage() {
   const [selectedCampaign, setSelectedCampaign] = useState('')
   const [isSaving, setIsSaving] = useState(false)
   const [draftId, setDraftId] = useState<string | null>(null)
+  const [handlePublish, setHandlePublish] = useState<(() => void) | null>(null)
+  const [isPublishing, setIsPublishing] = useState(false)
+  const [canPublish, setCanPublish] = useState(false)
+  
+  // Memoize the callback to prevent recreating it on every render
+  const handlePublishReady = useCallback((publishFn: () => void, publishing: boolean, canPublishState: boolean) => {
+    setHandlePublish(() => publishFn)
+    setIsPublishing(publishing)
+    setCanPublish(canPublishState)
+  }, [])
 
   // Load existing draft post on mount
   useEffect(() => {
@@ -311,12 +321,14 @@ export default function ComposePage() {
             isSavingDraft={isSaving}
             selectedCampaign={selectedCampaign}
             setSelectedCampaign={setSelectedCampaign}
+            onPublishReady={handlePublishReady}
+            hidePublishButton={true}
           />
         </div>
       </div>
 
       {/* Right Sidebar - Full Height, No Margins - Hidden on Mobile */}
-      <div className="hidden lg:block w-[400px] h-screen border-l border-gray-300 bg-white flex-shrink-0">
+      <div className="hidden lg:block w-[400px] h-screen border-l border-gray-200/50 flex-shrink-0 shadow-lg">
         <ComposeSidebar
           content={content}
           mediaFiles={mediaFiles}
@@ -328,6 +340,9 @@ export default function ComposePage() {
           onPublishModeChange={setPublishMode}
           onScheduledDateChange={setScheduledDate}
           onScheduledTimeChange={setScheduledTime}
+          onPublish={handlePublish || undefined}
+          isPublishing={isPublishing}
+          canPublish={canPublish}
           userName={user?.displayName || 'User Name'}
           userHandle={user?.email?.split('@')[0] || 'username'}
           userAvatar={user?.photoURL || undefined}

@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useCallback, useRef } from 'react'
 import { useAuth } from '@/components/auth/auth-context'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { toast } from 'sonner'
@@ -16,7 +16,6 @@ import {
   Sparkles, 
   Image as ImageIcon,
   Smile,
-  MoreHorizontal,
   Loader2,
   Plus,
   Calendar,
@@ -31,6 +30,7 @@ import {
 import { Label } from '@/components/ui/label'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { cn } from '@/lib/utils'
 
 interface SimpleComposeFormProps {
   campaigns: Campaign[]
@@ -50,6 +50,8 @@ interface SimpleComposeFormProps {
   isSavingDraft?: boolean
   selectedCampaign?: string
   setSelectedCampaign?: (campaignId: string) => void
+  onPublishReady?: (publishFn: () => void, isPublishing: boolean, canPublish: boolean) => void
+  hidePublishButton?: boolean
 }
 
 export function SimpleComposeForm({ 
@@ -69,7 +71,9 @@ export function SimpleComposeForm({
   onSaveDraft,
   isSavingDraft = false,
   selectedCampaign: externalSelectedCampaign,
-  setSelectedCampaign: externalSetSelectedCampaign
+  setSelectedCampaign: externalSetSelectedCampaign,
+  onPublishReady,
+  hidePublishButton = false,
 }: SimpleComposeFormProps) {
   const { user } = useAuth()
   const { currentWorkspace } = useWorkspace()
@@ -77,11 +81,30 @@ export function SimpleComposeForm({
   // Form state
   const [isGenerating, setIsGenerating] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  
   const [internalSelectedCampaign, setInternalSelectedCampaign] = useState('')
   
   // Use external campaign if provided, otherwise use internal state
   const selectedCampaign = externalSelectedCampaign !== undefined ? externalSelectedCampaign : internalSelectedCampaign
   const setSelectedCampaign = externalSetSelectedCampaign || setInternalSelectedCampaign
+  
+  // Use refs for latest values to avoid re-creating handleSubmit
+  const contentRef = useRef(content)
+  const selectedPlatformsRef = useRef(selectedPlatforms)
+  const publishModeRef = useRef(publishMode)
+  const scheduledDateRef = useRef(scheduledDate)
+  const scheduledTimeRef = useRef(scheduledTime)
+  const selectedCampaignRef = useRef(selectedCampaign)
+  
+  // Keep refs in sync
+  useEffect(() => {
+    contentRef.current = content
+    selectedPlatformsRef.current = selectedPlatforms
+    publishModeRef.current = publishMode
+    scheduledDateRef.current = scheduledDate
+    scheduledTimeRef.current = scheduledTime
+    selectedCampaignRef.current = selectedCampaign
+  }, [content, selectedPlatforms, publishMode, scheduledDate, scheduledTime, selectedCampaign])
   
   // AI Generation state
   const [showAIOptions, setShowAIOptions] = useState(false)
@@ -210,7 +233,7 @@ export function SimpleComposeForm({
     }
   }
 
-  const handleSubmit = async () => {
+  const handleSubmit = useCallback(async () => {
     if (!user?.uid) {
       toast.error('You must be logged in to create a post')
       return
@@ -221,35 +244,42 @@ export function SimpleComposeForm({
       return
     }
 
-    if (!content.trim()) {
+    const currentContent = contentRef.current
+    const currentPlatforms = selectedPlatformsRef.current
+    const currentPublishMode = publishModeRef.current
+    const currentScheduledDate = scheduledDateRef.current
+    const currentScheduledTime = scheduledTimeRef.current
+    const currentCampaign = selectedCampaignRef.current
+
+    if (!currentContent.trim()) {
       toast.error('Please enter post content')
       return
     }
 
-    if (selectedPlatforms.length === 0) {
+    if (currentPlatforms.length === 0) {
       toast.error('Please select at least one platform')
       return
     }
 
     // Use selected campaign or first campaign as default, but allow posts without campaigns
-    const campaignId = selectedCampaign || campaigns[0]?.id || null
+    const campaignId = currentCampaign || campaigns[0]?.id || null
 
     setIsSubmitting(true)
     try {
       let scheduledDateTime: Date
       
-      if (publishMode === 'now') {
+      if (currentPublishMode === 'now') {
         scheduledDateTime = new Date()
         // Add 1 minute to ensure it's in the future
         scheduledDateTime.setMinutes(scheduledDateTime.getMinutes() + 1)
       } else {
-        if (!scheduledDate || !scheduledTime) {
+        if (!currentScheduledDate || !currentScheduledTime) {
           toast.error('Please select a scheduled date and time')
           setIsSubmitting(false)
           return
         }
-        scheduledDateTime = new Date(scheduledDate)
-        const [hours, minutes] = scheduledTime.split(':')
+        scheduledDateTime = new Date(currentScheduledDate)
+        const [hours, minutes] = currentScheduledTime.split(':')
         scheduledDateTime.setHours(parseInt(hours), parseInt(minutes), 0, 0)
       }
 
@@ -292,7 +322,7 @@ export function SimpleComposeForm({
 
       // Build content object
       const postContent: ScheduledPost['content'] = {
-        text: content
+        text: currentContent
       }
 
       if (mediaUrls.length > 0) {
@@ -311,7 +341,7 @@ export function SimpleComposeForm({
           campaignId: campaignId,
           content: postContent,
           scheduledFor: scheduledDateTime.toISOString(),
-          platforms: selectedPlatforms
+          platforms: currentPlatforms
         }),
       })
 
@@ -320,7 +350,7 @@ export function SimpleComposeForm({
         throw new Error(errorData.error || 'Failed to create post')
       }
 
-      toast.success(publishMode === 'now' ? 'Post published successfully!' : 'Post scheduled successfully!')
+      toast.success(currentPublishMode === 'now' ? 'Post published successfully!' : 'Post scheduled successfully!')
       
       // Reset form
       setContent('')
@@ -330,7 +360,7 @@ export function SimpleComposeForm({
       if (campaigns.length > 1) {
         setSelectedCampaign('')
       }
-      if (publishMode === 'schedule') {
+      if (currentPublishMode === 'schedule') {
         setScheduledDate('')
         setScheduledTime('')
       }
@@ -342,7 +372,37 @@ export function SimpleComposeForm({
     } finally {
       setIsSubmitting(false)
     }
-  }
+  }, [user?.uid, currentWorkspace, campaigns, mediaFiles, onSuccess, setContent, setMediaFiles, setScheduledDate, setScheduledTime, setSelectedCampaign, setSelectedPlatforms])
+
+  // Expose publish handler to parent - use refs to avoid infinite loops
+  const onPublishReadyRef = useRef(onPublishReady)
+  const handleSubmitRef = useRef(handleSubmit)
+  const lastCanPublishRef = useRef<boolean | null>(null)
+  const lastIsSubmittingRef = useRef<boolean | null>(null)
+  
+  useEffect(() => {
+    onPublishReadyRef.current = onPublishReady
+  }, [onPublishReady])
+  
+  useEffect(() => {
+    handleSubmitRef.current = handleSubmit
+  }, [handleSubmit])
+
+  useEffect(() => {
+    if (onPublishReadyRef.current) {
+      const canPublish = !!content.trim() && selectedPlatforms.length > 0
+      
+      // Only call if state actually changed to prevent infinite loops
+      if (
+        lastCanPublishRef.current !== canPublish ||
+        lastIsSubmittingRef.current !== isSubmitting
+      ) {
+        lastCanPublishRef.current = canPublish
+        lastIsSubmittingRef.current = isSubmitting
+        onPublishReadyRef.current(() => handleSubmitRef.current(), isSubmitting, canPublish)
+      }
+    }
+  }, [content, selectedPlatforms.length, isSubmitting])
 
   return (
     <Card className="border-gray-300 bg-white p-4 sm:p-6">
@@ -387,25 +447,6 @@ export function SimpleComposeForm({
           </span>
         </div>
 
-        {/* Campaign Selection */}
-        <div className="space-y-2">
-          <Label htmlFor="campaign" className="text-sm font-medium text-palette-navy">
-            Campaign
-          </Label>
-          <Select value={selectedCampaign} onValueChange={setSelectedCampaign}>
-            <SelectTrigger className="border-gray-300 bg-white">
-              <SelectValue placeholder="Select a campaign (optional)" />
-            </SelectTrigger>
-            <SelectContent>
-              {campaigns.map((campaign) => (
-                <SelectItem key={campaign.id} value={campaign.id}>
-                  {campaign.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-
         {/* Media Preview */}
         {mediaFiles.length > 0 && (
           <div className="flex flex-wrap gap-2">
@@ -445,15 +486,6 @@ export function SimpleComposeForm({
         {/* Action Bar */}
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 sm:gap-0 pt-4 border-t border-gray-200">
           <div className="flex items-center gap-2 justify-center sm:justify-start flex-wrap">
-            {/* More Options */}
-            <Button
-              variant="ghost"
-              size="sm"
-              className="text-gray-600 hover:bg-gray-100"
-            >
-              <MoreHorizontal className="w-5 h-5" />
-            </Button>
-
             {/* Emoji */}
             <Popover open={showEmojiPicker} onOpenChange={setShowEmojiPicker}>
               <PopoverTrigger asChild>
@@ -877,11 +909,14 @@ export function SimpleComposeForm({
               </Button>
             )}
 
-            {/* Submit Button */}
+            {/* Submit Button - Hidden on desktop (lg+) if hidePublishButton is true (button is in sidebar), but always shown on mobile */}
             <Button
               onClick={handleSubmit}
               disabled={!content.trim() || selectedPlatforms.length === 0 || isSubmitting}
-              className="bg-palette-gold hover:bg-palette-gold/90 text-palette-navy font-semibold flex-1 sm:flex-initial text-sm sm:text-base"
+              className={cn(
+                "bg-palette-gold hover:bg-palette-gold/90 text-palette-navy font-semibold flex-1 sm:flex-initial text-sm sm:text-base",
+                hidePublishButton && "lg:hidden"
+              )}
               size="sm"
             >
               {isSubmitting ? (

@@ -23,7 +23,7 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
-import { PlatformSelector } from '@/components/ui/platform-selector'
+import { PlatformSelector, useSocialAccounts } from '@/components/forms/shared/platform-selector'
 import { AlertCircle, Sparkles, Repeat } from 'lucide-react'
 import Link from 'next/link'
 import { CorporateButton } from '@/components/ui/corporate-button'
@@ -37,7 +37,7 @@ interface CreateCampaignModalProps {
 
 export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateCampaignModalProps) {
   const { user } = useAuth()
-  const { currentWorkspace, refreshData, setCurrentCampaign } = useWorkspace()
+  const { refreshData, setCurrentCampaign } = useWorkspace()
   const router = useRouter()
 
   // Brand profile state
@@ -55,7 +55,7 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
     targetAudience: '',
     contentTheme: '',
     generateWithAI: true,
-    selectedPlatforms: [] as Array<'x' | 'linkedin' | 'facebook' | 'threads'>
+    selectedPlatforms: [] as string[] // Account IDs
   })
   const [isSubmitting, setIsSubmitting] = React.useState(false)
   const [genOpen, setGenOpen] = React.useState(false)
@@ -128,17 +128,8 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
     }
   }, [workspaceId, open])
 
-  // Get available platforms
-  const availablePlatforms = React.useMemo(() => {
-    if (!currentWorkspace?.settings?.socialMediaConnections) return []
-    const connections = currentWorkspace.settings.socialMediaConnections
-    const platforms: Array<{ id: 'x' | 'linkedin' | 'facebook' | 'threads', label: string, icon: string }> = []
-    if (connections.x) platforms.push({ id: 'x', label: 'X (Twitter)', icon: '𝕏' })
-    if (connections.linkedin) platforms.push({ id: 'linkedin', label: 'LinkedIn', icon: 'in' })
-    if (connections.facebook) platforms.push({ id: 'facebook', label: 'Facebook', icon: 'f' })
-    if (connections.threads) platforms.push({ id: 'threads', label: 'Threads', icon: '@' })
-    return platforms
-  }, [currentWorkspace])
+  // Get available social accounts
+  const { socialAccounts } = useSocialAccounts()
 
   // Calculate estimated post count
   const calculateEstimatedPosts = React.useCallback(() => {
@@ -226,7 +217,7 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
       }
       
       if (formData.selectedPlatforms.length === 0) {
-        toast.error('Please select at least one social media platform')
+        toast.error('Please select at least one social media account')
         return
       }
     }
@@ -265,6 +256,18 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
       
       if (formData.generateWithAI) {
         try {
+          // Convert selected account IDs to platform names
+          const selectedAccounts = socialAccounts.filter(account => 
+            formData.selectedPlatforms.includes(account.id)
+          )
+          const platforms = Array.from(new Set(selectedAccounts.map(account => account.platform))) as Array<'x' | 'linkedin' | 'facebook' | 'threads'>
+          
+          if (platforms.length === 0) {
+            toast.error('No valid platforms selected')
+            setIsSubmitting(false)
+            return
+          }
+
           setGenOpen(true)
           setGenTotal(estimatedPosts)
           setGenCount(0)
@@ -299,7 +302,7 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
             body: JSON.stringify({
               userId: user.uid,
               workspaceId,
-              platforms: formData.selectedPlatforms,
+              platforms: platforms,
             }),
           })
 
@@ -494,18 +497,18 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
                   <Label className="text-palette-navy mb-3 block font-semibold">
                     Select Platforms <span className="text-red-500">*</span>
                   </Label>
-                  {availablePlatforms.length === 0 ? (
+                  {socialAccounts.length === 0 ? (
                     <div className="p-4 bg-yellow-50 border-2 border-yellow-200 rounded-lg">
                       <p className="text-sm text-yellow-800 font-medium">
-                        No social media platforms connected. Please connect platforms in your workspace settings first.
+                        No social media accounts connected. Please connect accounts in your workspace settings first.
                       </p>
                     </div>
                   ) : (
                     <PlatformSelector
-                      value={formData.selectedPlatforms}
-                      onChange={(platforms) => setFormData({ ...formData, selectedPlatforms: platforms as Array<'x' | 'linkedin' | 'facebook' | 'threads'> })}
-                      availablePlatforms={availablePlatforms.map(p => p.id)}
-                      className="flex flex-wrap gap-3"
+                      selectedPlatforms={formData.selectedPlatforms}
+                      onSelectedPlatformsChange={(accountIds) => setFormData({ ...formData, selectedPlatforms: accountIds })}
+                      mode="detailed"
+                      size="md"
                     />
                   )}
                 </div>

@@ -3,17 +3,14 @@
 import { useEffect, useState, useCallback } from 'react';
 import { useSearchParams, useRouter, useParams } from 'next/navigation';
 import { useWorkspace } from '@/contexts/workspace-context';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Share2, Trash2, RefreshCw, ArrowLeft } from 'lucide-react';
+import { Share2, RefreshCw, ArrowLeft } from 'lucide-react';
 import { BrandedLoading } from '@/components/ui/branded-loading';
 import { toast } from 'sonner';
 import { useAuth } from '@/components/auth/auth-context';
 import { db } from '@/lib/firebase';
 import { collection, query, where, getDocs, doc, updateDoc } from 'firebase/firestore';
 import type { SocialAccount } from '@/types/database';
-import Image from 'next/image';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -25,6 +22,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { SocialIconButton } from '@/components/socials/social-icon-button';
+import { ConnectedSocialAccount } from '@/components/socials/connected-social-account';
 
 export default function SocialsPage() {
   const { currentWorkspace, loading } = useWorkspace();
@@ -209,35 +207,6 @@ export default function SocialsPage() {
     }
   };
 
-  const getPlatformIcon = (platform: string) => {
-    switch (platform) {
-      case 'linkedin':
-        return { icon: 'in', color: 'bg-[#0A66C2]' };
-      case 'x':
-        return { icon: '𝕏', color: 'bg-black' };
-      case 'facebook':
-        return { icon: 'f', color: 'bg-[#1877F2]' };
-      case 'threads':
-        return { icon: '@', color: 'bg-black' };
-      default:
-        return { icon: '?', color: 'bg-gray-500' };
-    }
-  };
-
-  const getPlatformName = (platform: string) => {
-    switch (platform) {
-      case 'linkedin':
-        return 'LinkedIn';
-      case 'x':
-        return 'X (Twitter)';
-      case 'facebook':
-        return 'Facebook';
-      case 'threads':
-        return 'Threads';
-      default:
-        return platform;
-    }
-  };
 
   const handleConnect = async (platform: 'linkedin' | 'x' | 'facebook' | 'threads') => {
     if (!user?.uid) {
@@ -339,81 +308,46 @@ export default function SocialsPage() {
           <div className="flex items-center justify-center py-12">
             <BrandedLoading />
           </div>
-        ) : accounts.length > 0 && (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {accounts.map((account) => {
-              const platformIcon = getPlatformIcon(account.platform);
-              const platformName = getPlatformName(account.platform);
-              
-              return (
-                <Card key={account.id} className="bg-white border-gray-300 shadow-sm hover:shadow-md transition-shadow">
-                  <CardHeader className="pb-4">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-3">
-                        <div className={`w-10 h-10 rounded-lg ${platformIcon.color} flex items-center justify-center`}>
-                          <span className="text-white text-sm font-bold">{platformIcon.icon}</span>
-                        </div>
-                        <div>
-                          <CardTitle className="text-lg text-palette-navy">{platformName}</CardTitle>
-                          <CardDescription className="text-sm text-gray-500">
-                            {account.accountType === 'organization' ? 'Company Page' : 
-                             account.accountType === 'page' ? 'Business Account' : 'Personal Account'}
-                          </CardDescription>
-                        </div>
-                      </div>
+        ) : accounts.length > 0 ? (
+          <div>
+            <div className="mb-4">
+              <h2 className="text-xl font-semibold text-palette-navy mb-1">Connected Accounts</h2>
+              <p className="text-gray-600 text-sm">
+                {accounts.length} account{accounts.length !== 1 ? 's' : ''} connected
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-6 sm:gap-8">
+              {accounts.map((account) => (
+                <div key={account.id} className="relative">
+                  <ConnectedSocialAccount
+                    account={account}
+                    onDisconnect={handleDisconnectAccount}
+                    showDisconnect={true}
+                  />
+                  {/* Sync button for Facebook and LinkedIn */}
+                  {(account.platform === 'facebook' || account.platform === 'linkedin') && (
+                    <div className="mt-2 flex justify-center">
                       <Button
-                        variant="ghost"
+                        variant="outline"
                         size="sm"
-                        onClick={() => handleDisconnectAccount(account.id, account.accountName, account.platform)}
-                        className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                        onClick={() => handleSync(account.platform as 'facebook' | 'linkedin')}
+                        disabled={syncing === account.platform}
+                        className="text-xs h-7"
                       >
-                        <Trash2 className="h-4 w-4" />
+                        <RefreshCw className={`h-3 w-3 mr-1 ${syncing === account.platform ? 'animate-spin' : ''}`} />
+                        Sync
                       </Button>
                     </div>
-                  </CardHeader>
-                  <CardContent className="pt-0">
-                    <div className="flex items-center gap-3 mb-4">
-                      {account.profileImageUrl && (
-                        <Image
-                          src={account.profileImageUrl}
-                          alt={account.accountName}
-                          width={40}
-                          height={40}
-                          className="w-10 h-10 rounded-full"
-                        />
-                      )}
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2">
-                          <p className="font-medium text-gray-900 truncate">{account.accountName}</p>
-                          {account.platform === 'facebook' && account.accountType === 'page' && (
-                            <Badge variant="secondary" className="text-xs">Business Account</Badge>
-                          )}
-                        </div>
-                        <p className="text-sm text-gray-500 truncate">{account.accountHandle}</p>
-                      </div>
-                    </div>
-                    
-                    <div className="flex items-center justify-between">
-                      <div className="text-xs text-gray-500">
-                        Connected {account.connectedAt?.toLocaleDateString()}
-                      </div>
-                      {(account.platform === 'facebook' || account.platform === 'linkedin') && (
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => handleSync(account.platform as 'facebook' | 'linkedin')}
-                          disabled={syncing === account.platform}
-                          className="text-xs"
-                        >
-                          <RefreshCw className={`h-3 w-3 mr-1 ${syncing === account.platform ? 'animate-spin' : ''}`} />
-                          Sync
-                        </Button>
-                      )}
-                    </div>
-                  </CardContent>
-                </Card>
-              );
-            })}
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : (
+          <div className="text-center py-12 text-gray-500">
+            <Share2 className="h-12 w-12 mx-auto mb-4 text-gray-300" />
+            <p className="text-base">No social accounts connected yet.</p>
+            <p className="text-sm mt-1">Connect an account above to get started.</p>
           </div>
         )}
 
