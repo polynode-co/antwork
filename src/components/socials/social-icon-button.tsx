@@ -5,7 +5,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 import Image from 'next/image'
 
 interface SocialIconButtonProps {
-  platform: 'linkedin' | 'x' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'reddit' | 'tiktok'
+  platform: 'linkedin' | 'x' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'reddit' | 'tiktok' | 'pinterest'
   onConnect: () => void
   disabled?: boolean
 }
@@ -65,6 +65,13 @@ const platformConfig = {
     icon: '/tiktok-logo.svg',
     color: 'bg-black hover:bg-gray-800',
     description: 'Connect your TikTok account to post videos',
+    isImage: true,
+  },
+  pinterest: {
+    name: 'Pinterest',
+    icon: '/pinterest-logo.svg',
+    color: 'bg-white hover:bg-gray-100 border-2 border-gray-200',
+    description: 'Connect your Pinterest account to create pins',
     isImage: true,
   },
 }

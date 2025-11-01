@@ -204,7 +204,8 @@ export default function LandingPage() {
                   { name: "Threads", logo: "/threads-logo.webp", isImage: true },
                   { name: "Instagram", logo: "/instagram-logo.png", isImage: true },
                   { name: "Reddit", logo: "/reddit-logo.svg", isImage: true },
-                  { name: "TikTok", logo: "/tiktok-logo.svg", isImage: true }
+                  { name: "TikTok", logo: "/tiktok-logo.svg", isImage: true },
+                  { name: "Pinterest", logo: "/pinterest-logo.svg", isImage: true }
                 ].map((platform, index) => (
                   <div key={index} className="group flex flex-col items-center gap-2">
                     <div className="w-10 h-10 md:w-12 md:h-12 flex items-center justify-center group-hover:scale-110 transition-all duration-200">

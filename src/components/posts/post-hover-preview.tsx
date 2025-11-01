@@ -79,7 +79,17 @@ export function PostHoverPreview({ post, campaignName, className = '' }: PostHov
   }
 
   const hasMedia = post.content?.mediaUrls && post.content.mediaUrls.length > 0
-  const platformIcons: Record<string, string> = { x: '𝕏', linkedin: 'in', facebook: 'f', threads: '@' }
+  const platformIcons: Record<string, string> = { 
+    x: '𝕏', 
+    linkedin: 'in', 
+    facebook: 'f', 
+    threads: '@',
+    youtube: 'YT',
+    instagram: 'IG',
+    reddit: 'r',
+    tiktok: 'TT',
+    pinterest: 'P'
+  }
 
   return (
     <>
@@ -288,7 +298,17 @@ export function PostHoverPreviewWrapper({
   }
 
   const hasMedia = post.content?.mediaUrls && post.content.mediaUrls.length > 0
-  const platformIcons: Record<string, string> = { x: '𝕏', linkedin: 'in', facebook: 'f', threads: '@' }
+  const platformIcons: Record<string, string> = { 
+    x: '𝕏', 
+    linkedin: 'in', 
+    facebook: 'f', 
+    threads: '@',
+    youtube: 'YT',
+    instagram: 'IG',
+    reddit: 'r',
+    tiktok: 'TT',
+    pinterest: 'P'
+  }
 
   return (
     <>

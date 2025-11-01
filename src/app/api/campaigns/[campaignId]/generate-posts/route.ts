@@ -261,7 +261,7 @@ export async function POST(
     const workspace = workspaceDoc.data();
     
     // Determine which platforms to post to
-    let platforms: Array<'x' | 'linkedin' | 'facebook' | 'threads' | 'youtube'> = [];
+    let platforms: Array<'x' | 'linkedin' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'reddit' | 'tiktok' | 'pinterest'> = [];
     
     if (requestedPlatforms && Array.isArray(requestedPlatforms) && requestedPlatforms.length > 0) {
       // Use requested platforms if provided
@@ -274,8 +274,12 @@ export async function POST(
       if (workspace?.settings?.socialMediaConnections?.facebook && platforms.includes('facebook')) connectedPlatforms.push('facebook');
       if (workspace?.settings?.socialMediaConnections?.threads && platforms.includes('threads')) connectedPlatforms.push('threads');
       if (workspace?.settings?.socialMediaConnections?.youtube && platforms.includes('youtube')) connectedPlatforms.push('youtube');
+      if (workspace?.settings?.socialMediaConnections?.instagram && platforms.includes('instagram')) connectedPlatforms.push('instagram');
+      if (workspace?.settings?.socialMediaConnections?.reddit && platforms.includes('reddit')) connectedPlatforms.push('reddit');
+      if (workspace?.settings?.socialMediaConnections?.tiktok && platforms.includes('tiktok')) connectedPlatforms.push('tiktok');
+      if (workspace?.settings?.socialMediaConnections?.pinterest && platforms.includes('pinterest')) connectedPlatforms.push('pinterest');
       
-      platforms = connectedPlatforms as Array<'x' | 'linkedin' | 'facebook' | 'threads' | 'youtube'>;
+      platforms = connectedPlatforms as Array<'x' | 'linkedin' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'reddit' | 'tiktok' | 'pinterest'>;
     } else {
       // Default to all connected platforms
       if (workspace?.settings?.socialMediaConnections?.x) platforms.push('x');
@@ -283,6 +287,10 @@ export async function POST(
       if (workspace?.settings?.socialMediaConnections?.facebook) platforms.push('facebook');
       if (workspace?.settings?.socialMediaConnections?.threads) platforms.push('threads');
       if (workspace?.settings?.socialMediaConnections?.youtube) platforms.push('youtube');
+      if (workspace?.settings?.socialMediaConnections?.instagram) platforms.push('instagram');
+      if (workspace?.settings?.socialMediaConnections?.reddit) platforms.push('reddit');
+      if (workspace?.settings?.socialMediaConnections?.tiktok) platforms.push('tiktok');
+      if (workspace?.settings?.socialMediaConnections?.pinterest) platforms.push('pinterest');
     }
 
     if (platforms.length === 0) {

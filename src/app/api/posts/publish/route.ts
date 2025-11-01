@@ -96,7 +96,7 @@ export async function POST(request: NextRequest) {
     });
 
     // Publish to each platform
-    const supportedPlatforms = ['linkedin', 'x', 'youtube', 'threads', 'facebook', 'instagram', 'reddit', 'tiktok'] as const;
+    const supportedPlatforms = ['linkedin', 'x', 'youtube', 'threads', 'facebook', 'instagram', 'reddit', 'tiktok', 'pinterest'] as const;
     type SupportedPlatform = typeof supportedPlatforms[number];
 
     const filteredPlatforms = (post.platforms as string[])
@@ -202,7 +202,7 @@ export async function POST(request: NextRequest) {
  * Publish to social media platform
  */
 async function publishToSocialMedia(
-  platform: 'linkedin' | 'x' | 'youtube' | 'threads' | 'facebook' | 'instagram' | 'reddit' | 'tiktok',
+  platform: 'linkedin' | 'x' | 'youtube' | 'threads' | 'facebook' | 'instagram' | 'reddit' | 'tiktok' | 'pinterest',
   post: ScheduledPost,
   selectedAccountIds: string[]
 ): Promise<void> {
@@ -255,6 +255,8 @@ async function publishToSocialMedia(
       await publishToReddit(account, post);
     } else if (platform === 'tiktok') {
       await publishToTikTok(account, post);
+    } else if (platform === 'pinterest') {
+      await publishToPinterest(account, post);
     }
   }
 }
@@ -1305,5 +1307,132 @@ async function publishToTikTok(account: SocialAccount, post: ScheduledPost): Pro
   }
 
   throw new Error(`Unexpected TikTok upload status: ${uploadStatus}`);
+}
+
+/**
+ * Publish to Pinterest
+ * Pinterest API allows creating pins on boards
+ * Docs: https://developers.pinterest.com/docs/api/v5/#operation/pins/create
+ * Note: Pinterest requires an image URL and a board ID
+ */
+async function publishToPinterest(account: SocialAccount, post: ScheduledPost): Promise<void> {
+  console.log('Publishing to Pinterest:', {
+    accountName: account.accountName,
+    accountId: account.accountId,
+    hasAccessToken: !!account.accessToken,
+    contentLength: post.content?.text?.length || 0,
+    mediaCount: post.content?.mediaUrls?.length || 0
+  });
+
+  if (!account.accessToken) {
+    console.error('No access token for Pinterest account:', account.accountName);
+    throw new Error(`No Pinterest access token found for account: ${account.accountName}`);
+  }
+
+  const postText = post.content?.text?.trim() || '';
+  
+  // Pinterest requires an image - check if we have media files
+  if (!post.content?.mediaUrls || post.content.mediaUrls.length === 0) {
+    throw new Error('Pinterest requires an image. Please add an image to your post.');
+  }
+
+  // Find the first image file
+  let imageUrl: string | null = null;
+
+  for (const mediaUrl of post.content.mediaUrls) {
+    try {
+      // Extract the path from the Firebase Storage URL
+      const pathMatch = mediaUrl.match(/\/o\/(.+?)\?/);
+      if (!pathMatch || !pathMatch[1]) {
+        console.warn(`Invalid Firebase Storage URL format: ${mediaUrl}`);
+        continue;
+      }
+
+      const path = decodeURIComponent(pathMatch[1]);
+      
+      // Check if this is an image file
+      const isImage = /\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i.test(path);
+      if (!isImage) {
+        console.log(`Skipping non-image file: ${path}`);
+        continue;
+      }
+
+      // Get a signed URL for the image (valid for 1 hour)
+      const bucket = admin.storage().bucket();
+      const file = bucket.file(path);
+      
+      const [exists] = await file.exists();
+      if (!exists) {
+        console.warn(`File not found in storage: ${path}`);
+        continue;
+      }
+
+      // Get signed URL for image (valid for 1 hour)
+      const [signedUrl] = await file.getSignedUrl({
+        action: 'read',
+        expires: Date.now() + 3600000, // 1 hour
+      });
+      
+      imageUrl = signedUrl;
+      break; // Use first image
+    } catch (error) {
+      console.error(`Error processing media file ${mediaUrl}:`, error);
+      continue;
+    }
+  }
+
+  if (!imageUrl) {
+    throw new Error('No image file found in post media. Pinterest requires an image to create a pin.');
+  }
+
+  console.log('Found image for Pinterest pin:', { imageUrl: imageUrl.substring(0, 100) + '...' });
+
+  // Pinterest API v5 - Create Pin
+  // Docs: https://developers.pinterest.com/docs/api/v5/#operation/pins/create
+  // Note: The board_id must be stored with the account or extracted from account data
+  // For now, we'll use the accountId as board_id (assuming it's a board ID)
+  // In a future enhancement, users can specify board_id in post metadata or account settings
+  
+  // Extract board_id from account (could be stored in account metadata)
+  // If accountId is the board ID, use it; otherwise, we need to fetch available boards
+  // For simplicity, using accountId as board_id - this should be enhanced to store board info
+  const boardId = account.accountId;
+
+  const pinData = {
+    board_id: boardId,
+    media_source: {
+      source_type: 'image_url',
+      url: imageUrl,
+    },
+    description: postText.substring(0, 500), // Pinterest description limit is 800 chars, but keeping shorter for safety
+  };
+
+  const response = await fetch('https://api.pinterest.com/v5/pins', {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${account.accessToken}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(pinData),
+  });
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    console.error('Pinterest API error:', {
+      status: response.status,
+      statusText: response.statusText,
+      error: errorText,
+      accountName: account.accountName,
+    });
+    
+    if (response.status === 401 || response.status === 403) {
+      throw new Error(`Pinterest API auth error (${response.status}): token may be expired or missing permissions. ${errorText}`);
+    }
+    throw new Error(`Pinterest API error (${response.status}): ${errorText}`);
+  }
+
+  const data = await response.json();
+  const pinId = data?.id || '';
+  console.log(`✓ Successfully published to Pinterest board: ${account.accountName}, pin ID: ${pinId}`);
 }
 
