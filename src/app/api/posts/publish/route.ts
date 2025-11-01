@@ -96,7 +96,7 @@ export async function POST(request: NextRequest) {
     });
 
     // Publish to each platform
-    const supportedPlatforms = ['linkedin', 'x', 'youtube', 'threads', 'facebook', 'instagram', 'reddit', 'tiktok', 'pinterest'] as const;
+    const supportedPlatforms = ['linkedin', 'x', 'youtube', 'threads', 'facebook', 'instagram', 'reddit', 'tiktok', 'pinterest', 'discord'] as const;
     type SupportedPlatform = typeof supportedPlatforms[number];
 
     const filteredPlatforms = (post.platforms as string[])
@@ -202,7 +202,7 @@ export async function POST(request: NextRequest) {
  * Publish to social media platform
  */
 async function publishToSocialMedia(
-  platform: 'linkedin' | 'x' | 'youtube' | 'threads' | 'facebook' | 'instagram' | 'reddit' | 'tiktok' | 'pinterest',
+  platform: 'linkedin' | 'x' | 'youtube' | 'threads' | 'facebook' | 'instagram' | 'reddit' | 'tiktok' | 'pinterest' | 'discord',
   post: ScheduledPost,
   selectedAccountIds: string[]
 ): Promise<void> {
@@ -257,6 +257,8 @@ async function publishToSocialMedia(
       await publishToTikTok(account, post);
     } else if (platform === 'pinterest') {
       await publishToPinterest(account, post);
+    } else if (platform === 'discord') {
+      await publishToDiscord(account, post);
     }
   }
 }
@@ -1434,5 +1436,108 @@ async function publishToPinterest(account: SocialAccount, post: ScheduledPost): 
   const data = await response.json();
   const pinId = data?.id || '';
   console.log(`✓ Successfully published to Pinterest board: ${account.accountName}, pin ID: ${pinId}`);
+}
+
+/**
+ * Publish to Discord
+ * Discord supports posting via webhooks or bot tokens.
+ * For simplicity, we'll use webhook URLs. Users need to provide webhook URLs for channels.
+ * Webhook URLs are typically stored in the account metadata.
+ * 
+ * Note: If webhook URL is not available, we'll attempt to use OAuth token to post via API,
+ * but this requires bot permissions and the bot to be in the server.
+ */
+async function publishToDiscord(account: SocialAccount, post: ScheduledPost): Promise<void> {
+  console.log('Publishing to Discord:', {
+    accountName: account.accountName,
+    accountId: account.accountId,
+    hasAccessToken: !!account.accessToken,
+    contentLength: post.content?.text?.length || 0,
+    mediaCount: post.content?.mediaUrls?.length || 0
+  });
+
+  const postText = post.content?.text?.trim();
+  if (!postText) {
+    throw new Error('Post text is required for Discord');
+  }
+
+  // Check for webhook URL in account metadata
+  // Webhook URLs can be stored in a custom field or we can extend SocialAccount type
+  // For now, we'll check if accountId is a webhook URL (starts with https://discord.com/api/webhooks/)
+  // or try to use OAuth token to post via Discord API
+  
+  let webhookUrl: string | null = null;
+  
+  // Check if accountId looks like a webhook URL
+  if (account.accountId && account.accountId.startsWith('https://discord.com/api/webhooks/')) {
+    webhookUrl = account.accountId;
+  } else {
+    // Try to get webhook URL from accessToken if it's stored as a webhook token
+    // For now, we'll require webhook URLs to be configured
+    // In a future enhancement, we can store webhook URLs in account metadata
+    throw new Error('Discord webhook URL not configured. Please configure a webhook URL for this Discord channel.');
+  }
+
+  // Discord webhook payload
+  const webhookPayload: {
+    content: string;
+    embeds?: Array<{
+      description?: string;
+      image?: { url: string };
+      color?: number;
+    }>;
+    username?: string;
+    avatar_url?: string;
+  } = {
+    content: postText.substring(0, 2000), // Discord message limit is 2000 characters
+    username: account.accountName,
+  };
+
+  // Add profile image as avatar if available
+  if (account.profileImageUrl) {
+    webhookPayload.avatar_url = account.profileImageUrl;
+  }
+
+  // Add media as embed if available (Discord webhooks support images in embeds)
+  if (post.content?.mediaUrls && post.content.mediaUrls.length > 0) {
+    // Use the first image URL
+    const firstImageUrl = post.content.mediaUrls[0];
+    webhookPayload.embeds = [
+      {
+        description: postText.length > 2000 ? postText.substring(2000) : undefined,
+        image: {
+          url: firstImageUrl,
+        },
+        color: 0x5865F2, // Discord brand color
+      },
+    ];
+  }
+
+  // Post to Discord webhook
+  const response = await fetch(webhookUrl, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(webhookPayload),
+  });
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    console.error('Discord webhook error:', {
+      status: response.status,
+      statusText: response.statusText,
+      error: errorText,
+      accountName: account.accountName,
+    });
+    
+    if (response.status === 404) {
+      throw new Error(`Discord webhook not found. The webhook URL may be invalid or deleted.`);
+    }
+    throw new Error(`Discord webhook error (${response.status}): ${errorText}`);
+  }
+
+  const data = await response.json();
+  console.log(`✓ Successfully published to Discord channel: ${account.accountName}, message ID: ${data?.id || ''}`);
 }
 

@@ -230,7 +230,7 @@ export default function SocialsPage() {
 
 
 
-  const handleConnect = async (platform: 'linkedin' | 'x' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'reddit' | 'tiktok' | 'pinterest') => {
+  const handleConnect = async (platform: 'linkedin' | 'x' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'reddit' | 'tiktok' | 'pinterest' | 'discord') => {
     if (!user?.uid) {
       toast.error('You must be logged in to connect social accounts');
       return;
@@ -280,6 +280,11 @@ export default function SocialsPage() {
       window.location.href = url.toString();
     } else if (platform === 'pinterest') {
       const url = new URL('/api/socials/pinterest/connect', window.location.origin);
+      url.searchParams.set('workspaceId', workspaceId);
+      url.searchParams.set('userId', user.uid);
+      window.location.href = url.toString();
+    } else if (platform === 'discord') {
+      const url = new URL('/api/socials/discord/connect', window.location.origin);
       url.searchParams.set('workspaceId', workspaceId);
       url.searchParams.set('userId', user.uid);
       window.location.href = url.toString();
@@ -366,6 +371,10 @@ export default function SocialsPage() {
             <SocialIconButton
               platform="pinterest"
               onConnect={() => handleConnect('pinterest')}
+            />
+            <SocialIconButton
+              platform="discord"
+              onConnect={() => handleConnect('discord')}
             />
           </div>
         </div>
