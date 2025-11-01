@@ -9,17 +9,13 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { HelpCircle, MessageSquare, CheckCircle2, ArrowLeft, Lightbulb, BookOpen } from 'lucide-react';
+import { HelpCircle, MessageSquare, CheckCircle2, Lightbulb, BookOpen } from 'lucide-react';
 import { toast } from 'sonner';
 import { FeedbackService } from '@/services/feedback-service';
 import { FORM_CONSTANTS } from '@/components/forms/shared/form-constants';
-import { useRouter, useParams } from 'next/navigation';
 
 export default function SupportPage() {
   const { user } = useAuth();
-  const router = useRouter();
-  const params = useParams();
-  const workspaceId = params.workspaceId as string;
   const [isLoading, setIsLoading] = useState(false);
   const [formData, setFormData] = useState({
     subject: '',
@@ -97,16 +93,6 @@ export default function SupportPage() {
         <div className="relative">
           <div className="absolute inset-0 bg-gradient-to-r from-blue-500/5 via-purple-500/5 to-pink-500/5 rounded-2xl blur-xl" />
           <div className="relative bg-transparent backdrop-blur-0 border-transparent rounded-2xl p-4 sm:p-6 md:p-8 shadow-none">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => router.push(`/workspace/${workspaceId}/dashboard`)}
-              className="mb-4 text-gray-600 hover:text-gray-900 hover:bg-gray-100/50 transition-colors"
-            >
-              <ArrowLeft className="h-4 w-4 mr-2" />
-              Back to Dashboard
-            </Button>
-
             <div className="flex items-center gap-3 sm:gap-4">
               <div className="relative p-3 rounded-xl bg-gradient-to-br from-blue-500/10 to-purple-600/10">
                 <div className="absolute inset-0 bg-gradient-to-br from-blue-500/20 to-purple-600/20 rounded-xl blur-sm" />
