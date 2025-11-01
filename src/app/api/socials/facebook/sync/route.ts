@@ -47,8 +47,9 @@ export async function POST(request: NextRequest) {
     }
 
     // Fetch user's pages from Facebook
+    // Request picture field to get page logo
     const pagesResponse = await fetch(
-      `https://graph.facebook.com/v18.0/me/accounts?access_token=${accessToken}`
+      `https://graph.facebook.com/v18.0/me/accounts?fields=id,name,access_token,picture{url}&access_token=${accessToken}`
     );
 
     if (!pagesResponse.ok) {
@@ -93,8 +94,12 @@ export async function POST(request: NextRequest) {
       };
 
       // Only add profileImageUrl if it exists
+      // Handle different picture response formats from Facebook Graph API
       if (page.picture?.data?.url) {
         pageAccountData.profileImageUrl = page.picture.data.url;
+      } else if (page.picture?.url) {
+        // Fallback for direct url structure
+        pageAccountData.profileImageUrl = page.picture.url;
       }
 
       if (!existingPageQuery.empty) {

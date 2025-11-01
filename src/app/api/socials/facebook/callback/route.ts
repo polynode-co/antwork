@@ -70,8 +70,9 @@ export async function GET(request: NextRequest) {
     // Skip user profile fetch since we only need pages
 
     // Get user's pages (for business accounts)
+    // Request picture field to get page logo
     const pagesResponse = await fetch(
-      `https://graph.facebook.com/v18.0/me/accounts?access_token=${access_token}`
+      `https://graph.facebook.com/v18.0/me/accounts?fields=id,name,access_token,picture{url}&access_token=${access_token}`
     );
 
     let pages = [];
@@ -122,8 +123,12 @@ export async function GET(request: NextRequest) {
       };
       
       // Only add profileImageUrl if it exists
+      // Handle different picture response formats from Facebook Graph API
       if (page.picture?.data?.url) {
         pageAccountData.profileImageUrl = page.picture.data.url;
+      } else if (page.picture?.url) {
+        // Fallback for direct url structure
+        pageAccountData.profileImageUrl = page.picture.url;
       }
 
       if (!existingPageQuery.empty) {

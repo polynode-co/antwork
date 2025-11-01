@@ -159,12 +159,12 @@ export function ConnectedSocialAccount({
       </div>
 
       {/* Account Info */}
-      <div className="mt-2 text-center">
-        <p className={cn('font-medium text-gray-900 truncate', sizes.name, sizes.maxWidth)}>
+      <div className="mt-2 text-center w-full">
+        <p className={cn('font-medium text-gray-900 truncate w-full mx-auto', sizes.name, sizes.maxWidth)}>
           {account.accountName}
         </p>
         {account.accountHandle && (
-          <p className={cn('text-gray-500 truncate', sizes.handle, sizes.maxWidth)}>
+          <p className={cn('text-gray-500 truncate w-full mx-auto', sizes.handle, sizes.maxWidth)}>
             {account.accountHandle}
           </p>
         )}

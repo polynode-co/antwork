@@ -1040,12 +1040,13 @@ export default function OnboardingPage() {
                     <h3 className="text-base md:text-lg font-semibold text-palette-navy mb-3 md:mb-4">Connected Accounts</h3>
                     <div className="flex flex-wrap gap-6 sm:gap-8">
                       {connectedAccounts.map((account) => (
-                        <ConnectedSocialAccount
-                          key={account.id}
-                          account={account}
-                          showDisconnect={false}
-                          size="md"
-                        />
+                        <div key={account.id} className="w-[120px] sm:w-[140px] flex-shrink-0">
+                          <ConnectedSocialAccount
+                            account={account}
+                            showDisconnect={false}
+                            size="md"
+                          />
+                        </div>
                       ))}
                     </div>
                   </div>

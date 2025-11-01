@@ -4,7 +4,7 @@ import { useEffect, useState, useCallback } from 'react';
 import { useSearchParams, useRouter, useParams } from 'next/navigation';
 import { useWorkspace } from '@/contexts/workspace-context';
 import { Button } from '@/components/ui/button';
-import { Share2, RefreshCw, ArrowLeft } from 'lucide-react';
+import { Share2, ArrowLeft } from 'lucide-react';
 import { BrandedLoading } from '@/components/ui/branded-loading';
 import { toast } from 'sonner';
 import { useAuth } from '@/components/auth/auth-context';
@@ -40,7 +40,6 @@ export default function SocialsPage() {
     accountName: string;
     platform: string;
   } | null>(null);
-  const [syncing, setSyncing] = useState<'facebook' | 'linkedin' | 'instagram' | null>(null);
 
   // Handle success and error messages from OAuth callbacks
   useEffect(() => {
@@ -214,41 +213,6 @@ export default function SocialsPage() {
     }
   };
 
-  const handleSync = async (platform: 'facebook' | 'linkedin' | 'instagram') => {
-    if (!user?.uid || !currentWorkspace?.id) {
-      toast.error('You must be logged in to sync accounts');
-      return;
-    }
-
-    setSyncing(platform);
-    
-    try {
-      const response = await fetch(`/api/socials/${platform}/sync`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          userId: user.uid,
-          workspaceId: currentWorkspace.id,
-        }),
-      });
-
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.error || 'Failed to sync accounts');
-      }
-
-      await loadSocialAccounts();
-      const platformName = platform === 'facebook' ? 'Facebook' : platform === 'linkedin' ? 'LinkedIn' : 'Instagram';
-      toast.success(`${platformName} accounts synced successfully!`);
-    } catch (error) {
-      console.error(`Error syncing ${platform}:`, error);
-      toast.error(error instanceof Error ? error.message : `Failed to sync ${platform} accounts`);
-    } finally {
-      setSyncing(null);
-    }
-  };
 
 
   const handleConnect = async (platform: 'linkedin' | 'x' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'reddit' | 'tiktok' | 'pinterest') => {
@@ -406,27 +370,12 @@ export default function SocialsPage() {
             </div>
             <div className="flex flex-wrap gap-6 sm:gap-8">
               {accounts.map((account) => (
-                <div key={account.id} className="relative">
+                <div key={account.id} className="relative w-[120px] sm:w-[140px] flex-shrink-0">
                   <ConnectedSocialAccount
                     account={account}
                     onDisconnect={handleDisconnectAccount}
                     showDisconnect={true}
                   />
-                  {/* Sync button for Facebook, LinkedIn, and Instagram */}
-                  {(account.platform === 'facebook' || account.platform === 'linkedin' || account.platform === 'instagram') && (
-                    <div className="mt-2 flex justify-center">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => handleSync(account.platform as 'facebook' | 'linkedin' | 'instagram')}
-                        disabled={syncing === account.platform}
-                        className="text-xs h-7"
-                      >
-                        <RefreshCw className={`h-3 w-3 mr-1 ${syncing === account.platform ? 'animate-spin' : ''}`} />
-                        Sync
-                      </Button>
-                    </div>
-                  )}
                 </div>
               ))}
             </div>
