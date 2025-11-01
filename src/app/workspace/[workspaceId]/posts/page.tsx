@@ -10,24 +10,18 @@ import {
   FileText, 
   Clock, 
   CheckCircle2, 
-  Filter, 
   AlertCircle, 
-  Search,
   MoreHorizontal,
   Edit,
   Trash2,
   Twitter,
   Linkedin,
   Facebook,
-  AtSign,
-  Check
+  AtSign
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { PostPreviewDialog } from '@/components/posts/post-preview-dialog'
 import { BrandedLoading } from '@/components/ui/branded-loading'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -36,6 +30,7 @@ import { ScheduledPost } from '@/types/database'
 import { toast } from 'sonner'
 import { Checkbox } from '@/components/ui/checkbox'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { FiltersSearch } from '@/components/ui/filters-search'
 import { POST_STATUS_COLORS } from '@/lib/status-constants'
 import { renderBoldText } from '@/lib/utils'
 
@@ -344,157 +339,58 @@ export default function PostsPage() {
         </div>
 
         {/* Filters and Search */}
-        <Card className="mb-6 border-gray-300 bg-white">
-          <CardHeader>
-            <CardTitle className="text-lg text-palette-navy flex items-center gap-2">
-              <Filter className="h-5 w-5" />
-              Filters & Search
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            {/* Search Bar */}
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
-              <Input
-                placeholder="Search posts by content..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-10 border-gray-300"
-              />
-            </div>
+        <FiltersSearch
+          searchPlaceholder="Search posts by content..."
+          searchValue={searchQuery}
+          onSearchChange={setSearchQuery}
+          statusFilter={{
+            options: [
+              { value: 'scheduled', label: 'Scheduled' },
+              { value: 'draft', label: 'Draft' },
+              { value: 'published', label: 'Published' },
+              { value: 'failed', label: 'Failed' },
+            ],
+            selected: statusFilter,
+            onSelectionChange: setStatusFilter,
+          }}
+          platformFilter={{
+            options: [
+              { value: 'x', label: 'X (Twitter)' },
+              { value: 'linkedin', label: 'LinkedIn' },
+              { value: 'facebook', label: 'Facebook' },
+              { value: 'threads', label: 'Threads' },
+            ],
+            selected: platformFilter,
+            onSelectionChange: setPlatformFilter,
+          }}
+          campaignFilter={{
+            options: workspaceCampaigns.map(c => ({ value: c.id, label: c.name })),
+            selected: campaignFilter,
+            onSelectionChange: setCampaignFilter,
+          }}
+          sortOptions={[
+            { value: 'date-desc', label: 'Date (Newest)' },
+            { value: 'date-asc', label: 'Date (Oldest)' },
+            { value: 'status-asc', label: 'Status (A-Z)' },
+            { value: 'status-desc', label: 'Status (Z-A)' },
+            { value: 'campaign-asc', label: 'Campaign (A-Z)' },
+            { value: 'campaign-desc', label: 'Campaign (Z-A)' },
+          ]}
+          sortValue={`${sortBy}-${sortOrder}`}
+          onSortChange={(value) => {
+            const [field, order] = value.split('-')
+            setSortBy(field as 'date' | 'status' | 'campaign')
+            setSortOrder(order as 'asc' | 'desc')
+          }}
+          className="mb-6"
+        />
 
-            {/* Filter Controls */}
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-              <div>
-                <label className="text-sm font-medium text-gray-700 mb-2 block">Status</label>
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button variant="outline" className="w-full justify-start border-gray-300 bg-white">
-                      {statusFilter.length === 0 ? 'All Status' : `${statusFilter.length} selected`}
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="start" className="bg-white border-gray-300 min-w-[200px]">
-                    {['scheduled', 'draft', 'published', 'failed'].map((status) => {
-                      const isSelected = statusFilter.includes(status)
-                      return (
-                        <DropdownMenuItem
-                          key={status}
-                          onClick={(e) => {
-                            e.preventDefault()
-                            if (isSelected) {
-                              setStatusFilter(statusFilter.filter(s => s !== status))
-                            } else {
-                              setStatusFilter([...statusFilter, status])
-                            }
-                          }}
-                          className="cursor-pointer flex items-center justify-between"
-                        >
-                          <Label className="cursor-pointer capitalize">{status}</Label>
-                          {isSelected && <Check className="h-4 w-4 text-palette-navy" />}
-                        </DropdownMenuItem>
-                      )
-                    })}
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </div>
-
-              <div>
-                <label className="text-sm font-medium text-gray-700 mb-2 block">Platform</label>
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button variant="outline" className="w-full justify-start border-gray-300 bg-white">
-                      {platformFilter.length === 0 ? 'All Platforms' : `${platformFilter.length} selected`}
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="start" className="bg-white border-gray-300 min-w-[200px]">
-                    {[
-                      { value: 'x', label: 'X (Twitter)' },
-                      { value: 'linkedin', label: 'LinkedIn' },
-                      { value: 'facebook', label: 'Facebook' },
-                      { value: 'threads', label: 'Threads' }
-                    ].map((platform) => {
-                      const isSelected = platformFilter.includes(platform.value)
-                      return (
-                        <DropdownMenuItem
-                          key={platform.value}
-                          onClick={(e) => {
-                            e.preventDefault()
-                            if (isSelected) {
-                              setPlatformFilter(platformFilter.filter(p => p !== platform.value))
-                            } else {
-                              setPlatformFilter([...platformFilter, platform.value])
-                            }
-                          }}
-                          className="cursor-pointer flex items-center justify-between"
-                        >
-                          <Label className="cursor-pointer">{platform.label}</Label>
-                          {isSelected && <Check className="h-4 w-4 text-palette-navy" />}
-                        </DropdownMenuItem>
-                      )
-                    })}
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </div>
-
-              <div>
-                <label className="text-sm font-medium text-gray-700 mb-2 block">Campaign</label>
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button variant="outline" className="w-full justify-start border-gray-300 bg-white">
-                      {campaignFilter.length === 0 ? 'All Campaigns' : `${campaignFilter.length} selected`}
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="start" className="bg-white border-gray-300 min-w-[200px]">
-                    {workspaceCampaigns.map((campaign) => {
-                      const isSelected = campaignFilter.includes(campaign.id)
-                      return (
-                        <DropdownMenuItem
-                          key={campaign.id}
-                          onClick={(e) => {
-                            e.preventDefault()
-                            if (isSelected) {
-                              setCampaignFilter(campaignFilter.filter(c => c !== campaign.id))
-                            } else {
-                              setCampaignFilter([...campaignFilter, campaign.id])
-                            }
-                          }}
-                          className="cursor-pointer flex items-center justify-between"
-                        >
-                          <Label className="cursor-pointer">{campaign.name}</Label>
-                          {isSelected && <Check className="h-4 w-4 text-palette-navy" />}
-                        </DropdownMenuItem>
-                      )
-                    })}
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </div>
-
-              <div>
-                <label className="text-sm font-medium text-gray-700 mb-2 block">Sort By</label>
-                <Select value={`${sortBy}-${sortOrder}`} onValueChange={(value) => {
-                  const [field, order] = value.split('-')
-                  setSortBy(field as 'date' | 'status' | 'campaign')
-                  setSortOrder(order as 'asc' | 'desc')
-                }}>
-                  <SelectTrigger className="border-gray-300">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="date-desc">Date (Newest)</SelectItem>
-                    <SelectItem value="date-asc">Date (Oldest)</SelectItem>
-                    <SelectItem value="status-asc">Status (A-Z)</SelectItem>
-                    <SelectItem value="status-desc">Status (Z-A)</SelectItem>
-                    <SelectItem value="campaign-asc">Campaign (A-Z)</SelectItem>
-                    <SelectItem value="campaign-desc">Campaign (Z-A)</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-
-            {/* Bulk Actions */}
-            {selectedPosts.size > 0 && (
-              <div className="flex items-center gap-4 pt-4 border-t border-gray-200">
-                <span className="text-sm text-gray-600">
+        {/* Bulk Actions */}
+        {selectedPosts.size > 0 && (
+          <Card className="mb-6 border-gray-300 bg-white">
+            <CardContent className="pt-6">
+              <div className="flex items-center gap-4">
+                <span className="text-sm font-medium text-palette-navy">
                   {selectedPosts.size} post(s) selected
                 </span>
                 <Button
@@ -507,9 +403,9 @@ export default function PostsPage() {
                   Delete Selected
                 </Button>
               </div>
-            )}
-          </CardContent>
-        </Card>
+            </CardContent>
+          </Card>
+        )}
 
         {/* Posts List */}
         {filteredPosts.length > 0 ? (
