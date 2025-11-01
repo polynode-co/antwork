@@ -5,7 +5,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 import Image from 'next/image'
 
 interface SocialIconButtonProps {
-  platform: 'linkedin' | 'x' | 'facebook' | 'threads' | 'youtube'
+  platform: 'linkedin' | 'x' | 'facebook' | 'threads' | 'youtube' | 'instagram'
   onConnect: () => void
   disabled?: boolean
 }
@@ -44,6 +44,13 @@ const platformConfig = {
     icon: '/youtube-logo.png',
     color: 'bg-[#FF0000] hover:bg-[#CC0000]',
     description: 'Connect your YouTube channel for video uploads',
+    isImage: true,
+  },
+  instagram: {
+    name: 'Instagram',
+    icon: '/instagram-logo.png',
+    color: 'bg-gradient-to-r from-[#E4405F] via-[#F56040] to-[#FCAF45] hover:from-[#C13584] hover:via-[#E1306C]',
+    description: 'Connect your Instagram Business account (linked to Facebook Page)',
     isImage: true,
   },
 }

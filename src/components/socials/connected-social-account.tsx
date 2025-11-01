@@ -30,6 +30,8 @@ const getPlatformIcon = (platform: string) => {
       return { icon: '@', color: 'bg-black', isImage: false };
     case 'youtube':
       return { icon: '/youtube-logo.png', color: 'bg-[#FF0000]', isImage: true };
+    case 'instagram':
+      return { icon: '/instagram-logo.png', color: 'bg-gradient-to-r from-[#E4405F] to-[#FCAF45]', isImage: true };
     default:
       return { icon: '?', color: 'bg-gray-500', isImage: false };
   }

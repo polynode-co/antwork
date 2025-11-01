@@ -96,7 +96,7 @@ export async function POST(request: NextRequest) {
     });
 
     // Publish to each platform
-    const supportedPlatforms = ['linkedin', 'x', 'youtube', 'threads', 'facebook'] as const;
+    const supportedPlatforms = ['linkedin', 'x', 'youtube', 'threads', 'facebook', 'instagram'] as const;
     type SupportedPlatform = typeof supportedPlatforms[number];
 
     const filteredPlatforms = (post.platforms as string[])
@@ -202,7 +202,7 @@ export async function POST(request: NextRequest) {
  * Publish to social media platform
  */
 async function publishToSocialMedia(
-  platform: 'linkedin' | 'x' | 'youtube' | 'threads' | 'facebook',
+  platform: 'linkedin' | 'x' | 'youtube' | 'threads' | 'facebook' | 'instagram',
   post: ScheduledPost,
   selectedAccountIds: string[]
 ): Promise<void> {
@@ -249,6 +249,8 @@ async function publishToSocialMedia(
       await publishToThreads(account, post);
     } else if (platform === 'facebook') {
       await publishToFacebook(account, post);
+    } else if (platform === 'instagram') {
+      await publishToInstagram(account, post);
     }
   }
 }
@@ -801,5 +803,203 @@ async function publishToFacebook(account: SocialAccount, post: ScheduledPost): P
 
   const data = await response.json();
   console.log(`✓ Successfully published to Facebook page: ${account.accountName}, post ID: ${data.id || ''}`);
+}
+
+/**
+ * Publish to Instagram
+ * Instagram Graph API uses a two-step process: create container, then publish
+ */
+async function publishToInstagram(account: SocialAccount, post: ScheduledPost): Promise<void> {
+  console.log('Publishing to Instagram:', {
+    accountName: account.accountName,
+    accountId: account.accountId,
+    hasAccessToken: !!account.accessToken,
+    contentLength: post.content?.text?.length || 0,
+    mediaCount: post.content?.mediaUrls?.length || 0
+  });
+
+  if (!account.accessToken) {
+    console.error('No access token for Instagram account:', account.accountName);
+    throw new Error(`No Instagram access token found for account: ${account.accountName}`);
+  }
+
+  const postText = post.content?.text?.trim() || '';
+  const instagramAccountId = account.accountId;
+
+  // Instagram supports photo and video posts
+  // For photo posts: image_url is required
+  // For video posts: media_type=VIDEO and video_url is required
+
+  let mediaType = 'IMAGE';
+  let imageUrl: string | null = null;
+  let videoUrl: string | null = null;
+
+  // Check if we have media files
+  if (post.content?.mediaUrls && post.content.mediaUrls.length > 0) {
+    // Find the first media file
+    for (const mediaUrl of post.content.mediaUrls) {
+      try {
+        // Extract the path from the Firebase Storage URL
+        const pathMatch = mediaUrl.match(/\/o\/(.+?)\?/);
+        if (!pathMatch || !pathMatch[1]) {
+          console.warn(`Invalid Firebase Storage URL format: ${mediaUrl}`);
+          continue;
+        }
+
+        const path = decodeURIComponent(pathMatch[1]);
+        
+        // Check if this is a video file
+        const isVideo = /\.(mp4|mov|avi|wmv|flv|webm|mkv)$/i.test(path);
+        
+        if (isVideo) {
+          // Get a public URL for the video
+          const bucket = admin.storage().bucket();
+          const file = bucket.file(path);
+          
+          const [exists] = await file.exists();
+          if (!exists) {
+            console.warn(`File not found in storage: ${path}`);
+            continue;
+          }
+
+          // Get signed URL for video (valid for 1 hour)
+          const [signedUrl] = await file.getSignedUrl({
+            action: 'read',
+            expires: Date.now() + 3600000, // 1 hour
+          });
+          
+          videoUrl = signedUrl;
+          mediaType = 'VIDEO';
+          break;
+        } else {
+          // Get a public URL for the image
+          const bucket = admin.storage().bucket();
+          const file = bucket.file(path);
+          
+          const [exists] = await file.exists();
+          if (!exists) {
+            console.warn(`File not found in storage: ${path}`);
+            continue;
+          }
+
+          // Get signed URL for image (valid for 1 hour)
+          const [signedUrl] = await file.getSignedUrl({
+            action: 'read',
+            expires: Date.now() + 3600000, // 1 hour
+          });
+          
+          imageUrl = signedUrl;
+          mediaType = 'IMAGE';
+          break; // Use first image
+        }
+      } catch (error) {
+        console.error(`Error processing media file ${mediaUrl}:`, error);
+        continue;
+      }
+    }
+  }
+
+  // Instagram requires at least one image for IMAGE posts
+  if (mediaType === 'IMAGE' && !imageUrl) {
+    throw new Error('Instagram requires at least one image for photo posts. Please add an image to your post.');
+  }
+
+  // Instagram requires a video URL for VIDEO posts
+  if (mediaType === 'VIDEO' && !videoUrl) {
+    throw new Error('Instagram video posts require a video URL. Please check your media file.');
+  }
+
+  // Step 1: Create a media container
+  const containerPayload: Record<string, string> = {
+    access_token: account.accessToken,
+  };
+
+  if (mediaType === 'IMAGE') {
+    containerPayload.image_url = imageUrl!;
+    if (postText) {
+      containerPayload.caption = postText;
+    }
+  } else {
+    containerPayload.media_type = 'VIDEO';
+    containerPayload.video_url = videoUrl!;
+    if (postText) {
+      containerPayload.caption = postText;
+    }
+  }
+
+  console.log('Creating Instagram media container...', {
+    mediaType,
+    hasCaption: !!postText,
+    accountId: instagramAccountId
+  });
+
+  const containerResponse = await fetch(
+    `https://graph.facebook.com/v18.0/${instagramAccountId}/media`,
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(containerPayload),
+    }
+  );
+
+  if (!containerResponse.ok) {
+    const errorText = await containerResponse.text();
+    console.error('Instagram container creation error:', {
+      status: containerResponse.status,
+      statusText: containerResponse.statusText,
+      error: errorText,
+      accountName: account.accountName
+    });
+    
+    if (containerResponse.status === 401 || containerResponse.status === 403) {
+      throw new Error(`Instagram API auth error (${containerResponse.status}): token may be expired or missing permissions. ${errorText}`);
+    }
+    throw new Error(`Instagram API error (${containerResponse.status}): ${errorText}`);
+  }
+
+  const containerData = await containerResponse.json();
+  const creationId = containerData.id;
+
+  if (!creationId) {
+    throw new Error('Failed to get container ID from Instagram API');
+  }
+
+  console.log('Instagram container created:', creationId);
+
+  // Step 2: Publish the container
+  const publishPayload = {
+    creation_id: creationId,
+    access_token: account.accessToken,
+  };
+
+  console.log('Publishing Instagram container...');
+
+  const publishResponse = await fetch(
+    `https://graph.facebook.com/v18.0/${instagramAccountId}/media_publish`,
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(publishPayload),
+    }
+  );
+
+  if (!publishResponse.ok) {
+    const errorText = await publishResponse.text();
+    console.error('Instagram publish error:', {
+      status: publishResponse.status,
+      statusText: publishResponse.statusText,
+      error: errorText,
+      accountName: account.accountName,
+      creationId
+    });
+    throw new Error(`Instagram publish error (${publishResponse.status}): ${errorText}`);
+  }
+
+  const publishData = await publishResponse.json();
+  console.log(`✓ Successfully published to Instagram account: ${account.accountName}, post ID: ${publishData.id || ''}`);
 }
 

@@ -8,7 +8,7 @@ import Image from 'next/image';
 import { toast } from 'sonner';
 
 interface SocialConnectionCardProps {
-  platform: 'linkedin' | 'x' | 'facebook' | 'threads' | 'youtube';
+  platform: 'linkedin' | 'x' | 'facebook' | 'threads' | 'youtube' | 'instagram';
   isConnected: boolean;
   onConnect: () => void;
   onDisconnect?: () => void;
@@ -68,6 +68,15 @@ const platformConfig = {
     ),
     color: 'border-[#FF0000]',
     bgColor: 'bg-[#FF0000]/5',
+  },
+  instagram: {
+    name: 'Instagram',
+    description: 'Connect your Instagram Business account (linked to Facebook Page)',
+    logo: (
+      <Image src="/instagram-logo.png" alt="Instagram" width={48} height={48} className="object-contain" />
+    ),
+    color: 'border-[#E4405F]',
+    bgColor: 'bg-gradient-to-r from-[#E4405F]/5 via-[#F56040]/5 to-[#FCAF45]/5',
   },
 };
 

@@ -40,7 +40,7 @@ export default function SocialsPage() {
     accountName: string;
     platform: string;
   } | null>(null);
-  const [syncing, setSyncing] = useState<'facebook' | 'linkedin' | null>(null);
+  const [syncing, setSyncing] = useState<'facebook' | 'linkedin' | 'instagram' | null>(null);
 
   // Handle success and error messages from OAuth callbacks
   useEffect(() => {
@@ -63,6 +63,9 @@ export default function SocialsPage() {
           break;
         case 'youtube_connected':
           toast.success('YouTube account connected successfully!');
+          break;
+        case 'instagram_connected':
+          toast.success('Instagram account connected successfully!');
           break;
         default:
           toast.success('Social account connected successfully!');
@@ -187,7 +190,7 @@ export default function SocialsPage() {
     }
   };
 
-  const handleSync = async (platform: 'facebook' | 'linkedin') => {
+  const handleSync = async (platform: 'facebook' | 'linkedin' | 'instagram') => {
     if (!user?.uid || !currentWorkspace?.id) {
       toast.error('You must be logged in to sync accounts');
       return;
@@ -213,7 +216,8 @@ export default function SocialsPage() {
       }
 
       await loadSocialAccounts();
-      toast.success(`${platform === 'facebook' ? 'Facebook' : 'LinkedIn'} accounts synced successfully!`);
+      const platformName = platform === 'facebook' ? 'Facebook' : platform === 'linkedin' ? 'LinkedIn' : 'Instagram';
+      toast.success(`${platformName} accounts synced successfully!`);
     } catch (error) {
       console.error(`Error syncing ${platform}:`, error);
       toast.error(error instanceof Error ? error.message : `Failed to sync ${platform} accounts`);
@@ -223,7 +227,7 @@ export default function SocialsPage() {
   };
 
 
-  const handleConnect = async (platform: 'linkedin' | 'x' | 'facebook' | 'threads' | 'youtube') => {
+  const handleConnect = async (platform: 'linkedin' | 'x' | 'facebook' | 'threads' | 'youtube' | 'instagram') => {
     if (!user?.uid) {
       toast.error('You must be logged in to connect social accounts');
       return;
@@ -253,6 +257,11 @@ export default function SocialsPage() {
       window.location.href = url.toString();
     } else if (platform === 'youtube') {
       const url = new URL('/api/socials/youtube', window.location.origin);
+      url.searchParams.set('workspaceId', workspaceId);
+      url.searchParams.set('userId', user.uid);
+      window.location.href = url.toString();
+    } else if (platform === 'instagram') {
+      const url = new URL('/api/socials/instagram', window.location.origin);
       url.searchParams.set('workspaceId', workspaceId);
       url.searchParams.set('userId', user.uid);
       window.location.href = url.toString();
@@ -324,6 +333,10 @@ export default function SocialsPage() {
               platform="youtube"
               onConnect={() => handleConnect('youtube')}
             />
+            <SocialIconButton
+              platform="instagram"
+              onConnect={() => handleConnect('instagram')}
+            />
           </div>
         </div>
 
@@ -348,13 +361,13 @@ export default function SocialsPage() {
                     onDisconnect={handleDisconnectAccount}
                     showDisconnect={true}
                   />
-                  {/* Sync button for Facebook and LinkedIn */}
-                  {(account.platform === 'facebook' || account.platform === 'linkedin') && (
+                  {/* Sync button for Facebook, LinkedIn, and Instagram */}
+                  {(account.platform === 'facebook' || account.platform === 'linkedin' || account.platform === 'instagram') && (
                     <div className="mt-2 flex justify-center">
                       <Button
                         variant="outline"
                         size="sm"
-                        onClick={() => handleSync(account.platform as 'facebook' | 'linkedin')}
+                        onClick={() => handleSync(account.platform as 'facebook' | 'linkedin' | 'instagram')}
                         disabled={syncing === account.platform}
                         className="text-xs h-7"
                       >
