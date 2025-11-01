@@ -128,6 +128,9 @@ export default function SocialsPage() {
         case 'pinterest_connected':
           toast.success('Pinterest account connected successfully!');
           break;
+        case 'discord_connected':
+          toast.success('Discord account connected successfully!');
+          break;
         default:
           toast.success('Social account connected successfully!');
       }
@@ -173,6 +176,12 @@ export default function SocialsPage() {
           break;
         case 'pinterest_config_missing':
           toast.error('Pinterest configuration is missing. Please contact support.');
+          break;
+        case 'discord_auth_failed':
+          toast.error('Failed to connect Discord account. Please try again.');
+          break;
+        case 'discord_config_missing':
+          toast.error('Discord configuration is missing. Please contact support.');
           break;
         case 'connection_failed':
           toast.error('Failed to connect social account. Please try again.');

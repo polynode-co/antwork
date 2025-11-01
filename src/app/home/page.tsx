@@ -49,6 +49,18 @@ export default function HomeRedirect() {
           successMessage = 'Facebook account connected successfully!';
         } else if (success === 'threads_connected') {
           successMessage = 'Threads account connected successfully!';
+        } else if (success === 'youtube_connected') {
+          successMessage = 'YouTube account connected successfully!';
+        } else if (success === 'instagram_connected') {
+          successMessage = 'Instagram account connected successfully!';
+        } else if (success === 'reddit_connected') {
+          successMessage = 'Reddit account connected successfully!';
+        } else if (success === 'tiktok_connected') {
+          successMessage = 'TikTok account connected successfully!';
+        } else if (success === 'pinterest_connected') {
+          successMessage = 'Pinterest account connected successfully!';
+        } else if (success === 'discord_connected') {
+          successMessage = 'Discord account connected successfully!';
         }
         toast.success(successMessage);
 
@@ -65,6 +77,8 @@ export default function HomeRedirect() {
           errorMessage = `LinkedIn authentication failed${message ? `: ${message}` : '.'}`;
         } else if (error === 'x_auth_failed') {
           errorMessage = `X (Twitter) authentication failed${message ? `: ${message}` : '.'}`;
+        } else if (error === 'discord_auth_failed') {
+          errorMessage = `Discord authentication failed${message ? `: ${message}` : '.'}`;
         } else if (error === 'token_exchange_failed') {
           errorMessage = 'Failed to exchange authorization token. Please try again.';
         } else if (error === 'profile_fetch_failed') {
