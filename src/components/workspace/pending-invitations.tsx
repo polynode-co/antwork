@@ -81,18 +81,21 @@ export function PendingInvitations({ workspaceId, refreshTrigger }: PendingInvit
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center py-8">
-        <p className="text-sm text-gray-500">Loading pending invitations...</p>
+      <div className="flex items-center justify-center py-12">
+        <div className="flex flex-col items-center gap-3">
+          <div className="h-8 w-8 border-4 border-palette-gold border-t-transparent rounded-full animate-spin" />
+          <p className="text-sm text-gray-500">Loading pending invitations...</p>
+        </div>
       </div>
     );
   }
 
   if (invitations.length === 0) {
     return (
-      <div className="rounded-md border border-gray-200 bg-white p-8 text-center">
-        <Mail className="mx-auto h-12 w-12 text-gray-400" />
-        <h3 className="mt-4 text-sm font-semibold text-gray-900">No pending invitations</h3>
-        <p className="mt-2 text-sm text-gray-500">
+      <div className="rounded-lg border border-gray-300 bg-white p-12 text-center shadow-sm">
+        <Mail className="mx-auto h-16 w-16 text-gray-300 mb-4" />
+        <h3 className="text-lg font-semibold text-gray-900 mb-2">No pending invitations</h3>
+        <p className="text-sm text-gray-500">
           All invitations have been accepted or declined.
         </p>
       </div>
@@ -100,32 +103,44 @@ export function PendingInvitations({ workspaceId, refreshTrigger }: PendingInvit
   }
 
   return (
-    <div className="rounded-md border border-gray-200 bg-white">
+    <div className="rounded-lg border border-gray-300 bg-white shadow-sm overflow-hidden">
       <Table>
         <TableHeader>
-          <TableRow className="border-gray-200">
-            <TableHead>Email</TableHead>
-            <TableHead>Role</TableHead>
-            <TableHead>Invited By</TableHead>
-            <TableHead>Status</TableHead>
+          <TableRow className="border-gray-300 bg-gray-50/50 hover:bg-gray-50/50">
+            <TableHead className="font-semibold text-gray-900">Email</TableHead>
+            <TableHead className="font-semibold text-gray-900">Role</TableHead>
+            <TableHead className="font-semibold text-gray-900">Invited By</TableHead>
+            <TableHead className="font-semibold text-gray-900">Status</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           {invitations.map((invitation) => (
-            <TableRow key={invitation.id} className="border-gray-200">
-              <TableCell className="font-medium">{invitation.invitedEmail}</TableCell>
-              <TableCell>
-                <Badge variant="outline">
+            <TableRow 
+              key={invitation.id} 
+              className="border-gray-300 hover:bg-gradient-to-r hover:from-blue-50/50 hover:to-purple-50/50 transition-colors duration-200"
+            >
+              <TableCell className="py-4 font-medium text-gray-900">
+                {invitation.invitedEmail}
+              </TableCell>
+              <TableCell className="py-4">
+                <Badge 
+                  variant="outline"
+                  className={`${
+                    invitation.role === 'admin'
+                      ? 'bg-blue-100 text-blue-800 border-blue-200'
+                      : 'bg-gray-100 text-gray-700 border-gray-200'
+                  }`}
+                >
                   {invitation.role.charAt(0).toUpperCase() + invitation.role.slice(1)}
                 </Badge>
               </TableCell>
-              <TableCell className="text-sm text-gray-500">
+              <TableCell className="py-4 text-sm text-gray-600">
                 {invitation.invitedByName}
               </TableCell>
-              <TableCell>
-                <div className="flex items-center gap-2 text-sm text-gray-500">
-                  <Clock className="h-3 w-3" />
-                  {getTimeRemaining(invitation.expiresAt)}
+              <TableCell className="py-4">
+                <div className="flex items-center gap-2 text-sm">
+                  <Clock className="h-4 w-4 text-gray-400" />
+                  <span className="text-gray-600">{getTimeRemaining(invitation.expiresAt)}</span>
                 </div>
               </TableCell>
             </TableRow>
