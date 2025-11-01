@@ -17,10 +17,11 @@ export async function GET(request: NextRequest) {
   const redirectUri = `${process.env.NEXT_PUBLIC_APP_URL}/api/socials/youtube/callback`;
 
   if (!clientId) {
-    return NextResponse.json(
-      { error: 'YouTube client ID not configured' },
-      { status: 500 }
-    );
+    // Redirect to socials page with error, or home if workspaceId not available
+    const redirectUrl = workspaceId
+      ? `${process.env.NEXT_PUBLIC_APP_URL}/workspace/${workspaceId}/socials?error=youtube_config_missing`
+      : `${process.env.NEXT_PUBLIC_APP_URL}/home?error=youtube_config_missing`;
+    return NextResponse.redirect(redirectUrl);
   }
 
   // Store state in query params for verification in callback
