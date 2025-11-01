@@ -3,7 +3,7 @@
 import React from 'react'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useParams, useRouter } from 'next/navigation'
-import { Plus, Megaphone, Calendar, CalendarDays, Repeat, FileText, Sparkles, ChevronDown, ChevronUp } from 'lucide-react'
+import { Plus, Megaphone, Calendar, CalendarDays, Repeat, FileText, Sparkles, ChevronDown, ChevronUp, PlayCircle, Clock, CheckCircle2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { UpdateCampaignDialog } from '@/components/forms/campaigns/update-campaign-form'
@@ -24,6 +24,7 @@ import { BrandedLoading } from '@/components/ui/branded-loading'
 import { EmptyState } from '@/components/ui/empty-state'
 import { CreateCampaignModal } from '@/components/forms/campaigns/create-campaign-modal'
 import { PostPreviewDialog } from '@/components/posts/post-preview-dialog'
+import { FiltersSearch } from '@/components/ui/filters-search'
 import { ScheduledPost } from '@/types/database'
 
 
@@ -45,6 +46,10 @@ export default function CampaignsPage() {
   
   // Selected post for preview
   const [selectedPost, setSelectedPost] = React.useState<ScheduledPost | null>(null)
+  
+  // Filter state
+  const [searchQuery, setSearchQuery] = React.useState('')
+  const [statusFilter, setStatusFilter] = React.useState<string[]>([])
   
   const toggleCampaignPosts = (campaignId: string) => {
     setExpandedCampaigns(prev => {
@@ -78,6 +83,32 @@ export default function CampaignsPage() {
       .slice(0, 3)
   }
 
+  // Get workspace-specific campaigns
+  const workspaceCampaigns = campaigns.filter(c => c.workspaceId === workspaceId)
+  
+  // Filter campaigns
+  const getFilteredCampaigns = () => {
+    return workspaceCampaigns.filter(campaign => {
+      // Search filter
+      if (searchQuery && !campaign.name.toLowerCase().includes(searchQuery.toLowerCase()) && 
+          !(campaign.description?.toLowerCase().includes(searchQuery.toLowerCase()))) {
+        return false
+      }
+      
+      // Status filter
+      if (statusFilter.length > 0) {
+        const campaignStatus = getCampaignStatus(campaign)
+        if (!statusFilter.includes(campaignStatus.status)) {
+          return false
+        }
+      }
+      
+      return true
+    })
+  }
+  
+  const filteredCampaigns = getFilteredCampaigns()
+  
   // Calculate campaign status based on dates
   const getCampaignStatus = (campaign: Campaign): { status: string; label: string; color: string } => {
     const now = new Date()
@@ -113,6 +144,14 @@ export default function CampaignsPage() {
     return { status: campaign.status, label: mapped.label, color: mapped.color }
   }
 
+  // Calculate stats for scorecards
+  const campaignStats = {
+    total: workspaceCampaigns.length,
+    running: workspaceCampaigns.filter(c => getCampaignStatus(c).status === 'running').length,
+    scheduled: workspaceCampaigns.filter(c => getCampaignStatus(c).status === 'scheduled').length,
+    finished: workspaceCampaigns.filter(c => getCampaignStatus(c).status === 'finished').length,
+    totalPosts: workspaceCampaigns.reduce((sum, c) => sum + getCampaignPostsCount(c.id), 0),
+  }
 
   const handleCampaignUpdated = async () => {
     await refreshData()
@@ -189,6 +228,114 @@ export default function CampaignsPage() {
           </Button>
         </div>
 
+        {/* Stats Overview */}
+        {!campaignsLoading && (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 mb-8">
+            <Card className="border-gray-300 bg-white">
+              <CardContent className="pt-6">
+                <div className="flex items-center gap-3">
+                  <div className="w-12 h-12 bg-palette-cream rounded-lg flex items-center justify-center">
+                    <Megaphone className="h-6 w-6 text-palette-navy" />
+                  </div>
+                  <div>
+                    <p className="text-2xl font-bold text-palette-navy">
+                      {campaignStats.total}
+                    </p>
+                    <p className="text-sm text-gray-500">Total</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+            
+            <Card className="border-gray-300 bg-white">
+              <CardContent className="pt-6">
+                <div className="flex items-center gap-3">
+                  <div className="w-12 h-12 bg-green-50 rounded-lg flex items-center justify-center">
+                    <PlayCircle className="h-6 w-6 text-green-600" />
+                  </div>
+                  <div>
+                    <p className="text-2xl font-bold text-palette-navy">
+                      {campaignStats.running}
+                    </p>
+                    <p className="text-sm text-gray-500">Running</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+            
+            <Card className="border-gray-300 bg-white">
+              <CardContent className="pt-6">
+                <div className="flex items-center gap-3">
+                  <div className="w-12 h-12 bg-blue-50 rounded-lg flex items-center justify-center">
+                    <Clock className="h-6 w-6 text-blue-600" />
+                  </div>
+                  <div>
+                    <p className="text-2xl font-bold text-palette-navy">
+                      {campaignStats.scheduled}
+                    </p>
+                    <p className="text-sm text-gray-500">Scheduled</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+            
+            <Card className="border-gray-300 bg-white">
+              <CardContent className="pt-6">
+                <div className="flex items-center gap-3">
+                  <div className="w-12 h-12 bg-gray-50 rounded-lg flex items-center justify-center">
+                    <CheckCircle2 className="h-6 w-6 text-gray-600" />
+                  </div>
+                  <div>
+                    <p className="text-2xl font-bold text-palette-navy">
+                      {campaignStats.finished}
+                    </p>
+                    <p className="text-sm text-gray-500">Finished</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="border-gray-300 bg-white">
+              <CardContent className="pt-6">
+                <div className="flex items-center gap-3">
+                  <div className="w-12 h-12 bg-purple-50 rounded-lg flex items-center justify-center">
+                    <FileText className="h-6 w-6 text-purple-600" />
+                  </div>
+                  <div>
+                    <p className="text-2xl font-bold text-palette-navy">
+                      {campaignStats.totalPosts}
+                    </p>
+                    <p className="text-sm text-gray-500">Total Posts</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        )}
+
+        {/* Filters and Search */}
+        {!campaignsLoading && (
+          <FiltersSearch
+            searchPlaceholder="Search campaigns by name or description..."
+            searchValue={searchQuery}
+            onSearchChange={setSearchQuery}
+            customFilters={[
+              {
+                label: 'Status',
+                options: [
+                  { value: 'scheduled', label: 'Scheduled' },
+                  { value: 'running', label: 'Running' },
+                  { value: 'finished', label: 'Finished' },
+                  { value: 'paused', label: 'Paused' },
+                ],
+                selected: statusFilter,
+                onSelectionChange: setStatusFilter,
+              },
+            ]}
+            className="mb-6"
+          />
+        )}
+
         {/* Campaigns List */}
         {campaignsLoading ? (
           <div className="flex items-center justify-center py-12">
@@ -207,7 +354,21 @@ export default function CampaignsPage() {
           />
         ) : (
           <div className="space-y-6">
-            {campaigns.map((campaign) => {
+            {filteredCampaigns.length === 0 ? (
+              <EmptyState
+                icon={Megaphone}
+                title={searchQuery || statusFilter.length > 0 ? "No campaigns match your filters" : "No campaigns yet"}
+                description={searchQuery || statusFilter.length > 0 
+                  ? "Try adjusting your search or filters to find what you're looking for"
+                  : "Create your first campaign to organize and schedule your social media posts"}
+                action={searchQuery || statusFilter.length > 0 ? undefined : {
+                  label: 'Create Campaign',
+                  onClick: () => setCreateModalOpen(true),
+                  icon: Plus,
+                }}
+              />
+            ) : (
+              filteredCampaigns.map((campaign) => {
               const postsCount = getCampaignPostsCount(campaign.id)
               const draftCount = getDraftPostsCount(campaign.id)
               const upcomingPosts = getUpcomingPosts(campaign.id)
@@ -366,8 +527,9 @@ export default function CampaignsPage() {
                     )}
                   </CardContent>
                 </Card>
-              )
-            })}
+                )
+              })
+            )}
           </div>
         )}
       </div>

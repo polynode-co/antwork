@@ -10,8 +10,6 @@ import {
   Image as ImageIcon, 
   Upload, 
   Trash2,
-  Search,
-  Filter,
   Download,
   X,
   FileVideo,
@@ -19,11 +17,12 @@ import {
   Check
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { BrandedLoading } from '@/components/ui/branded-loading'
 import { EmptyState } from '@/components/ui/empty-state'
 import { CorporateButton } from '@/components/ui/corporate-button'
+import { FiltersSearch } from '@/components/ui/filters-search'
 import { toast } from 'sonner'
 import { Badge } from '@/components/ui/badge'
 import { StorageService } from '@/services/storage-service'
@@ -36,8 +35,6 @@ import {
   DialogTitle 
 } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 
 interface MediaFile {
   id: string
@@ -529,134 +526,42 @@ export default function MediaPage() {
         </div>
 
         {/* Filters and Search */}
-        <Card className="mb-6 border-gray-300 bg-white">
-          <CardHeader>
-            <CardTitle className="text-lg text-palette-navy flex items-center gap-2">
-              <Filter className="h-5 w-5" />
-              Filters & Search
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            {/* Search Bar */}
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
-              <Input
-                placeholder="Search media by filename..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-10 border-gray-300"
-              />
-            </div>
-
-            {/* Filter Controls */}
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-              <div>
-                <label className="text-sm font-medium text-gray-700 mb-2 block">Type</label>
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button variant="outline" className="w-full justify-start border-gray-300 bg-white">
-                      {typeFilter.length === 0 ? 'All Types' : `${typeFilter.length} selected`}
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="start" className="bg-white border-gray-300 min-w-[200px]">
-                    {['image', 'video', 'other'].map((type) => {
-                      const isSelected = typeFilter.includes(type)
-                      return (
-                        <DropdownMenuItem
-                          key={type}
-                          onClick={(e) => {
-                            e.preventDefault()
-                            if (isSelected) {
-                              setTypeFilter(typeFilter.filter(t => t !== type))
-                            } else {
-                              setTypeFilter([...typeFilter, type])
-                            }
-                          }}
-                          className="cursor-pointer flex items-center justify-between"
-                        >
-                          <Label className="cursor-pointer capitalize">{type}</Label>
-                          {isSelected && <Check className="h-4 w-4 text-palette-navy" />}
-                        </DropdownMenuItem>
-                      )
-                    })}
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </div>
-
-              <div>
-                <label className="text-sm font-medium text-gray-700 mb-2 block">Tags</label>
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button variant="outline" className="w-full justify-start border-gray-300 bg-white">
-                      {tagFilter.length === 0 ? 'All Tags' : `${tagFilter.length} selected`}
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="start" className="bg-white border-gray-300 min-w-[200px] max-h-[300px] overflow-y-auto">
-                    {getAllTags().length === 0 ? (
-                      <div className="px-2 py-4 text-sm text-gray-500 text-center">
-                        No tags yet
-                      </div>
-                    ) : (
-                      getAllTags().map((tag) => {
-                        const isSelected = tagFilter.includes(tag)
-                        return (
-                          <DropdownMenuItem
-                            key={tag}
-                            onClick={(e) => {
-                              e.preventDefault()
-                              if (isSelected) {
-                                setTagFilter(tagFilter.filter(t => t !== tag))
-                              } else {
-                                setTagFilter([...tagFilter, tag])
-                              }
-                            }}
-                            className="cursor-pointer flex items-center justify-between"
-                          >
-                            <Label className="cursor-pointer">{tag}</Label>
-                            {isSelected && <Check className="h-4 w-4 text-palette-navy" />}
-                          </DropdownMenuItem>
-                        )
-                      })
-                    )}
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </div>
-
-              <div>
-                <label className="text-sm font-medium text-gray-700 mb-2 block">Sort By</label>
-                <Select value={`${sortBy}-${sortOrder}`} onValueChange={(value) => {
-                  const [field, order] = value.split('-')
-                  setSortBy(field as 'date' | 'name' | 'size')
-                  setSortOrder(order as 'asc' | 'desc')
-                }}>
-                  <SelectTrigger className="border-gray-300">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="date-desc">Date (Newest)</SelectItem>
-                    <SelectItem value="date-asc">Date (Oldest)</SelectItem>
-                    <SelectItem value="name-asc">Name (A-Z)</SelectItem>
-                    <SelectItem value="name-desc">Name (Z-A)</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="flex items-end">
-                <Button
-                  variant="outline"
-                  onClick={() => {
-                    setSearchQuery('')
-                    setTypeFilter([])
-                    setTagFilter([])
-                  }}
-                  className="w-full border-gray-300"
-                >
-                  Clear Filters
-                </Button>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+        <FiltersSearch
+          searchPlaceholder="Search media by filename..."
+          searchValue={searchQuery}
+          onSearchChange={setSearchQuery}
+          customFilters={[
+            {
+              label: 'Type',
+              options: [
+                { value: 'image', label: 'Image' },
+                { value: 'video', label: 'Video' },
+                { value: 'other', label: 'Other' },
+              ],
+              selected: typeFilter,
+              onSelectionChange: setTypeFilter,
+            },
+            {
+              label: 'Tags',
+              options: getAllTags().map(tag => ({ value: tag, label: tag })),
+              selected: tagFilter,
+              onSelectionChange: setTagFilter,
+            },
+          ]}
+          sortOptions={[
+            { value: 'date-desc', label: 'Date (Newest)' },
+            { value: 'date-asc', label: 'Date (Oldest)' },
+            { value: 'name-asc', label: 'Name (A-Z)' },
+            { value: 'name-desc', label: 'Name (Z-A)' },
+          ]}
+          sortValue={`${sortBy}-${sortOrder}`}
+          onSortChange={(value) => {
+            const [field, order] = value.split('-')
+            setSortBy(field as 'date' | 'name' | 'size')
+            setSortOrder(order as 'asc' | 'desc')
+          }}
+          className="mb-6"
+        />
 
         {/* Media Grid */}
         {loading ? (

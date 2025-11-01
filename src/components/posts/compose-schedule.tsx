@@ -6,7 +6,6 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Clock, Calendar as CalendarIcon, Loader2, Plus } from 'lucide-react'
-import { Badge } from '@/components/ui/badge'
 import { PlatformSelector } from '@/components/forms/shared/platform-selector'
 import { cn } from '@/lib/utils'
 
@@ -156,19 +155,6 @@ export function ComposeSchedule({
           size="md"
         />
       </div>
-
-      {/* Schedule Status - Only show when scheduled */}
-      {selectedPlatforms.length > 0 && publishMode === 'schedule' && scheduledDate && scheduledTime && (
-        <div className="flex justify-center">
-          <Badge 
-            variant="outline" 
-            className="bg-gradient-to-r from-blue-50 to-blue-100 text-blue-700 border-blue-300 px-4 py-1.5 font-medium shadow-sm"
-          >
-            <CalendarIcon className="w-3 h-3 mr-1.5" />
-            Scheduled for {new Date(`${scheduledDate} ${scheduledTime}`).toLocaleString()}
-          </Badge>
-        </div>
-      )}
     </div>
   )
 }
