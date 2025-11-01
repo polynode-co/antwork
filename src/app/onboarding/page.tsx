@@ -644,7 +644,7 @@ export default function OnboardingPage() {
     }
   };
 
-  const handleConnectSocial = async (platform: 'twitter' | 'facebook' | 'instagram' | 'linkedin' | 'youtube' | 'threads' | 'reddit') => {
+  const handleConnectSocial = async (platform: 'twitter' | 'facebook' | 'instagram' | 'linkedin' | 'youtube' | 'threads' | 'reddit' | 'tiktok') => {
     if (!user?.uid) {
       toast.error('Please sign in to continue');
       return;
@@ -703,7 +703,8 @@ export default function OnboardingPage() {
       linkedin: 'linkedin',
       youtube: 'youtube',
       threads: 'threads',
-      reddit: 'reddit'
+      reddit: 'reddit',
+      tiktok: 'tiktok'
     };
 
     const apiPlatform = platformMap[platform];
@@ -1020,6 +1021,11 @@ export default function OnboardingPage() {
                   <SocialIconButton
                     platform="threads"
                     onConnect={() => handleConnectSocial('threads')}
+                    disabled={isCreatingWorkspace || loadingAccounts}
+                  />
+                  <SocialIconButton
+                    platform="tiktok"
+                    onConnect={() => handleConnectSocial('tiktok')}
                     disabled={isCreatingWorkspace || loadingAccounts}
                   />
                 </div>

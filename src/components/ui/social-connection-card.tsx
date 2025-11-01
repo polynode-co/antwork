@@ -8,7 +8,7 @@ import Image from 'next/image';
 import { toast } from 'sonner';
 
 interface SocialConnectionCardProps {
-  platform: 'linkedin' | 'x' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'reddit';
+  platform: 'linkedin' | 'x' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'reddit' | 'tiktok';
   isConnected: boolean;
   onConnect: () => void;
   onDisconnect?: () => void;
@@ -88,6 +88,15 @@ const platformConfig = {
     ),
     color: 'border-[#FF4500]',
     bgColor: 'bg-[#FF4500]/5',
+  },
+  tiktok: {
+    name: 'TikTok',
+    description: 'Connect your TikTok account to post videos',
+    logo: (
+      <Image src="/tiktok-logo.svg" alt="TikTok" width={48} height={48} className="object-contain brightness-0 invert" />
+    ),
+    color: 'border-gray-800',
+    bgColor: 'bg-gray-800/5',
   },
 };
 

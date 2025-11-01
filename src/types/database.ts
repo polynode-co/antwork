@@ -57,6 +57,7 @@ export interface Workspace {
       youtube?: boolean;
       instagram?: boolean;
       reddit?: boolean;
+      tiktok?: boolean;
     };
     // Selected social accounts for posting (account IDs from social_accounts collection)
     selectedSocialAccounts?: {
@@ -67,6 +68,7 @@ export interface Workspace {
       youtube?: string[];
       instagram?: string[];
       reddit?: string[];
+      tiktok?: string[];
     };
     defaultPostingSchedule?: {
       timezone: string;
@@ -131,7 +133,7 @@ export interface ScheduledPost {
     mediaUrls?: string[];
   };
   scheduledFor: Date;
-  platforms: ('x' | 'linkedin' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'reddit')[];
+  platforms: ('x' | 'linkedin' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'reddit' | 'tiktok')[];
   status: 'draft' | 'scheduled' | 'published' | 'failed';
   cloudTaskName?: string; // Cloud Tasks task name for cancellation
   createdAt: Date;
@@ -149,6 +151,7 @@ export interface ScheduledPost {
     youtube?: 'success' | 'failed';
     instagram?: 'success' | 'failed';
     reddit?: 'success' | 'failed';
+    tiktok?: 'success' | 'failed';
   };
 }
 
@@ -156,7 +159,7 @@ export interface SocialAccount {
   id: string;
   workspaceId: string; // Workspace ID this account belongs to
   ownerId: string; // User ID who owns this account
-  platform: 'x' | 'linkedin' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'reddit';
+  platform: 'x' | 'linkedin' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'reddit' | 'tiktok';
   accountId: string; // Platform-specific account ID
   accountName: string; // Display name on the platform
   accountHandle: string; // @username or handle

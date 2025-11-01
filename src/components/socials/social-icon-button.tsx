@@ -5,7 +5,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 import Image from 'next/image'
 
 interface SocialIconButtonProps {
-  platform: 'linkedin' | 'x' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'reddit'
+  platform: 'linkedin' | 'x' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'reddit' | 'tiktok'
   onConnect: () => void
   disabled?: boolean
 }
@@ -60,6 +60,13 @@ const platformConfig = {
     description: 'Connect your Reddit account to post to subreddits',
     isImage: true,
   },
+  tiktok: {
+    name: 'TikTok',
+    icon: '/tiktok-logo.svg',
+    color: 'bg-black hover:bg-gray-800',
+    description: 'Connect your TikTok account to post videos',
+    isImage: true,
+  },
 }
 
 export function SocialIconButton({ platform, onConnect, disabled }: SocialIconButtonProps) {
@@ -75,7 +82,13 @@ export function SocialIconButton({ platform, onConnect, disabled }: SocialIconBu
             className={`w-16 h-16 rounded-2xl ${config.color} text-white text-2xl font-bold shadow-lg transition-all hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100 flex items-center justify-center`}
           >
             {config.isImage ? (
-              <Image src={config.icon} alt={config.name} width={32} height={32} className="object-contain" />
+              <Image 
+                src={config.icon} 
+                alt={config.name} 
+                width={32} 
+                height={32} 
+                className={`object-contain ${platform === 'tiktok' ? 'brightness-0 invert' : ''}`}
+              />
             ) : (
               config.icon
             )}

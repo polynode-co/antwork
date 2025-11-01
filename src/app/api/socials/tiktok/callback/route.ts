@@ -1,0 +1,217 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { getAdminDb, admin } from '@/lib/firebase-admin';
+
+const adminDb = getAdminDb();
+
+export async function GET(request: NextRequest) {
+  const searchParams = request.nextUrl.searchParams;
+  const code = searchParams.get('code');
+  const state = searchParams.get('state');
+  const error = searchParams.get('error');
+
+  // Handle OAuth errors
+  if (error) {
+    let workspaceId = '';
+    try {
+      if (state) {
+        const decoded = JSON.parse(Buffer.from(state, 'base64url').toString('utf-8'));
+        workspaceId = decoded.workspaceId || '';
+      }
+    } catch (e) {
+      console.error('Failed to decode state:', e);
+    }
+    const redirectUrl = workspaceId
+      ? `${process.env.NEXT_PUBLIC_APP_URL}/workspace/${workspaceId}/socials?error=tiktok_auth_failed`
+      : `${process.env.NEXT_PUBLIC_APP_URL}/home?error=tiktok_auth_failed`;
+    return NextResponse.redirect(redirectUrl);
+  }
+
+  if (!code || !state) {
+    return NextResponse.redirect(
+      `${process.env.NEXT_PUBLIC_APP_URL}/home?error=missing_parameters`
+    );
+  }
+
+  try {
+    // Decode state to get workspaceId, userId, and onboarding flag
+    const stateData = JSON.parse(
+      Buffer.from(state, 'base64url').toString('utf-8')
+    );
+    const { workspaceId, userId, onboarding } = stateData;
+
+    const clientId = process.env.TIKTOK_CLIENT_ID;
+    const clientSecret = process.env.TIKTOK_CLIENT_SECRET;
+    const redirectUri = `${process.env.NEXT_PUBLIC_APP_URL}/api/socials/tiktok/callback`;
+
+    if (!clientId || !clientSecret) {
+      return NextResponse.redirect(
+        `${process.env.NEXT_PUBLIC_APP_URL}/workspace/${workspaceId}/socials?error=tiktok_config_missing`
+      );
+    }
+
+    // Exchange authorization code for access token
+    // TikTok uses OAuth 2.0 token endpoint
+    // Docs: https://developers.tiktok.com/doc/tiktok-api-v2-get-access-token/
+    const tokenResponse = await fetch('https://open.tiktokapis.com/v2/oauth/token/', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+      },
+      body: new URLSearchParams({
+        client_key: clientId,
+        client_secret: clientSecret,
+        code,
+        grant_type: 'authorization_code',
+        redirect_uri: redirectUri,
+      }),
+    });
+
+    if (!tokenResponse.ok) {
+      const errorData = await tokenResponse.text();
+      console.error('TikTok token exchange failed:', errorData);
+      return NextResponse.redirect(
+        `${process.env.NEXT_PUBLIC_APP_URL}/workspace/${workspaceId}/socials?error=token_exchange_failed`
+      );
+    }
+
+    const tokenData = await tokenResponse.json();
+    
+    // TikTok API response structure
+    const access_token = tokenData.data?.access_token || tokenData.access_token;
+    const refresh_token = tokenData.data?.refresh_token || tokenData.refresh_token;
+    const expires_in = tokenData.data?.expires_in || tokenData.expires_in;
+
+    if (!access_token) {
+      console.error('No access token in TikTok response:', tokenData);
+      return NextResponse.redirect(
+        `${process.env.NEXT_PUBLIC_APP_URL}/workspace/${workspaceId}/socials?error=no_access_token`
+      );
+    }
+
+    // Get TikTok user information
+    // Docs: https://developers.tiktok.com/doc/tiktok-api-v2-get-user-info/
+    const userResponse = await fetch(
+      'https://open.tiktokapis.com/v2/user/info/',
+      {
+        method: 'GET',
+        headers: {
+          'Authorization': `Bearer ${access_token}`,
+        },
+      }
+    );
+
+    if (!userResponse.ok) {
+      const errorText = await userResponse.text();
+      console.error('Failed to fetch TikTok user info:', errorText);
+      return NextResponse.redirect(
+        `${process.env.NEXT_PUBLIC_APP_URL}/workspace/${workspaceId}/socials?error=user_info_fetch_failed`
+      );
+    }
+
+    const userData = await userResponse.json();
+    
+    // TikTok API response structure
+    const userInfo = userData.data?.user || userData.user;
+    if (!userInfo) {
+      console.error('No user info in TikTok response:', userData);
+      return NextResponse.redirect(
+        `${process.env.NEXT_PUBLIC_APP_URL}/workspace/${workspaceId}/socials?error=no_user_info`
+      );
+    }
+
+    const userId_tiktok = userInfo.open_id || userInfo.id;
+    const username = userInfo.display_name || userInfo.username || userInfo.unique_id || 'TikTok User';
+    const avatarUrl = userInfo.avatar_url || userInfo.avatar_url_100 || userInfo.profile_image;
+
+    // Check if account already exists
+    const existingAccounts = await adminDb.collection('social_accounts')
+      .where('workspaceId', '==', workspaceId)
+      .where('ownerId', '==', userId)
+      .where('platform', '==', 'tiktok')
+      .where('accountId', '==', userId_tiktok)
+      .limit(1)
+      .get();
+
+    const expiresAt = expires_in
+      ? admin.firestore.Timestamp.fromDate(new Date(Date.now() + expires_in * 1000))
+      : null;
+
+    const accountData: Record<string, unknown> = {
+      workspaceId: workspaceId,
+      accountName: username,
+      accountHandle: `@${username}`,
+      accountType: 'personal',
+      profileImageUrl: avatarUrl,
+      isActive: true,
+      lastSyncAt: admin.firestore.FieldValue.serverTimestamp(),
+      accessToken: access_token,
+    };
+
+    if (refresh_token) {
+      accountData.refreshToken = refresh_token;
+    }
+
+    if (expiresAt) {
+      accountData.expiresAt = expiresAt;
+    }
+
+    let accountDocId: string;
+
+    if (!existingAccounts.empty) {
+      // Update existing account
+      accountDocId = existingAccounts.docs[0].id;
+      await adminDb.collection('social_accounts').doc(accountDocId).update(accountData);
+    } else {
+      // Check social account limit before creating new account
+      try {
+        const { checkSocialAccountLimit } = await import('@/lib/quota-helpers');
+        await checkSocialAccountLimit(userId);
+      } catch (error) {
+        const errorMessage = error instanceof Error ? error.message : 'Social account limit reached';
+        return NextResponse.redirect(
+          `${process.env.NEXT_PUBLIC_APP_URL}/workspace/${workspaceId}/socials?error=${encodeURIComponent(errorMessage)}`
+        );
+      }
+
+      // Create new account
+      const newAccountRef = await adminDb.collection('social_accounts').add({
+        workspaceId: workspaceId,
+        ownerId: userId,
+        platform: 'tiktok',
+        accountId: userId_tiktok,
+        connectedAt: admin.firestore.FieldValue.serverTimestamp(),
+        ...accountData,
+      });
+      accountDocId = newAccountRef.id;
+    }
+
+    // Update workspace settings to mark TikTok as connected and auto-select the account
+    await adminDb.collection('workspaces').doc(workspaceId).update({
+      'settings.socialMediaConnections.tiktok': true,
+      'settings.selectedSocialAccounts.tiktok': [accountDocId],
+      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+    });
+
+    // Redirect based on onboarding flag
+    const redirectPath = onboarding
+      ? `/onboarding?success=tiktok_connected`
+      : `/workspace/${workspaceId}/socials?success=tiktok_connected`;
+    return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}${redirectPath}`);
+  } catch (error) {
+    console.error('Error in TikTok OAuth callback:', error);
+    let workspaceId = '';
+    try {
+      if (state) {
+        const decoded = JSON.parse(Buffer.from(state, 'base64url').toString('utf-8'));
+        workspaceId = decoded.workspaceId || '';
+      }
+    } catch (err) {
+      console.error('Failed to decode state in error handler:', err);
+    }
+    const redirectUrl = workspaceId
+      ? `${process.env.NEXT_PUBLIC_APP_URL}/workspace/${workspaceId}/socials?error=connection_failed`
+      : `${process.env.NEXT_PUBLIC_APP_URL}/home?error=connection_failed`;
+    return NextResponse.redirect(redirectUrl);
+  }
+}
+

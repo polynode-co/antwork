@@ -34,6 +34,8 @@ const getPlatformIcon = (platform: string) => {
       return { icon: '/instagram-logo.png', color: 'bg-gradient-to-r from-[#E4405F] to-[#FCAF45]', isImage: true };
     case 'reddit':
       return { icon: '/reddit-logo.svg', color: 'bg-[#FF4500]', isImage: true };
+    case 'tiktok':
+      return { icon: '/tiktok-logo.svg', color: 'bg-black', isImage: true };
     default:
       return { icon: '?', color: 'bg-gray-500', isImage: false };
   }
@@ -140,7 +142,7 @@ export function ConnectedSocialAccount({
               alt={account.platform}
               width={16}
               height={16}
-              className="object-contain w-full h-full"
+              className={`object-contain w-full h-full ${account.platform === 'tiktok' ? 'brightness-0 invert' : ''}`}
             />
           ) : (
             <span className={cn('text-white font-bold', sizes.badgeText)}>

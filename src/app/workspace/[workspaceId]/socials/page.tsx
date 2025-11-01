@@ -67,6 +67,12 @@ export default function SocialsPage() {
         case 'instagram_connected':
           toast.success('Instagram account connected successfully!');
           break;
+        case 'reddit_connected':
+          toast.success('Reddit account connected successfully!');
+          break;
+        case 'tiktok_connected':
+          toast.success('TikTok account connected successfully!');
+          break;
         default:
           toast.success('Social account connected successfully!');
       }
@@ -98,6 +104,15 @@ export default function SocialsPage() {
           break;
         case 'no_channel_found':
           toast.error('No YouTube channel found. Please ensure you have a YouTube channel.');
+          break;
+        case 'reddit_auth_failed':
+          toast.error('Failed to connect Reddit account. Please try again.');
+          break;
+        case 'tiktok_auth_failed':
+          toast.error('Failed to connect TikTok account. Please try again.');
+          break;
+        case 'tiktok_config_missing':
+          toast.error('TikTok configuration is missing. Please contact support.');
           break;
         case 'connection_failed':
           toast.error('Failed to connect social account. Please try again.');
@@ -227,7 +242,7 @@ export default function SocialsPage() {
   };
 
 
-  const handleConnect = async (platform: 'linkedin' | 'x' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'reddit') => {
+  const handleConnect = async (platform: 'linkedin' | 'x' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'reddit' | 'tiktok') => {
     if (!user?.uid) {
       toast.error('You must be logged in to connect social accounts');
       return;
@@ -267,6 +282,11 @@ export default function SocialsPage() {
       window.location.href = url.toString();
     } else if (platform === 'reddit') {
       const url = new URL('/api/socials/reddit', window.location.origin);
+      url.searchParams.set('workspaceId', workspaceId);
+      url.searchParams.set('userId', user.uid);
+      window.location.href = url.toString();
+    } else if (platform === 'tiktok') {
+      const url = new URL('/api/socials/tiktok', window.location.origin);
       url.searchParams.set('workspaceId', workspaceId);
       url.searchParams.set('userId', user.uid);
       window.location.href = url.toString();
@@ -345,6 +365,10 @@ export default function SocialsPage() {
             <SocialIconButton
               platform="threads"
               onConnect={() => handleConnect('threads')}
+            />
+            <SocialIconButton
+              platform="tiktok"
+              onConnect={() => handleConnect('tiktok')}
             />
           </div>
         </div>

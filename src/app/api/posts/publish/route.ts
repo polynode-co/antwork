@@ -96,7 +96,7 @@ export async function POST(request: NextRequest) {
     });
 
     // Publish to each platform
-    const supportedPlatforms = ['linkedin', 'x', 'youtube', 'threads', 'facebook', 'instagram', 'reddit'] as const;
+    const supportedPlatforms = ['linkedin', 'x', 'youtube', 'threads', 'facebook', 'instagram', 'reddit', 'tiktok'] as const;
     type SupportedPlatform = typeof supportedPlatforms[number];
 
     const filteredPlatforms = (post.platforms as string[])
@@ -202,7 +202,7 @@ export async function POST(request: NextRequest) {
  * Publish to social media platform
  */
 async function publishToSocialMedia(
-  platform: 'linkedin' | 'x' | 'youtube' | 'threads' | 'facebook' | 'instagram' | 'reddit',
+  platform: 'linkedin' | 'x' | 'youtube' | 'threads' | 'facebook' | 'instagram' | 'reddit' | 'tiktok',
   post: ScheduledPost,
   selectedAccountIds: string[]
 ): Promise<void> {
@@ -253,6 +253,8 @@ async function publishToSocialMedia(
       await publishToInstagram(account, post);
     } else if (platform === 'reddit') {
       await publishToReddit(account, post);
+    } else if (platform === 'tiktok') {
+      await publishToTikTok(account, post);
     }
   }
 }
@@ -1083,5 +1085,225 @@ async function publishToReddit(account: SocialAccount, post: ScheduledPost): Pro
   // Reddit API returns {json: {data: {id: ...}}}
   const postId = data?.json?.data?.id || data?.data?.id;
   console.log(`✓ Successfully published to Reddit (${subreddit}): ${account.accountName}, post ID: ${postId || ''}`);
+}
+
+/**
+ * Publish to TikTok
+ * TikTok Content Posting API requires video upload
+ * Docs: https://developers.tiktok.com/doc/content-posting-api-overview/
+ */
+async function publishToTikTok(account: SocialAccount, post: ScheduledPost): Promise<void> {
+  console.log('Publishing to TikTok:', {
+    accountName: account.accountName,
+    accountId: account.accountId,
+    hasAccessToken: !!account.accessToken,
+    contentLength: post.content?.text?.length || 0,
+    mediaCount: post.content?.mediaUrls?.length || 0
+  });
+
+  if (!account.accessToken) {
+    console.error('No access token for TikTok account:', account.accountName);
+    throw new Error(`No TikTok access token found for account: ${account.accountName}`);
+  }
+
+  const postText = post.content?.text?.trim() || '';
+  
+  // TikTok requires video content - check if we have video media
+  if (!post.content?.mediaUrls || post.content.mediaUrls.length === 0) {
+    throw new Error('TikTok requires video content. Please add a video file to your post.');
+  }
+
+  // Find the first video file
+  let videoPath: string | null = null;
+  let videoContentType: string = 'video/mp4';
+
+  for (const mediaUrl of post.content.mediaUrls) {
+    try {
+      // Extract the path from the Firebase Storage URL
+      const pathMatch = mediaUrl.match(/\/o\/(.+?)\?/);
+      if (!pathMatch || !pathMatch[1]) {
+        console.warn(`Invalid Firebase Storage URL format: ${mediaUrl}`);
+        continue;
+      }
+
+      const path = decodeURIComponent(pathMatch[1]);
+      
+      // Check if this is a video file
+      const isVideo = /\.(mp4|mov|avi|wmv|flv|webm|mkv)$/i.test(path);
+      if (!isVideo) {
+        console.log(`Skipping non-video file: ${path}`);
+        continue;
+      }
+
+      // Download from Firebase Storage to verify it exists and get metadata
+      const bucket = admin.storage().bucket();
+      const file = bucket.file(path);
+
+      const [exists] = await file.exists();
+      if (!exists) {
+        console.warn(`File not found in storage: ${path}`);
+        continue;
+      }
+
+      const [metadata] = await file.getMetadata();
+      const contentType = metadata.contentType || 'video/mp4';
+
+      // Use the first video file found
+      videoPath = path;
+      videoContentType = contentType;
+      break;
+    } catch (error) {
+      console.error(`Error checking media file ${mediaUrl}:`, error);
+      continue;
+    }
+  }
+
+  if (!videoPath) {
+    throw new Error('No video file found in post media. TikTok requires video content.');
+  }
+
+  console.log('Found video file:', { videoPath, videoContentType });
+
+  // Download video from Firebase Storage
+  const bucket = admin.storage().bucket();
+  const file = bucket.file(videoPath);
+  const [fileBuffer] = await file.download();
+
+  console.log('Downloaded video:', {
+    path: videoPath,
+    size: fileBuffer.length,
+    contentType: videoContentType
+  });
+
+  // TikTok Content Posting API v2
+  // Step 1: Initialize upload to get upload URL
+  // Docs: https://developers.tiktok.com/doc/content-posting-api-v2-init-upload/
+  const initUploadResponse = await fetch(
+    'https://open.tiktokapis.com/v2/post/publish/video/init/',
+    {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${account.accessToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        source_info: {
+          source: 'FILE_UPLOAD',
+          video_size: fileBuffer.length,
+          chunk_size: 10000000, // 10MB chunks
+          total_chunk_count: Math.ceil(fileBuffer.length / 10000000),
+        },
+        post_info: {
+          title: postText.substring(0, 150), // TikTok title limit is 150 chars
+          privacy_level: 'PUBLIC_TO_EVERYONE', // Can be 'PUBLIC_TO_EVERYONE', 'MUTUAL_FOLLOW_FRIENDS', 'SELF_ONLY'
+          disable_duet: false,
+          disable_comment: false,
+          disable_stitch: false,
+          video_cover_timestamp_ms: 1000, // First second of video
+        },
+      }),
+    }
+  );
+
+  if (!initUploadResponse.ok) {
+    const errorText = await initUploadResponse.text();
+    console.error('TikTok upload initialization failed:', {
+      status: initUploadResponse.status,
+      statusText: initUploadResponse.statusText,
+      error: errorText,
+    });
+
+    // Try to refresh token if expired
+    if (initUploadResponse.status === 401 && account.refreshToken) {
+      throw new Error('TikTok access token expired. Please reconnect your TikTok account.');
+    }
+
+    throw new Error(`TikTok API error (${initUploadResponse.status}): ${errorText}`);
+  }
+
+  const initData = await initUploadResponse.json();
+  const uploadUrl = initData.data?.upload_url || initData.upload_url;
+  const publishId = initData.data?.publish_id || initData.publish_id;
+
+  if (!uploadUrl || !publishId) {
+    throw new Error('TikTok did not return upload URL or publish ID');
+  }
+
+  console.log('TikTok upload initialized:', { uploadUrl, publishId });
+
+  // Step 2: Upload the video file in chunks
+  // Convert Buffer to ArrayBuffer for fetch body
+  const arrayBuffer = fileBuffer.buffer.slice(
+    fileBuffer.byteOffset,
+    fileBuffer.byteOffset + fileBuffer.byteLength
+  ) as ArrayBuffer;
+
+  const uploadResponse = await fetch(uploadUrl, {
+    method: 'PUT',
+    headers: {
+      'Content-Type': videoContentType,
+      'Content-Length': fileBuffer.length.toString(),
+    },
+    body: arrayBuffer,
+  });
+
+  if (!uploadResponse.ok) {
+    const errorText = await uploadResponse.text();
+    console.error('TikTok video upload failed:', {
+      status: uploadResponse.status,
+      statusText: uploadResponse.statusText,
+      error: errorText,
+    });
+    throw new Error(`TikTok video upload failed (${uploadResponse.status}): ${errorText}`);
+  }
+
+  console.log('Video uploaded to TikTok successfully');
+
+  // Step 3: Query upload status until ready
+  // Docs: https://developers.tiktok.com/doc/content-posting-api-v2-query-video/
+  let uploadStatus = 'PROCESSING';
+  let attempts = 0;
+  const maxAttempts = 30; // Wait up to 5 minutes (30 * 10 seconds)
+
+  while (uploadStatus === 'PROCESSING' && attempts < maxAttempts) {
+    await new Promise(resolve => setTimeout(resolve, 10000)); // Wait 10 seconds
+    attempts++;
+
+    const statusResponse = await fetch(
+      `https://open.tiktokapis.com/v2/post/publish/status/fetch/?publish_id=${publishId}`,
+      {
+        method: 'GET',
+        headers: {
+          'Authorization': `Bearer ${account.accessToken}`,
+        },
+      }
+    );
+
+    if (!statusResponse.ok) {
+      const errorText = await statusResponse.text();
+      console.error('TikTok status check failed:', errorText);
+      throw new Error(`TikTok status check failed (${statusResponse.status}): ${errorText}`);
+    }
+
+    const statusData = await statusResponse.json();
+    uploadStatus = statusData.data?.status || statusData.status;
+
+    console.log(`TikTok upload status (attempt ${attempts}):`, uploadStatus);
+
+    if (uploadStatus === 'PUBLISHED') {
+      const videoId = statusData.data?.video_id || statusData.video_id;
+      console.log(`✓ Successfully published to TikTok account: ${account.accountName}, video ID: ${videoId || publishId}`);
+      return;
+    } else if (uploadStatus === 'FAILED') {
+      const failureReason = statusData.data?.fail_reason || statusData.fail_reason || 'Unknown error';
+      throw new Error(`TikTok upload failed: ${failureReason}`);
+    }
+  }
+
+  if (uploadStatus === 'PROCESSING') {
+    throw new Error('TikTok video processing timed out. The video may still be processing.');
+  }
+
+  throw new Error(`Unexpected TikTok upload status: ${uploadStatus}`);
 }
 
