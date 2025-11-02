@@ -82,7 +82,49 @@ export async function GET(request: NextRequest) {
 
     const profileData = await profileResponse.json();
 
+    // Fetch higher quality profile picture using LinkedIn Profile API
+    let profileImageUrl = profileData.picture; // Fallback to userinfo picture
+    try {
+      // Extract person ID from the subject (format: urn:li:person:XXXXX)
+      const personUrn = profileData.sub || profileData.id;
+      if (personUrn && personUrn.startsWith('urn:li:person:')) {
+        const personId = personUrn.replace('urn:li:person:', '');
+        
+        // Fetch profile with profile picture using Profile API
+        const profileApiResponse = await fetch(
+          `https://api.linkedin.com/v2/people/(id:${personId})?projection=(id,profilePicture(displayImage~:playableStreams))`,
+          {
+            headers: {
+              Authorization: `Bearer ${access_token}`,
+              'LinkedIn-Version': '202401',
+            },
+          }
+        );
+        
+        if (profileApiResponse.ok) {
+          const profileApiData = await profileApiResponse.json();
+          // Extract the highest quality image from the profilePicture
+          const profilePicture = profileApiData.profilePicture?.['displayImage~']?.elements;
+          if (profilePicture && Array.isArray(profilePicture) && profilePicture.length > 0) {
+            // Find the highest resolution image (usually the last one or largest)
+            const highQualityImage = profilePicture
+              .sort((a, b) => (b.width || 0) - (a.width || 0))[0];
+            if (highQualityImage?.identifiers?.[0]?.identifier) {
+              profileImageUrl = highQualityImage.identifiers[0].identifier;
+              console.log('Using high-quality profile picture from Profile API');
+            }
+          }
+        } else {
+          console.log('Profile API unavailable, using userinfo picture');
+        }
+      }
+    } catch (error) {
+      console.log('Failed to fetch high-quality profile picture, using userinfo picture:', error);
+    }
+
     // Get organization pages the user has access to
+    // Note: This requires r_organization_social scope (Community Management API)
+    // If the scope is not included, this API call will fail gracefully and continue with personal profile only
     type LinkedInOrganization = {
       ['organization~']?: {
         id: string;
@@ -116,10 +158,12 @@ export async function GET(request: NextRequest) {
         console.log('Found', organizations.length, 'organizations');
       } else {
         const errorText = await orgsResponse.text();
-        console.error('Failed to fetch organizations. Status:', orgsResponse.status, 'Error:', errorText);
+        // Expected when r_organization_social scope is not included
+        console.log('Organizations API not available (scope not included or not approved). Status:', orgsResponse.status, 'Error:', errorText);
       }
     } catch (error) {
-      console.error('Failed to fetch LinkedIn organizations:', error);
+      // Expected when r_organization_social scope is not included
+      console.log('Organizations API call skipped (scope not included):', error);
     }
 
     // Helper function to sync organization accounts
@@ -203,7 +247,7 @@ export async function GET(request: NextRequest) {
         accountName: profileData.name || profileData.given_name + ' ' + profileData.family_name,
         accountHandle: profileData.email,
         accountType: 'personal',
-        profileImageUrl: profileData.picture,
+        profileImageUrl: profileImageUrl,
         isActive: true,
         lastSyncAt: admin.firestore.FieldValue.serverTimestamp(),
         accessToken: access_token, // TODO: Encrypt in production
@@ -240,7 +284,7 @@ export async function GET(request: NextRequest) {
         accountName: profileData.name || profileData.given_name + ' ' + profileData.family_name,
         accountHandle: profileData.email,
         accountType: 'personal',
-        profileImageUrl: profileData.picture,
+        profileImageUrl: profileImageUrl,
         isActive: true,
         connectedAt: admin.firestore.FieldValue.serverTimestamp(),
         lastSyncAt: admin.firestore.FieldValue.serverTimestamp(),

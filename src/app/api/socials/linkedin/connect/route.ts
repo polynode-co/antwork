@@ -30,8 +30,16 @@ export async function GET(request: NextRequest) {
     onboarding
   })).toString('base64');
   
-  // LinkedIn API v2 scopes - added r_organization_social for company page access
-  const scope = 'openid profile email w_member_social r_organization_social';
+  // LinkedIn API v2 scopes
+  // Available scopes:
+  // - openid: Basic authentication
+  // - profile: User profile information
+  // - email: User email address
+  // - w_member_social: Post to personal LinkedIn profile
+  // 
+  // Note: r_organization_social is not requested here
+  // Organization account sync will be skipped gracefully in the callback
+  const scope = 'openid profile email w_member_social';
   
   const authUrl = `https://www.linkedin.com/oauth/v2/authorization?` +
     `response_type=code&` +

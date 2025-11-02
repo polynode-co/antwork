@@ -57,7 +57,7 @@ npm run dev
    - Sign In with LinkedIn using OpenID Connect
    - Share on LinkedIn
    - **Community Management API** (required for company pages)
-3. **Add Redirect URI**: `http://localhost:3000/api/auth/linkedin/callback`
+3. **Add Redirect URI**: `http://localhost:3000/api/socials/linkedin/callback` (and production URLs)
 4. **Add to .env**:
    ```env
    LINKEDIN_CLIENT_ID=your_client_id
