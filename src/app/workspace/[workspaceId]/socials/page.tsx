@@ -370,8 +370,8 @@ export default function SocialsPage() {
               onConnect={() => handleConnect('reddit')}
             />
             <SocialIconButton
-              platform="threads"
-              onConnect={() => handleConnect('threads')}
+              platform="discord"
+              onConnect={() => handleConnect('discord')}
             />
             <SocialIconButton
               platform="tiktok"
@@ -382,8 +382,8 @@ export default function SocialsPage() {
               onConnect={() => handleConnect('pinterest')}
             />
             <SocialIconButton
-              platform="discord"
-              onConnect={() => handleConnect('discord')}
+              platform="threads"
+              onConnect={() => handleConnect('threads')}
             />
           </div>
         </div>

@@ -27,6 +27,7 @@ import {
   Users,
   AlertCircle,
   CheckCircle2,
+  Globe,
 } from 'lucide-react';
 import {
   Dialog,
@@ -1241,8 +1242,32 @@ export default function OnboardingPage() {
                   Help us personalize your experience.
                 </p>
                 
-                <div className="space-y-3">
-                  <div className="relative">
+                <div className="space-y-4">
+                  <div className="relative group">
+                    {/* Globe icon on the left */}
+                    <div className={`absolute left-4 top-1/2 -translate-y-1/2 z-10 transition-colors duration-200 ${
+                      websiteError 
+                        ? 'text-red-500' 
+                        : !websiteError && formData.website
+                        ? 'text-green-500'
+                        : 'text-gray-400 group-hover:text-palette-gold'
+                    }`}>
+                      <Globe className="w-5 h-5" />
+                    </div>
+                    
+                    {/* https:// prefix */}
+                    <div className="absolute left-12 top-1/2 -translate-y-1/2 flex items-center pointer-events-none z-10">
+                      <span className={`text-sm font-medium transition-colors ${
+                        websiteError 
+                          ? 'text-red-400' 
+                          : !websiteError && formData.website
+                          ? 'text-green-500'
+                          : 'text-gray-400'
+                      }`}>
+                        https://
+                      </span>
+                    </div>
+                    
                     <Input
                       id="website"
                       type="text"
@@ -1263,47 +1288,58 @@ export default function OnboardingPage() {
                         const error = validateWebsite(e.target.value);
                         setWebsiteError(error);
                       }}
-                      className={`bg-white border-2 transition-all duration-200 h-12 pl-[59px] text-base rounded-xl placeholder:text-gray-400 ${
+                      className={`bg-white border-2 transition-all duration-200 h-14 pl-24 pr-14 text-base rounded-xl shadow-sm hover:shadow-md focus:shadow-lg overflow-hidden ${
                         websiteError 
                           ? 'border-red-300 focus:border-red-400 focus:ring-2 focus:ring-red-400/20' 
                           : !websiteError && formData.website
-                          ? 'border-green-300 focus:border-green-400 focus:ring-2 focus:ring-green-400/20'
-                          : 'border-gray-300 focus:border-palette-gold focus:ring-2 focus:ring-palette-gold/20'
+                          ? 'border-green-300 focus:border-green-400 focus:ring-2 focus:ring-green-400/20 shadow-green-50'
+                          : 'border-gray-300 focus:border-palette-gold focus:ring-2 focus:ring-palette-gold/20 hover:border-palette-gold/50'
+                      } ${
+                        formData.website 
+                          ? 'font-semibold text-palette-navy' 
+                          : 'font-normal text-gray-600 placeholder:text-gray-400'
                       }`}
                     />
-                    <div className="absolute left-3 top-1/2 -translate-y-1/2 flex items-center pointer-events-none">
-                      <span className="text-gray-500 text-base font-medium">https://</span>
-                    </div>
+                    
+                    {/* Status icon on the right */}
                     {websiteError && (
-                      <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
-                        <AlertCircle className="w-5 h-5 text-red-500" />
+                      <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none animate-in fade-in">
+                        <div className="flex items-center justify-center w-6 h-6 rounded-full bg-red-100">
+                          <AlertCircle className="w-4 h-4 text-red-500" />
+                        </div>
                       </div>
                     )}
                     {!websiteError && formData.website && (
-                      <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
-                        <CheckCircle2 className="w-5 h-5 text-green-500" />
+                      <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none animate-in fade-in">
+                        <div className="flex items-center justify-center w-6 h-6 rounded-full bg-green-100">
+                          <CheckCircle2 className="w-4 h-4 text-green-500" />
+                        </div>
                       </div>
                     )}
                   </div>
                   
                   {websiteError && (
-                    <div className="flex items-start gap-2 p-3 bg-red-50 border border-red-200 rounded-lg animate-in fade-in slide-in-from-top-1">
-                      <AlertCircle className="w-4 h-4 text-red-600 mt-0.5 flex-shrink-0" />
-                      <p className="text-sm text-red-700 leading-relaxed">
+                    <div className="flex items-start gap-3 p-4 bg-red-50 border-2 border-red-200 rounded-xl shadow-sm animate-in fade-in slide-in-from-top-1">
+                      <div className="flex-shrink-0 mt-0.5">
+                        <AlertCircle className="w-5 h-5 text-red-600" />
+                      </div>
+                      <p className="text-sm text-red-700 leading-relaxed font-medium">
                         {websiteError}
                       </p>
                     </div>
                   )}
                   {!websiteError && formData.website && (
-                    <div className="flex items-start gap-2 p-3 bg-green-50 border border-green-200 rounded-lg animate-in fade-in slide-in-from-top-1">
-                      <CheckCircle2 className="w-4 h-4 text-green-600 mt-0.5 flex-shrink-0" />
-                      <p className="text-sm text-green-700 leading-relaxed">
+                    <div className="flex items-start gap-3 p-4 bg-green-50 border-2 border-green-200 rounded-xl shadow-sm animate-in fade-in slide-in-from-top-1">
+                      <div className="flex-shrink-0 mt-0.5">
+                        <CheckCircle2 className="w-5 h-5 text-green-600" />
+                      </div>
+                      <p className="text-sm text-green-700 leading-relaxed font-medium">
                         Looks good! We&apos;ll use this to personalize your experience.
                       </p>
                     </div>
                   )}
                   {!formData.website && (
-                    <p className="text-xs text-palette-navy/50 italic">
+                    <p className="text-xs text-palette-navy/50 italic text-center">
                       Optional - You can skip this step if you don&apos;t have a website yet
                     </p>
                   )}
@@ -1358,8 +1394,8 @@ export default function OnboardingPage() {
                     disabled={isCreatingWorkspace || loadingAccounts}
                   />
                   <SocialIconButton
-                    platform="threads"
-                    onConnect={() => handleConnectSocial('threads')}
+                    platform="discord"
+                    onConnect={() => handleConnectSocial('discord')}
                     disabled={isCreatingWorkspace || loadingAccounts}
                   />
                   <SocialIconButton
@@ -1373,8 +1409,8 @@ export default function OnboardingPage() {
                     disabled={isCreatingWorkspace || loadingAccounts}
                   />
                   <SocialIconButton
-                    platform="discord"
-                    onConnect={() => handleConnectSocial('discord')}
+                    platform="threads"
+                    onConnect={() => handleConnectSocial('threads')}
                     disabled={isCreatingWorkspace || loadingAccounts}
                   />
                 </div>
