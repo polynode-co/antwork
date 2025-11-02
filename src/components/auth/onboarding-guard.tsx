@@ -24,7 +24,10 @@ export function OnboardingGuard({ children }: OnboardingGuardProps) {
 
     // Allow access to public routes
     const publicRoutes = ['/', '/login', '/onboarding', '/pricing', '/privacy', '/terms', '/data-deletion-status'];
-    const isPublicRoute = publicRoutes.includes(pathname) || pathname.startsWith('/api/');
+    // Allow any route starting with /onboarding (includes /onboarding/complete, etc.)
+    const isPublicRoute = publicRoutes.includes(pathname) || 
+                         pathname?.startsWith('/onboarding') || 
+                         pathname?.startsWith('/api/');
     
     if (isPublicRoute) return;
 
@@ -34,10 +37,18 @@ export function OnboardingGuard({ children }: OnboardingGuardProps) {
       return;
     }
 
+    // Always allow access to brand-profile page (users may be completing onboarding flow)
+    const isBrandProfilePage = pathname?.match(/^\/workspace\/[^/]+\/brand-profile$/);
+    if (isBrandProfilePage && userProfile?.paymentMethodCollected) {
+      return; // Always allow access to brand profile page if payment is collected
+    }
+    
     // Redirect to /onboarding if authenticated but onboarding not completed
+    // However, allow access to brand-profile page during onboarding flow (even if onboardingCompleted is already true)
+    // since onboardingCompleted may be set during payment setup, but users still need to save their brand profile
     if (user && userProfile && !userProfile.onboardingCompleted) {
-      // Only redirect if not already on onboarding page
-      if (pathname !== '/onboarding') {
+      // Only redirect if not already on an onboarding-related page
+      if (!pathname?.startsWith('/onboarding')) {
         router.push('/onboarding');
       }
     }

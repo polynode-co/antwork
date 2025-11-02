@@ -1,25 +1,51 @@
 "use client"
 
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import { useWorkspace } from '@/contexts/workspace-context'
+import { useSearchParams } from 'next/navigation'
+import { useAuth } from '@/components/auth/auth-context'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import { DatabaseService } from '@/services/database-service'
 import { BrandProfile } from '@/types/database'
+import { UserProfileUpdate } from '@/types/user'
 import { toast } from 'sonner'
-import { Save, Globe, Building2, Heart, Users, FileText, Target, Briefcase, Tag, Lightbulb, Shield, MessageSquare, Megaphone, Palette, Ban, X, CheckCircle2, AlertCircle } from 'lucide-react'
+import { Save, Globe, Building2, Heart, Users, FileText, Target, Briefcase, Tag, Lightbulb, Shield, MessageSquare, Megaphone, Palette, Ban, X, CheckCircle2, AlertCircle, Camera, Image as ImageIcon, Loader2 } from 'lucide-react'
 import { BrandedLoading } from '@/components/ui/branded-loading'
 import { Progress } from '@/components/ui/progress'
+import { StorageService } from '@/services/storage-service'
+import { Avatar, AvatarFallback } from '@/components/ui/avatar'
+import Image from 'next/image'
 
-// Predefined options for multi-select fields
+// Industry options for dropdown
 const INDUSTRY_OPTIONS = [
-  'Technology', 'Healthcare', 'Finance', 'E-commerce', 'Education',
-  'Real Estate', 'Fashion', 'Food & Beverage', 'Travel', 'Entertainment',
-  'Professional Services', 'Manufacturing', 'Non-profit', 'Other'
+  'Technology',
+  'Healthcare',
+  'Finance',
+  'E-commerce',
+  'SaaS',
+  'Education',
+  'Real Estate',
+  'Fashion',
+  'Food & Beverage',
+  'Travel',
+  'Entertainment',
+  'Professional Services',
+  'Manufacturing',
+  'Marketing & Advertising',
+  'Non-profit',
+  'Other'
 ]
 
 const TONE_OPTIONS = [
@@ -84,10 +110,21 @@ function MultiSelectChips({ options, selected, onChange, colorClass = 'bg-palett
 }
 
 export default function BrandProfilePage() {
-  const { currentWorkspace } = useWorkspace()
+  const { currentWorkspace, refreshData } = useWorkspace()
+  const searchParams = useSearchParams()
+  const { user, userProfile, updateUserProfile, refreshUserProfile } = useAuth()
   
   const [isSaving, setIsSaving] = useState(false)
   const [isLoading, setIsLoading] = useState(true)
+  const [isFromOnboarding, setIsFromOnboarding] = useState(false)
+  const [logoUrl, setLogoUrl] = useState<string | undefined>(undefined)
+  const [logoPreview, setLogoPreview] = useState<string | null>(null)
+  const [selectedFile, setSelectedFile] = useState<File | null>(null)
+  const [shouldDeleteLogo, setShouldDeleteLogo] = useState(false)
+  const fileInputRef = useRef<HTMLInputElement>(null)
+  const [initialBrandProfile, setInitialBrandProfile] = useState<BrandProfile | null>(null)
+  const [initialLogoUrl, setInitialLogoUrl] = useState<string | undefined>(undefined)
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false)
   const [brandProfile, setBrandProfile] = useState<BrandProfile>({
     workspaceId: '',
     website: '',
@@ -105,26 +142,52 @@ export default function BrandProfilePage() {
     doNotMention: ''
   })
 
-  // Selected chips state
-  const [selectedIndustries, setSelectedIndustries] = useState<string[]>([])
+  // Selected chips state (for other multi-select fields)
   const [selectedTones, setSelectedTones] = useState<string[]>([])
   const [selectedPersonalities, setSelectedPersonalities] = useState<string[]>([])
   const [selectedValues, setSelectedValues] = useState<string[]>([])
   const [selectedContentThemes, setSelectedContentThemes] = useState<string[]>([])
+  const [industryOtherValue, setIndustryOtherValue] = useState<string>('')
 
   // Helper function to parse comma-separated values
   const parseValues = (value: string): string[] => {
     return value ? value.split(',').map(v => v.trim()).filter(v => v) : []
   }
 
+  // Check if coming from onboarding
+  useEffect(() => {
+    const onboarding = searchParams.get('onboarding')
+    if (onboarding === 'true') {
+      setIsFromOnboarding(true)
+      // Remove query param from URL
+      const newUrl = new URL(window.location.href)
+      newUrl.searchParams.delete('onboarding')
+      window.history.replaceState({}, '', newUrl.pathname + newUrl.search)
+    }
+  }, [searchParams])
+
   // Update chip selections when brand profile changes
   useEffect(() => {
-    setSelectedIndustries(parseValues(brandProfile.industry))
     setSelectedTones(parseValues(brandProfile.toneOfVoice))
     setSelectedPersonalities(parseValues(brandProfile.brandPersonality))
     setSelectedValues(parseValues(brandProfile.values))
     setSelectedContentThemes(parseValues(brandProfile.contentThemes))
-  }, [brandProfile.industry, brandProfile.toneOfVoice, brandProfile.brandPersonality, brandProfile.values, brandProfile.contentThemes])
+    
+    // Only set industryOtherValue if industry is actually "Other" or a custom value not in options
+    // If it's a valid option, clear the other value
+    if (brandProfile.industry === 'Other') {
+      // Keep existing other value or empty string
+      if (!industryOtherValue) {
+        setIndustryOtherValue('')
+      }
+    } else if (brandProfile.industry && !INDUSTRY_OPTIONS.includes(brandProfile.industry)) {
+      // Custom value not in options - set it as the other value
+      setIndustryOtherValue(brandProfile.industry)
+    } else {
+      // Valid option selected - clear other value
+      setIndustryOtherValue('')
+    }
+  }, [brandProfile.toneOfVoice, brandProfile.brandPersonality, brandProfile.values, brandProfile.contentThemes, brandProfile.industry, industryOtherValue])
 
   useEffect(() => {
     const loadBrandProfile = async () => {
@@ -156,16 +219,44 @@ export default function BrandProfilePage() {
           `brand_profiles/${currentWorkspace.id}`
         )
         
+        let loadedProfile: BrandProfile
+        
         if (brandProfileDoc.exists()) {
-          const profileData = brandProfileDoc.data() as BrandProfile
-          setBrandProfile(profileData)
+          loadedProfile = brandProfileDoc.data() as BrandProfile
         } else {
           // Initialize with workspace name if no profile exists
-          setBrandProfile(prev => ({
-            ...prev,
-            brandName: currentWorkspace.name
-          }))
+          loadedProfile = {
+            workspaceId: currentWorkspace.id,
+            website: '',
+            brandName: currentWorkspace.name || '',
+            industry: '',
+            tagline: '',
+            mission: '',
+            values: '',
+            targetAudience: '',
+            toneOfVoice: '',
+            brandPersonality: '',
+            keyMessages: '',
+            competitiveDifferentiators: '',
+            contentThemes: '',
+            doNotMention: ''
+          }
         }
+        
+        setBrandProfile(loadedProfile)
+
+        // Load workspace logo
+        if (currentWorkspace.logoUrl) {
+          setLogoUrl(currentWorkspace.logoUrl)
+          setLogoPreview(currentWorkspace.logoUrl)
+          setInitialLogoUrl(currentWorkspace.logoUrl)
+        } else {
+          setInitialLogoUrl(undefined)
+        }
+
+        // Store initial state for change detection (use the loaded profile)
+        setInitialBrandProfile({ ...loadedProfile })
+        setHasUnsavedChanges(false)
       } catch (error) {
         console.error('Error loading brand profile:', error)
         toast.error('Failed to load brand profile')
@@ -205,13 +296,51 @@ export default function BrandProfilePage() {
       ...prev,
       [field]: value
     }))
+    // Mark as having unsaved changes
+    setHasUnsavedChanges(true)
+  }
+
+  // Check for unsaved changes whenever brand profile, logo, or file selection changes
+  useEffect(() => {
+    if (!initialBrandProfile) return
+
+    // Check if brand profile has changed
+    const profileChanged = Object.keys(brandProfile).some(key => {
+      const field = key as keyof BrandProfile
+      return brandProfile[field] !== initialBrandProfile[field]
+    })
+
+    // Check if logo has changed
+    const logoChanged = (logoPreview !== null && logoPreview !== initialLogoUrl) || 
+                       (selectedFile !== null) || 
+                       (shouldDeleteLogo && initialLogoUrl !== undefined)
+
+    setHasUnsavedChanges(profileChanged || logoChanged)
+  }, [brandProfile, logoPreview, selectedFile, shouldDeleteLogo, initialBrandProfile, initialLogoUrl])
+
+  // Handler for industry dropdown
+  const handleIndustryChange = (value: string) => {
+    if (value === 'Other') {
+      // If switching to Other, keep the existing custom value if it exists
+      if (industryOtherValue) {
+        handleChange('industry', industryOtherValue)
+      } else {
+        handleChange('industry', 'Other')
+      }
+    } else {
+      // Clear the "Other" input value when selecting a standard option
+      setIndustryOtherValue('')
+      handleChange('industry', value)
+    }
+  }
+
+  // Handler for "Other" industry input
+  const handleIndustryOtherChange = (value: string) => {
+    setIndustryOtherValue(value)
+    handleChange('industry', value)
   }
 
   // Handlers for chip selections
-  const handleIndustryChipsChange = (selected: string[]) => {
-    setSelectedIndustries(selected)
-    handleChange('industry', selected.join(', '))
-  }
 
   const handleTonesChipsChange = (selected: string[]) => {
     setSelectedTones(selected)
@@ -258,11 +387,73 @@ export default function BrandProfilePage() {
   const completionPercentage = calculateCompletion()
   const isProfileComplete = completionPercentage === 100
 
+  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+
+    // Validate file type
+    if (!file.type.startsWith('image/')) {
+      toast.error('Please select an image file')
+      return
+    }
+
+    // Validate file size (max 5MB)
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error('Image size must be less than 5MB')
+      return
+    }
+
+    setSelectedFile(file)
+    setShouldDeleteLogo(false)
+    
+    // Create preview
+    const reader = new FileReader()
+    reader.onloadend = () => {
+      setLogoPreview(reader.result as string)
+    }
+    reader.readAsDataURL(file)
+  }
+
   const handleSave = async () => {
     if (!currentWorkspace) return
 
+    // Validate required fields (logo is optional but recommended for AI content)
+    if (!brandProfile.brandName?.trim()) {
+      toast.error('Brand name is required')
+      return
+    }
+
     setIsSaving(true)
     try {
+      // Handle logo upload/removal
+      if (shouldDeleteLogo && logoUrl) {
+        // Delete from storage
+        await StorageService.deleteWorkspaceLogo(logoUrl)
+        // Update workspace to remove logo
+        await DatabaseService.updateWorkspace(currentWorkspace.id, {
+          logoUrl: ''
+        })
+        setLogoUrl(undefined)
+        setShouldDeleteLogo(false)
+      } else if (selectedFile) {
+        // Delete old logo if it exists
+        if (logoUrl) {
+          await StorageService.deleteWorkspaceLogo(logoUrl)
+        }
+        
+        // Upload new logo
+        const newLogoUrl = await StorageService.uploadWorkspaceLogo(currentWorkspace.id, selectedFile)
+        
+        // Update workspace with new logo URL
+        await DatabaseService.updateWorkspace(currentWorkspace.id, {
+          logoUrl: newLogoUrl
+        })
+        
+        setLogoUrl(newLogoUrl)
+        setLogoPreview(newLogoUrl)
+        setSelectedFile(null)
+      }
+
       // Save brand profile to standalone collection
       await DatabaseService.setDoc(
         `brand_profiles/${currentWorkspace.id}`,
@@ -291,6 +482,62 @@ export default function BrandProfilePage() {
       }
       
       toast.success('Brand profile saved successfully!')
+      
+      // If coming from onboarding, complete the onboarding flow
+      // Note: onboardingCompleted may already be true if set during payment setup,
+      // but we still need to clean up and redirect
+      if (isFromOnboarding && user?.uid) {
+        try {
+          // Only set onboardingCompleted if it's not already true
+          // (it may have been set during payment setup)
+          if (!userProfile?.onboardingCompleted) {
+            await updateUserProfile({
+              onboardingCompleted: true
+            } as UserProfileUpdate)
+            
+            await refreshUserProfile()
+          }
+          
+          // Clean up onboarding localStorage
+          if (typeof window !== 'undefined') {
+            localStorage.removeItem('antwork_tour_completed')
+            if (user.uid) {
+              localStorage.removeItem(`onboarding_workspace_id_${user.uid}`)
+              localStorage.removeItem(`is_onboarding_${user.uid}`)
+            }
+            // Clear old non-scoped keys
+            localStorage.removeItem('onboarding_workspace_id')
+            localStorage.removeItem('is_onboarding')
+          }
+          
+          // Onboarding is complete - user stays on brand profile page
+          // No redirect or welcome message since user is already in the app
+          setIsFromOnboarding(false)
+          return
+        } catch (onboardingError) {
+          console.error('[Brand Profile] Error completing onboarding:', onboardingError)
+          // Continue with normal save flow even if onboarding completion fails
+        }
+      }
+      
+      // Refresh workspace data to update logo in context
+      await refreshData()
+
+      // Update initial state to reflect saved changes
+      setInitialBrandProfile({ ...brandProfile })
+      if (logoPreview) {
+        setInitialLogoUrl(logoPreview)
+        setLogoUrl(logoPreview)
+      } else if (shouldDeleteLogo) {
+        setInitialLogoUrl(undefined)
+        setLogoUrl(undefined)
+      }
+      
+      // Reset file selection state
+      setSelectedFile(null)
+      setShouldDeleteLogo(false)
+      setHasUnsavedChanges(false)
+      setIsFromOnboarding(false)
     } catch (error) {
       console.error('Error saving brand profile:', error)
       toast.error('Failed to save brand profile')
@@ -313,7 +560,7 @@ export default function BrandProfilePage() {
         {/* Header Section */}
         <div className="space-y-2">
           <h1 className="text-3xl font-bold text-palette-navy">Brand Profile</h1>
-          <p className="text-muted-foreground">Define your brand identity to help AI generate content that matches your voice and values.</p>
+          <p className="text-muted-foreground">Define your brand identity to help AI generate content that matches your identity.</p>
         </div>
 
         {/* Profile Completion Bar */}
@@ -404,6 +651,80 @@ export default function BrandProfilePage() {
               </div>
             </CardHeader>
             <CardContent className="space-y-5 pt-6">
+              {/* Brand Logo - Moved to top */}
+              <div className="space-y-2.5">
+                <Label className="text-palette-navy flex items-center gap-2 text-sm font-semibold">
+                  <ImageIcon className="h-4 w-4 text-purple-500" />
+                  Brand Logo
+                  <Badge variant="outline" className="ml-auto text-xs bg-gray-100/80 text-gray-600 border-gray-300/60 font-normal">
+                    Required for AI content
+                  </Badge>
+                </Label>
+                <div className="flex items-center gap-4">
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/*"
+                    onChange={handleFileSelect}
+                    className="hidden"
+                    id="brand-logo-upload"
+                  />
+                  <div 
+                    className="relative cursor-pointer group"
+                    onClick={() => fileInputRef.current?.click()}
+                  >
+                    {logoPreview ? (
+                      <div className="relative w-24 h-24 border-2 border-gray-300 rounded-lg overflow-hidden bg-gray-50 hover:border-gray-400 transition-all group-hover:opacity-80">
+                        {/* Use regular img for external URLs (from brand extraction), Next.js Image for Firebase Storage */}
+                        {(() => {
+                          // Check if it's a Firebase Storage URL (already configured in next.config)
+                          const isFirebaseStorage = logoPreview.includes('firebasestorage.googleapis.com');
+                          if (isFirebaseStorage) {
+                            // Firebase Storage URL - use Next.js Image
+                            return (
+                              <Image
+                                src={logoPreview}
+                                alt="Brand logo"
+                                fill
+                                className="object-contain"
+                              />
+                            );
+                          } else {
+                            // External URL (from brand extraction) - use Next.js Image with unoptimized for external URLs
+                            return (
+                              <Image
+                                src={logoPreview}
+                                alt="Brand logo"
+                                fill
+                                className="object-contain"
+                                unoptimized
+                                onError={(e) => {
+                                  // Fallback if image fails to load
+                                  const target = e.target as HTMLImageElement;
+                                  target.style.display = 'none';
+                                }}
+                              />
+                            );
+                          }
+                        })()}
+                        <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors flex items-center justify-center">
+                          <Camera className="w-6 h-6 text-white opacity-0 group-hover:opacity-100 transition-opacity" />
+                        </div>
+                      </div>
+                    ) : (
+                      <Avatar className="w-24 h-24 border-2 border-gray-300 hover:border-gray-400 transition-colors cursor-pointer">
+                        <AvatarFallback className="bg-gray-100 text-gray-400 hover:bg-gray-200">
+                          <Camera className="w-8 h-8" />
+                        </AvatarFallback>
+                      </Avatar>
+                    )}
+                  </div>
+                </div>
+                <p className="text-xs text-gray-500">
+                  Click to upload. Square image, max 5MB, PNG or JPG.
+                </p>
+              </div>
+
               <div className="space-y-2.5">
                 <Label htmlFor="website" className="text-palette-navy flex items-center gap-2 text-sm font-semibold">
                   <Globe className="h-4 w-4 text-blue-500" />
@@ -441,21 +762,31 @@ export default function BrandProfilePage() {
                   <Briefcase className="h-4 w-4 text-green-500" />
                   Industry
                 </Label>
-                <div className="p-3 bg-gray-50/60 rounded-lg border border-gray-200/60">
-                  <MultiSelectChips
-                    options={INDUSTRY_OPTIONS}
-                    selected={selectedIndustries}
-                    onChange={handleIndustryChipsChange}
-                    colorClass="bg-green-500"
+                <Select
+                  value={INDUSTRY_OPTIONS.includes(brandProfile.industry) ? brandProfile.industry : brandProfile.industry ? 'Other' : ''}
+                  onValueChange={handleIndustryChange}
+                >
+                  <SelectTrigger className="bg-gray-50/80 border-gray-300 hover:border-gray-400 focus:border-green-500 focus:ring-2 focus:ring-green-500/20">
+                    <SelectValue placeholder="Select your industry" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {INDUSTRY_OPTIONS.map((option) => (
+                      <SelectItem key={option} value={option}>
+                        {option}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {/* Only show "Other" input when "Other" is selected OR when there's a custom value that's not in the options */}
+                {(brandProfile.industry === 'Other' || (brandProfile.industry && !INDUSTRY_OPTIONS.includes(brandProfile.industry) && industryOtherValue)) && (
+                  <Input
+                    id="industry-other"
+                    value={industryOtherValue || ''}
+                    onChange={(e) => handleIndustryOtherChange(e.target.value)}
+                    placeholder="Specify your industry..."
+                    className="bg-gray-50/80 border-gray-300 hover:border-gray-400 focus:border-green-500 focus:ring-2 focus:ring-green-500/20 placeholder:text-gray-400 text-sm transition-colors"
                   />
-                </div>
-                <Input
-                  id="industry"
-                  value={brandProfile.industry}
-                  onChange={(e) => handleChange('industry', e.target.value)}
-                  placeholder="Or add custom industries..."
-                  className="bg-gray-50/80 border-gray-300 hover:border-gray-400 focus:border-green-500 focus:ring-2 focus:ring-green-500/20 placeholder:text-gray-400 text-sm transition-colors"
-                />
+                )}
               </div>
 
               <div className="space-y-2.5">
@@ -690,27 +1021,30 @@ export default function BrandProfilePage() {
           </Card>
         </div>
 
-        {/* Save Button */}
-        <div className="flex items-center justify-end gap-3 pb-6 pt-2">
-          <Button
-            onClick={handleSave}
-            disabled={isSaving}
-            size="lg"
-            className="bg-gradient-to-r from-palette-gold to-yellow-400 hover:from-palette-gold/90 hover:to-yellow-400/90 text-palette-navy font-semibold shadow-lg hover:shadow-xl transition-all duration-300 px-8 py-6 text-base group"
-          >
-            {isSaving ? (
-              <>
-                <div className="w-5 h-5 border-2 border-palette-navy border-t-transparent rounded-full animate-spin mr-2" />
-                Saving...
-              </>
-            ) : (
-              <>
-                <Save className="h-5 w-5 mr-2 group-hover:scale-110 transition-transform duration-300" />
-                Save Brand Profile
-              </>
-            )}
-          </Button>
-        </div>
+        {/* Fixed Save Button - Bottom Right (appears when there are unsaved changes or when coming from onboarding) */}
+        {(hasUnsavedChanges || isFromOnboarding) && (
+          <div className="fixed bottom-6 right-6 z-50">
+            <Button
+              onClick={handleSave}
+              disabled={isSaving}
+              className="bg-gradient-to-r from-palette-gold to-yellow-400 hover:from-palette-gold/90 hover:to-yellow-400/90 text-palette-navy font-semibold shadow-2xl hover:shadow-3xl transition-all duration-200 px-6 py-6 text-lg rounded-full h-auto"
+              size="lg"
+              title="Save brand profile changes"
+            >
+              {isSaving ? (
+                <>
+                  <Loader2 className="h-6 w-6 mr-3 animate-spin" />
+                  Saving...
+                </>
+              ) : (
+                <>
+                  <Save className="h-6 w-6 mr-3" />
+                  Save Changes
+                </>
+              )}
+            </Button>
+          </div>
+        )}
       </div>
     </div>
   )

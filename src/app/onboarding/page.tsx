@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import Image from 'next/image';
 import { db } from '@/lib/firebase';
-import { collection, query, where, getDocs, doc, setDoc, Timestamp } from 'firebase/firestore';
+import { collection, query, where, getDocs, doc, setDoc, getDoc, Timestamp } from 'firebase/firestore';
 import type { SocialAccount } from '@/types/database';
 import { loadStripe } from '@stripe/stripe-js';
 import { Elements } from '@stripe/react-stripe-js';
@@ -91,6 +91,8 @@ export default function OnboardingPage() {
     referralSource: '',
     website: userProfile?.website || '',
   });
+  const [isExtracting, setIsExtracting] = useState(false);
+  const [showExtractionLoading, setShowExtractionLoading] = useState(false);
 
   const totalSteps = 5;
 
@@ -135,8 +137,8 @@ export default function OnboardingPage() {
   }, [user?.uid]);
 
   useEffect(() => {
-    // Prevent redirect loop during onboarding completion
-    if (isCompletingOnboarding.current || hasCompletedRef.current) return;
+    // Prevent redirect loop during onboarding completion or brand extraction
+    if (isCompletingOnboarding.current || hasCompletedRef.current || isExtracting || showExtractionLoading) return;
     
     // Skip redirect if in recovery mode (user is being sent back to fix missing workspace)
     if (isRecoveryMode) {
@@ -153,7 +155,7 @@ export default function OnboardingPage() {
       console.log('[Onboarding] User has completed onboarding, redirecting to home');
       router.push('/home');
     }
-  }, [user, userProfile, router, workspaceId, isRecoveryMode]);
+  }, [user, userProfile, router, workspaceId, isRecoveryMode, isExtracting, showExtractionLoading]);
 
   // Check for existing workspace on mount (for users returning to onboarding)
   useEffect(() => {
@@ -546,8 +548,194 @@ export default function OnboardingPage() {
     // This prevents the payment guard from redirecting back to onboarding
     await refreshUserProfile();
     
-    await handleComplete();
+    // Try to get website from formData, or load from brand profile if workspace exists
+    let websiteToExtract = formData.website?.trim();
+    
+    if (!websiteToExtract && workspaceId) {
+      try {
+        // Try to load website from brand profile
+        const brandProfileRef = doc(db, 'brand_profiles', workspaceId);
+        const brandProfileSnap = await getDoc(brandProfileRef);
+        if (brandProfileSnap.exists()) {
+          const brandData = brandProfileSnap.data();
+          websiteToExtract = brandData?.website?.trim();
+          // Update formData with loaded website
+          if (websiteToExtract) {
+            setFormData(prev => ({ ...prev, website: websiteToExtract! }));
+          }
+        }
+      } catch (error) {
+        console.error('[Onboarding] Error loading brand profile:', error);
+      }
+    }
+    
+    console.log('[Onboarding] Payment success - checking for website extraction', {
+      websiteFromFormData: formData.website,
+      websiteToExtract: websiteToExtract,
+      workspaceId: workspaceId,
+    });
+    
+    // If website is provided, extract brand information
+    if (websiteToExtract && websiteToExtract.length > 0) {
+      console.log('[Onboarding] Website found, starting brand extraction');
+      // Update formData with the website for consistency
+      setFormData(prev => ({ ...prev, website: websiteToExtract! }));
+      await handleExtractBrandInfo(websiteToExtract);
+    } else {
+      console.log('[Onboarding] No website provided, skipping extraction');
+      // No website, skip to completion
+      await handleComplete();
+    }
   };
+
+  const handleExtractBrandInfo = async (website?: string) => {
+    // Use provided website or fallback to formData
+    const websiteToExtract = website || formData.website?.trim();
+    
+    if (!websiteToExtract || websiteToExtract.length === 0) {
+      console.log('[Brand Extraction] No website provided, skipping extraction');
+      await handleComplete();
+      return;
+    }
+    
+    if (!user?.uid) {
+      console.error('[Brand Extraction] Missing user');
+      await handleComplete();
+      return;
+    }
+
+    console.log('[Brand Extraction] Starting extraction', {
+      website: websiteToExtract,
+      currentWorkspaceId: workspaceId,
+    });
+
+    // Ensure workspace exists before extraction
+    let targetWorkspaceId = workspaceId;
+    if (!targetWorkspaceId) {
+      try {
+        console.log('[Brand Extraction] Creating workspace before extraction');
+        targetWorkspaceId = await DatabaseService.createWorkspace(user.uid, {
+          name: 'My Workspace',
+          description: ''
+        });
+        setWorkspaceId(targetWorkspaceId);
+        setUserLocalStorage('onboarding_workspace_id', targetWorkspaceId);
+        console.log('[Brand Extraction] Workspace created:', targetWorkspaceId);
+      } catch (error) {
+        console.error('[Brand Extraction] Failed to create workspace:', error);
+        toast.error('Failed to create workspace. Continuing without brand extraction.');
+        await handleComplete();
+        return;
+      }
+    }
+
+    // Show branded loading modal during extraction
+    console.log('[Brand Extraction] Showing loading modal and starting extraction');
+    setShowExtractionLoading(true);
+    setIsExtracting(true);
+
+    try {
+      const token = await user.getIdToken();
+      const response = await fetch('/api/brand/extract', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          website: websiteToExtract,
+          workspaceId: targetWorkspaceId,
+        }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Failed to extract brand information');
+      }
+
+      const result = await response.json();
+      const extractedData = result.data;
+      
+      // Save extracted brand data directly to brand profile
+      try {
+        const brandProfileData: Record<string, string | Timestamp> = {
+          workspaceId: targetWorkspaceId,
+          updatedAt: Timestamp.now(),
+        };
+        
+        // Map extracted fields to brand profile fields
+        if (extractedData.brandName) brandProfileData.brandName = extractedData.brandName;
+        if (extractedData.tagline) brandProfileData.tagline = extractedData.tagline;
+        if (extractedData.mission) brandProfileData.mission = extractedData.mission;
+        if (extractedData.values) brandProfileData.values = extractedData.values;
+        if (extractedData.targetAudience) brandProfileData.targetAudience = extractedData.targetAudience;
+        if (extractedData.industry) {
+          // Normalize industry to match exact option from dropdown
+          const { normalizeIndustry } = await import('@/lib/industry-mapper');
+          brandProfileData.industry = normalizeIndustry(extractedData.industry);
+        }
+        if (websiteToExtract) brandProfileData.website = websiteToExtract;
+        
+        // Update workspace name with extracted brand name (or website URL as fallback)
+        let workspaceName = 'My Workspace';
+        
+        if (extractedData.brandName?.trim()) {
+          workspaceName = extractedData.brandName.trim();
+        } else if (websiteToExtract) {
+          try {
+            // Extract domain from website URL as fallback
+            let urlString = websiteToExtract.trim();
+            if (!urlString.startsWith('http://') && !urlString.startsWith('https://')) {
+              urlString = `https://${urlString}`;
+            }
+            const url = new URL(urlString);
+            workspaceName = url.hostname.replace(/^www\./, ''); // Remove www. prefix
+          } catch (error) {
+            console.warn('[Brand Extraction] Failed to parse website URL for workspace name:', error);
+            // Keep default "My Workspace" if URL parsing fails
+          }
+        }
+        
+        // Update workspace with name and logo
+        await DatabaseService.updateWorkspace(targetWorkspaceId, {
+          name: workspaceName,
+          ...(extractedData.logoUrl ? { logoUrl: extractedData.logoUrl } : {})
+        });
+        
+        // Save brand profile
+        const brandProfileRef = doc(db, 'brand_profiles', targetWorkspaceId);
+        await setDoc(brandProfileRef, brandProfileData, { merge: true });
+        
+        console.log('[Brand Extraction] Brand profile saved successfully');
+        console.log('[Brand Extraction] Workspace name updated to:', workspaceName);
+        
+        // Refresh workspace data to update name and logo
+        await refreshData();
+      } catch (saveError) {
+        console.error('[Brand Extraction] Error saving brand profile:', saveError);
+        // Continue anyway - user can edit later
+      }
+      
+      // Close loading modal and redirect to brand profile page
+      setShowExtractionLoading(false);
+      
+      // Mark that we're completing onboarding to prevent redirects
+      isCompletingOnboarding.current = true;
+      
+      // Use replace to avoid back button issues and redirect to brand profile with onboarding flag
+      // Use window.location for immediate redirect to avoid guard interference
+      window.location.href = `/workspace/${targetWorkspaceId}/brand-profile?onboarding=true`;
+    } catch (error) {
+      console.error('[Brand Extraction] Error:', error);
+      toast.error('Failed to extract brand information. You can fill it in manually later.');
+      // Close loading modal and continue with onboarding
+      setShowExtractionLoading(false);
+      await handleComplete();
+    } finally {
+      setIsExtracting(false);
+    }
+  };
+
 
   const handleComplete = async () => {
     if (!user?.uid) {
@@ -1245,6 +1433,35 @@ export default function OnboardingPage() {
                 </div>
               </DialogContent>
             </Dialog>
+
+            {/* Brand Extraction Loading - Full Screen */}
+            {showExtractionLoading && (
+              <div className="fixed inset-0 z-[9999] bg-palette-cream flex items-center justify-center">
+                <div className="text-center space-y-6">
+                  <div className="relative">
+                    <Image 
+                      src="/logo.svg" 
+                      alt="Antwork Logo" 
+                      width={64} 
+                      height={64}
+                      className="object-contain opacity-90 mx-auto"
+                    />
+                  </div>
+                  <div className="flex flex-col items-center space-y-4">
+                    <div className="w-12 h-12 border-4 border-palette-gold border-t-transparent rounded-full animate-spin"></div>
+                    <div className="space-y-2">
+                      <h2 className="text-2xl font-bold text-palette-navy">
+                        Extracting Brand Information
+                      </h2>
+                      <p className="text-palette-navy font-medium text-base text-center max-w-md mx-auto">
+                        We&apos;re analyzing your website and extracting brand information. This may take a moment...
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
           </div>
         </div>
 

@@ -11,6 +11,7 @@ const publicRoutes = [
 ]
 
 // Routes that require authentication but not payment method
+// Routes starting with these paths are also allowed
 const authOnlyRoutes = [
   '/onboarding',
 ]
@@ -27,8 +28,8 @@ export async function middleware(request: NextRequest) {
     return response
   }
 
-  // Allow auth-only routes (onboarding)
-  if (authOnlyRoutes.some(route => pathname.startsWith(route))) {
+  // Allow auth-only routes (onboarding and sub-routes)
+  if (authOnlyRoutes.some(route => pathname === route || pathname.startsWith(`${route}/`))) {
     return response
   }
 
