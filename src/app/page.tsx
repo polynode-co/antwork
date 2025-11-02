@@ -170,28 +170,6 @@ export default function LandingPage() {
               </div>
             </div>
 
-            {/* Prominent CTA Section */}
-            <div className="mt-4 md:mt-8 flex flex-col items-center gap-3 md:gap-6 w-full max-w-2xl mx-auto">
-              <Button 
-                onClick={() => user ? router.push('/home') : router.push('/login')}
-                size="lg" 
-                className="bg-palette-gold hover:bg-palette-gold/90 text-palette-navy font-bold px-8 md:px-12 py-6 md:py-7 text-lg md:text-xl shadow-2xl hover:shadow-3xl hover:scale-105 transition-all duration-300 rounded-xl w-full md:w-auto"
-              >
-                Get Started Free
-                <svg className="w-5 h-5 md:w-6 md:h-6 ml-2 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7l5 5m0 0l-5 5m5-5H6" />
-                </svg>
-              </Button>
-              
-              
-              <button 
-                onClick={() => router.push('/pricing')}
-                className="text-palette-navy/80 hover:text-palette-navy font-medium underline underline-offset-4 decoration-palette-gold/50 hover:decoration-palette-gold transition-colors text-sm md:text-base"
-              >
-                View pricing plans
-              </button>
-            </div>
-
             {/* Social Media Platform Icons - Prominent */}
             <div className="flex flex-col items-center gap-2 md:gap-6 mt-3 md:mt-8 pb-4 md:pb-0">
               <p className="text-palette-navy font-semibold text-base md:text-lg tracking-wide">Works With Your Platforms</p>
@@ -224,6 +202,28 @@ export default function LandingPage() {
                   </div>
                 ))}
               </div>
+            </div>
+
+            {/* Prominent CTA Section */}
+            <div className="mt-4 md:mt-8 flex flex-col items-center gap-3 md:gap-6 w-full max-w-2xl mx-auto">
+              <Button 
+                onClick={() => user ? router.push('/home') : router.push('/login')}
+                size="lg" 
+                className="bg-palette-gold hover:bg-palette-gold/90 text-palette-navy font-bold px-8 md:px-12 py-6 md:py-7 text-lg md:text-xl shadow-2xl hover:shadow-3xl hover:scale-105 transition-all duration-300 rounded-xl w-full md:w-auto"
+              >
+                Get Started Free
+                <svg className="w-5 h-5 md:w-6 md:h-6 ml-2 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7l5 5m0 0l-5 5m5-5H6" />
+                </svg>
+              </Button>
+              
+              
+              <button 
+                onClick={() => router.push('/pricing')}
+                className="text-palette-navy/80 hover:text-palette-navy font-medium underline underline-offset-4 decoration-palette-gold/50 hover:decoration-palette-gold transition-colors text-sm md:text-base"
+              >
+                View pricing plans
+              </button>
             </div>
             
           </div>
