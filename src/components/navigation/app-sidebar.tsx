@@ -5,6 +5,8 @@ import { useRouter, usePathname } from "next/navigation"
 // Removed unused useState, useEffect
 import {
   ChevronDown,
+  ChevronsLeft,
+  ChevronsRight,
   Plus,
   Settings,
   HelpCircleIcon,
@@ -24,6 +26,7 @@ import {
   Sidebar,
   SidebarContent,
   SidebarFooter,
+  SidebarHeader,
   useSidebar,
 } from "@/components/ui/sidebar"
 import {
@@ -46,7 +49,7 @@ import { useWorkspace } from "@/contexts/workspace-context"
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const { user } = useAuth()
-  const { state } = useSidebar()
+  const { state, toggleSidebar } = useSidebar()
   const router = useRouter()
   const pathname = usePathname()
   const { 
@@ -95,93 +98,129 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   return (
     <Sidebar collapsible="icon" {...props}>
       <TooltipProvider delayDuration={0}>
-        <SidebarContent className="p-4">
-
-        {/* Workspace Selector */}
-        <div className="mb-6">
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <button 
-                data-tour="workspace-dropdown"
-                className={`flex items-center gap-3 w-full p-2 rounded-lg hover:bg-black/5 hover:shadow-sm transition-all ${isCollapsed ? 'justify-center' : ''}`}
-              >
-                <Avatar className="w-8 h-8 flex-shrink-0">
-                  {currentWorkspace?.logoUrl ? (
-                    <AvatarImage src={currentWorkspace.logoUrl} alt={currentWorkspace.name} />
-                  ) : null}
-                  <AvatarFallback className="bg-palette-gold text-palette-navy font-bold text-sm">
-                    {currentWorkspace?.name ? getIcon(currentWorkspace.name) : user?.displayName ? getIcon(user.displayName) : 'W'}
-                  </AvatarFallback>
-                </Avatar>
-                {!isCollapsed && (
-                  <>
+        <SidebarHeader className="relative flex flex-row items-center gap-2 p-4 pr-12 border-b border-gray-200">
+          {/* Workspace Selector */}
+          <div className="flex-1 min-w-0">
+            <DropdownMenu>
+              {isCollapsed ? (
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <DropdownMenuTrigger asChild>
+                      <button 
+                        data-tour="workspace-dropdown"
+                        className="flex items-center justify-center w-full p-2 rounded-lg hover:bg-black/5 hover:shadow-sm transition-all"
+                      >
+                        <Avatar className="w-8 h-8 flex-shrink-0">
+                          {currentWorkspace?.logoUrl ? (
+                            <AvatarImage src={currentWorkspace.logoUrl} alt={currentWorkspace.name} />
+                          ) : null}
+                          <AvatarFallback className="bg-palette-gold text-palette-navy font-bold text-sm">
+                            {currentWorkspace?.name ? getIcon(currentWorkspace.name) : user?.displayName ? getIcon(user.displayName) : 'W'}
+                          </AvatarFallback>
+                        </Avatar>
+                      </button>
+                    </DropdownMenuTrigger>
+                  </TooltipTrigger>
+                  <TooltipContent side="right" className="bg-palette-navy text-white border-palette-navy">
+                    <p>{currentWorkspace?.name || 'Select workspace'}</p>
+                  </TooltipContent>
+                </Tooltip>
+              ) : (
+                <DropdownMenuTrigger asChild>
+                  <button 
+                    data-tour="workspace-dropdown"
+                    className="flex items-center gap-3 w-full p-2 rounded-lg hover:bg-black/5 hover:shadow-sm transition-all"
+                  >
+                    <Avatar className="w-8 h-8 flex-shrink-0">
+                      {currentWorkspace?.logoUrl ? (
+                        <AvatarImage src={currentWorkspace.logoUrl} alt={currentWorkspace.name} />
+                      ) : null}
+                      <AvatarFallback className="bg-palette-gold text-palette-navy font-bold text-sm">
+                        {currentWorkspace?.name ? getIcon(currentWorkspace.name) : user?.displayName ? getIcon(user.displayName) : 'W'}
+                      </AvatarFallback>
+                    </Avatar>
                     <div className="flex-1 text-left min-w-0">
                       <div className="font-semibold text-sidebar-foreground truncate">
                         {currentWorkspace?.name || 'Select workspace'}
                       </div>
                     </div>
                     <ChevronDown className="h-4 w-4 text-sidebar-foreground/60" />
-                  </>
-                )}
-              </button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="start" className="w-64 bg-palette-cream border-gray-300">
-              <div className="p-2 space-y-2">
-                {loading ? (
-                  <div className="text-center py-4 text-sm text-muted-foreground">Loading...</div>
-                ) : workspaces.length === 0 ? (
-                  <div className="text-center py-4 text-sm text-muted-foreground">No workspaces yet</div>
-                ) : (
-                  workspaces.map((workspace) => (
-                    <div key={workspace.id} className="flex items-center justify-between py-1 min-w-0 group">
-                      <DropdownMenuItem 
-                        className="flex items-center gap-2 cursor-pointer flex-1 p-0 hover:bg-transparent focus:bg-transparent data-[highlighted]:bg-transparent"
-                        onClick={() => handleWorkspaceClick(workspace)}
-                      >
-                        <Avatar className="w-6 h-6 flex-shrink-0">
-                          {workspace.logoUrl ? (
-                            <AvatarImage src={workspace.logoUrl} alt={workspace.name} />
-                          ) : null}
-                          <AvatarFallback className="bg-palette-blue text-white font-bold text-xs">
-                            {getIcon(workspace.name)}
-                          </AvatarFallback>
-                        </Avatar>
-                        <span className={`text-sm truncate flex-1 ${currentWorkspace?.id === workspace.id ? 'font-semibold' : ''}`}>
-                          {workspace.name}
-                        </span>
-                      </DropdownMenuItem>
-                      <UpdateWorkspaceDialog
-                        workspace={workspace}
-                        onSuccess={handleWorkspaceUpdated}
-                        trigger={
-                          <button 
-                            className="opacity-0 group-hover:opacity-100 rounded p-0.5 transition-opacity hover:bg-black/5"
-                            onClick={(e) => e.stopPropagation()}
-                          >
-                            <Settings className="h-3.5 w-3.5 text-muted-foreground hover:text-sidebar-foreground flex-shrink-0" />
-                          </button>
-                        }
-                      />
-                    </div>
-                  ))
-                )}
-              </div>
-              
-              {/* Create Workspace Button */}
-              <div className="border-t border-gray-300 p-2">
-                <CreateWorkspaceDialog
-                  onSuccess={handleWorkspaceCreated}
-                  trigger={
-                    <button className="w-full flex items-center gap-2 py-2 px-2 cursor-pointer hover:bg-black/5 rounded text-muted-foreground hover:text-sidebar-foreground">
-                      <Plus className="h-4 w-4" />
-                      <span className="text-base font-medium">Create workspace</span>
-                    </button>
-                  }
-                />
-              </div>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
+                  </button>
+                </DropdownMenuTrigger>
+              )}
+              <DropdownMenuContent align="start" className="w-64 bg-palette-cream border-gray-300">
+                <div className="p-2 space-y-2">
+                  {loading ? (
+                    <div className="text-center py-4 text-sm text-muted-foreground">Loading...</div>
+                  ) : workspaces.length === 0 ? (
+                    <div className="text-center py-4 text-sm text-muted-foreground">No workspaces yet</div>
+                  ) : (
+                    workspaces.map((workspace) => (
+                      <div key={workspace.id} className="flex items-center justify-between py-1 min-w-0 group">
+                        <DropdownMenuItem 
+                          className="flex items-center gap-2 cursor-pointer flex-1 p-0 hover:bg-transparent focus:bg-transparent data-[highlighted]:bg-transparent"
+                          onClick={() => handleWorkspaceClick(workspace)}
+                        >
+                          <Avatar className="w-6 h-6 flex-shrink-0">
+                            {workspace.logoUrl ? (
+                              <AvatarImage src={workspace.logoUrl} alt={workspace.name} />
+                            ) : null}
+                            <AvatarFallback className="bg-palette-blue text-white font-bold text-xs">
+                              {getIcon(workspace.name)}
+                            </AvatarFallback>
+                          </Avatar>
+                          <span className={`text-sm truncate flex-1 ${currentWorkspace?.id === workspace.id ? 'font-semibold' : ''}`}>
+                            {workspace.name}
+                          </span>
+                        </DropdownMenuItem>
+                        <UpdateWorkspaceDialog
+                          workspace={workspace}
+                          onSuccess={handleWorkspaceUpdated}
+                          trigger={
+                            <button 
+                              className="opacity-0 group-hover:opacity-100 rounded p-0.5 transition-opacity hover:bg-black/5"
+                              onClick={(e) => e.stopPropagation()}
+                            >
+                              <Settings className="h-3.5 w-3.5 text-muted-foreground hover:text-sidebar-foreground flex-shrink-0" />
+                            </button>
+                          }
+                        />
+                      </div>
+                    ))
+                  )}
+                </div>
+                
+                {/* Create Workspace Button */}
+                <div className="border-t border-gray-300 p-2">
+                  <CreateWorkspaceDialog
+                    onSuccess={handleWorkspaceCreated}
+                    trigger={
+                      <button className="w-full flex items-center gap-2 py-2 px-2 cursor-pointer hover:bg-black/5 rounded text-muted-foreground hover:text-sidebar-foreground">
+                        <Plus className="h-4 w-4" />
+                        <span className="text-base font-medium">Create workspace</span>
+                      </button>
+                    }
+                  />
+                </div>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+          
+          {/* Collapsible trigger - positioned on the sidebar border */}
+          <button
+            onClick={toggleSidebar}
+            className="absolute -right-4 top-1/2 -translate-y-1/2 h-6 w-6 flex items-center justify-center rounded-full bg-white border border-gray-300 shadow-sm hover:shadow-md transition-all text-sidebar-foreground/60 hover:text-sidebar-foreground z-10"
+            aria-label={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          >
+            {isCollapsed ? (
+              <ChevronsRight className="h-3.5 w-3.5" />
+            ) : (
+              <ChevronsLeft className="h-3.5 w-3.5" />
+            )}
+          </button>
+        </SidebarHeader>
+        
+        <SidebarContent className="p-4">
 
         {/* Overview Section */}
         {currentWorkspace && (

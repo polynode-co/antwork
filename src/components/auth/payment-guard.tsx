@@ -10,6 +10,7 @@ interface PaymentGuardProps {
 }
 
 // Routes that don't require payment method
+// Note: Routes starting with these paths are also exempt
 const exemptRoutes = [
   '/login',
   '/onboarding',
@@ -38,15 +39,24 @@ export function PaymentGuard({ children }: PaymentGuardProps) {
       return;
     }
 
-    // If onboarding not completed, redirect to onboarding
-    if (!userProfile?.onboardingCompleted) {
+    // If payment method not collected, redirect to onboarding
+    if (!userProfile?.paymentMethodCollected) {
       router.push('/onboarding');
       return;
     }
 
-    // If payment method not collected, redirect to onboarding
-    // (This shouldn't happen as payment is required to complete onboarding)
-    if (!userProfile?.paymentMethodCollected) {
+    // Note: onboardingCompleted may already be true after payment setup,
+    // but users still need to complete brand profile before fully completing onboarding.
+    // Always allow access to brand-profile page regardless of onboardingCompleted status
+    // (users may still be completing the onboarding flow)
+    const isBrandProfilePage = pathname?.match(/^\/workspace\/[^/]+\/brand-profile$/);
+    if (isBrandProfilePage) {
+      // Always allow access to brand profile page during onboarding flow
+      return;
+    }
+    
+    // If onboarding not completed, redirect to onboarding
+    if (!userProfile?.onboardingCompleted) {
       router.push('/onboarding');
       return;
     }
@@ -71,13 +81,20 @@ export function PaymentGuard({ children }: PaymentGuardProps) {
     return <BrandedLoading message="Redirecting to login..." size="sm" />;
   }
 
-  // If onboarding not completed, don't render children (will redirect)
-  if (!userProfile?.onboardingCompleted) {
+  // If payment method not collected, don't render children (will redirect)
+  if (!userProfile?.paymentMethodCollected) {
     return <BrandedLoading message="Redirecting to onboarding..." size="sm" />;
   }
 
-  // If payment method not collected, don't render children (will redirect)
-  if (!userProfile?.paymentMethodCollected) {
+  // Always allow access to brand-profile page (users may be completing onboarding flow)
+  const isBrandProfilePage = pathname?.match(/^\/workspace\/[^/]+\/brand-profile$/);
+  if (isBrandProfilePage) {
+    // Always allow access to brand profile page
+    return <>{children}</>;
+  }
+  
+  // If onboarding not completed, don't render children (will redirect)
+  if (!userProfile?.onboardingCompleted) {
     return <BrandedLoading message="Redirecting to onboarding..." size="sm" />;
   }
 

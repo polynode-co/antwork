@@ -33,6 +33,8 @@ const nextConfig = {
   
   // Image optimization
   images: {
+    // Allow unoptimized images for external domains (needed for brand extraction logos)
+    unoptimized: false,
     domains: [
       'api.dicebear.com', 
       'lh3.googleusercontent.com',

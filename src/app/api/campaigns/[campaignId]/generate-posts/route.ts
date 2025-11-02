@@ -244,12 +244,7 @@ export async function POST(
       );
     }
 
-    const brandContext: BrandContext = {
-      workspaceId,
-      brandName,
-    };
-
-    // Fetch workspace to get selected social accounts
+    // Fetch workspace to get selected social accounts and logo
     const workspaceDoc = await adminDb.collection('workspaces').doc(workspaceId).get();
     if (!workspaceDoc.exists) {
       return NextResponse.json(
@@ -259,6 +254,23 @@ export async function POST(
     }
 
     const workspace = workspaceDoc.data();
+    
+    // Check for logo URL in workspace (required for AI content generation)
+    if (!workspace?.logoUrl) {
+      return NextResponse.json(
+        { 
+          error: 'Brand logo required',
+          message: 'A brand logo is required to generate AI content. Please upload a logo in your brand profile settings.',
+          completion: profileCompletion
+        },
+        { status: 400 }
+      );
+    }
+
+    const brandContext: BrandContext = {
+      workspaceId,
+      brandName,
+    };
     
     // Determine which platforms to post to
     let platforms: Array<'x' | 'linkedin' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'reddit' | 'tiktok' | 'pinterest'> = [];
