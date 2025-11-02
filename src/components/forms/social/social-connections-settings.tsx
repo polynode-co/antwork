@@ -701,18 +701,18 @@ export function SocialConnectionsSettings({
           {renderAccountsList('facebook', accounts.facebook)}
         </div>
 
-        {/* Threads */}
+        {/* Discord */}
         <div>
           <SocialConnectionCard
-            platform="threads"
-            isConnected={accounts.threads.length > 0}
-            onConnect={() => handleConnect('threads')}
-            onDisconnect={accounts.threads.length > 0 ? () => handleDisconnectPlatform('threads') : undefined}
-            accountName={accounts.threads[0]?.accountName}
-            accountHandle={accounts.threads[0]?.accountHandle}
-            profileImageUrl={accounts.threads[0]?.profileImageUrl}
+            platform="discord"
+            isConnected={accounts.discord.length > 0}
+            onConnect={() => handleConnect('discord')}
+            onDisconnect={accounts.discord.length > 0 ? () => handleDisconnectPlatform('discord') : undefined}
+            accountName={accounts.discord[0]?.accountName}
+            accountHandle={accounts.discord[0]?.accountHandle}
+            profileImageUrl={accounts.discord[0]?.profileImageUrl}
           />
-          {/* No account selection for Threads - one account per connection */}
+          {renderAccountsList('discord', accounts.discord)}
         </div>
 
         {/* YouTube */}
@@ -771,18 +771,18 @@ export function SocialConnectionsSettings({
           {/* No account selection for Pinterest - one account per connection */}
         </div>
 
-        {/* Discord */}
+        {/* Threads */}
         <div>
           <SocialConnectionCard
-            platform="discord"
-            isConnected={accounts.discord.length > 0}
-            onConnect={() => handleConnect('discord')}
-            onDisconnect={accounts.discord.length > 0 ? () => handleDisconnectPlatform('discord') : undefined}
-            accountName={accounts.discord[0]?.accountName}
-            accountHandle={accounts.discord[0]?.accountHandle}
-            profileImageUrl={accounts.discord[0]?.profileImageUrl}
+            platform="threads"
+            isConnected={accounts.threads.length > 0}
+            onConnect={() => handleConnect('threads')}
+            onDisconnect={accounts.threads.length > 0 ? () => handleDisconnectPlatform('threads') : undefined}
+            accountName={accounts.threads[0]?.accountName}
+            accountHandle={accounts.threads[0]?.accountHandle}
+            profileImageUrl={accounts.threads[0]?.profileImageUrl}
           />
-          {renderAccountsList('discord', accounts.discord)}
+          {/* No account selection for Threads - one account per connection */}
         </div>
       </div>
 

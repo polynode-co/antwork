@@ -169,3 +169,4 @@ export function normalizeIndustry(extractedIndustry: string | undefined | null):
   return 'Other';
 }
 
+
