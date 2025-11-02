@@ -95,25 +95,109 @@ export async function POST(request: NextRequest) {
       workspaceId
     });
 
+    // If selectedAccounts is empty, this might be a legacy post or manual publish
+    // We'll try to find active accounts automatically
+    if (Object.keys(selectedAccounts).length === 0) {
+      console.log('No accounts selected in workspace settings, will auto-discover active accounts');
+    }
+
     // Publish to each platform
     const supportedPlatforms = ['linkedin', 'x', 'youtube', 'threads', 'facebook', 'instagram', 'reddit', 'tiktok', 'pinterest', 'discord'] as const;
     type SupportedPlatform = typeof supportedPlatforms[number];
 
-    const filteredPlatforms = (post.platforms as string[])
+    // Handle both cases: platforms can be platform names OR account IDs
+    // First, try to filter as platform names
+    let filteredPlatforms = (post.platforms as string[])
       .filter((p) => (supportedPlatforms as readonly string[]).includes(p)) as SupportedPlatform[];
+
+    const accountIdsFromPlatforms: string[] = [];
+    
+    // If no platform names found, assume platforms array contains account IDs
+    if (filteredPlatforms.length === 0 && post.platforms.length > 0) {
+      console.log('Platforms array contains account IDs, looking up accounts and extracting platforms...');
+      const accountsRef = adminDb.collection('social_accounts');
+      const platformSet = new Set<SupportedPlatform>();
+      
+      // Look up each "platform" value - if it's an account ID, get its platform type
+      for (const platformOrId of post.platforms as string[]) {
+        try {
+          const accountSnap = await accountsRef.doc(platformOrId).get();
+          if (accountSnap.exists) {
+            const accountData = accountSnap.data();
+            if (accountData && accountData.workspaceId === workspaceId && accountData.isActive) {
+              const platform = accountData.platform;
+              if ((supportedPlatforms as readonly string[]).includes(platform)) {
+                platformSet.add(platform as SupportedPlatform);
+                accountIdsFromPlatforms.push(platformOrId);
+                console.log(`Found active account: ${accountData.accountName} (${platform}) - ID: ${platformOrId}`);
+              }
+            }
+          }
+        } catch (error) {
+          console.warn(`Could not look up account ${platformOrId}:`, error);
+        }
+      }
+      
+      // Get unique platforms from the set
+      filteredPlatforms = Array.from(platformSet);
+      console.log(`Converted ${post.platforms.length} account ID(s) to ${filteredPlatforms.length} platform(s):`, filteredPlatforms);
+    }
 
     if (filteredPlatforms.length === 0) {
       return NextResponse.json(
-        { error: 'No supported platforms selected' },
+        { error: 'No supported platforms found. Check that accounts are connected and active.' },
         { status: 400 }
       );
     }
 
     const results = await Promise.allSettled(
-      filteredPlatforms.map((platform) => {
-        const accountIds = (selectedAccounts as Record<string, string[]>)[platform] || [];
-        // Filter out null, undefined, or empty account IDs
-        const validAccountIds = accountIds.filter(id => id && typeof id === 'string' && id.trim().length > 0);
+      filteredPlatforms.map(async (platform) => {
+        // If we found account IDs from the platforms array, use those for this platform
+        let validAccountIds: string[] = [];
+        
+        // First, check if we have account IDs from the platforms array for this platform
+        if (accountIdsFromPlatforms.length > 0) {
+          // Verify which account IDs belong to this platform
+          for (const accountId of accountIdsFromPlatforms) {
+            try {
+              const accountSnap = await adminDb.collection('social_accounts').doc(accountId).get();
+              if (accountSnap.exists) {
+                const accountData = accountSnap.data();
+                if (accountData?.platform === platform && accountData?.workspaceId === workspaceId && accountData?.isActive) {
+                  validAccountIds.push(accountId);
+                }
+              }
+            } catch (error) {
+              console.warn(`Could not verify account ${accountId}:`, error);
+            }
+          }
+        }
+        
+        // If still no accounts, try workspace settings
+        if (validAccountIds.length === 0) {
+          const accountIds = (selectedAccounts as Record<string, string[]>)[platform] || [];
+          validAccountIds = accountIds.filter(id => id && typeof id === 'string' && id.trim().length > 0);
+        }
+        
+        // If still no accounts, fallback to finding any active account for this platform
+        if (validAccountIds.length === 0) {
+          console.log(`No accounts found for ${platform}, searching for active accounts...`);
+          const accountsRef = adminDb.collection('social_accounts');
+          const accountsQuery = await accountsRef
+            .where('workspaceId', '==', workspaceId)
+            .where('platform', '==', platform)
+            .where('isActive', '==', true)
+            .limit(10)
+            .get();
+          
+          if (!accountsQuery.empty) {
+            validAccountIds = accountsQuery.docs.map(doc => doc.id);
+            console.log(`Found ${validAccountIds.length} active ${platform} account(s):`, validAccountIds);
+          } else {
+            throw new Error(`No active ${platform} accounts found for workspace. Please connect a ${platform} account first.`);
+          }
+        }
+        
         return publishToSocialMedia(platform, post, validAccountIds);
       })
     );
@@ -130,10 +214,19 @@ export async function POST(request: NextRequest) {
     const failures = results.filter(r => r.status === 'rejected');
     const successes = results.filter(r => r.status === 'fulfilled');
 
+    // Log detailed failure reasons
+    if (failures.length > 0) {
+      console.error('Publishing failures:', failures.map(f => ({
+        reason: f.reason instanceof Error ? f.reason.message : String(f.reason),
+        stack: f.reason instanceof Error ? f.reason.stack : undefined
+      })));
+    }
+
     console.log('Publishing results:', {
       platformStatus,
       failures: failures.length,
-      successes: successes.length
+      successes: successes.length,
+      failureReasons: failures.map(f => f.reason instanceof Error ? f.reason.message : String(f.reason))
     });
 
     if (failures.length > 0 && successes.length === 0) {
@@ -145,10 +238,15 @@ export async function POST(request: NextRequest) {
         updatedAt: admin.firestore.FieldValue.serverTimestamp(),
       });
 
+      const errorMessages = failures.map(f => {
+        const reason = f.reason instanceof Error ? f.reason.message : String(f.reason);
+        return reason;
+      });
+      
       return NextResponse.json(
         { 
           error: 'Failed to publish to all platforms', 
-          failures: failures.map(f => f.reason),
+          failures: errorMessages,
           platformStatus 
         },
         { status: 500 }
@@ -267,9 +365,18 @@ async function publishToSocialMedia(
  * Publish to LinkedIn
  */
 async function publishToLinkedIn(account: SocialAccount, post: ScheduledPost): Promise<void> {
-  const author = account.accountType === 'organization' 
-    ? `urn:li:organization:${account.accountId}`
-    : `urn:li:person:${account.accountId}`;
+  // LinkedIn accountId might already be a URN (from OpenID Connect) or just an ID
+  // Handle both cases: if it's already a URN, use it directly; otherwise construct it
+  let author: string;
+  if (account.accountId.startsWith('urn:li:')) {
+    // Already a URN, use it directly
+    author = account.accountId;
+  } else {
+    // Extract numeric ID or use as-is, then construct URN
+    author = account.accountType === 'organization' 
+      ? `urn:li:organization:${account.accountId}`
+      : `urn:li:person:${account.accountId}`;
+  }
 
   const shareData = {
     author,
@@ -287,22 +394,83 @@ async function publishToLinkedIn(account: SocialAccount, post: ScheduledPost): P
     }
   };
 
+  console.log('Publishing to LinkedIn:', {
+    accountId: account.accountId,
+    accountType: account.accountType,
+    author: author,
+    contentLength: post.content.text?.length || 0
+  });
+
   const response = await fetch('https://api.linkedin.com/v2/ugcPosts', {
     method: 'POST',
     headers: {
       'Authorization': `Bearer ${account.accessToken}`,
       'Content-Type': 'application/json',
-      'X-Restli-Protocol-Version': '2.0.0'
+      'X-Restli-Protocol-Version': '2.0.0',
+      'LinkedIn-Version': '202401'
     },
     body: JSON.stringify(shareData)
   });
 
   if (!response.ok) {
-    const error = await response.text();
-    throw new Error(`LinkedIn API error: ${error}`);
+    const errorText = await response.text();
+    let errorMessage = `LinkedIn API error (${response.status}): ${errorText}`;
+    let isDuplicate = false;
+    
+    // Try to parse error if it's JSON
+    try {
+      const errorJson = JSON.parse(errorText);
+      if (errorJson.message) {
+        errorMessage = `LinkedIn API error (${response.status}): ${errorJson.message}`;
+        
+        // Check for duplicate post error
+        if (errorJson.message.includes('duplicate') || 
+            errorJson.message.includes('Duplicate') ||
+            errorJson.errorDetails?.inputErrors?.some((e: { code?: string }) => e.code === 'DUPLICATE_POST')) {
+          isDuplicate = true;
+          errorMessage = 'Content is a duplicate of an existing LinkedIn post';
+        }
+      }
+      if (errorJson.serviceErrorCode) {
+        errorMessage += ` | Code: ${errorJson.serviceErrorCode}`;
+      }
+    } catch {
+      // Not JSON, use text as-is
+      // Also check plain text for duplicate
+      if (errorText.includes('duplicate') || errorText.includes('Duplicate')) {
+        isDuplicate = true;
+        errorMessage = 'Content is a duplicate of an existing LinkedIn post';
+      }
+    }
+    
+    // Handle duplicate posts gracefully - treat as success since content was already posted
+    if (isDuplicate && response.status === 422) {
+      console.log('LinkedIn duplicate post detected (content already posted):', {
+        accountName: account.accountName,
+        accountId: account.accountId,
+        message: errorMessage
+      });
+      // Return success for duplicates - the content is already on LinkedIn
+      console.log(`Published to LinkedIn account: ${account.accountName} (duplicate - already posted)`);
+      return;
+    }
+    
+    console.error('LinkedIn publish failed:', {
+      status: response.status,
+      statusText: response.statusText,
+      error: errorText,
+      author: author,
+      accountId: account.accountId,
+      accountType: account.accountType
+    });
+    
+    throw new Error(errorMessage);
   }
 
-  console.log(`Published to LinkedIn account: ${account.accountName}`);
+  const responseData = await response.json();
+  console.log(`Published to LinkedIn account: ${account.accountName}`, {
+    postId: responseData.id || 'unknown'
+  });
 }
 
 /**

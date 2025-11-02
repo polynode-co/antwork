@@ -68,15 +68,12 @@ export async function POST(
 
         // Cancel the Cloud Task if it exists
         if (cloudTaskName) {
-          try {
-            await CloudTasksService.cancelScheduledPost(cloudTaskName);
+          const cancelled = await CloudTasksService.cancelScheduledPost(cloudTaskName);
+          if (cancelled) {
             tasksCancelled++;
             console.log(`Cancelled Cloud Task: ${cloudTaskName}`);
-          } catch (taskError) {
-            // Log error but don't fail the delete operation
-            console.warn(`Error cancelling Cloud Task (continuing): ${taskError}`);
-            errors.push(`Failed to cancel task for post ${postDoc.id}`);
           }
+          // If not cancelled (task didn't exist), that's fine - continue with deletion
         }
 
         // Delete the post

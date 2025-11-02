@@ -3,7 +3,8 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev --turbo",
+    "dev": "node scripts/kill-ngrok.js && concurrently --names \"NEXT,NGROK,OPEN\" --prefix-colors \"blue,green,yellow\" \"next dev --turbo\" \"ngrok http 3000 --log-level=warn\" \"node scripts/open-ngrok.js\"",
+    "dev:local": "next dev --turbo",
     "dev:fast": "next dev --turbo --experimental-https",
     "build": "next build",
     "start": "next start",
@@ -96,6 +97,7 @@
     "eslint-config-next": "^15.4.4",
     "postcss": "^8.4.27",
     "tailwindcss": "^3.3.0",
-    "typescript": "^5.0.2"
+    "typescript": "^5.0.2",
+    "concurrently": "^8.2.2"
   }
 }
