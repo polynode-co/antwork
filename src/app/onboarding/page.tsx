@@ -18,16 +18,15 @@ import { loadStripe } from '@stripe/stripe-js';
 import { Elements } from '@stripe/react-stripe-js';
 import { StripePaymentForm } from '@/components/forms/payment/stripe-payment-form';
 import {
-  ShoppingCart, 
-  Users, 
   Briefcase, 
   UserCircle, 
-  Store, 
-  Megaphone, 
-  GraduationCap, 
-  HelpCircle,
   Radio,
   ChevronLeft,
+  Info,
+  Store,
+  Users,
+  AlertCircle,
+  CheckCircle2,
 } from 'lucide-react';
 import {
   Dialog,
@@ -35,6 +34,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
 import { SocialIconButton } from '@/components/socials/social-icon-button';
 import { ConnectedSocialAccount } from '@/components/socials/connected-social-account';
 import { PlanCard } from '@/components/pricing/plan-card';
@@ -44,25 +49,17 @@ import { PlanComparisonTable } from '@/components/pricing/plan-comparison-table'
 // Initialize Stripe
 const stripePromise = loadStripe(process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY!);
 
-const INDUSTRY_OPTIONS = [
-  { id: 'ecommerce', label: 'eCommerce', icon: ShoppingCart },
-  { id: 'agency', label: 'Agency', icon: Users },
-  { id: 'saas', label: 'SaaS', icon: Briefcase },
-  { id: 'content-creator', label: 'Content Creator', icon: UserCircle },
-  { id: 'marketplace', label: 'Marketplace', icon: Store },
-  { id: 'marketing', label: 'Marketing / Advertising', icon: Megaphone },
-  { id: 'education', label: 'Education', icon: GraduationCap },
-  { id: 'other', label: 'Other', icon: HelpCircle },
+const BRAND_TYPE_OPTIONS = [
+  { id: 'personal', label: 'Personal', icon: UserCircle },
+  { id: 'business', label: 'Business', icon: Briefcase },
 ];
 
 const REFERRAL_OPTIONS = [
   { id: 'social-media', label: 'Social Media' },
-  { id: 'search-engine', label: 'Search Engine' },
   { id: 'friend', label: 'Friend or Colleague' },
-  { id: 'blog', label: 'Blog or Article' },
-  { id: 'podcast', label: 'Podcast' },
-  { id: 'youtube', label: 'YouTube' },
   { id: 'advertisement', label: 'Advertisement' },
+  { id: 'google', label: 'Google' },
+  { id: 'large-language-model', label: 'Large Language Model' },
   { id: 'other', label: 'Other' },
 ];
 
@@ -87,14 +84,54 @@ export default function OnboardingPage() {
   const isCompletingOnboarding = useRef(false);
   const hasCompletedRef = useRef(false);
   const [formData, setFormData] = useState({
-    industry: '',
+    brandType: '',
     referralSource: '',
     website: userProfile?.website || '',
   });
   const [isExtracting, setIsExtracting] = useState(false);
   const [showExtractionLoading, setShowExtractionLoading] = useState(false);
+  const [websiteError, setWebsiteError] = useState<string | null>(null);
+  const websiteValidationTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   const totalSteps = 5;
+
+  // Website URL validation
+  const validateWebsite = (url: string): string | null => {
+    if (!url || url.trim() === '') {
+      return null; // Empty is allowed (optional field)
+    }
+
+    // Remove any leading/trailing whitespace
+    const trimmedUrl = url.trim();
+    
+    // Check for valid domain format
+    // Allow domains with or without protocol, with optional www
+    const domainPattern = /^(https?:\/\/)?(www\.)?[-a-zA-Z0-9@:%._\+~#=]{1,256}\.[a-zA-Z0-9()]{1,6}\b([-a-zA-Z0-9()@:%_\+.~#?&//=]*)$/;
+    
+    if (!domainPattern.test(trimmedUrl)) {
+      return 'Please enter a valid website URL (e.g., example.com or www.example.com)';
+    }
+
+    // Additional check: must have at least a domain and TLD
+    const urlWithoutProtocol = trimmedUrl.replace(/^https?:\/\//, '').replace(/^www\./, '');
+    const parts = urlWithoutProtocol.split('.');
+    
+    if (parts.length < 2 || parts[parts.length - 1].length < 2) {
+      return 'Please enter a valid website URL with a domain and extension';
+    }
+
+    return null;
+  };
+
+  // Normalize website URL for storage (remove https:// prefix since it's shown in UI)
+  const normalizeWebsiteUrl = (url: string): string => {
+    if (!url || url.trim() === '') {
+      return '';
+    }
+    const trimmed = url.trim();
+    // Remove https:// or http:// prefix if user entered it
+    return trimmed.replace(/^https?:\/\//, '');
+  };
 
   // Helper functions for user-scoped localStorage
   const getUserStorageKey = useCallback((key: string) => {
@@ -135,6 +172,15 @@ export default function OnboardingPage() {
       }
     }
   }, [user?.uid]);
+
+  // Cleanup validation timeout on unmount
+  useEffect(() => {
+    return () => {
+      if (websiteValidationTimeoutRef.current) {
+        clearTimeout(websiteValidationTimeoutRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     // Prevent redirect loop during onboarding completion or brand extraction
@@ -350,27 +396,47 @@ export default function OnboardingPage() {
   }, [workspaceId, currentStep, loadConnectedAccounts, user?.uid]);
 
   const handleChange = async (field: string, value: string) => {
-    console.log('[Onboarding] handleChange:', { field, value, currentStep, workspaceId });
+    // Prevent console errors from browser extensions by using try-catch
+    try {
+      console.log('[Onboarding] handleChange:', { field, value, currentStep, workspaceId });
+    } catch {
+      // Silently ignore console errors from browser extensions
+    }
+    
     setFormData(prev => ({ ...prev, [field]: value }));
     
+    // Validate website URL with debouncing
+    if (field === 'website') {
+      // Clear previous timeout
+      if (websiteValidationTimeoutRef.current) {
+        clearTimeout(websiteValidationTimeoutRef.current);
+      }
+      
+      // Set new timeout for validation (debounce)
+      websiteValidationTimeoutRef.current = setTimeout(() => {
+        const error = validateWebsite(value);
+        setWebsiteError(error);
+      }, 300); // Wait 300ms after user stops typing
+    }
+    
     // Auto-advance to next step for steps 1 and 2 with animation
-    if (currentStep === 1 && field === 'industry' && value !== '') {
-      console.log('[Onboarding] Saving industry:', value);
-      // Save industry to brand_profiles immediately
+    if (currentStep === 1 && field === 'brandType' && value !== '') {
+      console.log('[Onboarding] Saving brand type:', value);
+      // Save brandType to brand_profiles immediately
       if (workspaceId) {
         try {
           const brandProfileRef = doc(db, 'brand_profiles', workspaceId);
           await setDoc(brandProfileRef, {
-            industry: value,
+            brandType: value,
             workspaceId: workspaceId,
             updatedAt: Timestamp.now()
           }, { merge: true });
-          console.log('[Onboarding] Industry saved successfully');
+          console.log('[Onboarding] Brand type saved successfully');
         } catch (error) {
-          console.error('Error saving industry:', error);
+          console.error('Error saving brand type:', error);
         }
       } else {
-        console.log('[Onboarding] No workspaceId yet, will save industry later');
+        console.log('[Onboarding] No workspaceId yet, will save brand type later');
       }
       
       setIsTransitioning(true);
@@ -401,7 +467,7 @@ export default function OnboardingPage() {
   const canProceedStep = () => {
     switch (currentStep) {
       case 1:
-        return formData.industry !== '';
+        return formData.brandType !== '';
       case 2:
         return formData.referralSource !== '';
       case 3:
@@ -434,18 +500,18 @@ export default function OnboardingPage() {
         setUserLocalStorage('onboarding_workspace_id', newWorkspaceId);
         setUserLocalStorage('is_onboarding', 'true');
         
-        // Save both industry and website to brand profile
+        // Save both brandType and website to brand profile
         const brandProfileData: Record<string, string | Timestamp> = {
           workspaceId: newWorkspaceId,
           updatedAt: Timestamp.now()
         };
         
         // Only add fields that have values
-        if (formData.industry) {
-          brandProfileData.industry = formData.industry;
+        if (formData.brandType) {
+          brandProfileData.brandType = formData.brandType;
         }
         if (formData.website) {
-          brandProfileData.website = formData.website;
+          brandProfileData.website = normalizeWebsiteUrl(formData.website);
         }
         
         console.log('[Onboarding] Saving brand profile data:', brandProfileData);
@@ -461,7 +527,7 @@ export default function OnboardingPage() {
         setIsCreatingWorkspace(false);
       }
     } else if (currentStep === 3 && workspaceId) {
-      // Save both industry and website when leaving step 3 if workspace already exists
+      // Save both brandType and website when leaving step 3 if workspace already exists
       console.log('[Onboarding] Updating existing workspace brand profile');
       console.log('[Onboarding] Current formData:', formData);
       try {
@@ -471,11 +537,11 @@ export default function OnboardingPage() {
         };
         
         // Only add fields that have values
-        if (formData.industry) {
-          brandProfileData.industry = formData.industry;
+        if (formData.brandType) {
+          brandProfileData.brandType = formData.brandType;
         }
         if (formData.website) {
-          brandProfileData.website = formData.website;
+          brandProfileData.website = normalizeWebsiteUrl(formData.website);
         }
         
         console.log('[Onboarding] Saving brand profile data:', brandProfileData);
@@ -551,6 +617,11 @@ export default function OnboardingPage() {
     // Try to get website from formData, or load from brand profile if workspace exists
     let websiteToExtract = formData.website?.trim();
     
+    // Normalize the URL if present
+    if (websiteToExtract) {
+      websiteToExtract = normalizeWebsiteUrl(websiteToExtract);
+    }
+    
     if (!websiteToExtract && workspaceId) {
       try {
         // Try to load website from brand profile
@@ -590,7 +661,12 @@ export default function OnboardingPage() {
 
   const handleExtractBrandInfo = async (website?: string) => {
     // Use provided website or fallback to formData
-    const websiteToExtract = website || formData.website?.trim();
+    let websiteToExtract = website || formData.website?.trim();
+    
+    // Normalize the URL
+    if (websiteToExtract) {
+      websiteToExtract = normalizeWebsiteUrl(websiteToExtract);
+    }
     
     if (!websiteToExtract || websiteToExtract.length === 0) {
       console.log('[Brand Extraction] No website provided, skipping extraction');
@@ -789,9 +865,9 @@ export default function OnboardingPage() {
         updatedAt: Timestamp.now()
       };
       
-      // Only add industry and website if they have values
-      if (formData.industry) {
-        brandProfileData.industry = formData.industry;
+      // Only add brandType and website if they have values
+      if (formData.brandType) {
+        brandProfileData.brandType = formData.brandType;
       }
       if (formData.website) {
         brandProfileData.website = formData.website;
@@ -866,8 +942,8 @@ export default function OnboardingPage() {
           updatedAt: Timestamp.now()
         };
         
-        if (formData.industry) {
-          brandProfileData.industry = formData.industry;
+        if (formData.brandType) {
+          brandProfileData.brandType = formData.brandType;
         }
         if (formData.website) {
           brandProfileData.website = formData.website;
@@ -942,7 +1018,7 @@ export default function OnboardingPage() {
   }
 
   const steps = [
-    { number: 1, title: 'What do you do?'},
+    { number: 1, title: 'Which type of brand would you like to start working?'},
     { number: 2, title: 'Where did you hear about Antwork?' },
     { number: 3, title: 'Add your website' },
     { number: 4, title: 'Add your social media accounts' },
@@ -950,7 +1026,7 @@ export default function OnboardingPage() {
   ];
 
   return (
-    <div className="min-h-screen flex flex-col md:flex-row bg-white">
+    <div className="min-h-screen flex flex-col md:flex-row bg-palette-cream">
       {/* Left Sidebar - Navy Blue with Progress - Hidden on Mobile */}
       <div className="hidden md:flex w-[400px] bg-palette-navy text-white p-8 flex-col relative overflow-hidden">
         {/* Decorative background pattern */}
@@ -1064,22 +1140,36 @@ export default function OnboardingPage() {
         {/* Main Content */}
         <div className="flex-1 flex items-center justify-center px-4 sm:px-6 md:px-12 pb-12 pt-6 md:pt-12">
           <div className={`w-full ${currentStep === 5 ? 'max-w-7xl' : currentStep === 4 ? 'max-w-5xl' : 'max-w-2xl'}`}>
-            {/* Step 1: What do you do? */}
+            {/* Step 1: Which type of brand would you like to start working? */}
             {currentStep === 1 && (
               <div className="animate-in fade-in duration-300">
-                <h2 className="text-2xl md:text-3xl font-bold text-palette-navy mb-3">What do you do?</h2>
+                <div className="flex items-start gap-2 mb-3">
+                  <h2 className="text-2xl md:text-3xl font-bold text-palette-navy">Which type of brand would you like to start working?</h2>
+                  <TooltipProvider>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <button className="mt-1.5 text-palette-navy/60 hover:text-palette-navy transition-colors">
+                          <Info className="w-5 h-5" />
+                        </button>
+                      </TooltipTrigger>
+                      <TooltipContent className="max-w-xs bg-palette-navy text-white">
+                        <p>It is possible to have both types of brands afterwards.</p>
+                      </TooltipContent>
+                    </Tooltip>
+                  </TooltipProvider>
+                </div>
                 <p className="text-palette-navy/60 mb-6 md:mb-8 text-sm md:text-base">
-                  Please select the option that best describes you/your company and what it does.
+                  Select the type of brand you&apos;d like to start with. You can add more brands later.
                 </p>
                 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 md:gap-4">
-                  {INDUSTRY_OPTIONS.map((option) => {
+                  {BRAND_TYPE_OPTIONS.map((option) => {
                     const Icon = option.icon;
-                    const isSelected = formData.industry === option.id;
+                    const isSelected = formData.brandType === option.id;
                     return (
                       <button
                         key={option.id}
-                        onClick={() => handleChange('industry', option.id)}
+                        onClick={() => handleChange('brandType', option.id)}
                         disabled={isTransitioning}
                         className={`flex items-center gap-3 p-3 md:p-4 rounded-lg border-2 transition-all text-left ${
                           isSelected && isTransitioning
@@ -1151,18 +1241,72 @@ export default function OnboardingPage() {
                   Help us personalize your experience.
                 </p>
                 
-                <div className="relative">
-                  <Input
-                    id="website"
-                    type="url"
-                    placeholder="example.com"
-                    value={formData.website}
-                    onChange={(e) => handleChange('website', e.target.value)}
-                    className="bg-white border-gray-300 focus:border-palette-gold focus:ring-palette-gold h-12 pl-[59px] text-base rounded-xl placeholder:text-gray-400"
-                  />
-                  <div className="absolute left-3 top-1/2 -translate-y-1/2 flex items-center pointer-events-none">
-                    <span className="text-gray-500 text-base">https://</span>
+                <div className="space-y-3">
+                  <div className="relative">
+                    <Input
+                      id="website"
+                      type="text"
+                      placeholder="example.com"
+                      value={formData.website}
+                      onChange={(e) => {
+                        const value = e.target.value;
+                        // Prevent errors by using a controlled input
+                        try {
+                          handleChange('website', value);
+                        } catch {
+                          // Silently handle any errors from browser extensions
+                          setFormData(prev => ({ ...prev, website: value }));
+                        }
+                      }}
+                      onBlur={(e) => {
+                        // Validate on blur
+                        const error = validateWebsite(e.target.value);
+                        setWebsiteError(error);
+                      }}
+                      className={`bg-white border-2 transition-all duration-200 h-12 pl-[59px] text-base rounded-xl placeholder:text-gray-400 ${
+                        websiteError 
+                          ? 'border-red-300 focus:border-red-400 focus:ring-2 focus:ring-red-400/20' 
+                          : !websiteError && formData.website
+                          ? 'border-green-300 focus:border-green-400 focus:ring-2 focus:ring-green-400/20'
+                          : 'border-gray-300 focus:border-palette-gold focus:ring-2 focus:ring-palette-gold/20'
+                      }`}
+                    />
+                    <div className="absolute left-3 top-1/2 -translate-y-1/2 flex items-center pointer-events-none">
+                      <span className="text-gray-500 text-base font-medium">https://</span>
+                    </div>
+                    {websiteError && (
+                      <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
+                        <AlertCircle className="w-5 h-5 text-red-500" />
+                      </div>
+                    )}
+                    {!websiteError && formData.website && (
+                      <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
+                        <CheckCircle2 className="w-5 h-5 text-green-500" />
+                      </div>
+                    )}
                   </div>
+                  
+                  {websiteError && (
+                    <div className="flex items-start gap-2 p-3 bg-red-50 border border-red-200 rounded-lg animate-in fade-in slide-in-from-top-1">
+                      <AlertCircle className="w-4 h-4 text-red-600 mt-0.5 flex-shrink-0" />
+                      <p className="text-sm text-red-700 leading-relaxed">
+                        {websiteError}
+                      </p>
+                    </div>
+                  )}
+                  {!websiteError && formData.website && (
+                    <div className="flex items-start gap-2 p-3 bg-green-50 border border-green-200 rounded-lg animate-in fade-in slide-in-from-top-1">
+                      <CheckCircle2 className="w-4 h-4 text-green-600 mt-0.5 flex-shrink-0" />
+                      <p className="text-sm text-green-700 leading-relaxed">
+                        Looks good! We&apos;ll use this to personalize your experience.
+                      </p>
+                    </div>
+                  )}
+                  {!formData.website && (
+                    <p className="text-xs text-palette-navy/50 italic">
+                      Optional - You can skip this step if you don&apos;t have a website yet
+                    </p>
+                  )}
                 </div>
               </div>
             )}
@@ -1170,8 +1314,8 @@ export default function OnboardingPage() {
             {/* Step 4: Social Media Accounts */}
             {currentStep === 4 && (
               <div className="animate-in fade-in duration-300">
-                <div className="mb-4 md:mb-6 p-3 md:p-4 bg-blue-50 border border-blue-200 rounded-lg">
-                  <p className="text-xs md:text-sm text-blue-900">
+                <div className="mb-4 md:mb-6 p-3 md:p-4 bg-white border border-gray-200 rounded-lg">
+                  <p className="text-xs md:text-sm text-palette-navy">
                     💡 <strong>Tip:</strong> You can connect up to 5 social accounts now. You can connect more later from your workspace settings depending on your plan.
                   </p>
                 </div>
@@ -1347,9 +1491,9 @@ export default function OnboardingPage() {
                             appearance: {
                               theme: 'stripe',
                               variables: {
-                                colorPrimary: '#0F4A8A',
+                                colorPrimary: '#FFC700',
                                 colorBackground: '#ffffff',
-                                colorText: '#1f2937',
+                                colorText: '#183b4e',
                                 colorDanger: '#ef4444',
                                 fontFamily: 'system-ui, sans-serif',
                                 spacingUnit: '4px',
@@ -1436,7 +1580,7 @@ export default function OnboardingPage() {
 
             {/* Brand Extraction Loading - Full Screen */}
             {showExtractionLoading && (
-              <div className="fixed inset-0 z-[9999] bg-palette-cream flex items-center justify-center">
+              <div className="fixed inset-0 z-[9999] bg-palette-cream flex items-center justify-center backdrop-blur-sm">
                 <div className="text-center space-y-6">
                   <div className="relative">
                     <Image 
@@ -1466,7 +1610,7 @@ export default function OnboardingPage() {
         </div>
 
         {/* Footer Navigation */}
-        <div className="border-t border-gray-200 bg-white px-4 sm:px-6 md:px-12 py-4 md:py-6">
+        <div className="border-t border-gray-200 bg-palette-cream px-4 sm:px-6 md:px-12 py-4 md:py-6">
           <div className="max-w-2xl mx-auto flex items-center justify-between gap-3">
             <div>
               {currentStep > 1 && (

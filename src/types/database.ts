@@ -15,6 +15,7 @@ export interface BrandProfile {
   workspaceId: string;
   website?: string;
   brandName: string;
+  brandType?: 'personal' | 'business';
   industry: string;
   tagline: string;
   mission: string;

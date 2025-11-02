@@ -656,9 +656,6 @@ export default function BrandProfilePage() {
                 <Label className="text-palette-navy flex items-center gap-2 text-sm font-semibold">
                   <ImageIcon className="h-4 w-4 text-purple-500" />
                   Brand Logo
-                  <Badge variant="outline" className="ml-auto text-xs bg-gray-100/80 text-gray-600 border-gray-300/60 font-normal">
-                    Required for AI content
-                  </Badge>
                 </Label>
                 <div className="flex items-center gap-4">
                   <input
