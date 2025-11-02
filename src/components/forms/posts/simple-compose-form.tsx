@@ -30,6 +30,8 @@ import {
 import { Label } from '@/components/ui/label'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { PlatformSelector } from '@/components/forms/shared/platform-selector'
+import { Clock } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 interface SimpleComposeFormProps {
@@ -52,6 +54,10 @@ interface SimpleComposeFormProps {
   setSelectedCampaign?: (campaignId: string) => void
   onPublishReady?: (publishFn: () => void, isPublishing: boolean, canPublish: boolean) => void
   hidePublishButton?: boolean
+  onPublish?: () => void
+  isPublishing?: boolean
+  canPublish?: boolean
+  onPublishModeChange?: (mode: 'now' | 'schedule') => void
 }
 
 export function SimpleComposeForm({ 
@@ -74,6 +80,10 @@ export function SimpleComposeForm({
   setSelectedCampaign: externalSetSelectedCampaign,
   onPublishReady,
   hidePublishButton = false,
+  onPublish,
+  isPublishing = false,
+  canPublish = true,
+  onPublishModeChange,
 }: SimpleComposeFormProps) {
   const { user } = useAuth()
   const { currentWorkspace } = useWorkspace()
@@ -484,15 +494,15 @@ export function SimpleComposeForm({
         )}
 
         {/* Action Bar */}
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 sm:gap-0 pt-4 border-t border-gray-200">
-          <div className="flex items-center gap-2 justify-center sm:justify-start flex-wrap">
+        <div className="pt-2 border-t border-gray-200">
+          <div className="flex items-center gap-1">
             {/* Emoji */}
             <Popover open={showEmojiPicker} onOpenChange={setShowEmojiPicker}>
               <PopoverTrigger asChild>
                 <Button
                   variant="ghost"
                   size="sm"
-                  className="text-gray-600 hover:bg-gray-100"
+                  className="text-gray-600 hover:bg-gray-100 p-2"
                 >
                   <Smile className="w-5 h-5" />
                 </Button>
@@ -776,7 +786,7 @@ export function SimpleComposeForm({
             <Button
               variant="ghost"
               size="sm"
-              className="text-gray-600 hover:bg-gray-100"
+              className="text-gray-600 hover:bg-gray-100 p-2"
               onClick={() => {
                 // Trigger media upload
                 const input = document.createElement('input')
@@ -806,7 +816,7 @@ export function SimpleComposeForm({
                 <Button
                   variant="ghost"
                   size="sm"
-                  className="text-purple-600 hover:bg-purple-50"
+                  className="text-purple-600 hover:bg-purple-50 p-2"
                 >
                   <Sparkles className="w-5 h-5" />
                 </Button>
@@ -881,42 +891,150 @@ export function SimpleComposeForm({
               </PopoverContent>
             </Popover>
           </div>
+        </div>
 
-          {/* Action Buttons */}
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-3 w-full sm:w-auto">
-            {/* Save as Draft Button */}
-            {onSaveDraft && (
+        {/* Schedule Controls Section */}
+        <div className="space-y-4 pt-4 border-t border-gray-200">
+            {/* Schedule and Publish Mode Toggle */}
+            <div className="flex gap-3">
               <Button
-                onClick={onSaveDraft}
-                disabled={isSavingDraft || !content.trim()}
-                variant="outline"
-                className="border-gray-300 bg-white hover:bg-gray-50 flex-1 sm:flex-initial text-sm sm:text-base"
+                onClick={() => onPublishModeChange?.(publishMode === 'schedule' ? 'now' : 'schedule')}
                 size="sm"
-              >
-                {isSavingDraft ? (
-                  <>
-                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                    <span className="hidden sm:inline">Saving...</span>
-                    <span className="sm:hidden">Saving...</span>
-                  </>
-                ) : (
-                  <>
-                    <Save className="h-4 w-4 mr-2" />
-                    <span className="hidden sm:inline">Save as Draft</span>
-                    <span className="sm:hidden">Draft</span>
-                  </>
+                className={cn(
+                  "flex-1 font-semibold transition-all duration-300",
+                  publishMode === 'schedule'
+                    ? "bg-palette-gold hover:bg-palette-gold/90 text-palette-navy border-2 border-palette-gold/50"
+                    : "bg-white text-gray-700 border-2 border-gray-300 hover:border-palette-gold/50 hover:bg-palette-cream/50"
                 )}
+              >
+                <Clock className={cn(
+                  "w-4 h-4 mr-2 transition-all",
+                  publishMode === 'schedule' && "animate-pulse"
+                )} />
+                Pick time
               </Button>
+              
+              {/* Publish/Schedule Button */}
+              {onPublish && !hidePublishButton && (
+                <Button
+                  onClick={onPublish}
+                  disabled={!canPublish || isPublishing || isSubmitting}
+                  size="sm"
+                  className={cn(
+                    "flex-1 font-semibold transition-all duration-300",
+                    "bg-palette-gold hover:bg-palette-gold/90 text-palette-navy",
+                    (!canPublish || isPublishing || isSubmitting) && "opacity-50 cursor-not-allowed"
+                  )}
+                >
+                  {isPublishing || isSubmitting ? (
+                    <>
+                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                      {publishMode === 'now' ? 'Publishing...' : 'Scheduling...'}
+                    </>
+                  ) : (
+                    <>
+                      {publishMode === 'now' ? (
+                        <>
+                          <Plus className="w-4 h-4 mr-2" />
+                          Post Now
+                        </>
+                      ) : (
+                        <>
+                          <Calendar className="w-4 h-4 mr-2" />
+                          Schedule Post
+                        </>
+                      )}
+                    </>
+                  )}
+                </Button>
+              )}
+            </div>
+
+            {/* Schedule Date & Time */}
+            {publishMode === 'schedule' && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pb-4 border-b border-gray-200">
+                <div>
+                  <Label htmlFor="scheduled-date" className="text-sm font-semibold text-palette-navy mb-2 block">
+                    Date
+                  </Label>
+                  <Input
+                    id="scheduled-date"
+                    type="date"
+                    value={scheduledDate}
+                    onChange={(e) => setScheduledDate(e.target.value)}
+                    className="border-gray-300 bg-white hover:border-palette-gold/50 focus:border-palette-gold focus:ring-palette-gold/20 transition-colors"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="scheduled-time" className="text-sm font-semibold text-palette-navy mb-2 block">
+                    Time
+                  </Label>
+                  <Input
+                    id="scheduled-time"
+                    type="time"
+                    value={scheduledTime}
+                    onChange={(e) => setScheduledTime(e.target.value)}
+                    className="border-gray-300 bg-white hover:border-palette-gold/50 focus:border-palette-gold focus:ring-palette-gold/20 transition-colors"
+                  />
+                </div>
+              </div>
             )}
 
-            {/* Submit Button - Hidden on desktop (lg+) if hidePublishButton is true (button is in sidebar), but always shown on mobile */}
+            {/* Select Accounts Section */}
+            <div className="relative">
+              <div className="flex items-center gap-3 mb-4">
+                <div className="h-px flex-1 bg-gradient-to-r from-transparent via-gray-300 to-transparent" />
+                <h3 className="text-xs font-bold text-palette-navy uppercase tracking-widest flex items-center gap-2">
+                  <div className="w-1.5 h-1.5 bg-palette-gold rounded-full" />
+                  Select Accounts
+                  <div className="w-1.5 h-1.5 bg-palette-gold rounded-full" />
+                </h3>
+                <div className="h-px flex-1 bg-gradient-to-r from-transparent via-gray-300 to-transparent" />
+              </div>
+              
+              <PlatformSelector
+                selectedPlatforms={selectedPlatforms}
+                onSelectedPlatformsChange={setSelectedPlatforms}
+                mode="detailed"
+                size="md"
+              />
+            </div>
+        </div>
+
+        {/* Action Buttons - Save as Draft */}
+        {onSaveDraft && (
+          <div className="flex justify-end pt-4 border-t border-gray-200">
+            <Button
+              onClick={onSaveDraft}
+              disabled={isSavingDraft || !content.trim()}
+              variant="outline"
+              className="border-gray-300 bg-white hover:bg-gray-50 text-sm sm:text-base"
+              size="sm"
+            >
+              {isSavingDraft ? (
+                <>
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  <span className="hidden sm:inline">Saving...</span>
+                  <span className="sm:hidden">Saving...</span>
+                </>
+              ) : (
+                <>
+                  <Save className="h-4 w-4 mr-2" />
+                  <span className="hidden sm:inline">Save as Draft</span>
+                  <span className="sm:hidden">Draft</span>
+                </>
+              )}
+            </Button>
+          </div>
+        )}
+        
+        {/* Fallback Submit Button - Only show if onPublish is not provided */}
+        {!onPublish && (
+          <div className="flex justify-end pt-4 border-t border-gray-200">
             <Button
               onClick={handleSubmit}
               disabled={!content.trim() || selectedPlatforms.length === 0 || isSubmitting}
-              className={cn(
-                "bg-palette-gold hover:bg-palette-gold/90 text-palette-navy font-semibold flex-1 sm:flex-initial text-sm sm:text-base",
-                hidePublishButton && "lg:hidden"
-              )}
+              className="bg-palette-gold hover:bg-palette-gold/90 text-palette-navy font-semibold text-sm sm:text-base"
               size="sm"
             >
               {isSubmitting ? (
@@ -934,7 +1052,7 @@ export function SimpleComposeForm({
               )}
             </Button>
           </div>
-        </div>
+        )}
       </div>
     </Card>
   )

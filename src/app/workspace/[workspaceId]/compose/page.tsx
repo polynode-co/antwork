@@ -11,7 +11,7 @@ import {
 import { Button } from '@/components/ui/button'
 import { BrandedLoading } from '@/components/ui/branded-loading'
 import { SimpleComposeForm } from '@/components/forms/posts/simple-compose-form'
-import { ComposeSidebar } from '@/components/posts/compose-sidebar'
+import { ComposePreview } from '@/components/posts/compose-preview'
 import { MediaFile } from '@/components/ui/media-upload'
 import { DatabaseService } from '@/services/database-service'
 import { StorageService } from '@/services/storage-service'
@@ -270,83 +270,84 @@ export default function ComposePage() {
   }
 
   return (
-    <div className="fixed inset-0 flex flex-col lg:flex-row bg-palette-cream overflow-hidden md:ml-[var(--sidebar-width,16rem)]">
-      {/* Main Content Area */}
-      <div className="flex-1 overflow-y-auto pb-20 md:pb-0 w-full">
-        <div className="max-w-4xl mx-auto p-3 sm:p-4 md:p-6 lg:p-8 w-full">
-          {/* Header */}
-          <div className="mb-6 sm:mb-8">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => router.push(`/workspace/${workspaceId}/dashboard`)}
-              className="mb-3 sm:mb-4 text-palette-navy hover:bg-palette-gold/10 text-sm"
-            >
-              <ArrowLeft className="h-4 w-4 mr-2" />
-              <span className="hidden sm:inline">Back to Dashboard</span>
-              <span className="sm:hidden">Back</span>
-            </Button>
+    <div className="fixed inset-0 flex flex-col bg-palette-cream overflow-hidden md:ml-[var(--sidebar-width,16rem)]">
+      {/* Header */}
+      <div className="flex-shrink-0 border-b border-gray-200/50 bg-palette-cream p-3 sm:p-4 md:p-6">
+        <div className="w-full px-3 sm:px-4 md:px-6 lg:px-8">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => router.push(`/workspace/${workspaceId}/dashboard`)}
+            className="mb-3 sm:mb-4 text-palette-navy hover:bg-palette-gold/10 text-sm"
+          >
+            <ArrowLeft className="h-4 w-4 mr-2" />
+            <span className="hidden sm:inline">Back to Dashboard</span>
+            <span className="sm:hidden">Back</span>
+          </Button>
 
-            <div className="mb-4 sm:mb-6">
-              <div className="flex items-center gap-2 sm:gap-3">
-                <div className="p-1.5 sm:p-2 rounded-lg bg-palette-navy/5">
-                  <FileText className="w-6 h-6 sm:w-8 sm:h-8 text-palette-navy" />
-                </div>
-                <div>
-                  <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold text-palette-navy tracking-tight">Compose</h1>
-                  <p className="text-palette-navy/60 text-sm sm:text-base md:text-lg">
-                    Create engaging content with AI assistance
-                  </p>
-                </div>
-              </div>
+          <div className="flex items-center gap-2 sm:gap-3">
+            <div className="p-1.5 sm:p-2 rounded-lg bg-palette-navy/5">
+              <FileText className="w-6 h-6 sm:w-8 sm:h-8 text-palette-navy" />
+            </div>
+            <div>
+              <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold text-palette-navy tracking-tight">Compose</h1>
+              <p className="text-palette-navy/60 text-sm sm:text-base md:text-lg">
+                Create engaging content with AI assistance
+              </p>
             </div>
           </div>
-
-          {/* Compose Form */}
-          <SimpleComposeForm
-            campaigns={workspaceCampaigns}
-            content={content}
-            setContent={setContent}
-            mediaFiles={mediaFiles}
-            setMediaFiles={handleMediaFilesChange}
-            selectedPlatforms={selectedPlatforms}
-            setSelectedPlatforms={setSelectedPlatforms}
-            publishMode={publishMode}
-            scheduledDate={scheduledDate}
-            setScheduledDate={setScheduledDate}
-            scheduledTime={scheduledTime}
-            setScheduledTime={setScheduledTime}
-            onSuccess={handleSuccess}
-            onSaveDraft={handleSaveDraft}
-            isSavingDraft={isSaving}
-            selectedCampaign={selectedCampaign}
-            setSelectedCampaign={setSelectedCampaign}
-            onPublishReady={handlePublishReady}
-            hidePublishButton={true}
-          />
         </div>
       </div>
 
-      {/* Right Sidebar - Full Height, No Margins - Hidden on Mobile */}
-      <div className="hidden lg:block w-[400px] h-screen border-l border-gray-200/50 flex-shrink-0 shadow-lg">
-        <ComposeSidebar
-          content={content}
-          mediaFiles={mediaFiles}
-          selectedPlatforms={selectedPlatforms}
-          onSelectedPlatformsChange={setSelectedPlatforms}
-          publishMode={publishMode}
-          scheduledDate={scheduledDate}
-          scheduledTime={scheduledTime}
-          onPublishModeChange={setPublishMode}
-          onScheduledDateChange={setScheduledDate}
-          onScheduledTimeChange={setScheduledTime}
-          onPublish={handlePublish || undefined}
-          isPublishing={isPublishing}
-          canPublish={canPublish}
-          userName={user?.displayName || 'User Name'}
-          userHandle={user?.email?.split('@')[0] || 'username'}
-          userAvatar={user?.photoURL || undefined}
-        />
+      {/* Main Content Area - Side by Side Layout */}
+      <div className="flex-1 overflow-hidden">
+        <div className="w-full h-full p-3 sm:p-4 md:p-6 lg:p-8">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 h-full max-w-full">
+            {/* Left Column - Compose Form */}
+            <div className="overflow-y-auto">
+              <SimpleComposeForm
+                campaigns={workspaceCampaigns}
+                content={content}
+                setContent={setContent}
+                mediaFiles={mediaFiles}
+                setMediaFiles={handleMediaFilesChange}
+                selectedPlatforms={selectedPlatforms}
+                setSelectedPlatforms={setSelectedPlatforms}
+                publishMode={publishMode}
+                scheduledDate={scheduledDate}
+                setScheduledDate={setScheduledDate}
+                scheduledTime={scheduledTime}
+                setScheduledTime={setScheduledTime}
+                onSuccess={handleSuccess}
+                onSaveDraft={handleSaveDraft}
+                isSavingDraft={isSaving}
+                selectedCampaign={selectedCampaign}
+                setSelectedCampaign={setSelectedCampaign}
+                onPublishReady={handlePublishReady}
+                hidePublishButton={false}
+                onPublish={handlePublish || undefined}
+                isPublishing={isPublishing}
+                canPublish={canPublish}
+                onPublishModeChange={setPublishMode}
+              />
+            </div>
+
+            {/* Right Column - Preview */}
+            <div className="hidden lg:block overflow-y-auto">
+              <div className="bg-white border border-gray-300 rounded-lg p-6 sticky top-0">
+                <ComposePreview
+                  content={content}
+                  mediaFiles={mediaFiles}
+                  selectedPlatforms={selectedPlatforms}
+                  userName={user?.displayName || 'User Name'}
+                  userHandle={user?.email?.split('@')[0] || 'username'}
+                  userAvatar={user?.photoURL || undefined}
+                  isLoading={!user}
+                />
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   )

@@ -32,8 +32,13 @@ export async function GET(request: NextRequest) {
   })).toString('base64url');
 
   // YouTube Data API v3 scopes
-  // https://www.googleapis.com/auth/youtube.upload - Upload videos
-  // https://www.googleapis.com/auth/youtube - Full access (includes upload)
+  // https://www.googleapis.com/auth/youtube.upload - Upload videos and manage video metadata
+  // https://www.googleapis.com/auth/youtube.readonly - Read channel info, list channels, retrieve video details
+  // Both scopes are needed for:
+  // - Uploading videos (upload)
+  // - Getting profile picture and channel info (readonly)
+  // - Listing multiple channels per user (readonly)
+  // - Retrieving video URLs after upload (readonly)
   const scope = 'https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly';
 
   const authUrl = `https://accounts.google.com/o/oauth2/v2/auth?` +
