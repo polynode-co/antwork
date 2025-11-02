@@ -46,24 +46,32 @@ export class CloudTasksService {
       this.queue
     );
 
-    // Get the app URL, ensuring it starts with https://
+    // Use NEXT_PUBLIC_APP_URL for Cloud Tasks
+    // For local development with fixed ngrok domain, set NEXT_PUBLIC_APP_URL to your ngrok URL
+    // This allows local development to work as if it's in the cloud
     let serviceUrl = process.env.NEXT_PUBLIC_APP_URL || '';
     
     if (!serviceUrl) {
       throw new Error('NEXT_PUBLIC_APP_URL environment variable is required for Cloud Tasks');
     }
     
-    // Ensure URL starts with https://
+    // Ensure URL starts with http:// or https://
     if (!serviceUrl.startsWith('https://') && !serviceUrl.startsWith('http://')) {
       serviceUrl = `https://${serviceUrl}`;
     }
     
-    // For local development, use the dev environment URL instead of localhost
-    // Cloud Tasks requires https:// URLs and cannot target localhost
-    if (serviceUrl.includes('localhost') || serviceUrl.includes('127.0.0.1')) {
-      // Use the dev environment URL for Cloud Tasks when running locally
+    // Check if URL is localhost - Cloud Tasks cannot reach localhost directly
+    const isLocalhost = serviceUrl.includes('localhost') || serviceUrl.includes('127.0.0.1');
+    
+    if (isLocalhost) {
+      // For localhost, redirect to dev environment
+      // If you're using ngrok locally, set NEXT_PUBLIC_APP_URL to your ngrok URL instead
       serviceUrl = 'https://dev.antwork.io';
       console.log('Local development detected: Using dev environment URL for Cloud Tasks:', serviceUrl);
+      console.log('💡 Tip: Set NEXT_PUBLIC_APP_URL to your ngrok URL (e.g., https://your-domain.ngrok-free.dev) for local Cloud Tasks testing');
+    } else {
+      // Using a public URL (ngrok, dev, or prod) - use it directly
+      console.log('Using NEXT_PUBLIC_APP_URL for Cloud Tasks:', serviceUrl);
     }
     
     const url = `${serviceUrl}/api/posts/publish`;
@@ -98,14 +106,23 @@ export class CloudTasksService {
 
   /**
    * Cancel a scheduled post
+   * Returns true if task was cancelled, false if it didn't exist
    */
-  static async cancelScheduledPost(taskName: string): Promise<void> {
+  static async cancelScheduledPost(taskName: string): Promise<boolean> {
     this.validateConfig();
     
     try {
       await client.deleteTask({ name: taskName });
       console.log(`Task ${taskName} cancelled`);
-    } catch (error) {
+      return true;
+    } catch (error: unknown) {
+      // Handle NOT_FOUND error gracefully (task might already be executed, cancelled, or never existed)
+      const taskError = error as { code?: number; details?: string };
+      if (taskError?.code === 5 || taskError?.details === 'Requested entity was not found.') {
+        console.log(`Task ${taskName} not found (may have already been executed or cancelled)`);
+        return false;
+      }
+      // For other errors, log and rethrow
       console.error('Error cancelling task:', error);
       throw error;
     }

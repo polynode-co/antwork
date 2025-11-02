@@ -73,14 +73,11 @@ export async function DELETE(
         
         // Cancel the Cloud Task if it exists
         if (cloudTaskName) {
-          try {
-            await CloudTasksService.cancelScheduledPost(cloudTaskName);
+          const cancelled = await CloudTasksService.cancelScheduledPost(cloudTaskName);
+          if (cancelled) {
             console.log(`Cancelled Cloud Task: ${cloudTaskName}`);
-          } catch (taskError) {
-            // Log error but don't fail the delete operation
-            // The task might have already been executed or manually deleted
-            console.warn('Error cancelling Cloud Task (continuing with post deletion):', taskError);
           }
+          // If not cancelled (task didn't exist), that's fine - continue with deletion
         }
         
         await postDoc.ref.delete();
