@@ -1630,20 +1630,20 @@ async function publishToDiscord(account: SocialAccount, post: ScheduledPost): Pr
   }
 
   // Check for webhook URL in account metadata
-  // Webhook URLs can be stored in a custom field or we can extend SocialAccount type
-  // For now, we'll check if accountId is a webhook URL (starts with https://discord.com/api/webhooks/)
-  // or try to use OAuth token to post via Discord API
-  
+  // Webhook URLs are stored in the webhookUrl field of the SocialAccount
   let webhookUrl: string | null = null;
   
-  // Check if accountId looks like a webhook URL
-  if (account.accountId && account.accountId.startsWith('https://discord.com/api/webhooks/')) {
+  // First, check if webhookUrl is set in the account
+  if (account.webhookUrl) {
+    webhookUrl = account.webhookUrl;
+  } 
+  // Fallback: check if accountId looks like a webhook URL (for backward compatibility)
+  else if (account.accountId && account.accountId.startsWith('https://discord.com/api/webhooks/')) {
     webhookUrl = account.accountId;
-  } else {
-    // Try to get webhook URL from accessToken if it's stored as a webhook token
-    // For now, we'll require webhook URLs to be configured
-    // In a future enhancement, we can store webhook URLs in account metadata
-    throw new Error('Discord webhook URL not configured. Please configure a webhook URL for this Discord channel.');
+  } 
+  // If no webhook URL is configured, throw an error
+  else {
+    throw new Error('Discord webhook URL not configured. Please configure a webhook URL for this Discord channel in your social account settings.');
   }
 
   // Discord webhook payload

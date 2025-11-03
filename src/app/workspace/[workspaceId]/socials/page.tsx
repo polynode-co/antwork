@@ -24,6 +24,8 @@ import {
 } from '@/components/ui/alert-dialog';
 import { SocialIconButton } from '@/components/socials/social-icon-button';
 import { ConnectedSocialAccount } from '@/components/socials/connected-social-account';
+import { DiscordWebhookDialog } from '@/components/socials/discord-webhook-dialog';
+import { Settings } from 'lucide-react';
 
 export default function SocialsPage() {
   const { currentWorkspace, loading } = useWorkspace();
@@ -42,6 +44,8 @@ export default function SocialsPage() {
     accountName: string;
     platform: string;
   } | null>(null);
+  const [discordWebhookDialogOpen, setDiscordWebhookDialogOpen] = useState(false);
+  const [selectedDiscordAccount, setSelectedDiscordAccount] = useState<SocialAccount | null>(null);
 
   // Get plan information
   const currentPlan = getCurrentPlan();
@@ -139,12 +143,48 @@ export default function SocialsPage() {
           break;
         case 'discord_connected':
           toast.success('Discord account connected successfully!');
+          // Reload accounts first, then check for webhook URL configuration
+          loadSocialAccounts().then(() => {
+            // Check if there's a Discord account without webhook URL and prompt to configure
+            setTimeout(() => {
+              // Use a query to get fresh account data
+              const checkForWebhook = async () => {
+                try {
+                  const accountsRef = collection(db, 'social_accounts');
+                  const q = query(
+                    accountsRef,
+                    where('workspaceId', '==', currentWorkspace?.id),
+                    where('ownerId', '==', user?.uid),
+                    where('platform', '==', 'discord'),
+                    where('isActive', '==', true)
+                  );
+                  const snapshot = await getDocs(q);
+                  
+                  if (!snapshot.empty) {
+                    const discordAccount = snapshot.docs
+                      .map(doc => ({ id: doc.id, ...doc.data() } as SocialAccount))
+                      .find(acc => !acc.webhookUrl);
+                    
+                    if (discordAccount) {
+                      setSelectedDiscordAccount(discordAccount);
+                      setDiscordWebhookDialogOpen(true);
+                    }
+                  }
+                } catch (error) {
+                  console.error('Error checking for Discord webhook:', error);
+                }
+              };
+              checkForWebhook();
+            }, 500);
+          });
           break;
         default:
           toast.success('Social account connected successfully!');
       }
-      // Reload accounts
-      loadSocialAccounts();
+      // Reload accounts (skip for Discord as we handle it above)
+      if (success !== 'discord_connected') {
+        loadSocialAccounts();
+      }
     } else if (error) {
       // Decode the error parameter (it may be URL encoded)
       const decodedError = decodeURIComponent(error);
@@ -228,7 +268,7 @@ export default function SocialsPage() {
       // Clear the error parameter from URL immediately
       window.history.replaceState({}, '', window.location.pathname);
     }
-  }, [searchParams, loadSocialAccounts]);
+  }, [searchParams, loadSocialAccounts, currentWorkspace?.id, user?.uid]);
 
   useEffect(() => {
     if (currentWorkspace?.id && user?.uid) {
@@ -494,11 +534,30 @@ export default function SocialsPage() {
             <div className="flex flex-wrap gap-6 sm:gap-8">
               {accounts.map((account) => (
                 <div key={account.id} className="relative w-[120px] sm:w-[140px] flex-shrink-0">
-                  <ConnectedSocialAccount
-                    account={account}
-                    onDisconnect={handleDisconnectAccount}
-                    showDisconnect={true}
-                  />
+                  <div className="relative">
+                    <ConnectedSocialAccount
+                      account={account}
+                      onDisconnect={handleDisconnectAccount}
+                      showDisconnect={true}
+                    />
+                    {/* Discord webhook configuration button */}
+                    {account.platform === 'discord' && (
+                      <button
+                        onClick={() => {
+                          setSelectedDiscordAccount(account);
+                          setDiscordWebhookDialogOpen(true);
+                        }}
+                        className={`absolute -top-1 -right-1 w-6 h-6 rounded-full flex items-center justify-center ${
+                          account.webhookUrl
+                            ? 'bg-green-500 hover:bg-green-600'
+                            : 'bg-amber-500 hover:bg-amber-600'
+                        } text-white shadow-md hover:shadow-lg transition-all z-10`}
+                        title={account.webhookUrl ? 'Edit webhook URL' : 'Configure webhook URL (required for posting)'}
+                      >
+                        <Settings className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
                 </div>
               ))}
             </div>
@@ -597,6 +656,17 @@ export default function SocialsPage() {
             </div>
           </div>
         )}
+
+        {/* Discord Webhook Configuration Dialog */}
+        <DiscordWebhookDialog
+          open={discordWebhookDialogOpen}
+          onOpenChange={setDiscordWebhookDialogOpen}
+          account={selectedDiscordAccount}
+          onUpdate={() => {
+            // Reload accounts to get updated webhook URL
+            loadSocialAccounts();
+          }}
+        />
 
         {/* Disconnect Confirmation Dialog */}
         <AlertDialog open={disconnectDialogOpen} onOpenChange={setDisconnectDialogOpen}>

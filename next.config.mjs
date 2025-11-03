@@ -104,7 +104,8 @@ const nextConfig = {
       'i.pinimg.com',
       'p16-pu-sign-no.tiktokcdn-eu.com',
       'p16.tiktokcdn.com',
-      'p77.tiktokcdn.com'
+      'p77.tiktokcdn.com',
+      'cdn.discordapp.com'
     ],
     remotePatterns: [
       {
@@ -186,6 +187,10 @@ const nextConfig = {
       {
         protocol: 'https',
         hostname: '*.tiktokcdn-us.com',
+      },
+      {
+        protocol: 'https',
+        hostname: 'cdn.discordapp.com',
       },
     ],
   },
