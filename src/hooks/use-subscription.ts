@@ -1,6 +1,19 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '@/components/auth/auth-context';
-import { SubscriptionService, UserSubscription, SubscriptionLimits } from '@/services/subscription-service';
+import { getSubscriptionLimits, SubscriptionLimits } from '@/lib/subscription-limits';
+
+// UserSubscription type - imported from service (types only, no runtime code)
+export type UserSubscription = {
+  userId: string;
+  stripeCustomerId: string;
+  subscriptionId: string;
+  subscriptionStatus: 'active' | 'canceled' | 'incomplete' | 'incomplete_expired' | 'past_due' | 'trialing' | 'unpaid';
+  plan: 'starter' | 'growth' | 'business' | 'agency';
+  currentPeriodStart?: Date;
+  currentPeriodEnd?: Date;
+  trialEnd?: Date;
+  cancelAtPeriodEnd?: boolean;
+};
 
 export function useSubscription() {
   const { user } = useAuth();
@@ -14,7 +27,22 @@ export function useSubscription() {
     try {
       setLoading(true);
       setError(null);
-      const userSubscription = await SubscriptionService.getUserSubscription(user.uid);
+      
+      // Get Firebase auth token
+      const token = await user.getIdToken();
+      
+      // Call API route instead of directly using SubscriptionService
+      const response = await fetch('/api/user/subscription', {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+        },
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to fetch subscription data');
+      }
+
+      const userSubscription = await response.json();
       setSubscription(userSubscription);
     } catch (err) {
       console.error('Error loading subscription:', err);
@@ -42,7 +70,7 @@ export function useSubscription() {
       return false;
     }
 
-    const limits = SubscriptionService.getSubscriptionLimits(subscription.plan);
+    const limits = getSubscriptionLimits(subscription.plan);
     return limits[feature] === true || (typeof limits[feature] === 'number' && limits[feature] > 0);
   };
 
@@ -60,8 +88,8 @@ export function useSubscription() {
     return subscription?.plan || 'starter'; // Default to starter plan
   };
 
-  const getSubscriptionLimits = (): SubscriptionLimits => {
-    return SubscriptionService.getSubscriptionLimits(getCurrentPlan());
+  const getSubscriptionLimitsForPlan = (): SubscriptionLimits => {
+    return getSubscriptionLimits(getCurrentPlan());
   };
 
   const isActive = (): boolean => {
@@ -87,7 +115,7 @@ export function useSubscription() {
     canCreateWorkspace,
     canAccessStage,
     getCurrentPlan,
-    getSubscriptionLimits,
+    getSubscriptionLimits: getSubscriptionLimitsForPlan,
     isActive,
     isTrialing,
     isExpired,

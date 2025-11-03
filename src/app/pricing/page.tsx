@@ -9,14 +9,136 @@ import { PlanCard } from "@/components/pricing/plan-card";
 import { PLANS } from "@/components/pricing/plan-data";
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/components/auth/auth-context';
+import { useSubscription } from '@/hooks/use-subscription';
+import { StripeCheckoutButton } from '@/components/ui/stripe-checkout-button';
+import { getMonthlyPriceId } from '@/lib/stripe-price-ids';
+import { toast } from 'sonner';
 
 const Container = ({ children, className }: { children: React.ReactNode, className?: string }) => (
   <div className={`container mx-auto px-4 ${className || ''}`}>{children}</div>
 );
 
+const planOrder: ('starter' | 'growth' | 'business' | 'agency')[] = ['starter', 'growth', 'business', 'agency'];
+
 export default function PricingPage() {
   const router = useRouter();
   const { user } = useAuth();
+  const { getCurrentPlan, subscription, loading } = useSubscription();
+  const currentPlan = user ? getCurrentPlan() : null;
+  // Show current plan if user has a plan set, even if subscription isn't active
+  const hasPlan = user && subscription && subscription.plan;
+
+  const getPlanStatus = (planId: 'starter' | 'growth' | 'business' | 'agency') => {
+    // Don't show status while loading
+    if (loading) return 'choose';
+    // If user has a plan set (even without active subscription), show it as current
+    if (hasPlan && planId === currentPlan) return 'current';
+    if (!hasPlan || !currentPlan) return 'choose';
+    if (planId === currentPlan) return 'current';
+    const currentIndex = planOrder.indexOf(currentPlan);
+    const planIndex = planOrder.indexOf(planId);
+    return planIndex > currentIndex ? 'upgrade' : 'downgrade';
+  };
+
+  const getButtonForPlan = (planId: 'starter' | 'growth' | 'business' | 'agency') => {
+    const status = getPlanStatus(planId);
+    
+    // Current plan - show as disabled with badge
+    if (status === 'current') {
+      return (
+        <PlanCard
+          planId={planId}
+          name={PLANS[planId].name}
+          description={PLANS[planId].description}
+          price={PLANS[planId].price}
+          features={PLANS[planId].features}
+          isPopular={PLANS[planId].isPopular}
+          isCurrentPlan={true}
+          buttonText="Current Plan"
+          buttonOnClick={() => {}}
+          disabled={true}
+        />
+      );
+    }
+
+    // Upgrade - show Stripe checkout button
+    if (status === 'upgrade' && user) {
+      return (
+        <PlanCard
+          planId={planId}
+          name={PLANS[planId].name}
+          description={PLANS[planId].description}
+          price={PLANS[planId].price}
+          features={PLANS[planId].features}
+          isPopular={PLANS[planId].isPopular}
+          customButton={
+            <StripeCheckoutButton
+              priceId={getMonthlyPriceId(planId)}
+              className="w-full bg-palette-navy text-white hover:bg-palette-navy/90"
+              isBusiness={planId === 'business'}
+              onError={(error) => toast.error(error)}
+            >
+              Upgrade Now
+            </StripeCheckoutButton>
+          }
+        />
+      );
+    }
+
+    // New user or user without subscription - show Stripe checkout
+    if (user && status === 'choose') {
+      return (
+        <PlanCard
+          planId={planId}
+          name={PLANS[planId].name}
+          description={PLANS[planId].description}
+          price={PLANS[planId].price}
+          features={PLANS[planId].features}
+          isPopular={PLANS[planId].isPopular}
+          customButton={
+            <StripeCheckoutButton
+              priceId={getMonthlyPriceId(planId)}
+              className="w-full bg-palette-navy text-white hover:bg-palette-navy/90"
+              isBusiness={planId === 'business'}
+              onError={(error) => toast.error(error)}
+            >
+              Choose Plan
+            </StripeCheckoutButton>
+          }
+        />
+      );
+    }
+
+    // Downgrade - redirect to dashboard
+    if (status === 'downgrade' && user) {
+      return (
+        <PlanCard
+          planId={planId}
+          name={PLANS[planId].name}
+          description={PLANS[planId].description}
+          price={PLANS[planId].price}
+          features={PLANS[planId].features}
+          isPopular={PLANS[planId].isPopular}
+          buttonText="Downgrade"
+          buttonOnClick={() => router.push('/home')}
+        />
+      );
+    }
+
+    // Not logged in - redirect to login
+    return (
+      <PlanCard
+        planId={planId}
+        name={PLANS[planId].name}
+        description={PLANS[planId].description}
+        price={PLANS[planId].price}
+        features={PLANS[planId].features}
+        isPopular={PLANS[planId].isPopular}
+        buttonText="Choose plan"
+        buttonOnClick={() => router.push('/login')}
+      />
+    );
+  };
   
   return (
     <main className="bg-palette-cream min-h-screen">
@@ -57,46 +179,10 @@ export default function PricingPage() {
 
             {/* Pricing Cards */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 max-w-7xl mx-auto mb-20">
-              <PlanCard
-                planId="starter"
-                name={PLANS.starter.name}
-                description={PLANS.starter.description}
-                price={PLANS.starter.price}
-                features={PLANS.starter.features}
-                isPopular={PLANS.starter.isPopular}
-                buttonText="Choose plan"
-                buttonOnClick={() => user ? router.push('/home') : router.push('/login')}
-              />
-              <PlanCard
-                planId="growth"
-                name={PLANS.growth.name}
-                description={PLANS.growth.description}
-                price={PLANS.growth.price}
-                features={PLANS.growth.features}
-                isPopular={PLANS.growth.isPopular}
-                buttonText="Choose plan"
-                buttonOnClick={() => user ? router.push('/home') : router.push('/login')}
-              />
-              <PlanCard
-                planId="business"
-                name={PLANS.business.name}
-                description={PLANS.business.description}
-                price={PLANS.business.price}
-                features={PLANS.business.features}
-                isPopular={PLANS.business.isPopular}
-                buttonText="Choose plan"
-                buttonOnClick={() => user ? router.push('/home') : router.push('/login')}
-              />
-              <PlanCard
-                planId="agency"
-                name={PLANS.agency.name}
-                description={PLANS.agency.description}
-                price={PLANS.agency.price}
-                features={PLANS.agency.features}
-                isPopular={PLANS.agency.isPopular}
-                buttonText="Choose plan"
-                buttonOnClick={() => user ? router.push('/home') : router.push('/login')}
-              />
+              {getButtonForPlan('starter')}
+              {getButtonForPlan('growth')}
+              {getButtonForPlan('business')}
+              {getButtonForPlan('agency')}
             </div>
 
             {/* Plan Comparison Table */}

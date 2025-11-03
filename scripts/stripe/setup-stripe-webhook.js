@@ -3,23 +3,53 @@
 /**
  * Setup Stripe Webhook Endpoint
  * 
+ * This script works for all environments (local, dev, prd):
+ * - Uses NEXT_PUBLIC_APP_URL to construct the webhook URL
+ * 
  * Env vars required:
- * - STRIPE_SECRET_KEY: Your Stripe secret key (avoid using a publishable key)
- * - STRIPE_WEBHOOK_URL: Full HTTPS URL to your deployed webhook (e.g. https://<domain>/api/stripe/webhook)
- * - STRIPE_WEBHOOK_DESCRIPTION (optional): Description for the endpoint
- * - STRIPE_API_VERSION (optional): API version to lock the endpoint to (e.g. 2023-10-16)
+ * - STRIPE_SECRET_KEY: Your Stripe secret key (sk_test_xxx for dev, sk_live_xxx for prd)
+ * - NEXT_PUBLIC_APP_URL: Your app URL (e.g. https://your-ngrok-domain.ngrok-free.dev for local)
+ * 
+ * Optional env vars:
+ * - NEXT_PUBLIC_URL_RUN: Fallback if NEXT_PUBLIC_APP_URL is not set
+ * - STRIPE_WEBHOOK_DESCRIPTION: Description for the endpoint (default: "Antwork webhook endpoint")
+ * - STRIPE_API_VERSION: API version to lock the endpoint to (e.g. 2025-07-30.basil)
  * 
  * Usage:
- *   node scripts/setup-stripe-webhook.js
+ *   # For local development:
+ *   # Option 1: Set in .env.local (recommended - Next.js convention, gitignored)
+ *   # NEXT_PUBLIC_APP_URL=https://your-ngrok-url.ngrok-free.dev
+ *   
+ *   # Option 2: Set in .env
+ *   # NEXT_PUBLIC_APP_URL=https://your-ngrok-url.ngrok-free.dev
+ *   
+ *   # Option 3: Pass inline
+ *   NEXT_PUBLIC_APP_URL=https://your-ngrok-url.ngrok-free.dev node scripts/stripe/setup-stripe-webhook.js
+ *   
+ *   # For dev/prod (NEXT_PUBLIC_APP_URL already set in .env or environment):
+ *   node scripts/stripe/setup-stripe-webhook.js
  * 
  * Notes:
+ * - The webhook URL will be: ${NEXT_PUBLIC_APP_URL}/api/stripe/webhook
  * - If an endpoint with the exact same URL already exists, this script will update its enabled events.
- * - On creation, Stripe returns a webhook secret. Capture and store it securely (e.g., Secret Manager) as STRIPE_WEBHOOK_SECRET.
+ * - On creation, Stripe returns a webhook secret in the console output.
+ * - Copy the webhook secret (whsec_...) and add it to your environment as STRIPE_WEBHOOK_SECRET.
+ * - For existing endpoints, the secret is not returned (Stripe only shows it on creation).
  */
 
-// Load environment variables from .env if present
+// Load environment variables from .env.local (preferred for local) or .env
+// Next.js convention: .env.local is for local overrides and is gitignored
+// .env can be used for shared defaults or local-only if you prefer
+const path = require('path');
+const envLocalPath = path.resolve(__dirname, '..', '..', '.env.local');
+const envPath = path.resolve(__dirname, '..', '..', '.env');
+
+// Try .env.local first (Next.js convention), then .env
 try {
-  require('dotenv').config({ path: require('path').resolve(__dirname, '..', '..', '.env') });
+  require('dotenv').config({ path: envLocalPath });
+} catch {}
+try {
+  require('dotenv').config({ path: envPath });
 } catch {}
 
 const Stripe = require('stripe');
@@ -27,9 +57,9 @@ const Stripe = require('stripe');
 (async () => {
   try {
     const secretKey = process.env.STRIPE_SECRET_KEY;
-    // Always derive webhook URL from NEXT_PUBLIC_URL_RUN
+    // Derive webhook URL from NEXT_PUBLIC_APP_URL or NEXT_PUBLIC_URL_RUN (fallback)
     const webhookUrl = (() => {
-      const base = process.env.NEXT_PUBLIC_URL_RUN;
+      const base = process.env.NEXT_PUBLIC_APP_URL || process.env.NEXT_PUBLIC_URL_RUN;
       if (!base) return undefined;
       // Ensure no trailing slash and append Next.js webhook path
       const normalized = base.replace(/\/$/, '');
@@ -42,7 +72,7 @@ const Stripe = require('stripe');
       throw new Error('STRIPE_SECRET_KEY is required');
     }
     if (!webhookUrl || !/^https?:\/\//.test(webhookUrl)) {
-      throw new Error('NEXT_PUBLIC_URL_RUN is required to construct webhook URL, and must be a valid http(s) URL');
+      throw new Error('NEXT_PUBLIC_APP_URL (or NEXT_PUBLIC_URL_RUN) is required to construct webhook URL, and must be a valid http(s) URL');
     }
 
     const stripe = new Stripe(secretKey, { apiVersion: apiVersion || undefined });
