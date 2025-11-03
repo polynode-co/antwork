@@ -69,7 +69,7 @@ export function StripeCheckoutButton({
           ...metadata,
         },
         isBusiness: isBusiness, // Pass business status to checkout
-        successUrl: `${window.location.origin}/home?success=true`,
+        successUrl: `${window.location.origin}/home?success=subscription_upgraded`,
         cancelUrl: `${window.location.origin}/#pricing?canceled=true`,
       });
 

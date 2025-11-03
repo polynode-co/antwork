@@ -17,6 +17,8 @@ export interface PlanCardProps {
   isLoading?: boolean;
   disabled?: boolean;
   variant?: 'default' | 'onboarding';
+  isCurrentPlan?: boolean;
+  customButton?: React.ReactNode;
 }
 
 const planConfig = {
@@ -54,6 +56,8 @@ export function PlanCard({
   isLoading = false,
   disabled = false,
   variant = 'default',
+  isCurrentPlan = false,
+  customButton,
 }: PlanCardProps) {
   const config = planConfig[planId];
   const Icon = config.icon;
@@ -76,8 +80,13 @@ export function PlanCard({
   if (isOnboarding) {
     // Onboarding variant uses plain div structure
     return (
-      <div className={`p-6 rounded-xl border-2 transition-all ${isBusiness ? 'border-palette-blue bg-palette-blue' : 'bg-white border-gray-200'} flex flex-col ${isBusiness ? 'relative' : ''}`}>
-        {isPopular && (
+      <div className={`p-6 rounded-xl border-2 transition-all ${isBusiness ? 'border-palette-blue bg-palette-blue' : 'bg-white border-gray-200'} flex flex-col ${isBusiness ? 'relative' : ''} relative`}>
+        {isCurrentPlan && (
+          <div className="absolute -top-3 right-4 bg-green-500 text-white text-xs font-bold px-3 py-1 rounded-full shadow-md z-10">
+            CURRENT PLAN
+          </div>
+        )}
+        {!isCurrentPlan && isPopular && (
           <div className="absolute -top-3 right-4 bg-palette-gold text-palette-navy text-xs font-bold px-3 py-1 rounded-full">
             POPULAR
           </div>
@@ -102,13 +111,17 @@ export function PlanCard({
             </li>
           ))}
         </ul>
-        <Button
-          onClick={buttonOnClick}
-          disabled={disabled || isLoading}
-          className={`w-full ${buttonBg} mt-auto ${disabled || isLoading ? 'disabled:opacity-50' : ''}`}
-        >
-          {isLoading ? 'Loading...' : buttonText}
-        </Button>
+        {customButton ? (
+          customButton
+        ) : (
+          <Button
+            onClick={buttonOnClick}
+            disabled={disabled || isLoading}
+            className={`w-full ${buttonBg} mt-auto ${disabled || isLoading ? 'disabled:opacity-50' : ''}`}
+          >
+            {isLoading ? 'Loading...' : buttonText}
+          </Button>
+        )}
       </div>
     );
   }
@@ -116,7 +129,12 @@ export function PlanCard({
   // Default variant uses shadcn Card components
   return (
     <Card className={cardClasses}>
-      {isPopular && (
+      {isCurrentPlan && (
+        <div className="absolute -top-3 right-4 bg-green-500 text-white text-xs font-bold px-3 py-1 rounded-full shadow-md">
+          CURRENT PLAN
+        </div>
+      )}
+      {!isCurrentPlan && isPopular && (
         <div className="absolute -top-3 right-4 bg-palette-gold text-palette-navy text-xs font-bold px-3 py-1 rounded-full">
           POPULAR
         </div>
@@ -144,13 +162,17 @@ export function PlanCard({
             </li>
           ))}
         </ul>
-        <Button
-          onClick={buttonOnClick}
-          disabled={disabled}
-          className={`w-full ${buttonBg}`}
-        >
-          {buttonText}
-        </Button>
+        {customButton ? (
+          customButton
+        ) : (
+          <Button
+            onClick={buttonOnClick}
+            disabled={disabled}
+            className={`w-full ${buttonBg}`}
+          >
+            {buttonText}
+          </Button>
+        )}
       </CardContent>
     </Card>
   );

@@ -66,13 +66,20 @@ export function CreateWorkspaceDialog({ trigger, onSuccess }: CreateWorkspaceDia
 
     try {
       // Check workspace limit by counting existing workspaces
-      const { SubscriptionService } = await import('@/services/subscription-service')
       const userWorkspaces = await DatabaseService.getWorkspacesByUser(user.uid)
       const ownedWorkspaces = userWorkspaces.filter(ws => ws.ownerId === user.uid)
       
-      const subscription = await SubscriptionService.getUserSubscription(user.uid)
+      // Get subscription data via API (since SubscriptionService uses Admin SDK)
+      const token = await user.getIdToken()
+      const subscriptionResponse = await fetch('/api/user/subscription', {
+        headers: { 'Authorization': `Bearer ${token}` }
+      })
+      const subscription = subscriptionResponse.ok ? await subscriptionResponse.json() : null
       const plan = subscription?.plan || 'starter' // Default to starter plan
-      const limits = SubscriptionService.getSubscriptionLimits(plan)
+      
+      // Use client-safe utility for subscription limits
+      const { getSubscriptionLimits } = await import('@/lib/subscription-limits')
+      const limits = getSubscriptionLimits(plan)
       
       if (ownedWorkspaces.length >= limits.maxWorkspaces) {
         toast.error(`Workspace limit reached. Your ${plan} plan allows ${limits.maxWorkspaces} workspace${limits.maxWorkspaces === 1 ? '' : 's'}. Please upgrade to create more workspaces.`)

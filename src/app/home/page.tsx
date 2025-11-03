@@ -41,7 +41,9 @@ export default function HomeRedirect() {
 
       if (success) {
         let successMessage = 'Connection successful!';
-        if (success === 'linkedin_connected') {
+        if (success === 'subscription_upgraded' || success === 'subscription_created') {
+          successMessage = 'Subscription upgraded successfully! Your plan has been updated. 🎉';
+        } else if (success === 'linkedin_connected') {
           successMessage = 'LinkedIn account connected successfully!';
         } else if (success === 'x_connected') {
           successMessage = 'X (Twitter) account connected successfully!';

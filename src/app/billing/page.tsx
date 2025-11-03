@@ -3,7 +3,6 @@
 import React, { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/components/auth/auth-context';
-import { SubscriptionService } from '@/services/subscription-service';
 import { toast } from 'sonner';
 
 export default function BillingPage() {
@@ -19,7 +18,17 @@ export default function BillingPage() {
       }
 
       try {
-        const subscription = await SubscriptionService.getUserSubscription(user.uid);
+        // Get subscription data via API (since SubscriptionService uses Admin SDK)
+        const token = await user.getIdToken();
+        const response = await fetch('/api/user/subscription', {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        
+        if (!response.ok) {
+          throw new Error('Failed to fetch subscription');
+        }
+        
+        const subscription = await response.json();
         
         if (subscription && ['active', 'trialing'].includes(subscription.subscriptionStatus)) {
           // User has active subscription, redirect to customer portal

@@ -44,12 +44,21 @@ interface UsageData {
 }
 
 export default function UsagePage() {
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const router = useRouter();
   const [usageData, setUsageData] = useState<UsageData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [mounted, setMounted] = useState(false);
+
+  // Ensure component is mounted (client-side only)
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   useEffect(() => {
+    // Wait for component to mount and auth to finish loading
+    if (!mounted || authLoading) return;
+    
     if (!user) {
       router.push('/login?returnUrl=/usage');
       return;
@@ -57,7 +66,7 @@ export default function UsagePage() {
 
     fetchUsageData();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user, router]);
+  }, [user, router, authLoading, mounted]);
 
   const fetchUsageData = async () => {
     if (!user) return;
@@ -105,7 +114,8 @@ export default function UsagePage() {
     return planNames[plan] || 'Free';
   };
 
-  if (isLoading) {
+  // Show loading state until component is mounted and auth is ready
+  if (!mounted || authLoading || isLoading) {
     return (
       <div className="flex-1 overflow-auto bg-palette-cream">
         <div className="max-w-7xl mx-auto p-6 md:p-8">

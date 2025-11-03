@@ -178,27 +178,31 @@ npm install
    
    This will create a customer portal configuration with your app name.
 
-5. **Set up webhooks:**
+5. **Set up webhooks (works for all environments: local, dev, prd):**
    
-   **For Local Development:**
+   **Unified approach:**
    ```bash
-   # Start webhook listener
-   stripe listen --forward-to localhost:3000/api/stripe/webhook
+   # Set NEXT_PUBLIC_APP_URL in your .env.local or .env:
+   # For local (ngrok): NEXT_PUBLIC_APP_URL=https://your-ngrok-url.ngrok-free.dev
+   # For dev: NEXT_PUBLIC_APP_URL=https://your-dev-domain.com
+   # For prd: NEXT_PUBLIC_APP_URL=https://your-production-domain.com
    
-   # Copy the webhook signing secret (starts with whsec_)
-   # Add it to your .env file as STRIPE_WEBHOOK_SECRET
+   # Then run the setup script:
+   node scripts/stripe/setup-stripe-webhook.js
    ```
    
-   **For Production:**
-   - Go to Stripe Dashboard → Developers → Webhooks
-   - Add endpoint: `https://yourdomain.com/api/stripe/webhook`
-   - Select events:
-     - `customer.subscription.created`
-     - `customer.subscription.updated`
-     - `customer.subscription.deleted`
-     - `checkout.session.completed`
-     - `invoice.payment_succeeded`
-     - `invoice.payment_failed`
+   The script will:
+   - Create webhook endpoint if it doesn't exist
+   - Update webhook endpoint if URL or events changed
+   - Print the webhook secret on creation (copy to STRIPE_WEBHOOK_SECRET in your .env)
+   
+   **For local development:**
+   ```bash
+   # After ngrok starts, get your URL and run:
+   NEXT_PUBLIC_APP_URL=https://your-ngrok-domain.ngrok-free.dev node scripts/stripe/setup-stripe-webhook.js
+   ```
+   
+   **Note:** If your ngrok URL changes, just run the script again with the new URL.
 
 ### Step 5: Verify Setup
 
@@ -215,20 +219,24 @@ This will check:
 
 ### Step 6: Start Development
 
-1. **Start webhook listener** (in a separate terminal):
-   ```bash
-   stripe listen --forward-to localhost:3000/api/stripe/webhook
-   ```
+**Start development server:**
+```bash
+npm run dev
+```
 
-2. **Start development server:**
-   ```bash
-   npm run dev
-   ```
+This will automatically:
+- Start Next.js dev server
+- Start ngrok tunnel
+- Open browser with ngrok URL
 
-3. **Open your browser:**
-   ```
-   http://localhost:3000
-   ```
+**To set up Stripe webhooks (one-time or when URL changes):**
+```bash
+# Get your ngrok URL from the console output, then:
+NEXT_PUBLIC_APP_URL=https://your-ngrok-url.ngrok-free.dev node scripts/stripe/setup-stripe-webhook.js
+
+# Copy the webhook secret (whsec_...) and add to .env.local:
+STRIPE_WEBHOOK_SECRET=whsec_...
+```
 
 ## 📁 Project Structure
 
