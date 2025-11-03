@@ -119,7 +119,7 @@ export function PlatformSelector({
   const accountSize = mode === 'compact' ? 'sm' : size
 
   return (
-    <div className={mode === 'compact' ? 'grid grid-cols-2 sm:grid-cols-3 gap-3' : 'flex flex-wrap gap-4 sm:gap-6'}>
+    <div className={mode === 'compact' ? 'grid grid-cols-2 sm:grid-cols-3 gap-3' : 'grid grid-cols-5 gap-4 sm:gap-6'}>
       {socialAccounts.map((account) => {
         const isSelected = selectedPlatforms.includes(account.id)
         return (

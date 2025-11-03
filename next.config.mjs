@@ -100,6 +100,7 @@ const nextConfig = {
       'firebasestorage.googleapis.com',
       'yt3.ggpht.com',
       'www.redditstatic.com',
+      'i.redd.it',
       's.pinimg.com',
       'i.pinimg.com',
       'p16-pu-sign-no.tiktokcdn-eu.com',
@@ -167,6 +168,14 @@ const nextConfig = {
       {
         protocol: 'https',
         hostname: '*.redditstatic.com',
+      },
+      {
+        protocol: 'https',
+        hostname: 'i.redd.it',
+      },
+      {
+        protocol: 'https',
+        hostname: '*.redd.it',
       },
       {
         protocol: 'https',
