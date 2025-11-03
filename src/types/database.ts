@@ -178,6 +178,7 @@ export interface SocialAccount {
   accessToken?: string; // Encrypted
   refreshToken?: string; // Encrypted
   expiresAt?: Date;
+  webhookUrl?: string; // Webhook URL for Discord (and potentially other platforms)
 }
 
 // Helper types for creating new documents
