@@ -111,7 +111,11 @@ export function SocialIconButton({ platform, onConnect, disabled }: SocialIconBu
         </TooltipTrigger>
         <TooltipContent side="bottom" className="bg-gray-900 text-white px-4 py-2 max-w-xs">
           <p className="font-semibold mb-1">{config.name}</p>
-          <p className="text-xs text-gray-300">{config.description}</p>
+          {disabled ? (
+            <p className="text-xs text-gray-300">Account limit reached. Upgrade your plan to connect more accounts.</p>
+          ) : (
+            <p className="text-xs text-gray-300">{config.description}</p>
+          )}
         </TooltipContent>
       </Tooltip>
     </TooltipProvider>

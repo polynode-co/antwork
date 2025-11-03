@@ -21,7 +21,7 @@ import { DatabaseService } from '@/services/database-service'
 import { BrandProfile } from '@/types/database'
 import { UserProfileUpdate } from '@/types/user'
 import { toast } from 'sonner'
-import { Save, Globe, Building2, Heart, Users, FileText, Target, Briefcase, Tag, Lightbulb, Shield, MessageSquare, Megaphone, Palette, Ban, X, CheckCircle2, AlertCircle, Camera, Image as ImageIcon, Loader2 } from 'lucide-react'
+import { Save, Globe, Building2, Heart, Users, FileText, Target, Briefcase, Tag, Lightbulb, Shield, MessageSquare, Megaphone, Palette, Ban, X, CheckCircle2, AlertCircle, Camera, Image as ImageIcon, Loader2, User } from 'lucide-react'
 import { BrandedLoading } from '@/components/ui/branded-loading'
 import { Progress } from '@/components/ui/progress'
 import { StorageService } from '@/services/storage-service'
@@ -129,6 +129,7 @@ export default function BrandProfilePage() {
     workspaceId: '',
     website: '',
     brandName: '',
+    brandType: undefined,
     industry: '',
     tagline: '',
     mission: '',
@@ -200,6 +201,7 @@ export default function BrandProfilePage() {
         workspaceId: currentWorkspace.id,
         website: '',
         brandName: '',
+        brandType: undefined,
         industry: '',
         tagline: '',
         mission: '',
@@ -229,6 +231,7 @@ export default function BrandProfilePage() {
             workspaceId: currentWorkspace.id,
             website: '',
             brandName: currentWorkspace.name || '',
+            brandType: undefined,
             industry: '',
             tagline: '',
             mission: '',
@@ -275,6 +278,7 @@ export default function BrandProfilePage() {
         workspaceId: '',
         website: '',
         brandName: '',
+        brandType: undefined,
         industry: '',
         tagline: '',
         mission: '',
@@ -752,6 +756,25 @@ export default function BrandProfilePage() {
                   placeholder="e.g., Acme Corp"
                   className="bg-gray-50/80 border-gray-300 hover:border-gray-400 focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20 placeholder:text-gray-400 transition-colors"
                 />
+              </div>
+
+              <div className="space-y-2.5">
+                <Label htmlFor="brandType" className="text-palette-navy flex items-center gap-2 text-sm font-semibold">
+                  <User className="h-4 w-4 text-blue-500" />
+                  Brand Type
+                </Label>
+                <Select
+                  value={brandProfile.brandType || ''}
+                  onValueChange={(value) => handleChange('brandType', value)}
+                >
+                  <SelectTrigger className="bg-gray-50/80 border-gray-300 hover:border-gray-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20">
+                    <SelectValue placeholder="Select brand type" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="personal">Personal</SelectItem>
+                    <SelectItem value="business">Business</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
 
               <div className="space-y-2.5">
