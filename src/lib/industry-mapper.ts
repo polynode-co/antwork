@@ -170,3 +170,4 @@ export function normalizeIndustry(extractedIndustry: string | undefined | null):
 }
 
 
+

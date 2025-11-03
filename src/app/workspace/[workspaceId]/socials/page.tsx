@@ -4,13 +4,14 @@ import { useEffect, useState, useCallback, useRef } from 'react';
 import { useSearchParams, useRouter, useParams } from 'next/navigation';
 import { useWorkspace } from '@/contexts/workspace-context';
 import { Button } from '@/components/ui/button';
-import { Share2, ArrowLeft } from 'lucide-react';
+import { Share2, ArrowLeft, ArrowUpRight, Sparkles } from 'lucide-react';
 import { BrandedLoading } from '@/components/ui/branded-loading';
 import { toast } from 'sonner';
 import { useAuth } from '@/components/auth/auth-context';
 import { db } from '@/lib/firebase';
 import { collection, query, where, getDocs, doc, updateDoc } from 'firebase/firestore';
 import type { SocialAccount } from '@/types/database';
+import { useSubscription } from '@/hooks/use-subscription';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -27,6 +28,7 @@ import { ConnectedSocialAccount } from '@/components/socials/connected-social-ac
 export default function SocialsPage() {
   const { currentWorkspace, loading } = useWorkspace();
   const { user } = useAuth();
+  const { getCurrentPlan, getSubscriptionLimits } = useSubscription();
   const router = useRouter();
   const searchParams = useSearchParams();
   const params = useParams();
@@ -40,6 +42,13 @@ export default function SocialsPage() {
     accountName: string;
     platform: string;
   } | null>(null);
+
+  // Get plan information
+  const currentPlan = getCurrentPlan();
+  const planLimits = getSubscriptionLimits();
+  const maxSocialAccounts = planLimits.maxSocialAccounts;
+  const connectedCount = accounts.length;
+  const isLimitReached = maxSocialAccounts ? connectedCount >= maxSocialAccounts : false;
 
   // Track processed success/error params to prevent duplicate toasts
   const processedParamsRef = useRef<string>('');
@@ -137,63 +146,84 @@ export default function SocialsPage() {
       // Reload accounts
       loadSocialAccounts();
     } else if (error) {
-      switch (error) {
-        case 'x_auth_failed':
-          toast.error('Failed to connect X (Twitter) account. Please try again.');
-          break;
-        case 'linkedin_auth_failed':
-          toast.error('Failed to connect LinkedIn account. Please try again.');
-          break;
-        case 'facebook_connection_failed':
-          toast.error('Failed to connect Facebook account. Please try again.');
-          break;
-        case 'threads_auth_failed':
-          toast.error('Failed to connect Threads account. Please try again.');
-          break;
-        case 'youtube_auth_failed':
-          toast.error('Failed to connect YouTube account. Please try again.');
-          break;
-        case 'youtube_config_missing':
-          toast.error('YouTube configuration is missing. Please contact support.');
-          break;
-        case 'channel_fetch_failed':
-          toast.error('Failed to fetch YouTube channel information. Please try again.');
-          break;
-        case 'no_channel_found':
-          toast.error('No YouTube channel found. Please ensure you have a YouTube channel.');
-          break;
-        case 'reddit_auth_failed':
-          toast.error('Failed to connect Reddit account. Please try again.');
-          break;
-        case 'tiktok_auth_failed':
-          toast.error('Failed to connect TikTok account. Please try again.');
-          break;
-        case 'tiktok_config_missing':
-          toast.error('TikTok configuration is missing. Please contact support.');
-          break;
-        case 'pinterest_auth_failed':
-          toast.error('Failed to connect Pinterest account. Please try again.');
-          break;
-        case 'pinterest_config_missing':
-          toast.error('Pinterest configuration is missing. Please contact support.');
-          break;
-        case 'discord_auth_failed':
-          toast.error('Failed to connect Discord account. Please try again.');
-          break;
-        case 'discord_config_missing':
-          toast.error('Discord configuration is missing. Please contact support.');
-          break;
-        case 'connection_failed':
-          toast.error('Failed to connect social account. Please try again.');
-          break;
-        case 'token_exchange_failed':
-          toast.error('Authentication failed. Please try connecting again.');
-          break;
-        case 'profile_fetch_failed':
-          toast.error('Failed to fetch profile information. Please try again.');
-          break;
-        default:
-          toast.error('An error occurred while connecting your account.');
+      // Decode the error parameter (it may be URL encoded)
+      const decodedError = decodeURIComponent(error);
+      
+      // Check if it's a social account limit error (could be a full message)
+      if (decodedError.toLowerCase().includes('social account limit') || 
+          decodedError.toLowerCase().includes('limit reached')) {
+        // Display the full error message as it contains helpful details about the plan limit
+        toast.error(decodedError, {
+          duration: 6000, // Show longer since it's an important message
+        });
+      } else {
+        // Handle specific error codes
+        switch (error) {
+          case 'x_auth_failed':
+            toast.error('Failed to connect X (Twitter) account. Please try again.');
+            break;
+          case 'linkedin_auth_failed':
+            toast.error('Failed to connect LinkedIn account. Please try again.');
+            break;
+          case 'facebook_connection_failed':
+            toast.error('Failed to connect Facebook account. Please try again.');
+            break;
+          case 'threads_auth_failed':
+            toast.error('Failed to connect Threads account. Please try again.');
+            break;
+          case 'youtube_auth_failed':
+            toast.error('Failed to connect YouTube account. Please try again.');
+            break;
+          case 'youtube_config_missing':
+            toast.error('YouTube configuration is missing. Please contact support.');
+            break;
+          case 'channel_fetch_failed':
+            toast.error('Failed to fetch YouTube channel information. Please try again.');
+            break;
+          case 'no_channel_found':
+            toast.error('No YouTube channel found. Please ensure you have a YouTube channel.');
+            break;
+          case 'reddit_auth_failed':
+            toast.error('Failed to connect Reddit account. Please try again.');
+            break;
+          case 'tiktok_auth_failed':
+            toast.error('Failed to connect TikTok account. Please try again.');
+            break;
+          case 'tiktok_config_missing':
+            toast.error('TikTok configuration is missing. Please contact support.');
+            break;
+          case 'pinterest_auth_failed':
+            toast.error('Failed to connect Pinterest account. Please try again.');
+            break;
+          case 'pinterest_config_missing':
+            toast.error('Pinterest configuration is missing. Please contact support.');
+            break;
+          case 'discord_auth_failed':
+            toast.error('Failed to connect Discord account. Please try again.');
+            break;
+          case 'discord_config_missing':
+            toast.error('Discord configuration is missing. Please contact support.');
+            break;
+          case 'connection_failed':
+            toast.error('Failed to connect social account. Please try again.');
+            break;
+          case 'token_exchange_failed':
+            toast.error('Authentication failed. Please try connecting again.');
+            break;
+          case 'profile_fetch_failed':
+          case 'user_info_fetch_failed':
+            toast.error('Failed to fetch profile information. Please try again.');
+            break;
+          default:
+            // If it's a long error message (likely from quota helpers), show it directly
+            if (decodedError.length > 50) {
+              toast.error(decodedError, {
+                duration: 5000,
+              });
+            } else {
+              toast.error('An error occurred while connecting your account.');
+            }
+        }
       }
       // Clear the error parameter from URL immediately
       window.history.replaceState({}, '', window.location.pathname);
@@ -348,42 +378,52 @@ export default function SocialsPage() {
             <SocialIconButton
               platform="linkedin"
               onConnect={() => handleConnect('linkedin')}
+              disabled={isLimitReached}
             />
               <SocialIconButton
                 platform="youtube"
                 onConnect={() => handleConnect('youtube')}
+                disabled={isLimitReached}
               />
             <SocialIconButton
               platform="x"
               onConnect={() => handleConnect('x')}
+              disabled={isLimitReached}
             />
             <SocialIconButton
               platform="facebook"
               onConnect={() => handleConnect('facebook')}
+              disabled={isLimitReached}
             />
             <SocialIconButton
               platform="instagram"
               onConnect={() => handleConnect('instagram')}
+              disabled={isLimitReached}
             />
             <SocialIconButton
               platform="reddit"
               onConnect={() => handleConnect('reddit')}
+              disabled={isLimitReached}
             />
             <SocialIconButton
               platform="discord"
               onConnect={() => handleConnect('discord')}
+              disabled={isLimitReached}
             />
             <SocialIconButton
               platform="tiktok"
               onConnect={() => handleConnect('tiktok')}
+              disabled={isLimitReached}
             />
             <SocialIconButton
               platform="pinterest"
               onConnect={() => handleConnect('pinterest')}
+              disabled={isLimitReached}
             />
             <SocialIconButton
               platform="threads"
               onConnect={() => handleConnect('threads')}
+              disabled={isLimitReached}
             />
           </div>
         </div>
@@ -396,9 +436,59 @@ export default function SocialsPage() {
         ) : accounts.length > 0 ? (
           <div>
             <div className="mb-4">
-              <h2 className="text-xl font-semibold text-palette-navy mb-1">Connected Accounts</h2>
+              <div className="flex items-center justify-between mb-2">
+                <h2 className="text-xl font-semibold text-palette-navy">Connected Accounts</h2>
+                {maxSocialAccounts && (
+                  <div className="flex items-center gap-3">
+                    {/* Usage Badge */}
+                    <div className={`flex items-center gap-2 px-3 py-1.5 rounded-lg border ${
+                      connectedCount >= maxSocialAccounts 
+                        ? 'bg-amber-50/80 border-amber-200/60' 
+                        : connectedCount >= maxSocialAccounts * 0.8 
+                          ? 'bg-amber-50/50 border-amber-200/40' 
+                          : 'bg-gray-50 border-gray-200'
+                    }`}>
+                      <span className={`text-sm font-semibold ${
+                        connectedCount >= maxSocialAccounts 
+                          ? 'text-amber-700' 
+                          : connectedCount >= maxSocialAccounts * 0.8 
+                            ? 'text-amber-600' 
+                            : 'text-gray-700'
+                      }`}>
+                        {connectedCount} / {maxSocialAccounts}
+                      </span>
+                      <span className="text-xs text-gray-600 capitalize font-medium">
+                        {currentPlan}
+                      </span>
+                    </div>
+                    {(connectedCount >= maxSocialAccounts * 0.8) && (
+                      <Button
+                        onClick={() => router.push('/pricing')}
+                        className="h-8 px-4 text-xs font-semibold bg-gradient-to-r from-palette-gold to-yellow-500 hover:from-palette-gold/90 hover:to-yellow-500/90 text-palette-navy shadow-md hover:shadow-lg transition-all duration-200 border-0"
+                      >
+                        <Sparkles className="mr-1.5 h-3.5 w-3.5" />
+                        Upgrade Plan
+                        <ArrowUpRight className="ml-1.5 h-3.5 w-3.5" />
+                      </Button>
+                    )}
+                  </div>
+                )}
+              </div>
               <p className="text-gray-600 text-sm">
                 {accounts.length} account{accounts.length !== 1 ? 's' : ''} connected
+                {maxSocialAccounts && (
+                  <span className="ml-2">
+                    {connectedCount >= maxSocialAccounts ? (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-100 text-amber-700 text-xs font-medium">
+                        • Limit reached
+                      </span>
+                    ) : (
+                      <span className="text-gray-500">
+                        • {maxSocialAccounts - connectedCount} more available
+                      </span>
+                    )}
+                  </span>
+                )}
               </p>
             </div>
             <div className="flex flex-wrap gap-6 sm:gap-8">
@@ -416,9 +506,26 @@ export default function SocialsPage() {
         ) : (
           <div>
             <div className="mb-4">
-              <h2 className="text-xl font-semibold text-palette-navy mb-1">Connected Accounts</h2>
+              <div className="flex items-center justify-between mb-1">
+                <h2 className="text-xl font-semibold text-palette-navy">Connected Accounts</h2>
+                {maxSocialAccounts && (
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm font-medium text-gray-600">
+                      0 / {maxSocialAccounts}
+                    </span>
+                    <span className="text-xs text-gray-500 capitalize">
+                      ({currentPlan} plan)
+                    </span>
+                  </div>
+                )}
+              </div>
               <p className="text-gray-600 text-sm">
                 Your connected accounts will appear here
+                {maxSocialAccounts && (
+                  <span className="ml-2 text-gray-500">
+                    • {maxSocialAccounts} account{maxSocialAccounts !== 1 ? 's' : ''} available on {currentPlan} plan
+                  </span>
+                )}
               </p>
             </div>
             

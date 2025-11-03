@@ -80,7 +80,10 @@ const nextConfig = {
       'yt3.ggpht.com',
       'www.redditstatic.com',
       's.pinimg.com',
-      'i.pinimg.com'
+      'i.pinimg.com',
+      'p16-pu-sign-no.tiktokcdn-eu.com',
+      'p16.tiktokcdn.com',
+      'p77.tiktokcdn.com'
     ],
     remotePatterns: [
       {
@@ -150,6 +153,18 @@ const nextConfig = {
       {
         protocol: 'https',
         hostname: '*.pinimg.com',
+      },
+      {
+        protocol: 'https',
+        hostname: '*.tiktokcdn.com',
+      },
+      {
+        protocol: 'https',
+        hostname: '*.tiktokcdn-eu.com',
+      },
+      {
+        protocol: 'https',
+        hostname: '*.tiktokcdn-us.com',
       },
     ],
   },

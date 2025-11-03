@@ -90,8 +90,14 @@ export async function GET(request: NextRequest) {
 
     // Get TikTok user information
     // Docs: https://developers.tiktok.com/doc/tiktok-api-v2-get-user-info/
+    // TikTok API v2 requires GET method with fields parameter in query string
+    // Only request fields available with user.info.basic scope:
+    // - open_id: User's unique identifier
+    // - avatar_url: User's profile picture
+    // - display_name: User's display name
+    const fields = ['open_id', 'avatar_url', 'display_name'].join(',');
     const userResponse = await fetch(
-      'https://open.tiktokapis.com/v2/user/info/',
+      `https://open.tiktokapis.com/v2/user/info/?fields=${encodeURIComponent(fields)}`,
       {
         method: 'GET',
         headers: {
@@ -120,8 +126,10 @@ export async function GET(request: NextRequest) {
     }
 
     const userId_tiktok = userInfo.open_id || userInfo.id;
-    const username = userInfo.display_name || userInfo.username || userInfo.unique_id || 'TikTok User';
-    const avatarUrl = userInfo.avatar_url || userInfo.avatar_url_100 || userInfo.profile_image;
+    // Use display_name as username since we only have basic info scope
+    // If display_name is not available, fallback to a generated username
+    const username = userInfo.display_name || (userId_tiktok ? `TikTok User ${String(userId_tiktok).slice(0, 8)}` : 'TikTok User');
+    const avatarUrl = userInfo.avatar_url;
 
     // Check if account already exists
     const existingAccounts = await adminDb.collection('social_accounts')
