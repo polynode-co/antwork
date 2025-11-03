@@ -41,7 +41,6 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const { setupIntentId, plan } = body;
     
-    console.log('🔍 Confirming payment for user:', userId, 'SetupIntent:', setupIntentId, 'Plan:', plan);
 
     // Validate plan
     if (!plan || !PLAN_TO_PRICE_ID[plan]) {
@@ -78,7 +77,6 @@ export async function POST(request: NextRequest) {
     let setupIntent;
     if (setupIntentId) {
       setupIntent = await stripe.setupIntents.retrieve(setupIntentId);
-      console.log('🔍 Retrieved SetupIntent:', setupIntent.id, 'Status:', setupIntent.status);
     } else {
       // Fallback: get the most recent SetupIntent for this customer
       console.log('⚠️ No setupIntentId provided, falling back to latest');
@@ -96,7 +94,6 @@ export async function POST(request: NextRequest) {
       }
       
       setupIntent = setupIntents.data[0];
-      console.log('🔍 Found latest SetupIntent:', setupIntent.id, 'Status:', setupIntent.status);
     }
 
     if (setupIntent.status !== 'succeeded') {
@@ -117,8 +114,6 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    console.log('✅ Payment method found:', paymentMethodId);
-
     // Get the price ID for the selected plan
     const priceId = PLAN_TO_PRICE_ID[plan];
     if (!priceId) {
@@ -127,8 +122,6 @@ export async function POST(request: NextRequest) {
         { status: 400 }
       );
     }
-
-    console.log('🔍 Creating subscription with plan:', plan, 'priceId:', priceId);
 
     // Set the payment method as the default for the customer
     await stripe.customers.update(customerId, {
@@ -158,8 +151,6 @@ export async function POST(request: NextRequest) {
         plan: plan,
       },
     });
-
-    console.log('✅ Subscription created:', subscription.id, 'Status:', subscription.status);
 
     // Calculate trial dates (7 days from now)
     const trialStartDate = new Date();
@@ -193,8 +184,6 @@ export async function POST(request: NextRequest) {
       cancelAtPeriodEnd: subscriptionData.cancelAtPeriodEnd || false,
       updatedAt: new Date(),
     });
-
-    console.log('✅ Payment method collected, subscription created, and trial started for user:', userId, 'Plan:', plan);
 
     return NextResponse.json({
       success: true,

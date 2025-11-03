@@ -26,11 +26,12 @@ import { SocialIconButton } from '@/components/socials/social-icon-button';
 import { ConnectedSocialAccount } from '@/components/socials/connected-social-account';
 import { DiscordWebhookDialog } from '@/components/socials/discord-webhook-dialog';
 import { Settings } from 'lucide-react';
+import { Skeleton } from '@/components/ui/skeleton';
 
 export default function SocialsPage() {
   const { currentWorkspace, loading } = useWorkspace();
   const { user } = useAuth();
-  const { getCurrentPlan, getSubscriptionLimits } = useSubscription();
+  const { getCurrentPlan, getSubscriptionLimits, loading: subscriptionLoading } = useSubscription();
   const router = useRouter();
   const searchParams = useSearchParams();
   const params = useParams();
@@ -47,12 +48,13 @@ export default function SocialsPage() {
   const [discordWebhookDialogOpen, setDiscordWebhookDialogOpen] = useState(false);
   const [selectedDiscordAccount, setSelectedDiscordAccount] = useState<SocialAccount | null>(null);
 
-  // Get plan information
+  // Get plan information - only calculate after subscription is loaded
   const currentPlan = getCurrentPlan();
   const planLimits = getSubscriptionLimits();
   const maxSocialAccounts = planLimits.maxSocialAccounts;
   const connectedCount = accounts.length;
-  const isLimitReached = maxSocialAccounts ? connectedCount >= maxSocialAccounts : false;
+  // Only calculate limit if subscription is loaded to prevent flickering
+  const isLimitReached = (!subscriptionLoading && maxSocialAccounts) ? connectedCount >= maxSocialAccounts : false;
 
   // Track processed success/error params to prevent duplicate toasts
   const processedParamsRef = useRef<string>('');
@@ -487,59 +489,65 @@ export default function SocialsPage() {
         ) : accounts.length > 0 ? (
           <div>
             <div className="mb-4">
-              <div className="flex items-center justify-between mb-2">
+              <div className="flex items-center justify-between mb-2 min-h-[36px]">
                 <h2 className="text-xl font-semibold text-palette-navy">Connected Accounts</h2>
-                {maxSocialAccounts && (
-                  <div className="flex items-center gap-3">
-                    {/* Usage Badge */}
-                    <div className={`flex items-center gap-2 px-3 py-1.5 rounded-lg border ${
-                      connectedCount >= maxSocialAccounts 
-                        ? 'bg-amber-50/80 border-amber-200/60' 
-                        : connectedCount >= maxSocialAccounts * 0.8 
-                          ? 'bg-amber-50/50 border-amber-200/40' 
-                          : 'bg-gray-50 border-gray-200'
-                    }`}>
-                      <span className={`text-sm font-semibold ${
+                <div className="flex items-center gap-3 min-w-[120px] justify-end">
+                  {subscriptionLoading ? (
+                    <Skeleton className="h-8 w-[120px] rounded-lg bg-palette-gold/20" />
+                  ) : maxSocialAccounts ? (
+                    <div className="flex items-center gap-3">
+                      {/* Usage Badge */}
+                      <div className={`flex items-center gap-2 px-3 py-1.5 rounded-lg border ${
                         connectedCount >= maxSocialAccounts 
-                          ? 'text-amber-700' 
+                          ? 'bg-amber-50/80 border-amber-200/60' 
                           : connectedCount >= maxSocialAccounts * 0.8 
-                            ? 'text-amber-600' 
-                            : 'text-gray-700'
+                            ? 'bg-amber-50/50 border-amber-200/40' 
+                            : 'bg-gray-50 border-gray-200'
                       }`}>
-                        {connectedCount} / {maxSocialAccounts}
-                      </span>
-                      <span className="text-xs text-gray-600 capitalize font-medium">
-                        {currentPlan}
-                      </span>
+                        <span className={`text-sm font-semibold ${
+                          connectedCount >= maxSocialAccounts 
+                            ? 'text-amber-700' 
+                            : connectedCount >= maxSocialAccounts * 0.8 
+                              ? 'text-amber-600' 
+                              : 'text-gray-700'
+                        }`}>
+                          {connectedCount} / {maxSocialAccounts}
+                        </span>
+                        <span className="text-xs text-gray-600 capitalize font-medium">
+                          {currentPlan}
+                        </span>
+                      </div>
+                      {(connectedCount >= maxSocialAccounts * 0.8) && (
+                        <Button
+                          onClick={() => router.push('/pricing')}
+                          className="h-8 px-4 text-xs font-semibold bg-gradient-to-r from-palette-gold to-yellow-500 hover:from-palette-gold/90 hover:to-yellow-500/90 text-palette-navy shadow-md hover:shadow-lg transition-all duration-200 border-0"
+                        >
+                          <Sparkles className="mr-1.5 h-3.5 w-3.5" />
+                          Upgrade Plan
+                          <ArrowUpRight className="ml-1.5 h-3.5 w-3.5" />
+                        </Button>
+                      )}
                     </div>
-                    {(connectedCount >= maxSocialAccounts * 0.8) && (
-                      <Button
-                        onClick={() => router.push('/pricing')}
-                        className="h-8 px-4 text-xs font-semibold bg-gradient-to-r from-palette-gold to-yellow-500 hover:from-palette-gold/90 hover:to-yellow-500/90 text-palette-navy shadow-md hover:shadow-lg transition-all duration-200 border-0"
-                      >
-                        <Sparkles className="mr-1.5 h-3.5 w-3.5" />
-                        Upgrade Plan
-                        <ArrowUpRight className="ml-1.5 h-3.5 w-3.5" />
-                      </Button>
-                    )}
-                  </div>
-                )}
+                  ) : null}
+                </div>
               </div>
               <p className="text-gray-600 text-sm">
                 {accounts.length} account{accounts.length !== 1 ? 's' : ''} connected
-                {maxSocialAccounts && (
-                  <span className="ml-2">
-                    {connectedCount >= maxSocialAccounts ? (
+                <span className="ml-2 inline-block min-h-[20px] align-middle">
+                  {subscriptionLoading ? (
+                    <Skeleton className="h-5 w-[140px] rounded bg-palette-gold/20" />
+                  ) : maxSocialAccounts ? (
+                    connectedCount >= maxSocialAccounts ? (
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-100 text-amber-700 text-xs font-medium">
                         • Limit reached
                       </span>
                     ) : (
-                      <span className="text-gray-500">
+                      <span className="text-gray-500 inline-block">
                         • {maxSocialAccounts - connectedCount} more available
                       </span>
-                    )}
-                  </span>
-                )}
+                    )
+                  ) : null}
+                </span>
               </p>
             </div>
             <div className="flex flex-wrap gap-6 sm:gap-8">
@@ -578,7 +586,7 @@ export default function SocialsPage() {
             <div className="mb-4">
               <div className="flex items-center justify-between mb-1">
                 <h2 className="text-xl font-semibold text-palette-navy">Connected Accounts</h2>
-                {maxSocialAccounts && (
+                {!subscriptionLoading && maxSocialAccounts && (
                   <div className="flex items-center gap-2">
                     <span className="text-sm font-medium text-gray-600">
                       0 / {maxSocialAccounts}
@@ -591,7 +599,7 @@ export default function SocialsPage() {
               </div>
               <p className="text-gray-600 text-sm">
                 Your connected accounts will appear here
-                {maxSocialAccounts && (
+                {!subscriptionLoading && maxSocialAccounts && (
                   <span className="ml-2 text-gray-500">
                     • {maxSocialAccounts} account{maxSocialAccounts !== 1 ? 's' : ''} available on {currentPlan} plan
                   </span>

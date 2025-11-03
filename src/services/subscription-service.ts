@@ -64,7 +64,6 @@ export class SubscriptionService {
 
       await userRef.update(updateData);
 
-      console.log('✅ Subscription data saved to user document for user:', userId);
     } catch (error) {
       console.error('❌ Error saving subscription to user document:', error);
       throw error;
@@ -110,7 +109,6 @@ export class SubscriptionService {
             cancelAtPeriodEnd: data.cancelAtPeriodEnd as boolean || false,
           } as UserSubscription;
           
-          console.log('🔍 Found subscription data:', subscription);
           return subscription;
         }
         
@@ -128,11 +126,8 @@ export class SubscriptionService {
             cancelAtPeriodEnd: data.cancelAtPeriodEnd as boolean || false,
           } as UserSubscription;
           
-          console.log('🔍 Found subscription data (legacy):', subscription);
           return subscription;
         }
-        
-        console.log('⚠️ No subscription data found for user:', userId);
       }
 
       return null;
@@ -171,7 +166,6 @@ export class SubscriptionService {
 
       await userRef.update(updateData);
 
-      console.log('✅ Subscription status updated for user:', userId, 'Status:', status);
     } catch (error) {
       console.error('❌ Error updating subscription status:', error);
       throw error;
@@ -250,7 +244,6 @@ export class SubscriptionService {
         plan: 'starter', // Reset to starter plan
       });
 
-      console.log('✅ Subscription data cleared for user:', userId);
     } catch (error) {
       console.error('❌ Error clearing subscription data:', error);
       throw error;
@@ -274,7 +267,6 @@ export class SubscriptionService {
       throw new Error('No price ID found in subscription');
     }
     
-    console.log('🔍 Converting subscription with price ID:', priceId);
 
     const subscription = stripeSubscription as unknown as {
       id: string;
@@ -302,17 +294,14 @@ export class SubscriptionService {
    * Map Stripe price ID to subscription plan
    */
   static mapStripePriceToPlan(priceId: string): UserSubscription['plan'] {
-    console.log('🔍 Mapping price ID to plan:', priceId);
     
     // Use centralized price ID lookup
     const plan = getPlanFromPriceId(priceId);
     
     if (plan) {
-      console.log(`✅ Mapped to ${plan} plan`);
       return plan;
     }
 
-    console.log('⚠️ Price ID not recognized, defaulting to starter:', priceId);
     return 'starter'; // Default to starter plan
   }
 
@@ -453,7 +442,6 @@ export class SubscriptionService {
         aiCreditsUsed: newCreditsUsed,
       });
 
-      console.log('✅ AI credits incremented for user:', userId, 'New total:', newCreditsUsed);
     } catch (error) {
       console.error('❌ Error incrementing AI credits:', error);
       throw error;
@@ -511,7 +499,6 @@ export class SubscriptionService {
         aiCreditsUsed: 0,
       });
 
-      console.log('✅ AI credits reset for user:', userId);
     } catch (error) {
       console.error('❌ Error resetting AI credits:', error);
       throw error;
