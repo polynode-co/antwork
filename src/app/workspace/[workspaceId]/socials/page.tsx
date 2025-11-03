@@ -244,6 +244,17 @@ export default function SocialsPage() {
           case 'discord_config_missing':
             toast.error('Discord configuration is missing. Please contact support.');
             break;
+          case 'instagram_auth_failed':
+            toast.error('Failed to connect Instagram account. Please try again.');
+            break;
+          case 'instagram_insufficient_role':
+            toast.error(
+              'Instagram account needs to be added as a tester. Go to Meta App Dashboard → Roles → Instagram Testers and add your Instagram account.',
+              {
+                duration: 8000,
+              }
+            );
+            break;
           case 'connection_failed':
             toast.error('Failed to connect social account. Please try again.');
             break;

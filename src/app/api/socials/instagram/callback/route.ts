@@ -12,9 +12,42 @@ export async function GET(request: NextRequest) {
 
   if (error) {
     console.error('Instagram OAuth error:', error);
-    return NextResponse.redirect(
-      `${process.env.NEXT_PUBLIC_APP_URL}/home?error=instagram_auth_failed`
-    );
+    
+    // Decode state to get workspaceId for better error redirect
+    let workspaceId = '';
+    try {
+      if (state) {
+        const decoded = JSON.parse(Buffer.from(state, 'base64').toString('utf-8'));
+        workspaceId = decoded.workspaceId || '';
+      }
+    } catch (err) {
+      console.error('Failed to decode state in error handler:', err);
+    }
+    
+    // Check for specific error reasons
+    const errorReason = searchParams.get('error_reason');
+    const errorDescription = searchParams.get('error_description');
+    
+    // Check URL message parameter (Instagram sometimes puts error in message param)
+    const urlMessage = searchParams.get('message');
+    
+    let errorMessage = 'instagram_auth_failed';
+    
+    // Check for insufficient developer role error in various forms
+    if (
+      errorReason === 'insufficient_developer_role' || 
+      error === 'insufficient_developer_role' ||
+      (urlMessage && urlMessage.toLowerCase().includes('insufficient developer role')) ||
+      (errorDescription && errorDescription.toLowerCase().includes('insufficient developer role'))
+    ) {
+      errorMessage = 'instagram_insufficient_role';
+    }
+    
+    const redirectUrl = workspaceId 
+      ? `${process.env.NEXT_PUBLIC_APP_URL}/workspace/${workspaceId}/socials?error=${errorMessage}`
+      : `${process.env.NEXT_PUBLIC_APP_URL}/home?error=${errorMessage}`;
+    
+    return NextResponse.redirect(redirectUrl);
   }
 
   if (!code || !state) {
@@ -32,16 +65,19 @@ export async function GET(request: NextRequest) {
       throw new Error('Invalid state data');
     }
 
-    const clientId = process.env.FACEBOOK_CLIENT_ID;
-    const clientSecret = process.env.FACEBOOK_CLIENT_SECRET;
+    // Use Instagram App credentials if configured, otherwise fall back to Facebook credentials
+    const clientId = process.env.INSTAGRAM_CLIENT_ID || process.env.FACEBOOK_CLIENT_ID;
+    const clientSecret = process.env.INSTAGRAM_CLIENT_SECRET || process.env.FACEBOOK_CLIENT_SECRET;
     const redirectUri = `${process.env.NEXT_PUBLIC_APP_URL}/api/socials/instagram/callback`;
 
     if (!clientId || !clientSecret) {
-      throw new Error('Facebook credentials not configured (Instagram uses Facebook OAuth)');
+      throw new Error('Instagram/Facebook credentials not configured. Please set INSTAGRAM_CLIENT_ID/INSTAGRAM_CLIENT_SECRET or FACEBOOK_CLIENT_ID/FACEBOOK_CLIENT_SECRET');
     }
 
-    // Exchange authorization code for access token
-    const tokenResponse = await fetch('https://graph.facebook.com/v18.0/oauth/access_token', {
+    // Exchange authorization code for Instagram User access token
+    // Business Login for Instagram uses Instagram-specific OAuth endpoint
+    // Reference: https://developers.facebook.com/docs/instagram-platform/instagram-api-with-instagram-login/business-login#step-2---exchange-the-code-for-a-token
+    const tokenResponse = await fetch('https://api.instagram.com/oauth/access_token', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/x-www-form-urlencoded',
@@ -49,6 +85,7 @@ export async function GET(request: NextRequest) {
       body: new URLSearchParams({
         client_id: clientId,
         client_secret: clientSecret,
+        grant_type: 'authorization_code',
         redirect_uri: redirectUri,
         code: code,
       }),
@@ -61,90 +98,101 @@ export async function GET(request: NextRequest) {
     }
 
     const tokenData = await tokenResponse.json();
-    const { access_token, expires_in } = tokenData;
+    
+    // Business Login for Instagram returns data in a different format:
+    // { "data": [{ "access_token": "...", "user_id": "...", "permissions": "..." }] }
+    // Reference: https://developers.facebook.com/docs/instagram-platform/instagram-api-with-instagram-login/business-login#step-2---exchange-the-code-for-a-token
+    let access_token: string;
+    
+    if (tokenData.data && Array.isArray(tokenData.data) && tokenData.data.length > 0) {
+      // Business Login format - data array
+      access_token = tokenData.data[0].access_token;
+    } else if (tokenData.access_token) {
+      // Fallback to direct format (shouldn't happen with Business Login, but handle it)
+      access_token = tokenData.access_token;
+    } else {
+      console.error('Unexpected token response format:', JSON.stringify(tokenData, null, 2));
+      throw new Error('No access token received in expected format');
+    }
 
     if (!access_token) {
       throw new Error('No access token received');
     }
+    
+    // Business Login tokens are short-lived (1 hour), we'll exchange for long-lived later
+    // For now, set expires_in to 3600 seconds (1 hour)
+    const expires_in = 3600;
 
-    // Get user's Facebook Pages (Instagram accounts must be linked to Facebook Pages)
-    const pagesResponse = await fetch(
-      `https://graph.facebook.com/v18.0/me/accounts?access_token=${access_token}&fields=id,name,access_token,picture`
-    );
-
-    if (!pagesResponse.ok) {
-      const errorData = await pagesResponse.text();
-      console.error('Failed to fetch Facebook pages:', errorData);
-      throw new Error('Failed to fetch Facebook pages. Please ensure you have pages to manage.');
-    }
-
-    const pagesData = await pagesResponse.json();
-    const pages = pagesData.data || [];
-
-    if (pages.length === 0) {
-      throw new Error('No Facebook pages found. Instagram Business accounts must be linked to a Facebook Page.');
-    }
+    console.log('Access token received, fetching Instagram account...');
 
     // Calculate expiration time
     const expiresAt = expires_in 
       ? new Date(Date.now() + expires_in * 1000)
       : new Date(Date.now() + 60 * 24 * 60 * 60 * 1000); // Default 60 days
 
-    // For each Facebook Page, check if it has a linked Instagram Business account
-    const instagramAccounts: Array<{
-      id: string;
-      username: string;
-      account_type: string;
-      pageId: string;
-      pageAccessToken: string;
-      pageName: string;
-      profilePictureUrl?: string;
-    }> = [];
+    // With Business Login for Instagram, we can directly access the Instagram account
+    // using graph.instagram.com API with the Instagram User access token
+    // Reference: https://developers.facebook.com/docs/instagram-platform/content-publishing/
+    
+    // First, get the user's Instagram Business Account ID
+    // Use graph.instagram.com for Instagram API calls with Business Login tokens
+    // Reference: https://developers.facebook.com/docs/instagram-platform/instagram-api-with-instagram-login/get-started#get-the-app-user-id---username
+    // Note: For Business Login, we use 'user_id' field, not 'id'
+    const instagramAccountResponse = await fetch(
+      `https://graph.instagram.com/v18.0/me?fields=user_id,username,account_type,profile_picture_url&access_token=${access_token}`
+    );
 
-    for (const page of pages) {
-      try {
-        // Get Instagram Business account linked to this Facebook Page
-        const instagramResponse = await fetch(
-          `https://graph.facebook.com/v18.0/${page.id}?fields=instagram_business_account&access_token=${page.access_token}`
-        );
-
-        if (instagramResponse.ok) {
-          const instagramData = await instagramResponse.json();
-          const instagramBusinessAccount = instagramData.instagram_business_account;
-
-          if (instagramBusinessAccount?.id) {
-            // Get Instagram account details
-            const accountDetailsResponse = await fetch(
-              `https://graph.facebook.com/v18.0/${instagramBusinessAccount.id}?fields=username,account_type,profile_picture_url&access_token=${page.access_token}`
-            );
-
-            if (accountDetailsResponse.ok) {
-              const accountDetails = await accountDetailsResponse.json();
-              instagramAccounts.push({
-                id: instagramBusinessAccount.id,
-                username: accountDetails.username || 'Unknown',
-                account_type: accountDetails.account_type || 'BUSINESS',
-                pageId: page.id,
-                pageAccessToken: page.access_token,
-                pageName: page.name,
-                profilePictureUrl: accountDetails.profile_picture_url,
-              });
-            }
-          }
-        }
-      } catch (error) {
-        console.error(`Error fetching Instagram account for page ${page.id}:`, error);
-        // Continue with other pages even if one fails
-        continue;
-      }
+    if (!instagramAccountResponse.ok) {
+      const errorData = await instagramAccountResponse.text();
+      console.error('Failed to fetch Instagram account:', errorData);
+      
+      // If this fails, the user might need to complete Page Publishing Authorization (PPA)
+      // or the account might not be a Business/Creator account
+      throw new Error(
+        'Failed to access Instagram account. Please ensure:\n' +
+        '1. Your Instagram account is a Business or Creator account (not Personal)\n' +
+        '2. You have completed any required Page Publishing Authorization (PPA)\n' +
+        '3. You have granted all requested permissions'
+      );
     }
 
+    const instagramAccountData = await instagramAccountResponse.json();
+    
+    // Business Login returns user_id (the Instagram account ID) and id (app-scoped user ID)
+    // We should use user_id as the Instagram account ID
+    const instagramUserId = instagramAccountData.user_id || instagramAccountData.id;
+    
+    if (!instagramUserId || !instagramAccountData.username) {
+      console.error('Invalid Instagram account data received:', JSON.stringify(instagramAccountData, null, 2));
+      throw new Error('Invalid Instagram account data received');
+    }
+
+    console.log('Successfully fetched Instagram account:', {
+      id: instagramUserId,
+      user_id: instagramAccountData.user_id,
+      username: instagramAccountData.username,
+      account_type: instagramAccountData.account_type
+    });
+
+    // With Business Login for Instagram, we store the Instagram User access token directly
+    // The account structure is simpler - no need for Facebook Page association
+    const instagramAccounts = [{
+      id: instagramUserId, // Use user_id as the Instagram account ID
+      username: instagramAccountData.username,
+      account_type: instagramAccountData.account_type || 'Business',
+      pageId: '', // Not needed for Instagram Business Login
+      pageAccessToken: '', // Not needed - we use Instagram User access token
+      pageName: '', // Not needed
+      profilePictureUrl: instagramAccountData.profile_picture_url,
+    }];
+
+    // Verify we successfully got the Instagram account
     if (instagramAccounts.length === 0) {
       throw new Error(
-        'No Instagram Business accounts found. Please ensure:\n' +
-        '1. You have an Instagram Business account (not Personal)\n' +
-        '2. Your Instagram account is linked to a Facebook Page\n' +
-        '3. The Facebook Page is managed by your Facebook account'
+        'Failed to access Instagram account. Please ensure:\n' +
+        '1. Your Instagram account is a Business or Creator account (not Personal)\n' +
+        '2. You have completed any required Page Publishing Authorization (PPA)\n' +
+        '3. You have granted all requested permissions (instagram_business_basic, instagram_business_content_publish)'
       );
     }
 
@@ -166,15 +214,19 @@ export async function GET(request: NextRequest) {
         workspaceId: workspaceId,
         accountName: instagramAccount.username,
         accountHandle: `@${instagramAccount.username}`,
-        accountType: 'organization', // Instagram Business accounts
+        accountType: instagramAccount.account_type?.toLowerCase() || 'business',
         isActive: true,
         lastSyncAt: admin.firestore.FieldValue.serverTimestamp(),
-        accessToken: instagramAccount.pageAccessToken, // Use page access token for API calls
+        accessToken: access_token, // Store Instagram User access token (not Page token)
         expiresAt,
-        // Store additional metadata for Instagram
-        facebookPageId: instagramAccount.pageId,
-        facebookPageName: instagramAccount.pageName,
-        mainAccessToken: access_token, // Store main user access token for future operations
+        // For Business Login for Instagram, we don't need Facebook Page association
+        // Store empty values or omit these fields
+        facebookPageId: instagramAccount.pageId || '',
+        facebookPageName: instagramAccount.pageName || '',
+        // Note: mainAccessToken is the same as accessToken for Business Login
+        mainAccessToken: access_token,
+        // Add flag to indicate this uses Business Login (graph.instagram.com)
+        loginType: 'instagram_business_login',
       };
       
       // Add profile image if available
