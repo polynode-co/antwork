@@ -179,6 +179,10 @@ export interface SocialAccount {
   refreshToken?: string; // Encrypted
   expiresAt?: Date;
   webhookUrl?: string; // Webhook URL for Discord (and potentially other platforms)
+  loginType?: 'instagram_business_login' | 'facebook_login'; // Login method used (for Instagram: Business Login vs Facebook Login)
+  facebookPageId?: string; // Facebook Page ID (for Instagram accounts connected via Facebook)
+  facebookPageName?: string; // Facebook Page name (for Instagram accounts connected via Facebook)
+  mainAccessToken?: string; // Main access token (for Instagram accounts connected via Facebook Pages)
 }
 
 // Helper types for creating new documents

@@ -1103,14 +1103,23 @@ async function publishToInstagram(account: SocialAccount, post: ScheduledPost): 
     }
   }
 
+  // Determine which API endpoint to use based on login type
+  // Business Login for Instagram uses graph.instagram.com
+  // Facebook Login for Business uses graph.facebook.com
+  // Reference: https://developers.facebook.com/docs/instagram-platform/content-publishing/
+  const isBusinessLogin = account.loginType === 'instagram_business_login';
+  const apiHost = isBusinessLogin ? 'https://graph.instagram.com' : 'https://graph.facebook.com';
+  
   console.log('Creating Instagram media container...', {
     mediaType,
     hasCaption: !!postText,
-    accountId: instagramAccountId
+    accountId: instagramAccountId,
+    loginType: isBusinessLogin ? 'Business Login for Instagram' : 'Facebook Login for Business',
+    apiHost
   });
 
   const containerResponse = await fetch(
-    `https://graph.facebook.com/v18.0/${instagramAccountId}/media`,
+    `${apiHost}/v18.0/${instagramAccountId}/media`,
     {
       method: 'POST',
       headers: {
@@ -1153,7 +1162,7 @@ async function publishToInstagram(account: SocialAccount, post: ScheduledPost): 
   console.log('Publishing Instagram container...');
 
   const publishResponse = await fetch(
-    `https://graph.facebook.com/v18.0/${instagramAccountId}/media_publish`,
+    `${apiHost}/v18.0/${instagramAccountId}/media_publish`,
     {
       method: 'POST',
       headers: {

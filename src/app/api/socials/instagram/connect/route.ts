@@ -13,12 +13,14 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  const clientId = process.env.FACEBOOK_CLIENT_ID;
+  // Use Instagram App ID if configured, otherwise fall back to Facebook Client ID
+  // Both work since Instagram uses Meta's OAuth system
+  const clientId = process.env.INSTAGRAM_CLIENT_ID || process.env.FACEBOOK_CLIENT_ID;
   const redirectUri = `${process.env.NEXT_PUBLIC_APP_URL}/api/socials/instagram/callback`;
   
   if (!clientId) {
     return NextResponse.json(
-      { error: 'Facebook client ID not configured (Instagram uses Facebook OAuth)' },
+      { error: 'Instagram/Facebook client ID not configured. Please set INSTAGRAM_CLIENT_ID or FACEBOOK_CLIENT_ID' },
       { status: 500 }
     );
   }
@@ -30,16 +32,22 @@ export async function GET(request: NextRequest) {
     onboarding
   })).toString('base64');
   
-  // Facebook permissions for Instagram - request Instagram permissions
-  // Note: Instagram accounts must be Business accounts linked to Facebook Pages
-  const scope = 'pages_show_list,instagram_basic,instagram_content_publish,pages_read_engagement';
+  // Instagram Business Login permissions (Business Login for Instagram)
+  // These permissions allow direct Instagram authentication without requiring Facebook account
+  // Reference: https://developers.facebook.com/docs/instagram-platform/instagram-api-with-instagram-login/business-login
+  // - instagram_business_basic: Required for basic Instagram account info
+  // - instagram_business_content_publish: Required for publishing content to Instagram
+  const scope = 'instagram_business_basic,instagram_business_content_publish';
   
-  const authUrl = `https://www.facebook.com/v18.0/dialog/oauth?` +
-    `response_type=code&` +
+  // Use Instagram-specific OAuth endpoint for Business Login
+  // Reference: https://developers.facebook.com/docs/instagram-platform/instagram-api-with-instagram-login/business-login#step-1--get-authorization
+  // Business Login for Instagram uses https://www.instagram.com/oauth/authorize, not Facebook's OAuth endpoint
+  const authUrl = `https://www.instagram.com/oauth/authorize?` +
     `client_id=${clientId}&` +
     `redirect_uri=${encodeURIComponent(redirectUri)}&` +
-    `state=${state}&` +
-    `scope=${encodeURIComponent(scope)}`;
+    `response_type=code&` +
+    `scope=${encodeURIComponent(scope)}&` +
+    `state=${encodeURIComponent(state)}`;
 
   return NextResponse.redirect(authUrl);
 }
