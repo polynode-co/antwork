@@ -5,9 +5,9 @@ import { useAuth } from '@/components/auth/auth-context';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
 import { Button } from '@/components/ui/button';
+import { PageHeader } from '@/components/ui/page-header';
 import { useRouter } from 'next/navigation';
 import { 
-  ArrowLeft, 
   Users, 
   Calendar, 
   Sparkles, 
@@ -162,31 +162,11 @@ export default function UsagePage() {
     <div className="min-h-screen bg-palette-cream">
       <div className="max-w-7xl mx-auto px-6 py-6 md:px-8 md:py-8">
         {/* Header */}
-        <div className="mb-8">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => router.back()}
-            className="mb-4 text-palette-navy hover:bg-palette-gold/10"
-          >
-            <ArrowLeft className="h-4 w-4 mr-2" />
-            Back
-          </Button>
-
-          <div className="flex items-center justify-between flex-wrap gap-4">
-            <div className="flex items-center gap-3">
-              <div className="p-2 rounded-lg bg-palette-navy/5">
-                <TrendingUp className="w-8 h-8 text-palette-navy" />
-              </div>
-              <div>
-                <h1 className="text-4xl font-bold text-palette-navy tracking-tight">Usage & Quotas</h1>
-                <p className="text-palette-navy/60 text-lg">
-                  Monitor your account usage and plan limits
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-3">
+        <PageHeader
+          title="Usage & Quotas"
+          subtitle="Monitor your account usage and plan limits"
+          icon={TrendingUp}
+          action={
               <div className="px-4 py-2 rounded-lg bg-gradient-to-r from-palette-gold/20 to-palette-blue/20 border border-palette-gold/30">
                 <div className="flex items-center gap-2">
                   <Crown className="w-5 h-5 text-palette-navy" />
@@ -198,9 +178,12 @@ export default function UsagePage() {
                   Status: {subscriptionStatus}
                 </p>
               </div>
-            </div>
-          </div>
-        </div>
+          }
+          backButton={{
+            label: 'Back',
+            onClick: () => router.back()
+          }}
+        />
 
         {/* Usage Cards */}
         <div className="grid gap-6 md:grid-cols-2 mb-6">

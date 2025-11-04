@@ -5,24 +5,25 @@ import { useParams, useRouter } from 'next/navigation'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useAuth } from '@/components/auth/auth-context'
 import { 
-  ArrowLeft, 
   FileText,
   Clock,
   CheckCircle2,
   AlertCircle,
-  Trash2
+  ChevronDown,
+  ChevronUp
 } from 'lucide-react'
-import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { PostPreviewDialog } from '@/components/posts/post-preview-dialog'
 import { PostsTable } from '@/components/posts/posts-table'
 import { BrandedLoading } from '@/components/ui/branded-loading'
 import { EmptyState } from '@/components/ui/empty-state'
 import { CorporateButton } from '@/components/ui/corporate-button'
+import { PageHeader } from '@/components/ui/page-header'
 import { ScheduledPost } from '@/types/database'
 import { toast } from 'sonner'
 import { FiltersSearch } from '@/components/ui/filters-search'
 import { POST_STATUS_COLORS } from '@/lib/status-constants'
+import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
 
 export default function PostsPage() {
   const params = useParams()
@@ -31,6 +32,7 @@ export default function PostsPage() {
   
   const { campaigns, scheduledPosts, refreshPosts, currentWorkspace } = useWorkspace()
   const { user } = useAuth()
+  const { socialAccounts } = useSocialAccounts()
   
   // State management
   const [searchQuery, setSearchQuery] = React.useState('')
@@ -41,6 +43,24 @@ export default function PostsPage() {
   const [selectedPost, setSelectedPost] = React.useState<ScheduledPost | null>(null)
   const [sortBy, setSortBy] = React.useState<'date' | 'status' | 'campaign'>('date')
   const [sortOrder, setSortOrder] = React.useState<'asc' | 'desc'>('desc')
+  const [collapsedGroups, setCollapsedGroups] = React.useState<{
+    scheduled: boolean
+    published: boolean
+    draft: boolean
+    failed: boolean
+  }>({
+    scheduled: false,
+    published: false,
+    draft: false,
+    failed: false
+  })
+
+  const toggleGroup = (group: 'scheduled' | 'published' | 'draft' | 'failed') => {
+    setCollapsedGroups(prev => ({
+      ...prev,
+      [group]: !prev[group]
+    }))
+  }
 
 
   // Reset local state when workspace changes
@@ -89,7 +109,25 @@ export default function PostsPage() {
 
       // Platform filter
       if (platformFilter.length > 0) {
-        const matchesPlatform = platformFilter.some(platform => post.platforms.includes(platform as 'x' | 'linkedin' | 'facebook' | 'threads'))
+        const supportedPlatforms = ['x', 'linkedin', 'facebook', 'threads', 'youtube', 'instagram', 'reddit', 'tiktok', 'pinterest', 'discord']
+        
+        // Get unique platforms from the post (handles both platform names and account IDs)
+        const postPlatforms = new Set<string>()
+        for (const platformOrId of post.platforms) {
+          // Check if it's already a platform name
+          if (supportedPlatforms.includes(platformOrId)) {
+            postPlatforms.add(platformOrId)
+          } else {
+            // Otherwise, treat it as an account ID and look it up
+            const account = socialAccounts.find(acc => acc.id === platformOrId)
+            if (account && account.platform) {
+              postPlatforms.add(account.platform)
+            }
+          }
+        }
+        
+        // Check if any of the post's platforms match the selected filters
+        const matchesPlatform = platformFilter.some(platform => postPlatforms.has(platform))
         if (!matchesPlatform) return false
       }
 
@@ -125,43 +163,61 @@ export default function PostsPage() {
 
   const filteredPosts = getFilteredPosts()
 
-  // Bulk operations
-  const handleBulkDelete = async () => {
-    if (selectedPosts.size === 0) return
+  // Group posts by status
+  const groupedPosts = React.useMemo(() => {
+    const now = new Date()
+    const groups: {
+      scheduled: ScheduledPost[]
+      published: ScheduledPost[]
+      draft: ScheduledPost[]
+      failed: ScheduledPost[]
+    } = {
+      scheduled: [],
+      published: [],
+      draft: [],
+      failed: []
+    }
+
+    filteredPosts.forEach(post => {
+      // Handle scheduled posts that are past their scheduled time
+      if (post.status === 'scheduled' && post.scheduledFor > now) {
+        groups.scheduled.push(post)
+      } else if (post.status === 'published' || (post.status === 'scheduled' && post.scheduledFor <= now)) {
+        groups.published.push(post)
+      } else if (post.status === 'draft') {
+        groups.draft.push(post)
+      } else if (post.status === 'failed') {
+        groups.failed.push(post)
+      }
+    })
+
+    // Sort each group by date
+    // Scheduled: closest date first (ascending)
+    groups.scheduled.sort((a, b) => {
+      return a.scheduledFor.getTime() - b.scheduledFor.getTime()
+    })
     
-    try {
-      const deletePromises = Array.from(selectedPosts).map(async (postId) => {
-        const response = await fetch('/api/posts/delete', {
-          method: 'DELETE',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ postId, userId: user?.uid })
-        })
-        
-        if (!response.ok) {
-          throw new Error(`Failed to delete post ${postId}`)
-        }
-      })
+    // Published, Draft, Failed: newest first (descending)
+    groups.published.sort((a, b) => {
+      const dateA = a.publishedAt?.getTime() || a.scheduledFor.getTime()
+      const dateB = b.publishedAt?.getTime() || b.scheduledFor.getTime()
+      return dateB - dateA
+    })
+    
+    groups.draft.sort((a, b) => {
+      return b.updatedAt.getTime() - a.updatedAt.getTime()
+    })
+    
+    groups.failed.sort((a, b) => {
+      return b.scheduledFor.getTime() - a.scheduledFor.getTime()
+    })
 
-      await Promise.all(deletePromises)
-      await refreshPosts()
-      setSelectedPosts(new Set())
-      toast.success(`Successfully deleted ${selectedPosts.size} post(s)`)
-    } catch (error) {
-      console.error('Error deleting posts:', error)
-      toast.error('Failed to delete some posts')
-    }
-  }
+    return groups
+  }, [filteredPosts])
 
-  const handleSelectAll = () => {
-    if (selectedPosts.size === filteredPosts.length) {
-      setSelectedPosts(new Set())
-    } else {
-      setSelectedPosts(new Set(filteredPosts.map(post => post.id)))
-    }
-  }
 
   const handlePostClick = (post: ScheduledPost) => {
-    router.push(`/workspace/${workspaceId}/posts/${post.id}`)
+    setSelectedPost(post)
   }
 
   const handleEditPost = (post: ScheduledPost) => {
@@ -210,36 +266,22 @@ export default function PostsPage() {
     <div className="flex-1 overflow-auto bg-palette-cream">
       <div className="max-w-7xl mx-auto p-6 md:p-8">
         {/* Header */}
-        <div className="mb-8">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => router.push(`/workspace/${workspaceId}/campaigns`)}
-            className="mb-4 text-palette-navy hover:bg-palette-gold/10"
-          >
-            <ArrowLeft className="h-4 w-4 mr-2" />
-            See campaigns
-          </Button>
-
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="p-2 rounded-lg bg-palette-navy/5">
-                <FileText className="w-8 h-8 text-palette-navy" />
-              </div>
-              <div>
-                <h1 className="text-4xl font-bold text-palette-navy tracking-tight">Posts</h1>
-                <p className="text-palette-navy/60 text-lg">
-                  Manage all posts across {currentWorkspace.name}
-                </p>
-              </div>
-            </div>
+        <PageHeader
+          title="Posts"
+          subtitle={`Manage all posts across ${currentWorkspace.name}`}
+          icon={FileText}
+          action={
             <CorporateButton 
               onClick={() => router.push(`/workspace/${workspaceId}/compose`)}
             >
               Create Post
             </CorporateButton>
-          </div>
-        </div>
+          }
+          backButton={{
+            label: 'See campaigns',
+            onClick: () => router.push(`/workspace/${workspaceId}/campaigns`)
+          }}
+        />
 
         {/* Stats Overview */}
         <div className="grid grid-cols-1 md:grid-cols-5 gap-4 mb-8">
@@ -345,6 +387,12 @@ export default function PostsPage() {
               { value: 'linkedin', label: 'LinkedIn' },
               { value: 'facebook', label: 'Facebook' },
               { value: 'threads', label: 'Threads' },
+              { value: 'youtube', label: 'YouTube' },
+              { value: 'instagram', label: 'Instagram' },
+              { value: 'reddit', label: 'Reddit' },
+              { value: 'tiktok', label: 'TikTok' },
+              { value: 'pinterest', label: 'Pinterest' },
+              { value: 'discord', label: 'Discord' },
             ],
             selected: platformFilter,
             onSelectionChange: setPlatformFilter,
@@ -371,41 +419,150 @@ export default function PostsPage() {
           className="mb-6"
         />
 
-        {/* Bulk Actions */}
-        {selectedPosts.size > 0 && (
-          <Card className="mb-6 border-gray-300 bg-white">
-            <CardContent className="pt-6">
-              <div className="flex items-center gap-4">
-                <span className="text-sm font-medium text-palette-navy">
-                  {selectedPosts.size} post(s) selected
-                </span>
-                <Button
-                  variant="destructive"
-                  size="sm"
-                  onClick={handleBulkDelete}
-                  className="bg-red-600 hover:bg-red-700"
-                >
-                  <Trash2 className="h-4 w-4 mr-2" />
-                  Delete Selected
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-        )}
 
-        {/* Posts List */}
+        {/* Posts List - Grouped by Status */}
         {filteredPosts.length > 0 ? (
-          <PostsTable
-            posts={filteredPosts}
-            campaigns={workspaceCampaigns}
-            selectedPosts={selectedPosts}
-            onSelectPost={handleSelectPost}
-            onSelectAll={handleSelectAll}
-            onPostClick={handlePostClick}
-            onEditPost={handleEditPost}
-            onDeletePost={handleDeletePost}
-            title={`Posts (${filteredPosts.length})`}
-          />
+          <div className="space-y-8">
+            {/* Scheduled Posts */}
+            {groupedPosts.scheduled.length > 0 && (
+              <div>
+                <button
+                  onClick={() => toggleGroup('scheduled')}
+                  className="mb-4 flex items-center gap-2 w-full text-left hover:opacity-80 transition-opacity"
+                >
+                  <Clock className="h-5 w-5 text-blue-600" />
+                  <h2 className="text-lg font-semibold text-palette-navy flex-1">
+                    Scheduled ({groupedPosts.scheduled.length})
+                  </h2>
+                  {collapsedGroups.scheduled ? (
+                    <ChevronDown className="h-5 w-5 text-palette-navy/60" />
+                  ) : (
+                    <ChevronUp className="h-5 w-5 text-palette-navy/60" />
+                  )}
+                </button>
+                {!collapsedGroups.scheduled && (
+                  <PostsTable
+                    posts={groupedPosts.scheduled}
+                    campaigns={workspaceCampaigns}
+                    socialAccounts={socialAccounts}
+                    selectedPosts={selectedPosts}
+                    onSelectPost={handleSelectPost}
+                    onSelectAll={undefined}
+                    onPostClick={handlePostClick}
+                    onEditPost={handleEditPost}
+                    onDeletePost={handleDeletePost}
+                    showCheckboxes={true}
+                    showActions={true}
+                  />
+                )}
+              </div>
+            )}
+
+            {/* Published Posts */}
+            {groupedPosts.published.length > 0 && (
+              <div>
+                <button
+                  onClick={() => toggleGroup('published')}
+                  className="mb-4 flex items-center gap-2 w-full text-left hover:opacity-80 transition-opacity"
+                >
+                  <CheckCircle2 className="h-5 w-5 text-green-600" />
+                  <h2 className="text-lg font-semibold text-palette-navy flex-1">
+                    Published ({groupedPosts.published.length})
+                  </h2>
+                  {collapsedGroups.published ? (
+                    <ChevronDown className="h-5 w-5 text-palette-navy/60" />
+                  ) : (
+                    <ChevronUp className="h-5 w-5 text-palette-navy/60" />
+                  )}
+                </button>
+                {!collapsedGroups.published && (
+                  <PostsTable
+                    posts={groupedPosts.published}
+                    campaigns={workspaceCampaigns}
+                    socialAccounts={socialAccounts}
+                    selectedPosts={selectedPosts}
+                    onSelectPost={handleSelectPost}
+                    onSelectAll={undefined}
+                    onPostClick={handlePostClick}
+                    onEditPost={handleEditPost}
+                    onDeletePost={handleDeletePost}
+                    showCheckboxes={true}
+                    showActions={true}
+                  />
+                )}
+              </div>
+            )}
+
+            {/* Draft Posts */}
+            {groupedPosts.draft.length > 0 && (
+              <div>
+                <button
+                  onClick={() => toggleGroup('draft')}
+                  className="mb-4 flex items-center gap-2 w-full text-left hover:opacity-80 transition-opacity"
+                >
+                  <FileText className="h-5 w-5 text-gray-600" />
+                  <h2 className="text-lg font-semibold text-palette-navy flex-1">
+                    Drafts ({groupedPosts.draft.length})
+                  </h2>
+                  {collapsedGroups.draft ? (
+                    <ChevronDown className="h-5 w-5 text-palette-navy/60" />
+                  ) : (
+                    <ChevronUp className="h-5 w-5 text-palette-navy/60" />
+                  )}
+                </button>
+                {!collapsedGroups.draft && (
+                  <PostsTable
+                    posts={groupedPosts.draft}
+                    campaigns={workspaceCampaigns}
+                    socialAccounts={socialAccounts}
+                    selectedPosts={selectedPosts}
+                    onSelectPost={handleSelectPost}
+                    onSelectAll={undefined}
+                    onPostClick={handlePostClick}
+                    onEditPost={handleEditPost}
+                    onDeletePost={handleDeletePost}
+                    showCheckboxes={true}
+                    showActions={true}
+                  />
+                )}
+              </div>
+            )}
+
+            {/* Failed Posts */}
+            {groupedPosts.failed.length > 0 && (
+              <div>
+                <button
+                  onClick={() => toggleGroup('failed')}
+                  className="mb-4 flex items-center gap-2 w-full text-left hover:opacity-80 transition-opacity"
+                >
+                  <AlertCircle className="h-5 w-5 text-red-600" />
+                  <h2 className="text-lg font-semibold text-palette-navy flex-1">
+                    Failed ({groupedPosts.failed.length})
+                  </h2>
+                  {collapsedGroups.failed ? (
+                    <ChevronDown className="h-5 w-5 text-palette-navy/60" />
+                  ) : (
+                    <ChevronUp className="h-5 w-5 text-palette-navy/60" />
+                  )}
+                </button>
+                {!collapsedGroups.failed && (
+                  <PostsTable
+                    posts={groupedPosts.failed}
+                    campaigns={workspaceCampaigns}
+                    socialAccounts={socialAccounts}
+                    selectedPosts={selectedPosts}
+                    onSelectPost={handleSelectPost}
+                    onSelectAll={undefined}
+                    onPostClick={handlePostClick}
+                    onEditPost={handleEditPost}
+                    onDeletePost={handleDeletePost}
+                    showCheckboxes={true}
+                    showActions={true}
+                  />
+                )}
+              </div>
+            )}
+          </div>
         ) : (
           <EmptyState
             icon={FileText}

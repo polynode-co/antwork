@@ -8,6 +8,7 @@ import { Separator } from '@/components/ui/separator'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { Label } from '@/components/ui/label'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { ScheduledPost, Campaign } from '@/types/database'
 import { 
   Calendar, 
@@ -25,10 +26,10 @@ import {
   UserCheck,
   Loader2,
   Save,
-  X as XIcon
+  X as XIcon,
+  ExternalLink
 } from 'lucide-react'
 import Image from 'next/image'
-import { renderBoldText } from '@/lib/utils'
 import { UserService } from '@/services/user-service'
 import { StorageService } from '@/services/storage-service'
 import { useAuth } from '@/components/auth/auth-context'
@@ -38,6 +39,15 @@ import { MediaUpload, MediaFile } from '@/components/ui/media-upload'
 import { PlatformSelector, useSocialAccounts } from '@/components/forms/shared/platform-selector'
 import { useRouter } from 'next/navigation'
 import { getStatusColor, getStatusIconColor, POST_STATUS_COLORS, type PostStatus } from '@/lib/status-constants'
+import {
+  XPreview,
+  LinkedInPreview,
+  FacebookPreview,
+  ThreadsPreview,
+  GenericPreview,
+  RedditPreview
+} from '@/components/posts/platform-previews'
+import { SocialAccount } from '@/types/database'
 
 interface PostPreviewDialogProps {
   post: ScheduledPost | null
@@ -71,6 +81,9 @@ export function PostPreviewDialog({
   const [isEditMode, setIsEditMode] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
   
+  // Selected platform for preview (one at a time)
+  const [selectedPlatformForPreview, setSelectedPlatformForPreview] = useState<string | null>(null)
+  
   // Form state
   const [editContent, setEditContent] = useState('')
   const [editDate, setEditDate] = useState('')
@@ -103,13 +116,42 @@ export function PostPreviewDialog({
     setNewMediaFiles([])
   }, [currentPost, open, socialAccounts])
 
-  // Reset edit mode when dialog closes
+  // Reset edit mode and selected platform when dialog closes
   useEffect(() => {
     if (!open) {
       setIsEditMode(false)
       setNewMediaFiles([])
+      setSelectedPlatformForPreview(null)
     }
   }, [open])
+
+  // Set initial selected platform when post changes
+  useEffect(() => {
+    if (!currentPost || socialAccounts.length === 0 || !open) return
+    
+    // Get unique platforms (handle both platform names and account IDs)
+    const supportedPlatforms = ['x', 'linkedin', 'facebook', 'threads', 'youtube', 'instagram', 'reddit', 'tiktok', 'pinterest', 'discord']
+    const uniquePlatforms = new Set<string>()
+    
+    for (const platformOrId of currentPost.platforms) {
+      if (supportedPlatforms.includes(platformOrId)) {
+        uniquePlatforms.add(platformOrId)
+      } else {
+        // Treat as account ID and look up
+        const account = socialAccounts.find(acc => acc.id === platformOrId)
+        if (account && account.platform) {
+          uniquePlatforms.add(account.platform)
+        }
+      }
+    }
+    
+    const platformsArray = Array.from(uniquePlatforms)
+    // Set first platform as selected if none selected yet
+    if (platformsArray.length > 0) {
+      setSelectedPlatformForPreview(platformsArray[0])
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentPost?.id, socialAccounts.length, open])
 
   // Fetch user names when post changes
   useEffect(() => {
@@ -139,40 +181,60 @@ export function PostPreviewDialog({
 
   if (!currentPost) return null
 
-  const platformIcons: Record<string, string> = {
-    x: 'X',
-    linkedin: 'in',
-    facebook: 'f',
-    threads: '@',
-    youtube: 'YT',
-    instagram: 'IG',
-    reddit: 'r',
-    tiktok: 'TT',
-    pinterest: 'P'
+  // Get platform logo path
+  const getPlatformLogo = (platform: string): string | null => {
+    switch (platform) {
+      case 'linkedin':
+        return '/linkedin-logo.svg'
+      case 'x':
+        return '/x-logo.svg'
+      case 'facebook':
+        return '/facebook-logo.svg'
+      case 'threads':
+        return '/threads-logo.webp'
+      case 'youtube':
+        return '/youtube-logo.svg'
+      case 'instagram':
+        return '/instagram-logo.png'
+      case 'reddit':
+        return '/reddit-logo.svg'
+      case 'tiktok':
+        return '/tiktok-logo.svg'
+      case 'pinterest':
+        return '/pinterest-logo.svg'
+      case 'discord':
+        return '/discord-logo.svg'
+      default:
+        return null
+    }
   }
 
-  const platformNames: Record<string, string> = {
-    x: 'X (Twitter)',
-    linkedin: 'LinkedIn',
-    facebook: 'Facebook',
-    threads: 'Threads',
-    youtube: 'YouTube',
-    instagram: 'Instagram',
-    reddit: 'Reddit',
-    tiktok: 'TikTok',
-    pinterest: 'Pinterest'
-  }
-
-  const platformColors: Record<string, string> = {
-    x: 'bg-gray-900',
-    linkedin: 'bg-[#0A66C2]',
-    facebook: 'bg-[#1877F2]',
-    threads: 'bg-gray-900',
-    youtube: 'bg-[#FF0000]',
-    instagram: 'bg-gradient-to-r from-[#E4405F] via-[#F56040] to-[#FCAF45]',
-    reddit: 'bg-[#FF4500]',
-    tiktok: 'bg-black',
-    pinterest: 'bg-[#BD081C]'
+  // Get platform display name
+  const getPlatformDisplayName = (platform: string): string => {
+    switch (platform) {
+      case 'x':
+        return 'X (Twitter)'
+      case 'linkedin':
+        return 'LinkedIn'
+      case 'facebook':
+        return 'Facebook'
+      case 'threads':
+        return 'Threads'
+      case 'youtube':
+        return 'YouTube'
+      case 'instagram':
+        return 'Instagram'
+      case 'reddit':
+        return 'Reddit'
+      case 'tiktok':
+        return 'TikTok'
+      case 'pinterest':
+        return 'Pinterest'
+      case 'discord':
+        return 'Discord'
+      default:
+        return platform
+    }
   }
 
   const getStatusIcon = (status: string) => {
@@ -342,164 +404,236 @@ export function PostPreviewDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-5xl sm:max-w-5xl max-h-[90vh] overflow-y-auto bg-white">
-        <DialogHeader>
-          <div className="flex items-center justify-between pr-8">
-            <div className="flex items-center gap-3">
-              {getStatusIcon(currentPost.status)}
-              {/* Status Badges */}
-              <Badge 
-                variant="outline" 
-                className={`text-sm px-3 py-1 ${getStatusColor(currentPost.status as PostStatus)}`}
-              >
-                {currentPost.status.charAt(0).toUpperCase() + currentPost.status.slice(1)}
-              </Badge>
-              {isPastDate && currentPost.status === 'scheduled' && (
-                <Badge variant="outline" className="text-sm px-3 py-1 bg-amber-50 text-amber-700 border-amber-200">
-                  Past Due
+      <DialogContent className="max-w-5xl sm:max-w-5xl max-h-[90vh] overflow-y-auto bg-white border border-gray-200">
+        <DialogHeader className="pb-4 border-b border-gray-200">
+          <div className="flex flex-col gap-3">
+            <div className="flex items-center justify-between pr-8">
+              <div className="flex items-center gap-3">
+                {getStatusIcon(currentPost.status)}
+                {/* Status Badges */}
+                <Badge 
+                  variant="outline" 
+                  className={`text-sm px-3 py-1 ${getStatusColor(currentPost.status as PostStatus)}`}
+                >
+                  {currentPost.status.charAt(0).toUpperCase() + currentPost.status.slice(1)}
                 </Badge>
-              )}
-              <DialogTitle className="text-2xl font-bold text-palette-navy">
-                {isEditMode ? 'Edit Post' : 'Post Preview'}
-              </DialogTitle>
-            </div>
-            <div className="flex items-center gap-3">
-              {isEditMode ? (
-                <>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={handleCancelEdit}
-                    disabled={isSaving}
-                    className="border-2 border-gray-300 hover:border-gray-400 hover:bg-gray-50 text-palette-navy font-medium"
-                  >
-                    <XIcon className="h-4 w-4 mr-2" />
-                    Cancel
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={handleSaveEdit}
-                    disabled={isSaving}
-                    className="border-2 border-green-300 hover:border-green-400 hover:bg-green-50 text-green-700 font-medium"
-                  >
-                    {isSaving ? (
-                      <>
-                        <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                        Saving...
-                      </>
-                    ) : (
-                      <>
-                        <Save className="h-4 w-4 mr-2" />
-                        Save
-                      </>
+                {isPastDate && currentPost.status === 'scheduled' && (
+                  <Badge variant="outline" className="text-sm px-3 py-1 bg-amber-50 text-amber-700 border-amber-200">
+                    Past Due
+                  </Badge>
+                )}
+                <DialogTitle className="text-2xl font-bold text-palette-navy">
+                  {isEditMode ? 'Edit Post' : 'Post Preview'}
+                </DialogTitle>
+              </div>
+            <TooltipProvider delayDuration={300}>
+              <div className="flex items-center gap-2">
+                {isEditMode ? (
+                  <>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={handleCancelEdit}
+                          disabled={isSaving}
+                          className="h-8 w-8 text-gray-600 hover:text-palette-navy hover:bg-gray-100 transition-colors disabled:opacity-50"
+                        >
+                          <XIcon className="h-4 w-4" />
+                        </Button>
+                      </TooltipTrigger>
+                      <TooltipContent side="bottom" className="bg-gray-900 text-white text-xs">
+                        <p>Cancel</p>
+                      </TooltipContent>
+                    </Tooltip>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={handleSaveEdit}
+                          disabled={isSaving}
+                          className="h-8 w-8 text-green-600 hover:text-green-700 hover:bg-green-50 transition-colors disabled:opacity-50"
+                        >
+                          {isSaving ? (
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                          ) : (
+                            <Save className="h-4 w-4" />
+                          )}
+                        </Button>
+                      </TooltipTrigger>
+                      <TooltipContent side="bottom" className="bg-gray-900 text-white text-xs">
+                        <p>Save changes</p>
+                      </TooltipContent>
+                    </Tooltip>
+                  </>
+                ) : (
+                  <>
+                    {onDelete && (
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={onDelete}
+                            className="h-8 w-8 text-gray-600 hover:text-red-600 hover:bg-red-50 transition-colors"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </TooltipTrigger>
+                        <TooltipContent side="bottom" className="bg-gray-900 text-white text-xs">
+                          <p>Delete post</p>
+                        </TooltipContent>
+                      </Tooltip>
                     )}
-                  </Button>
-                </>
-              ) : (
-                <>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={handleEditClick}
-                    className="border-2 border-gray-300 hover:border-palette-navy hover:bg-gray-50 text-palette-navy font-medium"
-                  >
-                    <Edit className="h-4 w-4 mr-2" />
-                    Edit
-                  </Button>
-                  {onDelete && (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={onDelete}
-                      className="border-2 border-red-200 hover:border-red-300 hover:bg-red-50 text-red-600 font-medium"
-                    >
-                      <Trash2 className="h-4 w-4 mr-2" />
-                      Delete
-                    </Button>
-                  )}
-                </>
-              )}
-            </div>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={handleEditClick}
+                          className="h-8 w-8 text-gray-600 hover:text-palette-navy hover:bg-gray-100 transition-colors"
+                        >
+                          <Edit className="h-4 w-4" />
+                        </Button>
+                      </TooltipTrigger>
+                      <TooltipContent side="bottom" className="bg-gray-900 text-white text-xs">
+                        <p>Edit post</p>
+                      </TooltipContent>
+                    </Tooltip>
+                    {!isEditMode && currentWorkspace?.id && currentPost?.id && (
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => {
+                              router.push(`/workspace/${currentWorkspace.id}/posts/${currentPost.id}`)
+                            }}
+                            className="h-8 w-8 text-gray-600 hover:text-palette-navy hover:bg-gray-100 transition-colors"
+                          >
+                            <ExternalLink className="h-4 w-4" />
+                          </Button>
+                        </TooltipTrigger>
+                        <TooltipContent side="bottom" className="bg-gray-900 text-white text-xs">
+                          <p>Open in dedicated page</p>
+                        </TooltipContent>
+                      </Tooltip>
+                    )}
+                  </>
+                )}
+              </div>
+            </TooltipProvider>
           </div>
+          {/* Metadata and Audit Trail Chips */}
+          {!isEditMode && (
+            <div className="flex items-center gap-1.5 pt-2 overflow-x-auto">
+              <Badge variant="outline" className="text-xs px-1.5 py-0.5 bg-blue-50 border-blue-200 text-blue-700 whitespace-nowrap">
+                <Calendar className="h-3 w-3 mr-1" />
+                <span className="font-medium">Date:</span>
+                <span className="ml-1">{currentPost.scheduledFor.toLocaleDateString('en-US', {
+                  month: 'short',
+                  day: 'numeric'
+                })}</span>
+              </Badge>
+              <Badge variant="outline" className="text-xs px-1.5 py-0.5 bg-green-50 border-green-200 text-green-700 whitespace-nowrap">
+                <Clock className="h-3 w-3 mr-1" />
+                <span className="font-medium">Time:</span>
+                <span className="ml-1">{currentPost.scheduledFor.toLocaleTimeString('en-US', {
+                  hour: '2-digit',
+                  minute: '2-digit',
+                  hour12: true
+                })}</span>
+              </Badge>
+              <Badge variant="outline" className="text-xs px-1.5 py-0.5 bg-gray-50 border-gray-200 text-gray-700 whitespace-nowrap">
+                <Calendar className="h-3 w-3 mr-1" />
+                <span className="font-medium">Created:</span>
+                <span className="ml-1">{currentPost.createdAt.toLocaleDateString('en-US', {
+                  month: 'short',
+                  day: 'numeric'
+                })}</span>
+              </Badge>
+              <Badge variant="outline" className="text-xs px-1.5 py-0.5 bg-gray-50 border-gray-200 text-gray-700 whitespace-nowrap">
+                <Clock className="h-3 w-3 mr-1" />
+                <span className="font-medium">Updated:</span>
+                <span className="ml-1">{currentPost.updatedAt.toLocaleDateString('en-US', {
+                  month: 'short',
+                  day: 'numeric'
+                })}</span>
+              </Badge>
+              <Badge variant="outline" className="text-xs px-1.5 py-0.5 bg-blue-50 border-blue-200 text-blue-700 whitespace-nowrap">
+                <User className="h-3 w-3 mr-1" />
+                <span className="font-medium">Created:</span>
+                <span className="ml-1">{loadingUsers ? '...' : (userNames[currentPost.createdBy] || 'Unknown').split(' ')[0]}</span>
+              </Badge>
+              <Badge variant="outline" className="text-xs px-1.5 py-0.5 bg-green-50 border-green-200 text-green-700 whitespace-nowrap">
+                <UserCheck className="h-3 w-3 mr-1" />
+                <span className="font-medium">Updated:</span>
+                <span className="ml-1">{loadingUsers ? '...' : (userNames[currentPost.updatedBy] || 'Unknown').split(' ')[0]}</span>
+              </Badge>
+            </div>
+          )}
+        </div>
         </DialogHeader>
 
-        <div className="space-y-6 mt-4">
+        <div className="space-y-6 mt-6">
 
-          {/* Campaign, Date & Time - Single Row */}
-          <div className={`grid gap-4 ${campaign ? 'grid-cols-3' : 'grid-cols-2'}`}>
-            {/* Campaign Info */}
-            {campaign && (
-              <button
-                onClick={() => {
-                  if (currentWorkspace?.id && campaign.id) {
-                    router.push(`/workspace/${currentWorkspace.id}/campaigns/${campaign.id}`)
-                  }
-                }}
-                className="flex items-center gap-3 p-4 bg-gradient-to-r from-palette-cream/30 to-transparent rounded-lg border border-gray-200 hover:border-palette-gold transition-colors cursor-pointer text-left"
-              >
-                <Target className="h-5 w-5 text-palette-navy flex-shrink-0" />
-                <div className="flex-1 min-w-0">
-                  <p className="text-xs font-medium text-gray-500">Campaign</p>
-                  <p className="text-sm font-semibold text-palette-navy truncate">{campaign.name}</p>
-                </div>
-              </button>
-            )}
-
-            {/* Date */}
-            <div className="flex items-start gap-3 p-4 bg-blue-50 rounded-lg border border-blue-200">
-              <Calendar className="h-5 w-5 text-blue-600 flex-shrink-0 mt-0.5" />
+          {/* Campaign Info - Only show if campaign exists */}
+          {campaign && (
+            <button
+              onClick={() => {
+                if (currentWorkspace?.id && campaign.id) {
+                  router.push(`/workspace/${currentWorkspace.id}/campaigns/${campaign.id}`)
+                }
+              }}
+              className="flex items-center gap-3 p-4 bg-gradient-to-br from-amber-50 to-amber-100/50 rounded-lg border border-amber-200 hover:border-amber-300 hover:shadow-sm transition-all cursor-pointer text-left w-full"
+            >
+              <Target className="h-5 w-5 text-amber-700 flex-shrink-0" />
               <div className="flex-1 min-w-0">
-                <p className="text-xs font-medium text-blue-600 mb-1">Scheduled Date</p>
-                {isEditMode ? (
+                <p className="text-xs font-medium text-amber-700 mb-0.5">Campaign</p>
+                <p className="text-sm font-semibold text-palette-navy truncate">{campaign.name}</p>
+              </div>
+            </button>
+          )}
+
+          {/* Date & Time - Only show in edit mode */}
+          {isEditMode && (
+            <div className="grid grid-cols-2 gap-4">
+              <div className="flex items-start gap-3 p-3 bg-blue-50 rounded-lg border border-blue-200">
+                <Calendar className="h-5 w-5 text-blue-600 flex-shrink-0 mt-0.5" />
+                <div className="flex-1 min-w-0">
+                  <p className="text-xs font-medium text-blue-600 mb-1">Date</p>
                   <Input
                     type="date"
                     value={editDate}
                     onChange={(e) => setEditDate(e.target.value)}
-                    className="h-8 text-sm"
+                    className="h-8 text-sm border-gray-300"
                   />
-                ) : (
-                  <p className="text-sm font-semibold text-palette-navy">
-                    {currentPost.scheduledFor.toLocaleDateString('en-US', { 
-                      month: 'numeric',
-                      day: 'numeric', 
-                      year: 'numeric'
-                    })}
-                  </p>
-                )}
+                </div>
               </div>
-            </div>
-
-            {/* Time */}
-            <div className="flex items-start gap-3 p-4 bg-green-50 rounded-lg border border-green-200">
-              <Clock className="h-5 w-5 text-green-600 flex-shrink-0 mt-0.5" />
-              <div className="flex-1 min-w-0">
-                <p className="text-xs font-medium text-green-600 mb-1">Scheduled Time</p>
-                {isEditMode ? (
+              <div className="flex items-start gap-3 p-3 bg-green-50 rounded-lg border border-green-200">
+                <Clock className="h-5 w-5 text-green-600 flex-shrink-0 mt-0.5" />
+                <div className="flex-1 min-w-0">
+                  <p className="text-xs font-medium text-green-600 mb-1">Time</p>
                   <Input
                     type="time"
                     value={editTime}
                     onChange={(e) => setEditTime(e.target.value)}
-                    className="h-8 text-sm"
+                    className="h-8 text-sm border-gray-300"
                   />
-                ) : (
-                  <p className="text-sm font-semibold text-palette-navy">
-                    {currentPost.scheduledFor.toLocaleTimeString('en-US', { 
-                      hour: '2-digit', 
-                      minute: '2-digit',
-                      hour12: true
-                    })}
-                  </p>
-                )}
+                </div>
               </div>
             </div>
-          </div>
+          )}
 
           {/* Platforms */}
           <div>
-            <p className="text-sm font-medium text-gray-700 mb-3">
-              {isEditMode ? 'Select Accounts' : 'Publishing Platforms'}
-            </p>
+            <div className="flex items-center gap-2 mb-4">
+              <Target className="h-5 w-5 text-palette-navy" />
+              <p className="text-sm font-medium text-gray-700">
+                {isEditMode ? 'Select Accounts' : 'Publishing Platforms'}
+              </p>
+            </div>
             {isEditMode ? (
               <PlatformSelector
                 selectedPlatforms={editPlatformAccounts}
@@ -508,31 +642,67 @@ export function PostPreviewDialog({
               />
             ) : (
               <div className="flex flex-wrap gap-3">
-                {currentPost.platforms.map((platform) => {
-                  return (
-                    <div 
-                      key={platform}
-                      className="flex items-center gap-2 px-4 py-2 bg-white rounded-lg border-2 border-gray-200 hover:border-palette-gold/50 transition-colors"
-                    >
-                      <div 
-                        className={`w-8 h-8 ${platformColors[platform]} rounded flex items-center justify-center text-white font-bold`}
-                        title={platformNames[platform]}
+                {(() => {
+                  // Get unique platforms (handle both platform names and account IDs)
+                  const supportedPlatforms = ['x', 'linkedin', 'facebook', 'threads', 'youtube', 'instagram', 'reddit', 'tiktok', 'pinterest', 'discord']
+                  const uniquePlatforms = new Set<string>()
+                  
+                  for (const platformOrId of currentPost.platforms) {
+                    if (supportedPlatforms.includes(platformOrId)) {
+                      uniquePlatforms.add(platformOrId)
+                    } else {
+                      // Treat as account ID and look up
+                      const account = socialAccounts.find(acc => acc.id === platformOrId)
+                      if (account && account.platform) {
+                        uniquePlatforms.add(account.platform)
+                      }
+                    }
+                  }
+                  
+                  return Array.from(uniquePlatforms).map((platform) => {
+                    const logoPath = getPlatformLogo(platform)
+                    const displayName = getPlatformDisplayName(platform)
+                    const platformStatus = currentPost.platformStatus?.[platform as keyof typeof currentPost.platformStatus]
+                    const isSelected = selectedPlatformForPreview === platform
+                    
+                    return (
+                      <button
+                        key={platform}
+                        type="button"
+                        onClick={() => setSelectedPlatformForPreview(platform)}
+                        className={`flex items-center gap-2 px-3 py-2.5 rounded-lg transition-all group ${
+                          isSelected 
+                            ? 'bg-black/10' 
+                            : 'bg-white hover:bg-gray-50'
+                        }`}
+                        title={displayName}
                       >
-                        {platformIcons[platform]}
-                      </div>
-                      {/* Show platform-specific status if available */}
-                      {currentPost.platformStatus && currentPost.platformStatus[platform as keyof typeof currentPost.platformStatus] && (
-                        <div className="ml-2">
-                          {currentPost.platformStatus[platform as keyof typeof currentPost.platformStatus] === 'success' ? (
-                            <CheckCircle2 className="h-4 w-4 text-green-600" />
-                          ) : (
-                            <XCircle className="h-4 w-4 text-red-600" />
-                          )}
-                        </div>
-                      )}
-                    </div>
-                  )
-                })}
+                        {logoPath ? (
+                          <div className="w-6 h-6 flex items-center justify-center flex-shrink-0">
+                            <Image
+                              src={logoPath}
+                              alt={displayName}
+                              width={24}
+                              height={24}
+                              className="object-contain w-full h-full"
+                            />
+                          </div>
+                        ) : (
+                          <span className="text-xs font-semibold text-gray-600">{platform}</span>
+                        )}
+                        {platformStatus && (
+                          <div className="ml-1">
+                            {platformStatus === 'success' ? (
+                              <CheckCircle2 className="h-4 w-4 text-green-600" />
+                            ) : (
+                              <XCircle className="h-4 w-4 text-red-600" />
+                            )}
+                          </div>
+                        )}
+                      </button>
+                    )
+                  })
+                })()}
               </div>
             )}
           </div>
@@ -541,25 +711,77 @@ export function PostPreviewDialog({
 
           {/* Post Content */}
           <div>
-            <div className="flex items-center gap-2 mb-3">
+            <div className="flex items-center gap-2 mb-4">
               <FileText className="h-5 w-5 text-palette-navy" />
               <p className="text-sm font-medium text-gray-700">Post Content</p>
+              {!isEditMode && selectedPlatformForPreview && (
+                <span className="text-xs text-gray-500">
+                  ({getPlatformDisplayName(selectedPlatformForPreview)} Preview)
+                </span>
+              )}
             </div>
             {isEditMode ? (
               <Textarea
                 value={editContent}
                 onChange={(e) => setEditContent(e.target.value)}
                 rows={6}
-                className="w-full p-4 border border-gray-300 rounded-lg"
+                className="w-full p-4 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                 placeholder="Write your post content..."
               />
-            ) : (
-              <div className="p-4 bg-gray-50 rounded-lg border border-gray-200">
-                <p className="text-palette-navy whitespace-pre-wrap leading-relaxed">
-                  {renderBoldText(currentPost.content.text)}
-                </p>
-              </div>
-            )}
+            ) : (() => {
+              // Get account for selected platform
+              const getAccountForPlatform = (platform: string): SocialAccount | undefined => {
+                // First try to find account by platform name
+                let account = socialAccounts.find(acc => acc.platform === platform && acc.isActive)
+                
+                // If not found, try to find by account ID in post.platforms
+                if (!account) {
+                  const accountId = currentPost.platforms.find(id => {
+                    const acc = socialAccounts.find(a => a.id === id)
+                    return acc && acc.platform === platform && acc.isActive
+                  })
+                  if (accountId) {
+                    account = socialAccounts.find(acc => acc.id === accountId && acc.isActive)
+                  }
+                }
+                
+                return account
+              }
+
+              if (!selectedPlatformForPreview) {
+                return (
+                  <div className="p-5 bg-gray-50 rounded-lg border border-gray-200">
+                    <p className="text-gray-500 text-sm text-center">Select a platform to preview</p>
+                  </div>
+                )
+              }
+
+              const account = getAccountForPlatform(selectedPlatformForPreview)
+              
+              if (!account) {
+                return (
+                  <div className="p-5 bg-gray-50 rounded-lg border border-gray-200">
+                    <p className="text-gray-500 text-sm">No active account found for {getPlatformDisplayName(selectedPlatformForPreview)}</p>
+                  </div>
+                )
+              }
+
+              // Render platform-specific preview
+              switch (selectedPlatformForPreview) {
+                case 'x':
+                  return <XPreview post={currentPost} account={account} />
+                case 'linkedin':
+                  return <LinkedInPreview post={currentPost} account={account} />
+                case 'facebook':
+                  return <FacebookPreview post={currentPost} account={account} />
+                case 'threads':
+                  return <ThreadsPreview post={currentPost} account={account} />
+                case 'reddit':
+                  return <RedditPreview post={currentPost} account={account} />
+                default:
+                  return <GenericPreview post={currentPost} account={account} />
+              }
+            })()}
           </div>
 
           {/* Media Attachments */}
@@ -632,106 +854,66 @@ export function PostPreviewDialog({
             </div>
           )}
 
-          {/* Metadata */}
-          {!isEditMode && (
-            <>
-              <Separator />
-              <div className="grid grid-cols-2 gap-4 text-xs text-gray-500">
-                <div>
-                  <p className="font-medium mb-1">Created At</p>
-                  <p>{currentPost.createdAt.toLocaleString('en-US', {
-                    year: 'numeric',
-                    month: 'short',
-                    day: 'numeric',
-                    hour: '2-digit',
-                    minute: '2-digit'
-                  })}</p>
-                </div>
-                <div>
-                  <p className="font-medium mb-1">Last Updated</p>
-                  <p>{currentPost.updatedAt.toLocaleString('en-US', {
-                    year: 'numeric',
-                    month: 'short',
-                    day: 'numeric',
-                    hour: '2-digit',
-                    minute: '2-digit'
-                  })}</p>
-                </div>
-              </div>
-
-              {/* Audit Trail */}
-              <Separator />
-              <div>
-                <div className="flex items-center gap-2 mb-3">
-                  <UserCheck className="h-5 w-5 text-palette-navy" />
-                  <p className="text-sm font-medium text-gray-700">Audit Trail</p>
-                </div>
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="flex items-start gap-3 p-3 bg-blue-50 rounded-lg border border-blue-200">
-                    <User className="h-4 w-4 text-blue-600 flex-shrink-0 mt-0.5" />
-                    <div>
-                      <p className="text-xs font-medium text-blue-600 mb-1">Created By</p>
-                      <p className="text-sm font-semibold text-palette-navy">
-                        {loadingUsers ? 'Loading...' : (userNames[currentPost.createdBy] || 'Unknown User')}
-                      </p>
-                    </div>
-                  </div>
-                  <div className="flex items-start gap-3 p-3 bg-green-50 rounded-lg border border-green-200">
-                    <UserCheck className="h-4 w-4 text-green-600 flex-shrink-0 mt-0.5" />
-                    <div>
-                      <p className="text-xs font-medium text-green-600 mb-1">Last Updated By</p>
-                      <p className="text-sm font-semibold text-palette-navy">
-                        {loadingUsers ? 'Loading...' : (userNames[currentPost.updatedBy] || 'Unknown User')}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Platform Status Details */}
+          {/* Platform Status Details */}
               {currentPost.platformStatus && Object.keys(currentPost.platformStatus).length > 0 && (
                 <>
                   <Separator />
                   <div>
-                    <p className="text-sm font-medium text-gray-700 mb-3">Platform Publishing Status</p>
+                    <div className="flex items-center gap-2 mb-4">
+                      <Target className="h-5 w-5 text-palette-navy" />
+                      <p className="text-sm font-medium text-gray-700">Platform Publishing Status</p>
+                    </div>
                     <div className="space-y-2">
-                      {Object.entries(currentPost.platformStatus).map(([platform, status]) => (
-                        <div 
-                          key={platform}
-                          className="flex items-center justify-between p-3 bg-gray-50 rounded-lg border border-gray-200"
-                        >
-                          <div className="flex items-center gap-3">
-                            <div 
-                              className={`w-6 h-6 ${platformColors[platform]} rounded flex items-center justify-center text-white text-xs font-bold`}
-                              title={platformNames[platform]}
-                            >
-                              {platformIcons[platform]}
-                            </div>
-                          </div>
-                          <Badge 
-                            variant={status === 'success' ? 'default' : 'destructive'}
-                            className="text-xs"
+                      {Object.entries(currentPost.platformStatus).map(([platform, status]) => {
+                        const logoPath = getPlatformLogo(platform)
+                        const displayName = getPlatformDisplayName(platform)
+                        
+                        return (
+                          <div 
+                            key={platform}
+                            className="flex items-center justify-between p-3 bg-gray-50 rounded-lg border border-gray-200 hover:border-gray-300 hover:shadow-sm transition-all"
                           >
-                            {status === 'success' ? (
-                              <>
-                                <CheckCircle2 className="h-3 w-3 mr-1" />
-                                Published
-                              </>
-                            ) : (
-                              <>
-                                <XCircle className="h-3 w-3 mr-1" />
-                                Failed
-                              </>
-                            )}
-                          </Badge>
-                        </div>
-                      ))}
+                            <div className="flex items-center gap-3">
+                              {logoPath ? (
+                                <div className="w-6 h-6 flex items-center justify-center flex-shrink-0">
+                                  <Image
+                                    src={logoPath}
+                                    alt={displayName}
+                                    width={24}
+                                    height={24}
+                                    className="object-contain w-full h-full"
+                                  />
+                                </div>
+                              ) : (
+                                <div className="w-6 h-6 rounded bg-gray-300 flex items-center justify-center">
+                                  <span className="text-xs font-semibold text-gray-600">{platform}</span>
+                                </div>
+                              )}
+                              <span className="text-sm font-medium text-gray-700">{displayName}</span>
+                            </div>
+                            <Badge 
+                              variant={status === 'success' ? 'default' : 'destructive'}
+                              className="text-xs"
+                            >
+                              {status === 'success' ? (
+                                <>
+                                  <CheckCircle2 className="h-3 w-3 mr-1" />
+                                  Published
+                                </>
+                              ) : (
+                                <>
+                                  <XCircle className="h-3 w-3 mr-1" />
+                                  Failed
+                                </>
+                              )}
+                            </Badge>
+                          </div>
+                        )
+                      })}
                     </div>
                   </div>
                 </>
               )}
-            </>
-          )}
         </div>
       </DialogContent>
     </Dialog>

@@ -1,10 +1,13 @@
 'use client'
 
 import React, { useState, useRef, useEffect } from 'react'
-import { ScheduledPost } from '@/types/database'
+import { ScheduledPost, SocialAccount } from '@/types/database'
 import { renderBoldText } from '@/lib/utils'
 import Image from 'next/image'
-import { Calendar, Clock, Target } from 'lucide-react'
+import { Calendar, Clock, Target, ExternalLink } from 'lucide-react'
+import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
+import { useRouter } from 'next/navigation'
+import { useWorkspace } from '@/contexts/workspace-context'
 
 interface PostHoverPreviewProps {
   post: ScheduledPost
@@ -12,7 +15,59 @@ interface PostHoverPreviewProps {
   className?: string
 }
 
+// Get platform logo path
+const getPlatformLogo = (platform: string): string | null => {
+  switch (platform) {
+    case 'linkedin':
+      return '/linkedin-logo.svg'
+    case 'x':
+      return '/x-logo.svg'
+    case 'facebook':
+      return '/facebook-logo.svg'
+    case 'threads':
+      return '/threads-logo.webp'
+    case 'youtube':
+      return '/youtube-logo.svg'
+    case 'instagram':
+      return '/instagram-logo.png'
+    case 'reddit':
+      return '/reddit-logo.svg'
+    case 'tiktok':
+      return '/tiktok-logo.svg'
+    case 'pinterest':
+      return '/pinterest-logo.svg'
+    case 'discord':
+      return '/discord-logo.svg'
+    default:
+      return null
+  }
+}
+
+// Get unique platforms from post (handles both platform names and account IDs)
+const getPostPlatforms = (post: ScheduledPost, socialAccounts: SocialAccount[] = []): string[] => {
+  const supportedPlatforms = ['x', 'linkedin', 'facebook', 'threads', 'youtube', 'instagram', 'reddit', 'tiktok', 'pinterest', 'discord']
+  const platformSet = new Set<string>()
+  
+  for (const platformOrId of post.platforms) {
+    // Check if it's already a platform name
+    if (supportedPlatforms.includes(platformOrId)) {
+      platformSet.add(platformOrId)
+    } else {
+      // Otherwise, treat it as an account ID and look it up
+      const account = socialAccounts.find(acc => acc.id === platformOrId)
+      if (account && account.platform) {
+        platformSet.add(account.platform)
+      }
+    }
+  }
+  
+  return Array.from(platformSet)
+}
+
 export function PostHoverPreview({ post, campaignName, className = '' }: PostHoverPreviewProps) {
+  const { socialAccounts } = useSocialAccounts()
+  const { currentWorkspace } = useWorkspace()
+  const router = useRouter()
   const [isVisible, setIsVisible] = useState(false)
   const [position, setPosition] = useState({ top: 0, left: 0 })
   const timeoutRef = useRef<NodeJS.Timeout | null>(null)
@@ -79,17 +134,7 @@ export function PostHoverPreview({ post, campaignName, className = '' }: PostHov
   }
 
   const hasMedia = post.content?.mediaUrls && post.content.mediaUrls.length > 0
-  const platformIcons: Record<string, string> = { 
-    x: '𝕏', 
-    linkedin: 'in', 
-    facebook: 'f', 
-    threads: '@',
-    youtube: 'YT',
-    instagram: 'IG',
-    reddit: 'r',
-    tiktok: 'TT',
-    pinterest: 'P'
-  }
+  const uniquePlatforms = getPostPlatforms(post, socialAccounts)
 
   return (
     <>
@@ -117,47 +162,81 @@ export function PostHoverPreview({ post, campaignName, className = '' }: PostHov
           <div className="bg-white border border-gray-300 rounded-lg shadow-xl w-80 max-h-96 overflow-hidden flex flex-col">
             {/* Header */}
             <div className="p-3 border-b border-gray-200 bg-gray-50">
+              {/* First row: Date, Time, and Link icon */}
               <div className="flex items-center justify-between mb-2">
-                <div className="flex items-center gap-2 flex-wrap">
-                  {post.platforms.map((platform) => (
-                    <span 
-                      key={platform} 
-                      className="text-xs font-semibold px-2 py-0.5 bg-gray-200 rounded"
-                    >
-                      {platformIcons[platform]} {platform}
-                    </span>
-                  ))}
-                </div>
-              </div>
-              
-              <div className="space-y-1.5 text-xs text-gray-600">
-                <div className="flex items-center gap-1.5">
-                  <Calendar className="h-3 w-3" />
-                  <span>
-                    {post.scheduledFor.toLocaleDateString('en-US', { 
-                      month: 'short', 
-                      day: 'numeric',
-                      year: 'numeric'
-                    })}
-                  </span>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <Clock className="h-3 w-3" />
-                  <span>
-                    {post.scheduledFor.toLocaleTimeString('en-US', { 
-                      hour: '2-digit', 
-                      minute: '2-digit',
-                      hour12: true
-                    })}
-                  </span>
-                </div>
-                {campaignName && (
+                <div className="flex items-center gap-4 text-xs text-gray-600">
                   <div className="flex items-center gap-1.5">
-                    <Target className="h-3 w-3" />
-                    <span className="truncate">{campaignName}</span>
+                    <Calendar className="h-3 w-3" />
+                    <span className="font-bold">
+                      {post.scheduledFor.toLocaleDateString('en-US', { 
+                        month: 'short', 
+                        day: 'numeric',
+                        year: 'numeric'
+                      })}
+                    </span>
                   </div>
+                  <div className="flex items-center gap-1.5">
+                    <Clock className="h-3 w-3" />
+                    <span className="font-bold">
+                      {post.scheduledFor.toLocaleTimeString('en-US', { 
+                        hour: '2-digit', 
+                        minute: '2-digit',
+                        hour12: true
+                      })}
+                    </span>
+                  </div>
+                </div>
+                {currentWorkspace?.id && post.id && (
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      router.push(`/workspace/${currentWorkspace.id}/posts/${post.id}`)
+                    }}
+                    className="h-6 w-6 flex items-center justify-center text-gray-600 hover:text-palette-navy hover:bg-gray-100 rounded transition-colors"
+                    title="Open in dedicated page"
+                  >
+                    <ExternalLink className="h-4 w-4" />
+                  </button>
                 )}
               </div>
+              
+              {/* Second row: Platform icons */}
+              <div className="flex items-center gap-2 flex-wrap">
+                {uniquePlatforms.map((platform) => {
+                  const logoPath = getPlatformLogo(platform)
+                  return (
+                    <div
+                      key={platform}
+                      className="flex items-center justify-center"
+                      title={platform}
+                    >
+                      {logoPath ? (
+                        <div className="w-5 h-5 flex items-center justify-center">
+                          <Image
+                            src={logoPath}
+                            alt={platform}
+                            width={20}
+                            height={20}
+                            className="object-contain w-full h-full"
+                          />
+                        </div>
+                      ) : (
+                        <span className="text-xs font-semibold px-2 py-0.5 bg-gray-200 rounded">
+                          {platform}
+                        </span>
+                      )}
+                    </div>
+                  )
+                })}
+              </div>
+              
+              {/* Campaign name if available */}
+              {campaignName && (
+                <div className="flex items-center gap-1.5 mt-2 text-xs text-gray-600">
+                  <Target className="h-3 w-3" />
+                  <span className="truncate">{campaignName}</span>
+                </div>
+              )}
             </div>
 
             {/* Content */}
@@ -217,6 +296,9 @@ export function PostHoverPreviewWrapper({
   children, 
   className = '' 
 }: PostHoverPreviewWrapperProps) {
+  const { socialAccounts } = useSocialAccounts()
+  const { currentWorkspace } = useWorkspace()
+  const router = useRouter()
   const [isVisible, setIsVisible] = useState(false)
   const [position, setPosition] = useState({ top: 0, left: 0 })
   const timeoutRef = useRef<NodeJS.Timeout | null>(null)
@@ -298,17 +380,7 @@ export function PostHoverPreviewWrapper({
   }
 
   const hasMedia = post.content?.mediaUrls && post.content.mediaUrls.length > 0
-  const platformIcons: Record<string, string> = { 
-    x: '𝕏', 
-    linkedin: 'in', 
-    facebook: 'f', 
-    threads: '@',
-    youtube: 'YT',
-    instagram: 'IG',
-    reddit: 'r',
-    tiktok: 'TT',
-    pinterest: 'P'
-  }
+  const uniquePlatforms = getPostPlatforms(post, socialAccounts)
 
   return (
     <>
@@ -334,47 +406,81 @@ export function PostHoverPreviewWrapper({
           <div className="bg-white border border-gray-300 rounded-lg shadow-xl w-80 max-h-96 overflow-hidden flex flex-col">
             {/* Header */}
             <div className="p-3 border-b border-gray-200 bg-gray-50">
+              {/* First row: Date, Time, and Link icon */}
               <div className="flex items-center justify-between mb-2">
-                <div className="flex items-center gap-2 flex-wrap">
-                  {post.platforms.map((platform) => (
-                    <span 
-                      key={platform} 
-                      className="text-xs font-semibold px-2 py-0.5 bg-gray-200 rounded"
-                    >
-                      {platformIcons[platform]} {platform}
-                    </span>
-                  ))}
-                </div>
-              </div>
-              
-              <div className="space-y-1.5 text-xs text-gray-600">
-                <div className="flex items-center gap-1.5">
-                  <Calendar className="h-3 w-3" />
-                  <span>
-                    {post.scheduledFor.toLocaleDateString('en-US', { 
-                      month: 'short', 
-                      day: 'numeric',
-                      year: 'numeric'
-                    })}
-                  </span>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <Clock className="h-3 w-3" />
-                  <span>
-                    {post.scheduledFor.toLocaleTimeString('en-US', { 
-                      hour: '2-digit', 
-                      minute: '2-digit',
-                      hour12: true
-                    })}
-                  </span>
-                </div>
-                {campaignName && (
+                <div className="flex items-center gap-4 text-xs text-gray-600">
                   <div className="flex items-center gap-1.5">
-                    <Target className="h-3 w-3" />
-                    <span className="truncate">{campaignName}</span>
+                    <Calendar className="h-3 w-3" />
+                    <span className="font-bold">
+                      {post.scheduledFor.toLocaleDateString('en-US', { 
+                        month: 'short', 
+                        day: 'numeric',
+                        year: 'numeric'
+                      })}
+                    </span>
                   </div>
+                  <div className="flex items-center gap-1.5">
+                    <Clock className="h-3 w-3" />
+                    <span className="font-bold">
+                      {post.scheduledFor.toLocaleTimeString('en-US', { 
+                        hour: '2-digit', 
+                        minute: '2-digit',
+                        hour12: true
+                      })}
+                    </span>
+                  </div>
+                </div>
+                {currentWorkspace?.id && post.id && (
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      router.push(`/workspace/${currentWorkspace.id}/posts/${post.id}`)
+                    }}
+                    className="h-6 w-6 flex items-center justify-center text-gray-600 hover:text-palette-navy hover:bg-gray-100 rounded transition-colors"
+                    title="Open in dedicated page"
+                  >
+                    <ExternalLink className="h-4 w-4" />
+                  </button>
                 )}
               </div>
+              
+              {/* Second row: Platform icons */}
+              <div className="flex items-center gap-2 flex-wrap">
+                {uniquePlatforms.map((platform) => {
+                  const logoPath = getPlatformLogo(platform)
+                  return (
+                    <div
+                      key={platform}
+                      className="flex items-center justify-center"
+                      title={platform}
+                    >
+                      {logoPath ? (
+                        <div className="w-5 h-5 flex items-center justify-center">
+                          <Image
+                            src={logoPath}
+                            alt={platform}
+                            width={20}
+                            height={20}
+                            className="object-contain w-full h-full"
+                          />
+                        </div>
+                      ) : (
+                        <span className="text-xs font-semibold px-2 py-0.5 bg-gray-200 rounded">
+                          {platform}
+                        </span>
+                      )}
+                    </div>
+                  )
+                })}
+              </div>
+              
+              {/* Campaign name if available */}
+              {campaignName && (
+                <div className="flex items-center gap-1.5 mt-2 text-xs text-gray-600">
+                  <Target className="h-3 w-3" />
+                  <span className="truncate">{campaignName}</span>
+                </div>
+              )}
             </div>
 
             {/* Content */}

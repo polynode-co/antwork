@@ -22,6 +22,7 @@ import {
 import { Campaign } from '@/types/database'
 import { BrandedLoading } from '@/components/ui/branded-loading'
 import { EmptyState } from '@/components/ui/empty-state'
+import { PageHeader } from '@/components/ui/page-header'
 import { CreateCampaignModal } from '@/components/forms/campaigns/create-campaign-modal'
 import { PostPreviewDialog } from '@/components/posts/post-preview-dialog'
 import { FiltersSearch } from '@/components/ui/filters-search'
@@ -206,18 +207,11 @@ export default function CampaignsPage() {
     <div className="flex-1 overflow-auto bg-palette-cream">
       <div className="max-w-7xl mx-auto p-4 sm:p-6 md:p-8">
         {/* Header */}
-        <div className="mb-6 sm:mb-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-2 sm:gap-3">
-            <div className="p-1.5 sm:p-2 rounded-lg bg-palette-navy/5">
-              <Megaphone className="w-6 h-6 sm:w-8 sm:h-8 text-palette-navy" />
-            </div>
-            <div>
-              <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold text-palette-navy tracking-tight">Campaigns</h1>
-              <p className="text-palette-navy/60 text-sm sm:text-base md:text-lg">
-                Organize and manage your social media campaigns
-              </p>
-            </div>
-          </div>
+        <PageHeader
+          title="Campaigns"
+          subtitle="Organize and manage your social media campaigns"
+          icon={Megaphone}
+          action={
           <Button
             onClick={() => setCreateModalOpen(true)}
             className="bg-palette-gold hover:bg-palette-gold/90 text-palette-navy font-semibold text-sm sm:text-base w-full sm:w-auto"
@@ -226,7 +220,8 @@ export default function CampaignsPage() {
             <span className="hidden sm:inline">Create Campaign</span>
             <span className="sm:hidden">Create</span>
           </Button>
-        </div>
+          }
+        />
 
         {/* Stats Overview */}
         {!campaignsLoading && (
