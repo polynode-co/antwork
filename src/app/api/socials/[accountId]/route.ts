@@ -107,10 +107,10 @@ export async function GET(
     const successfulPosts = posts.filter(p => {
       const platformStatus = p.platformStatus?.[account.platform as keyof ScheduledPost['platformStatus']];
       return (
-        p.status === 'published' || 
-        (p.status === 'scheduled' && p.scheduledFor <= new Date()) ||
+      p.status === 'published' || 
+      (p.status === 'scheduled' && p.scheduledFor <= new Date()) ||
         platformStatus === 'success'
-      );
+    );
     });
 
     const failedPosts = posts.filter(p => {

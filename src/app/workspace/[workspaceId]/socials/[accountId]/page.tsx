@@ -4,17 +4,16 @@ import React, { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useWorkspace } from '@/contexts/workspace-context';
 import { useAuth } from '@/components/auth/auth-context';
-import { ArrowLeft, Calendar, Clock, CheckCircle2, AlertCircle, FileText, User, Globe, Link2 } from 'lucide-react';
+import { ArrowLeft, Calendar, Clock, CheckCircle2, AlertCircle, FileText, User, Globe } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { BrandedLoading } from '@/components/ui/branded-loading';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { POST_STATUS_COLORS } from '@/lib/status-constants';
-import { renderBoldText } from '@/lib/utils';
 import { toast } from 'sonner';
 import type { SocialAccount, ScheduledPost } from '@/types/database';
+import { PostsTable } from '@/components/posts/posts-table';
 import Image from 'next/image';
 
 interface AccountStats {
@@ -147,38 +146,8 @@ export default function SocialAccountPage() {
     }
   };
 
-  const getPostStatusBadge = (post: ScheduledPost) => {
-    const now = new Date();
-    if (post.status === 'published' || (post.status === 'scheduled' && post.scheduledFor <= now)) {
-      return (
-        <Badge className={`text-xs ${POST_STATUS_COLORS.published.full}`}>
-          <CheckCircle2 className="h-3 w-3 mr-1" />
-          Published
-        </Badge>
-      );
-    }
-    if (post.status === 'scheduled' && post.scheduledFor > now) {
-      return (
-        <Badge className={`text-xs ${POST_STATUS_COLORS.scheduled.full}`}>
-          <Clock className="h-3 w-3 mr-1" />
-          Scheduled
-        </Badge>
-      );
-    }
-    if (post.status === 'failed') {
-      return (
-        <Badge className={`text-xs ${POST_STATUS_COLORS.failed.full}`}>
-          <AlertCircle className="h-3 w-3 mr-1" />
-          Failed
-        </Badge>
-      );
-    }
-    return (
-      <Badge className={`text-xs ${POST_STATUS_COLORS.draft.full}`}>
-        <FileText className="h-3 w-3 mr-1" />
-        Draft
-      </Badge>
-    );
+  const handlePostClick = (post: ScheduledPost) => {
+    router.push(`/workspace/${workspaceId}/posts/${post.id}`);
   };
 
   const getAccountTypeDisplay = (type?: string) => {
@@ -378,15 +347,9 @@ export default function SocialAccountPage() {
         </div>
 
         {/* Posts Section */}
-        <Card className="border-gray-300 bg-white">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <FileText className="w-5 h-5" />
-              Posts ({posts.length})
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            {posts.length === 0 ? (
+        {posts.length === 0 ? (
+          <Card className="border-gray-300 bg-white">
+            <CardContent className="p-8">
               <EmptyState
                 icon={FileText}
                 title="No posts yet"
@@ -397,50 +360,17 @@ export default function SocialAccountPage() {
                 }}
                 variant="minimal"
               />
-            ) : (
-              <div className="space-y-4">
-                {posts.map((post) => (
-                  <Card
-                    key={post.id}
-                    className="border-gray-300 hover:shadow-md transition-shadow cursor-pointer bg-white"
-                    onClick={() => router.push(`/workspace/${workspaceId}/posts/${post.id}`)}
-                  >
-                    <CardContent className="p-4">
-                      <div className="flex items-start justify-between gap-4">
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-3 mb-2 flex-wrap">
-                            <div className="text-sm text-gray-600">
-                              {post.scheduledFor.toLocaleDateString('en-US', {
-                                month: 'short',
-                                day: 'numeric',
-                                year: 'numeric',
-                              })}
-                              {' '}
-                              {post.scheduledFor.toLocaleTimeString('en-US', {
-                                hour: '2-digit',
-                                minute: '2-digit',
-                              })}
-                            </div>
-                            {getPostStatusBadge(post)}
-                          </div>
-                          <p className="text-gray-900 mb-2 line-clamp-2">
-                            {renderBoldText(post.content.text)}
-                          </p>
-                          {post.content.mediaUrls && post.content.mediaUrls.length > 0 && (
-                            <div className="flex items-center gap-1 text-sm text-gray-500 mt-2">
-                              <Link2 className="w-4 h-4" />
-                              <span>{post.content.mediaUrls.length} media file(s)</span>
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                ))}
-              </div>
-            )}
-          </CardContent>
-        </Card>
+            </CardContent>
+          </Card>
+        ) : (
+          <PostsTable
+            posts={posts}
+            onPostClick={handlePostClick}
+            showCheckboxes={false}
+            showActions={false}
+            title={`Posts (${posts.length})`}
+          />
+        )}
 
       </div>
     </div>

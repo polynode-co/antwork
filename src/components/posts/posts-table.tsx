@@ -1,143 +1,323 @@
-"use client"
+'use client'
 
 import React from 'react'
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
-import { Badge } from "@/components/ui/badge"
-import { ScheduledPost } from '@/types/database'
-import { Clock, CheckCircle, FileText, AlertCircle, Twitter, Linkedin, Facebook, AtSign } from 'lucide-react'
-import { cn } from '@/lib/utils'
+import { 
+  Calendar, 
+  Clock, 
+  CheckCircle2, 
+  AlertCircle, 
+  MoreHorizontal,
+  Edit,
+  Trash2,
+  FileText,
+  Image as ImageIcon,
+  Hash
+} from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Badge } from '@/components/ui/badge'
+import { Checkbox } from '@/components/ui/checkbox'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { ScheduledPost, Campaign } from '@/types/database'
 import { POST_STATUS_COLORS } from '@/lib/status-constants'
+import { renderBoldText } from '@/lib/utils'
+
+// Platform configuration with badge colors
+const platformConfig: Record<string, { name: string; badgeColor: string }> = {
+  x: { name: 'X', badgeColor: 'bg-black/10 text-black border-black/20' },
+  linkedin: { name: 'LinkedIn', badgeColor: 'bg-blue-50 text-blue-700 border-blue-200' },
+  facebook: { name: 'Facebook', badgeColor: 'bg-blue-50 text-blue-600 border-blue-200' },
+  threads: { name: 'Threads', badgeColor: 'bg-gray-50 text-gray-700 border-gray-200' },
+  youtube: { name: 'YouTube', badgeColor: 'bg-red-50 text-red-700 border-red-200' },
+  instagram: { name: 'Instagram', badgeColor: 'bg-pink-50 text-pink-700 border-pink-200' },
+  reddit: { name: 'Reddit', badgeColor: 'bg-orange-50 text-orange-700 border-orange-200' },
+  tiktok: { name: 'TikTok', badgeColor: 'bg-gray-50 text-gray-700 border-gray-200' },
+  pinterest: { name: 'Pinterest', badgeColor: 'bg-red-50 text-red-600 border-red-200' },
+  discord: { name: 'Discord', badgeColor: 'bg-indigo-50 text-indigo-700 border-indigo-200' }
+}
 
 interface PostsTableProps {
   posts: ScheduledPost[]
+  campaigns?: Campaign[]
+  selectedPosts?: Set<string>
+  onSelectPost?: (postId: string, checked: boolean) => void
+  onSelectAll?: (checked: boolean) => void
   onPostClick?: (post: ScheduledPost) => void
+  onEditPost?: (post: ScheduledPost) => void
+  onDeletePost?: (post: ScheduledPost) => void
+  showCheckboxes?: boolean
+  showActions?: boolean
+  title?: string
 }
 
-const platformConfig: Record<string, { icon: React.ElementType; bgColor: string; color: string }> = {
-  x: { icon: Twitter, bgColor: 'bg-black', color: 'text-white' },
-  linkedin: { icon: Linkedin, bgColor: 'bg-[#0A66C2]', color: 'text-white' },
-  facebook: { icon: Facebook, bgColor: 'bg-[#1877F2]', color: 'text-white' },
-  threads: { icon: AtSign, bgColor: 'bg-black', color: 'text-white' },
+const getPostStatusTextColor = (post: ScheduledPost) => {
+  const now = new Date()
+  const isPast = post.scheduledFor <= now && post.status === 'scheduled'
+  
+  if (post.status === 'failed') return 'text-red-600'
+  if (post.status === 'draft') return 'text-gray-700'
+  if (isPast) return 'text-gray-600'
+  return 'text-palette-navy'
 }
 
-const statusConfig = {
-  scheduled: {
-    icon: Clock,
-    className: `${POST_STATUS_COLORS.scheduled.bg} ${POST_STATUS_COLORS.scheduled.text} ${POST_STATUS_COLORS.scheduled.border} hover:${POST_STATUS_COLORS.scheduled.bg}`,
-    label: 'Scheduled'
-  },
-  published: {
-    icon: CheckCircle,
-    className: `${POST_STATUS_COLORS.published.bg} ${POST_STATUS_COLORS.published.text} ${POST_STATUS_COLORS.published.border} hover:${POST_STATUS_COLORS.published.bg}`,
-    label: 'Published'
-  },
-  draft: {
-    icon: FileText,
-    className: `${POST_STATUS_COLORS.draft.bg} ${POST_STATUS_COLORS.draft.text} ${POST_STATUS_COLORS.draft.border} hover:${POST_STATUS_COLORS.draft.bg}`,
-    label: 'Draft'
-  },
-  failed: {
-    icon: AlertCircle,
-    className: `${POST_STATUS_COLORS.failed.bg} ${POST_STATUS_COLORS.failed.text} ${POST_STATUS_COLORS.failed.border} hover:${POST_STATUS_COLORS.failed.bg}`,
-    label: 'Failed'
-  },
+const getPostDateDisplay = (post: ScheduledPost) => {
+  if (post.status === 'draft') {
+    return `Last edited ${post.updatedAt.toLocaleDateString('en-US', { 
+      month: 'short', 
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    })}`
+  }
+  
+  return `${post.scheduledFor.toLocaleDateString('en-US', { 
+    weekday: 'long', 
+    year: 'numeric', 
+    month: 'long', 
+    day: 'numeric' 
+  })} at ${post.scheduledFor.toLocaleTimeString('en-US', { 
+    hour: '2-digit', 
+    minute: '2-digit' 
+  })}`
 }
 
-export function PostsTable({ posts, onPostClick }: PostsTableProps) {
+export function PostsTable({
+  posts,
+  campaigns = [],
+  selectedPosts = new Set(),
+  onSelectPost,
+  onSelectAll,
+  onPostClick,
+  onEditPost,
+  onDeletePost,
+  showCheckboxes = true,
+  showActions = true,
+  title
+}: PostsTableProps) {
+  const allSelected = posts.length > 0 && selectedPosts.size === posts.length
+
   return (
-    <div className="rounded-md border border-gray-300 bg-white">
-      <Table>
-        <TableHeader>
-          <TableRow className="hover:bg-transparent">
-            <TableHead className="w-[200px]">Scheduled For</TableHead>
-            <TableHead>Content</TableHead>
-            <TableHead className="w-[120px]">Platforms</TableHead>
-            <TableHead className="w-[120px]">Status</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {posts.length === 0 ? (
-            <TableRow>
-              <TableCell colSpan={4} className="text-center py-8 text-gray-500">
-                No upcoming posts scheduled
-              </TableCell>
-            </TableRow>
-          ) : (
-            posts.map((post) => {
-              const status = statusConfig[post.status] || statusConfig.draft
-              const StatusIcon = status.icon
-              
-              return (
-                <TableRow
-                  key={post.id}
-                  className="cursor-pointer"
-                  onClick={() => onPostClick?.(post)}
-                >
-                  <TableCell className="font-medium">
-                    <div className="flex flex-col">
-                      <span className="text-sm text-gray-900">
-                        {post.scheduledFor.toLocaleDateString('en-US', {
-                          weekday: 'long',
-                          month: 'long',
-                          day: 'numeric',
-                          year: 'numeric'
-                        })}
-                      </span>
-                      <span className="text-xs text-gray-500">
-                        at {post.scheduledFor.toLocaleTimeString('en-US', {
-                          hour: '2-digit',
-                          minute: '2-digit'
-                        })}
-                      </span>
+    <Card className="border-gray-300 bg-white shadow-sm">
+      {(title || showCheckboxes) && (
+        <CardHeader className="border-b border-gray-200 bg-gray-50/50">
+          <div className="flex items-center justify-between">
+            {title && (
+              <CardTitle className="text-lg font-semibold text-palette-navy">
+                {title}
+              </CardTitle>
+            )}
+            {showCheckboxes && onSelectAll && (
+              <div className="flex items-center gap-2">
+                <Checkbox
+                  checked={allSelected}
+                  onCheckedChange={onSelectAll}
+                />
+                <span className="text-sm text-gray-600 font-medium">Select All</span>
+              </div>
+            )}
+          </div>
+        </CardHeader>
+      )}
+      <CardContent className="p-0">
+        <div className="divide-y divide-gray-100">
+          {posts.map((post, index) => {
+            const campaign = campaigns.find(c => c.id === post.campaignId)
+            const isSelected = selectedPosts.has(post.id)
+            
+            return (
+              <div
+                key={post.id}
+                className={`group relative p-5 transition-all duration-200 ${
+                  isSelected 
+                    ? 'bg-blue-50/50 border-l-4 border-blue-500' 
+                    : 'hover:bg-gray-50/80 border-l-4 border-transparent'
+                } ${index === 0 ? 'rounded-t-lg' : ''} ${index === posts.length - 1 ? 'rounded-b-lg' : ''}`}
+              >
+                <div className="flex items-start gap-4">
+                  {showCheckboxes && onSelectPost && (
+                    <div className="pt-1">
+                      <Checkbox
+                        checked={isSelected}
+                        onCheckedChange={(checked) => onSelectPost(post.id, !!checked)}
+                        className="transition-all"
+                      />
                     </div>
-                  </TableCell>
-                  <TableCell>
-                    <p className="line-clamp-2 text-sm text-gray-700">
-                      {post.content.text}
-                    </p>
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex gap-1.5">
-                      {post.platforms.map((platform) => {
-                        const config = platformConfig[platform]
-                        if (!config) return null
-                        const Icon = config.icon
-                        return (
-                          <div
-                            key={platform}
-                            className={cn(
-                              "w-7 h-7 rounded-md flex items-center justify-center",
-                              config.bgColor,
-                              config.color
-                            )}
-                            title={platform}
-                          >
-                            <Icon className="h-4 w-4" />
+                  )}
+                  
+                  <div 
+                    className={`flex-1 cursor-pointer min-w-0 ${!showCheckboxes ? 'ml-0' : ''}`}
+                    onClick={() => onPostClick?.(post)}
+                  >
+                    <div className="flex items-start justify-between gap-4">
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-3 mb-3 flex-wrap">
+                          <div className={`flex items-center gap-2 text-sm font-semibold ${getPostStatusTextColor(post)}`}>
+                            <div className={`p-1.5 rounded-md ${
+                              post.status === 'draft' 
+                                ? 'bg-gray-100 text-gray-600' 
+                                : 'bg-blue-50 text-blue-600'
+                            }`}>
+                              {post.status === 'draft' ? (
+                                <Clock className="h-3.5 w-3.5" />
+                              ) : (
+                                <Calendar className="h-3.5 w-3.5" />
+                              )}
+                            </div>
+                            <span className="text-gray-700">{getPostDateDisplay(post)}</span>
                           </div>
-                        )
-                      })}
+                          {post.status === 'scheduled' && post.scheduledFor > new Date() && (
+                            <Badge className={`text-xs font-medium px-2.5 py-1 ${POST_STATUS_COLORS.scheduled.full}`}>
+                              <Clock className="h-3 w-3 mr-1.5" />
+                              Scheduled
+                            </Badge>
+                          )}
+                          {post.status === 'published' && (
+                            <Badge className={`text-xs font-medium px-2.5 py-1 ${POST_STATUS_COLORS.published.full}`}>
+                              <CheckCircle2 className="h-3 w-3 mr-1.5" />
+                              Published
+                            </Badge>
+                          )}
+                          {post.status === 'draft' && (
+                            <Badge className={`text-xs font-medium px-2.5 py-1 ${POST_STATUS_COLORS.draft.full}`}>
+                              <FileText className="h-3 w-3 mr-1.5" />
+                              Draft
+                            </Badge>
+                          )}
+                          {post.status === 'failed' && (
+                            <Badge className={`text-xs font-medium px-2.5 py-1 ${POST_STATUS_COLORS.failed.full}`}>
+                              <AlertCircle className="h-3 w-3 mr-1.5" />
+                              Failed
+                            </Badge>
+                          )}
+                          {post.scheduledFor <= new Date() && post.status === 'scheduled' && (
+                            <Badge className={`text-xs font-medium px-2.5 py-1 ${POST_STATUS_COLORS.published.full}`}>
+                              <CheckCircle2 className="h-3 w-3 mr-1.5" />
+                              Published
+                            </Badge>
+                          )}
+                          {campaign && (
+                            <Badge variant="outline" className="text-xs font-medium px-2.5 py-1 bg-purple-50 text-purple-700 border-purple-200 hover:bg-purple-100">
+                              {campaign.name}
+                            </Badge>
+                          )}
+                        </div>
+                        <p className={`mb-3 text-base leading-relaxed line-clamp-3 ${getPostStatusTextColor(post)}`}>
+                          {renderBoldText(post.content.text)}
+                        </p>
+                        <div className="flex items-center gap-2 flex-wrap">
+                          {/* Platform Chips - Always show if platforms exist */}
+                          {post.platforms && post.platforms.length > 0 ? (
+                            post.platforms.map((platform) => {
+                              const config = platformConfig[platform]
+                              if (!config) return null
+                              return (
+                                <Badge
+                                  key={platform}
+                                  variant="outline"
+                                  className={`text-xs font-medium px-2 py-0.5 border ${config.badgeColor}`}
+                                >
+                                  {config.name}
+                                </Badge>
+                              )
+                            })
+                          ) : (
+                            <Badge
+                              variant="outline"
+                              className="text-xs font-medium px-2 py-0.5 border bg-gray-50 text-gray-500 border-gray-200"
+                            >
+                              No platforms
+                            </Badge>
+                          )}
+                          {/* Media Indicator */}
+                          {post.content.mediaUrls && post.content.mediaUrls.length > 0 && (
+                            <Badge
+                              variant="outline"
+                              className="text-xs font-medium px-2 py-0.5 border bg-gray-50 text-gray-700 border-gray-200"
+                            >
+                              <ImageIcon className="h-3 w-3 mr-1" />
+                              {post.content.mediaUrls.length} {post.content.mediaUrls.length === 1 ? 'media' : 'media'}
+                            </Badge>
+                          )}
+                          {/* Hashtags Indicator */}
+                          {post.content.hashtags && post.content.hashtags.length > 0 && (
+                            <Badge
+                              variant="outline"
+                              className="text-xs font-medium px-2 py-0.5 border bg-purple-50 text-purple-700 border-purple-200"
+                            >
+                              <Hash className="h-3 w-3 mr-1" />
+                              {post.content.hashtags.length} {post.content.hashtags.length === 1 ? 'hashtag' : 'hashtags'}
+                            </Badge>
+                          )}
+                          {/* Mentions Indicator */}
+                          {post.content.mentions && post.content.mentions.length > 0 && (
+                            <Badge
+                              variant="outline"
+                              className="text-xs font-medium px-2 py-0.5 border bg-cyan-50 text-cyan-700 border-cyan-200"
+                            >
+                              <span className="mr-1">@</span>
+                              {post.content.mentions.length} {post.content.mentions.length === 1 ? 'mention' : 'mentions'}
+                            </Badge>
+                          )}
+                          {/* Post Type */}
+                          <Badge
+                            variant="outline"
+                            className="text-xs font-medium px-2 py-0.5 border bg-slate-50 text-slate-600 border-slate-200"
+                          >
+                            {post.campaignId ? 'Campaign Post' : 'Standalone'}
+                          </Badge>
+                        </div>
+                      </div>
                     </div>
-                  </TableCell>
-                  <TableCell>
-                    <Badge className={cn("gap-1", status.className)}>
-                      <StatusIcon className="h-3 w-3" />
-                      {status.label}
-                    </Badge>
-                  </TableCell>
-                </TableRow>
-              )
-            })
-          )}
-        </TableBody>
-      </Table>
-    </div>
+                  </div>
+
+                  {showActions && (
+                    <div className="flex-shrink-0">
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button 
+                            variant="ghost" 
+                            size="sm" 
+                            className="h-9 w-9 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-gray-100 rounded-md"
+                          >
+                            <MoreHorizontal className="h-4 w-4 text-gray-600" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="bg-white border-gray-300 shadow-lg">
+                          {onEditPost && (
+                            <DropdownMenuItem 
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                onEditPost(post)
+                              }}
+                              className="cursor-pointer"
+                            >
+                              <Edit className="h-4 w-4 mr-2" />
+                              View/Edit Post
+                            </DropdownMenuItem>
+                          )}
+                          {onDeletePost && (
+                            <DropdownMenuItem 
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                onDeletePost(post)
+                              }}
+                              className="text-red-600 cursor-pointer focus:text-red-600"
+                            >
+                              <Trash2 className="h-4 w-4 mr-2" />
+                              Delete Post
+                            </DropdownMenuItem>
+                          )}
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )
+          })}
+        </div>
+      </CardContent>
+    </Card>
   )
 }
 
