@@ -553,16 +553,23 @@ export default function SocialsPage() {
             <div className="flex flex-wrap gap-6 sm:gap-8">
               {accounts.map((account) => (
                 <div key={account.id} className="relative w-[120px] sm:w-[140px] flex-shrink-0">
-                  <div className="relative">
-                    <ConnectedSocialAccount
-                      account={account}
-                      onDisconnect={handleDisconnectAccount}
-                      showDisconnect={true}
-                    />
+                  <div className="relative group">
+                    <div
+                      onClick={() => router.push(`/workspace/${workspaceId}/socials/${account.id}`)}
+                      className="cursor-pointer transition-transform hover:scale-105"
+                      title={`View ${account.accountName} details`}
+                    >
+                      <ConnectedSocialAccount
+                        account={account}
+                        onDisconnect={handleDisconnectAccount}
+                        showDisconnect={true}
+                      />
+                    </div>
                     {/* Discord webhook configuration button */}
                     {account.platform === 'discord' && (
                       <button
-                        onClick={() => {
+                        onClick={(e) => {
+                          e.stopPropagation();
                           setSelectedDiscordAccount(account);
                           setDiscordWebhookDialogOpen(true);
                         }}
