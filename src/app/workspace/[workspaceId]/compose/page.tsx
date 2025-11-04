@@ -5,18 +5,25 @@ import { useParams, useRouter } from 'next/navigation'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useAuth } from '@/components/auth/auth-context'
 import { 
-  ArrowLeft, 
   FileText
 } from 'lucide-react'
-import { Button } from '@/components/ui/button'
 import { BrandedLoading } from '@/components/ui/branded-loading'
 import { SimpleComposeForm } from '@/components/forms/posts/simple-compose-form'
-import { ComposePreview } from '@/components/posts/compose-preview'
 import { MediaFile } from '@/components/ui/media-upload'
+import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
+import {
+  XPreview,
+  LinkedInPreview,
+  FacebookPreview,
+  ThreadsPreview,
+  GenericPreview,
+  RedditPreview
+} from '@/components/posts/platform-previews'
 import { DatabaseService } from '@/services/database-service'
 import { StorageService } from '@/services/storage-service'
 import { ScheduledPost } from '@/types/database'
 import { toast } from 'sonner'
+import Image from 'next/image'
 
 export default function ComposePage() {
   const params = useParams()
@@ -25,6 +32,7 @@ export default function ComposePage() {
   const { user } = useAuth()
   
   const { campaigns, currentWorkspace, refreshPosts } = useWorkspace()
+  const { socialAccounts, loading: socialAccountsLoading } = useSocialAccounts()
 
   // Get workspace-specific campaigns
   const workspaceCampaigns = campaigns.filter(c => c.workspaceId === workspaceId)
@@ -261,6 +269,115 @@ export default function ComposePage() {
     router.push(`/workspace/${workspaceId}/posts`)
   }
 
+  // Create a temporary ScheduledPost for preview
+  const previewPost: ScheduledPost = {
+    id: draftId || 'preview',
+    workspaceId,
+    ownerId: user?.uid || '',
+    createdBy: user?.uid || '',
+    updatedBy: user?.uid || '',
+    createdAt: new Date(),
+    updatedAt: new Date(),
+    content: {
+      text: content,
+      mediaUrls: mediaUrls,
+      hashtags: [],
+      mentions: []
+    },
+    platforms: selectedPlatforms.map(accountId => {
+      const account = socialAccounts.find(a => a.id === accountId)
+      return account?.platform || 'x'
+    }) as ('x' | 'linkedin' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'reddit' | 'tiktok' | 'pinterest' | 'discord')[],
+    scheduledFor: publishMode === 'schedule' && scheduledDate && scheduledTime
+      ? (() => {
+          const date = new Date(scheduledDate)
+          const [hours, minutes] = scheduledTime.split(':')
+          date.setHours(parseInt(hours), parseInt(minutes), 0, 0)
+          return date
+        })()
+      : new Date(),
+    status: 'draft' as const,
+    campaignId: selectedCampaign || null,
+    platformStatus: {}
+  }
+
+  // Get selected accounts for preview
+  const selectedAccounts = socialAccounts.filter(account => selectedPlatforms.includes(account.id))
+
+  // Get platform logo path
+  const getPlatformLogo = (platform: string) => {
+    switch (platform) {
+      case 'linkedin':
+        return '/linkedin-logo.svg'
+      case 'x':
+        return '/x-logo.svg'
+      case 'facebook':
+        return '/facebook-logo.svg'
+      case 'threads':
+        return '/threads-logo.webp'
+      case 'youtube':
+        return '/youtube-logo.svg'
+      case 'instagram':
+        return '/instagram-logo.png'
+      case 'reddit':
+        return '/reddit-logo.svg'
+      case 'tiktok':
+        return '/tiktok-logo.svg'
+      case 'pinterest':
+        return '/pinterest-logo.svg'
+      case 'discord':
+        return '/discord-logo.svg'
+      default:
+        return null
+    }
+  }
+
+  // Get platform display name
+  const getPlatformDisplayName = (platform: string) => {
+    switch (platform) {
+      case 'x':
+        return 'X (Twitter)'
+      case 'linkedin':
+        return 'LinkedIn'
+      case 'facebook':
+        return 'Facebook'
+      case 'threads':
+        return 'Threads'
+      case 'youtube':
+        return 'YouTube'
+      case 'instagram':
+        return 'Instagram'
+      case 'reddit':
+        return 'Reddit'
+      case 'tiktok':
+        return 'TikTok'
+      case 'pinterest':
+        return 'Pinterest'
+      case 'discord':
+        return 'Discord'
+      default:
+        return platform
+    }
+  }
+
+  // Render platform preview based on account platform
+  const renderPlatformPreview = (account: typeof socialAccounts[0]) => {
+    switch (account.platform) {
+      case 'x':
+        return <XPreview post={previewPost} account={account} />
+      case 'linkedin':
+        return <LinkedInPreview post={previewPost} account={account} />
+      case 'facebook':
+        return <FacebookPreview post={previewPost} account={account} />
+      case 'threads':
+        return <ThreadsPreview post={previewPost} account={account} />
+      case 'reddit':
+        return <RedditPreview post={previewPost} account={account} />
+      default:
+        return <GenericPreview post={previewPost} account={account} />
+    }
+  }
+
   if (!currentWorkspace) {
     return (
       <div className="flex items-center justify-center h-full">
@@ -274,17 +391,6 @@ export default function ComposePage() {
       {/* Header */}
       <div className="flex-shrink-0 border-b border-gray-200/50 bg-palette-cream p-3 sm:p-4 md:p-6">
         <div className="w-full px-3 sm:px-4 md:px-6 lg:px-8">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => router.push(`/workspace/${workspaceId}/dashboard`)}
-            className="mb-3 sm:mb-4 text-palette-navy hover:bg-palette-gold/10 text-sm"
-          >
-            <ArrowLeft className="h-4 w-4 mr-2" />
-            <span className="hidden sm:inline">Back to Dashboard</span>
-            <span className="sm:hidden">Back</span>
-          </Button>
-
           <div className="flex items-center gap-2 sm:gap-3">
             <div className="p-1.5 sm:p-2 rounded-lg bg-palette-navy/5">
               <FileText className="w-6 h-6 sm:w-8 sm:h-8 text-palette-navy" />
@@ -334,16 +440,61 @@ export default function ComposePage() {
 
             {/* Right Column - Preview */}
             <div className="hidden lg:block overflow-y-auto">
-              <div className="bg-white border border-gray-300 rounded-lg p-6 sticky top-0">
-                <ComposePreview
-                  content={content}
-                  mediaFiles={mediaFiles}
-                  selectedPlatforms={selectedPlatforms}
-                  userName={user?.displayName || 'User Name'}
-                  userHandle={user?.email?.split('@')[0] || 'username'}
-                  userAvatar={user?.photoURL || undefined}
-                  isLoading={!user}
-                />
+              <div className="p-6 sticky top-0">
+                {socialAccountsLoading ? (
+                  <div className="space-y-4 animate-pulse">
+                    <div className="h-4 bg-gray-200 rounded w-32"></div>
+                    <div className="bg-white border border-gray-300 rounded-lg p-4">
+                      <div className="flex gap-3">
+                        <div className="w-12 h-12 bg-gray-200 rounded-full"></div>
+                        <div className="flex-1 space-y-3">
+                          <div className="flex items-center gap-2">
+                            <div className="h-4 bg-gray-200 rounded w-24"></div>
+                            <div className="h-3 bg-gray-200 rounded w-20"></div>
+                          </div>
+                          <div className="space-y-2">
+                            <div className="h-4 bg-gray-200 rounded w-full"></div>
+                            <div className="h-4 bg-gray-200 rounded w-5/6"></div>
+                            <div className="h-4 bg-gray-200 rounded w-4/6"></div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                ) : selectedAccounts.length === 0 ? (
+                  <div className="text-center text-gray-500 py-8">
+                    <p className="text-sm">Select platforms to see preview</p>
+                  </div>
+                ) : (
+                  <div className="space-y-6">
+                    {selectedAccounts.map((account) => {
+                      const logoPath = getPlatformLogo(account.platform)
+                      const displayName = getPlatformDisplayName(account.platform)
+                      
+                      return (
+                        <div key={account.id} className="space-y-2">
+                          <div className="flex items-center gap-2 mb-2">
+                            {logoPath && (
+                              <div className="w-5 h-5 flex items-center justify-center flex-shrink-0">
+                                <Image
+                                  src={logoPath}
+                                  alt={displayName}
+                                  width={20}
+                                  height={20}
+                                  className="object-contain w-full h-full"
+                                />
+                              </div>
+                            )}
+                            <h3 className="text-sm font-semibold text-gray-700">
+                              {displayName}
+                            </h3>
+                          </div>
+                          {renderPlatformPreview(account)}
+                        </div>
+                      )
+                    })}
+                  </div>
+                )}
               </div>
             </div>
           </div>

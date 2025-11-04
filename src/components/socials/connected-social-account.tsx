@@ -16,6 +16,7 @@ interface ConnectedSocialAccountProps {
   selected?: boolean;
   onSelect?: (accountId: string) => void;
   size?: 'sm' | 'md' | 'lg';
+  showConnectedDate?: boolean;
 }
 
 const getPlatformIcon = (platform: string) => {
@@ -58,6 +59,7 @@ export function ConnectedSocialAccount({
   selected = false,
   onSelect,
   size = 'md',
+  showConnectedDate = true,
 }: ConnectedSocialAccountProps) {
   const platformIcon = getPlatformIcon(account.platform);
 
@@ -173,7 +175,7 @@ export function ConnectedSocialAccount({
             {account.accountHandle}
           </p>
         )}
-        {!selectable && (
+        {!selectable && showConnectedDate && (
           <p className="text-xs text-gray-400 mt-1">
             {account.connectedAt?.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
           </p>

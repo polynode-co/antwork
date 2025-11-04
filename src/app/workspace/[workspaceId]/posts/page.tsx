@@ -6,33 +6,23 @@ import { useWorkspace } from '@/contexts/workspace-context'
 import { useAuth } from '@/components/auth/auth-context'
 import { 
   ArrowLeft, 
-  Calendar, 
-  FileText, 
-  Clock, 
-  CheckCircle2, 
-  AlertCircle, 
-  MoreHorizontal,
-  Edit,
-  Trash2,
-  Twitter,
-  Linkedin,
-  Facebook,
-  AtSign
+  FileText,
+  Clock,
+  CheckCircle2,
+  AlertCircle,
+  Trash2
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
+import { Card, CardContent } from '@/components/ui/card'
 import { PostPreviewDialog } from '@/components/posts/post-preview-dialog'
+import { PostsTable } from '@/components/posts/posts-table'
 import { BrandedLoading } from '@/components/ui/branded-loading'
 import { EmptyState } from '@/components/ui/empty-state'
 import { CorporateButton } from '@/components/ui/corporate-button'
 import { ScheduledPost } from '@/types/database'
 import { toast } from 'sonner'
-import { Checkbox } from '@/components/ui/checkbox'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { FiltersSearch } from '@/components/ui/filters-search'
 import { POST_STATUS_COLORS } from '@/lib/status-constants'
-import { renderBoldText } from '@/lib/utils'
 
 export default function PostsPage() {
   const params = useParams()
@@ -52,12 +42,6 @@ export default function PostsPage() {
   const [sortBy, setSortBy] = React.useState<'date' | 'status' | 'campaign'>('date')
   const [sortOrder, setSortOrder] = React.useState<'asc' | 'desc'>('desc')
 
-  const platformConfig: Record<string, { icon: React.ElementType; color: string; bgColor: string; name: string }> = {
-    x: { icon: Twitter, color: 'text-white', bgColor: 'bg-black', name: 'X' },
-    linkedin: { icon: Linkedin, color: 'text-white', bgColor: 'bg-[#0A66C2]', name: 'LinkedIn' },
-    facebook: { icon: Facebook, color: 'text-white', bgColor: 'bg-[#1877F2]', name: 'Facebook' },
-    threads: { icon: AtSign, color: 'text-white', bgColor: 'bg-black', name: 'Threads' }
-  }
 
   // Reset local state when workspace changes
   React.useEffect(() => {
@@ -177,40 +161,41 @@ export default function PostsPage() {
   }
 
   const handlePostClick = (post: ScheduledPost) => {
-    // Navigate to post detail page
     router.push(`/workspace/${workspaceId}/posts/${post.id}`)
   }
 
-
-  const getPostStatusTextColor = (post: ScheduledPost) => {
-    const now = new Date()
-    const isPast = post.scheduledFor <= now && post.status === 'scheduled'
-    
-    if (post.status === 'failed') return 'text-red-600'
-    if (post.status === 'draft') return 'text-gray-700'
-    if (isPast) return 'text-gray-600'
-    return 'text-palette-navy'
+  const handleEditPost = (post: ScheduledPost) => {
+    setSelectedPost(post)
   }
 
-  const getPostDateDisplay = (post: ScheduledPost) => {
-    if (post.status === 'draft') {
-      return `Last edited ${post.updatedAt.toLocaleDateString('en-US', { 
-        month: 'short', 
-        day: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit'
-      })}`
+  const handleDeletePost = async (post: ScheduledPost) => {
+    try {
+      const response = await fetch('/api/posts/delete', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ postId: post.id, userId: user?.uid })
+      })
+      
+      if (response.ok) {
+        await refreshPosts()
+        toast.success('Post deleted successfully')
+      } else {
+        toast.error('Failed to delete post')
+      }
+    } catch (error) {
+      console.error('Error deleting post:', error)
+      toast.error('Failed to delete post')
     }
-    
-    return `${post.scheduledFor.toLocaleDateString('en-US', { 
-      weekday: 'long', 
-      year: 'numeric', 
-      month: 'long', 
-      day: 'numeric' 
-    })} at ${post.scheduledFor.toLocaleTimeString('en-US', { 
-      hour: '2-digit', 
-      minute: '2-digit' 
-    })}`
+  }
+
+  const handleSelectPost = (postId: string, checked: boolean) => {
+    const newSelected = new Set(selectedPosts)
+    if (checked) {
+      newSelected.add(postId)
+    } else {
+      newSelected.delete(postId)
+    }
+    setSelectedPosts(newSelected)
   }
 
   if (!currentWorkspace) {
@@ -410,165 +395,17 @@ export default function PostsPage() {
 
         {/* Posts List */}
         {filteredPosts.length > 0 ? (
-          <Card className="border-gray-300 bg-white">
-            <CardHeader>
-              <div className="flex items-center justify-between">
-                <CardTitle className="text-lg text-palette-navy">
-                  Posts ({filteredPosts.length})
-                </CardTitle>
-                <div className="flex items-center gap-2">
-                  <Checkbox
-                    checked={selectedPosts.size === filteredPosts.length && filteredPosts.length > 0}
-                    onCheckedChange={handleSelectAll}
-                  />
-                  <span className="text-sm text-gray-600">Select All</span>
-                </div>
-              </div>
-            </CardHeader>
-            <CardContent className="p-0">
-              <div className="space-y-0">
-                {filteredPosts.map((post) => {
-                  const campaign = campaigns.find(c => c.id === post.campaignId)
-                  const isSelected = selectedPosts.has(post.id)
-                  
-                  return (
-                    <div
-                      key={post.id}
-                      className={`border-b border-gray-200 last:border-b-0 p-4 hover:bg-gray-50 transition-colors ${
-                        isSelected ? 'bg-blue-50' : ''
-                      }`}
-                    >
-                      <div className="flex items-start gap-4">
-                        <Checkbox
-                          checked={isSelected}
-                          onCheckedChange={(checked) => {
-                            const newSelected = new Set(selectedPosts)
-                            if (checked) {
-                              newSelected.add(post.id)
-                            } else {
-                              newSelected.delete(post.id)
-                            }
-                            setSelectedPosts(newSelected)
-                          }}
-                        />
-                        
-                        <div 
-                          className="flex-1 cursor-pointer"
-                          onClick={() => handlePostClick(post)}
-                        >
-                          <div className="flex items-start justify-between gap-4">
-                            <div className="flex-1 min-w-0">
-                              <div className="flex items-center gap-3 mb-2">
-                                <div className={`flex items-center gap-2 text-sm font-semibold ${getPostStatusTextColor(post)}`}>
-                                  {post.status === 'draft' ? <Clock className="h-4 w-4" /> : <Calendar className="h-4 w-4" />}
-                                  {getPostDateDisplay(post)}
-                                </div>
-                                {post.status === 'scheduled' && post.scheduledFor > new Date() && (
-                                  <Badge className={`text-xs ${POST_STATUS_COLORS.scheduled.full} hover:${POST_STATUS_COLORS.scheduled.bg}`}>
-                                    <Clock className="h-3 w-3 mr-1" />
-                                    Scheduled
-                                  </Badge>
-                                )}
-                                {post.status === 'published' && (
-                                  <Badge className={`text-xs ${POST_STATUS_COLORS.published.full} hover:${POST_STATUS_COLORS.published.bg}`}>
-                                    <CheckCircle2 className="h-3 w-3 mr-1" />
-                                    Published
-                                  </Badge>
-                                )}
-                                {post.status === 'draft' && (
-                                  <Badge className={`text-xs ${POST_STATUS_COLORS.draft.full} hover:${POST_STATUS_COLORS.draft.bg}`}>
-                                    <FileText className="h-3 w-3 mr-1" />
-                                    Draft
-                                  </Badge>
-                                )}
-                                {post.status === 'failed' && (
-                                  <Badge className={`text-xs ${POST_STATUS_COLORS.failed.full} hover:${POST_STATUS_COLORS.failed.bg}`}>
-                                    <AlertCircle className="h-3 w-3 mr-1" />
-                                    Failed
-                                  </Badge>
-                                )}
-                                {post.scheduledFor <= new Date() && post.status === 'scheduled' && (
-                                  <Badge className={`text-xs ${POST_STATUS_COLORS.published.full} hover:${POST_STATUS_COLORS.published.bg}`}>
-                                    <CheckCircle2 className="h-3 w-3 mr-1" />
-                                    Published
-                                  </Badge>
-                                )}
-                                {campaign && (
-                                  <Badge variant="outline" className="text-xs bg-purple-50 text-purple-700 border-purple-300 hover:bg-purple-50">
-                                    {campaign.name}
-                                  </Badge>
-                                )}
-                              </div>
-                              <p className={`mb-3 line-clamp-2 ${getPostStatusTextColor(post)}`}>
-                                {renderBoldText(post.content.text)}
-                              </p>
-                              <div className="flex items-center gap-2">
-                                {post.platforms.map((platform) => {
-                                  const config = platformConfig[platform]
-                                  if (!config) return null
-                                  const Icon = config.icon
-                                  return (
-                                    <div
-                                      key={platform}
-                                      className={`w-7 h-7 rounded-md flex items-center justify-center ${config.bgColor} ${config.color}`}
-                                      title={config.name}
-                                    >
-                                      <Icon className="h-4 w-4" />
-                                    </div>
-                                  )
-                                })}
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
-                              <MoreHorizontal className="h-4 w-4" />
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end" className="bg-white border-gray-300">
-                            <DropdownMenuItem onClick={() => {
-                              setSelectedPost(post)
-                            }}>
-                              <Edit className="h-4 w-4 mr-2" />
-                              View/Edit Post
-                            </DropdownMenuItem>
-                            <DropdownMenuItem 
-                              onClick={async () => {
-                                try {
-                                  const response = await fetch('/api/posts/delete', {
-                                    method: 'DELETE',
-                                    headers: { 'Content-Type': 'application/json' },
-                                    body: JSON.stringify({ postId: post.id, userId: user?.uid })
-                                  })
-                                  
-                                  if (response.ok) {
-                                    await refreshPosts()
-                                    toast.success('Post deleted successfully')
-                                  } else {
-                                    toast.error('Failed to delete post')
-                                  }
-                                } catch (error) {
-                                  console.error('Error deleting post:', error)
-                                  toast.error('Failed to delete post')
-                                }
-                              }}
-                              className="text-red-600"
-                            >
-                              <Trash2 className="h-4 w-4 mr-2" />
-                              Delete Post
-                            </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      </div>
-                    </div>
-                  )
-                })}
-              </div>
-            </CardContent>
-          </Card>
+          <PostsTable
+            posts={filteredPosts}
+            campaigns={workspaceCampaigns}
+            selectedPosts={selectedPosts}
+            onSelectPost={handleSelectPost}
+            onSelectAll={handleSelectAll}
+            onPostClick={handlePostClick}
+            onEditPost={handleEditPost}
+            onDeletePost={handleDeletePost}
+            title={`Posts (${filteredPosts.length})`}
+          />
         ) : (
           <EmptyState
             icon={FileText}

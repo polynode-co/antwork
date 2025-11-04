@@ -412,7 +412,7 @@ export default function PostDetailPage() {
         <div>
           <h2 className="text-lg font-semibold text-palette-navy mb-4">Publishing Platforms</h2>
           {socialAccounts.length > 0 ? (
-            <div className="flex flex-wrap gap-6">
+            <div className="flex flex-wrap gap-3">
               {socialAccounts.map((account) => {
                 const platformStatus = post.platformStatus?.[account.platform as keyof typeof post.platformStatus]
                 
@@ -423,30 +423,31 @@ export default function PostDetailPage() {
                   >
                     <button
                       onClick={() => setSelectedPlatformAccount(selectedPlatformAccount?.id === account.id ? null : account)}
-                      className={`transition-transform hover:scale-105 ${
-                        selectedPlatformAccount?.id === account.id ? 'ring-2 ring-palette-gold rounded-lg p-1' : ''
+                      className={`transition-all hover:scale-105 rounded-lg ${
+                        selectedPlatformAccount?.id === account.id ? 'bg-black/10 p-1' : ''
                       }`}
                     >
                       <ConnectedSocialAccount
                         account={account}
-                        size="md"
+                        size="sm"
+                        showConnectedDate={false}
                       />
                     </button>
                     {/* Status Badge */}
                     {platformStatus && (
-                      <div className="mt-2 flex items-center gap-2">
+                      <div className="mt-1 flex items-center gap-2">
                         <Badge 
                           variant={platformStatus === 'success' ? 'default' : 'destructive'}
-                          className="text-xs"
+                          className="text-[10px] px-1.5 py-0.5"
                         >
                           {platformStatus === 'success' ? (
                             <>
-                              <CheckCircle2 className="h-3 w-3 mr-1" />
+                              <CheckCircle2 className="h-2.5 w-2.5 mr-0.5" />
                               Published
                             </>
                           ) : (
                             <>
-                              <XCircle className="h-3 w-3 mr-1" />
+                              <XCircle className="h-2.5 w-2.5 mr-0.5" />
                               Failed
                             </>
                           )}
