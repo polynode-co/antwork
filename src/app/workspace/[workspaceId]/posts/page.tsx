@@ -177,7 +177,8 @@ export default function PostsPage() {
   }
 
   const handlePostClick = (post: ScheduledPost) => {
-    setSelectedPost(post)
+    // Navigate to post detail page
+    router.push(`/workspace/${workspaceId}/posts/${post.id}`)
   }
 
 

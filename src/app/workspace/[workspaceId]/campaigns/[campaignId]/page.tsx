@@ -114,7 +114,8 @@ export default function CampaignDetailsPage() {
   }
 
   const handlePostClick = (post: ScheduledPost) => {
-    setSelectedPost(post)
+    // Navigate to post detail page
+    router.push(`/workspace/${workspaceId}/posts/${post.id}`)
   }
 
   const campaignStatus = getCampaignStatus(campaign)
