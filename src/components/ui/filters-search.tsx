@@ -1,7 +1,8 @@
 'use client'
 
 import React from 'react'
-import { Search, Filter, X, Check } from 'lucide-react'
+import Image from 'next/image'
+import { Search, Filter, X, Check, Clock, FileText, CheckCircle2, AlertCircle } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import {
@@ -24,6 +25,35 @@ import { cn } from '@/lib/utils'
 export interface FilterOption {
   value: string
   label: string
+  icon?: string // Optional icon path for platform logos
+}
+
+// Helper function to get platform logo path
+const getPlatformLogo = (platform: string): string | null => {
+  switch (platform) {
+    case 'linkedin':
+      return '/linkedin-logo.svg'
+    case 'x':
+      return '/x-logo.svg'
+    case 'facebook':
+      return '/facebook-logo.svg'
+    case 'threads':
+      return '/threads-logo.webp'
+    case 'youtube':
+      return '/youtube-logo.svg'
+    case 'instagram':
+      return '/instagram-logo.png'
+    case 'reddit':
+      return '/reddit-logo.svg'
+    case 'tiktok':
+      return '/tiktok-logo.svg'
+    case 'pinterest':
+      return '/pinterest-logo.svg'
+    case 'discord':
+      return '/discord-logo.svg'
+    default:
+      return null
+  }
 }
 
 export interface SortOption {
@@ -116,11 +146,10 @@ export function FiltersSearch({
 
   return (
     <Card className={cn(
-      "border-gray-300 bg-white shadow-sm",
-      "hover:shadow-md transition-shadow duration-200",
+      "border-transparent bg-transparent shadow-none",
       className
     )}>
-      <CardHeader className="pb-4 bg-gradient-to-r from-palette-cream/30 via-white to-palette-cream/20 border-b border-palette-navy/10">
+      <CardHeader className="pb-4 bg-transparent">
         <div className="flex items-center justify-between">
           <CardTitle className="text-lg font-bold text-palette-navy flex items-center gap-2">
             <div className="p-1.5 rounded-lg bg-gradient-to-br from-palette-gold/20 to-palette-gold/10 border border-palette-gold/30">
@@ -154,10 +183,10 @@ export function FiltersSearch({
               onChange={(e) => onSearchChange(e.target.value)}
               className={cn(
                 "pl-11 pr-4 h-11 border-gray-300 bg-white",
-                "focus:border-palette-gold focus:ring-2 focus:ring-palette-gold/20",
+                "focus:border-gray-400 focus:ring-2 focus:ring-gray-200",
                 "transition-all duration-200",
                 "placeholder:text-gray-400",
-                searchValue && "border-palette-gold/50 bg-palette-cream/20"
+                searchValue && "border-gray-400 bg-gray-100"
               )}
             />
           </div>
@@ -177,9 +206,9 @@ export function FiltersSearch({
                     variant="outline"
                     className={cn(
                       "w-full justify-between h-10 border-gray-300 bg-white",
-                      "hover:border-palette-gold/50 hover:bg-palette-cream/20",
+                      "hover:border-gray-400 hover:bg-gray-50",
                       "transition-all duration-200",
-                      filter.selected.length > 0 && "border-palette-gold/50 bg-palette-gold/5"
+                      filter.selected.length > 0 && "border-gray-400 bg-gray-100"
                     )}
                   >
                     <span className="truncate text-sm">
@@ -210,6 +239,26 @@ export function FiltersSearch({
                 >
                   {filter.options.map((option) => {
                     const isSelected = filter.selected.includes(option.value)
+                    const isPlatformFilter = filter.label === 'Platform'
+                    const isStatusFilter = filter.label === 'Status'
+                    const logoPath = isPlatformFilter ? (option.icon || getPlatformLogo(option.value)) : null
+                    
+                    // Get status icon
+                    const getStatusIcon = (status: string) => {
+                      switch (status.toLowerCase()) {
+                        case 'scheduled':
+                          return <Clock className="h-4 w-4 text-blue-600" />
+                        case 'draft':
+                          return <FileText className="h-4 w-4 text-gray-600" />
+                        case 'published':
+                          return <CheckCircle2 className="h-4 w-4 text-green-600" />
+                        case 'failed':
+                          return <AlertCircle className="h-4 w-4 text-red-600" />
+                        default:
+                          return null
+                      }
+                    }
+                    
                     return (
                       <DropdownMenuItem
                         key={option.value}
@@ -229,9 +278,27 @@ export function FiltersSearch({
                           isSelected && "bg-palette-gold/10"
                         )}
                       >
-                        <Label className="cursor-pointer text-sm capitalize font-medium">
-                          {option.label}
-                        </Label>
+                        <div className="flex items-center gap-2">
+                          {logoPath && (
+                            <div className="w-4 h-4 flex items-center justify-center flex-shrink-0">
+                              <Image
+                                src={logoPath}
+                                alt={option.label}
+                                width={16}
+                                height={16}
+                                className="object-contain w-full h-full"
+                              />
+                            </div>
+                          )}
+                          {isStatusFilter && !logoPath && (
+                            <div className="w-4 h-4 flex items-center justify-center flex-shrink-0">
+                              {getStatusIcon(option.value)}
+                            </div>
+                          )}
+                          <Label className="cursor-pointer text-sm capitalize font-medium">
+                            {option.label}
+                          </Label>
+                        </div>
                         {isSelected && (
                           <Check className="h-4 w-4 text-palette-navy" />
                         )}
@@ -244,22 +311,61 @@ export function FiltersSearch({
               {/* Active filter chips */}
               {filter.selected.length > 0 && (
                 <div className="flex flex-wrap gap-1.5 mt-2">
-                  {filter.selected.slice(0, 2).map((selectedValue) => {
+                  {filter.selected.map((selectedValue) => {
                     const option = filter.options.find((o) => o.value === selectedValue)
+                    const isPlatformFilter = filter.label === 'Platform'
+                    const isStatusFilter = filter.label === 'Status'
+                    const logoPath = isPlatformFilter && option ? (option.icon || getPlatformLogo(option.value)) : null
+                    
+                    // Get status icon for chips
+                    const getStatusIconForChip = (status: string) => {
+                      switch (status.toLowerCase()) {
+                        case 'scheduled':
+                          return <Clock className="h-3.5 w-3.5 text-blue-600" />
+                        case 'draft':
+                          return <FileText className="h-3.5 w-3.5 text-gray-600" />
+                        case 'published':
+                          return <CheckCircle2 className="h-3.5 w-3.5 text-green-600" />
+                        case 'failed':
+                          return <AlertCircle className="h-3.5 w-3.5 text-red-600" />
+                        default:
+                          return null
+                      }
+                    }
+                    
                     return (
                       <span
                         key={selectedValue}
-                        className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium rounded-md bg-gradient-to-r from-palette-gold/20 to-palette-gold/10 text-palette-navy border border-palette-gold/30"
+                        className={cn(
+                          "inline-flex items-center rounded-md bg-gray-100 border border-gray-300",
+                          (logoPath || (isStatusFilter && option)) ? "p-1.5" : "px-2 py-0.5 gap-1"
+                        )}
+                        title={option?.label}
                       >
-                        {option?.label}
+                        {logoPath ? (
+                          <div className="w-4 h-4 flex items-center justify-center flex-shrink-0">
+                            <Image
+                              src={logoPath}
+                              alt={option?.label || ''}
+                              width={16}
+                              height={16}
+                              className="object-contain w-full h-full"
+                            />
+                          </div>
+                        ) : isStatusFilter && option ? (
+                          <div className="w-3.5 h-3.5 flex items-center justify-center flex-shrink-0">
+                            {getStatusIconForChip(option.value)}
+                          </div>
+                        ) : (
+                          <>
+                            <span className="text-xs font-medium text-palette-navy">
+                              {option?.label}
+                            </span>
+                          </>
+                        )}
                       </span>
                     )
                   })}
-                  {filter.selected.length > 2 && (
-                    <span className="inline-flex items-center px-2 py-0.5 text-xs font-medium rounded-md bg-palette-navy/10 text-palette-navy/70 border border-palette-navy/20">
-                      +{filter.selected.length - 2}
-                    </span>
-                  )}
                 </div>
               )}
             </div>

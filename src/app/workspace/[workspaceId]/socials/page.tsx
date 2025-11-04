@@ -4,7 +4,7 @@ import { useEffect, useState, useCallback, useRef } from 'react';
 import { useSearchParams, useRouter, useParams } from 'next/navigation';
 import { useWorkspace } from '@/contexts/workspace-context';
 import { Button } from '@/components/ui/button';
-import { Share2, ArrowLeft, ArrowUpRight, Sparkles } from 'lucide-react';
+import { Share2, ArrowUpRight, Sparkles } from 'lucide-react';
 import { BrandedLoading } from '@/components/ui/branded-loading';
 import { PageHeader } from '@/components/ui/page-header';
 import { toast } from 'sonner';

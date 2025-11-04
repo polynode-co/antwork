@@ -212,14 +212,14 @@ export default function CampaignsPage() {
           subtitle="Organize and manage your social media campaigns"
           icon={Megaphone}
           action={
-            <Button
-              onClick={() => setCreateModalOpen(true)}
-              className="bg-palette-gold hover:bg-palette-gold/90 text-palette-navy font-semibold text-sm sm:text-base w-full sm:w-auto"
-            >
-              <Plus className="h-4 w-4 mr-2" />
-              <span className="hidden sm:inline">Create Campaign</span>
-              <span className="sm:hidden">Create</span>
-            </Button>
+          <Button
+            onClick={() => setCreateModalOpen(true)}
+            className="bg-palette-gold hover:bg-palette-gold/90 text-palette-navy font-semibold text-sm sm:text-base w-full sm:w-auto"
+          >
+            <Plus className="h-4 w-4 mr-2" />
+            <span className="hidden sm:inline">Create Campaign</span>
+            <span className="sm:hidden">Create</span>
+          </Button>
           }
         />
 

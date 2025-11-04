@@ -1,6 +1,7 @@
 'use client'
 
 import React from 'react'
+import Image from 'next/image'
 import { 
   Calendar, 
   Clock, 
@@ -18,27 +19,70 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Checkbox } from '@/components/ui/checkbox'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
-import { ScheduledPost, Campaign } from '@/types/database'
+import { ScheduledPost, Campaign, SocialAccount } from '@/types/database'
 import { POST_STATUS_COLORS } from '@/lib/status-constants'
 import { renderBoldText } from '@/lib/utils'
 
-// Platform configuration with badge colors
-const platformConfig: Record<string, { name: string; badgeColor: string }> = {
-  x: { name: 'X', badgeColor: 'bg-black/10 text-black border-black/20' },
-  linkedin: { name: 'LinkedIn', badgeColor: 'bg-blue-50 text-blue-700 border-blue-200' },
-  facebook: { name: 'Facebook', badgeColor: 'bg-blue-50 text-blue-600 border-blue-200' },
-  threads: { name: 'Threads', badgeColor: 'bg-gray-50 text-gray-700 border-gray-200' },
-  youtube: { name: 'YouTube', badgeColor: 'bg-red-50 text-red-700 border-red-200' },
-  instagram: { name: 'Instagram', badgeColor: 'bg-pink-50 text-pink-700 border-pink-200' },
-  reddit: { name: 'Reddit', badgeColor: 'bg-orange-50 text-orange-700 border-orange-200' },
-  tiktok: { name: 'TikTok', badgeColor: 'bg-gray-50 text-gray-700 border-gray-200' },
-  pinterest: { name: 'Pinterest', badgeColor: 'bg-red-50 text-red-600 border-red-200' },
-  discord: { name: 'Discord', badgeColor: 'bg-indigo-50 text-indigo-700 border-indigo-200' }
+// Get platform logo path
+const getPlatformLogo = (platform: string): string | null => {
+  switch (platform) {
+    case 'linkedin':
+      return '/linkedin-logo.svg'
+    case 'x':
+      return '/x-logo.svg'
+    case 'facebook':
+      return '/facebook-logo.svg'
+    case 'threads':
+      return '/threads-logo.webp'
+    case 'youtube':
+      return '/youtube-logo.svg'
+    case 'instagram':
+      return '/instagram-logo.png'
+    case 'reddit':
+      return '/reddit-logo.svg'
+    case 'tiktok':
+      return '/tiktok-logo.svg'
+    case 'pinterest':
+      return '/pinterest-logo.svg'
+    case 'discord':
+      return '/discord-logo.svg'
+    default:
+      return null
+  }
+}
+
+// Get platform display name
+const getPlatformDisplayName = (platform: string): string => {
+  switch (platform) {
+    case 'x':
+      return 'X (Twitter)'
+    case 'linkedin':
+      return 'LinkedIn'
+    case 'facebook':
+      return 'Facebook'
+    case 'threads':
+      return 'Threads'
+    case 'youtube':
+      return 'YouTube'
+    case 'instagram':
+      return 'Instagram'
+    case 'reddit':
+      return 'Reddit'
+    case 'tiktok':
+      return 'TikTok'
+    case 'pinterest':
+      return 'Pinterest'
+    case 'discord':
+      return 'Discord'
+    default:
+      return platform
+  }
 }
 
 interface PostsTableProps {
   posts: ScheduledPost[]
   campaigns?: Campaign[]
+  socialAccounts?: SocialAccount[] // Social accounts to map account IDs to platforms
   selectedPosts?: Set<string>
   onSelectPost?: (postId: string, checked: boolean) => void
   onSelectAll?: (checked: boolean) => void
@@ -81,9 +125,32 @@ const getPostDateDisplay = (post: ScheduledPost) => {
   })}`
 }
 
+// Helper function to extract unique platforms from a post
+// Handles both platform names and account IDs
+const getPostPlatforms = (post: ScheduledPost, socialAccounts: SocialAccount[] = []): string[] => {
+  const supportedPlatforms = ['x', 'linkedin', 'facebook', 'threads', 'youtube', 'instagram', 'reddit', 'tiktok', 'pinterest', 'discord']
+  const platformSet = new Set<string>()
+  
+  for (const platformOrId of post.platforms) {
+    // Check if it's already a platform name
+    if (supportedPlatforms.includes(platformOrId)) {
+      platformSet.add(platformOrId)
+    } else {
+      // Otherwise, treat it as an account ID and look it up
+      const account = socialAccounts.find(acc => acc.id === platformOrId)
+      if (account && account.platform) {
+        platformSet.add(account.platform)
+      }
+    }
+  }
+  
+  return Array.from(platformSet)
+}
+
 export function PostsTable({
   posts,
   campaigns = [],
+  socialAccounts = [],
   selectedPosts = new Set(),
   onSelectPost,
   onSelectAll,
@@ -204,30 +271,48 @@ export function PostsTable({
                         <p className={`mb-3 text-base leading-relaxed line-clamp-3 ${getPostStatusTextColor(post)}`}>
                           {renderBoldText(post.content.text)}
                         </p>
-                        <div className="flex items-center gap-2 flex-wrap">
-                          {/* Platform Chips - Always show if platforms exist */}
-                          {post.platforms && post.platforms.length > 0 ? (
-                            post.platforms.map((platform) => {
-                              const config = platformConfig[platform]
-                              if (!config) return null
+                        <div className="flex items-center gap-4 flex-wrap">
+                          {/* Platform Icons - Always show if platforms exist */}
+                          {(() => {
+                            const uniquePlatforms = getPostPlatforms(post, socialAccounts)
+                            if (uniquePlatforms.length === 0) {
                               return (
                                 <Badge
-                                  key={platform}
                                   variant="outline"
-                                  className={`text-xs font-medium px-2 py-0.5 border ${config.badgeColor}`}
+                                  className="text-xs font-medium px-2 py-0.5 border bg-gray-50 text-gray-500 border-gray-200"
                                 >
-                                  {config.name}
+                                  No platforms
                                 </Badge>
                               )
+                            }
+                            
+                            return uniquePlatforms.map((platform) => {
+                              const logoPath = getPlatformLogo(platform)
+                              const displayName = getPlatformDisplayName(platform)
+                              
+                              return (
+                                <div
+                                  key={platform}
+                                  className="flex items-center justify-center flex-shrink-0"
+                                  title={displayName}
+                                >
+                                  {logoPath ? (
+                                    <div className="w-4 h-4 flex items-center justify-center">
+                                      <Image
+                                        src={logoPath}
+                                        alt={displayName}
+                                        width={16}
+                                        height={16}
+                                        className="object-contain w-full h-full"
+                                      />
+                                    </div>
+                                  ) : (
+                                    <span className="text-xs font-semibold text-gray-600">{platform}</span>
+                                  )}
+                                </div>
+                              )
                             })
-                          ) : (
-                            <Badge
-                              variant="outline"
-                              className="text-xs font-medium px-2 py-0.5 border bg-gray-50 text-gray-500 border-gray-200"
-                            >
-                              No platforms
-                            </Badge>
-                          )}
+                          })()}
                           {/* Media Indicator */}
                           {post.content.mediaUrls && post.content.mediaUrls.length > 0 && (
                             <Badge
@@ -258,13 +343,6 @@ export function PostsTable({
                               {post.content.mentions.length} {post.content.mentions.length === 1 ? 'mention' : 'mentions'}
                             </Badge>
                           )}
-                          {/* Post Type */}
-                          <Badge
-                            variant="outline"
-                            className="text-xs font-medium px-2 py-0.5 border bg-slate-50 text-slate-600 border-slate-200"
-                          >
-                            {post.campaignId ? 'Campaign Post' : 'Standalone'}
-                          </Badge>
                         </div>
                       </div>
                     </div>
