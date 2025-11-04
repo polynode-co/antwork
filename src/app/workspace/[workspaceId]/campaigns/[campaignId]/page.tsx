@@ -4,12 +4,15 @@ import React from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useAuth } from '@/components/auth/auth-context'
-import { ArrowLeft, Calendar, CalendarDays, Repeat, Edit, FileText, Clock, CheckCircle2, Filter, AlertCircle, Archive } from 'lucide-react'
+import { ArrowLeft, Calendar, CalendarDays, Repeat, Edit, FileText, Clock, CheckCircle2, AlertCircle, ChevronDown, ChevronUp, Target } from 'lucide-react'
+import Image from 'next/image'
+import { FiltersSearch } from '@/components/ui/filters-search'
+import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
-import { UpdateCampaignDialog } from '@/components/forms/campaigns/update-campaign-form'
+import { CreateCampaignModal } from '@/components/forms/campaigns/create-campaign-modal'
 import { PostPreviewDialog } from '@/components/posts/post-preview-dialog'
 import { PostsTable } from '@/components/posts/posts-table'
 import { BrandedLoading } from '@/components/ui/branded-loading'
@@ -60,43 +63,195 @@ export default function CampaignDetailsPage() {
   
   const { campaigns, scheduledPosts, refreshPosts, currentWorkspace } = useWorkspace()
   const { user } = useAuth()
+  const { socialAccounts } = useSocialAccounts()
   const [updateDialogOpen, setUpdateDialogOpen] = React.useState(false)
   const [selectedPost, setSelectedPost] = React.useState<ScheduledPost | null>(null)
-  const [activeFilter, setActiveFilter] = React.useState<'all' | 'scheduled' | 'draft' | 'published' | 'failed'>('all')
+  const [searchQuery, setSearchQuery] = React.useState('')
+  const [statusFilter, setStatusFilter] = React.useState<string[]>([])
+  const [platformFilter, setPlatformFilter] = React.useState<string[]>([])
+  const [sortBy, setSortBy] = React.useState<'date' | 'status'>('date')
+  const [sortOrder, setSortOrder] = React.useState<'asc' | 'desc'>('desc')
+  const [collapsedGroups, setCollapsedGroups] = React.useState<{
+    scheduled: boolean
+    published: boolean
+    draft: boolean
+    failed: boolean
+  }>({
+    scheduled: false,
+    published: false,
+    draft: false,
+    failed: false
+  })
   
   const campaign = campaigns.find(c => c.id === campaignId)
   const campaignPosts = scheduledPosts.filter(post => post.campaignId === campaignId)
+  
+  const toggleGroup = (group: 'scheduled' | 'published' | 'draft' | 'failed') => {
+    setCollapsedGroups(prev => ({
+      ...prev,
+      [group]: !prev[group]
+    }))
+  }
   
   // Reset local state when workspace changes
   React.useEffect(() => {
     setUpdateDialogOpen(false)
     setSelectedPost(null)
-    setActiveFilter('all')
+    setSearchQuery('')
+    setStatusFilter([])
+    setPlatformFilter([])
+    setSortBy('date')
+    setSortOrder('desc')
   }, [workspaceId])
   
-  // Filter posts based on active filter
+  // Filter posts based on search, status, and platform filters
   const getFilteredPosts = () => {
     const now = new Date()
-    
-    switch (activeFilter) {
-      case 'scheduled':
-        return campaignPosts.filter(post => post.status === 'scheduled' && post.scheduledFor > now)
-          .sort((a, b) => a.scheduledFor.getTime() - b.scheduledFor.getTime())
-      case 'draft':
-        return campaignPosts.filter(post => post.status === 'draft')
-          .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
-      case 'published':
-        return campaignPosts.filter(post => post.status === 'published' || (post.scheduledFor <= now && post.status === 'scheduled'))
-          .sort((a, b) => b.scheduledFor.getTime() - a.scheduledFor.getTime())
-      case 'failed':
-        return campaignPosts.filter(post => post.status === 'failed')
-          .sort((a, b) => b.scheduledFor.getTime() - a.scheduledFor.getTime())
-      default:
-        return campaignPosts.sort((a, b) => b.scheduledFor.getTime() - a.scheduledFor.getTime())
+    let filtered = campaignPosts
+
+    // Search filter
+    if (searchQuery.trim()) {
+      const query = searchQuery.toLowerCase()
+      filtered = filtered.filter(post => 
+        post.content?.text?.toLowerCase().includes(query) ||
+        post.campaignId?.toLowerCase().includes(query)
+      )
     }
+
+    // Status filter
+    if (statusFilter.length > 0) {
+      filtered = filtered.filter(post => {
+        const matchesStatus = statusFilter.some(filterStatus => {
+          if (filterStatus === 'scheduled') {
+            return post.status === 'scheduled' && post.scheduledFor > now
+          } else if (filterStatus === 'published') {
+            return post.status === 'published' || (post.status === 'scheduled' && post.scheduledFor <= now)
+          } else {
+            return post.status === filterStatus
+          }
+        })
+        return matchesStatus
+      })
+    }
+
+    // Platform filter
+    if (platformFilter.length > 0) {
+      const supportedPlatforms = ['x', 'linkedin', 'facebook', 'threads', 'youtube', 'instagram', 'reddit', 'tiktok', 'pinterest', 'discord']
+      
+      filtered = filtered.filter(post => {
+        // Get unique platforms from the post (handles both platform names and account IDs)
+        const postPlatforms = new Set<string>()
+        for (const platformOrId of post.platforms) {
+          // Check if it's already a platform name
+          if (supportedPlatforms.includes(platformOrId)) {
+            postPlatforms.add(platformOrId)
+          } else {
+            // Otherwise, treat it as an account ID and look it up
+            const account = socialAccounts.find(acc => acc.id === platformOrId)
+            if (account && account.platform) {
+              postPlatforms.add(account.platform)
+            }
+          }
+        }
+        
+        // Check if any of the post's platforms match the selected filters
+        return platformFilter.some(platform => postPlatforms.has(platform))
+      })
+    }
+
+    // Sort posts
+    return filtered.sort((a, b) => {
+      let comparison = 0
+      
+      switch (sortBy) {
+        case 'date':
+          comparison = a.scheduledFor.getTime() - b.scheduledFor.getTime()
+          break
+        case 'status':
+          comparison = a.status.localeCompare(b.status)
+          break
+      }
+
+      return sortOrder === 'asc' ? comparison : -comparison
+    })
   }
 
   const filteredPosts = getFilteredPosts()
+
+  // Group posts by status (always group, even with filters)
+  const groupedPosts = React.useMemo(() => {
+    const now = new Date()
+    const groups: {
+      scheduled: ScheduledPost[]
+      published: ScheduledPost[]
+      draft: ScheduledPost[]
+      failed: ScheduledPost[]
+    } = {
+      scheduled: [],
+      published: [],
+      draft: [],
+      failed: []
+    }
+
+    filteredPosts.forEach(post => {
+      // Handle scheduled posts that are past their scheduled time
+      if (post.status === 'scheduled' && post.scheduledFor > now) {
+        groups.scheduled.push(post)
+      } else if (post.status === 'published' || (post.status === 'scheduled' && post.scheduledFor <= now)) {
+        groups.published.push(post)
+      } else if (post.status === 'draft') {
+        groups.draft.push(post)
+      } else if (post.status === 'failed') {
+        groups.failed.push(post)
+      }
+    })
+
+    // Sort each group by date
+    // Scheduled: closest date first (ascending)
+    groups.scheduled.sort((a, b) => {
+      return a.scheduledFor.getTime() - b.scheduledFor.getTime()
+    })
+    
+    // Published, Draft, Failed: newest first (descending)
+    groups.published.sort((a, b) => {
+      const dateA = a.publishedAt?.getTime() || a.scheduledFor.getTime()
+      const dateB = b.publishedAt?.getTime() || b.scheduledFor.getTime()
+      return dateB - dateA
+    })
+    
+    groups.draft.sort((a, b) => {
+      return b.updatedAt.getTime() - a.updatedAt.getTime()
+    })
+    
+    groups.failed.sort((a, b) => {
+      return b.scheduledFor.getTime() - a.scheduledFor.getTime()
+    })
+
+    return groups
+  }, [filteredPosts])
+
+  // Get unique platforms from campaign posts (must be before early return)
+  const getUniquePlatforms = React.useMemo(() => {
+    const platformSet = new Set<string>()
+    const supportedPlatforms = ['x', 'linkedin', 'facebook', 'threads', 'youtube', 'instagram', 'reddit', 'tiktok', 'pinterest', 'discord']
+    
+    campaignPosts.forEach(post => {
+      post.platforms.forEach(platformOrId => {
+        // Check if it's already a platform name
+        if (supportedPlatforms.includes(platformOrId)) {
+          platformSet.add(platformOrId)
+        } else {
+          // Otherwise, treat it as an account ID and look it up
+          const account = socialAccounts.find(acc => acc.id === platformOrId)
+          if (account && account.platform) {
+            platformSet.add(account.platform)
+          }
+        }
+      })
+    })
+    
+    return Array.from(platformSet)
+  }, [campaignPosts, socialAccounts])
 
   if (!campaign || !currentWorkspace) {
     return (
@@ -136,6 +291,34 @@ export default function CampaignDetailsPage() {
 
   const campaignStatus = getCampaignStatus(campaign)
 
+  // Get platform logo path
+  const getPlatformLogo = (platform: string): string | null => {
+    switch (platform) {
+      case 'linkedin':
+        return '/linkedin-logo.svg'
+      case 'x':
+        return '/x-logo.svg'
+      case 'facebook':
+        return '/facebook-logo.svg'
+      case 'threads':
+        return '/threads-logo.webp'
+      case 'youtube':
+        return '/youtube-logo.svg'
+      case 'instagram':
+        return '/instagram-logo.png'
+      case 'reddit':
+        return '/reddit-logo.svg'
+      case 'tiktok':
+        return '/tiktok-logo.svg'
+      case 'pinterest':
+        return '/pinterest-logo.svg'
+      case 'discord':
+        return '/discord-logo.svg'
+      default:
+        return null
+    }
+  }
+
   return (
     <div className="flex-1 overflow-auto bg-palette-cream">
       <div className="max-w-7xl mx-auto p-6 md:p-8">
@@ -165,6 +348,34 @@ export default function CampaignDetailsPage() {
               {campaign.description && (
                 <p className="text-lg text-palette-navy/70">{campaign.description}</p>
               )}
+              {getUniquePlatforms.length > 0 && (
+                <div className="flex items-center gap-4 mt-3">
+                  {getUniquePlatforms.map((platform) => {
+                    const logoPath = getPlatformLogo(platform)
+                    return (
+                      <div
+                        key={platform}
+                        className="flex items-center justify-center"
+                        title={platform.charAt(0).toUpperCase() + platform.slice(1)}
+                      >
+                        {logoPath ? (
+                          <Image
+                            src={logoPath}
+                            alt={platform}
+                            width={28}
+                            height={28}
+                            className="object-contain"
+                          />
+                        ) : (
+                          <span className="text-sm font-semibold text-gray-600">
+                            {platform.charAt(0).toUpperCase()}
+                          </span>
+                        )}
+                      </div>
+                    )
+                  })}
+                </div>
+              )}
             </div>
             <Button
               variant="outline"
@@ -177,83 +388,8 @@ export default function CampaignDetailsPage() {
           </div>
         </div>
 
-        {/* Campaign Details */}
-        <Card className="mb-6 border-gray-300 bg-white">
-          <CardHeader>
-            <CardTitle className="text-lg text-palette-navy">Campaign Details</CardTitle>
-          </CardHeader>
-          <CardContent className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="flex items-start gap-3">
-              <div className="w-8 h-8 bg-blue-50 rounded-lg flex items-center justify-center flex-shrink-0">
-                <CalendarDays className="h-4 w-4 text-blue-600" />
-              </div>
-              <div>
-                <p className="text-xs font-medium text-gray-500 mb-1">Start Date</p>
-                <p className="text-sm text-palette-navy">
-                  {campaign.startDate ? new Date(campaign.startDate).toLocaleDateString('en-US', { 
-                    weekday: 'long', 
-                    year: 'numeric', 
-                    month: 'long', 
-                    day: 'numeric' 
-                  }) : 'Not set'}
-                </p>
-              </div>
-            </div>
-            <div className="flex items-start gap-3">
-              <div className="w-8 h-8 bg-orange-50 rounded-lg flex items-center justify-center flex-shrink-0">
-                <Calendar className="h-4 w-4 text-orange-600" />
-              </div>
-              <div>
-                <p className="text-xs font-medium text-gray-500 mb-1">End Date</p>
-                <p className="text-sm text-palette-navy">
-                  {campaign.endDate ? new Date(campaign.endDate).toLocaleDateString('en-US', { 
-                    weekday: 'long', 
-                    year: 'numeric', 
-                    month: 'long', 
-                    day: 'numeric' 
-                  }) : 'Not set'}
-                </p>
-              </div>
-            </div>
-            <div className="flex items-start gap-3">
-              <div className="w-8 h-8 bg-green-50 rounded-lg flex items-center justify-center flex-shrink-0">
-                <Repeat className="h-4 w-4 text-green-600" />
-              </div>
-              <div>
-                <p className="text-xs font-medium text-gray-500 mb-1">Post Frequency</p>
-                <p className="text-sm text-palette-navy capitalize">
-                  {campaign.postFrequency?.replace('-', ' ') || 'Not set'}
-                </p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Campaign Settings */}
-        {(campaign.settings.targetAudience || campaign.settings.contentTheme) && (
-          <Card className="mb-6 border-gray-300 bg-white">
-            <CardHeader>
-              <CardTitle className="text-lg text-palette-navy">Campaign Settings</CardTitle>
-            </CardHeader>
-            <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {campaign.settings.targetAudience && (
-                <div>
-                  <p className="text-xs font-medium text-gray-500 mb-1">Target Audience</p>
-                  <p className="text-sm text-palette-navy">{campaign.settings.targetAudience}</p>
-                </div>
-              )}
-              {campaign.settings.contentTheme && (
-                <div>
-                  <p className="text-xs font-medium text-gray-500 mb-1">Content Theme</p>
-                  <p className="text-sm text-palette-navy">{campaign.settings.contentTheme}</p>
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        )}
-
         {/* Stats Overview */}
-        <div className="grid grid-cols-1 md:grid-cols-5 gap-4 mb-8">
+        <div className="grid grid-cols-1 md:grid-cols-5 gap-4 mb-6">
           <Card className="border-gray-300 bg-white">
             <CardContent className="pt-6">
               <div className="flex items-center gap-3">
@@ -325,101 +461,275 @@ export default function CampaignDetailsPage() {
           </Card>
         </div>
 
-        {/* Create Post Button and Filter */}
-        <div className="mb-6 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Filter className="h-4 w-4 text-gray-500" />
-            <div className="flex gap-2">
-              {[
-                { key: 'all', label: 'All Posts', icon: FileText, count: campaignPosts.length },
-                { key: 'scheduled', label: 'Scheduled', icon: Clock, count: campaignPosts.filter(post => post.status === 'scheduled' && post.scheduledFor > new Date()).length },
-                { key: 'draft', label: 'Drafts', icon: Archive, count: campaignPosts.filter(post => post.status === 'draft').length },
-                { key: 'published', label: 'Published', icon: CheckCircle2, count: campaignPosts.filter(post => post.status === 'published' || (post.scheduledFor <= new Date() && post.status === 'scheduled')).length },
-                { key: 'failed', label: 'Failed', icon: AlertCircle, count: campaignPosts.filter(post => post.status === 'failed').length }
-              ].map((filter) => {
-                const IconComponent = filter.icon
-                return (
-                  <Button
-                    key={filter.key}
-                    variant={activeFilter === filter.key ? 'default' : 'outline'}
-                    size="sm"
-                    onClick={() => setActiveFilter(filter.key as 'all' | 'scheduled' | 'draft' | 'published' | 'failed')}
-                    className={activeFilter === filter.key 
-                      ? 'bg-palette-gold hover:bg-palette-gold/90 text-palette-navy' 
-                      : 'border-gray-300 bg-white hover:bg-gray-50'
-                    }
-                  >
-                    <IconComponent className="h-4 w-4 mr-2" />
-                    {filter.label}
-                    {filter.count > 0 && (
-                      <Badge variant="secondary" className="ml-2 text-xs">
-                        {filter.count}
-                      </Badge>
-                    )}
-                  </Button>
-                )
-              })}
+        {/* Campaign Details (Unified) */}
+        <Card className="mb-6 border-gray-300 bg-white">
+          <CardHeader>
+            <CardTitle className="text-lg text-palette-navy">Campaign Details</CardTitle>
+          </CardHeader>
+          <CardContent className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+            <div className="flex items-start gap-3">
+              <div className="w-8 h-8 bg-blue-50 rounded-lg flex items-center justify-center flex-shrink-0">
+                <CalendarDays className="h-4 w-4 text-blue-600" />
+              </div>
+              <div>
+                <p className="text-xs font-medium text-gray-500 mb-1">Start Date</p>
+                <p className="text-sm text-palette-navy">
+                  {campaign.startDate ? new Date(campaign.startDate).toLocaleDateString('en-US', { 
+                    weekday: 'long', 
+                    year: 'numeric', 
+                    month: 'long', 
+                    day: 'numeric' 
+                  }) : 'Not set'}
+                </p>
+              </div>
+            </div>
+            <div className="flex items-start gap-3">
+              <div className="w-8 h-8 bg-orange-50 rounded-lg flex items-center justify-center flex-shrink-0">
+                <Calendar className="h-4 w-4 text-orange-600" />
+              </div>
+              <div>
+                <p className="text-xs font-medium text-gray-500 mb-1">End Date</p>
+                <p className="text-sm text-palette-navy">
+                  {campaign.endDate ? new Date(campaign.endDate).toLocaleDateString('en-US', { 
+                    weekday: 'long', 
+                    year: 'numeric', 
+                    month: 'long', 
+                    day: 'numeric' 
+                  }) : 'Not set'}
+                </p>
+              </div>
+            </div>
+            <div className="flex items-start gap-3">
+              <div className="w-8 h-8 bg-green-50 rounded-lg flex items-center justify-center flex-shrink-0">
+                <Repeat className="h-4 w-4 text-green-600" />
+              </div>
+              <div>
+                <p className="text-xs font-medium text-gray-500 mb-1">Post Frequency</p>
+                <p className="text-sm text-palette-navy capitalize">
+                  {campaign.postFrequency?.replace('-', ' ') || 'Not set'}
+                </p>
+              </div>
+            </div>
+            {campaign.settings.targetAudience && (
+              <div className="flex items-start gap-3">
+                <div className="w-8 h-8 bg-purple-50 rounded-lg flex items-center justify-center flex-shrink-0">
+                  <Target className="h-4 w-4 text-purple-600" />
+                </div>
+                <div>
+                  <p className="text-xs font-medium text-gray-500 mb-1">Target Audience</p>
+                  <p className="text-sm text-palette-navy">{campaign.settings.targetAudience}</p>
+                </div>
+              </div>
+            )}
+            {campaign.settings.contentTheme && (
+              <div className="flex items-start gap-3">
+                <div className="w-8 h-8 bg-indigo-50 rounded-lg flex items-center justify-center flex-shrink-0">
+                  <FileText className="h-4 w-4 text-indigo-600" />
+                </div>
+                <div>
+                  <p className="text-xs font-medium text-gray-500 mb-1">Content Theme</p>
+                  <p className="text-sm text-palette-navy">{campaign.settings.contentTheme}</p>
             </div>
           </div>
-          <div className="flex gap-2">
-            {campaignPosts.filter(post => post.status === 'draft').length > 0 && (
-              <Button 
-                className="bg-palette-navy hover:bg-palette-navy/90 text-white"
-                onClick={() => router.push(`/workspace/${workspaceId}/campaigns/${campaignId}/review`)}
-              >
-                <CheckCircle2 className="h-4 w-4 mr-2" />
-                Review & Approve Drafts
-              </Button>
             )}
-            <Button 
-              className="bg-palette-gold hover:bg-palette-gold/90 text-palette-navy"
-              onClick={() => router.push(`/workspace/${workspaceId}/compose`)}
-            >
-              <Calendar className="h-4 w-4 mr-2" />
-              Schedule New Post
-            </Button>
-          </div>
+          </CardContent>
+        </Card>
+
+        {/* Filters and Actions */}
+        <div className="mb-6 space-y-4">
+          <FiltersSearch
+            searchPlaceholder="Search posts by content..."
+            searchValue={searchQuery}
+            onSearchChange={setSearchQuery}
+            statusFilter={{
+              options: [
+                { value: 'scheduled', label: 'Scheduled' },
+                { value: 'draft', label: 'Draft' },
+                { value: 'published', label: 'Published' },
+                { value: 'failed', label: 'Failed' },
+              ],
+              selected: statusFilter,
+              onSelectionChange: setStatusFilter,
+            }}
+            platformFilter={{
+              options: [
+                { value: 'x', label: 'X (Twitter)' },
+                { value: 'linkedin', label: 'LinkedIn' },
+                { value: 'facebook', label: 'Facebook' },
+                { value: 'threads', label: 'Threads' },
+                { value: 'youtube', label: 'YouTube' },
+                { value: 'instagram', label: 'Instagram' },
+                { value: 'reddit', label: 'Reddit' },
+                { value: 'tiktok', label: 'TikTok' },
+                { value: 'pinterest', label: 'Pinterest' },
+                { value: 'discord', label: 'Discord' },
+              ],
+              selected: platformFilter,
+              onSelectionChange: setPlatformFilter,
+            }}
+            sortOptions={[
+              { value: 'date-desc', label: 'Date (Newest)' },
+              { value: 'date-asc', label: 'Date (Oldest)' },
+              { value: 'status-asc', label: 'Status (A-Z)' },
+              { value: 'status-desc', label: 'Status (Z-A)' },
+            ]}
+            sortValue={`${sortBy}-${sortOrder}`}
+            onSortChange={(value) => {
+              const [field, order] = value.split('-')
+              setSortBy(field as 'date' | 'status')
+              setSortOrder(order as 'asc' | 'desc')
+            }}
+            onClearFilters={() => {
+              setSearchQuery('')
+              setStatusFilter([])
+              setPlatformFilter([])
+              setSortBy('date')
+              setSortOrder('desc')
+            }}
+            className="mb-4"
+          />
         </div>
 
         {/* Filtered Posts */}
         {filteredPosts.length > 0 ? (
+          <div className="space-y-8">
+            {/* Scheduled Posts */}
+            {groupedPosts.scheduled.length > 0 && (
+              <div>
+                <button
+                  onClick={() => toggleGroup('scheduled')}
+                  className="mb-4 flex items-center gap-2 w-full text-left hover:opacity-80 transition-opacity"
+                >
+                  <Clock className="h-5 w-5 text-blue-600" />
+                  <h2 className="text-lg font-semibold text-palette-navy flex-1">
+                    Scheduled ({groupedPosts.scheduled.length})
+                  </h2>
+                  {collapsedGroups.scheduled ? (
+                    <ChevronDown className="h-5 w-5 text-palette-navy/60" />
+                  ) : (
+                    <ChevronUp className="h-5 w-5 text-palette-navy/60" />
+                  )}
+                </button>
+                {!collapsedGroups.scheduled && (
+                  <PostsTable
+                    posts={groupedPosts.scheduled}
+                    campaigns={[campaign]}
+                    onPostClick={handlePostClick}
+                    onEditPost={handleEditPost}
+                    onDeletePost={handleDeletePost}
+                  />
+                )}
+              </div>
+            )}
+
+            {/* Published Posts */}
+            {groupedPosts.published.length > 0 && (
+              <div>
+                <button
+                  onClick={() => toggleGroup('published')}
+                  className="mb-4 flex items-center gap-2 w-full text-left hover:opacity-80 transition-opacity"
+                >
+                  <CheckCircle2 className="h-5 w-5 text-green-600" />
+                  <h2 className="text-lg font-semibold text-palette-navy flex-1">
+                    Published ({groupedPosts.published.length})
+                  </h2>
+                  {collapsedGroups.published ? (
+                    <ChevronDown className="h-5 w-5 text-palette-navy/60" />
+                  ) : (
+                    <ChevronUp className="h-5 w-5 text-palette-navy/60" />
+                  )}
+                </button>
+                {!collapsedGroups.published && (
+                  <PostsTable
+                    posts={groupedPosts.published}
+                    campaigns={[campaign]}
+                    onPostClick={handlePostClick}
+                    onEditPost={handleEditPost}
+                    onDeletePost={handleDeletePost}
+                  />
+                )}
+              </div>
+            )}
+
+            {/* Draft Posts */}
+            {groupedPosts.draft.length > 0 && (
+              <div>
+                <button
+                  onClick={() => toggleGroup('draft')}
+                  className="mb-4 flex items-center gap-2 w-full text-left hover:opacity-80 transition-opacity"
+                >
+                  <FileText className="h-5 w-5 text-gray-600" />
+                  <h2 className="text-lg font-semibold text-palette-navy flex-1">
+                    Drafts ({groupedPosts.draft.length})
+                  </h2>
+                  {collapsedGroups.draft ? (
+                    <ChevronDown className="h-5 w-5 text-palette-navy/60" />
+                  ) : (
+                    <ChevronUp className="h-5 w-5 text-palette-navy/60" />
+                  )}
+                </button>
+                {!collapsedGroups.draft && (
+                  <PostsTable
+                    posts={groupedPosts.draft}
+                    campaigns={[campaign]}
+                    onPostClick={handlePostClick}
+                    onEditPost={handleEditPost}
+                    onDeletePost={handleDeletePost}
+                  />
+                )}
+              </div>
+            )}
+
+            {/* Failed Posts */}
+            {groupedPosts.failed.length > 0 && (
+              <div>
+                <button
+                  onClick={() => toggleGroup('failed')}
+                  className="mb-4 flex items-center gap-2 w-full text-left hover:opacity-80 transition-opacity"
+                >
+                  <AlertCircle className="h-5 w-5 text-red-600" />
+                  <h2 className="text-lg font-semibold text-palette-navy flex-1">
+                    Failed ({groupedPosts.failed.length})
+                  </h2>
+                  {collapsedGroups.failed ? (
+                    <ChevronDown className="h-5 w-5 text-palette-navy/60" />
+                  ) : (
+                    <ChevronUp className="h-5 w-5 text-palette-navy/60" />
+                  )}
+                </button>
+                {!collapsedGroups.failed && (
           <PostsTable
-            posts={filteredPosts}
+                    posts={groupedPosts.failed}
             campaigns={[campaign]}
             onPostClick={handlePostClick}
             onEditPost={handleEditPost}
             onDeletePost={handleDeletePost}
-            title={
-              activeFilter === 'all' ? 'All Posts' : 
-              activeFilter === 'scheduled' ? 'Scheduled Posts' :
-              activeFilter === 'draft' ? 'Draft Posts' :
-              activeFilter === 'published' ? 'Published Posts' :
-              'Failed Posts'
-            }
-          />
+                  />
+                )}
+              </div>
+            )}
+          </div>
         ) : (
           <EmptyState
             icon={FileText}
             title={
-              activeFilter === 'all' ? 'No posts yet' :
-              activeFilter === 'scheduled' ? 'No scheduled posts' :
-              activeFilter === 'draft' ? 'No draft posts' :
-              activeFilter === 'published' ? 'No published posts' :
-              'No failed posts'
+              searchQuery.trim().length > 0 || statusFilter.length > 0 || platformFilter.length > 0
+                ? 'No posts match your filters'
+                : 'No posts yet'
             }
             description={
-              activeFilter === 'all' ? 'Schedule your first post for this campaign to get started' :
-              activeFilter === 'scheduled' ? 'Create scheduled posts to see them here' :
-              activeFilter === 'draft' ? 'Create draft posts to see them here' :
-              activeFilter === 'published' ? 'Published posts will appear here' :
-              'Failed posts will appear here if any occur'
+              searchQuery.trim().length > 0 || statusFilter.length > 0 || platformFilter.length > 0
+                ? 'Try adjusting your filters or search terms to find what you\'re looking for'
+                : 'Schedule your first post for this campaign to get started'
             }
             action={
-              activeFilter === 'all' ? {
+              searchQuery.trim().length === 0 && statusFilter.length === 0 && platformFilter.length === 0
+                ? {
                 label: 'Schedule First Post',
                 onClick: () => router.push(`/workspace/${workspaceId}/compose`),
                 icon: Calendar,
-              } : undefined
+                  }
+                : undefined
             }
           />
         )}
@@ -427,14 +737,14 @@ export default function CampaignDetailsPage() {
       </div>
 
       {/* Update Campaign Dialog */}
-      <UpdateCampaignDialog
+      <CreateCampaignModal
+        open={updateDialogOpen}
+        onOpenChange={setUpdateDialogOpen}
+        workspaceId={workspaceId}
         campaign={campaign}
         onSuccess={() => {
           setUpdateDialogOpen(false)
         }}
-        open={updateDialogOpen}
-        onOpenChange={setUpdateDialogOpen}
-        trigger={<div />}
       />
 
       {/* Post Preview Dialog */}

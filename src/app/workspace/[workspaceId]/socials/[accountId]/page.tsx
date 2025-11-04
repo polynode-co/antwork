@@ -4,7 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useWorkspace } from '@/contexts/workspace-context';
 import { useAuth } from '@/components/auth/auth-context';
-import { ArrowLeft, Calendar, Clock, CheckCircle2, AlertCircle, FileText, User, Globe } from 'lucide-react';
+import { ArrowLeft, Calendar, Clock, CheckCircle2, AlertCircle, FileText, User, Globe, ChevronDown, ChevronUp } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -38,6 +38,24 @@ export default function SocialAccountPage() {
   const [posts, setPosts] = useState<ScheduledPost[]>([]);
   const [stats, setStats] = useState<AccountStats | null>(null);
   const [loading, setLoading] = useState(true);
+  const [collapsedGroups, setCollapsedGroups] = useState<{
+    scheduled: boolean;
+    published: boolean;
+    draft: boolean;
+    failed: boolean;
+  }>({
+    scheduled: false,
+    published: false,
+    draft: false,
+    failed: false
+  });
+
+  const toggleGroup = (group: 'scheduled' | 'published' | 'draft' | 'failed') => {
+    setCollapsedGroups(prev => ({
+      ...prev,
+      [group]: !prev[group]
+    }));
+  };
 
   useEffect(() => {
     if (!user?.uid || !currentWorkspace?.id || !accountId) return;
@@ -154,6 +172,58 @@ export default function SocialAccountPage() {
     if (!type) return 'Personal';
     return type.charAt(0).toUpperCase() + type.slice(1);
   };
+
+  // Group posts by status - MUST be called before any conditional returns
+  const groupedPosts = React.useMemo(() => {
+    const now = new Date();
+    const groups: {
+      scheduled: ScheduledPost[];
+      published: ScheduledPost[];
+      draft: ScheduledPost[];
+      failed: ScheduledPost[];
+    } = {
+      scheduled: [],
+      published: [],
+      draft: [],
+      failed: []
+    };
+
+    posts.forEach(post => {
+      // Handle scheduled posts that are past their scheduled time
+      if (post.status === 'scheduled' && post.scheduledFor > now) {
+        groups.scheduled.push(post);
+      } else if (post.status === 'published' || (post.status === 'scheduled' && post.scheduledFor <= now)) {
+        groups.published.push(post);
+      } else if (post.status === 'draft') {
+        groups.draft.push(post);
+      } else if (post.status === 'failed') {
+        groups.failed.push(post);
+      }
+    });
+
+    // Sort each group by date
+    // Scheduled: closest date first (ascending)
+    groups.scheduled.sort((a, b) => {
+      return a.scheduledFor.getTime() - b.scheduledFor.getTime();
+    });
+    
+    // Published, Draft, Failed: newest first (descending)
+    groups.published.sort((a, b) => {
+      const dateA = a.publishedAt?.getTime() || a.scheduledFor.getTime();
+      const dateB = b.publishedAt?.getTime() || b.scheduledFor.getTime();
+      return dateB - dateA;
+    });
+    
+    groups.draft.sort((a, b) => {
+      return b.updatedAt.getTime() - a.updatedAt.getTime();
+    });
+    
+    groups.failed.sort((a, b) => {
+      return b.scheduledFor.getTime() - a.scheduledFor.getTime();
+    });
+
+    return groups;
+  }, [posts]);
 
   if (loading) {
     return (
@@ -363,13 +433,119 @@ export default function SocialAccountPage() {
             </CardContent>
           </Card>
         ) : (
-          <PostsTable
-            posts={posts}
-            onPostClick={handlePostClick}
-            showCheckboxes={false}
-            showActions={false}
-            title={`Posts (${posts.length})`}
-          />
+          <div className="space-y-8">
+            {/* Scheduled Posts */}
+            {groupedPosts.scheduled.length > 0 && (
+              <div>
+                <button
+                  onClick={() => toggleGroup('scheduled')}
+                  className="mb-4 flex items-center gap-2 w-full text-left hover:opacity-80 transition-opacity"
+                >
+                  <Clock className="h-5 w-5 text-blue-600" />
+                  <h2 className="text-lg font-semibold text-palette-navy flex-1">
+                    Scheduled ({groupedPosts.scheduled.length})
+                  </h2>
+                  {collapsedGroups.scheduled ? (
+                    <ChevronDown className="h-5 w-5 text-palette-navy/60" />
+                  ) : (
+                    <ChevronUp className="h-5 w-5 text-palette-navy/60" />
+                  )}
+                </button>
+                {!collapsedGroups.scheduled && (
+                  <PostsTable
+                    posts={groupedPosts.scheduled}
+                    onPostClick={handlePostClick}
+                    showCheckboxes={false}
+                    showActions={false}
+                  />
+                )}
+              </div>
+            )}
+
+            {/* Published Posts */}
+            {groupedPosts.published.length > 0 && (
+              <div>
+                <button
+                  onClick={() => toggleGroup('published')}
+                  className="mb-4 flex items-center gap-2 w-full text-left hover:opacity-80 transition-opacity"
+                >
+                  <CheckCircle2 className="h-5 w-5 text-green-600" />
+                  <h2 className="text-lg font-semibold text-palette-navy flex-1">
+                    Published ({groupedPosts.published.length})
+                  </h2>
+                  {collapsedGroups.published ? (
+                    <ChevronDown className="h-5 w-5 text-palette-navy/60" />
+                  ) : (
+                    <ChevronUp className="h-5 w-5 text-palette-navy/60" />
+                  )}
+                </button>
+                {!collapsedGroups.published && (
+                  <PostsTable
+                    posts={groupedPosts.published}
+                    onPostClick={handlePostClick}
+                    showCheckboxes={false}
+                    showActions={false}
+                  />
+                )}
+              </div>
+            )}
+
+            {/* Draft Posts */}
+            {groupedPosts.draft.length > 0 && (
+              <div>
+                <button
+                  onClick={() => toggleGroup('draft')}
+                  className="mb-4 flex items-center gap-2 w-full text-left hover:opacity-80 transition-opacity"
+                >
+                  <FileText className="h-5 w-5 text-gray-600" />
+                  <h2 className="text-lg font-semibold text-palette-navy flex-1">
+                    Drafts ({groupedPosts.draft.length})
+                  </h2>
+                  {collapsedGroups.draft ? (
+                    <ChevronDown className="h-5 w-5 text-palette-navy/60" />
+                  ) : (
+                    <ChevronUp className="h-5 w-5 text-palette-navy/60" />
+                  )}
+                </button>
+                {!collapsedGroups.draft && (
+                  <PostsTable
+                    posts={groupedPosts.draft}
+                    onPostClick={handlePostClick}
+                    showCheckboxes={false}
+                    showActions={false}
+                  />
+                )}
+              </div>
+            )}
+
+            {/* Failed Posts */}
+            {groupedPosts.failed.length > 0 && (
+              <div>
+                <button
+                  onClick={() => toggleGroup('failed')}
+                  className="mb-4 flex items-center gap-2 w-full text-left hover:opacity-80 transition-opacity"
+                >
+                  <AlertCircle className="h-5 w-5 text-red-600" />
+                  <h2 className="text-lg font-semibold text-palette-navy flex-1">
+                    Failed ({groupedPosts.failed.length})
+                  </h2>
+                  {collapsedGroups.failed ? (
+                    <ChevronDown className="h-5 w-5 text-palette-navy/60" />
+                  ) : (
+                    <ChevronUp className="h-5 w-5 text-palette-navy/60" />
+                  )}
+                </button>
+                {!collapsedGroups.failed && (
+                  <PostsTable
+                    posts={groupedPosts.failed}
+                    onPostClick={handlePostClick}
+                    showCheckboxes={false}
+                    showActions={false}
+                  />
+                )}
+              </div>
+            )}
+          </div>
         )}
 
       </div>

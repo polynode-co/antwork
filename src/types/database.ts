@@ -114,6 +114,7 @@ export interface Campaign {
   createdAt: Date;
   updatedAt: Date;
   status: 'draft' | 'active' | 'paused' | 'completed';
+  reviewCompletedAt?: Date; // Timestamp when campaign review was completed (prevents returning to review page)
   settings: {
     targetAudience?: string;
     contentTheme?: string;

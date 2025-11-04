@@ -164,7 +164,7 @@ export function PostsTable({
   const allSelected = posts.length > 0 && selectedPosts.size === posts.length
 
   return (
-    <Card className="border-gray-300 bg-white shadow-sm">
+    <Card className="border-0 bg-white shadow-sm">
       {(title || showCheckboxes) && (
         <CardHeader className="border-b border-gray-200 bg-gray-50/50">
           <div className="flex items-center justify-between">

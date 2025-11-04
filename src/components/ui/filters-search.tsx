@@ -2,7 +2,7 @@
 
 import React from 'react'
 import Image from 'next/image'
-import { Search, Filter, X, Check, Clock, FileText, CheckCircle2, AlertCircle } from 'lucide-react'
+import { Search, Filter, X, Check, Clock, FileText, CheckCircle2, AlertCircle, PlayCircle, Pause } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import {
@@ -248,6 +248,12 @@ export function FiltersSearch({
                       switch (status.toLowerCase()) {
                         case 'scheduled':
                           return <Clock className="h-4 w-4 text-blue-600" />
+                        case 'running':
+                          return <PlayCircle className="h-4 w-4 text-orange-600" />
+                        case 'finished':
+                          return <CheckCircle2 className="h-4 w-4 text-green-600" />
+                        case 'paused':
+                          return <Pause className="h-4 w-4 text-gray-600" />
                         case 'draft':
                           return <FileText className="h-4 w-4 text-gray-600" />
                         case 'published':

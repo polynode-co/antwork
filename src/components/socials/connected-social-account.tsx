@@ -67,24 +67,27 @@ export function ConnectedSocialAccount({
   const sizeClasses = {
     sm: {
       avatar: 'w-12 h-12',
-      badge: 'w-4 h-4',
+      badge: 'w-5 h-5',
       badgeText: 'text-[10px]',
+      badgeImageSize: 14,
       name: 'text-xs',
       handle: 'text-[10px]',
       maxWidth: 'max-w-[80px]',
     },
     md: {
       avatar: 'w-16 h-16 sm:w-20 sm:h-20',
-      badge: 'w-5 h-5 sm:w-6 sm:h-6',
+      badge: 'w-6 h-6 sm:w-7 sm:h-7',
       badgeText: 'text-xs',
+      badgeImageSize: 22,
       name: 'text-sm sm:text-base',
       handle: 'text-xs sm:text-sm',
       maxWidth: 'max-w-[100px] sm:max-w-[120px]',
     },
     lg: {
       avatar: 'w-20 h-20 sm:w-24 sm:h-24',
-      badge: 'w-6 h-6 sm:w-7 sm:h-7',
+      badge: 'w-7 h-7 sm:w-8 sm:h-8',
       badgeText: 'text-xs sm:text-sm',
+      badgeImageSize: 26,
       name: 'text-sm sm:text-base',
       handle: 'text-xs sm:text-sm',
       maxWidth: 'max-w-[120px] sm:max-w-[150px]',
@@ -146,8 +149,8 @@ export function ConnectedSocialAccount({
             <Image
               src={platformIcon.icon}
               alt={account.platform}
-              width={16}
-              height={16}
+              width={sizes.badgeImageSize}
+              height={sizes.badgeImageSize}
               className={`object-contain w-full h-full ${account.platform === 'tiktok' ? 'brightness-0 invert' : ''}`}
               style={account.platform === 'discord' ? { filter: 'brightness(0) invert(1)' } : undefined}
             />

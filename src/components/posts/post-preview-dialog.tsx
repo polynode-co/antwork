@@ -528,6 +528,15 @@ export function PostPreviewDialog({
           {/* Metadata and Audit Trail Chips */}
           {!isEditMode && (
             <div className="flex items-center gap-1.5 pt-2 overflow-x-auto">
+              {campaign && (
+                <Badge 
+                  variant="outline" 
+                  className="text-xs px-1.5 py-0.5 bg-amber-50 border-amber-200 text-amber-700 whitespace-nowrap"
+                >
+                  <Target className="h-3 w-3 mr-1" />
+                  <span className="ml-1">{campaign.name}</span>
+                </Badge>
+              )}
               <Badge variant="outline" className="text-xs px-1.5 py-0.5 bg-blue-50 border-blue-200 text-blue-700 whitespace-nowrap">
                 <Calendar className="h-3 w-3 mr-1" />
                 <span className="font-medium">Date:</span>
@@ -577,24 +586,6 @@ export function PostPreviewDialog({
         </DialogHeader>
 
         <div className="space-y-6 mt-6">
-
-          {/* Campaign Info - Only show if campaign exists */}
-          {campaign && (
-            <button
-              onClick={() => {
-                if (currentWorkspace?.id && campaign.id) {
-                  router.push(`/workspace/${currentWorkspace.id}/campaigns/${campaign.id}`)
-                }
-              }}
-              className="flex items-center gap-3 p-4 bg-gradient-to-br from-amber-50 to-amber-100/50 rounded-lg border border-amber-200 hover:border-amber-300 hover:shadow-sm transition-all cursor-pointer text-left w-full"
-            >
-              <Target className="h-5 w-5 text-amber-700 flex-shrink-0" />
-              <div className="flex-1 min-w-0">
-                <p className="text-xs font-medium text-amber-700 mb-0.5">Campaign</p>
-                <p className="text-sm font-semibold text-palette-navy truncate">{campaign.name}</p>
-              </div>
-            </button>
-          )}
 
           {/* Date & Time - Only show in edit mode */}
           {isEditMode && (

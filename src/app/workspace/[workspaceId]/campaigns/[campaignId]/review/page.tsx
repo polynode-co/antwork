@@ -219,6 +219,15 @@ export default function CampaignReviewPage() {
   const [editDateTimeTime, setEditDateTimeTime] = React.useState('')
   
   const campaign = campaigns.find(c => c.id === campaignId)
+  
+  // Check if review has already been completed - redirect if so
+  React.useEffect(() => {
+    if (campaign && campaign.reviewCompletedAt) {
+      toast.info('Review for this campaign has already been completed')
+      router.push(`/workspace/${workspaceId}/campaigns/${campaignId}`)
+    }
+  }, [campaign, campaignId, workspaceId, router])
+  
   // Show both draft and scheduled posts (drafts are pending, scheduled are approved)
   const reviewPosts = scheduledPosts
     .filter(post => post.campaignId === campaignId && (post.status === 'draft' || post.status === 'scheduled'))
@@ -293,6 +302,15 @@ export default function CampaignReviewPage() {
   }, [refreshPosts])
 
   if (!campaign || !currentWorkspace) {
+    return (
+      <div className="flex items-center justify-center h-full">
+        <BrandedLoading />
+      </div>
+    )
+  }
+
+  // If review is already completed, show loading while redirecting
+  if (campaign.reviewCompletedAt) {
     return (
       <div className="flex items-center justify-center h-full">
         <BrandedLoading />

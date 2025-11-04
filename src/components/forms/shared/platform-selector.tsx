@@ -118,8 +118,17 @@ export function PlatformSelector({
 
   const accountSize = mode === 'compact' ? 'sm' : size
 
+  // Use more columns when size is small for better space utilization
+  const gridCols = mode === 'compact' 
+    ? 'grid-cols-2 sm:grid-cols-3' 
+    : size === 'sm'
+    ? 'grid-cols-6 sm:grid-cols-7 lg:grid-cols-8'
+    : 'grid-cols-5'
+  
+  const gridGap = size === 'sm' ? 'gap-2' : 'gap-4 sm:gap-6'
+
   return (
-    <div className={mode === 'compact' ? 'grid grid-cols-2 sm:grid-cols-3 gap-3' : 'grid grid-cols-5 gap-4 sm:gap-6'}>
+    <div className={`grid ${gridCols} ${gridGap}`}>
       {socialAccounts.map((account) => {
         const isSelected = selectedPlatforms.includes(account.id)
         return (

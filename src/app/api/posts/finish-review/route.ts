@@ -216,6 +216,33 @@ export async function POST(request: NextRequest) {
                          (results.keptAsDraft.length - keptAsDraftCount) + 
                          (results.discarded.length - discardedCount);
 
+    // Update campaign to mark review as completed
+    // Get campaignId from first post (all posts should have same campaignId)
+    let campaignId: string | null = null;
+    if (toApprove && toApprove.length > 0) {
+      const firstPost = await adminDb.collection('posts').doc(toApprove[0]).get();
+      campaignId = firstPost.data()?.campaignId || null;
+    } else if (toKeepAsDraft && toKeepAsDraft.length > 0) {
+      const firstPost = await adminDb.collection('posts').doc(toKeepAsDraft[0]).get();
+      campaignId = firstPost.data()?.campaignId || null;
+    } else if (toDiscard && toDiscard.length > 0) {
+      const firstPost = await adminDb.collection('posts').doc(toDiscard[0]).get();
+      campaignId = firstPost.data()?.campaignId || null;
+    }
+
+    // Mark review as completed if we have a campaignId and at least one decision was successfully processed
+    if (campaignId && totalSuccess > 0) {
+      try {
+        await adminDb.collection('campaigns').doc(campaignId).update({
+          reviewCompletedAt: admin.firestore.FieldValue.serverTimestamp(),
+          updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+        });
+      } catch (error) {
+        console.error(`Error updating campaign ${campaignId} review completion:`, error);
+        // Don't fail the whole request if campaign update fails
+      }
+    }
+
     const messageParts: string[] = [];
     if (approvedCount > 0) messageParts.push(`${approvedCount} approved`);
     if (keptAsDraftCount > 0) messageParts.push(`${keptAsDraftCount} kept as draft`);
