@@ -4,11 +4,7 @@ import React, { useState, useEffect, useCallback } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useAuth } from '@/components/auth/auth-context'
-import { 
-  FileText
-} from 'lucide-react'
 import { BrandedLoading } from '@/components/ui/branded-loading'
-import { PageHeader } from '@/components/ui/page-header'
 import { SimpleComposeForm } from '@/components/forms/posts/simple-compose-form'
 import { MediaFile } from '@/components/ui/media-upload'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
@@ -389,17 +385,6 @@ export default function ComposePage() {
 
   return (
     <div className="fixed inset-0 flex flex-col bg-palette-cream overflow-hidden md:ml-[var(--sidebar-width,16rem)]">
-      {/* Header */}
-      <div className="flex-shrink-0 border-b border-gray-200/50 bg-palette-cream p-3 sm:p-4 md:p-6">
-        <div className="w-full px-3 sm:px-4 md:px-6 lg:px-8">
-          <PageHeader
-            title="Compose"
-            subtitle="Create engaging content with AI assistance"
-            icon={FileText}
-          />
-        </div>
-      </div>
-
       {/* Main Content Area - Side by Side Layout */}
       <div className="flex-1 overflow-hidden">
         <div className="w-full h-full p-3 sm:p-4 md:p-6 lg:p-8">
