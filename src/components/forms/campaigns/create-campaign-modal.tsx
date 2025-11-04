@@ -33,9 +33,12 @@ interface CreateCampaignModalProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   workspaceId: string
+  campaign?: Campaign
+  onSuccess?: () => void
 }
 
-export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateCampaignModalProps) {
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+export function CreateCampaignModal({ open, onOpenChange, workspaceId, campaign: _campaign, onSuccess: _onSuccess }: CreateCampaignModalProps) {
   const { user } = useAuth()
   const { refreshData, setCurrentCampaign } = useWorkspace()
   const router = useRouter()
