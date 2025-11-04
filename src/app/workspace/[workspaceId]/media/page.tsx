@@ -6,7 +6,6 @@ import Image from 'next/image'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useAuth } from '@/components/auth/auth-context'
 import { 
-  ArrowLeft, 
   Image as ImageIcon, 
   Upload, 
   Trash2,
@@ -21,6 +20,7 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { BrandedLoading } from '@/components/ui/branded-loading'
 import { EmptyState } from '@/components/ui/empty-state'
+import { PageHeader } from '@/components/ui/page-header'
 import { CorporateButton } from '@/components/ui/corporate-button'
 import { FiltersSearch } from '@/components/ui/filters-search'
 import { toast } from 'sonner'
@@ -426,37 +426,23 @@ export default function MediaPage() {
     <div className="flex-1 overflow-auto bg-palette-cream">
       <div className="max-w-7xl mx-auto p-6 md:p-8">
         {/* Header */}
-        <div className="mb-8">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => router.push(`/workspace/${workspaceId}/dashboard`)}
-            className="mb-4 text-palette-navy hover:bg-palette-gold/10"
-          >
-            <ArrowLeft className="h-4 w-4 mr-2" />
-            Back to Dashboard
-          </Button>
-
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="p-2 rounded-lg bg-palette-navy/5">
-                <ImageIcon className="w-8 h-8 text-palette-navy" />
-              </div>
-              <div>
-                <h1 className="text-4xl font-bold text-palette-navy tracking-tight">Media Library</h1>
-                <p className="text-palette-navy/60 text-lg">
-                  Manage media files for {currentWorkspace.name}
-                </p>
-              </div>
-            </div>
+        <PageHeader
+          title="Media Library"
+          subtitle={`Manage media files for ${currentWorkspace.name}`}
+          icon={ImageIcon}
+          action={
             <CorporateButton 
               onClick={() => setUploadDialogOpen(true)}
             >
               <Upload className="w-4 h-4 mr-2" />
               Upload Media
             </CorporateButton>
-          </div>
-        </div>
+          }
+          backButton={{
+            label: 'Back to Dashboard',
+            onClick: () => router.push(`/workspace/${workspaceId}/dashboard`)
+          }}
+        />
 
         {/* Stats Overview */}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">

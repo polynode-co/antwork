@@ -6,10 +6,11 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { User, Building, Trash2, AlertTriangle, Download, Bell, Mail, Smartphone, ArrowLeft } from 'lucide-react';
+import { User, Building, Trash2, AlertTriangle, Download, Bell, Mail, Smartphone } from 'lucide-react';
 import { toast } from 'sonner';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { CorporateButton } from '@/components/ui/corporate-button';
+import { PageHeader } from '@/components/ui/page-header';
 import { useRouter } from 'next/navigation';
 
 export default function SettingsPage() {
@@ -78,29 +79,15 @@ export default function SettingsPage() {
     <div className="flex-1 overflow-auto bg-palette-cream">
       <div className="max-w-7xl mx-auto p-6 md:p-8">
         {/* Header */}
-        <div className="mb-8">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => router.back()}
-            className="mb-4 text-palette-navy hover:bg-palette-gold/10"
-          >
-            <ArrowLeft className="h-4 w-4 mr-2" />
-            Back to Workspace
-          </Button>
-
-          <div className="flex items-center gap-3">
-            <div className="p-2 rounded-lg bg-palette-navy/5">
-              <User className="w-8 h-8 text-palette-navy" />
-            </div>
-            <div>
-              <h1 className="text-4xl font-bold text-palette-navy tracking-tight">Account Settings</h1>
-              <p className="text-palette-navy/60 text-lg">
-                Manage your account, privacy, billing, and notification preferences
-              </p>
-            </div>
-          </div>
-        </div>
+        <PageHeader
+          title="Account Settings"
+          subtitle="Manage your account, privacy, billing, and notification preferences"
+          icon={User}
+          backButton={{
+            label: 'Back to Workspace',
+            onClick: () => router.back()
+          }}
+        />
 
         <div className="space-y-8">
           {/* Account Settings */}

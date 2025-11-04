@@ -5,7 +5,6 @@ import { useParams, useRouter } from 'next/navigation'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useAuth } from '@/components/auth/auth-context'
 import { 
-  ArrowLeft, 
   FileText,
   Clock,
   CheckCircle2,
@@ -19,6 +18,7 @@ import { PostsTable } from '@/components/posts/posts-table'
 import { BrandedLoading } from '@/components/ui/branded-loading'
 import { EmptyState } from '@/components/ui/empty-state'
 import { CorporateButton } from '@/components/ui/corporate-button'
+import { PageHeader } from '@/components/ui/page-header'
 import { ScheduledPost } from '@/types/database'
 import { toast } from 'sonner'
 import { FiltersSearch } from '@/components/ui/filters-search'
@@ -210,36 +210,22 @@ export default function PostsPage() {
     <div className="flex-1 overflow-auto bg-palette-cream">
       <div className="max-w-7xl mx-auto p-6 md:p-8">
         {/* Header */}
-        <div className="mb-8">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => router.push(`/workspace/${workspaceId}/campaigns`)}
-            className="mb-4 text-palette-navy hover:bg-palette-gold/10"
-          >
-            <ArrowLeft className="h-4 w-4 mr-2" />
-            See campaigns
-          </Button>
-
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="p-2 rounded-lg bg-palette-navy/5">
-                <FileText className="w-8 h-8 text-palette-navy" />
-              </div>
-              <div>
-                <h1 className="text-4xl font-bold text-palette-navy tracking-tight">Posts</h1>
-                <p className="text-palette-navy/60 text-lg">
-                  Manage all posts across {currentWorkspace.name}
-                </p>
-              </div>
-            </div>
+        <PageHeader
+          title="Posts"
+          subtitle={`Manage all posts across ${currentWorkspace.name}`}
+          icon={FileText}
+          action={
             <CorporateButton 
               onClick={() => router.push(`/workspace/${workspaceId}/compose`)}
             >
               Create Post
             </CorporateButton>
-          </div>
-        </div>
+          }
+          backButton={{
+            label: 'See campaigns',
+            onClick: () => router.push(`/workspace/${workspaceId}/campaigns`)
+          }}
+        />
 
         {/* Stats Overview */}
         <div className="grid grid-cols-1 md:grid-cols-5 gap-4 mb-8">

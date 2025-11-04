@@ -8,6 +8,7 @@ import {
   FileText
 } from 'lucide-react'
 import { BrandedLoading } from '@/components/ui/branded-loading'
+import { PageHeader } from '@/components/ui/page-header'
 import { SimpleComposeForm } from '@/components/forms/posts/simple-compose-form'
 import { MediaFile } from '@/components/ui/media-upload'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
@@ -391,17 +392,11 @@ export default function ComposePage() {
       {/* Header */}
       <div className="flex-shrink-0 border-b border-gray-200/50 bg-palette-cream p-3 sm:p-4 md:p-6">
         <div className="w-full px-3 sm:px-4 md:px-6 lg:px-8">
-          <div className="flex items-center gap-2 sm:gap-3">
-            <div className="p-1.5 sm:p-2 rounded-lg bg-palette-navy/5">
-              <FileText className="w-6 h-6 sm:w-8 sm:h-8 text-palette-navy" />
-            </div>
-            <div>
-              <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold text-palette-navy tracking-tight">Compose</h1>
-              <p className="text-palette-navy/60 text-sm sm:text-base md:text-lg">
-                Create engaging content with AI assistance
-              </p>
-            </div>
-          </div>
+          <PageHeader
+            title="Compose"
+            subtitle="Create engaging content with AI assistance"
+            icon={FileText}
+          />
         </div>
       </div>
 
