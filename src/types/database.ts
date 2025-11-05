@@ -1,5 +1,18 @@
 // Database types for Antwork hierarchy
 
+export interface PlatformError {
+  status: 'failed';
+  statusCode?: number;
+  errorMessage: string;
+  actionableAdvice: string;
+}
+
+export interface PlatformSuccess {
+  status: 'success';
+  postId?: string;
+  publishedUrl?: string;
+}
+
 export interface User {
   id: string;
   email: string;
@@ -141,7 +154,8 @@ export interface ScheduledPost {
   scheduledFor: Date;
   platforms: ('x' | 'linkedin' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'reddit' | 'tiktok' | 'pinterest' | 'discord')[];
   status: 'draft' | 'scheduled' | 'published' | 'failed';
-  cloudTaskName?: string; // Cloud Tasks task name for cancellation
+  cloudTaskName?: string; // Cloud Tasks task name for cancellation (deprecated - use cloudTaskNames)
+  cloudTaskNames?: { [platform: string]: string }; // Cloud Tasks task names per platform
   createdAt: Date;
   updatedAt: Date;
   createdBy: string; // User ID who created this post
@@ -150,16 +164,16 @@ export interface ScheduledPost {
   errorMessage?: string;
   // Per-platform publishing status
   platformStatus?: {
-    x?: 'success' | 'failed';
-    linkedin?: 'success' | 'failed';
-    facebook?: 'success' | 'failed';
-    threads?: 'success' | 'failed';
-    youtube?: 'success' | 'failed';
-    instagram?: 'success' | 'failed';
-    reddit?: 'success' | 'failed';
-    tiktok?: 'success' | 'failed';
-    pinterest?: 'success' | 'failed';
-    discord?: 'success' | 'failed';
+    x?: 'success' | 'failed' | PlatformError | PlatformSuccess;
+    linkedin?: 'success' | 'failed' | PlatformError | PlatformSuccess;
+    facebook?: 'success' | 'failed' | PlatformError | PlatformSuccess;
+    threads?: 'success' | 'failed' | PlatformError | PlatformSuccess;
+    youtube?: 'success' | 'failed' | PlatformError | PlatformSuccess;
+    instagram?: 'success' | 'failed' | PlatformError | PlatformSuccess;
+    reddit?: 'success' | 'failed' | PlatformError | PlatformSuccess;
+    tiktok?: 'success' | 'failed' | PlatformError | PlatformSuccess;
+    pinterest?: 'success' | 'failed' | PlatformError | PlatformSuccess;
+    discord?: 'success' | 'failed' | PlatformError | PlatformSuccess;
   };
 }
 

@@ -86,10 +86,11 @@ export async function POST(request: NextRequest) {
             continue;
           }
 
-          // Schedule the Cloud Task
-          let taskName: string | undefined;
+          // Schedule the Cloud Tasks (one per platform)
+          const platforms = postData?.platforms || [];
+          let taskNames: { [platform: string]: string } | undefined;
           try {
-            taskName = await CloudTasksService.schedulePost(postId, scheduledDate);
+            taskNames = await CloudTasksService.schedulePost(postId, scheduledDate, platforms);
           } catch (taskError) {
             console.error(`Error creating Cloud Task for post ${postId}:`, taskError);
             results.approved.push({
@@ -103,7 +104,7 @@ export async function POST(request: NextRequest) {
           // Update the post to scheduled status
           await postDoc.ref.update({
             status: 'scheduled',
-            cloudTaskName: taskName,
+            cloudTaskNames: taskNames,
             updatedAt: admin.firestore.FieldValue.serverTimestamp(),
             updatedBy: userId,
           });
@@ -179,15 +180,16 @@ export async function POST(request: NextRequest) {
           }
 
           const postData = postDoc.data();
-          const cloudTaskName = postData?.cloudTaskName;
-
-          // Cancel the Cloud Task if it exists (shouldn't exist for drafts, but check anyway)
-          if (cloudTaskName) {
-            const cancelled = await CloudTasksService.cancelScheduledPost(cloudTaskName);
-            if (cancelled) {
-              console.log(`Cancelled Cloud Task: ${cloudTaskName}`);
-            }
-            // If not cancelled (task didn't exist), that's fine - continue with deletion
+          // Cancel Cloud Tasks if they exist (handle both old single task and new multiple tasks)
+          const cloudTaskNames = postData?.cloudTaskNames;
+          const legacyCloudTaskName = postData?.cloudTaskName;
+          
+          if (cloudTaskNames) {
+            // New format: multiple tasks per platform
+            await CloudTasksService.cancelScheduledPostTasks(cloudTaskNames);
+          } else if (legacyCloudTaskName) {
+            // Legacy format: single task
+            await CloudTasksService.cancelScheduledPost(legacyCloudTaskName);
           }
 
           // Delete the post

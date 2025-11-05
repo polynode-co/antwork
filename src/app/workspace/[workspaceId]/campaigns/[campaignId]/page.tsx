@@ -262,7 +262,7 @@ export default function CampaignDetailsPage() {
   }
 
   const handlePostClick = (post: ScheduledPost) => {
-    router.push(`/workspace/${workspaceId}/posts/${post.id}`)
+    setSelectedPost(post)
   }
 
   const handleEditPost = (post: ScheduledPost) => {

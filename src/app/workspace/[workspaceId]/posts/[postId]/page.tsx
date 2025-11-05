@@ -26,7 +26,8 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Separator } from '@/components/ui/separator'
-import { ScheduledPost, Campaign, SocialAccount } from '@/types/database'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
+import { ScheduledPost, Campaign, SocialAccount, PlatformError, PlatformSuccess } from '@/types/database'
 import { BrandedLoading } from '@/components/ui/branded-loading'
 import { EmptyState } from '@/components/ui/empty-state'
 import { PostPreviewDialog } from '@/components/posts/post-preview-dialog'
@@ -318,145 +319,250 @@ export default function PostDetailPage() {
           </div>
         </div>
 
-        {/* Created/Updated Metadata - Compact at Top */}
-        <div className="flex items-center gap-6 text-sm text-gray-600 mb-6">
-          <div className="flex items-center gap-2">
-            <User className="h-4 w-4 text-gray-400" />
-            <span>Created:</span>
-            <span className="text-palette-navy font-medium">
-              {post.createdAt.toLocaleString('en-US', {
-                year: 'numeric',
-                month: 'short',
-                day: 'numeric',
-                hour: '2-digit',
-                minute: '2-digit'
-              })}
-            </span>
+        {/* All Metadata Chips on Same Row */}
+        <TooltipProvider delayDuration={300}>
+          <div className="flex items-center gap-3 flex-wrap mb-6">
+            {/* Campaign Chip - Outer Left */}
+            {campaign && (
+              <button
+                onClick={() => router.push(`/workspace/${workspaceId}/campaigns/${campaign.id}`)}
+                className="inline-flex items-center rounded-md border border-amber-200 bg-amber-50 text-amber-700 px-3 py-1.5 text-xs font-semibold hover:bg-amber-100 cursor-pointer transition-colors focus:outline-none focus:ring-2 focus:ring-amber-500 focus:ring-offset-2"
+              >
+                <Target className="h-3 w-3 mr-1.5" />
+                <span className="font-medium">{campaign.name}</span>
+              </button>
+            )}
+
+            {/* Date Chip */}
+            <Badge variant="outline" className="text-xs px-3 py-1.5 bg-blue-50 border-blue-200 text-blue-700 whitespace-nowrap">
+              <Calendar className="h-3 w-3 mr-1.5" />
+              <span className="font-medium">Date:</span>
+              <span className="ml-1">{post.scheduledFor.toLocaleDateString('en-US', { 
+                month: 'numeric',
+                day: 'numeric', 
+                year: 'numeric'
+              })}</span>
+            </Badge>
+
+            {/* Time Chip */}
+            <Badge variant="outline" className="text-xs px-3 py-1.5 bg-green-50 border-green-200 text-green-700 whitespace-nowrap">
+              <Clock className="h-3 w-3 mr-1.5" />
+              <span className="font-medium">Time:</span>
+              <span className="ml-1">{post.scheduledFor.toLocaleTimeString('en-US', { 
+                hour: '2-digit', 
+                minute: '2-digit',
+                hour12: true
+              })}</span>
+            </Badge>
+
+            {/* Created Chip */}
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Badge variant="outline" className="text-xs px-3 py-1.5 bg-gray-50 border-gray-200 text-gray-700 whitespace-nowrap cursor-default">
+                  <User className="h-3 w-3 mr-1.5" />
+                  <span className="font-medium">Created:</span>
+                  <span className="ml-1">{post.createdAt.toLocaleDateString('en-US', {
+                    year: 'numeric',
+                    month: 'short',
+                    day: 'numeric'
+                  })}</span>
+                </Badge>
+              </TooltipTrigger>
+              <TooltipContent side="bottom" className="bg-gray-900 text-white text-xs">
+                <p>{post.createdAt.toLocaleString('en-US', {
+                  year: 'numeric',
+                  month: 'long',
+                  day: 'numeric',
+                  hour: '2-digit',
+                  minute: '2-digit',
+                  hour12: true
+                })}</p>
+              </TooltipContent>
+            </Tooltip>
+
+            {/* Updated Chip */}
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Badge variant="outline" className="text-xs px-3 py-1.5 bg-gray-50 border-gray-200 text-gray-700 whitespace-nowrap cursor-default">
+                  <UserCheck className="h-3 w-3 mr-1.5" />
+                  <span className="font-medium">Updated:</span>
+                  <span className="ml-1">{post.updatedAt.toLocaleDateString('en-US', {
+                    year: 'numeric',
+                    month: 'short',
+                    day: 'numeric'
+                  })}</span>
+                </Badge>
+              </TooltipTrigger>
+              <TooltipContent side="bottom" className="bg-gray-900 text-white text-xs">
+                <p>{post.updatedAt.toLocaleString('en-US', {
+                  year: 'numeric',
+                  month: 'long',
+                  day: 'numeric',
+                  hour: '2-digit',
+                  minute: '2-digit',
+                  hour12: true
+                })}</p>
+              </TooltipContent>
+            </Tooltip>
           </div>
-          <div className="flex items-center gap-2">
-            <UserCheck className="h-4 w-4 text-gray-400" />
-            <span>Updated:</span>
-            <span className="text-palette-navy font-medium">
-              {post.updatedAt.toLocaleString('en-US', {
-                year: 'numeric',
-                month: 'short',
-                day: 'numeric',
-                hour: '2-digit',
-                minute: '2-digit'
-              })}
-            </span>
-          </div>
-        </div>
+        </TooltipProvider>
       </div>
 
       {/* Main Content */}
       <div className="space-y-6">
-        {/* Campaign Info (if exists) */}
-        {campaign && (
-          <Card className="border-gray-200 hover:border-palette-gold transition-colors">
-            <CardContent className="p-4">
-              <button
-                onClick={() => router.push(`/workspace/${workspaceId}/campaigns/${campaign.id}`)}
-                className="flex items-center gap-3 w-full text-left"
-              >
-                <Target className="h-5 w-5 text-palette-navy flex-shrink-0" />
-                <div className="flex-1 min-w-0">
-                  <p className="text-xs font-medium text-gray-500">Campaign</p>
-                  <p className="text-sm font-semibold text-palette-navy truncate">{campaign.name}</p>
-                </div>
-                <ExternalLink className="h-4 w-4 text-gray-400 flex-shrink-0" />
-              </button>
-            </CardContent>
-          </Card>
-        )}
-
-        {/* Type, Date & Time as Chips */}
-        <div className="flex items-center gap-3 flex-wrap">
-          {/* Type Chip */}
-          <div className="flex items-center gap-2 px-4 py-2 bg-gray-50 rounded-full border border-gray-200">
-            <FileText className="h-4 w-4 text-gray-500 flex-shrink-0" />
-            <span className="text-xs font-medium text-gray-500">Type:</span>
-            <span className="text-sm font-semibold text-gray-700">
-              {campaign ? 'Campaign Post' : 'Standalone Post'}
-            </span>
-          </div>
-
-          {/* Date Chip */}
-          <div className="flex items-center gap-2 px-4 py-2 bg-blue-50 rounded-full border border-blue-200">
-            <Calendar className="h-4 w-4 text-blue-600 flex-shrink-0" />
-            <span className="text-xs font-medium text-blue-600">Date:</span>
-            <span className="text-sm font-semibold text-palette-navy">
-              {post.scheduledFor.toLocaleDateString('en-US', { 
-                month: 'numeric',
-                day: 'numeric', 
-                year: 'numeric'
-              })}
-            </span>
-          </div>
-
-          {/* Time Chip */}
-          <div className="flex items-center gap-2 px-4 py-2 bg-green-50 rounded-full border border-green-200">
-            <Clock className="h-4 w-4 text-green-600 flex-shrink-0" />
-            <span className="text-xs font-medium text-green-600">Time:</span>
-            <span className="text-sm font-semibold text-palette-navy">
-              {post.scheduledFor.toLocaleTimeString('en-US', { 
-                hour: '2-digit', 
-                minute: '2-digit',
-                hour12: true
-              })}
-            </span>
-          </div>
-        </div>
 
         {/* Publishing Platforms - Social Accounts */}
         <div>
           <h2 className="text-lg font-semibold text-palette-navy mb-4">Publishing Platforms</h2>
           {socialAccounts.length > 0 ? (
-            <div className="flex flex-wrap gap-3">
-              {socialAccounts.map((account) => {
-                const platformStatus = post.platformStatus?.[account.platform as keyof typeof post.platformStatus]
-                
-                return (
-                  <div 
-                    key={account.id}
-                    className="relative flex flex-col items-center group"
-                  >
-                    <button
-                      onClick={() => setSelectedPlatformAccount(selectedPlatformAccount?.id === account.id ? null : account)}
-                      className={`transition-all hover:scale-105 rounded-lg ${
-                        selectedPlatformAccount?.id === account.id ? 'bg-black/10 p-1' : ''
-                      }`}
+            <div className="space-y-4">
+              <div className="flex flex-wrap gap-3">
+                {socialAccounts.map((account) => {
+                  const platformStatus = post.platformStatus?.[account.platform as keyof typeof post.platformStatus]
+                  
+                  return (
+                    <div 
+                      key={account.id}
+                      className="relative flex flex-col items-center group"
                     >
-                      <ConnectedSocialAccount
-                        account={account}
-                        size="sm"
-                        showConnectedDate={false}
-                      />
-                    </button>
-                    {/* Status Badge */}
-                    {platformStatus && (
-                      <div className="mt-1 flex items-center gap-2">
-                        <Badge 
-                          variant={platformStatus === 'success' ? 'default' : 'destructive'}
-                          className="text-[10px] px-1.5 py-0.5"
-                        >
-                          {platformStatus === 'success' ? (
-                            <>
-                              <CheckCircle2 className="h-2.5 w-2.5 mr-0.5" />
-                              Published
-                            </>
-                          ) : (
-                            <>
-                              <XCircle className="h-2.5 w-2.5 mr-0.5" />
-                              Failed
-                            </>
-                          )}
-                        </Badge>
-                      </div>
-                    )}
-                  </div>
-                )
-              })}
+                      <button
+                        onClick={() => setSelectedPlatformAccount(selectedPlatformAccount?.id === account.id ? null : account)}
+                        className={`transition-all hover:scale-105 rounded-lg ${
+                          selectedPlatformAccount?.id === account.id ? 'bg-black/10 p-1' : ''
+                        }`}
+                      >
+                        <ConnectedSocialAccount
+                          account={account}
+                          size="sm"
+                          showConnectedDate={false}
+                        />
+                      </button>
+                      {/* Status Badge */}
+                      {platformStatus && (
+                        <div className="mt-1 flex items-center gap-2">
+                          {(() => {
+                            const isSuccess = platformStatus === 'success' || 
+                              (typeof platformStatus === 'object' && platformStatus !== null && 'status' in platformStatus && platformStatus.status === 'success');
+                            const successDetails = isSuccess && typeof platformStatus === 'object' ? platformStatus as PlatformSuccess : null;
+                            
+                            return (
+                              <>
+                                <Badge 
+                                  variant={isSuccess ? 'default' : 'destructive'}
+                                  className="text-[10px] px-1.5 py-0.5"
+                                >
+                                  {isSuccess ? (
+                                    <>
+                                      <CheckCircle2 className="h-2.5 w-2.5 mr-0.5" />
+                                      Published
+                                    </>
+                                  ) : (
+                                    <>
+                                      <XCircle className="h-2.5 w-2.5 mr-0.5" />
+                                      Failed
+                                    </>
+                                  )}
+                                </Badge>
+                                {successDetails?.publishedUrl && (
+                                  <TooltipProvider>
+                                    <Tooltip>
+                                      <TooltipTrigger asChild>
+                                        <Button
+                                          variant="ghost"
+                                          size="sm"
+                                          className="h-5 w-5 p-0"
+                                          onClick={() => window.open(successDetails.publishedUrl, '_blank')}
+                                        >
+                                          <ExternalLink className="h-3 w-3" />
+                                        </Button>
+                                      </TooltipTrigger>
+                                      <TooltipContent side="bottom" className="bg-gray-900 text-white text-xs">
+                                        <p>View on {account.platform.charAt(0).toUpperCase() + account.platform.slice(1)}</p>
+                                      </TooltipContent>
+                                    </Tooltip>
+                                  </TooltipProvider>
+                                )}
+                              </>
+                            );
+                          })()}
+                        </div>
+                      )}
+                    </div>
+                  )
+                })}
+              </div>
+              
+              {/* Error Details for Failed Platforms */}
+              {post.platformStatus && Object.values(post.platformStatus).some(status => 
+                typeof status === 'object' && status !== null && 'status' in status && status.status === 'failed'
+              ) && (
+                <Card className="border-red-200 bg-red-50">
+                  <CardHeader>
+                    <div className="flex items-center gap-2">
+                      <AlertCircle className="h-5 w-5 text-red-600" />
+                      <CardTitle className="text-lg font-semibold text-red-600">Publishing Errors</CardTitle>
+                    </div>
+                  </CardHeader>
+                  <CardContent className="space-y-3">
+                    {Object.entries(post.platformStatus).map(([platform, status]) => {
+                      const isError = typeof status === 'object' && status !== null && 'status' in status && status.status === 'failed'
+                      const isSuccess = typeof status === 'object' && status !== null && 'status' in status && status.status === 'success'
+                      const errorDetails = isError ? status as PlatformError : null
+                      const successDetails = isSuccess ? status as PlatformSuccess : null
+                      
+                      const platformDisplayName = platform.charAt(0).toUpperCase() + platform.slice(1)
+                      
+                      // Show error details
+                      if (errorDetails) {
+                        return (
+                          <div key={platform} className="p-3 bg-white rounded-lg border border-red-200">
+                            <div className="flex items-center gap-2 mb-2">
+                              <span className="text-sm font-semibold text-red-700">{platformDisplayName}</span>
+                              {errorDetails.statusCode && (
+                                <Badge variant="outline" className="text-[10px] px-1.5 py-0.5 border-red-300 text-red-700 bg-red-100">
+                                  Status {errorDetails.statusCode}
+                                </Badge>
+                              )}
+                            </div>
+                            <p className="text-xs text-red-600 mb-2 break-words">{errorDetails.errorMessage}</p>
+                            <div className="flex items-start gap-2 bg-blue-50 rounded p-2 border border-blue-200">
+                              <FileText className="h-3 w-3 text-blue-600 flex-shrink-0 mt-0.5" />
+                              <div className="flex-1 min-w-0">
+                                <span className="text-xs font-semibold text-blue-700 block mb-1">What you can do:</span>
+                                <p className="text-xs text-gray-700">{errorDetails.actionableAdvice}</p>
+                              </div>
+                            </div>
+                          </div>
+                        )
+                      }
+                      
+                      // Show success with link
+                      if (successDetails?.publishedUrl) {
+                        return (
+                          <div key={platform} className="p-3 bg-white rounded-lg border border-green-200 bg-green-50">
+                            <div className="flex items-center justify-between mb-2">
+                              <span className="text-sm font-semibold text-green-700">{platformDisplayName}</span>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                className="h-6 px-2 text-xs border-green-300 text-green-700 hover:bg-green-100"
+                                onClick={() => window.open(successDetails.publishedUrl, '_blank')}
+                                title={`View on ${platformDisplayName}`}
+                              >
+                                <ExternalLink className="h-3 w-3 mr-1" />
+                                View Post
+                              </Button>
+                            </div>
+                            <p className="text-xs text-green-600">Successfully published</p>
+                          </div>
+                        )
+                      }
+                      
+                      return null
+                    })}
+                  </CardContent>
+                </Card>
+              )}
             </div>
           ) : post.platforms.length > 0 ? (
             <div className="text-center py-8 text-gray-500">

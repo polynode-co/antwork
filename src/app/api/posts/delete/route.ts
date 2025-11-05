@@ -30,15 +30,16 @@ export async function DELETE(request: NextRequest) {
     }
 
     const postData = postDoc.data();
-    const cloudTaskName = postData?.cloudTaskName;
-
-    // Cancel the Cloud Task if it exists
-    if (cloudTaskName) {
-      const cancelled = await CloudTasksService.cancelScheduledPost(cloudTaskName);
-      if (cancelled) {
-        console.log(`Cancelled Cloud Task: ${cloudTaskName}`);
-      }
-      // If not cancelled (task didn't exist), that's fine - continue with deletion
+    // Cancel Cloud Tasks if they exist (handle both old single task and new multiple tasks)
+    const cloudTaskNames = postData?.cloudTaskNames;
+    const legacyCloudTaskName = postData?.cloudTaskName;
+    
+    if (cloudTaskNames) {
+      // New format: multiple tasks per platform
+      await CloudTasksService.cancelScheduledPostTasks(cloudTaskNames);
+    } else if (legacyCloudTaskName) {
+      // Legacy format: single task
+      await CloudTasksService.cancelScheduledPost(legacyCloudTaskName);
     }
 
     // Delete the post

@@ -415,6 +415,7 @@ export default function ComposePage() {
                 isPublishing={isPublishing}
                 canPublish={canPublish}
                 onPublishModeChange={setPublishMode}
+                socialAccounts={socialAccounts}
               />
             </div>
 

@@ -23,6 +23,24 @@ import { ScheduledPost, Campaign, SocialAccount } from '@/types/database'
 import { POST_STATUS_COLORS } from '@/lib/status-constants'
 import { renderBoldText } from '@/lib/utils'
 
+// Helper function to get platform status
+const getPlatformStatus = (post: ScheduledPost, platform: string): 'success' | 'failed' | null => {
+  const status = post.platformStatus?.[platform as keyof typeof post.platformStatus]
+  if (!status) return null
+  
+  // Handle string status
+  if (status === 'success') return 'success'
+  if (status === 'failed') return 'failed'
+  
+  // Handle object status
+  if (typeof status === 'object' && status !== null && 'status' in status) {
+    if (status.status === 'success') return 'success'
+    if (status.status === 'failed') return 'failed'
+  }
+  
+  return null
+}
+
 // Get platform logo path
 const getPlatformLogo = (platform: string): string | null => {
   switch (platform) {
@@ -286,14 +304,15 @@ export function PostsTable({
                               )
                             }
                             
-                            return uniquePlatforms.map((platform) => {
+                            return uniquePlatforms.map((platform, index) => {
                               const logoPath = getPlatformLogo(platform)
                               const displayName = getPlatformDisplayName(platform)
+                              const platformStatus = getPlatformStatus(post, platform)
                               
                               return (
                                 <div
                                   key={platform}
-                                  className="flex items-center justify-center flex-shrink-0"
+                                  className="flex flex-col items-center justify-center flex-shrink-0 gap-1"
                                   title={displayName}
                                 >
                                   {logoPath ? (
@@ -308,6 +327,17 @@ export function PostsTable({
                                     </div>
                                   ) : (
                                     <span className="text-xs font-semibold text-gray-600">{platform}</span>
+                                  )}
+                                  {platformStatus && (
+                                    <div
+                                      className={`w-2 h-2 rounded-full animate-flash-ball ${
+                                        platformStatus === 'success' ? 'bg-green-500' : 'bg-red-500'
+                                      }`}
+                                      style={{
+                                        animationDelay: `${index * 0.15}s`
+                                      }}
+                                      title={platformStatus === 'success' ? `${displayName}: Published successfully` : `${displayName}: Failed to publish`}
+                                    />
                                   )}
                                 </div>
                               )

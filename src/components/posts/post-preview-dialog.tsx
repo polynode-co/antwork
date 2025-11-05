@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { Label } from '@/components/ui/label'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
-import { ScheduledPost, Campaign } from '@/types/database'
+import { ScheduledPost, Campaign, PlatformError, PlatformSuccess } from '@/types/database'
 import { 
   Calendar, 
   Clock, 
@@ -632,69 +632,71 @@ export function PostPreviewDialog({
                 mode="compact"
               />
             ) : (
-              <div className="flex flex-wrap gap-3">
-                {(() => {
-                  // Get unique platforms (handle both platform names and account IDs)
-                  const supportedPlatforms = ['x', 'linkedin', 'facebook', 'threads', 'youtube', 'instagram', 'reddit', 'tiktok', 'pinterest', 'discord']
-                  const uniquePlatforms = new Set<string>()
-                  
-                  for (const platformOrId of currentPost.platforms) {
-                    if (supportedPlatforms.includes(platformOrId)) {
-                      uniquePlatforms.add(platformOrId)
-                    } else {
-                      // Treat as account ID and look up
-                      const account = socialAccounts.find(acc => acc.id === platformOrId)
-                      if (account && account.platform) {
-                        uniquePlatforms.add(account.platform)
+              <>
+                <div className="flex flex-wrap gap-3">
+                  {(() => {
+                    // Get unique platforms (handle both platform names and account IDs)
+                    const supportedPlatforms = ['x', 'linkedin', 'facebook', 'threads', 'youtube', 'instagram', 'reddit', 'tiktok', 'pinterest', 'discord']
+                    const uniquePlatforms = new Set<string>()
+                    
+                    for (const platformOrId of currentPost.platforms) {
+                      if (supportedPlatforms.includes(platformOrId)) {
+                        uniquePlatforms.add(platformOrId)
+                      } else {
+                        // Treat as account ID and look up
+                        const account = socialAccounts.find(acc => acc.id === platformOrId)
+                        if (account && account.platform) {
+                          uniquePlatforms.add(account.platform)
+                        }
                       }
                     }
-                  }
-                  
-                  return Array.from(uniquePlatforms).map((platform) => {
-                    const logoPath = getPlatformLogo(platform)
-                    const displayName = getPlatformDisplayName(platform)
-                    const platformStatus = currentPost.platformStatus?.[platform as keyof typeof currentPost.platformStatus]
-                    const isSelected = selectedPlatformForPreview === platform
                     
-                    return (
-                      <button
-                        key={platform}
-                        type="button"
-                        onClick={() => setSelectedPlatformForPreview(platform)}
-                        className={`flex items-center gap-2 px-3 py-2.5 rounded-lg transition-all group ${
-                          isSelected 
-                            ? 'bg-black/10' 
-                            : 'bg-white hover:bg-gray-50'
-                        }`}
-                        title={displayName}
-                      >
-                        {logoPath ? (
-                          <div className="w-6 h-6 flex items-center justify-center flex-shrink-0">
-                            <Image
-                              src={logoPath}
-                              alt={displayName}
-                              width={24}
-                              height={24}
-                              className="object-contain w-full h-full"
-                            />
-                          </div>
-                        ) : (
-                          <span className="text-xs font-semibold text-gray-600">{platform}</span>
-                        )}
-                        {platformStatus && (
-                          <div className="ml-1">
-                            {platformStatus === 'success' ? (
-                              <CheckCircle2 className="h-4 w-4 text-green-600" />
-                            ) : (
-                              <XCircle className="h-4 w-4 text-red-600" />
-                            )}
-                          </div>
-                        )}
-                      </button>
-                    )
-                  })
-                })()}
-              </div>
+                    return Array.from(uniquePlatforms).map((platform) => {
+                      const logoPath = getPlatformLogo(platform)
+                      const displayName = getPlatformDisplayName(platform)
+                      const platformStatus = currentPost.platformStatus?.[platform as keyof typeof currentPost.platformStatus]
+                      const isSelected = selectedPlatformForPreview === platform
+                      
+                      return (
+                        <button
+                          key={platform}
+                          type="button"
+                          onClick={() => setSelectedPlatformForPreview(platform)}
+                          className={`flex items-center gap-2 px-3 py-2.5 rounded-lg transition-all group ${
+                            isSelected 
+                              ? 'bg-black/10' 
+                              : 'bg-white hover:bg-gray-50'
+                          }`}
+                          title={displayName}
+                        >
+                          {logoPath ? (
+                            <div className="w-6 h-6 flex items-center justify-center flex-shrink-0">
+                              <Image
+                                src={logoPath}
+                                alt={displayName}
+                                width={24}
+                                height={24}
+                                className="object-contain w-full h-full"
+                              />
+                            </div>
+                          ) : (
+                            <span className="text-xs font-semibold text-gray-600">{platform}</span>
+                          )}
+                          {platformStatus && (
+                            <div className="ml-1">
+                              {platformStatus === 'success' ? (
+                                <CheckCircle2 className="h-4 w-4 text-green-600" />
+                              ) : (
+                                <XCircle className="h-4 w-4 text-red-600" />
+                              )}
+                            </div>
+                          )}
+                        </button>
+                      )
+                    })
+                  })()}
+                </div>
+              </>
             )}
           </div>
 
@@ -858,46 +860,98 @@ export function PostPreviewDialog({
                       {Object.entries(currentPost.platformStatus).map(([platform, status]) => {
                         const logoPath = getPlatformLogo(platform)
                         const displayName = getPlatformDisplayName(platform)
+                        // Handle both string and object status formats
+                        const isStringSuccess = status === 'success'
+                        const isObjectError = typeof status === 'object' && status !== null && 'status' in status && status.status === 'failed'
+                        const isObjectSuccess = typeof status === 'object' && status !== null && 'status' in status && status.status === 'success'
+                        const isSuccess = isStringSuccess || isObjectSuccess
+                        const errorDetails = isObjectError ? status as PlatformError : null
+                        const successDetails = isObjectSuccess ? status as PlatformSuccess : null
                         
                         return (
                           <div 
                             key={platform}
-                            className="flex items-center justify-between p-3 bg-gray-50 rounded-lg border border-gray-200 hover:border-gray-300 hover:shadow-sm transition-all"
+                            className={`p-3 rounded-lg border transition-all ${
+                              isSuccess 
+                                ? 'bg-green-50 border-green-200 hover:border-green-300' 
+                                : 'bg-red-50 border-red-200 hover:border-red-300'
+                            }`}
                           >
-                            <div className="flex items-center gap-3">
-                              {logoPath ? (
-                                <div className="w-6 h-6 flex items-center justify-center flex-shrink-0">
-                                  <Image
-                                    src={logoPath}
-                                    alt={displayName}
-                                    width={24}
-                                    height={24}
-                                    className="object-contain w-full h-full"
-                                  />
-                                </div>
-                              ) : (
-                                <div className="w-6 h-6 rounded bg-gray-300 flex items-center justify-center">
-                                  <span className="text-xs font-semibold text-gray-600">{platform}</span>
-                                </div>
-                              )}
-                              <span className="text-sm font-medium text-gray-700">{displayName}</span>
+                            <div className="flex items-center justify-between mb-2">
+                              <div className="flex items-center gap-3">
+                                {logoPath ? (
+                                  <div className="w-6 h-6 flex items-center justify-center flex-shrink-0">
+                                    <Image
+                                      src={logoPath}
+                                      alt={displayName}
+                                      width={24}
+                                      height={24}
+                                      className="object-contain w-full h-full"
+                                    />
+                                  </div>
+                                ) : (
+                                  <div className="w-6 h-6 rounded bg-gray-300 flex items-center justify-center">
+                                    <span className="text-xs font-semibold text-gray-600">{platform}</span>
+                                  </div>
+                                )}
+                                <span className="text-sm font-medium text-gray-700">{displayName}</span>
+                              </div>
+                              <div className="flex items-center gap-2">
+                                <Badge 
+                                  variant={isSuccess ? 'default' : 'destructive'}
+                                  className="text-xs"
+                                >
+                                  {isSuccess ? (
+                                    <>
+                                      <CheckCircle2 className="h-3 w-3 mr-1" />
+                                      Published
+                                    </>
+                                  ) : (
+                                    <>
+                                      <XCircle className="h-3 w-3 mr-1" />
+                                      Failed
+                                    </>
+                                  )}
+                                </Badge>
+                                {successDetails?.publishedUrl && (
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    className="h-6 px-2 text-xs"
+                                    onClick={() => window.open(successDetails.publishedUrl, '_blank')}
+                                    title={`View on ${displayName}`}
+                                  >
+                                    <ExternalLink className="h-3 w-3 mr-1" />
+                                    View Post
+                                  </Button>
+                                )}
+                              </div>
                             </div>
-                            <Badge 
-                              variant={status === 'success' ? 'default' : 'destructive'}
-                              className="text-xs"
-                            >
-                              {status === 'success' ? (
-                                <>
-                                  <CheckCircle2 className="h-3 w-3 mr-1" />
-                                  Published
-                                </>
-                              ) : (
-                                <>
-                                  <XCircle className="h-3 w-3 mr-1" />
-                                  Failed
-                                </>
-                              )}
-                            </Badge>
+                            {errorDetails && (
+                              <div className="mt-3 pt-3 border-t border-red-200 space-y-2">
+                                <div className="flex items-start gap-2">
+                                  <AlertCircle className="h-4 w-4 text-red-600 flex-shrink-0 mt-0.5" />
+                                  <div className="flex-1 min-w-0">
+                                    <div className="flex items-center gap-2 mb-1">
+                                      <span className="text-xs font-semibold text-red-700">Error:</span>
+                                      {errorDetails.statusCode && (
+                                        <Badge variant="outline" className="text-[10px] px-1.5 py-0.5 border-red-300 text-red-700 bg-red-100">
+                                          Status {errorDetails.statusCode}
+                                        </Badge>
+                                      )}
+                                    </div>
+                                    <p className="text-xs text-red-600 break-words">{errorDetails.errorMessage}</p>
+                                  </div>
+                                </div>
+                                <div className="flex items-start gap-2 bg-white rounded p-2 border border-red-200">
+                                  <FileText className="h-4 w-4 text-blue-600 flex-shrink-0 mt-0.5" />
+                                  <div className="flex-1 min-w-0">
+                                    <span className="text-xs font-semibold text-blue-700 block mb-1">What you can do:</span>
+                                    <p className="text-xs text-gray-700">{errorDetails.actionableAdvice}</p>
+                                  </div>
+                                </div>
+                              </div>
+                            )}
                           </div>
                         )
                       })}

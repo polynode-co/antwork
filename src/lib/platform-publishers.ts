@@ -1,0 +1,2373 @@
+import { getAdminDb, admin } from '@/lib/firebase-admin';
+import type { ScheduledPost, SocialAccount, PlatformError } from '@/types/database';
+
+const adminDb = getAdminDb();
+
+/**
+ * Construct platform-specific URLs from post IDs and account information
+ */
+export function constructPlatformUrl(
+  platform: string,
+  postId: string,
+  account: SocialAccount,
+  subreddit?: string
+): string | undefined {
+  switch (platform) {
+    case 'x':
+    case 'twitter':
+      // X/Twitter URL format: https://x.com/username/status/tweetId
+      // We need the username from account
+      if (account.accountHandle) {
+        const username = account.accountHandle.replace('@', '');
+        return `https://x.com/${username}/status/${postId}`;
+      }
+      return `https://x.com/i/web/status/${postId}`;
+    
+    case 'linkedin':
+      // LinkedIn URL format: https://www.linkedin.com/feed/update/{postId}
+      return `https://www.linkedin.com/feed/update/${postId}`;
+    
+    case 'facebook':
+      // Facebook URL format: https://www.facebook.com/{pageId}/posts/{postId}
+      if (account.facebookPageId) {
+        return `https://www.facebook.com/${account.facebookPageId}/posts/${postId}`;
+      }
+      // Fallback: use account ID
+      return `https://www.facebook.com/${account.accountId}/posts/${postId}`;
+    
+    case 'threads':
+      // Threads URL format: https://www.threads.net/@username/post/{postId}
+      // Threads uses Instagram username, so check accountHandle first, then fallback to accountName
+      const threadsUsername = account.accountHandle?.replace('@', '') || account.accountName?.replace('@', '');
+      if (threadsUsername) {
+        return `https://www.threads.net/@${threadsUsername}/post/${postId}`;
+      }
+      // Last resort: try to extract from accountId if it's a username
+      return `https://www.threads.net/post/${postId}`;
+    
+    case 'youtube':
+      // YouTube URL format: https://www.youtube.com/watch?v={videoId}
+      return `https://www.youtube.com/watch?v=${postId}`;
+    
+    case 'instagram':
+      // Instagram URL format: https://www.instagram.com/p/{shortcode}/
+      // postId from Instagram API is usually the shortcode already
+      // If it's an ID, we might need to convert it, but typically it's the shortcode
+      return `https://www.instagram.com/p/${postId}/`;
+    
+    case 'reddit':
+      // Reddit URL format: https://www.reddit.com/r/{subreddit}/comments/{postId}/
+      // Post ID format is usually like "t3_xxxxx" or just "xxxxx"
+      const cleanPostId = postId.replace('t3_', '');
+      // Use provided subreddit or fallback to account name or user profile
+      const redditSubreddit = subreddit || (account.accountName ? `u_${account.accountName}` : 'user');
+      return `https://www.reddit.com/r/${redditSubreddit}/comments/${cleanPostId}/`;
+    
+    case 'tiktok':
+      // TikTok URL format: https://www.tiktok.com/@username/video/{videoId}
+      if (account.accountHandle) {
+        const username = account.accountHandle.replace('@', '');
+        return `https://www.tiktok.com/@${username}/video/${postId}`;
+      }
+      return undefined;
+    
+    case 'pinterest':
+      // Pinterest URL format: https://www.pinterest.com/pin/{pinId}
+      return `https://www.pinterest.com/pin/${postId}`;
+    
+    case 'discord':
+      // Discord doesn't have a public URL for messages, but we can construct a channel link
+      // Note: This requires the channel ID which we might not have
+      return undefined;
+    
+    default:
+      return undefined;
+  }
+}
+
+/**
+ * Parse error and generate actionable advice based on platform and error type
+ */
+export function parsePlatformError(
+  error: unknown,
+  platform: string,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  _accountName?: string // Reserved for future use
+): PlatformError {
+  const errorMessage = error instanceof Error ? error.message : String(error);
+  let statusCode: number | undefined;
+  let actionableAdvice = 'Please contact support if this issue persists.';
+
+  // Try to extract status code from error message
+  const statusCodeMatch = errorMessage.match(/\((\d{3})\)/);
+  if (statusCodeMatch) {
+    statusCode = parseInt(statusCodeMatch[1], 10);
+  }
+
+  // Parse error message to determine actionable advice
+  const lowerError = errorMessage.toLowerCase();
+
+  // Authentication errors (401, 403)
+  if (statusCode === 401 || statusCode === 403 || lowerError.includes('unauthorized') || lowerError.includes('auth error')) {
+    if (lowerError.includes('token') && (lowerError.includes('expired') || lowerError.includes('refresh'))) {
+      actionableAdvice = `Your ${platform} access token has expired. Please reconnect your ${platform} account in Settings > Social Connections.`;
+    } else if (lowerError.includes('missing scopes') || lowerError.includes('missing permissions')) {
+      actionableAdvice = `Your ${platform} account needs additional permissions. Please disconnect and reconnect your account to grant the required permissions.`;
+    } else {
+      actionableAdvice = `Authentication failed for ${platform}. Please reconnect your ${platform} account in Settings > Social Connections.`;
+    }
+  }
+  // Rate limiting (429)
+  else if (statusCode === 429 || lowerError.includes('rate limit')) {
+    actionableAdvice = `${platform} is temporarily limiting requests due to high usage. Please wait a few minutes and try again.`;
+  }
+  // Content validation errors (400, 422)
+  else if (statusCode === 400 || statusCode === 422 || lowerError.includes('invalid') || lowerError.includes('validation')) {
+    if (lowerError.includes('duplicate')) {
+      actionableAdvice = `This content appears to be a duplicate. ${platform} may have already posted similar content recently.`;
+    } else if (lowerError.includes('length') || lowerError.includes('character')) {
+      actionableAdvice = `Your post content doesn't meet ${platform}'s length requirements. Please adjust your content.`;
+    } else if (lowerError.includes('media') || lowerError.includes('image') || lowerError.includes('video')) {
+      actionableAdvice = `There's an issue with your media files. Please check that your media files are in a supported format and within size limits.`;
+    } else {
+      actionableAdvice = `Your post content doesn't meet ${platform}'s requirements. Please review and adjust your content.`;
+    }
+  }
+  // Server errors (500, 502, 503)
+  else if (statusCode === 500 || statusCode === 502 || statusCode === 503 || lowerError.includes('server error')) {
+    actionableAdvice = `${platform}'s servers are experiencing issues. Please try again in a few minutes. If the problem persists, contact support.`;
+  }
+  // Network/timeout errors
+  else if (lowerError.includes('timeout') || lowerError.includes('network') || lowerError.includes('connection')) {
+    actionableAdvice = `Connection issue with ${platform}. Please check your internet connection and try again.`;
+  }
+  // Not found errors (404)
+  else if (statusCode === 404 || lowerError.includes('not found')) {
+    actionableAdvice = `The ${platform} account or resource was not found. Please verify your account connection in Settings.`;
+  }
+  // X-specific errors
+  else if (platform === 'x' || platform === 'twitter') {
+    if (lowerError.includes('reconnect') || lowerError.includes('invalid token') || lowerError.includes('refresh token') || lowerError.includes('needs to be reconnected')) {
+      actionableAdvice = 'Your X account needs to be reconnected. The authentication token has expired or been revoked. Please go to Social Media settings and reconnect your X account.';
+    } else if (lowerError.includes('media')) {
+      actionableAdvice = 'X media upload failed. Please ensure your media files are under 5MB (images) or 512MB (videos) and in supported formats.';
+    } else if (lowerError.includes('duplicate')) {
+      actionableAdvice = 'This tweet appears to be a duplicate. X may have already posted similar content recently.';
+    }
+  }
+  // Reddit-specific errors
+  else if (platform === 'reddit') {
+    if (lowerError.includes('subreddit') || lowerError.includes('subreddit was not found')) {
+      actionableAdvice = 'The specified subreddit was not found or you don\'t have permission to post there. Please check the subreddit name or post to your profile.';
+    } else if (lowerError.includes('forbidden') || lowerError.includes('403')) {
+      actionableAdvice = 'You don\'t have permission to post to this subreddit. Please check the subreddit rules or try posting to your profile.';
+    }
+  }
+  // LinkedIn-specific errors
+  else if (platform === 'linkedin') {
+    if (lowerError.includes('duplicate')) {
+      actionableAdvice = 'This content appears to be a duplicate. LinkedIn may have already posted similar content recently.';
+    } else if (lowerError.includes('permission') || lowerError.includes('access')) {
+      actionableAdvice = 'You don\'t have permission to post. Please check your LinkedIn account permissions and try reconnecting.';
+    }
+  }
+
+  // Build error object, only including statusCode if it's defined (Firestore doesn't allow undefined)
+  const platformError: PlatformError = {
+    status: 'failed',
+    errorMessage: errorMessage.length > 200 ? errorMessage.substring(0, 200) + '...' : errorMessage,
+    actionableAdvice,
+  };
+  
+  if (statusCode !== undefined) {
+    platformError.statusCode = statusCode;
+  }
+  
+  return platformError;
+}
+
+/**
+ * Refresh X access token using refresh token
+ * Updates the account object with the new token
+ */
+async function refreshXToken(account: SocialAccount): Promise<string> {
+  if (!account.refreshToken) {
+    throw new Error('No refresh token available for X account. Please reconnect your account.');
+  }
+
+  const basicAuth = Buffer.from(
+    `${process.env.X_CLIENT_ID}:${process.env.X_CLIENT_SECRET}`
+  ).toString('base64');
+
+  // X API requires redirect_uri to match the original OAuth callback URL
+  const redirectUri = `${process.env.NEXT_PUBLIC_APP_URL}/api/socials/x/callback`;
+
+  const tokenResp = await fetch('https://api.x.com/2/oauth2/token', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/x-www-form-urlencoded',
+      'Authorization': `Basic ${basicAuth}`,
+    },
+    body: new URLSearchParams({
+      grant_type: 'refresh_token',
+      refresh_token: account.refreshToken,
+      redirect_uri: redirectUri, // X API requires this to match the original callback URL
+    }),
+  });
+
+  if (!tokenResp.ok) {
+    const errorText = await tokenResp.text();
+    let errorData: { error?: string; error_description?: string } = {};
+    
+    try {
+      errorData = JSON.parse(errorText);
+    } catch {
+      // If not JSON, use the raw text
+    }
+    
+    console.error('X token refresh failed:', {
+      status: tokenResp.status,
+      statusText: tokenResp.statusText,
+      error: errorText,
+      accountId: account.id,
+      accountName: account.accountName
+    });
+    
+    // Only clear tokens if the refresh token itself is confirmed invalid (not just access token)
+    // X API returns specific errors for invalid refresh tokens
+    if (tokenResp.status === 400 || tokenResp.status === 401) {
+      const isInvalidRefreshToken = errorData.error === 'invalid_grant' || 
+                                    (errorData.error === 'invalid_request' && 
+                                     (errorText.includes('refresh_token') || 
+                                      errorText.includes('Value passed for the token was invalid')));
+      
+      if (isInvalidRefreshToken) {
+        console.error(`⚠️ X refresh token is permanently invalid for account ${account.accountName}. Account needs reconnection.`);
+        
+        // Only clear tokens if refresh token is confirmed invalid
+        // Don't mark as inactive immediately - let user try to reconnect
+        try {
+          const accountRef = adminDb.collection('social_accounts').doc(account.id);
+          await accountRef.update({
+            refreshToken: admin.firestore.FieldValue.delete(),
+            accessToken: admin.firestore.FieldValue.delete(),
+            expiresAt: admin.firestore.FieldValue.delete(),
+            // Don't set isActive to false - user might reconnect soon
+            lastSyncAt: admin.firestore.FieldValue.serverTimestamp(),
+          });
+        } catch (updateError) {
+          console.error('Failed to clear invalid X token from database:', updateError);
+        }
+        
+        throw new Error(`X account needs to be reconnected. The refresh token has expired or been revoked. Please reconnect your X account in the social media settings.`);
+      }
+      
+      // For other 400/401 errors that aren't refresh token issues, throw but don't clear tokens
+      // This might be a temporary issue or configuration problem
+      console.warn(`X token refresh returned ${tokenResp.status}, but refresh token may still be valid. Error: ${errorText}`);
+    }
+    
+    throw new Error(`Failed to refresh X token: ${errorText}`);
+  }
+
+  const tokenData = await tokenResp.json() as {
+    access_token: string
+    refresh_token?: string
+    expires_in?: number
+    scope?: string
+    token_type: 'bearer'
+  };
+
+  // Update account in Firestore with new tokens
+  // IMPORTANT: X API may rotate refresh tokens, so always save the new refresh_token if provided
+  const accountRef = adminDb.collection('social_accounts').doc(account.id);
+  const updateData: Partial<SocialAccount> = {
+    accessToken: tokenData.access_token,
+    isActive: true, // Ensure account is marked as active after successful refresh
+  };
+
+  // Always update refresh token if provided (X may rotate it)
+  if (tokenData.refresh_token) {
+    updateData.refreshToken = tokenData.refresh_token;
+    console.log(`✓ X refresh token rotated for account: ${account.accountName}`);
+  } else {
+    // If no new refresh token provided, keep the existing one
+    console.log(`ℹ️ X API did not return new refresh token, keeping existing one for account: ${account.accountName}`);
+  }
+
+  if (tokenData.expires_in) {
+    const expiresAt = new Date();
+    expiresAt.setSeconds(expiresAt.getSeconds() + tokenData.expires_in);
+    updateData.expiresAt = expiresAt;
+  }
+
+  await accountRef.update(updateData);
+  console.log(`✓ Refreshed X token for account: ${account.accountName} (expires in ${tokenData.expires_in || 'unknown'} seconds)`);
+
+  // Update the account object with new token for immediate use
+  account.accessToken = tokenData.access_token;
+  if (tokenData.refresh_token) {
+    account.refreshToken = tokenData.refresh_token;
+  }
+  if (tokenData.expires_in) {
+    const expiresAt = new Date();
+    expiresAt.setSeconds(expiresAt.getSeconds() + tokenData.expires_in);
+    account.expiresAt = expiresAt;
+  }
+  account.isActive = true; // Ensure account object reflects active status
+
+  return tokenData.access_token;
+}
+
+/**
+ * Refresh Reddit access token using refresh token
+ * Updates the account object with the new token
+ */
+async function refreshRedditToken(account: SocialAccount): Promise<string> {
+  if (!account.refreshToken) {
+    throw new Error('No refresh token available for Reddit account. Please reconnect your account.');
+  }
+
+  const clientId = process.env.REDDIT_CLIENT_ID;
+  const clientSecret = process.env.REDDIT_CLIENT_SECRET;
+  const userAgent = `${process.env.NEXT_PUBLIC_APP_NAME || 'Antwork'}/1.0 by ${clientId}`;
+
+  if (!clientId || !clientSecret) {
+    throw new Error('Reddit client configuration missing');
+  }
+
+  const basicAuth = Buffer.from(`${clientId}:${clientSecret}`).toString('base64');
+
+  const tokenResp = await fetch('https://www.reddit.com/api/v1/access_token', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/x-www-form-urlencoded',
+      'Authorization': `Basic ${basicAuth}`,
+      'User-Agent': userAgent,
+    },
+    body: new URLSearchParams({
+      grant_type: 'refresh_token',
+      refresh_token: account.refreshToken,
+    }),
+  });
+
+  if (!tokenResp.ok) {
+    const errorText = await tokenResp.text();
+    console.error('Reddit token refresh failed:', errorText);
+    throw new Error(`Failed to refresh Reddit token: ${errorText}`);
+  }
+
+  const tokenData = await tokenResp.json() as {
+    access_token: string
+    refresh_token?: string
+    expires_in?: number
+    scope?: string
+    token_type: 'bearer'
+  };
+
+  // Update account in Firestore with new tokens
+  const accountRef = adminDb.collection('social_accounts').doc(account.id);
+  const updateData: Partial<SocialAccount> = {
+    accessToken: tokenData.access_token,
+  };
+
+  if (tokenData.refresh_token) {
+    updateData.refreshToken = tokenData.refresh_token;
+  }
+
+  if (tokenData.expires_in) {
+    const expiresAt = new Date();
+    expiresAt.setSeconds(expiresAt.getSeconds() + tokenData.expires_in);
+    updateData.expiresAt = expiresAt;
+  }
+
+  await accountRef.update(updateData);
+  console.log(`✓ Refreshed Reddit token for account: ${account.accountName}`);
+
+  // Update the account object with new token for immediate use
+  account.accessToken = tokenData.access_token;
+  if (tokenData.refresh_token) {
+    account.refreshToken = tokenData.refresh_token;
+  }
+  if (tokenData.expires_in) {
+    const expiresAt = new Date();
+    expiresAt.setSeconds(expiresAt.getSeconds() + tokenData.expires_in);
+    account.expiresAt = expiresAt;
+  }
+
+  return tokenData.access_token;
+}
+
+/**
+ * Publish to LinkedIn
+ */
+export async function publishToLinkedIn(account: SocialAccount, post: ScheduledPost): Promise<{ postId?: string; publishedUrl?: string } | undefined> {
+  // LinkedIn accountId might already be a URN (from OpenID Connect) or just an ID
+  // Handle both cases: if it's already a URN, use it directly; otherwise construct it
+  let author: string;
+  if (account.accountId.startsWith('urn:li:')) {
+    // Already a URN, use it directly
+    author = account.accountId;
+  } else {
+    // Extract numeric ID or use as-is, then construct URN
+    author = account.accountType === 'organization' 
+      ? `urn:li:organization:${account.accountId}`
+      : `urn:li:person:${account.accountId}`;
+  }
+
+  // Process media if available
+  const mediaAssets: string[] = [];
+  if (post.content?.mediaUrls && post.content.mediaUrls.length > 0) {
+    console.log('Processing media for LinkedIn:', post.content.mediaUrls.length, 'files');
+    
+    for (const mediaUrl of post.content.mediaUrls) {
+      try {
+        // Extract the path from the Firebase Storage URL
+        const pathMatch = mediaUrl.match(/\/o\/(.+?)\?/);
+        if (!pathMatch || !pathMatch[1]) {
+          console.warn(`Invalid Firebase Storage URL format: ${mediaUrl}`);
+          continue;
+        }
+
+        const path = decodeURIComponent(pathMatch[1]);
+        
+        // Check if this is an image file
+        const isImage = /\.(jpg|jpeg|png|gif|webp|bmp)$/i.test(path);
+        if (!isImage) {
+          console.log(`Skipping non-image file for LinkedIn: ${path}`);
+          continue;
+        }
+
+        // Download image from Firebase Storage
+        const bucket = admin.storage().bucket();
+        const file = bucket.file(path);
+        
+        const [exists] = await file.exists();
+        if (!exists) {
+          console.warn(`File not found in storage: ${path}`);
+          continue;
+        }
+
+        // Download file as buffer
+        const [fileBuffer] = await file.download();
+        const [metadata] = await file.getMetadata();
+        const contentType = metadata.contentType || 'image/jpeg';
+
+        // Step 1: Register upload with LinkedIn Assets API
+        const registerResponse = await fetch('https://api.linkedin.com/v2/assets?action=registerUpload', {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${account.accessToken}`,
+            'Content-Type': 'application/json',
+            'X-Restli-Protocol-Version': '2.0.0',
+            'LinkedIn-Version': '202401'
+          },
+          body: JSON.stringify({
+            registerUploadRequest: {
+              recipes: ['urn:li:digitalmediaRecipe:feedshare-image'],
+              owner: author,
+              serviceRelationships: [{
+                relationshipType: 'OWNER',
+                identifier: 'urn:li:userGeneratedContent'
+              }]
+            }
+          })
+        });
+
+        if (!registerResponse.ok) {
+          const errorText = await registerResponse.text();
+          console.error('LinkedIn asset registration error:', errorText);
+          continue;
+        }
+
+        const registerData = await registerResponse.json();
+        const uploadUrl = registerData.value?.uploadMechanism?.['com.linkedin.digitalmedia.uploading.MediaUploadHttpRequest']?.uploadUrl;
+        const assetId = registerData.value?.asset;
+
+        if (!uploadUrl || !assetId) {
+          console.error('LinkedIn asset registration missing upload URL or asset ID');
+          continue;
+        }
+
+        // Step 2: Upload image to LinkedIn
+        // Convert Buffer to ArrayBuffer for fetch
+        const arrayBuffer = fileBuffer.buffer.slice(
+          fileBuffer.byteOffset,
+          fileBuffer.byteOffset + fileBuffer.byteLength
+        ) as ArrayBuffer;
+        
+        const uploadResponse = await fetch(uploadUrl, {
+          method: 'PUT',
+          headers: {
+            'Content-Type': contentType
+          },
+          body: arrayBuffer
+        });
+
+        if (!uploadResponse.ok) {
+          const errorText = await uploadResponse.text();
+          console.error('LinkedIn image upload error:', errorText);
+          continue;
+        }
+
+        // Step 3: Store asset URN
+        mediaAssets.push(assetId);
+        console.log('✓ LinkedIn image uploaded successfully:', assetId);
+      } catch (error) {
+        console.error(`Error processing media file ${mediaUrl} for LinkedIn:`, error);
+        continue;
+      }
+    }
+  }
+
+  interface LinkedInShareContent {
+    shareCommentary: {
+      text: string;
+    };
+    shareMediaCategory: 'IMAGE' | 'NONE';
+    media?: Array<{
+      status: 'READY';
+      media: string;
+      title: {
+        text: string;
+      };
+    }>;
+  }
+  
+  const shareContent: LinkedInShareContent = {
+    shareCommentary: {
+      text: post.content.text
+    },
+    shareMediaCategory: 'NONE'
+  };
+
+  // Add media if available
+  if (mediaAssets.length > 0) {
+    shareContent.shareMediaCategory = 'IMAGE';
+    shareContent.media = mediaAssets.map(asset => ({
+      status: 'READY',
+      media: asset,
+      title: {
+        text: post.content.text?.substring(0, 50) || 'Post image'
+      }
+    }));
+  } else {
+    shareContent.shareMediaCategory = 'NONE';
+  }
+
+  const shareData = {
+    author,
+    lifecycleState: 'PUBLISHED',
+    specificContent: {
+      'com.linkedin.ugc.ShareContent': shareContent
+    },
+    visibility: {
+      'com.linkedin.ugc.MemberNetworkVisibility': 'PUBLIC'
+    }
+  };
+
+  console.log('Publishing to LinkedIn:', {
+    accountId: account.accountId,
+    accountType: account.accountType,
+    author: author,
+    contentLength: post.content.text?.length || 0
+  });
+
+  const response = await fetch('https://api.linkedin.com/v2/ugcPosts', {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${account.accessToken}`,
+      'Content-Type': 'application/json',
+      'X-Restli-Protocol-Version': '2.0.0',
+      'LinkedIn-Version': '202401'
+    },
+    body: JSON.stringify(shareData)
+  });
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    let errorMessage = `LinkedIn API error (${response.status}): ${errorText}`;
+    let isDuplicate = false;
+    
+    // Try to parse error if it's JSON
+    try {
+      const errorJson = JSON.parse(errorText);
+      if (errorJson.message) {
+        errorMessage = `LinkedIn API error (${response.status}): ${errorJson.message}`;
+        
+        // Check for duplicate post error
+        if (errorJson.message.includes('duplicate') || 
+            errorJson.message.includes('Duplicate') ||
+            errorJson.errorDetails?.inputErrors?.some((e: { code?: string }) => e.code === 'DUPLICATE_POST')) {
+          isDuplicate = true;
+          errorMessage = 'Content is a duplicate of an existing LinkedIn post';
+        }
+      }
+      if (errorJson.serviceErrorCode) {
+        errorMessage += ` | Code: ${errorJson.serviceErrorCode}`;
+      }
+    } catch {
+      // Not JSON, use text as-is
+      // Also check plain text for duplicate
+      if (errorText.includes('duplicate') || errorText.includes('Duplicate')) {
+        isDuplicate = true;
+        errorMessage = 'Content is a duplicate of an existing LinkedIn post';
+      }
+    }
+    
+    // Handle duplicate posts gracefully - treat as success since content was already posted
+    if (isDuplicate && response.status === 422) {
+      console.log('LinkedIn duplicate post detected (content already posted):', {
+        accountName: account.accountName,
+        accountId: account.accountId,
+        message: errorMessage
+      });
+      // Return success for duplicates - the content is already on LinkedIn
+      console.log(`Published to LinkedIn account: ${account.accountName} (duplicate - already posted)`);
+      return;
+    }
+    
+    console.error('LinkedIn publish failed:', {
+      status: response.status,
+      statusText: response.statusText,
+      error: errorText,
+      author: author,
+      accountId: account.accountId,
+      accountType: account.accountType
+    });
+    
+    throw new Error(errorMessage);
+  }
+
+  const responseData = await response.json();
+  const postId = responseData.id;
+  const publishedUrl = postId ? constructPlatformUrl('linkedin', postId, account) : undefined;
+  
+  console.log(`Published to LinkedIn account: ${account.accountName}`, {
+    postId: postId || 'unknown'
+  });
+  
+  return postId ? { postId, publishedUrl } : undefined;
+}
+
+/**
+ * Check if X access token is expired or about to expire (within 5 minutes)
+ * Returns true if token needs refresh
+ */
+function isXTokenExpired(account: SocialAccount): boolean {
+  if (!account.expiresAt) {
+    // No expiration date means token might be expired, check if we have a refresh token
+    return !!account.refreshToken; // If we have refresh token, try to refresh
+  }
+  
+  // Handle both Date and Firestore Timestamp types
+  let expiresAt: Date;
+  if (account.expiresAt instanceof Date) {
+    expiresAt = account.expiresAt;
+  } else if (account.expiresAt && typeof account.expiresAt === 'object' && 'toDate' in account.expiresAt) {
+    // Firestore Timestamp
+    expiresAt = (account.expiresAt as { toDate: () => Date }).toDate();
+  } else {
+    // Unknown type, assume expired
+    return true;
+  }
+  
+  // Refresh if token expires within 5 minutes
+  const fiveMinutesFromNow = new Date(Date.now() + 5 * 60 * 1000);
+  return expiresAt <= fiveMinutesFromNow;
+}
+
+/**
+ * Publish to X via API v2 using user-context OAuth 2.0 token
+ */
+export async function publishToX(account: SocialAccount, post: ScheduledPost): Promise<{ postId?: string; publishedUrl?: string } | undefined> {
+  // Proactively refresh token if expired or about to expire
+  if (isXTokenExpired(account) && account.refreshToken) {
+    console.log(`X access token expired or expiring soon for account ${account.accountName}, refreshing...`);
+    try {
+      await refreshXToken(account);
+      console.log(`✓ Proactively refreshed X token for account ${account.accountName}`);
+    } catch (refreshError) {
+      // If proactive refresh fails, we'll still try to publish and let the 401 handler deal with it
+      // This prevents issues if the refresh fails but the token is still valid
+      console.warn(`Proactive X token refresh failed, will attempt publish with current token:`, refreshError);
+    }
+  }
+  console.log('Publishing to X:', {
+    accountName: account.accountName,
+    accountId: account.accountId,
+    hasAccessToken: !!account.accessToken,
+    contentLength: post.content?.text?.length || 0,
+    mediaCount: post.content?.mediaUrls?.length || 0
+  });
+
+  if (!account.accessToken) {
+    console.error('No access token for X account:', account.accountName);
+    throw new Error(`No X access token found for account: ${account.accountName}`);
+  }
+
+  const tweetText = post.content?.text?.trim();
+  if (!tweetText) {
+    throw new Error('Tweet text is required');
+  }
+
+  console.log('Posting tweet:', { text: tweetText.substring(0, 50) + '...' });
+
+  // Upload media if any
+  const mediaIds: string[] = [];
+  const mediaErrors: string[] = [];
+  
+  if (post.content?.mediaUrls && post.content.mediaUrls.length > 0) {
+    console.log('🖼️  Uploading media to X:', post.content.mediaUrls.length, 'files');
+    console.log('Media URLs:', post.content.mediaUrls);
+    
+    for (const mediaUrl of post.content.mediaUrls) {
+      try {
+        // Extract the path from the Firebase Storage URL
+        const pathMatch = mediaUrl.match(/\/o\/(.+?)\?/);
+        if (!pathMatch || !pathMatch[1]) {
+          const error = `Invalid Firebase Storage URL format: ${mediaUrl}`;
+          console.error('❌', error);
+          mediaErrors.push(error);
+          continue;
+        }
+        
+        const path = decodeURIComponent(pathMatch[1]);
+        console.log('📥 Downloading media from Firebase Storage:', path);
+        
+        // Download media from Firebase Storage using Admin SDK
+        const bucket = admin.storage().bucket();
+        const file = bucket.file(path);
+        
+        // Check if file exists
+        const [exists] = await file.exists();
+        if (!exists) {
+          const error = `File not found in storage: ${path}`;
+          console.error('❌', error);
+          mediaErrors.push(error);
+          continue;
+        }
+        
+        // Download file as buffer
+        const [fileBuffer] = await file.download();
+        
+        // Get file metadata to determine content type
+        const [metadata] = await file.getMetadata();
+        const contentType = metadata.contentType || 'image/jpeg';
+        
+        console.log('✓ Downloaded media:', {
+          path,
+          size: fileBuffer.length,
+          contentType
+        });
+        
+        // Upload to X Media API v2 (designed for OAuth 2.0)
+        // Docs: https://docs.x.com/x-api/media/upload-media
+        // Convert Buffer to ArrayBuffer for Blob
+        const arrayBuffer = fileBuffer.buffer.slice(
+          fileBuffer.byteOffset,
+          fileBuffer.byteOffset + fileBuffer.byteLength
+        ) as ArrayBuffer;
+        
+        // Use tweet_image category for all tweet media (images, GIFs, videos)
+        // Per X API v2 docs: https://docs.x.com/x-api/media/upload-media
+        const mediaCategory = 'tweet_image';
+        
+        const formData = new FormData();
+        formData.append('media', new Blob([arrayBuffer], { type: contentType }));
+        formData.append('media_category', mediaCategory);
+        if (contentType) {
+          formData.append('media_type', contentType);
+        }
+        
+        console.log('📤 Uploading to X Media API v2...', {
+          mediaCategory,
+          contentType,
+          size: fileBuffer.length
+        });
+        
+        // Helper function to upload media with token refresh on 401
+        const uploadMedia = async (accessToken: string, formDataToUse: FormData): Promise<Response> => {
+          const uploadResponse = await fetch('https://api.x.com/2/media/upload', {
+            method: 'POST',
+            headers: {
+              'Authorization': `Bearer ${accessToken}`,
+            },
+            body: formDataToUse
+          });
+
+          console.log('X Media API response status:', uploadResponse.status, uploadResponse.statusText);
+
+          if (!uploadResponse.ok) {
+            const errorText = await uploadResponse.text();
+            console.error('❌ X Media upload error:', {
+              status: uploadResponse.status,
+              statusText: uploadResponse.statusText,
+              error: errorText
+            });
+            
+            // Try token refresh on 401 errors
+            if (uploadResponse.status === 401 && account.refreshToken) {
+              console.log('X token expired during media upload, attempting refresh...');
+              const newToken = await refreshXToken(account);
+              // Retry with new token (need to recreate formData as it's been consumed)
+              const retryFormData = new FormData();
+              retryFormData.append('media', new Blob([arrayBuffer], { type: contentType }));
+              retryFormData.append('media_category', mediaCategory);
+              if (contentType) {
+                retryFormData.append('media_type', contentType);
+              }
+              return await uploadMedia(newToken, retryFormData);
+            }
+            
+            mediaErrors.push(`Failed to upload media to X (${uploadResponse.status}): ${errorText}`);
+            
+            // If it's an auth error, don't continue trying to upload more media
+            if (uploadResponse.status === 401 || uploadResponse.status === 403) {
+              console.error('⚠️  Authentication error - X OAuth token may be missing media upload scope');
+              throw new Error(`X Media upload auth error: ${errorText}`);
+            }
+            throw new Error(`X Media upload error: ${errorText}`);
+          }
+
+          return uploadResponse;
+        };
+
+        let uploadResponse: Response;
+        try {
+          uploadResponse = await uploadMedia(account.accessToken, formData);
+        } catch (error) {
+          // If it's an auth error that couldn't be refreshed, break the loop
+          if (error instanceof Error && error.message.includes('auth error')) {
+            break;
+          }
+          // Otherwise continue with other media files
+          continue;
+        }
+
+        const mediaData = await uploadResponse.json();
+        console.log('X Media API response data:', mediaData);
+        
+        // v2 API returns data.id instead of media_id_string
+        const mediaId = mediaData.data?.id || mediaData.media_id_string;
+        if (mediaId) {
+          mediaIds.push(mediaId);
+          console.log('✅ Media uploaded to X successfully:', mediaId);
+        } else {
+          console.error('❌ No media ID in response:', mediaData);
+          mediaErrors.push('No media ID returned from X API');
+        }
+      } catch (error) {
+        const errorMsg = error instanceof Error ? error.message : String(error);
+        console.error('❌ Error uploading media to X:', errorMsg, error);
+        mediaErrors.push(errorMsg);
+        // Continue with other media files or post without this media
+      }
+    }
+    
+    // Log summary
+    if (mediaErrors.length > 0) {
+      console.warn(`⚠️  Media upload issues: ${mediaErrors.length} error(s)`, mediaErrors);
+    }
+    console.log(`📊 Media upload summary: ${mediaIds.length} of ${post.content.mediaUrls.length} files uploaded successfully`);
+  }
+
+  // Create tweet with optional media
+  const tweetPayload: { text: string; media?: { media_ids: string[] } } = {
+    text: tweetText
+  };
+
+  if (mediaIds.length > 0) {
+    tweetPayload.media = { media_ids: mediaIds };
+    console.log('Including media in tweet:', mediaIds);
+  }
+
+  // Helper function to make API request with token refresh on 401
+  const makeXRequest = async (accessToken: string) => {
+    const response = await fetch('https://api.x.com/2/tweets', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${accessToken}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(tweetPayload)
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.error('X API error:', {
+        status: response.status,
+        statusText: response.statusText,
+        error: errorText,
+        accountName: account.accountName
+      });
+      
+      // Try token refresh on 401 errors
+      if (response.status === 401 && account.refreshToken) {
+        console.log('X token expired, attempting refresh...');
+        const newToken = await refreshXToken(account);
+        // Retry with new token
+        return await makeXRequest(newToken);
+      }
+      
+      // Surface common auth errors more clearly
+      if (response.status === 401 || response.status === 403) {
+        throw new Error(`X API auth error (${response.status}): token may be expired or missing scopes. ${errorText}`);
+      }
+      throw new Error(`X API error (${response.status}): ${errorText}`);
+    }
+
+    return response;
+  };
+
+  const response = await makeXRequest(account.accessToken);
+
+  const data = await response.json();
+  const postId = data?.data?.id;
+  const publishedUrl = postId ? constructPlatformUrl('x', postId, account) : undefined;
+  
+  console.log(`✓ Successfully published tweet ${postId || ''} to X account: ${account.accountName}`);
+  
+  return postId ? { postId, publishedUrl } : undefined;
+}
+
+/**
+ * Publish to YouTube
+ * YouTube primarily supports video uploads, so we'll upload the first video from mediaUrls
+ * If no video is provided, we'll throw an error explaining that YouTube requires video content
+ */
+export async function publishToYouTube(account: SocialAccount, post: ScheduledPost): Promise<{ postId?: string; publishedUrl?: string } | undefined> {
+  console.log('Publishing to YouTube:', {
+    accountName: account.accountName,
+    accountId: account.accountId,
+    hasAccessToken: !!account.accessToken,
+    contentLength: post.content?.text?.length || 0,
+    mediaCount: post.content?.mediaUrls?.length || 0
+  });
+
+  if (!account.accessToken) {
+    console.error('No access token for YouTube account:', account.accountName);
+    throw new Error(`No YouTube access token found for account: ${account.accountName}`);
+  }
+
+  const postText = post.content?.text?.trim() || '';
+  
+  // YouTube requires video content - check if we have video media
+  if (!post.content?.mediaUrls || post.content.mediaUrls.length === 0) {
+    throw new Error('YouTube requires video content. Please add a video file to your post.');
+  }
+
+  // Find the first video file
+  let videoPath: string | null = null;
+  let videoContentType: string = 'video/mp4';
+
+  for (const mediaUrl of post.content.mediaUrls) {
+    try {
+      // Extract the path from the Firebase Storage URL
+      const pathMatch = mediaUrl.match(/\/o\/(.+?)\?/);
+      if (!pathMatch || !pathMatch[1]) {
+        console.warn(`Invalid Firebase Storage URL format: ${mediaUrl}`);
+        continue;
+      }
+
+      const path = decodeURIComponent(pathMatch[1]);
+      
+      // Check if this is a video file
+      const isVideo = /\.(mp4|mov|avi|wmv|flv|webm|mkv)$/i.test(path);
+      if (!isVideo) {
+        console.log(`Skipping non-video file: ${path}`);
+        continue;
+      }
+
+      // Download from Firebase Storage to verify it exists and get metadata
+      const bucket = admin.storage().bucket();
+      const file = bucket.file(path);
+
+      const [exists] = await file.exists();
+      if (!exists) {
+        console.warn(`File not found in storage: ${path}`);
+        continue;
+      }
+
+      const [metadata] = await file.getMetadata();
+      const contentType = metadata.contentType || 'video/mp4';
+
+      // Use the first video file found
+      videoPath = path;
+      videoContentType = contentType;
+      break;
+    } catch (error) {
+      console.error(`Error checking media file ${mediaUrl}:`, error);
+      continue;
+    }
+  }
+
+  if (!videoPath) {
+    throw new Error('No video file found in post media. YouTube requires video content.');
+  }
+
+  console.log('Found video file:', { videoPath, videoContentType });
+
+  // Download video from Firebase Storage
+  const bucket = admin.storage().bucket();
+  const file = bucket.file(videoPath);
+  const [fileBuffer] = await file.download();
+
+  console.log('Downloaded video:', {
+    path: videoPath,
+    size: fileBuffer.length,
+    contentType: videoContentType
+  });
+
+  // Prepare video metadata for YouTube
+  const videoTitle = postText || `Post from ${new Date().toLocaleDateString()}`;
+  const videoDescription = postText || '';
+  const videoTags = post.content.hashtags?.join(',') || '';
+
+  // YouTube Data API v3 - Resumable upload
+  // Step 1: Initialize resumable upload
+  const videoMetadata = {
+    snippet: {
+      title: videoTitle.substring(0, 100), // YouTube title limit is 100 chars
+      description: videoDescription.substring(0, 5000), // YouTube description limit is 5000 chars
+      tags: videoTags.split(',').map(tag => tag.trim().substring(0, 30)).filter(Boolean),
+      categoryId: '22', // People & Blogs category
+    },
+    status: {
+      privacyStatus: 'public', // Can be changed to 'unlisted' or 'private' if needed
+    },
+  };
+
+  // Initialize resumable upload session
+  const initiateResponse = await fetch(
+    `https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status`,
+    {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${account.accessToken}`,
+        'Content-Type': 'application/json',
+        'X-Upload-Content-Type': videoContentType,
+        'X-Upload-Content-Length': fileBuffer.length.toString(),
+      },
+      body: JSON.stringify(videoMetadata),
+    }
+  );
+
+  if (!initiateResponse.ok) {
+    const errorText = await initiateResponse.text();
+    console.error('YouTube upload initiation failed:', {
+      status: initiateResponse.status,
+      statusText: initiateResponse.statusText,
+      error: errorText,
+    });
+
+    // Try to refresh token if expired
+    if (initiateResponse.status === 401 && account.refreshToken) {
+      throw new Error('YouTube access token expired. Please reconnect your YouTube account.');
+    }
+
+    throw new Error(`YouTube API error (${initiateResponse.status}): ${errorText}`);
+  }
+
+  // Get the upload URL from Location header
+  const uploadUrl = initiateResponse.headers.get('Location');
+  if (!uploadUrl) {
+    throw new Error('YouTube did not return an upload URL');
+  }
+
+  console.log('Initiated YouTube resumable upload, uploading video data...');
+
+  // Step 2: Upload the video file
+  // Convert Buffer to ArrayBuffer for fetch body
+  const arrayBuffer = fileBuffer.buffer.slice(
+    fileBuffer.byteOffset,
+    fileBuffer.byteOffset + fileBuffer.byteLength
+  ) as ArrayBuffer;
+
+  const uploadResponse = await fetch(uploadUrl, {
+    method: 'PUT',
+    headers: {
+      'Content-Type': videoContentType,
+      'Content-Length': fileBuffer.length.toString(),
+    },
+    body: arrayBuffer,
+  });
+
+  if (!uploadResponse.ok) {
+    const errorText = await uploadResponse.text();
+    console.error('YouTube video upload failed:', {
+      status: uploadResponse.status,
+      statusText: uploadResponse.statusText,
+      error: errorText,
+    });
+    throw new Error(`YouTube video upload failed (${uploadResponse.status}): ${errorText}`);
+  }
+
+  const uploadResult = await uploadResponse.json();
+  const videoId = uploadResult.id;
+  const publishedUrl = videoId ? constructPlatformUrl('youtube', videoId, account) : undefined;
+
+  console.log(`✓ Successfully published to YouTube channel: ${account.accountName}, video ID: ${videoId}`);
+  
+  return videoId ? { postId: videoId, publishedUrl } : undefined;
+}
+
+/**
+ * Publish to Threads
+ * Threads API uses a two-step process: create container, then publish
+ */
+export async function publishToThreads(account: SocialAccount, post: ScheduledPost): Promise<{ postId?: string; publishedUrl?: string } | undefined> {
+  console.log('Publishing to Threads:', {
+    accountName: account.accountName,
+    accountId: account.accountId,
+    hasAccessToken: !!account.accessToken,
+    contentLength: post.content?.text?.length || 0
+  });
+
+  if (!account.accessToken) {
+    console.error('No access token for Threads account:', account.accountName);
+    throw new Error(`No Threads access token found for account: ${account.accountName}`);
+  }
+
+  const postText = post.content?.text?.trim() || '';
+  
+  // Process media if available
+  let imageUrl: string | null = null;
+  if (post.content?.mediaUrls && post.content.mediaUrls.length > 0) {
+    // Find the first image file
+    for (const mediaUrl of post.content.mediaUrls) {
+      try {
+        const pathMatch = mediaUrl.match(/\/o\/(.+?)\?/);
+        if (!pathMatch || !pathMatch[1]) {
+          continue;
+        }
+
+        const path = decodeURIComponent(pathMatch[1]);
+        const isImage = /\.(jpg|jpeg|png|gif|webp|bmp)$/i.test(path);
+        
+        if (isImage) {
+          const bucket = admin.storage().bucket();
+          const file = bucket.file(path);
+          
+          const [exists] = await file.exists();
+          if (!exists) {
+            continue;
+          }
+
+          // Try to get signed URL or make public
+          try {
+            const [signedUrl] = await file.getSignedUrl({
+              action: 'read',
+              expires: Date.now() + 3600000,
+            });
+            imageUrl = signedUrl;
+          } catch {
+            try {
+              await file.makePublic();
+              imageUrl = `https://storage.googleapis.com/${bucket.name}/${encodeURIComponent(path)}`;
+            } catch {
+              imageUrl = mediaUrl;
+            }
+          }
+          break;
+        }
+      } catch (error) {
+        console.error(`Error processing media file ${mediaUrl} for Threads:`, error);
+        continue;
+      }
+    }
+  }
+
+  // Step 1: Create a media container
+  interface ThreadsContainerPayload {
+    access_token: string;
+    media_type: 'IMAGE' | 'TEXT';
+    image_url?: string;
+    caption?: string;
+    text?: string;
+  }
+  
+  const containerPayload: ThreadsContainerPayload = {
+    access_token: account.accessToken,
+    media_type: 'TEXT',
+    text: postText
+  };
+
+  if (imageUrl) {
+    containerPayload.media_type = 'IMAGE';
+    containerPayload.image_url = imageUrl;
+    if (postText) {
+      containerPayload.caption = postText;
+    }
+  } else {
+    containerPayload.media_type = 'TEXT';
+    containerPayload.text = postText;
+  }
+
+  const containerResponse = await fetch(`https://graph.threads.net/v1.0/${account.accountId}/threads`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(containerPayload)
+  });
+
+  if (!containerResponse.ok) {
+    const errorText = await containerResponse.text();
+    console.error('Threads container creation error:', {
+      status: containerResponse.status,
+      statusText: containerResponse.statusText,
+      error: errorText,
+      accountName: account.accountName
+    });
+    throw new Error(`Threads API error (${containerResponse.status}): ${errorText}`);
+  }
+
+  const containerData = await containerResponse.json();
+  const creationId = containerData.id;
+
+  if (!creationId) {
+    throw new Error('Failed to get container ID from Threads API');
+  }
+
+  // Step 2: Publish the container
+  const publishResponse = await fetch(`https://graph.threads.net/v1.0/${account.accountId}/threads_publish`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      creation_id: creationId,
+      access_token: account.accessToken
+    })
+  });
+
+  if (!publishResponse.ok) {
+    const errorText = await publishResponse.text();
+    console.error('Threads publish error:', {
+      status: publishResponse.status,
+      statusText: publishResponse.statusText,
+      error: errorText,
+      accountName: account.accountName
+    });
+    throw new Error(`Threads publish error (${publishResponse.status}): ${errorText}`);
+  }
+
+  const publishData = await publishResponse.json();
+  const postId = publishData.id;
+  const publishedUrl = postId ? constructPlatformUrl('threads', postId, account) : undefined;
+  
+  console.log(`✓ Successfully published to Threads account: ${account.accountName}, post ID: ${postId || ''}`);
+  
+  return postId ? { postId, publishedUrl } : undefined;
+}
+
+/**
+ * Publish to Facebook Page
+ */
+export async function publishToFacebook(account: SocialAccount, post: ScheduledPost): Promise<{ postId?: string; publishedUrl?: string } | undefined> {
+  console.log('Publishing to Facebook:', {
+    accountName: account.accountName,
+    accountId: account.accountId,
+    accountType: account.accountType,
+    hasAccessToken: !!account.accessToken,
+    contentLength: post.content?.text?.length || 0
+  });
+
+  if (!account.accessToken) {
+    console.error('No access token for Facebook account:', account.accountName);
+    throw new Error(`No Facebook access token found for account: ${account.accountName}`);
+  }
+
+  const postText = post.content?.text?.trim();
+  if (!postText) {
+    throw new Error('Post text is required for Facebook');
+  }
+
+  // Process media if available - Facebook requires uploading photo first
+  let photoId: string | null = null;
+  if (post.content?.mediaUrls && post.content.mediaUrls.length > 0) {
+    // Find the first image file
+    for (const mediaUrl of post.content.mediaUrls) {
+      try {
+        const pathMatch = mediaUrl.match(/\/o\/(.+?)\?/);
+        if (!pathMatch || !pathMatch[1]) {
+          continue;
+        }
+
+        const path = decodeURIComponent(pathMatch[1]);
+        const isImage = /\.(jpg|jpeg|png|gif|webp|bmp)$/i.test(path);
+        
+        if (isImage) {
+          const bucket = admin.storage().bucket();
+          const file = bucket.file(path);
+          
+          const [exists] = await file.exists();
+          if (!exists) {
+            continue;
+          }
+
+          // Download image
+          const [fileBuffer] = await file.download();
+          const [metadata] = await file.getMetadata();
+          const contentType = metadata.contentType || 'image/jpeg';
+
+          // Convert Buffer to ArrayBuffer
+          const arrayBuffer = fileBuffer.buffer.slice(
+            fileBuffer.byteOffset,
+            fileBuffer.byteOffset + fileBuffer.byteLength
+          ) as ArrayBuffer;
+
+          // Step 1: Upload photo to Facebook
+          const formData = new FormData();
+          formData.append('source', new Blob([arrayBuffer], { type: contentType }));
+          formData.append('access_token', account.accessToken);
+          formData.append('published', 'false'); // Don't publish yet, we'll use it in the post
+
+          const photoUploadResponse = await fetch(
+            `https://graph.facebook.com/v18.0/${account.accountId}/photos`,
+            {
+              method: 'POST',
+              body: formData
+            }
+          );
+
+          if (photoUploadResponse.ok) {
+            const photoData = await photoUploadResponse.json();
+            photoId = photoData.id;
+            console.log('✓ Facebook photo uploaded successfully:', photoId);
+            break;
+          } else {
+            const errorText = await photoUploadResponse.text();
+            console.error('Facebook photo upload error:', errorText);
+            continue;
+          }
+        }
+      } catch (error) {
+        console.error(`Error processing media file ${mediaUrl} for Facebook:`, error);
+        continue;
+      }
+    }
+  }
+
+  // Publish to Facebook Page using the Graph API
+  // All Facebook accounts are now pages only
+  const endpoint = `https://graph.facebook.com/v18.0/${account.accountId}/feed`;
+
+  interface FacebookPayload {
+    message: string;
+    access_token: string;
+    attached_media?: Array<{ media_fbid: string }>;
+  }
+  
+  const payload: FacebookPayload = {
+    message: postText,
+    access_token: account.accessToken
+  };
+
+  if (photoId) {
+    // Attach the uploaded photo to the post
+    payload.attached_media = [{ media_fbid: photoId }];
+  }
+
+  const response = await fetch(endpoint, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(payload)
+  });
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    console.error('Facebook API error:', {
+      status: response.status,
+      statusText: response.statusText,
+      error: errorText,
+      accountName: account.accountName,
+      accountType: account.accountType
+    });
+    
+    if (response.status === 401 || response.status === 403) {
+      throw new Error(`Facebook API auth error (${response.status}): token may be expired or missing permissions. ${errorText}`);
+    }
+    throw new Error(`Facebook API error (${response.status}): ${errorText}`);
+  }
+
+  const data = await response.json();
+  const postId = data.id;
+  const publishedUrl = postId ? constructPlatformUrl('facebook', postId, account) : undefined;
+  
+  console.log(`✓ Successfully published to Facebook page: ${account.accountName}, post ID: ${postId || ''}`);
+  
+  return postId ? { postId, publishedUrl } : undefined;
+}
+
+/**
+ * Publish to Instagram
+ * Instagram Graph API uses a two-step process: create container, then publish
+ */
+export async function publishToInstagram(account: SocialAccount, post: ScheduledPost): Promise<{ postId?: string; publishedUrl?: string } | undefined> {
+  console.log('Publishing to Instagram:', {
+    accountName: account.accountName,
+    accountId: account.accountId,
+    hasAccessToken: !!account.accessToken,
+    contentLength: post.content?.text?.length || 0,
+    mediaCount: post.content?.mediaUrls?.length || 0
+  });
+
+  if (!account.accessToken) {
+    console.error('No access token for Instagram account:', account.accountName);
+    throw new Error(`No Instagram access token found for account: ${account.accountName}`);
+  }
+
+  const postText = post.content?.text?.trim() || '';
+  const instagramAccountId = account.accountId;
+
+  // Instagram supports photo and video posts
+  // For photo posts: image_url is required
+  // For video posts: media_type=VIDEO and video_url is required
+
+  let mediaType = 'IMAGE';
+  let imageUrl: string | null = null;
+  let videoUrl: string | null = null;
+
+  // Check if we have media files
+  if (post.content?.mediaUrls && post.content.mediaUrls.length > 0) {
+    // Find the first media file
+    for (const mediaUrl of post.content.mediaUrls) {
+      try {
+        // Extract the path from the Firebase Storage URL
+        const pathMatch = mediaUrl.match(/\/o\/(.+?)\?/);
+        if (!pathMatch || !pathMatch[1]) {
+          console.warn(`Invalid Firebase Storage URL format: ${mediaUrl}`);
+          continue;
+        }
+
+        const path = decodeURIComponent(pathMatch[1]);
+        
+        // Check if this is a video file
+        const isVideo = /\.(mp4|mov|avi|wmv|flv|webm|mkv)$/i.test(path);
+        
+        if (isVideo) {
+          const bucket = admin.storage().bucket();
+          const file = bucket.file(path);
+          
+          const [exists] = await file.exists();
+          if (!exists) {
+            console.warn(`File not found in storage: ${path}`);
+            continue;
+          }
+
+          // Try to get signed URL first
+          try {
+            const [signedUrl] = await file.getSignedUrl({
+              action: 'read',
+              expires: Date.now() + 3600000, // 1 hour
+            });
+            videoUrl = signedUrl;
+          } catch (signError) {
+            // If signing fails, try making the file public temporarily
+            console.warn(`Could not generate signed URL for video, trying to make file public: ${signError}`);
+            try {
+              await file.makePublic();
+              // Get public URL
+              videoUrl = `https://storage.googleapis.com/${bucket.name}/${encodeURIComponent(path)}`;
+              console.log('Made video file public, using public URL');
+            } catch (publicError) {
+              console.error(`Could not make video file public: ${publicError}`);
+              // Last resort: use original URL (might work if token is valid)
+              videoUrl = mediaUrl;
+            }
+          }
+          
+          mediaType = 'VIDEO';
+          break;
+        } else {
+          const bucket = admin.storage().bucket();
+          const file = bucket.file(path);
+          
+          const [exists] = await file.exists();
+          if (!exists) {
+            console.warn(`File not found in storage: ${path}`);
+            continue;
+          }
+
+          // Try to get signed URL first
+          try {
+            const [signedUrl] = await file.getSignedUrl({
+              action: 'read',
+              expires: Date.now() + 3600000, // 1 hour
+            });
+            imageUrl = signedUrl;
+          } catch (signError) {
+            // If signing fails, try making the file public temporarily
+            console.warn(`Could not generate signed URL for image, trying to make file public: ${signError}`);
+            try {
+              await file.makePublic();
+              // Get public URL
+              imageUrl = `https://storage.googleapis.com/${bucket.name}/${encodeURIComponent(path)}`;
+              console.log('Made image file public, using public URL');
+            } catch (publicError) {
+              console.error(`Could not make image file public: ${publicError}`);
+              // Last resort: use original URL (might work if token is valid)
+              imageUrl = mediaUrl;
+            }
+          }
+          
+          mediaType = 'IMAGE';
+          break; // Use first image
+        }
+      } catch (error) {
+        console.error(`Error processing media file ${mediaUrl}:`, error);
+        continue;
+      }
+    }
+  }
+
+  // Instagram requires at least one image for IMAGE posts
+  if (mediaType === 'IMAGE' && !imageUrl) {
+    throw new Error('Instagram requires at least one image for photo posts. Please add an image to your post.');
+  }
+
+  // Instagram requires a video URL for VIDEO posts
+  if (mediaType === 'VIDEO' && !videoUrl) {
+    throw new Error('Instagram video posts require a video URL. Please check your media file.');
+  }
+
+  // Step 1: Create a media container
+  const containerPayload: Record<string, string> = {
+    access_token: account.accessToken,
+  };
+
+  if (mediaType === 'IMAGE') {
+    containerPayload.image_url = imageUrl!;
+    if (postText) {
+      containerPayload.caption = postText;
+    }
+  } else {
+    containerPayload.media_type = 'VIDEO';
+    containerPayload.video_url = videoUrl!;
+    if (postText) {
+      containerPayload.caption = postText;
+    }
+  }
+
+  // Determine which API endpoint to use based on login type
+  // Business Login for Instagram uses graph.instagram.com
+  // Facebook Login for Business uses graph.facebook.com
+  // Reference: https://developers.facebook.com/docs/instagram-platform/content-publishing/
+  const isBusinessLogin = account.loginType === 'instagram_business_login';
+  const apiHost = isBusinessLogin ? 'https://graph.instagram.com' : 'https://graph.facebook.com';
+  
+  console.log('Creating Instagram media container...', {
+    mediaType,
+    hasCaption: !!postText,
+    accountId: instagramAccountId,
+    loginType: isBusinessLogin ? 'Business Login for Instagram' : 'Facebook Login for Business',
+    apiHost
+  });
+
+  const containerResponse = await fetch(
+    `${apiHost}/v18.0/${instagramAccountId}/media`,
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(containerPayload),
+    }
+  );
+
+  if (!containerResponse.ok) {
+    const errorText = await containerResponse.text();
+    console.error('Instagram container creation error:', {
+      status: containerResponse.status,
+      statusText: containerResponse.statusText,
+      error: errorText,
+      accountName: account.accountName
+    });
+    
+    if (containerResponse.status === 401 || containerResponse.status === 403) {
+      throw new Error(`Instagram API auth error (${containerResponse.status}): token may be expired or missing permissions. ${errorText}`);
+    }
+    throw new Error(`Instagram API error (${containerResponse.status}): ${errorText}`);
+  }
+
+  const containerData = await containerResponse.json();
+  const creationId = containerData.id;
+
+  if (!creationId) {
+    throw new Error('Failed to get container ID from Instagram API');
+  }
+
+  console.log('Instagram container created:', creationId);
+
+  // Step 2: Publish the container
+  const publishPayload = {
+    creation_id: creationId,
+    access_token: account.accessToken,
+  };
+
+  console.log('Publishing Instagram container...');
+
+  const publishResponse = await fetch(
+    `${apiHost}/v18.0/${instagramAccountId}/media_publish`,
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(publishPayload),
+    }
+  );
+
+  if (!publishResponse.ok) {
+    const errorText = await publishResponse.text();
+    console.error('Instagram publish error:', {
+      status: publishResponse.status,
+      statusText: publishResponse.statusText,
+      error: errorText,
+      accountName: account.accountName,
+      creationId
+    });
+    throw new Error(`Instagram publish error (${publishResponse.status}): ${errorText}`);
+  }
+
+  const publishData = await publishResponse.json();
+  const postId = publishData.id;
+  const publishedUrl = postId ? constructPlatformUrl('instagram', postId, account) : undefined;
+  
+  console.log(`✓ Successfully published to Instagram account: ${account.accountName}, post ID: ${postId || ''}`);
+  
+  return postId ? { postId, publishedUrl } : undefined;
+}
+
+/**
+ * Publish to Reddit
+ * Reddit API allows posting to subreddits. We'll post as a text post.
+ * Note: Reddit requires the subreddit to be specified. For now, we'll use the user's profile
+ * or allow it to be configured later via post content metadata.
+ */
+export async function publishToReddit(account: SocialAccount, post: ScheduledPost): Promise<{ postId?: string; publishedUrl?: string } | undefined> {
+  console.log('Publishing to Reddit:', {
+    accountName: account.accountName,
+    accountId: account.accountId,
+    hasAccessToken: !!account.accessToken,
+    contentLength: post.content?.text?.length || 0
+  });
+
+  if (!account.accessToken) {
+    console.error('No access token for Reddit account:', account.accountName);
+    throw new Error(`No Reddit access token found for account: ${account.accountName}`);
+  }
+
+  const postText = post.content?.text?.trim();
+  if (!postText) {
+    throw new Error('Post text is required for Reddit');
+  }
+
+  // Extract subreddit from post content if mentioned (format: r/subreddit)
+  // For now, we'll post to the user's profile subreddit (u_username)
+  // In a future enhancement, users can specify subreddit in the post content
+  let subreddit = `u_${account.accountName}`; // Post to user profile as default
+  
+  // Try to extract subreddit from text (look for r/subreddit pattern)
+  const subredditMatch = postText.match(/\br\/(\w+)/i);
+  if (subredditMatch && subredditMatch[1]) {
+    subreddit = subredditMatch[1];
+  }
+
+  const clientId = process.env.REDDIT_CLIENT_ID || '';
+  const userAgent = `${process.env.NEXT_PUBLIC_APP_NAME || 'Antwork'}/1.0 by ${clientId}`;
+
+  // Check if we have media files - Reddit requires uploading image directly, not via URL
+  let hasImage = false;
+  let imageData: { buffer: Buffer; contentType: string; path: string } | null = null;
+  
+  if (post.content?.mediaUrls && post.content.mediaUrls.length > 0) {
+    // Find the first image file
+    for (const mediaUrl of post.content.mediaUrls) {
+      try {
+        const pathMatch = mediaUrl.match(/\/o\/(.+?)\?/);
+        if (!pathMatch || !pathMatch[1]) {
+          continue;
+        }
+
+        const path = decodeURIComponent(pathMatch[1]);
+        const isImage = /\.(jpg|jpeg|png|gif|webp|bmp)$/i.test(path);
+        
+        if (isImage) {
+          const bucket = admin.storage().bucket();
+          const file = bucket.file(path);
+          
+          const [exists] = await file.exists();
+          if (!exists) {
+            continue;
+          }
+
+          // Download image as buffer
+          const [fileBuffer] = await file.download();
+          const [metadata] = await file.getMetadata();
+          const contentType = metadata.contentType || 'image/jpeg';
+
+          imageData = { buffer: fileBuffer, contentType, path };
+          hasImage = true;
+          break;
+        }
+      } catch (error) {
+        console.error(`Error processing media file ${mediaUrl} for Reddit:`, error);
+        continue;
+      }
+    }
+  }
+
+  // Reddit API endpoint for submitting a post
+  // For images, we need to use imgur API or upload directly to Reddit
+  // Reddit doesn't allow direct image URLs from external domains (they get banned)
+  // We'll use Reddit's image upload endpoint
+  let submitData: URLSearchParams;
+  
+  if (hasImage && imageData) {
+    // Upload image to Reddit first using imgur API (free alternative) or Reddit's own image hosting
+    // For now, we'll convert to base64 and use Reddit's image upload
+    try {
+      // Convert image to base64
+      const base64Image = imageData.buffer.toString('base64');
+      
+      // Reddit requires uploading image to a hosting service
+      // Try Imgur first (if API key is available), otherwise use a temporary public URL
+      let imageUrl: string | null = null;
+      
+      // Try Imgur if API key is available
+      if (process.env.IMGUR_CLIENT_ID) {
+        try {
+          const imgurResponse = await fetch('https://api.imgur.com/3/image', {
+            method: 'POST',
+            headers: {
+              'Authorization': `Client-ID ${process.env.IMGUR_CLIENT_ID}`,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              image: base64Image,
+              type: 'base64'
+            })
+          });
+
+          if (imgurResponse.ok) {
+            const imgurData = await imgurResponse.json();
+            imageUrl = imgurData.data?.link;
+          }
+        } catch (imgurError) {
+          console.warn('Imgur upload failed:', imgurError);
+        }
+      }
+      
+      // If Imgur failed or not available, make file public and use public URL
+      if (!imageUrl && imageData) {
+        try {
+          const bucket = admin.storage().bucket();
+          const file = bucket.file(imageData.path);
+          
+          // Make file public
+          await file.makePublic();
+          imageUrl = `https://storage.googleapis.com/${bucket.name}/${encodeURIComponent(imageData.path)}`;
+          console.log('Made Reddit image public, using public URL');
+        } catch (error) {
+          console.error('Error creating public image URL for Reddit:', error);
+          hasImage = false;
+        }
+      }
+      
+      if (imageUrl) {
+        submitData = new URLSearchParams({
+          sr: subreddit,
+          kind: 'link',
+          title: postText.substring(0, 300),
+          url: imageUrl,
+          api_type: 'json',
+        });
+      }
+    } catch (error) {
+      console.error('Error uploading image to Imgur for Reddit:', error);
+      hasImage = false;
+    }
+  }
+
+  if (!hasImage) {
+    // Text-only post
+    submitData = new URLSearchParams({
+      sr: subreddit,
+      kind: 'self',
+      title: postText.substring(0, 300),
+      text: postText.substring(0, 40000),
+      api_type: 'json',
+    });
+  }
+
+  // Helper function to make API request with token refresh on 401
+  const makeRedditRequest = async (accessToken: string) => {
+    const response = await fetch('https://oauth.reddit.com/api/submit', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${accessToken}`,
+        'Content-Type': 'application/x-www-form-urlencoded',
+        'User-Agent': userAgent,
+      },
+      body: submitData.toString(),
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.error('Reddit API error:', {
+        status: response.status,
+        statusText: response.statusText,
+        error: errorText,
+        accountName: account.accountName,
+      });
+      
+      // Try token refresh on 401 errors
+      if (response.status === 401 && account.refreshToken) {
+        console.log('Reddit token expired, attempting refresh...');
+        const newToken = await refreshRedditToken(account);
+        // Retry with new token
+        return await makeRedditRequest(newToken);
+      }
+      
+      if (response.status === 401 || response.status === 403) {
+        throw new Error(`Reddit API auth error (${response.status}): token may be expired or missing permissions. ${errorText}`);
+      }
+      throw new Error(`Reddit API error (${response.status}): ${errorText}`);
+    }
+
+    return response;
+  };
+
+  const response = await makeRedditRequest(account.accessToken);
+
+  const data = await response.json();
+  
+  // Reddit API returns {json: {data: {id: ...}}}
+  const postId = data?.json?.data?.id || data?.data?.id;
+  const publishedUrl = postId ? constructPlatformUrl('reddit', postId, account, subreddit) : undefined;
+  
+  console.log(`✓ Successfully published to Reddit (${subreddit}): ${account.accountName}, post ID: ${postId || ''}`);
+  
+  return postId ? { postId, publishedUrl } : undefined;
+}
+
+/**
+ * Publish to TikTok
+ * TikTok Content Posting API requires video upload
+ * Docs: https://developers.tiktok.com/doc/content-posting-api-overview/
+ */
+export async function publishToTikTok(account: SocialAccount, post: ScheduledPost): Promise<{ postId?: string; publishedUrl?: string } | undefined> {
+  console.log('Publishing to TikTok:', {
+    accountName: account.accountName,
+    accountId: account.accountId,
+    hasAccessToken: !!account.accessToken,
+    contentLength: post.content?.text?.length || 0,
+    mediaCount: post.content?.mediaUrls?.length || 0
+  });
+
+  if (!account.accessToken) {
+    console.error('No access token for TikTok account:', account.accountName);
+    throw new Error(`No TikTok access token found for account: ${account.accountName}`);
+  }
+
+  const postText = post.content?.text?.trim() || '';
+  
+  // TikTok requires video content - check if we have video media
+  if (!post.content?.mediaUrls || post.content.mediaUrls.length === 0) {
+    throw new Error('TikTok requires video content. Please add a video file to your post.');
+  }
+
+  // Find the first video file
+  let videoPath: string | null = null;
+  let videoContentType: string = 'video/mp4';
+
+  for (const mediaUrl of post.content.mediaUrls) {
+    try {
+      // Extract the path from the Firebase Storage URL
+      const pathMatch = mediaUrl.match(/\/o\/(.+?)\?/);
+      if (!pathMatch || !pathMatch[1]) {
+        console.warn(`Invalid Firebase Storage URL format: ${mediaUrl}`);
+        continue;
+      }
+
+      const path = decodeURIComponent(pathMatch[1]);
+      
+      // Check if this is a video file
+      const isVideo = /\.(mp4|mov|avi|wmv|flv|webm|mkv)$/i.test(path);
+      if (!isVideo) {
+        console.log(`Skipping non-video file: ${path}`);
+        continue;
+      }
+
+      // Download from Firebase Storage to verify it exists and get metadata
+      const bucket = admin.storage().bucket();
+      const file = bucket.file(path);
+
+      const [exists] = await file.exists();
+      if (!exists) {
+        console.warn(`File not found in storage: ${path}`);
+        continue;
+      }
+
+      const [metadata] = await file.getMetadata();
+      const contentType = metadata.contentType || 'video/mp4';
+
+      // Use the first video file found
+      videoPath = path;
+      videoContentType = contentType;
+      break;
+    } catch (error) {
+      console.error(`Error checking media file ${mediaUrl}:`, error);
+      continue;
+    }
+  }
+
+  if (!videoPath) {
+    throw new Error('No video file found in post media. TikTok requires video content.');
+  }
+
+  console.log('Found video file:', { videoPath, videoContentType });
+
+  // Download video from Firebase Storage
+  const bucket = admin.storage().bucket();
+  const file = bucket.file(videoPath);
+  const [fileBuffer] = await file.download();
+
+  console.log('Downloaded video:', {
+    path: videoPath,
+    size: fileBuffer.length,
+    contentType: videoContentType
+  });
+
+  // TikTok Content Posting API v2
+  // Step 1: Initialize upload to get upload URL
+  // Docs: https://developers.tiktok.com/doc/content-posting-api-v2-init-upload/
+  const initUploadResponse = await fetch(
+    'https://open.tiktokapis.com/v2/post/publish/video/init/',
+    {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${account.accessToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        source_info: {
+          source: 'FILE_UPLOAD',
+          video_size: fileBuffer.length,
+          chunk_size: 10000000, // 10MB chunks
+          total_chunk_count: Math.ceil(fileBuffer.length / 10000000),
+        },
+        post_info: {
+          title: postText.substring(0, 150), // TikTok title limit is 150 chars
+          privacy_level: 'PUBLIC_TO_EVERYONE', // Can be 'PUBLIC_TO_EVERYONE', 'MUTUAL_FOLLOW_FRIENDS', 'SELF_ONLY'
+          disable_duet: false,
+          disable_comment: false,
+          disable_stitch: false,
+          video_cover_timestamp_ms: 1000, // First second of video
+        },
+      }),
+    }
+  );
+
+  if (!initUploadResponse.ok) {
+    const errorText = await initUploadResponse.text();
+    console.error('TikTok upload initialization failed:', {
+      status: initUploadResponse.status,
+      statusText: initUploadResponse.statusText,
+      error: errorText,
+    });
+
+    // Try to refresh token if expired
+    if (initUploadResponse.status === 401 && account.refreshToken) {
+      throw new Error('TikTok access token expired. Please reconnect your TikTok account.');
+    }
+
+    throw new Error(`TikTok API error (${initUploadResponse.status}): ${errorText}`);
+  }
+
+  const initData = await initUploadResponse.json();
+  const uploadUrl = initData.data?.upload_url || initData.upload_url;
+  const publishId = initData.data?.publish_id || initData.publish_id;
+
+  if (!uploadUrl || !publishId) {
+    throw new Error('TikTok did not return upload URL or publish ID');
+  }
+
+  console.log('TikTok upload initialized:', { uploadUrl, publishId });
+
+  // Step 2: Upload the video file in chunks
+  // Convert Buffer to ArrayBuffer for fetch body
+  const arrayBuffer = fileBuffer.buffer.slice(
+    fileBuffer.byteOffset,
+    fileBuffer.byteOffset + fileBuffer.byteLength
+  ) as ArrayBuffer;
+
+  const uploadResponse = await fetch(uploadUrl, {
+    method: 'PUT',
+    headers: {
+      'Content-Type': videoContentType,
+      'Content-Length': fileBuffer.length.toString(),
+    },
+    body: arrayBuffer,
+  });
+
+  if (!uploadResponse.ok) {
+    const errorText = await uploadResponse.text();
+    console.error('TikTok video upload failed:', {
+      status: uploadResponse.status,
+      statusText: uploadResponse.statusText,
+      error: errorText,
+    });
+    throw new Error(`TikTok video upload failed (${uploadResponse.status}): ${errorText}`);
+  }
+
+  console.log('Video uploaded to TikTok successfully');
+
+  // Step 3: Query upload status until ready
+  // Docs: https://developers.tiktok.com/doc/content-posting-api-v2-query-video/
+  let uploadStatus = 'PROCESSING';
+  let attempts = 0;
+  const maxAttempts = 30; // Wait up to 5 minutes (30 * 10 seconds)
+
+  while (uploadStatus === 'PROCESSING' && attempts < maxAttempts) {
+    await new Promise(resolve => setTimeout(resolve, 10000)); // Wait 10 seconds
+    attempts++;
+
+    const statusResponse = await fetch(
+      `https://open.tiktokapis.com/v2/post/publish/status/fetch/?publish_id=${publishId}`,
+      {
+        method: 'GET',
+        headers: {
+          'Authorization': `Bearer ${account.accessToken}`,
+        },
+      }
+    );
+
+    if (!statusResponse.ok) {
+      const errorText = await statusResponse.text();
+      console.error('TikTok status check failed:', errorText);
+      throw new Error(`TikTok status check failed (${statusResponse.status}): ${errorText}`);
+    }
+
+    const statusData = await statusResponse.json();
+    uploadStatus = statusData.data?.status || statusData.status;
+
+    console.log(`TikTok upload status (attempt ${attempts}):`, uploadStatus);
+
+    if (uploadStatus === 'PUBLISHED') {
+      const videoId = statusData.data?.video_id || statusData.video_id || publishId;
+      const publishedUrl = videoId ? constructPlatformUrl('tiktok', videoId, account) : undefined;
+      
+      console.log(`✓ Successfully published to TikTok account: ${account.accountName}, video ID: ${videoId}`);
+      
+      return videoId ? { postId: videoId, publishedUrl } : undefined;
+    } else if (uploadStatus === 'FAILED') {
+      const failureReason = statusData.data?.fail_reason || statusData.fail_reason || 'Unknown error';
+      throw new Error(`TikTok upload failed: ${failureReason}`);
+    }
+  }
+
+  if (uploadStatus === 'PROCESSING') {
+    throw new Error('TikTok video processing timed out. The video may still be processing.');
+  }
+
+  throw new Error(`Unexpected TikTok upload status: ${uploadStatus}`);
+}
+
+/**
+ * Publish to Pinterest
+ * Pinterest API allows creating pins on boards
+ * Docs: https://developers.pinterest.com/docs/api/v5/#operation/pins/create
+ * Note: Pinterest requires an image URL and a board ID
+ */
+export async function publishToPinterest(account: SocialAccount, post: ScheduledPost): Promise<{ postId?: string; publishedUrl?: string } | undefined> {
+  console.log('Publishing to Pinterest:', {
+    accountName: account.accountName,
+    accountId: account.accountId,
+    hasAccessToken: !!account.accessToken,
+    contentLength: post.content?.text?.length || 0,
+    mediaCount: post.content?.mediaUrls?.length || 0
+  });
+
+  if (!account.accessToken) {
+    console.error('No access token for Pinterest account:', account.accountName);
+    throw new Error(`No Pinterest access token found for account: ${account.accountName}`);
+  }
+
+  const postText = post.content?.text?.trim() || '';
+  
+  // Pinterest requires an image - check if we have media files
+  if (!post.content?.mediaUrls || post.content.mediaUrls.length === 0) {
+    throw new Error('Pinterest requires an image. Please add an image to your post.');
+  }
+
+  // Find the first image file
+  let imageUrl: string | null = null;
+
+  for (const mediaUrl of post.content.mediaUrls) {
+    try {
+      // Extract the path from the Firebase Storage URL
+      const pathMatch = mediaUrl.match(/\/o\/(.+?)\?/);
+      if (!pathMatch || !pathMatch[1]) {
+        console.warn(`Invalid Firebase Storage URL format: ${mediaUrl}`);
+        continue;
+      }
+
+      const path = decodeURIComponent(pathMatch[1]);
+      
+      // Check if this is an image file
+      const isImage = /\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i.test(path);
+      if (!isImage) {
+        console.log(`Skipping non-image file: ${path}`);
+        continue;
+      }
+
+      const bucket = admin.storage().bucket();
+      const file = bucket.file(path);
+      
+      const [exists] = await file.exists();
+      if (!exists) {
+        console.warn(`File not found in storage: ${path}`);
+        continue;
+      }
+
+      // Try to get signed URL first
+      try {
+        const [signedUrl] = await file.getSignedUrl({
+          action: 'read',
+          expires: Date.now() + 3600000, // 1 hour
+        });
+        imageUrl = signedUrl;
+      } catch (signError) {
+        // If signing fails, try making the file public temporarily
+        console.warn(`Could not generate signed URL for Pinterest image, trying to make file public: ${signError}`);
+        try {
+          await file.makePublic();
+          // Get public URL
+          imageUrl = `https://storage.googleapis.com/${bucket.name}/${encodeURIComponent(path)}`;
+          console.log('Made Pinterest image file public, using public URL');
+        } catch (publicError) {
+          console.error(`Could not make Pinterest image file public: ${publicError}`);
+          // Last resort: use original URL (might work if token is valid)
+          imageUrl = mediaUrl;
+        }
+      }
+      
+      break; // Use first image
+    } catch (error) {
+      console.error(`Error processing media file ${mediaUrl}:`, error);
+      continue;
+    }
+  }
+
+  if (!imageUrl) {
+    throw new Error('No image file found in post media. Pinterest requires an image to create a pin.');
+  }
+
+  console.log('Found image for Pinterest pin:', { imageUrl: imageUrl.substring(0, 100) + '...' });
+
+  // Pinterest API v5 - Create Pin
+  // Docs: https://developers.pinterest.com/docs/api/v5/#operation/pins/create
+  // Note: The board_id must be stored with the account or extracted from account data
+  // For now, we'll use the accountId as board_id (assuming it's a board ID)
+  // In a future enhancement, users can specify board_id in post metadata or account settings
+  
+  // Extract board_id from account
+  // Pinterest requires numeric board_id, not username
+  // Check if account has a stored boardId (could be in accountId if it's numeric, or in metadata)
+  let boardId: string | undefined;
+  
+  // Check if accountId is numeric (it might be a board ID)
+  if (/^\d+$/.test(account.accountId)) {
+    boardId = account.accountId;
+  } else {
+    // Try to get from account metadata if it exists
+    // Note: accountMetadata is not in the base SocialAccount type, but may be extended
+    const accountWithMetadata = account as SocialAccount & { accountMetadata?: { boardId?: string } };
+    boardId = accountWithMetadata.accountMetadata?.boardId;
+  }
+  
+  // If no boardId stored, try to fetch user's boards
+  if (!boardId) {
+    try {
+      const boardsResponse = await fetch('https://api.pinterest.com/v5/boards', {
+        method: 'GET',
+        headers: {
+          'Authorization': `Bearer ${account.accessToken}`,
+          'Content-Type': 'application/json',
+        },
+      });
+
+      if (boardsResponse.ok) {
+        const boardsData = await boardsResponse.json();
+        const boards = boardsData.items || [];
+        if (boards.length > 0) {
+          // Use the first board's ID
+          boardId = boards[0].id;
+          console.log('Using first available Pinterest board:', boardId);
+        }
+      }
+    } catch (error) {
+      console.warn('Could not fetch Pinterest boards:', error);
+    }
+  }
+
+  // If still no boardId, throw error
+  if (!boardId) {
+    throw new Error('Pinterest board ID is required. Please configure a board for your Pinterest account.');
+  }
+
+  const pinData = {
+    board_id: boardId,
+    media_source: {
+      source_type: 'image_url',
+      url: imageUrl,
+    },
+    description: postText.substring(0, 500), // Pinterest description limit is 800 chars, but keeping shorter for safety
+  };
+
+  const response = await fetch('https://api.pinterest.com/v5/pins', {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${account.accessToken}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(pinData),
+  });
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    console.error('Pinterest API error:', {
+      status: response.status,
+      statusText: response.statusText,
+      error: errorText,
+      accountName: account.accountName,
+    });
+    
+    if (response.status === 401 || response.status === 403) {
+      throw new Error(`Pinterest API auth error (${response.status}): token may be expired or missing permissions. ${errorText}`);
+    }
+    throw new Error(`Pinterest API error (${response.status}): ${errorText}`);
+  }
+
+  const data = await response.json();
+  const pinId = data?.id || '';
+  const publishedUrl = pinId ? constructPlatformUrl('pinterest', pinId, account) : undefined;
+  
+  console.log(`✓ Successfully published to Pinterest board: ${account.accountName}, pin ID: ${pinId}`);
+  
+  return pinId ? { postId: pinId, publishedUrl } : undefined;
+}
+
+/**
+ * Publish to Discord
+ * Discord supports posting via webhooks or bot tokens.
+ * For simplicity, we'll use webhook URLs. Users need to provide webhook URLs for channels.
+ * Webhook URLs are typically stored in the account metadata.
+ * 
+ * Note: If webhook URL is not available, we'll attempt to use OAuth token to post via API,
+ * but this requires bot permissions and the bot to be in the server.
+ */
+export async function publishToDiscord(account: SocialAccount, post: ScheduledPost): Promise<{ postId?: string; publishedUrl?: string } | undefined> {
+  console.log('Publishing to Discord:', {
+    accountName: account.accountName,
+    accountId: account.accountId,
+    hasAccessToken: !!account.accessToken,
+    contentLength: post.content?.text?.length || 0,
+    mediaCount: post.content?.mediaUrls?.length || 0
+  });
+
+  const postText = post.content?.text?.trim();
+  if (!postText) {
+    throw new Error('Post text is required for Discord');
+  }
+
+  // Check for webhook URL in account metadata
+  // Webhook URLs are stored in the webhookUrl field of the SocialAccount
+  let webhookUrl: string | null = null;
+  
+  // First, check if webhookUrl is set in the account
+  if (account.webhookUrl) {
+    webhookUrl = account.webhookUrl;
+  } 
+  // Fallback: check if accountId looks like a webhook URL (for backward compatibility)
+  else if (account.accountId && account.accountId.startsWith('https://discord.com/api/webhooks/')) {
+    webhookUrl = account.accountId;
+  } 
+  // If no webhook URL is configured, throw an error
+  else {
+    throw new Error('Discord webhook URL not configured. Please configure a webhook URL for this Discord channel in your social account settings.');
+  }
+
+  // Discord webhook payload
+  const webhookPayload: {
+    content: string;
+    embeds?: Array<{
+      description?: string;
+      image?: { url: string };
+      color?: number;
+    }>;
+    username?: string;
+    avatar_url?: string;
+  } = {
+    content: postText.substring(0, 2000), // Discord message limit is 2000 characters
+    username: account.accountName,
+  };
+
+  // Add profile image as avatar if available
+  if (account.profileImageUrl) {
+    webhookPayload.avatar_url = account.profileImageUrl;
+  }
+
+  // Add media as embed if available (Discord webhooks support images in embeds)
+  if (post.content?.mediaUrls && post.content.mediaUrls.length > 0) {
+    // Use the first image URL
+    const firstImageUrl = post.content.mediaUrls[0];
+    webhookPayload.embeds = [
+      {
+        description: postText.length > 2000 ? postText.substring(2000) : undefined,
+        image: {
+          url: firstImageUrl,
+        },
+        color: 0x5865F2, // Discord brand color
+      },
+    ];
+  }
+
+  // Post to Discord webhook
+  const response = await fetch(webhookUrl, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(webhookPayload),
+  });
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    console.error('Discord webhook error:', {
+      status: response.status,
+      statusText: response.statusText,
+      error: errorText,
+      accountName: account.accountName,
+    });
+    
+    if (response.status === 404) {
+      throw new Error(`Discord webhook not found. The webhook URL may be invalid or deleted.`);
+    }
+    throw new Error(`Discord webhook error (${response.status}): ${errorText}`);
+  }
+
+  const data = await response.json();
+  const messageId = data?.id;
+  // Discord doesn't have public URLs for messages, but we can return the message ID
+  console.log(`✓ Successfully published to Discord channel: ${account.accountName}, message ID: ${messageId || ''}`);
+  
+  return messageId ? { postId: messageId } : undefined;
+}
+

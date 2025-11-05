@@ -52,14 +52,14 @@ export async function POST(request: NextRequest) {
     const postRef = await adminDb.collection('posts').add(postData);
     const postId = postRef.id;
 
-    // Schedule the Cloud Task
-    let taskName: string | undefined;
+    // Schedule the Cloud Tasks (one per platform)
+    let taskNames: { [platform: string]: string } | undefined;
     try {
-      taskName = await CloudTasksService.schedulePost(postId, scheduledDate);
+      taskNames = await CloudTasksService.schedulePost(postId, scheduledDate, platforms);
       
-      // Update the post with the task name
+      // Update the post with the task names
       await postRef.update({
-        cloudTaskName: taskName,
+        cloudTaskNames: taskNames,
         updatedAt: admin.firestore.FieldValue.serverTimestamp(),
         updatedBy: userId,
       });
@@ -87,7 +87,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({
       success: true,
       postId,
-      taskName,
+      taskNames,
       scheduledFor: scheduledDate.toISOString(),
     });
 
