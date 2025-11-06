@@ -657,6 +657,12 @@ export function PostPreviewDialog({
                       const platformStatus = currentPost.platformStatus?.[platform as keyof typeof currentPost.platformStatus]
                       const isSelected = selectedPlatformForPreview === platform
                       
+                      // Handle both string and object status formats
+                      const isStringSuccess = platformStatus === 'success'
+                      const isObjectSuccess = typeof platformStatus === 'object' && platformStatus !== null && 'status' in platformStatus && platformStatus.status === 'success'
+                      const isSuccess = isStringSuccess || isObjectSuccess
+                      const isFailed = platformStatus === 'failed' || (typeof platformStatus === 'object' && platformStatus !== null && 'status' in platformStatus && platformStatus.status === 'failed')
+                      
                       return (
                         <button
                           key={platform}
@@ -682,9 +688,9 @@ export function PostPreviewDialog({
                           ) : (
                             <span className="text-xs font-semibold text-gray-600">{platform}</span>
                           )}
-                          {platformStatus && (
+                          {platformStatus && (isSuccess || isFailed) && (
                             <div className="ml-1">
-                              {platformStatus === 'success' ? (
+                              {isSuccess ? (
                                 <CheckCircle2 className="h-4 w-4 text-green-600" />
                               ) : (
                                 <XCircle className="h-4 w-4 text-red-600" />
