@@ -1,8 +1,8 @@
 'use client'
 
-import React from 'react'
+import React, { useRef, useState } from 'react'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
-import { Heart, MessageCircle, Repeat2, Share } from 'lucide-react'
+import { Heart, MessageCircle, Repeat2, Send, MoreHorizontal, VolumeX, Play } from 'lucide-react'
 import Image from 'next/image'
 import { ScheduledPost, SocialAccount } from '@/types/database'
 import { renderBoldText } from '@/lib/utils'
@@ -14,6 +14,106 @@ interface ThreadsPreviewProps {
   mediaTypes?: Map<string, 'image' | 'video' | 'pdf' | 'other'>
 }
 
+interface VideoThumbnailProps {
+  url: string
+  videoUrl: string | null
+  isVideo: boolean
+  isLoading: boolean
+  isSingleItem: boolean
+}
+
+function VideoThumbnail({ url, videoUrl, isVideo, isLoading, isSingleItem }: VideoThumbnailProps) {
+  const videoRef = useRef<HTMLVideoElement>(null)
+  const [isPlaying, setIsPlaying] = useState(false)
+
+  const handleVideoClick = () => {
+    if (!videoRef.current) return
+    
+    if (isPlaying) {
+      videoRef.current.pause()
+      setIsPlaying(false)
+    } else {
+      videoRef.current.play()
+      setIsPlaying(true)
+    }
+  }
+
+  const handleVideoPlay = () => {
+    setIsPlaying(true)
+  }
+
+  const handleVideoPause = () => {
+    setIsPlaying(false)
+  }
+
+  const handleVideoEnded = () => {
+    setIsPlaying(false)
+    if (videoRef.current) {
+      videoRef.current.currentTime = 0
+    }
+  }
+
+  const containerClass = isSingleItem
+    ? "relative w-full max-w-[500px] mx-auto rounded-lg overflow-hidden bg-gray-800"
+    : "relative flex-shrink-0 w-[200px] h-[200px] rounded-lg overflow-hidden bg-gray-800"
+
+  if (isVideo) {
+    return (
+      <div 
+        className={`${containerClass} cursor-pointer group ${isSingleItem ? 'aspect-video' : ''}`}
+        onClick={handleVideoClick}
+      >
+        {isLoading ? (
+          <div className="w-full h-full flex items-center justify-center">
+            <div className="text-sm text-gray-400">Loading...</div>
+          </div>
+        ) : (
+          <>
+            <video
+              ref={videoRef}
+              src={videoUrl || ''}
+              className="w-full h-full object-cover"
+              preload="metadata"
+              playsInline
+              muted
+              onPlay={handleVideoPlay}
+              onPause={handleVideoPause}
+              onEnded={handleVideoEnded}
+              onError={(e) => {
+                console.error('Video load error:', e, videoUrl)
+              }}
+            />
+            {/* Play button overlay when paused */}
+            {!isPlaying && (
+              <div className="absolute inset-0 flex items-center justify-center bg-black/20 group-hover:bg-black/30 transition-colors">
+                <div className="bg-black/50 rounded-full p-3">
+                  <Play className="w-6 h-6 text-white fill-white" />
+                </div>
+              </div>
+            )}
+            {/* Muted video indicator */}
+            <div className="absolute bottom-2 right-2 bg-gray-900/70 rounded-full p-1.5">
+              <VolumeX className="w-4 h-4 text-white" />
+            </div>
+          </>
+        )}
+      </div>
+    )
+  }
+
+  return (
+    <div className={`${containerClass} ${isSingleItem ? 'aspect-video' : ''}`}>
+      <Image
+        src={url}
+        alt=""
+        fill
+        className="object-cover"
+        sizes={isSingleItem ? "(max-width: 600px) 100vw, 500px" : "200px"}
+      />
+    </div>
+  )
+}
+
 export function ThreadsPreview({ post, account, mediaTypes }: ThreadsPreviewProps) {
   const displayContent = post.content?.text || ''
   const hasMedia = post.content?.mediaUrls && post.content.mediaUrls.length > 0
@@ -23,89 +123,77 @@ export function ThreadsPreview({ post, account, mediaTypes }: ThreadsPreviewProp
 
   const { videoUrls, imageUrls, videoSignedUrls, videoLoadingStates } = useVideoHandling(mediaUrls, mediaTypes)
   const hasVideos = videoUrls.length > 0
-  const hasImages = imageUrls.length > 0 && !hasVideos
+  
+  // Combine all media for carousel display - prioritize videos, but show all if mixed
+  const allMedia = hasVideos ? videoUrls : imageUrls
 
   return (
-    <div className="bg-white border border-gray-300 rounded-lg p-4">
-      <div className="flex gap-3">
-        <div className="flex flex-col items-center">
-          <Avatar className="w-10 h-10">
-            <AvatarImage src={userAvatar} />
-            <AvatarFallback className="bg-palette-navy text-white">
-              {userName.charAt(0).toUpperCase()}
-            </AvatarFallback>
-          </Avatar>
-          {hasMedia && <div className="w-0.5 bg-gray-300 flex-1 mt-2"></div>}
-        </div>
+    <div className="bg-[#1a1a1a] border border-gray-700 rounded-lg p-4">
+      {/* Header with user info and menu */}
+      <div className="flex items-start gap-3 mb-3">
+        <Avatar className="w-10 h-10 flex-shrink-0">
+          <AvatarImage src={userAvatar} />
+          <AvatarFallback className="bg-gray-600 text-white">
+            {userName.charAt(0).toUpperCase()}
+          </AvatarFallback>
+        </Avatar>
         <div className="flex-1 min-w-0">
           <div className="flex items-center justify-between mb-1">
-            <div className="flex items-center gap-2">
-              <span className="font-bold text-palette-navy">{userName}</span>
+            <div className="flex flex-col">
+              <span className="font-semibold text-white text-sm">{userName}</span>
+              <span className="text-gray-400 text-xs">1m</span>
             </div>
-          </div>
-          <p className="text-palette-navy whitespace-pre-wrap break-words mb-3">
-            {renderBoldText(displayContent)}
-          </p>
-          
-          {/* Videos */}
-          {hasVideos && (
-            <div className="mb-3 rounded-lg overflow-hidden">
-              {videoUrls.map((url, index) => {
-                const videoUrl = videoSignedUrls.get(url) || url
-                const isLoading = videoLoadingStates.get(url) ?? false
-                return (
-                  <div key={`video-${index}`} className="relative bg-gray-100 mb-1 last:mb-0 aspect-video">
-                    {isLoading ? (
-                      <div className="w-full h-full flex items-center justify-center">
-                        <div className="text-sm text-gray-500">Loading video...</div>
-                      </div>
-                    ) : (
-                      <video
-                        src={videoUrl}
-                        controls
-                        className="w-full h-full object-cover rounded-lg"
-                        preload="metadata"
-                        playsInline
-                      />
-                    )}
-                  </div>
-                )
-              })}
-            </div>
-          )}
-
-          {/* Images */}
-          {hasImages && (
-            <div className="mb-3 rounded-lg overflow-hidden">
-              {imageUrls.map((url, index) => (
-                <div key={index} className="relative bg-gray-100 mb-1 last:mb-0 aspect-video">
-                  <Image
-                    src={url}
-                    alt=""
-                    fill
-                    className="object-cover rounded-lg"
-                    sizes="(max-width: 600px) 300px, 300px"
-                  />
-                </div>
-              ))}
-            </div>
-          )}
-
-          <div className="flex items-center gap-4 text-gray-500">
-            <button className="hover:scale-110 transition-transform">
-              <Heart className="w-6 h-6" />
-            </button>
-            <button className="hover:scale-110 transition-transform">
-              <MessageCircle className="w-6 h-6" />
-            </button>
-            <button className="hover:scale-110 transition-transform">
-              <Repeat2 className="w-6 h-6" />
-            </button>
-            <button className="hover:scale-110 transition-transform">
-              <Share className="w-6 h-6" />
+            <button className="text-gray-400 hover:text-gray-300">
+              <MoreHorizontal className="w-5 h-5" />
             </button>
           </div>
         </div>
+      </div>
+
+      {/* Post content */}
+      <div className="mb-3">
+        <p className="text-white whitespace-pre-wrap break-words text-sm">
+          {renderBoldText(displayContent)}
+        </p>
+      </div>
+      
+      {/* Media carousel */}
+      {hasMedia && allMedia.length > 0 && (
+        <div className={`mb-3 ${allMedia.length > 1 ? 'flex gap-2 overflow-x-auto scrollbar-hide' : ''}`}>
+          {allMedia.map((url, index) => {
+            const isVideoMedia = hasVideos && videoUrls.includes(url)
+            const videoUrl = isVideoMedia ? (videoSignedUrls.get(url) || url) : null
+            const isLoading = isVideoMedia ? (videoLoadingStates.get(url) ?? false) : false
+            const isSingleItem = allMedia.length === 1
+            
+            return (
+              <VideoThumbnail
+                key={`media-${index}`}
+                url={url}
+                videoUrl={videoUrl}
+                isVideo={isVideoMedia}
+                isLoading={isLoading}
+                isSingleItem={isSingleItem}
+              />
+            )
+          })}
+        </div>
+      )}
+
+      {/* Interaction icons */}
+      <div className="flex items-center gap-6 text-gray-400">
+        <button className="hover:text-white transition-colors">
+          <Heart className="w-5 h-5 stroke-2" />
+        </button>
+        <button className="hover:text-white transition-colors">
+          <MessageCircle className="w-5 h-5 stroke-2" />
+        </button>
+        <button className="hover:text-white transition-colors">
+          <Repeat2 className="w-5 h-5 stroke-2" />
+        </button>
+        <button className="hover:text-white transition-colors">
+          <Send className="w-5 h-5 stroke-2" />
+        </button>
       </div>
     </div>
   )
