@@ -19,7 +19,6 @@ import {
   Archive,
   User,
   UserCheck,
-  Loader2,
   ExternalLink
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -43,6 +42,7 @@ import {
 import { getStatusColor, getStatusIconColor, POST_STATUS_COLORS, type PostStatus } from '@/lib/status-constants'
 import { toast } from 'sonner'
 import Image from 'next/image'
+import { DeletePostConfirmationDialog } from '@/components/posts/delete-post-confirmation-dialog'
 
 export default function PostDetailPage() {
   const params = useParams()
@@ -60,6 +60,7 @@ export default function PostDetailPage() {
   const [selectedPost, setSelectedPost] = useState<ScheduledPost | null>(null)
   const [isDeleting, setIsDeleting] = useState(false)
   const [selectedPlatformAccount, setSelectedPlatformAccount] = useState<SocialAccount | null>(null)
+  const [showDeleteConfirmation, setShowDeleteConfirmation] = useState(false)
 
   useEffect(() => {
     if (!user?.uid || !workspaceId || !postId) return
@@ -121,12 +122,12 @@ export default function PostDetailPage() {
     fetchPost()
   }, [user?.uid, workspaceId, postId, router])
 
-  const handleDelete = async () => {
+  const handleDeleteClick = () => {
+    setShowDeleteConfirmation(true)
+  }
+
+  const handleDeleteConfirm = async () => {
     if (!post || !user?.uid) return
-    
-    if (!confirm('Are you sure you want to delete this post? This action cannot be undone.')) {
-      return
-    }
 
     setIsDeleting(true)
     try {
@@ -300,21 +301,12 @@ export default function PostDetailPage() {
             <Button
               variant="outline"
               size="sm"
-              onClick={handleDelete}
+              onClick={handleDeleteClick}
               disabled={isDeleting}
               className="border-2 border-red-200 hover:border-red-300 hover:bg-red-50 text-red-600 font-medium"
             >
-              {isDeleting ? (
-                <>
-                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                  Deleting...
-                </>
-              ) : (
-                <>
-                  <Trash2 className="h-4 w-4 mr-2" />
-                  Delete
-                </>
-              )}
+              <Trash2 className="h-4 w-4 mr-2" />
+              Delete
             </Button>
           </div>
         </div>
@@ -667,9 +659,20 @@ export default function PostDetailPage() {
           open={!!selectedPost}
           onOpenChange={(open) => !open && setSelectedPost(null)}
           onUpdate={handleUpdate}
-          onDelete={handleDelete}
+          onDelete={handleDeleteClick}
         />
       )}
+
+      {/* Delete Confirmation Dialog */}
+      <DeletePostConfirmationDialog
+        open={showDeleteConfirmation}
+        onOpenChange={setShowDeleteConfirmation}
+        onConfirm={async () => {
+          await handleDeleteConfirm()
+          setShowDeleteConfirmation(false)
+        }}
+        isDeleting={isDeleting}
+      />
     </div>
   )
 }

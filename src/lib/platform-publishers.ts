@@ -416,7 +416,9 @@ export async function publishToLinkedIn(account: SocialAccount, post: ScheduledP
   }
 
   // Process media if available
-  const mediaAssets: string[] = [];
+  const imageAssets: string[] = [];
+  const documentAssets: string[] = [];
+  const videoAssets: string[] = [];
   if (post.content?.mediaUrls && post.content.mediaUrls.length > 0) {
     console.log('Processing media for LinkedIn:', post.content.mediaUrls.length, 'files');
     
@@ -431,14 +433,19 @@ export async function publishToLinkedIn(account: SocialAccount, post: ScheduledP
 
         const path = decodeURIComponent(pathMatch[1]);
         
+        // Check if this is a PDF file
+        const isPdf = /\.pdf$/i.test(path);
         // Check if this is an image file
         const isImage = /\.(jpg|jpeg|png|gif|webp|bmp)$/i.test(path);
-        if (!isImage) {
-          console.log(`Skipping non-image file for LinkedIn: ${path}`);
+        // Check if this is a video file
+        const isVideo = /\.(mp4|mov|avi|wmv|flv|webm|mkv|m4v|3gp)$/i.test(path);
+        
+        if (!isImage && !isPdf && !isVideo) {
+          console.log(`Skipping unsupported file type for LinkedIn: ${path}`);
           continue;
         }
 
-        // Download image from Firebase Storage
+        // Download file from Firebase Storage
         const bucket = admin.storage().bucket();
         const file = bucket.file(path);
         
@@ -451,7 +458,19 @@ export async function publishToLinkedIn(account: SocialAccount, post: ScheduledP
         // Download file as buffer
         const [fileBuffer] = await file.download();
         const [metadata] = await file.getMetadata();
-        const contentType = metadata.contentType || 'image/jpeg';
+        const contentType = metadata.contentType || (
+          isPdf ? 'application/pdf' : 
+          isVideo ? 'video/mp4' : 
+          'image/jpeg'
+        );
+
+        // Determine recipe and asset array based on file type
+        const recipe = isPdf 
+          ? 'urn:li:digitalmediaRecipe:feedshare-document'
+          : isVideo
+          ? 'urn:li:digitalmediaRecipe:feedshare-video'
+          : 'urn:li:digitalmediaRecipe:feedshare-image';
+        const targetAssets = isPdf ? documentAssets : isVideo ? videoAssets : imageAssets;
 
         // Step 1: Register upload with LinkedIn Assets API
         const registerResponse = await fetch('https://api.linkedin.com/v2/assets?action=registerUpload', {
@@ -464,7 +483,7 @@ export async function publishToLinkedIn(account: SocialAccount, post: ScheduledP
           },
           body: JSON.stringify({
             registerUploadRequest: {
-              recipes: ['urn:li:digitalmediaRecipe:feedshare-image'],
+              recipes: [recipe],
               owner: author,
               serviceRelationships: [{
                 relationshipType: 'OWNER',
@@ -476,7 +495,8 @@ export async function publishToLinkedIn(account: SocialAccount, post: ScheduledP
 
         if (!registerResponse.ok) {
           const errorText = await registerResponse.text();
-          console.error('LinkedIn asset registration error:', errorText);
+          const fileType = isPdf ? 'PDF' : isVideo ? 'video' : 'image';
+          console.error(`LinkedIn asset registration error for ${fileType}:`, errorText);
           continue;
         }
 
@@ -489,7 +509,7 @@ export async function publishToLinkedIn(account: SocialAccount, post: ScheduledP
           continue;
         }
 
-        // Step 2: Upload image to LinkedIn
+        // Step 2: Upload file to LinkedIn
         // Convert Buffer to ArrayBuffer for fetch
         const arrayBuffer = fileBuffer.buffer.slice(
           fileBuffer.byteOffset,
@@ -506,25 +526,27 @@ export async function publishToLinkedIn(account: SocialAccount, post: ScheduledP
 
         if (!uploadResponse.ok) {
           const errorText = await uploadResponse.text();
-          console.error('LinkedIn image upload error:', errorText);
+          const fileType = isPdf ? 'PDF' : isVideo ? 'video' : 'image';
+          console.error(`LinkedIn ${fileType} upload error:`, errorText);
           continue;
         }
 
         // Step 3: Store asset URN
-        mediaAssets.push(assetId);
-        console.log('✓ LinkedIn image uploaded successfully:', assetId);
+        targetAssets.push(assetId);
+        const fileType = isPdf ? 'PDF' : isVideo ? 'video' : 'image';
+        console.log(`✓ LinkedIn ${fileType} uploaded successfully:`, assetId);
       } catch (error) {
         console.error(`Error processing media file ${mediaUrl} for LinkedIn:`, error);
         continue;
       }
     }
   }
-
+  
   interface LinkedInShareContent {
     shareCommentary: {
       text: string;
     };
-    shareMediaCategory: 'IMAGE' | 'NONE';
+    shareMediaCategory: 'IMAGE' | 'DOCUMENT' | 'VIDEO' | 'NONE';
     media?: Array<{
       status: 'READY';
       media: string;
@@ -542,9 +564,28 @@ export async function publishToLinkedIn(account: SocialAccount, post: ScheduledP
   };
 
   // Add media if available
-  if (mediaAssets.length > 0) {
+  // LinkedIn prioritizes: videos > documents > images
+  if (videoAssets.length > 0) {
+    shareContent.shareMediaCategory = 'VIDEO';
+    shareContent.media = videoAssets.map(asset => ({
+      status: 'READY',
+      media: asset,
+      title: {
+        text: post.content.text?.substring(0, 50) || 'Post video'
+      }
+    }));
+  } else if (documentAssets.length > 0) {
+    shareContent.shareMediaCategory = 'DOCUMENT';
+    shareContent.media = documentAssets.map(asset => ({
+      status: 'READY',
+      media: asset,
+      title: {
+        text: post.content.text?.substring(0, 50) || 'Post document'
+      }
+    }));
+  } else if (imageAssets.length > 0) {
     shareContent.shareMediaCategory = 'IMAGE';
-    shareContent.media = mediaAssets.map(asset => ({
+    shareContent.media = imageAssets.map(asset => ({
       status: 'READY',
       media: asset,
       title: {
@@ -755,10 +796,14 @@ export async function publishToX(account: SocialAccount, post: ScheduledPost): P
         const [metadata] = await file.getMetadata();
         const contentType = metadata.contentType || 'image/jpeg';
         
+        // Check if this is a video file
+        const isVideo = /\.(mp4|mov|avi|wmv|flv|webm|mkv|m4v|3gp)$/i.test(path);
+        
         console.log('✓ Downloaded media:', {
           path,
           size: fileBuffer.length,
-          contentType
+          contentType,
+          isVideo
         });
         
         // Upload to X Media API v2 (designed for OAuth 2.0)
@@ -769,9 +814,10 @@ export async function publishToX(account: SocialAccount, post: ScheduledPost): P
           fileBuffer.byteOffset + fileBuffer.byteLength
         ) as ArrayBuffer;
         
-        // Use tweet_image category for all tweet media (images, GIFs, videos)
+        // Use appropriate media category based on file type
         // Per X API v2 docs: https://docs.x.com/x-api/media/upload-media
-        const mediaCategory = 'tweet_image';
+        // tweet_video for videos, tweet_image for images/GIFs
+        const mediaCategory = isVideo ? 'tweet_video' : 'tweet_image';
         
         const formData = new FormData();
         formData.append('media', new Blob([arrayBuffer], { type: contentType }));
@@ -1131,10 +1177,11 @@ export async function publishToThreads(account: SocialAccount, post: ScheduledPo
 
   const postText = post.content?.text?.trim() || '';
   
-  // Process media if available
+  // Process media if available - Threads supports both images and videos
   let imageUrl: string | null = null;
+  let videoUrl: string | null = null;
   if (post.content?.mediaUrls && post.content.mediaUrls.length > 0) {
-    // Find the first image file
+    // Find the first media file (prioritize video over image)
     for (const mediaUrl of post.content.mediaUrls) {
       try {
         const pathMatch = mediaUrl.match(/\/o\/(.+?)\?/);
@@ -1144,32 +1191,50 @@ export async function publishToThreads(account: SocialAccount, post: ScheduledPo
 
         const path = decodeURIComponent(pathMatch[1]);
         const isImage = /\.(jpg|jpeg|png|gif|webp|bmp)$/i.test(path);
+        const isVideo = /\.(mp4|mov|avi|wmv|flv|webm|mkv|m4v|3gp)$/i.test(path);
         
-        if (isImage) {
-          const bucket = admin.storage().bucket();
-          const file = bucket.file(path);
-          
-          const [exists] = await file.exists();
-          if (!exists) {
-            continue;
-          }
+        if (!isImage && !isVideo) {
+          continue;
+        }
 
-          // Try to get signed URL or make public
-          try {
-            const [signedUrl] = await file.getSignedUrl({
-              action: 'read',
-              expires: Date.now() + 3600000,
-            });
+        const bucket = admin.storage().bucket();
+        const file = bucket.file(path);
+        
+        const [exists] = await file.exists();
+        if (!exists) {
+          continue;
+        }
+
+        // Try to get signed URL or make public
+        try {
+          const [signedUrl] = await file.getSignedUrl({
+            action: 'read',
+            expires: Date.now() + 3600000,
+          });
+          if (isVideo) {
+            videoUrl = signedUrl;
+            break; // Use first video
+          } else {
             imageUrl = signedUrl;
+          }
+        } catch {
+          try {
+            await file.makePublic();
+            const publicUrl = `https://storage.googleapis.com/${bucket.name}/${encodeURIComponent(path)}`;
+            if (isVideo) {
+              videoUrl = publicUrl;
+              break; // Use first video
+            } else {
+              imageUrl = publicUrl;
+            }
           } catch {
-            try {
-              await file.makePublic();
-              imageUrl = `https://storage.googleapis.com/${bucket.name}/${encodeURIComponent(path)}`;
-            } catch {
+            if (isVideo) {
+              videoUrl = mediaUrl;
+              break; // Use first video
+            } else {
               imageUrl = mediaUrl;
             }
           }
-          break;
         }
       } catch (error) {
         console.error(`Error processing media file ${mediaUrl} for Threads:`, error);
@@ -1181,8 +1246,9 @@ export async function publishToThreads(account: SocialAccount, post: ScheduledPo
   // Step 1: Create a media container
   interface ThreadsContainerPayload {
     access_token: string;
-    media_type: 'IMAGE' | 'TEXT';
+    media_type: 'IMAGE' | 'VIDEO' | 'TEXT';
     image_url?: string;
+    video_url?: string;
     caption?: string;
     text?: string;
   }
@@ -1193,7 +1259,14 @@ export async function publishToThreads(account: SocialAccount, post: ScheduledPo
     text: postText
   };
 
-  if (imageUrl) {
+  // Prioritize video over image
+  if (videoUrl) {
+    containerPayload.media_type = 'VIDEO';
+    containerPayload.video_url = videoUrl;
+    if (postText) {
+      containerPayload.caption = postText;
+    }
+  } else if (imageUrl) {
     containerPayload.media_type = 'IMAGE';
     containerPayload.image_url = imageUrl;
     if (postText) {
@@ -1284,10 +1357,11 @@ export async function publishToFacebook(account: SocialAccount, post: ScheduledP
     throw new Error('Post text is required for Facebook');
   }
 
-  // Process media if available - Facebook requires uploading photo first
+  // Process media if available - Facebook supports both photos and videos
   let photoId: string | null = null;
+  let videoId: string | null = null;
   if (post.content?.mediaUrls && post.content.mediaUrls.length > 0) {
-    // Find the first image file
+    // Find the first media file (prioritize video over image)
     for (const mediaUrl of post.content.mediaUrls) {
       try {
         const pathMatch = mediaUrl.match(/\/o\/(.+?)\?/);
@@ -1297,27 +1371,58 @@ export async function publishToFacebook(account: SocialAccount, post: ScheduledP
 
         const path = decodeURIComponent(pathMatch[1]);
         const isImage = /\.(jpg|jpeg|png|gif|webp|bmp)$/i.test(path);
+        const isVideo = /\.(mp4|mov|avi|wmv|flv|webm|mkv|m4v|3gp)$/i.test(path);
         
-        if (isImage) {
-          const bucket = admin.storage().bucket();
-          const file = bucket.file(path);
-          
-          const [exists] = await file.exists();
-          if (!exists) {
+        if (!isImage && !isVideo) {
+          continue;
+        }
+
+        const bucket = admin.storage().bucket();
+        const file = bucket.file(path);
+        
+        const [exists] = await file.exists();
+        if (!exists) {
+          continue;
+        }
+
+        // Download media
+        const [fileBuffer] = await file.download();
+        const [metadata] = await file.getMetadata();
+        const contentType = metadata.contentType || (isVideo ? 'video/mp4' : 'image/jpeg');
+
+        // Convert Buffer to ArrayBuffer
+        const arrayBuffer = fileBuffer.buffer.slice(
+          fileBuffer.byteOffset,
+          fileBuffer.byteOffset + fileBuffer.byteLength
+        ) as ArrayBuffer;
+
+        if (isVideo) {
+          // Step 1: Upload video to Facebook
+          const formData = new FormData();
+          formData.append('source', new Blob([arrayBuffer], { type: contentType }));
+          formData.append('access_token', account.accessToken);
+          formData.append('title', postText.substring(0, 100) || 'Video post');
+          formData.append('description', postText.substring(0, 500) || '');
+
+          const videoUploadResponse = await fetch(
+            `https://graph.facebook.com/v18.0/${account.accountId}/videos`,
+            {
+              method: 'POST',
+              body: formData
+            }
+          );
+
+          if (videoUploadResponse.ok) {
+            const videoData = await videoUploadResponse.json();
+            videoId = videoData.id;
+            console.log('✓ Facebook video uploaded successfully:', videoId);
+            break; // Use first video
+          } else {
+            const errorText = await videoUploadResponse.text();
+            console.error('Facebook video upload error:', errorText);
             continue;
           }
-
-          // Download image
-          const [fileBuffer] = await file.download();
-          const [metadata] = await file.getMetadata();
-          const contentType = metadata.contentType || 'image/jpeg';
-
-          // Convert Buffer to ArrayBuffer
-          const arrayBuffer = fileBuffer.buffer.slice(
-            fileBuffer.byteOffset,
-            fileBuffer.byteOffset + fileBuffer.byteLength
-          ) as ArrayBuffer;
-
+        } else if (isImage) {
           // Step 1: Upload photo to Facebook
           const formData = new FormData();
           formData.append('source', new Blob([arrayBuffer], { type: contentType }));
@@ -1336,7 +1441,7 @@ export async function publishToFacebook(account: SocialAccount, post: ScheduledP
             const photoData = await photoUploadResponse.json();
             photoId = photoData.id;
             console.log('✓ Facebook photo uploaded successfully:', photoId);
-            break;
+            // Don't break here - continue to check for videos
           } else {
             const errorText = await photoUploadResponse.text();
             console.error('Facebook photo upload error:', errorText);
@@ -1365,7 +1470,12 @@ export async function publishToFacebook(account: SocialAccount, post: ScheduledP
     access_token: account.accessToken
   };
 
-  if (photoId) {
+  // Prioritize video over photo
+  if (videoId) {
+    // For videos, we need to publish the video directly (it's already published when uploaded)
+    // But we can still create a post referencing it
+    payload.attached_media = [{ media_fbid: videoId }];
+  } else if (photoId) {
     // Attach the uploaded photo to the post
     payload.attached_media = [{ media_fbid: photoId }];
   }
@@ -1681,12 +1791,14 @@ export async function publishToReddit(account: SocialAccount, post: ScheduledPos
   const clientId = process.env.REDDIT_CLIENT_ID || '';
   const userAgent = `${process.env.NEXT_PUBLIC_APP_NAME || 'Antwork'}/1.0 by ${clientId}`;
 
-  // Check if we have media files - Reddit requires uploading image directly, not via URL
+  // Check if we have media files - Reddit supports images and videos
   let hasImage = false;
+  let hasVideo = false;
   let imageData: { buffer: Buffer; contentType: string; path: string } | null = null;
+  let videoData: { buffer: Buffer; contentType: string; path: string } | null = null;
   
   if (post.content?.mediaUrls && post.content.mediaUrls.length > 0) {
-    // Find the first image file
+    // Find the first media file (prioritize video over image)
     for (const mediaUrl of post.content.mediaUrls) {
       try {
         const pathMatch = mediaUrl.match(/\/o\/(.+?)\?/);
@@ -1696,24 +1808,32 @@ export async function publishToReddit(account: SocialAccount, post: ScheduledPos
 
         const path = decodeURIComponent(pathMatch[1]);
         const isImage = /\.(jpg|jpeg|png|gif|webp|bmp)$/i.test(path);
+        const isVideo = /\.(mp4|mov|avi|wmv|flv|webm|mkv|m4v|3gp)$/i.test(path);
         
-        if (isImage) {
-          const bucket = admin.storage().bucket();
-          const file = bucket.file(path);
-          
-          const [exists] = await file.exists();
-          if (!exists) {
-            continue;
-          }
+        if (!isImage && !isVideo) {
+          continue;
+        }
 
-          // Download image as buffer
-          const [fileBuffer] = await file.download();
-          const [metadata] = await file.getMetadata();
-          const contentType = metadata.contentType || 'image/jpeg';
+        const bucket = admin.storage().bucket();
+        const file = bucket.file(path);
+        
+        const [exists] = await file.exists();
+        if (!exists) {
+          continue;
+        }
 
+        // Download media as buffer
+        const [fileBuffer] = await file.download();
+        const [metadata] = await file.getMetadata();
+        const contentType = metadata.contentType || (isVideo ? 'video/mp4' : 'image/jpeg');
+
+        if (isVideo) {
+          videoData = { buffer: fileBuffer, contentType, path };
+          hasVideo = true;
+          break; // Use first video
+        } else if (isImage && !hasVideo) {
           imageData = { buffer: fileBuffer, contentType, path };
           hasImage = true;
-          break;
         }
       } catch (error) {
         console.error(`Error processing media file ${mediaUrl} for Reddit:`, error);
@@ -1723,12 +1843,79 @@ export async function publishToReddit(account: SocialAccount, post: ScheduledPos
   }
 
   // Reddit API endpoint for submitting a post
-  // For images, we need to use imgur API or upload directly to Reddit
-  // Reddit doesn't allow direct image URLs from external domains (they get banned)
-  // We'll use Reddit's image upload endpoint
+  // For images/videos, we need to use imgur API or upload directly to Reddit
+  // Reddit doesn't allow direct media URLs from external domains (they get banned)
+  // We'll use Reddit's image upload endpoint or video upload
   let submitData: URLSearchParams;
   
-  if (hasImage && imageData) {
+  if (hasVideo && videoData) {
+    // Upload video to Reddit (similar to image upload)
+    try {
+      // Convert video to base64 (for smaller videos) or use hosting service
+      // Reddit video upload requires using Reddit's video upload API
+      // For now, we'll use Imgur or make public and use URL
+      let videoUrl: string | null = null;
+      
+      // Try Imgur if API key is available (Imgur supports videos)
+      if (process.env.IMGUR_CLIENT_ID && videoData.buffer.length < 200 * 1024 * 1024) { // 200MB limit
+        try {
+          const base64Video = videoData.buffer.toString('base64');
+          const imgurResponse = await fetch('https://api.imgur.com/3/video', {
+            method: 'POST',
+            headers: {
+              'Authorization': `Client-ID ${process.env.IMGUR_CLIENT_ID}`,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              video: base64Video,
+              type: 'base64'
+            })
+          });
+
+          if (imgurResponse.ok) {
+            const imgurData = await imgurResponse.json();
+            videoUrl = imgurData.data?.link;
+          }
+        } catch (imgurError) {
+          console.warn('Imgur video upload failed:', imgurError);
+        }
+      }
+      
+      // If Imgur failed or not available, make file public and use public URL
+      if (!videoUrl && videoData) {
+        try {
+          const bucket = admin.storage().bucket();
+          const file = bucket.file(videoData.path);
+          
+          // Make file public
+          await file.makePublic();
+          videoUrl = `https://storage.googleapis.com/${bucket.name}/${encodeURIComponent(videoData.path)}`;
+          console.log('Made Reddit video public, using public URL');
+        } catch (error) {
+          console.error('Error creating public video URL for Reddit:', error);
+          hasVideo = false;
+        }
+      }
+      
+      if (videoUrl) {
+        submitData = new URLSearchParams({
+          sr: subreddit,
+          kind: 'link',
+          title: postText.substring(0, 300),
+          url: videoUrl,
+          api_type: 'json',
+        });
+      } else {
+        // If video upload failed, fall back to text post
+        hasVideo = false;
+      }
+    } catch (error) {
+      console.error('Error uploading video to Imgur for Reddit:', error);
+      hasVideo = false;
+    }
+  }
+  
+  if (!hasVideo && hasImage && imageData) {
     // Upload image to Reddit first using imgur API (free alternative) or Reddit's own image hosting
     // For now, we'll convert to base64 and use Reddit's image upload
     try {

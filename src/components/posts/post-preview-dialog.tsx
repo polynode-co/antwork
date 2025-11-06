@@ -48,6 +48,7 @@ import {
   RedditPreview
 } from '@/components/posts/platform-previews'
 import { SocialAccount } from '@/types/database'
+import { DeletePostConfirmationDialog } from './delete-post-confirmation-dialog'
 
 interface PostPreviewDialogProps {
   post: ScheduledPost | null
@@ -83,6 +84,10 @@ export function PostPreviewDialog({
   
   // Selected platform for preview (one at a time)
   const [selectedPlatformForPreview, setSelectedPlatformForPreview] = useState<string | null>(null)
+  
+  // Delete confirmation state
+  const [showDeleteConfirmation, setShowDeleteConfirmation] = useState(false)
+  const [isDeleting, setIsDeleting] = useState(false)
   
   // Form state
   const [editContent, setEditContent] = useState('')
@@ -402,6 +407,21 @@ export function PostPreviewDialog({
 
   const isPastDate = currentPost.scheduledFor <= new Date()
 
+  const handleDeleteClick = () => {
+    setShowDeleteConfirmation(true)
+  }
+
+  const handleDeleteConfirm = async () => {
+    if (!onDelete) return
+    setIsDeleting(true)
+    try {
+      await onDelete()
+    } finally {
+      setIsDeleting(false)
+      setShowDeleteConfirmation(false)
+    }
+  }
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-5xl sm:max-w-5xl max-h-[90vh] overflow-y-auto bg-white border border-gray-200">
@@ -475,7 +495,7 @@ export function PostPreviewDialog({
                           <Button
                             variant="ghost"
                             size="icon"
-                            onClick={onDelete}
+                            onClick={handleDeleteClick}
                             className="h-8 w-8 text-gray-600 hover:text-red-600 hover:bg-red-50 transition-colors"
                           >
                             <Trash2 className="h-4 w-4" />
@@ -783,13 +803,13 @@ export function PostPreviewDialog({
             })()}
           </div>
 
-          {/* Media Attachments */}
-          {(isEditMode || (currentPost.content.mediaUrls && currentPost.content.mediaUrls.length > 0)) && (
+          {/* Media Attachments - Only show in edit mode since preview already displays media */}
+          {isEditMode && (
             <div>
               <div className="flex items-center gap-2 mb-3">
                 <ImageIcon className="h-5 w-5 text-palette-navy" />
                 <p className="text-sm font-medium text-gray-700">
-                  Media Attachments {isEditMode ? `(${keptMediaUrls.length + newMediaFiles.length}/4)` : `(${currentPost.content.mediaUrls?.length || 0})`}
+                  Media Attachments ({keptMediaUrls.length + newMediaFiles.length}/4)
                 </p>
               </div>
               
@@ -807,38 +827,25 @@ export function PostPreviewDialog({
                         fill
                         className="object-cover"
                       />
-                      {isEditMode ? (
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="destructive"
-                          className="absolute top-2 right-2 h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity"
-                          onClick={() => {
-                            setKeptMediaUrls(prev => prev.filter(u => u !== url))
-                            toast.info('Media removed')
-                          }}
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </Button>
-                      ) : (
-                        <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors flex items-center justify-center">
-                          <Button
-                            variant="secondary"
-                            size="sm"
-                            className="opacity-0 group-hover:opacity-100 transition-opacity"
-                            onClick={() => window.open(url, '_blank')}
-                          >
-                            View Full Size
-                          </Button>
-                        </div>
-                      )}
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="destructive"
+                        className="absolute top-2 right-2 h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity"
+                        onClick={() => {
+                          setKeptMediaUrls(prev => prev.filter(u => u !== url))
+                          toast.info('Media removed')
+                        }}
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </Button>
                     </div>
                   ))}
                 </div>
               )}
 
-              {/* New Media Upload (Edit Mode Only) */}
-              {isEditMode && (keptMediaUrls.length + newMediaFiles.length) < 4 && (
+              {/* New Media Upload */}
+              {(keptMediaUrls.length + newMediaFiles.length) < 4 && (
                 <div className="mt-4">
                   <Label className="text-sm font-medium text-gray-700 mb-2 block">Add New Media</Label>
                   <MediaUpload
@@ -967,6 +974,19 @@ export function PostPreviewDialog({
               )}
         </div>
       </DialogContent>
+
+      {/* Delete Confirmation Dialog */}
+      {onDelete && (
+        <DeletePostConfirmationDialog
+          open={showDeleteConfirmation}
+          onOpenChange={setShowDeleteConfirmation}
+          onConfirm={async () => {
+            await handleDeleteConfirm()
+            setShowDeleteConfirmation(false)
+          }}
+          isDeleting={isDeleting}
+        />
+      )}
     </Dialog>
   )
 }

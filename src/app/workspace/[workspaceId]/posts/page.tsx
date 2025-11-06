@@ -24,6 +24,7 @@ import { toast } from 'sonner'
 import { FiltersSearch } from '@/components/ui/filters-search'
 import { POST_STATUS_COLORS } from '@/lib/status-constants'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
+import { DeletePostConfirmationDialog } from '@/components/posts/delete-post-confirmation-dialog'
 
 export default function PostsPage() {
   const params = useParams()
@@ -42,6 +43,9 @@ export default function PostsPage() {
   const [selectedPosts, setSelectedPosts] = React.useState<Set<string>>(new Set())
   const [selectedPost, setSelectedPost] = React.useState<ScheduledPost | null>(null)
   const [sortBy, setSortBy] = React.useState<'date' | 'status' | 'campaign'>('date')
+  const [postToDelete, setPostToDelete] = React.useState<ScheduledPost | null>(null)
+  const [showDeleteConfirmation, setShowDeleteConfirmation] = React.useState(false)
+  const [isDeleting, setIsDeleting] = React.useState(false)
   const [sortOrder, setSortOrder] = React.useState<'asc' | 'desc'>('desc')
   const [collapsedGroups, setCollapsedGroups] = React.useState<{
     scheduled: boolean
@@ -224,23 +228,34 @@ export default function PostsPage() {
     setSelectedPost(post)
   }
 
-  const handleDeletePost = async (post: ScheduledPost) => {
+  const handleDeletePost = (post: ScheduledPost) => {
+    setPostToDelete(post)
+    setShowDeleteConfirmation(true)
+  }
+
+  const handleDeleteConfirm = async () => {
+    if (!postToDelete || !user?.uid) return
+
+    setIsDeleting(true)
     try {
       const response = await fetch('/api/posts/delete', {
         method: 'DELETE',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ postId: post.id, userId: user?.uid })
+        body: JSON.stringify({ postId: postToDelete.id, userId: user.uid })
       })
       
       if (response.ok) {
         await refreshPosts()
         toast.success('Post deleted successfully')
+        setPostToDelete(null)
       } else {
         toast.error('Failed to delete post')
       }
     } catch (error) {
       console.error('Error deleting post:', error)
       toast.error('Failed to delete post')
+    } finally {
+      setIsDeleting(false)
     }
   }
 
@@ -598,28 +613,28 @@ export default function PostsPage() {
           onUpdate={async () => {
             await refreshPosts()
           }}
-          onDelete={async () => {
-            try {
-              const response = await fetch('/api/posts/delete', {
-                method: 'DELETE',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ postId: selectedPost.id, userId: user?.uid })
-              })
-              
-              if (response.ok) {
-                await refreshPosts()
-                setSelectedPost(null)
-                toast.success('Post deleted successfully')
-              } else {
-                toast.error('Failed to delete post')
-              }
-            } catch (error) {
-              console.error('Error deleting post:', error)
-              toast.error('Failed to delete post')
-            }
+          onDelete={() => {
+            setPostToDelete(selectedPost)
+            setShowDeleteConfirmation(true)
           }}
         />
       )}
+
+      {/* Delete Confirmation Dialog */}
+      <DeletePostConfirmationDialog
+        open={showDeleteConfirmation}
+        onOpenChange={(open) => {
+          setShowDeleteConfirmation(open)
+          if (!open) {
+            setPostToDelete(null)
+          }
+        }}
+        onConfirm={async () => {
+          await handleDeleteConfirm()
+          setShowDeleteConfirmation(false)
+        }}
+        isDeleting={isDeleting}
+      />
     </div>
   )
 }

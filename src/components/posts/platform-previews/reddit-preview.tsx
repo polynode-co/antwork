@@ -6,19 +6,24 @@ import { MessageCircle, Bookmark, Share2, ArrowUp, ArrowDown, MoreHorizontal } f
 import Image from 'next/image'
 import { ScheduledPost, SocialAccount } from '@/types/database'
 import { renderBoldText } from '@/lib/utils'
+import { useVideoHandling } from './use-video-handling'
 
 interface RedditPreviewProps {
   post: ScheduledPost
   account: SocialAccount
+  mediaTypes?: Map<string, 'image' | 'video' | 'pdf' | 'other'>
 }
 
-export function RedditPreview({ post, account }: RedditPreviewProps) {
+export function RedditPreview({ post, account, mediaTypes }: RedditPreviewProps) {
   const displayContent = post.content?.text || ''
-  const hasMedia = post.content?.mediaUrls && post.content.mediaUrls.length > 0
   const mediaUrls = post.content?.mediaUrls || []
   const userName = account.accountName
   const userHandle = account.accountHandle || account.accountName
   const userAvatar = account.profileImageUrl
+
+  const { videoUrls, imageUrls, videoSignedUrls, videoLoadingStates } = useVideoHandling(mediaUrls, mediaTypes)
+  const hasVideos = videoUrls.length > 0
+  const hasImages = imageUrls.length > 0 && !hasVideos
 
   // Extract title and body from content
   // If content has multiple lines and first line is short, treat it as title
@@ -65,14 +70,41 @@ export function RedditPreview({ post, account }: RedditPreviewProps) {
           </div>
         )}
 
-        {/* Media */}
-        {hasMedia && (
+        {/* Videos */}
+        {hasVideos && (
           <div className="mb-3 rounded-md overflow-hidden">
-            {mediaUrls.map((url, index) => (
+            {videoUrls.map((url, index) => {
+              const videoUrl = videoSignedUrls.get(url) || url
+              const isLoading = videoLoadingStates.get(url) ?? false
+              return (
+                <div key={`video-${index}`} className="relative bg-gray-100 mb-2 last:mb-0 aspect-video">
+                  {isLoading ? (
+                    <div className="w-full h-full flex items-center justify-center">
+                      <div className="text-sm text-gray-500">Loading video...</div>
+                    </div>
+                  ) : (
+                    <video
+                      src={videoUrl}
+                      controls
+                      className="w-full h-full object-cover"
+                      preload="metadata"
+                      playsInline
+                    />
+                  )}
+                </div>
+              )
+            })}
+          </div>
+        )}
+
+        {/* Images */}
+        {hasImages && (
+          <div className="mb-3 rounded-md overflow-hidden">
+            {imageUrls.map((url, index) => (
               <div key={index} className="relative bg-gray-100 mb-2 last:mb-0 aspect-video">
                 <Image
                   src={url}
-                  alt={`Media ${index + 1}`}
+                  alt=""
                   fill
                   className="object-cover"
                   sizes="(max-width: 600px) 500px, 500px"

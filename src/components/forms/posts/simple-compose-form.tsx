@@ -19,7 +19,8 @@ import {
   Loader2,
   Plus,
   Calendar,
-  Save
+  Save,
+  File
 } from 'lucide-react'
 import { Card } from '@/components/ui/card'
 import {
@@ -589,7 +590,7 @@ export function SimpleComposeForm({
         {mediaFiles.length > 0 && (
           <div className="flex flex-wrap gap-2">
             {mediaFiles.map((media, index) => (
-              <div key={index} className="relative group w-16 h-16 rounded overflow-hidden">
+              <div key={index} className="relative group w-16 h-16 rounded overflow-hidden bg-gray-100">
                 {media.type === 'image' ? (
                   <Image
                     src={media.preview}
@@ -598,11 +599,19 @@ export function SimpleComposeForm({
                     height={64}
                     className="w-full h-full object-cover"
                   />
-                ) : (
+                ) : media.type === 'video' ? (
                   <video
                     src={media.preview}
                     className="w-full h-full object-cover"
                   />
+                ) : media.type === 'pdf' ? (
+                  <div className="w-full h-full flex items-center justify-center bg-[#0A66C2]">
+                    <File className="w-6 h-6 text-white" />
+                  </div>
+                ) : (
+                  <div className="w-full h-full flex items-center justify-center bg-gray-200">
+                    <File className="w-6 h-6 text-gray-500" />
+                  </div>
                 )}
                 {/* Remove button */}
                 <button
@@ -919,16 +928,31 @@ export function SimpleComposeForm({
                 // Trigger media upload
                 const input = document.createElement('input')
                 input.type = 'file'
-                input.accept = 'image/*,video/*'
+                // Allow PDFs only if LinkedIn is selected
+                const hasLinkedIn = selectedPlatforms.some(accountId => {
+                  const account = socialAccounts.find(acc => acc.id === accountId)
+                  return account?.platform?.toLowerCase() === 'linkedin'
+                })
+                input.accept = hasLinkedIn ? 'image/*,video/*,application/pdf' : 'image/*,video/*'
                 input.multiple = true
                 input.onchange = (e) => {
                   const files = (e.target as HTMLInputElement).files
                   if (files) {
-                    const newMediaFiles: MediaFile[] = Array.from(files).map(file => ({
-                      file,
-                      preview: URL.createObjectURL(file),
-                      type: file.type.startsWith('image/') ? 'image' : 'video'
-                    }))
+                    const newMediaFiles: MediaFile[] = Array.from(files).map(file => {
+                      let type: 'image' | 'video' | 'pdf' | 'other' = 'other'
+                      if (file.type.startsWith('image/')) {
+                        type = 'image'
+                      } else if (file.type.startsWith('video/')) {
+                        type = 'video'
+                      } else if (file.type === 'application/pdf') {
+                        type = 'pdf'
+                      }
+                      return {
+                        file,
+                        preview: URL.createObjectURL(file),
+                        type
+                      }
+                    })
                     setMediaFiles([...mediaFiles, ...newMediaFiles])
                   }
                 }

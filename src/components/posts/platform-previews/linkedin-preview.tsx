@@ -5,12 +5,14 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import Image from 'next/image'
 import { ScheduledPost, SocialAccount } from '@/types/database'
 import { renderBoldText } from '@/lib/utils'
-import { ThumbsUp, MessageCircle, Repeat2, Send, Globe, MoreHorizontal, ChevronDown } from 'lucide-react'
+import { ThumbsUp, MessageCircle, Repeat2, Send, Globe, MoreHorizontal, ChevronDown, File } from 'lucide-react'
 import { useAuth } from '@/components/auth/auth-context'
+import { useVideoHandling } from './use-video-handling'
 
 interface LinkedInPreviewProps {
   post: ScheduledPost
   account: SocialAccount
+  mediaTypes?: Map<string, 'image' | 'video' | 'pdf' | 'other'> // Optional mapping of URL to media type
 }
 
 // Extract URLs from text content
@@ -39,13 +41,20 @@ function getSiteName(domain: string): string {
   return domain
 }
 
-export function LinkedInPreview({ post, account }: LinkedInPreviewProps) {
+export function LinkedInPreview({ post, account, mediaTypes }: LinkedInPreviewProps) {
   const { userProfile } = useAuth()
   const displayContent = post.content?.text || ''
   const hasMedia = post.content?.mediaUrls && post.content.mediaUrls.length > 0
   const mediaUrls = post.content?.mediaUrls || []
   const userName = account.accountName
   const userAvatar = account.profileImageUrl
+  
+  // Use shared video handling hook
+  const { pdfUrls, videoUrls, imageUrls, videoSignedUrls, videoLoadingStates } = useVideoHandling(mediaUrls, mediaTypes)
+  const hasPdfs = pdfUrls.length > 0
+  const hasVideos = videoUrls.length > 0
+  // Don't show images section if we have videos to prevent any duplicates
+  const hasImages = imageUrls.length > 0 && videoUrls.length === 0
   
   // Construct LinkedIn headline from user profile
   const getProfileHeadline = (): string => {
@@ -76,6 +85,7 @@ export function LinkedInPreview({ post, account }: LinkedInPreviewProps) {
   urls.forEach(url => {
     contentWithoutUrls = contentWithoutUrls.replace(url, '').trim()
   })
+
 
   return (
     <div className="bg-white border border-gray-300 rounded-lg overflow-hidden">
@@ -149,17 +159,67 @@ export function LinkedInPreview({ post, account }: LinkedInPreviewProps) {
       {/* Media */}
       {hasMedia && !hasLinks && (
         <div className="border-t border-gray-200">
-          {mediaUrls.map((url, index) => (
-            <div key={index} className="relative bg-gray-100 aspect-video">
+          {/* Videos */}
+          {hasVideos && videoUrls.map((url, index) => {
+            // Use signed URL if available, otherwise use original URL
+            const videoUrl = videoSignedUrls.get(url) || url
+            const isLoading = videoLoadingStates.get(url) ?? false
+            
+            return (
+              <div key={`video-${index}`} className="relative bg-gray-100 aspect-video w-full">
+                {isLoading ? (
+                  <div className="w-full h-full flex items-center justify-center">
+                    <div className="text-sm text-gray-500">Loading video...</div>
+                  </div>
+                ) : (
+                  <video
+                    src={videoUrl}
+                    controls
+                    className="w-full h-full object-cover"
+                    preload="metadata"
+                    playsInline
+                    onError={(e) => {
+                      console.error('Video load error:', e, videoUrl)
+                    }}
+                  />
+                )}
+              </div>
+            )
+          })}
+          {/* Images */}
+          {hasImages && imageUrls.map((url, index) => (
+            <div key={`img-${index}`} className="relative bg-gray-100 aspect-video">
               <Image
                 src={url}
-                alt={`Media ${index + 1}`}
+                alt=""
                 fill
                 className="object-cover"
                 sizes="(max-width: 600px) 500px, 500px"
               />
             </div>
           ))}
+          {/* PDFs */}
+          {hasPdfs && pdfUrls.map((url, index) => {
+            // Extract filename from URL
+            const fileName = url.split('/').pop()?.split('?')[0] || `Document ${index + 1}.pdf`
+            return (
+              <div key={`pdf-${index}`} className="border-t border-gray-200 first:border-t-0">
+                <div className="p-4 bg-gray-50 hover:bg-gray-100 transition-colors">
+                  <div className="flex items-center gap-3">
+                    <div className="w-12 h-12 bg-[#0A66C2] rounded flex items-center justify-center flex-shrink-0">
+                      <File className="w-6 h-6 text-white" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="font-semibold text-gray-800 text-sm truncate">
+                        {fileName}
+                      </div>
+                      <div className="text-xs text-gray-500">PDF Document</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )
+          })}
         </div>
       )}
 
