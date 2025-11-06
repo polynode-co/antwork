@@ -1,13 +1,21 @@
 'use client'
 
-import React from 'react'
+import React, { useState, useEffect } from 'react'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import Image from 'next/image'
 import { ScheduledPost, SocialAccount } from '@/types/database'
 import { renderBoldText } from '@/lib/utils'
-import { ThumbsUp, MessageCircle, Repeat2, Send, Globe, MoreHorizontal, ChevronDown, File } from 'lucide-react'
+import { ThumbsUp, MessageCircle, Repeat2, Send, Globe, MoreHorizontal, ChevronDown, File, Loader2 } from 'lucide-react'
 import { useAuth } from '@/components/auth/auth-context'
 import { useVideoHandling } from './use-video-handling'
+
+interface LinkMetadata {
+  title?: string
+  description?: string
+  image?: string
+  url: string
+  siteName?: string
+}
 
 interface LinkedInPreviewProps {
   post: ScheduledPost
@@ -76,15 +84,49 @@ export function LinkedInPreview({ post, account, mediaTypes }: LinkedInPreviewPr
   
   const profileTitle = getProfileHeadline()
   
-  // Extract URLs from content
-  const urls = extractUrls(displayContent)
-  const hasLinks = urls.length > 0
+  // Extract URLs from content - only use the last URL for link preview
+  const allUrls = extractUrls(displayContent)
+  const lastUrl = allUrls.length > 0 ? allUrls[allUrls.length - 1] : null
+  const hasLinks = !!lastUrl
   
-  // Remove URLs from display content (they'll be shown as link previews)
-  let contentWithoutUrls = displayContent
-  urls.forEach(url => {
-    contentWithoutUrls = contentWithoutUrls.replace(url, '').trim()
-  })
+  // Keep all URLs in the text content - don't remove any
+  const contentWithoutUrls = displayContent
+
+  // State for link metadata
+  const [linkMetadata, setLinkMetadata] = useState<LinkMetadata | null>(null)
+  const [isLoadingMetadata, setIsLoadingMetadata] = useState(false)
+
+  // Fetch link metadata when lastUrl changes
+  useEffect(() => {
+    if (!lastUrl) {
+      setLinkMetadata(null)
+      return
+    }
+
+    setIsLoadingMetadata(true)
+
+    fetch(`/api/link/metadata?url=${encodeURIComponent(lastUrl)}`)
+      .then(async (res) => {
+        if (!res.ok) {
+          throw new Error('Failed to fetch metadata')
+        }
+        const data = await res.json()
+        setLinkMetadata(data)
+      })
+      .catch((error) => {
+        console.error('Error fetching link metadata:', error)
+        // Fallback to basic domain info
+        const domain = getDomain(lastUrl)
+        const siteName = getSiteName(domain)
+        setLinkMetadata({
+          url: lastUrl,
+          siteName,
+        })
+      })
+      .finally(() => {
+        setIsLoadingMetadata(false)
+      })
+  }, [lastUrl])
 
 
   return (
@@ -131,29 +173,75 @@ export function LinkedInPreview({ post, account, mediaTypes }: LinkedInPreviewPr
           </p>
         )}
 
-        {/* Link Previews */}
-        {hasLinks && urls.map((url, index) => {
-          const domain = getDomain(url)
-          const siteName = getSiteName(domain)
-          
-          return (
-            <div key={index} className="border border-gray-200 rounded-lg overflow-hidden mb-3 hover:bg-gray-50 transition-colors cursor-pointer">
+        {/* Link Preview - Only show the last URL */}
+        {hasLinks && lastUrl && (
+          <div className="border border-gray-200 rounded-lg overflow-hidden mb-3 hover:bg-gray-50 transition-colors cursor-pointer">
+            {isLoadingMetadata ? (
+              <div className="flex items-center justify-center p-8">
+                <Loader2 className="h-5 w-5 animate-spin text-gray-400" />
+              </div>
+            ) : linkMetadata ? (
               <div className="flex">
-                {/* Left side - colored background */}
-                <div className="w-20 bg-[#E7F3FF] flex items-center justify-center flex-shrink-0">
-                  <div className="w-10 h-10 bg-[#0A66C2] rounded-full flex items-center justify-center">
-                    <span className="text-white font-semibold text-sm">{siteName.charAt(0)}</span>
+                {/* Left side - image or icon */}
+                {linkMetadata.image ? (
+                  <div className="w-32 h-32 flex-shrink-0 relative bg-gray-100">
+                    <Image
+                      src={linkMetadata.image}
+                      alt={linkMetadata.title || ''}
+                      fill
+                      className="object-cover"
+                      sizes="128px"
+                      onError={() => {
+                        // Fallback to icon if image fails to load
+                      }}
+                    />
+                  </div>
+                ) : (
+                  <div className="w-20 bg-[#E7F3FF] flex items-center justify-center flex-shrink-0">
+                    <div className="w-10 h-10 bg-[#0A66C2] rounded-full flex items-center justify-center">
+                      <span className="text-white font-semibold text-sm">
+                        {(linkMetadata.siteName || getSiteName(getDomain(lastUrl))).charAt(0).toUpperCase()}
+                      </span>
+                    </div>
+                  </div>
+                )}
+                {/* Right side - content */}
+                <div className="flex-1 p-3 bg-white min-w-0">
+                  {linkMetadata.title && (
+                    <div className="font-semibold text-gray-900 text-sm mb-1 line-clamp-2">
+                      {linkMetadata.title}
+                    </div>
+                  )}
+                  {linkMetadata.description && (
+                    <div className="text-xs text-gray-600 mb-1 line-clamp-2">
+                      {linkMetadata.description}
+                    </div>
+                  )}
+                  <div className="text-xs text-gray-500">
+                    {linkMetadata.siteName || getDomain(lastUrl)}
                   </div>
                 </div>
-                {/* Right side - content */}
+              </div>
+            ) : (
+              // Fallback when metadata fetch fails
+              <div className="flex">
+                <div className="w-20 bg-[#E7F3FF] flex items-center justify-center flex-shrink-0">
+                  <div className="w-10 h-10 bg-[#0A66C2] rounded-full flex items-center justify-center">
+                    <span className="text-white font-semibold text-sm">
+                      {getSiteName(getDomain(lastUrl)).charAt(0).toUpperCase()}
+                    </span>
+                  </div>
+                </div>
                 <div className="flex-1 p-3 bg-white">
-                  <div className="font-semibold text-[#0A66C2] text-sm mb-0.5">{siteName}</div>
-                  <div className="text-xs text-gray-500">{domain}</div>
+                  <div className="font-semibold text-gray-900 text-sm mb-0.5">
+                    {getSiteName(getDomain(lastUrl))}
+                  </div>
+                  <div className="text-xs text-gray-500">{getDomain(lastUrl)}</div>
                 </div>
               </div>
-            </div>
-          )
-        })}
+            )}
+          </div>
+        )}
       </div>
 
       {/* Media */}

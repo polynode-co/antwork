@@ -21,6 +21,8 @@ import { StorageService } from '@/services/storage-service'
 import { ScheduledPost } from '@/types/database'
 import { toast } from 'sonner'
 import Image from 'next/image'
+import { Button } from '@/components/ui/button'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 
 export default function ComposePage() {
   const params = useParams()
@@ -37,7 +39,6 @@ export default function ComposePage() {
   // State for sidebar
   const [content, setContent] = useState('')
   const [mediaFiles, setMediaFiles] = useState<MediaFile[]>([])
-  const [mediaUrls, setMediaUrls] = useState<string[]>([]) // Store Firebase Storage URLs
   const [selectedPlatforms, setSelectedPlatforms] = useState<string[]>([])
   const [publishMode, setPublishMode] = useState<'now' | 'schedule'>('now')
   const [scheduledDate, setScheduledDate] = useState('')
@@ -48,6 +49,7 @@ export default function ComposePage() {
   const [handlePublish, setHandlePublish] = useState<(() => void) | null>(null)
   const [isPublishing, setIsPublishing] = useState(false)
   const [canPublish, setCanPublish] = useState(false)
+  const [isFormCollapsed, setIsFormCollapsed] = useState(false)
   
   // Memoize the callback to prevent recreating it on every render
   const handlePublishReady = useCallback((publishFn: () => void, publishing: boolean, canPublishState: boolean) => {
@@ -72,7 +74,6 @@ export default function ComposePage() {
           
           // Load media URLs if they exist
           if (draftPost.content?.mediaUrls && draftPost.content.mediaUrls.length > 0) {
-            setMediaUrls(draftPost.content.mediaUrls)
             // Create MediaFile objects with preview URLs
             const files: MediaFile[] = draftPost.content.mediaUrls.map((url) => ({
               file: new File([], url.split('/').pop() || 'media'), // Placeholder file for existing media
@@ -125,8 +126,7 @@ export default function ComposePage() {
           toast.info('Uploading media files...')
           finalMediaUrls = await uploadMediaFiles(mediaFiles)
           
-          // Update mediaUrls and mediaFiles with Firebase URLs
-          setMediaUrls(finalMediaUrls)
+          // Update mediaFiles with Firebase URLs
           
           // Map blob URLs to Firebase URLs
           const blobToFirebaseMap = new Map<string, string>()
@@ -257,13 +257,6 @@ export default function ComposePage() {
     // Just update the files state - don't upload yet
     // Files will be uploaded when saving draft or publishing
     setMediaFiles(newFiles)
-    
-    // Update mediaUrls to only include existing Firebase URLs (from loaded drafts)
-    const existingFirebaseUrls = newFiles
-      .filter(file => file.preview?.startsWith('http') && file.preview.includes('firebasestorage.googleapis.com'))
-      .map(file => file.preview!)
-    
-    setMediaUrls(existingFirebaseUrls)
   }, [])
 
   // Clear draft after successful post
@@ -284,6 +277,11 @@ export default function ComposePage() {
   }
 
   // Create a temporary ScheduledPost for preview
+  // Use preview URLs from mediaFiles (including blob URLs) for preview
+  const previewMediaUrls = mediaFiles
+    .map(file => file.preview)
+    .filter((url): url is string => !!url)
+  
   const previewPost: ScheduledPost = {
     id: draftId || 'preview',
     workspaceId,
@@ -294,7 +292,7 @@ export default function ComposePage() {
     updatedAt: new Date(),
     content: {
       text: content,
-      mediaUrls: mediaUrls,
+      mediaUrls: previewMediaUrls, // Use preview URLs (blob or Firebase) for preview
       hashtags: [],
       mentions: []
     },
@@ -411,11 +409,17 @@ export default function ComposePage() {
   return (
     <div className="fixed inset-0 flex flex-col bg-palette-cream overflow-hidden md:ml-[var(--sidebar-width,16rem)]">
       {/* Main Content Area - Side by Side Layout */}
-      <div className="flex-1 overflow-hidden">
+      <div className="flex-1 overflow-hidden relative">
         <div className="w-full h-full p-3 sm:p-4 md:p-6 lg:p-8">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 h-full max-w-full">
+          <div className={`flex gap-6 h-full max-w-full relative transition-all duration-300 ${
+            isFormCollapsed ? 'lg:justify-center' : ''
+          }`}>
             {/* Left Column - Compose Form */}
-            <div className="overflow-y-auto">
+            <div className={`overflow-y-auto transition-all duration-300 flex-shrink-0 ${
+              isFormCollapsed 
+                ? 'hidden lg:block lg:w-0 lg:overflow-hidden lg:opacity-0 lg:min-w-0' 
+                : 'w-full lg:w-1/2 lg:min-w-[400px]'
+            }`}>
               <SimpleComposeForm
                 campaigns={workspaceCampaigns}
                 content={content}
@@ -444,11 +448,45 @@ export default function ComposePage() {
               />
             </div>
 
+            {/* Toggle Button - Positioned between columns */}
+            {!isFormCollapsed && (
+              <div className="hidden lg:flex items-center justify-center absolute left-[calc(50%-1.5rem)] top-1/2 -translate-y-1/2 z-20">
+                <Button
+                  variant="outline"
+                  size="icon"
+                  onClick={() => setIsFormCollapsed(true)}
+                  className="h-10 w-10 rounded-full bg-white border-gray-300 shadow-lg hover:bg-gray-50 transition-all hover:scale-110"
+                  aria-label="Collapse form"
+                >
+                  <ChevronLeft className="h-5 w-5 text-gray-700" />
+                </Button>
+              </div>
+            )}
+
+            {/* Expand Button - Show when collapsed */}
+            {isFormCollapsed && (
+              <div className="hidden lg:flex items-center justify-center fixed left-[calc(var(--sidebar-width,16rem)+1rem)] top-1/2 -translate-y-1/2 z-20 md:left-[calc(var(--sidebar-width,16rem)+1rem)]">
+                <Button
+                  variant="outline"
+                  size="icon"
+                  onClick={() => setIsFormCollapsed(false)}
+                  className="h-10 w-10 rounded-full bg-white border-gray-300 shadow-lg hover:bg-gray-50 transition-all hover:scale-110"
+                  aria-label="Expand form"
+                >
+                  <ChevronRight className="h-5 w-5 text-gray-700" />
+                </Button>
+              </div>
+            )}
+
             {/* Right Column - Preview */}
-            <div className="hidden lg:block overflow-y-auto">
-              <div className="p-6 sticky top-0">
+            <div className={`hidden lg:block overflow-y-auto transition-all duration-300 ${
+              isFormCollapsed 
+                ? 'w-full min-w-0 flex-1' 
+                : 'w-full lg:w-1/2 min-w-0 flex-1'
+            }`}>
+              <div className="p-6">
                 {socialAccountsLoading ? (
-                  <div className="space-y-4 animate-pulse">
+                  <div className={`${isFormCollapsed ? 'grid grid-cols-2 gap-6' : 'space-y-4'} animate-pulse`}>
                     <div className="h-4 bg-gray-200 rounded w-32"></div>
                     <div className="bg-white border border-gray-300 rounded-lg p-4">
                       <div className="flex gap-3">
@@ -472,7 +510,7 @@ export default function ComposePage() {
                     <p className="text-sm">Select platforms to see preview</p>
                   </div>
                 ) : (
-                  <div className="space-y-6">
+                  <div className={`${isFormCollapsed ? 'grid grid-cols-2 gap-6' : 'space-y-6'}`}>
                     {selectedAccounts.map((account) => {
                       const logoPath = getPlatformLogo(account.platform)
                       const displayName = getPlatformDisplayName(account.platform)
