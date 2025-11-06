@@ -80,10 +80,11 @@ export async function POST(request: NextRequest) {
           continue;
         }
 
-        // Schedule the Cloud Task
-        let taskName: string | undefined;
+        // Schedule the Cloud Tasks (one per platform)
+        const platforms = postData?.platforms || [];
+        let taskNames: { [platform: string]: string } | undefined;
         try {
-          taskName = await CloudTasksService.schedulePost(postId, scheduledDate);
+          taskNames = await CloudTasksService.schedulePost(postId, scheduledDate, platforms);
         } catch (taskError) {
           console.error(`Error creating Cloud Task for post ${postId}:`, taskError);
           results.push({
@@ -97,7 +98,7 @@ export async function POST(request: NextRequest) {
         // Update the post to scheduled status
         await postDoc.ref.update({
           status: 'scheduled',
-          cloudTaskName: taskName,
+          cloudTaskNames: taskNames,
           updatedAt: admin.firestore.FieldValue.serverTimestamp(),
           updatedBy: userId,
         });

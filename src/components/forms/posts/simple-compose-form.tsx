@@ -4,7 +4,7 @@ import React, { useState, useEffect, useCallback, useRef } from 'react'
 import { useAuth } from '@/components/auth/auth-context'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { toast } from 'sonner'
-import { Campaign, BrandProfile, ScheduledPost } from '@/types/database'
+import { Campaign, BrandProfile, ScheduledPost, SocialAccount } from '@/types/database'
 import { FORM_CONSTANTS } from '@/components/forms/shared/form-constants'
 import { StorageService } from '@/services/storage-service'
 import { DatabaseService } from '@/services/database-service'
@@ -19,7 +19,8 @@ import {
   Loader2,
   Plus,
   Calendar,
-  Save
+  Save,
+  File
 } from 'lucide-react'
 import { Card } from '@/components/ui/card'
 import {
@@ -58,6 +59,7 @@ interface SimpleComposeFormProps {
   isPublishing?: boolean
   canPublish?: boolean
   onPublishModeChange?: (mode: 'now' | 'schedule') => void
+  socialAccounts?: SocialAccount[]
 }
 
 export function SimpleComposeForm({ 
@@ -84,6 +86,7 @@ export function SimpleComposeForm({
   isPublishing = false,
   canPublish = true,
   onPublishModeChange,
+  socialAccounts = [],
 }: SimpleComposeFormProps) {
   const { user } = useAuth()
   const { currentWorkspace } = useWorkspace()
@@ -115,6 +118,70 @@ export function SimpleComposeForm({
     scheduledTimeRef.current = scheduledTime
     selectedCampaignRef.current = selectedCampaign
   }, [content, selectedPlatforms, publishMode, scheduledDate, scheduledTime, selectedCampaign])
+
+  // Auto-deselect platforms when content is removed or required media is removed
+  useEffect(() => {
+    if (selectedPlatforms.length === 0 || socialAccounts.length === 0) return
+
+    const isContentEmpty = !content.trim()
+
+    // If content is empty, deselect all platforms
+    if (isContentEmpty) {
+      if (selectedPlatforms.length > 0) {
+        setSelectedPlatforms([])
+        toast.warning('All platforms deselected. Please write some content first.')
+      }
+      return
+    }
+
+    // Check media types
+    const hasVideoFiles = mediaFiles.some(file => {
+      if (file.type === 'video') return true
+      if (file.file.type?.startsWith('video/')) return true
+      const fileName = file.file.name || file.preview || ''
+      return /\.(mp4|mov|avi|wmv|flv|webm|mkv)$/i.test(fileName)
+    })
+
+    const hasImageFiles = mediaFiles.some(file => {
+      if (file.type === 'image') return true
+      if (file.file.type?.startsWith('image/')) return true
+      const fileName = file.file.name || file.preview || ''
+      return /\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i.test(fileName)
+    })
+
+    const hasImageOrVideoFiles = hasImageFiles || hasVideoFiles
+
+    // Find platforms that should be deselected
+    const platformsToDeselect: string[] = []
+    
+    selectedPlatforms.forEach(accountId => {
+      const account = socialAccounts.find(acc => acc.id === accountId)
+      if (!account) return
+
+      // YouTube and TikTok require video
+      if ((account.platform === 'youtube' || account.platform === 'tiktok') && !hasVideoFiles) {
+        platformsToDeselect.push(accountId)
+      }
+      
+      // Pinterest and Instagram require image or video
+      if ((account.platform === 'pinterest' || account.platform === 'instagram') && !hasImageOrVideoFiles) {
+        platformsToDeselect.push(accountId)
+      }
+    })
+
+    // Deselect platforms that no longer have required media
+    if (platformsToDeselect.length > 0) {
+      const remainingPlatforms = selectedPlatforms.filter(id => !platformsToDeselect.includes(id))
+      if (remainingPlatforms.length !== selectedPlatforms.length) {
+        setSelectedPlatforms(remainingPlatforms)
+        const platformNames = platformsToDeselect.map(id => {
+          const account = socialAccounts.find(acc => acc.id === id)
+          return account?.platform || 'platform'
+        }).join(', ')
+        toast.warning(`Removed ${platformNames} from selection. Required media is missing.`)
+      }
+    }
+  }, [content, mediaFiles, selectedPlatforms, socialAccounts, setSelectedPlatforms])
   
   // AI Generation state
   const [showAIOptions, setShowAIOptions] = useState(false)
@@ -271,6 +338,68 @@ export function SimpleComposeForm({
       return
     }
 
+    // Map selected platform account IDs to platform names
+    const selectedPlatformNames = new Set<string>()
+    for (const accountId of currentPlatforms) {
+      const account = socialAccounts.find(acc => acc.id === accountId)
+      if (account?.platform) {
+        selectedPlatformNames.add(account.platform)
+      }
+    }
+
+    // Validate media requirements before proceeding
+    const hasVideoFiles = mediaFiles.some(file => {
+      // First check the MediaFile type property (most reliable)
+      if (file.type === 'video') {
+        return true
+      }
+      // Fallback: Check file MIME type
+      if (file.file.type?.startsWith('video/')) {
+        return true
+      }
+      // Fallback: Check file extension or URL
+      const fileName = file.file.name || file.preview || ''
+      return /\.(mp4|mov|avi|wmv|flv|webm|mkv)$/i.test(fileName)
+    })
+
+    const hasImageFiles = mediaFiles.some(file => {
+      // First check the MediaFile type property (most reliable)
+      if (file.type === 'image') {
+        return true
+      }
+      // Fallback: Check file MIME type
+      if (file.file.type?.startsWith('image/')) {
+        return true
+      }
+      // Fallback: Check file extension or URL
+      const fileName = file.file.name || file.preview || ''
+      return /\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i.test(fileName)
+    })
+
+    // Check if YouTube or TikTok is selected - require video
+    if (selectedPlatformNames.has('youtube') || selectedPlatformNames.has('tiktok')) {
+      if (!hasVideoFiles) {
+        const platforms = []
+        if (selectedPlatformNames.has('youtube')) platforms.push('YouTube')
+        if (selectedPlatformNames.has('tiktok')) platforms.push('TikTok')
+        toast.error(`${platforms.join(' and ')} require${platforms.length === 1 ? 's' : ''} at least one video file. Please add a video to your post.`)
+        setIsSubmitting(false)
+        return
+      }
+    }
+
+    // Check if Pinterest or Instagram is selected - require image or video
+    if (selectedPlatformNames.has('pinterest') || selectedPlatformNames.has('instagram')) {
+      if (!hasImageFiles && !hasVideoFiles) {
+        const platforms = []
+        if (selectedPlatformNames.has('pinterest')) platforms.push('Pinterest')
+        if (selectedPlatformNames.has('instagram')) platforms.push('Instagram')
+        toast.error(`${platforms.join(' and ')} require${platforms.length === 1 ? 's' : ''} at least one image or video. Please add media to your post.`)
+        setIsSubmitting(false)
+        return
+      }
+    }
+
     // Use selected campaign or first campaign as default, but allow posts without campaigns
     const campaignId = currentCampaign || campaigns[0]?.id || null
 
@@ -382,7 +511,7 @@ export function SimpleComposeForm({
     } finally {
       setIsSubmitting(false)
     }
-  }, [user?.uid, currentWorkspace, campaigns, mediaFiles, onSuccess, setContent, setMediaFiles, setScheduledDate, setScheduledTime, setSelectedCampaign, setSelectedPlatforms])
+  }, [user?.uid, currentWorkspace, campaigns, mediaFiles, socialAccounts, onSuccess, setContent, setMediaFiles, setScheduledDate, setScheduledTime, setSelectedCampaign, setSelectedPlatforms])
 
   // Expose publish handler to parent - use refs to avoid infinite loops
   const onPublishReadyRef = useRef(onPublishReady)
@@ -461,7 +590,7 @@ export function SimpleComposeForm({
         {mediaFiles.length > 0 && (
           <div className="flex flex-wrap gap-2">
             {mediaFiles.map((media, index) => (
-              <div key={index} className="relative group w-16 h-16 rounded overflow-hidden">
+              <div key={index} className="relative group w-16 h-16 rounded overflow-hidden bg-gray-100">
                 {media.type === 'image' ? (
                   <Image
                     src={media.preview}
@@ -470,11 +599,19 @@ export function SimpleComposeForm({
                     height={64}
                     className="w-full h-full object-cover"
                   />
-                ) : (
+                ) : media.type === 'video' ? (
                   <video
                     src={media.preview}
                     className="w-full h-full object-cover"
                   />
+                ) : media.type === 'pdf' ? (
+                  <div className="w-full h-full flex items-center justify-center bg-[#0A66C2]">
+                    <File className="w-6 h-6 text-white" />
+                  </div>
+                ) : (
+                  <div className="w-full h-full flex items-center justify-center bg-gray-200">
+                    <File className="w-6 h-6 text-gray-500" />
+                  </div>
                 )}
                 {/* Remove button */}
                 <button
@@ -791,16 +928,31 @@ export function SimpleComposeForm({
                 // Trigger media upload
                 const input = document.createElement('input')
                 input.type = 'file'
-                input.accept = 'image/*,video/*'
+                // Allow PDFs only if LinkedIn is selected
+                const hasLinkedIn = selectedPlatforms.some(accountId => {
+                  const account = socialAccounts.find(acc => acc.id === accountId)
+                  return account?.platform?.toLowerCase() === 'linkedin'
+                })
+                input.accept = hasLinkedIn ? 'image/*,video/*,application/pdf' : 'image/*,video/*'
                 input.multiple = true
                 input.onchange = (e) => {
                   const files = (e.target as HTMLInputElement).files
                   if (files) {
-                    const newMediaFiles: MediaFile[] = Array.from(files).map(file => ({
-                      file,
-                      preview: URL.createObjectURL(file),
-                      type: file.type.startsWith('image/') ? 'image' : 'video'
-                    }))
+                    const newMediaFiles: MediaFile[] = Array.from(files).map(file => {
+                      let type: 'image' | 'video' | 'pdf' | 'other' = 'other'
+                      if (file.type.startsWith('image/')) {
+                        type = 'image'
+                      } else if (file.type.startsWith('video/')) {
+                        type = 'video'
+                      } else if (file.type === 'application/pdf') {
+                        type = 'pdf'
+                      }
+                      return {
+                        file,
+                        preview: URL.createObjectURL(file),
+                        type
+                      }
+                    })
                     setMediaFiles([...mediaFiles, ...newMediaFiles])
                   }
                 }
@@ -997,6 +1149,8 @@ export function SimpleComposeForm({
                 onSelectedPlatformsChange={setSelectedPlatforms}
                 mode="detailed"
                 size="md"
+                mediaFiles={mediaFiles}
+                isContentEmpty={!content.trim()}
               />
             </div>
         </div>

@@ -11,11 +11,12 @@ import { FORM_CONSTANTS } from '@/components/forms/shared/form-constants'
 import { FORM_STYLES } from '@/components/forms/shared/form-styles'
 import { CorporateButton } from '@/components/ui/corporate-button'
 import Image from 'next/image'
-import { Loader2, Trash2 } from 'lucide-react'
+import { Trash2 } from 'lucide-react'
 import { db } from '@/lib/firebase'
 import { collection, query, where, getDocs } from 'firebase/firestore'
 import { StorageService } from '@/services/storage-service'
 import { MediaFile } from '@/components/ui/media-upload'
+import { DeletePostConfirmationDialog } from '@/components/posts/delete-post-confirmation-dialog'
 
 interface UpdatePostDialogProps {
   trigger: React.ReactNode
@@ -35,6 +36,7 @@ export function UpdatePostDialog({ trigger, post, onSuccess, open, onOpenChange 
   const dialogOpen = isControlled ? open : isOpen
   const setDialogOpen = isControlled ? onOpenChange : setIsOpen
   const [isDeleting, setIsDeleting] = React.useState(false)
+  const [showDeleteConfirmation, setShowDeleteConfirmation] = React.useState(false)
   const [availablePlatforms, setAvailablePlatforms] = useState<string[]>([])
   const [keptMediaUrls, setKeptMediaUrls] = useState<string[]>(post.content.mediaUrls || [])
 
@@ -335,7 +337,11 @@ export function UpdatePostDialog({ trigger, post, onSuccess, open, onOpenChange 
     }
   }
 
-  const handleDelete = async () => {
+  const handleDeleteClick = () => {
+    setShowDeleteConfirmation(true)
+  }
+
+  const handleDeleteConfirm = async () => {
     if (!user?.uid) {
       toast.error('You must be logged in to delete a post')
       return
@@ -360,61 +366,66 @@ export function UpdatePostDialog({ trigger, post, onSuccess, open, onOpenChange 
       toast.error(error instanceof Error ? error.message : 'Failed to delete post. Please try again.')
     } finally {
       setIsDeleting(false)
+      setShowDeleteConfirmation(false)
     }
   }
 
   return (
-    <ActionDialog
-      trigger={trigger}
-      title="Update Post"
-      description="Update your scheduled social media post."
-      fields={fields}
-      onSubmit={handleSubmit}
-      submitLabel="Update Post"
-      open={dialogOpen}
-      onOpenChange={setDialogOpen}
-      footer={({ handleSubmit: submitForm, canSubmit, isLoading, setDialogOpen }) => (
-        <div className="flex justify-between gap-3">
-          <Button 
-            type="button"
-            onClick={handleDelete} 
-            className="px-6 bg-red-400 text-black hover:bg-red-500 gap-2"
-            disabled={isLoading || isDeleting}
-          >
-            {isDeleting ? (
-              <>
-                <Loader2 className="w-4 h-4 animate-spin" />
-                Deleting...
-              </>
-            ) : (
-              <>
-                <Trash2 className="w-4 h-4" />
-                Delete Post
-              </>
-            )}
-          </Button>
-          <div className="flex gap-3">
+    <>
+      <ActionDialog
+        trigger={trigger}
+        title="Update Post"
+        description="Update your scheduled social media post."
+        fields={fields}
+        onSubmit={handleSubmit}
+        submitLabel="Update Post"
+        open={dialogOpen}
+        onOpenChange={setDialogOpen}
+        footer={({ handleSubmit: submitForm, canSubmit, isLoading, setDialogOpen }) => (
+          <div className="flex justify-between gap-3">
             <Button 
               type="button"
-              variant="outline" 
-              onClick={() => setDialogOpen(false)} 
-              className={`px-6 ${FORM_STYLES.secondaryButton}`}
+              onClick={handleDeleteClick} 
+              className="px-6 bg-red-400 text-black hover:bg-red-500 gap-2"
               disabled={isLoading || isDeleting}
             >
-              Cancel
+              <Trash2 className="w-4 h-4" />
+              Delete Post
             </Button>
-            <CorporateButton 
-              type="button"
-              onClick={submitForm} 
-              disabled={!canSubmit || isLoading || isDeleting}
-              loading={isLoading}
-            >
-              {isLoading ? 'Updating...' : 'Update Post'}
-            </CorporateButton>
+            <div className="flex gap-3">
+              <Button 
+                type="button"
+                variant="outline" 
+                onClick={() => setDialogOpen(false)} 
+                className={`px-6 ${FORM_STYLES.secondaryButton}`}
+                disabled={isLoading || isDeleting}
+              >
+                Cancel
+              </Button>
+              <CorporateButton 
+                type="button"
+                onClick={submitForm} 
+                disabled={!canSubmit || isLoading || isDeleting}
+                loading={isLoading}
+              >
+                {isLoading ? 'Updating...' : 'Update Post'}
+              </CorporateButton>
+            </div>
           </div>
-        </div>
-      )}
-    />
+        )}
+      />
+
+      {/* Delete Confirmation Dialog */}
+      <DeletePostConfirmationDialog
+        open={showDeleteConfirmation}
+        onOpenChange={setShowDeleteConfirmation}
+        onConfirm={async () => {
+          await handleDeleteConfirm()
+          setShowDeleteConfirmation(false)
+        }}
+        isDeleting={isDeleting}
+      />
+    </>
   )
 }
 

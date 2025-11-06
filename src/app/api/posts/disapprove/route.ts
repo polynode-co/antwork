@@ -56,23 +56,34 @@ export async function POST(request: NextRequest) {
           continue;
         }
 
-        // Cancel the Cloud Task if it exists
-        const cloudTaskName = postData?.cloudTaskName;
-        if (cloudTaskName) {
-          const cancelled = await CloudTasksService.cancelScheduledPost(cloudTaskName);
-          if (cancelled) {
-            console.log(`Cancelled Cloud Task: ${cloudTaskName}`);
-          }
-          // If not cancelled (task didn't exist), that's fine - continue with disapproval
+        // Cancel Cloud Tasks if they exist (handle both old single task and new multiple tasks)
+        const cloudTaskNames = postData?.cloudTaskNames;
+        const legacyCloudTaskName = postData?.cloudTaskName;
+        
+        if (cloudTaskNames) {
+          // New format: multiple tasks per platform
+          await CloudTasksService.cancelScheduledPostTasks(cloudTaskNames);
+        } else if (legacyCloudTaskName) {
+          // Legacy format: single task
+          await CloudTasksService.cancelScheduledPost(legacyCloudTaskName);
         }
 
         // Update the post back to draft status
-        await postDoc.ref.update({
+        const updateData: Record<string, unknown> = {
           status: 'draft',
-          cloudTaskName: admin.firestore.FieldValue.delete(),
           updatedAt: admin.firestore.FieldValue.serverTimestamp(),
           updatedBy: userId,
-        });
+        };
+        
+        // Remove task names
+        if (cloudTaskNames) {
+          updateData.cloudTaskNames = admin.firestore.FieldValue.delete();
+        }
+        if (legacyCloudTaskName) {
+          updateData.cloudTaskName = admin.firestore.FieldValue.delete();
+        }
+        
+        await postDoc.ref.update(updateData);
 
         results.push({
           postId,

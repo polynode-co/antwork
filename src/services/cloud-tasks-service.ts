@@ -33,11 +33,13 @@ export class CloudTasksService {
 
   /**
    * Schedule a post to be published at a specific time
+   * Creates one Cloud Task per platform for independent publishing
    */
   static async schedulePost(
     postId: string,
-    scheduledFor: Date
-  ): Promise<string> {
+    scheduledFor: Date,
+    platforms: string[]
+  ): Promise<{ [platform: string]: string }> {
     this.validateConfig();
     
     const parent = client.queuePath(
@@ -74,34 +76,99 @@ export class CloudTasksService {
       console.log('Using NEXT_PUBLIC_APP_URL for Cloud Tasks:', serviceUrl);
     }
     
-    const url = `${serviceUrl}/api/posts/publish`;
+    // Get unique platforms from the platforms array
+    // Platforms can be either platform names or account IDs
+    const { getAdminDb } = await import('@/lib/firebase-admin');
+    const adminDb = getAdminDb();
     
-    const task = {
-      httpRequest: {
-        httpMethod: 'POST' as const,
-        url,
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: Buffer.from(JSON.stringify({ postId })).toString('base64'),
-        oidcToken: {
-          serviceAccountEmail: this.getServiceAccountEmail(),
-          audience: url,
-        },
-      },
-      scheduleTime: {
-        seconds: Math.floor(scheduledFor.getTime() / 1000),
-      },
+    const uniquePlatforms = new Set<string>();
+    
+    // First, try to resolve account IDs to platforms
+    for (const platformOrId of platforms) {
+      try {
+        // Check if it's an account ID by trying to fetch it
+        const accountSnap = await adminDb.collection('social_accounts').doc(platformOrId).get();
+        if (accountSnap.exists) {
+          const accountData = accountSnap.data();
+          if (accountData?.platform) {
+            uniquePlatforms.add(accountData.platform);
+          }
+        } else {
+          // Not an account ID, treat as platform name
+          const supportedPlatforms = ['linkedin', 'x', 'youtube', 'threads', 'facebook', 'instagram', 'reddit', 'tiktok', 'pinterest', 'discord'];
+          if (supportedPlatforms.includes(platformOrId)) {
+            uniquePlatforms.add(platformOrId);
+          }
+        }
+      } catch {
+        // If lookup fails, treat as platform name
+        const supportedPlatforms = ['linkedin', 'x', 'youtube', 'threads', 'facebook', 'instagram', 'reddit', 'tiktok', 'pinterest', 'discord'];
+        if (supportedPlatforms.includes(platformOrId)) {
+          uniquePlatforms.add(platformOrId);
+        }
+      }
+    }
+
+    if (uniquePlatforms.size === 0) {
+      throw new Error('No valid platforms found for scheduling');
+    }
+
+    const taskNames: { [platform: string]: string } = {};
+    const scheduleTime = {
+      seconds: Math.floor(scheduledFor.getTime() / 1000),
     };
 
-    try {
-      const [response] = await client.createTask({ parent, task });
-      console.log(`Task created: ${response.name} scheduled for ${scheduledFor}`);
-      return response.name!;
-    } catch (error) {
-      console.error('Error creating Cloud Task:', error);
-      throw error;
+    // Create one task per platform
+    const platformsArray = Array.from(uniquePlatforms);
+    for (const platform of platformsArray) {
+      const url = `${serviceUrl}/api/posts/publish/${platform}`;
+      
+      const task = {
+        httpRequest: {
+          httpMethod: 'POST' as const,
+          url,
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: Buffer.from(JSON.stringify({ postId })).toString('base64'),
+          oidcToken: {
+            serviceAccountEmail: this.getServiceAccountEmail(),
+            audience: url,
+          },
+        },
+        scheduleTime,
+        // Set retry config per task to enforce max 3 retries
+        // This works in addition to queue-level config
+        retryConfig: {
+          maxAttempts: 3,
+          maxRetryDuration: {
+            seconds: 300, // 5 minutes
+          },
+          maxBackoff: {
+            seconds: 60, // 1 minute
+          },
+          minBackoff: {
+            seconds: 5, // 5 seconds
+          },
+        },
+      };
+
+      try {
+        const [response] = await client.createTask({ parent, task });
+        const taskName = response.name!;
+        taskNames[platform] = taskName;
+        console.log(`Task created for ${platform}: ${taskName} scheduled for ${scheduledFor}`);
+      } catch (error) {
+        console.error(`Error creating Cloud Task for ${platform}:`, error);
+        // Continue creating other tasks even if one fails
+      }
     }
+
+    if (Object.keys(taskNames).length === 0) {
+      throw new Error('Failed to create any Cloud Tasks');
+    }
+
+    return taskNames;
   }
 
   /**
@@ -129,20 +196,51 @@ export class CloudTasksService {
   }
 
   /**
-   * Update a scheduled post (cancel old task and create new one)
+   * Cancel multiple scheduled tasks (one per platform)
+   * Returns count of successfully cancelled tasks
    */
-  static async updateScheduledPost(
-    oldTaskName: string,
-    postId: string,
-    newScheduledFor: Date
-  ): Promise<string> {
+  static async cancelScheduledPostTasks(taskNames: { [platform: string]: string }): Promise<number> {
     this.validateConfig();
     
-    // Cancel the old task
-    await this.cancelScheduledPost(oldTaskName);
+    let cancelledCount = 0;
     
-    // Create a new task with the new schedule
-    return await this.schedulePost(postId, newScheduledFor);
+    for (const [platform, taskName] of Object.entries(taskNames)) {
+      try {
+        const cancelled = await this.cancelScheduledPost(taskName);
+        if (cancelled) {
+          cancelledCount++;
+        }
+      } catch (error) {
+        console.error(`Error cancelling task for ${platform}:`, error);
+        // Continue cancelling other tasks
+      }
+    }
+    
+    return cancelledCount;
+  }
+
+  /**
+   * Update a scheduled post (cancel old tasks and create new ones)
+   */
+  static async updateScheduledPost(
+    oldTaskNames: string | { [platform: string]: string },
+    postId: string,
+    newScheduledFor: Date,
+    platforms: string[]
+  ): Promise<{ [platform: string]: string }> {
+    this.validateConfig();
+    
+    // Cancel old tasks
+    if (typeof oldTaskNames === 'string') {
+      // Legacy: single task name
+      await this.cancelScheduledPost(oldTaskNames);
+    } else {
+      // New: multiple task names per platform
+      await this.cancelScheduledPostTasks(oldTaskNames);
+    }
+    
+    // Create new tasks with the new schedule
+    return await this.schedulePost(postId, newScheduledFor, platforms);
   }
 }
 

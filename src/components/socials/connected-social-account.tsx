@@ -17,6 +17,8 @@ interface ConnectedSocialAccountProps {
   onSelect?: (accountId: string) => void;
   size?: 'sm' | 'md' | 'lg';
   showConnectedDate?: boolean;
+  disabled?: boolean;
+  disabledReason?: string;
 }
 
 const getPlatformIcon = (platform: string) => {
@@ -60,6 +62,8 @@ export function ConnectedSocialAccount({
   onSelect,
   size = 'md',
   showConnectedDate = true,
+  disabled = false,
+  disabledReason,
 }: ConnectedSocialAccountProps) {
   const platformIcon = getPlatformIcon(account.platform);
 
@@ -97,7 +101,7 @@ export function ConnectedSocialAccount({
   const sizes = sizeClasses[size];
 
   const handleClick = () => {
-    if (selectable && onSelect) {
+    if (selectable && onSelect && !disabled) {
       onSelect(account.id);
     }
   };
@@ -113,11 +117,13 @@ export function ConnectedSocialAccount({
             selectable
               ? selected
                 ? 'border-palette-gold ring-2 ring-palette-gold/30'
+                : disabled
+                ? 'border-gray-200 opacity-50 cursor-not-allowed'
                 : 'border-gray-200 hover:border-palette-gold/50 cursor-pointer'
               : 'border-gray-200 group-hover:shadow-lg',
-            selectable && 'cursor-pointer'
+            selectable && !disabled && 'cursor-pointer'
           )}
-          onClick={selectable ? handleClick : undefined}
+          onClick={selectable && !disabled ? handleClick : undefined}
         >
           {account.profileImageUrl ? (
             <Image
@@ -207,12 +213,15 @@ export function ConnectedSocialAccount({
       <button
         type="button"
         onClick={handleClick}
+        disabled={disabled}
         className={cn(
           'relative flex flex-col items-center group transition-all',
-          selected && 'scale-105'
+          selected && 'scale-105',
+          disabled && 'opacity-50 cursor-not-allowed'
         )}
-        aria-label={`Select ${account.accountName}`}
+        aria-label={disabled ? (disabledReason || `${account.accountName} is disabled`) : `Select ${account.accountName}`}
         aria-pressed={selected}
+        title={disabled ? disabledReason : undefined}
       >
         {content}
       </button>

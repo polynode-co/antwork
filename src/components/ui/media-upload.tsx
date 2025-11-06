@@ -4,14 +4,14 @@ import React, { useState, useRef } from 'react';
 import { Button } from './button';
 import { Label } from './label';
 import { Card } from './card';
-import { Upload, Image as ImageIcon, FileText, Trash2 } from 'lucide-react';
+import { Upload, Image as ImageIcon, FileText, Trash2, File } from 'lucide-react';
 import Image from 'next/image';
 import { toast } from 'sonner';
 
 export interface MediaFile {
   file: File;
   preview: string;
-  type: 'image' | 'video' | 'other';
+  type: 'image' | 'video' | 'pdf' | 'other';
   firebaseUrl?: string; // Optional Firebase Storage URL if already uploaded
 }
 
@@ -71,11 +71,13 @@ export function MediaUpload({
       const preview = URL.createObjectURL(file);
       
       // Determine file type
-      let type: 'image' | 'video' | 'other' = 'other';
+      let type: 'image' | 'video' | 'pdf' | 'other' = 'other';
       if (file.type.startsWith('image/')) {
         type = 'image';
       } else if (file.type.startsWith('video/')) {
         type = 'video';
+      } else if (file.type === 'application/pdf') {
+        type = 'pdf';
       }
 
       newFiles.push({
@@ -135,12 +137,14 @@ export function MediaUpload({
     fileInputRef.current?.click();
   };
 
-  const getFileIcon = (type: 'image' | 'video' | 'other') => {
+  const getFileIcon = (type: 'image' | 'video' | 'pdf' | 'other') => {
     switch (type) {
       case 'image':
         return <ImageIcon className="w-4 h-4" />;
       case 'video':
         return <FileText className="w-4 h-4" />;
+      case 'pdf':
+        return <File className="w-4 h-4" />;
       default:
         return <FileText className="w-4 h-4" />;
     }
@@ -178,7 +182,9 @@ export function MediaUpload({
             <span className="font-medium">Click to upload</span> or drag and drop
           </div>
           <div className="text-xs text-palette-navy/60">
-            Images and videos up to {maxFileSize}MB each
+            {acceptedTypes.some(t => t.includes('pdf')) 
+              ? 'Images, videos, and PDFs up to' 
+              : 'Images and videos up to'} {maxFileSize}MB each
           </div>
           <div className="text-xs text-palette-navy/60">
             Maximum {maxFiles} files

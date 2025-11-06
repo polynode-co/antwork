@@ -19,6 +19,7 @@ import { BrandedLoading } from '@/components/ui/branded-loading'
 import { EmptyState } from '@/components/ui/empty-state'
 import { ScheduledPost, Campaign } from '@/types/database'
 import { POST_STATUS_COLORS } from '@/lib/status-constants'
+import { DeletePostConfirmationDialog } from '@/components/posts/delete-post-confirmation-dialog'
 
 // Calculate campaign status based on dates
 const getCampaignStatus = (campaign: Campaign): { status: string; label: string; color: string } => {
@@ -66,6 +67,9 @@ export default function CampaignDetailsPage() {
   const { socialAccounts } = useSocialAccounts()
   const [updateDialogOpen, setUpdateDialogOpen] = React.useState(false)
   const [selectedPost, setSelectedPost] = React.useState<ScheduledPost | null>(null)
+  const [postToDelete, setPostToDelete] = React.useState<ScheduledPost | null>(null)
+  const [showDeleteConfirmation, setShowDeleteConfirmation] = React.useState(false)
+  const [isDeleting, setIsDeleting] = React.useState(false)
   const [searchQuery, setSearchQuery] = React.useState('')
   const [statusFilter, setStatusFilter] = React.useState<string[]>([])
   const [platformFilter, setPlatformFilter] = React.useState<string[]>([])
@@ -262,30 +266,41 @@ export default function CampaignDetailsPage() {
   }
 
   const handlePostClick = (post: ScheduledPost) => {
-    router.push(`/workspace/${workspaceId}/posts/${post.id}`)
+    setSelectedPost(post)
   }
 
   const handleEditPost = (post: ScheduledPost) => {
     setSelectedPost(post)
   }
 
-  const handleDeletePost = async (post: ScheduledPost) => {
+  const handleDeletePost = (post: ScheduledPost) => {
+    setPostToDelete(post)
+    setShowDeleteConfirmation(true)
+  }
+
+  const handleDeleteConfirm = async () => {
+    if (!postToDelete || !user?.uid) return
+
+    setIsDeleting(true)
     try {
       const response = await fetch('/api/posts/delete', {
         method: 'DELETE',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ postId: post.id, userId: user?.uid })
+        body: JSON.stringify({ postId: postToDelete.id, userId: user.uid })
       })
       
       if (response.ok) {
         await refreshPosts()
         toast.success('Post deleted successfully')
+        setPostToDelete(null)
       } else {
         toast.error('Failed to delete post')
       }
     } catch (error) {
       console.error('Error deleting post:', error)
       toast.error('Failed to delete post')
+    } finally {
+      setIsDeleting(false)
     }
   }
 
@@ -757,28 +772,28 @@ export default function CampaignDetailsPage() {
           onUpdate={async () => {
             await refreshPosts()
           }}
-          onDelete={async () => {
-            try {
-              const response = await fetch('/api/posts/delete', {
-                method: 'DELETE',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ postId: selectedPost.id, userId: user?.uid })
-              })
-              
-              if (response.ok) {
-                await refreshPosts()
-                setSelectedPost(null)
-                toast.success('Post deleted successfully')
-              } else {
-                toast.error('Failed to delete post')
-              }
-            } catch (error) {
-              console.error('Error deleting post:', error)
-              toast.error('Failed to delete post')
-            }
+          onDelete={() => {
+            setPostToDelete(selectedPost)
+            setShowDeleteConfirmation(true)
           }}
         />
       )}
+
+      {/* Delete Confirmation Dialog */}
+      <DeletePostConfirmationDialog
+        open={showDeleteConfirmation}
+        onOpenChange={(open) => {
+          setShowDeleteConfirmation(open)
+          if (!open) {
+            setPostToDelete(null)
+          }
+        }}
+        onConfirm={async () => {
+          await handleDeleteConfirm()
+          setShowDeleteConfirmation(false)
+        }}
+        isDeleting={isDeleting}
+      />
     </div>
   )
 }

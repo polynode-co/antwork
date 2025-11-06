@@ -118,6 +118,50 @@ export default function ComposePage() {
     setIsSaving(true)
     
     try {
+      // Upload media files if any are attached
+      let finalMediaUrls: string[] = []
+      if (mediaFiles.length > 0) {
+        try {
+          toast.info('Uploading media files...')
+          finalMediaUrls = await uploadMediaFiles(mediaFiles)
+          
+          // Update mediaUrls and mediaFiles with Firebase URLs
+          setMediaUrls(finalMediaUrls)
+          
+          // Map blob URLs to Firebase URLs
+          const blobToFirebaseMap = new Map<string, string>()
+          let blobIndex = 0
+          mediaFiles.forEach(file => {
+            if (file.preview?.startsWith('blob:')) {
+              if (blobIndex < finalMediaUrls.length) {
+                blobToFirebaseMap.set(file.preview, finalMediaUrls[blobIndex])
+                blobIndex++
+              }
+            }
+          })
+          
+          setMediaFiles(prevFiles => {
+            return prevFiles.map(file => {
+              // If file has a blob URL, replace it with Firebase URL
+              if (file.preview?.startsWith('blob:') && blobToFirebaseMap.has(file.preview)) {
+                const firebaseUrl = blobToFirebaseMap.get(file.preview)!
+                return {
+                  ...file,
+                  preview: firebaseUrl,
+                  firebaseUrl: firebaseUrl
+                }
+              }
+              return file
+            })
+          })
+        } catch (error) {
+          console.error('Error uploading media files:', error)
+          toast.error('Failed to upload media files. Please try again.')
+          setIsSaving(false)
+          return
+        }
+      }
+
       let scheduledFor: Date | undefined
       if (publishMode === 'schedule' && scheduledDate && scheduledTime) {
         scheduledFor = new Date(scheduledDate)
@@ -132,7 +176,7 @@ export default function ComposePage() {
       const id = await DatabaseService.saveDraftPost(user.uid, workspaceId, {
         content: {
           text: content,
-          mediaUrls: mediaUrls // Use the stored Firebase URLs
+          mediaUrls: finalMediaUrls
         },
         platforms: selectedPlatforms as ('x' | 'linkedin' | 'facebook' | 'threads')[],
         scheduledFor,
@@ -149,105 +193,78 @@ export default function ComposePage() {
     }
   }
 
-  // Handle media file addition/removal - upload immediately to workspace media library
-  const handleMediaFilesChange = useCallback(async (newFiles: MediaFile[]) => {
+  // Helper function to upload media files to Firebase Storage
+  const uploadMediaFiles = useCallback(async (files: MediaFile[]): Promise<string[]> => {
     if (!user?.uid || !workspaceId) {
-      // Still update files even if user/auth not ready
-      setMediaFiles(newFiles)
-      return
+      throw new Error('User or workspace not available')
     }
 
-    // Find newly added files (files that weren't in the previous state)
-    const newFilesToUpload = newFiles.filter(newFile => {
-      // Check if this is a new file (not already uploaded)
-      const isBlobUrl = newFile.preview.startsWith('blob:')
-      const isNewFirebaseUrl = newFile.preview.startsWith('http') && 
-                              newFile.preview.includes('firebasestorage.googleapis.com') &&
-                              !mediaUrls.includes(newFile.preview)
-      
-      // Upload if it's a blob URL (new file) or a Firebase URL we haven't seen before
-      return isBlobUrl || isNewFirebaseUrl
+    // Filter out files that are already uploaded (have Firebase URLs)
+    const filesToUpload = files.filter(file => {
+      // If preview is a Firebase URL, it's already uploaded
+      return !(file.preview?.startsWith('http') && file.preview.includes('firebasestorage.googleapis.com'))
     })
 
-    // Update URLs list - remove URLs that are no longer in the files
-    const currentUrls = newFiles
-      .filter(file => file.preview.startsWith('http') && file.preview.includes('firebasestorage.googleapis.com'))
-      .map(file => file.preview)
-    setMediaUrls(currentUrls)
-
-    if (newFilesToUpload.length === 0) {
-      // Just update state if no new files
-      setMediaFiles(newFiles)
-      return
+    if (filesToUpload.length === 0) {
+      // All files already have Firebase URLs
+      return files
+        .map(file => file.preview)
+        .filter((url): url is string => !!url && url.startsWith('http'))
     }
 
-    try {
-      toast.info(`Uploading ${newFilesToUpload.length} media file(s)...`)
-
-      // Upload new files to workspace media library
-      const uploadPromises = newFilesToUpload.map(async (mediaFile) => {
-        // Upload to workspace media storage
-        const url = await StorageService.uploadWorkspaceMedia(workspaceId, mediaFile.file)
-        
-        // Determine file type
-        let fileType: 'image' | 'video' | 'other' = 'other'
-        if (mediaFile.file.type.startsWith('image/')) {
-          fileType = 'image'
-        } else if (mediaFile.file.type.startsWith('video/')) {
-          fileType = 'video'
-        }
-        
-        // Save metadata to Firestore media collection
-        await fetch(`/api/workspace/${workspaceId}/media`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            url,
-            name: mediaFile.file.name,
-            type: fileType,
-            size: mediaFile.file.size,
-            userId: user.uid,
-            tags: ['compose'] // Tag media from compose page
-          })
+    // Upload new files to workspace media storage
+    const uploadPromises = filesToUpload.map(async (mediaFile) => {
+      // Upload to workspace media storage
+      const url = await StorageService.uploadWorkspaceMedia(workspaceId, mediaFile.file)
+      
+      // Determine file type
+      let fileType: 'image' | 'video' | 'other' = 'other'
+      if (mediaFile.file.type.startsWith('image/')) {
+        fileType = 'image'
+      } else if (mediaFile.file.type.startsWith('video/')) {
+        fileType = 'video'
+      }
+      
+      // Save metadata to Firestore media collection
+      await fetch(`/api/workspace/${workspaceId}/media`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          url,
+          name: mediaFile.file.name,
+          type: fileType,
+          size: mediaFile.file.size,
+          userId: user.uid,
+          tags: ['compose'] // Tag media from compose page
         })
-        
-        return url
       })
+      
+      return url
+    })
 
-      const newUrls = await Promise.all(uploadPromises)
-      
-      // Update media URLs state - combine existing with new
-      setMediaUrls(prev => {
-        const existing = prev.filter(url => 
-          newFiles.some(file => file.preview === url)
-        )
-        return [...existing, ...newUrls]
-      })
-      
-      // Update media files with Firebase URLs
-      const updatedFiles = newFiles.map((file) => {
-        // Find if this file was just uploaded
-        const uploadedIndex = newFilesToUpload.findIndex(nf => nf === file)
-        if (uploadedIndex !== -1) {
-          // Replace blob URL with Firebase URL
-          return {
-            ...file,
-            preview: newUrls[uploadedIndex],
-            firebaseUrl: newUrls[uploadedIndex]
-          }
-        }
-        return file
-      })
-      
-      setMediaFiles(updatedFiles)
-      toast.success('Media uploaded and saved to library!')
-    } catch (error) {
-      console.error('Error uploading media:', error)
-      toast.error('Failed to upload media files')
-      // Still update files so user can see them, but they won't be saved
-      setMediaFiles(newFiles)
-    }
-  }, [user?.uid, workspaceId, mediaUrls])
+    const newUrls = await Promise.all(uploadPromises)
+    
+    // Combine existing Firebase URLs with newly uploaded ones
+    const existingUrls = files
+      .filter(file => file.preview?.startsWith('http') && file.preview.includes('firebasestorage.googleapis.com'))
+      .map(file => file.preview!)
+    
+    return [...existingUrls, ...newUrls]
+  }, [user?.uid, workspaceId])
+
+  // Handle media file addition/removal - keep as blob URLs for preview, upload only when saving/publishing
+  const handleMediaFilesChange = useCallback((newFiles: MediaFile[]) => {
+    // Just update the files state - don't upload yet
+    // Files will be uploaded when saving draft or publishing
+    setMediaFiles(newFiles)
+    
+    // Update mediaUrls to only include existing Firebase URLs (from loaded drafts)
+    const existingFirebaseUrls = newFiles
+      .filter(file => file.preview?.startsWith('http') && file.preview.includes('firebasestorage.googleapis.com'))
+      .map(file => file.preview!)
+    
+    setMediaUrls(existingFirebaseUrls)
+  }, [])
 
   // Clear draft after successful post
   const handleSuccess = async () => {
@@ -357,21 +374,29 @@ export default function ComposePage() {
     }
   }
 
+  // Create media types mapping for preview
+  const mediaTypesMap = new Map<string, 'image' | 'video' | 'pdf' | 'other'>()
+  mediaFiles.forEach(file => {
+    if (file.preview) {
+      mediaTypesMap.set(file.preview, file.type)
+    }
+  })
+
   // Render platform preview based on account platform
   const renderPlatformPreview = (account: typeof socialAccounts[0]) => {
     switch (account.platform) {
       case 'x':
-        return <XPreview post={previewPost} account={account} />
+        return <XPreview post={previewPost} account={account} mediaTypes={mediaTypesMap} />
       case 'linkedin':
-        return <LinkedInPreview post={previewPost} account={account} />
+        return <LinkedInPreview post={previewPost} account={account} mediaTypes={mediaTypesMap} />
       case 'facebook':
-        return <FacebookPreview post={previewPost} account={account} />
+        return <FacebookPreview post={previewPost} account={account} mediaTypes={mediaTypesMap} />
       case 'threads':
-        return <ThreadsPreview post={previewPost} account={account} />
+        return <ThreadsPreview post={previewPost} account={account} mediaTypes={mediaTypesMap} />
       case 'reddit':
-        return <RedditPreview post={previewPost} account={account} />
+        return <RedditPreview post={previewPost} account={account} mediaTypes={mediaTypesMap} />
       default:
-        return <GenericPreview post={previewPost} account={account} />
+        return <GenericPreview post={previewPost} account={account} mediaTypes={mediaTypesMap} />
     }
   }
 
@@ -415,6 +440,7 @@ export default function ComposePage() {
                 isPublishing={isPublishing}
                 canPublish={canPublish}
                 onPublishModeChange={setPublishMode}
+                socialAccounts={socialAccounts}
               />
             </div>
 

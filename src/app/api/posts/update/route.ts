@@ -52,7 +52,7 @@ export async function PUT(request: NextRequest) {
     }
 
     // Handle schedule time update
-    let newTaskName: string | undefined;
+    let newTaskNames: { [platform: string]: string } | undefined;
     if (scheduledFor !== undefined) {
       const newScheduledDate = new Date(scheduledFor);
       
@@ -72,20 +72,29 @@ export async function PUT(request: NextRequest) {
 
       updateData.scheduledFor = admin.firestore.Timestamp.fromDate(newScheduledDate);
 
-      // Only update Cloud Task if post is scheduled (not draft)
+      // Only update Cloud Tasks if post is scheduled (not draft)
       if (postData?.status === 'scheduled') {
-        // Update the Cloud Task
-        const oldTaskName = postData?.cloudTaskName;
-        if (oldTaskName) {
+        const platformsToUse = platforms !== undefined ? platforms : postData?.platforms || [];
+        
+        // Update the Cloud Tasks
+        const oldTaskNames = postData?.cloudTaskNames || (postData?.cloudTaskName ? { legacy: postData.cloudTaskName } : undefined);
+        let newTaskNames: { [platform: string]: string } | undefined;
+        
+        if (oldTaskNames) {
           try {
-            newTaskName = await CloudTasksService.updateScheduledPost(
-              oldTaskName,
+            newTaskNames = await CloudTasksService.updateScheduledPost(
+              oldTaskNames,
               postId,
-              newScheduledDate
+              newScheduledDate,
+              platformsToUse
             );
-            updateData.cloudTaskName = newTaskName;
+            updateData.cloudTaskNames = newTaskNames;
+            // Remove legacy cloudTaskName if it exists
+            if (postData?.cloudTaskName) {
+              updateData.cloudTaskName = admin.firestore.FieldValue.delete();
+            }
           } catch (taskError) {
-            console.error('Error updating Cloud Task:', taskError);
+            console.error('Error updating Cloud Tasks:', taskError);
             
             // If task update fails, mark the post as failed
             await postRef.update({
@@ -104,15 +113,15 @@ export async function PUT(request: NextRequest) {
             );
           }
         } else {
-          // If there's no existing task, create a new one
+          // If there's no existing task, create new ones
           try {
-            newTaskName = await CloudTasksService.schedulePost(postId, newScheduledDate);
-            updateData.cloudTaskName = newTaskName;
+            newTaskNames = await CloudTasksService.schedulePost(postId, newScheduledDate, platformsToUse);
+            updateData.cloudTaskNames = newTaskNames;
           } catch (taskError) {
-            console.error('Error creating Cloud Task:', taskError);
+            console.error('Error creating Cloud Tasks:', taskError);
             return NextResponse.json(
               { 
-                error: 'Failed to create task',
+                error: 'Failed to create tasks',
                 details: taskError instanceof Error ? taskError.message : 'Unknown error'
               },
               { status: 500 }
@@ -129,7 +138,7 @@ export async function PUT(request: NextRequest) {
     return NextResponse.json({
       success: true,
       postId,
-      taskName: newTaskName,
+      taskNames: newTaskNames,
     });
 
   } catch (error) {

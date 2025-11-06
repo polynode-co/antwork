@@ -7,12 +7,15 @@ import { db } from '@/lib/firebase'
 import { collection, query, where, getDocs } from 'firebase/firestore'
 import { ConnectedSocialAccount } from '@/components/socials/connected-social-account'
 import type { SocialAccount } from '@/types/database'
+import type { MediaFile } from '@/components/ui/media-upload'
 
 interface PlatformSelectorProps {
   selectedPlatforms: string[]
   onSelectedPlatformsChange: (platforms: string[]) => void
   mode?: 'compact' | 'detailed'
   size?: 'sm' | 'md' | 'lg'
+  mediaFiles?: MediaFile[]
+  isContentEmpty?: boolean
 }
 
 export function PlatformSelector({
@@ -20,6 +23,8 @@ export function PlatformSelector({
   onSelectedPlatformsChange,
   mode = 'detailed',
   size = 'md',
+  mediaFiles = [],
+  isContentEmpty = false,
 }: PlatformSelectorProps) {
   const { user } = useAuth()
   const { currentWorkspace } = useWorkspace()
@@ -86,6 +91,55 @@ export function PlatformSelector({
     fetchSocialAccounts()
   }, [currentWorkspace?.id, user?.uid, currentWorkspace?.settings?.selectedSocialAccounts])
 
+  // Check which platforms should be disabled based on media requirements
+  const hasVideoFiles = mediaFiles.some(file => {
+    if (file.type === 'video') return true
+    if (file.file.type?.startsWith('video/')) return true
+    const fileName = file.file.name || file.preview || ''
+    return /\.(mp4|mov|avi|wmv|flv|webm|mkv)$/i.test(fileName)
+  })
+
+  const hasImageFiles = mediaFiles.some(file => {
+    if (file.type === 'image') return true
+    if (file.file.type?.startsWith('image/')) return true
+    const fileName = file.file.name || file.preview || ''
+    return /\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i.test(fileName)
+  })
+
+  const hasImageOrVideoFiles = hasImageFiles || hasVideoFiles
+
+  const isPlatformDisabled = (platform: string): { disabled: boolean; reason?: string } => {
+    // If content is empty, disable all platforms
+    if (isContentEmpty) {
+      return {
+        disabled: true,
+        reason: 'Please write some content first'
+      }
+    }
+
+    // YouTube and TikTok require video
+    if (platform === 'youtube' || platform === 'tiktok') {
+      if (!hasVideoFiles) {
+        return {
+          disabled: true,
+          reason: `${platform === 'youtube' ? 'YouTube' : 'TikTok'} requires at least one video file`
+        }
+      }
+    }
+    
+    // Pinterest and Instagram require image or video
+    if (platform === 'pinterest' || platform === 'instagram') {
+      if (!hasImageOrVideoFiles) {
+        return {
+          disabled: true,
+          reason: `${platform === 'pinterest' ? 'Pinterest' : 'Instagram'} requires at least one image or video`
+        }
+      }
+    }
+    
+    return { disabled: false }
+  }
+
   const handleSelect = (accountId: string) => {
     if (selectedPlatforms.includes(accountId)) {
       onSelectedPlatformsChange(selectedPlatforms.filter(id => id !== accountId))
@@ -131,6 +185,12 @@ export function PlatformSelector({
     <div className={`grid ${gridCols} ${gridGap}`}>
       {socialAccounts.map((account) => {
         const isSelected = selectedPlatforms.includes(account.id)
+        const { disabled, reason } = isPlatformDisabled(account.platform)
+        
+        // If account is already selected but now disabled, allow it to stay selected
+        // but prevent new selections
+        const isDisabled = disabled && !isSelected
+        
         return (
           <ConnectedSocialAccount
             key={account.id}
@@ -139,6 +199,8 @@ export function PlatformSelector({
             selected={isSelected}
             onSelect={handleSelect}
             size={accountSize}
+            disabled={isDisabled}
+            disabledReason={reason}
           />
         )
       })}

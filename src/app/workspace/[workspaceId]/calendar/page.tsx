@@ -10,6 +10,8 @@ import { ScheduledPost } from '@/types/database'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useAuth } from '@/components/auth/auth-context'
 import { useParams } from 'next/navigation'
+import { DeletePostConfirmationDialog } from '@/components/posts/delete-post-confirmation-dialog'
+import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
 
 export default function WorkspaceCalendar() {
   const { 
@@ -27,49 +29,115 @@ export default function WorkspaceCalendar() {
 
   const [currentDate, setCurrentDate] = useState(new Date())
   const [viewMode, setViewMode] = useState<'month' | 'week'>('month')
+  const [groupBy, setGroupBy] = useState<'campaign' | 'platform'>('campaign')
   const { user } = useAuth()
+  const { socialAccounts } = useSocialAccounts()
   const [draggedPost, setDraggedPost] = useState<{ postId: string; previewOffset: number } | null>(null)
   const [isDragging, setIsDragging] = useState(false)
   const [selectedPostForPreview, setSelectedPostForPreview] = useState<ScheduledPost | null>(null)
   const [optimisticUpdates, setOptimisticUpdates] = useState<Record<string, number>>({})
+  const [postToDelete, setPostToDelete] = useState<ScheduledPost | null>(null)
+  const [showDeleteConfirmation, setShowDeleteConfirmation] = useState(false)
+  const [isDeleting, setIsDeleting] = useState(false)
   
-  // Track visible campaigns (campaignId -> boolean, "no-campaign" for posts without campaign)
-  const [visibleCampaigns, setVisibleCampaigns] = useState<Set<string>>(new Set())
+  // Track visible groups (campaignId or platform -> boolean)
+  const [visibleGroups, setVisibleGroups] = useState<Set<string>>(new Set())
   
-  // Track campaign IDs for dependency tracking
-  const campaignIdsKey = useMemo(() => {
-    const ids = Array.from(new Set(allWorkspacePosts.map(p => p.campaignId || 'no-campaign').filter(Boolean))).sort()
-    return ids.join(',')
-  }, [allWorkspacePosts])
-  
-  // Initialize visible campaigns on mount or when campaigns/posts change
-  React.useEffect(() => {
-    // Extract campaign IDs from the stable campaignIdsKey
-    const campaignIds = campaignIdsKey ? campaignIdsKey.split(',').filter(Boolean) : []
+  // Helper function to get unique platforms from a post
+  const getPostPlatforms = useCallback((post: ScheduledPost): string[] => {
+    const supportedPlatforms = ['x', 'linkedin', 'facebook', 'threads', 'youtube', 'instagram', 'reddit', 'tiktok', 'pinterest', 'discord']
+    const platformSet = new Set<string>()
     
-    setVisibleCampaigns(prev => {
-      // If no campaigns were previously visible, initialize all as visible
-      if (prev.size === 0 && campaignIds.length > 0) {
-        return new Set(campaignIds)
+    for (const platformOrId of post.platforms) {
+      // Check if it's already a platform name
+      if (supportedPlatforms.includes(platformOrId)) {
+        platformSet.add(platformOrId)
+      } else {
+        // Otherwise, treat it as an account ID and look it up
+        const account = socialAccounts.find(acc => acc.id === platformOrId)
+        if (account && account.platform) {
+          platformSet.add(account.platform)
+        }
       }
-      // Otherwise, keep existing state and add any new campaigns as visible
+    }
+    
+    return Array.from(platformSet)
+  }, [socialAccounts])
+
+  // Get all available groups (campaigns or platforms) based on grouping mode
+  const availableGroups = useMemo(() => {
+    if (groupBy === 'campaign') {
+      const campaignIds = Array.from(new Set(allWorkspacePosts.map(p => p.campaignId).filter(Boolean)))
+      return campaignIds.map(id => ({ type: 'campaign' as const, id: id!, name: campaigns.find(c => c.id === id)?.name || 'Unknown Campaign' }))
+    } else {
+      // Group by platform
+      const platformSet = new Set<string>()
+      allWorkspacePosts.forEach(post => {
+        const platforms = getPostPlatforms(post)
+        platforms.forEach(p => platformSet.add(p))
+      })
+      const platformNames: Record<string, string> = {
+        'x': 'X (Twitter)',
+        'linkedin': 'LinkedIn',
+        'facebook': 'Facebook',
+        'threads': 'Threads',
+        'youtube': 'YouTube',
+        'instagram': 'Instagram',
+        'reddit': 'Reddit',
+        'tiktok': 'TikTok',
+        'pinterest': 'Pinterest',
+        'discord': 'Discord'
+      }
+      return Array.from(platformSet).sort().map(platform => ({
+        type: 'platform' as const,
+        id: platform,
+        name: platformNames[platform] || platform
+      }))
+    }
+  }, [groupBy, allWorkspacePosts, campaigns, getPostPlatforms])
+
+  // Track group IDs for dependency tracking
+  const groupIdsKey = useMemo(() => {
+    const ids = availableGroups.map(g => g.id).sort()
+    return ids.join(',')
+  }, [availableGroups])
+  
+  // Initialize visible groups on mount or when groups/posts change
+  React.useEffect(() => {
+    const groupIds = groupIdsKey ? groupIdsKey.split(',').filter(Boolean) : []
+    
+    setVisibleGroups(prev => {
+      // If no groups were previously visible, initialize all as visible
+      if (prev.size === 0 && groupIds.length > 0) {
+        return new Set(groupIds)
+      }
+      // Otherwise, keep existing state and add any new groups as visible
       const updated = new Set(prev)
-      campaignIds.forEach(id => {
+      groupIds.forEach(id => {
         if (!updated.has(id)) {
           updated.add(id)
         }
       })
       return updated
     })
-  }, [campaignIdsKey, workspaceId])
+  }, [groupIdsKey, workspaceId, groupBy])
   
-  // Filter posts based on visible campaigns
+  // Filter posts based on visible groups
   const workspacePosts = useMemo(() => {
     return allWorkspacePosts.filter(post => {
-      const campaignKey = post.campaignId || 'no-campaign'
-      return visibleCampaigns.has(campaignKey)
+      if (groupBy === 'campaign') {
+        const campaignKey = post.campaignId || 'no-campaign'
+        return visibleGroups.has(campaignKey)
+      } else {
+        // Group by platform - post is visible if any of its platforms is visible
+        const postPlatforms = getPostPlatforms(post)
+        if (postPlatforms.length === 0) {
+          return visibleGroups.has('no-platform')
+        }
+        return postPlatforms.some(platform => visibleGroups.has(platform))
+      }
     })
-  }, [allWorkspacePosts, visibleCampaigns])
+  }, [allWorkspacePosts, visibleGroups, groupBy, getPostPlatforms])
 
   // Reset local state when workspace changes
   React.useEffect(() => {
@@ -86,23 +154,44 @@ export default function WorkspaceCalendar() {
 
   const daysOfWeek = useMemo(() => (['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']), [])
 
-  // Color palette for campaigns (use allWorkspacePosts so all campaigns show in legend)
-  const campaignColors = useMemo(() => {
+  // Color palette for groups (campaigns or platforms)
+  const groupColors = useMemo(() => {
     const colors = ['bg-palette-gold', 'bg-blue-400', 'bg-green-400', 'bg-purple-400', 'bg-pink-400', 'bg-orange-400', 'bg-indigo-400', 'bg-teal-400']
     const map = new Map<string, string>()
     
-    // Get unique campaign IDs from all posts (not just visible ones)
-    const campaignIds = Array.from(new Set(allWorkspacePosts.map(p => p.campaignId).filter(Boolean)))
-    
-    // Assign colors to campaigns
-    campaignIds.forEach((campaignId, index) => {
-      if (campaignId) {
-        map.set(campaignId, colors[index % colors.length])
-      }
+    // Assign colors to groups
+    availableGroups.forEach((group, index) => {
+      map.set(group.id, colors[index % colors.length])
     })
     
+    // Handle "no-campaign" and "no-platform" cases
+    if (groupBy === 'campaign') {
+      if (allWorkspacePosts.some(p => !p.campaignId)) {
+        map.set('no-campaign', 'bg-gray-400')
+      }
+    } else {
+      if (allWorkspacePosts.some(p => getPostPlatforms(p).length === 0)) {
+        map.set('no-platform', 'bg-gray-400')
+      }
+    }
+    
     return map
-  }, [allWorkspacePosts])
+  }, [availableGroups, allWorkspacePosts, groupBy, getPostPlatforms])
+
+  // Get color for a post based on grouping mode
+  const getPostColor = useCallback((post: ScheduledPost): string => {
+    if (groupBy === 'campaign') {
+      const campaignKey = post.campaignId || 'no-campaign'
+      return groupColors.get(campaignKey) || 'bg-gray-400'
+    } else {
+      // For platform grouping, use the first platform's color
+      const postPlatforms = getPostPlatforms(post)
+      if (postPlatforms.length === 0) {
+        return groupColors.get('no-platform') || 'bg-gray-400'
+      }
+      return groupColors.get(postPlatforms[0]) || 'bg-gray-400'
+    }
+  }, [groupBy, groupColors, getPostPlatforms])
 
 
   const getDaysInMonth = (date: Date) => {
@@ -168,13 +257,13 @@ export default function WorkspaceCalendar() {
     )
   }, [workspacePosts])
   
-  const toggleCampaignVisibility = useCallback((campaignKey: string) => {
-    setVisibleCampaigns(prev => {
+  const toggleGroupVisibility = useCallback((groupKey: string) => {
+    setVisibleGroups(prev => {
       const updated = new Set(prev)
-      if (updated.has(campaignKey)) {
-        updated.delete(campaignKey)
+      if (updated.has(groupKey)) {
+        updated.delete(groupKey)
       } else {
-        updated.add(campaignKey)
+        updated.add(groupKey)
       }
       return updated
     })
@@ -243,17 +332,37 @@ export default function WorkspaceCalendar() {
     e.preventDefault()
     e.dataTransfer.dropEffect = 'move'
     
-    // In week view, compute preview offset in 4-drag intervals (each drag = 1/4 hour)
+    // In week view, snap to one of 4 positions per hour
     if (viewMode === 'week' && draggedPost) {
       const container = e.currentTarget as HTMLDivElement
       const rect = container.getBoundingClientRect()
       const y = e.clientY - rect.top
       const containerHeight = typeof window !== 'undefined' ? window.innerHeight - 160 : 600
       const hourHeight = containerHeight / 24
-      const quarterHourHeight = hourHeight / 4
       const yInGrid = Math.max(0, y)
-      // Snap to 15-minute intervals
-      const snappedY = Math.round(yInGrid / quarterHourHeight) * quarterHourHeight
+      
+      // Determine which hour we're in
+      const hour = Math.floor(yInGrid / hourHeight)
+      const positionInHour = (yInGrid % hourHeight) / hourHeight
+      
+      // Determine which slot based on position in hour
+      let slotOffset: number
+      if (positionInHour < 0.125) {
+        // Top 12.5% of hour -> Slot 1 (:01-:15)
+        slotOffset = 0
+      } else if (positionInHour < 0.5) {
+        // 12.5% to 50% of hour -> Slot 2 (:16-:30)
+        slotOffset = 0.25
+      } else if (positionInHour < 0.875) {
+        // 50% to 87.5% of hour -> Slot 3 (:31-:45)
+        slotOffset = 0.75
+      } else {
+        // Bottom 12.5% of hour -> Slot 4 (:46-:00)
+        slotOffset = 1.0
+      }
+      
+      // Calculate snapped position
+      const snappedY = hour * hourHeight + (slotOffset * hourHeight)
       setDraggedPost({ ...draggedPost, previewOffset: snappedY })
     }
   }
@@ -280,11 +389,28 @@ export default function WorkspaceCalendar() {
     if (viewMode === 'week' && draggedPost) {
       const containerHeight = typeof window !== 'undefined' ? window.innerHeight - 160 : 600
       const hourHeight = containerHeight / 24
-      // Use preview offset to compute new time
-      const totalMinutes = Math.round((draggedPost.previewOffset / hourHeight) * 60)
-      const hours = Math.floor(totalMinutes / 60)
-      const minutes = totalMinutes % 60
-      newDate.setHours(hours, minutes, 0, 0)
+      
+      // Calculate which hour and slot from preview offset
+      const hour = Math.floor(draggedPost.previewOffset / hourHeight)
+      const positionInHour = (draggedPost.previewOffset % hourHeight) / hourHeight
+      
+      // Determine minutes based on slot
+      let minutes: number
+      if (positionInHour < 0.125) {
+        // Slot 1: :01-:15 -> use :08 (middle of range)
+        minutes = 8
+      } else if (positionInHour < 0.5) {
+        // Slot 2: :16-:30 -> use :23 (middle of range)
+        minutes = 23
+      } else if (positionInHour < 0.875) {
+        // Slot 3: :31-:45 -> use :38 (middle of range)
+        minutes = 38
+      } else {
+        // Slot 4: :46-:00 -> use :53 (middle of range)
+        minutes = 53
+      }
+      
+      newDate.setHours(hour, minutes, 0, 0)
       finalOffset = draggedPost.previewOffset
     } else {
       // Month view: preserve original time
@@ -376,28 +502,54 @@ export default function WorkspaceCalendar() {
           )}
         </div>
         
-        {/* View Mode Toggle */}
-        <div className="flex gap-1 bg-gray-100 p-1 rounded-lg border border-gray-300 shadow-sm">
-          <Button
-            variant={viewMode === 'month' ? 'default' : 'ghost'}
-            size="sm"
-            onClick={() => setViewMode('month')}
-            className={viewMode === 'month' 
-              ? 'bg-palette-gold text-palette-navy hover:bg-palette-gold shadow-md font-semibold border-0' 
-              : 'text-gray-600 hover:bg-gray-200/50 hover:text-gray-900 font-medium'}
-          >
-            Month
-          </Button>
-          <Button
-            variant={viewMode === 'week' ? 'default' : 'ghost'}
-            size="sm"
-            onClick={() => setViewMode('week')}
-            className={viewMode === 'week' 
-              ? 'bg-palette-gold text-palette-navy hover:bg-palette-gold shadow-md font-semibold border-0' 
-              : 'text-gray-600 hover:bg-gray-200/50 hover:text-gray-900 font-medium'}
-          >
-            Week
-          </Button>
+        <div className="flex items-center gap-3">
+          {/* Group By Toggle */}
+          <div className="flex gap-1 bg-gray-100 p-1 rounded-lg border border-gray-300 shadow-sm">
+            <Button
+              variant={groupBy === 'campaign' ? 'default' : 'ghost'}
+              size="sm"
+              onClick={() => setGroupBy('campaign')}
+              className={groupBy === 'campaign' 
+                ? 'bg-palette-gold text-palette-navy hover:bg-palette-gold shadow-md font-semibold border-0' 
+                : 'text-gray-600 hover:bg-gray-200/50 hover:text-gray-900 font-medium'}
+            >
+              Campaign
+            </Button>
+            <Button
+              variant={groupBy === 'platform' ? 'default' : 'ghost'}
+              size="sm"
+              onClick={() => setGroupBy('platform')}
+              className={groupBy === 'platform' 
+                ? 'bg-palette-gold text-palette-navy hover:bg-palette-gold shadow-md font-semibold border-0' 
+                : 'text-gray-600 hover:bg-gray-200/50 hover:text-gray-900 font-medium'}
+            >
+              Platform
+            </Button>
+          </div>
+          
+          {/* View Mode Toggle */}
+          <div className="flex gap-1 bg-gray-100 p-1 rounded-lg border border-gray-300 shadow-sm">
+            <Button
+              variant={viewMode === 'month' ? 'default' : 'ghost'}
+              size="sm"
+              onClick={() => setViewMode('month')}
+              className={viewMode === 'month' 
+                ? 'bg-palette-gold text-palette-navy hover:bg-palette-gold shadow-md font-semibold border-0' 
+                : 'text-gray-600 hover:bg-gray-200/50 hover:text-gray-900 font-medium'}
+            >
+              Month
+            </Button>
+            <Button
+              variant={viewMode === 'week' ? 'default' : 'ghost'}
+              size="sm"
+              onClick={() => setViewMode('week')}
+              className={viewMode === 'week' 
+                ? 'bg-palette-gold text-palette-navy hover:bg-palette-gold shadow-md font-semibold border-0' 
+                : 'text-gray-600 hover:bg-gray-200/50 hover:text-gray-900 font-medium'}
+            >
+              Week
+            </Button>
+          </div>
         </div>
       </header>
 
@@ -442,9 +594,9 @@ export default function WorkspaceCalendar() {
                         {day.date}
                       </span>
                     </div>
-                    <div className="flex items-center justify-center gap-1 flex-wrap" onClick={(e) => e.stopPropagation()}>
-                      {posts.slice(0, 8).map((post) => {
-                        const postColor = post.campaignId ? (campaignColors.get(post.campaignId) || 'bg-gray-400') : 'bg-gray-400'
+                    <div className="grid grid-cols-10 gap-x-1 gap-y-0.5 justify-items-center" onClick={(e) => e.stopPropagation()}>
+                      {posts.slice(0, 50).map((post) => {
+                        const postColor = getPostColor(post)
                         const campaign = campaigns.find(c => c.id === post.campaignId)
                         return (
                           <PostHoverPreviewWrapper
@@ -457,13 +609,13 @@ export default function WorkspaceCalendar() {
                               draggable
                               onDragStart={(e) => handleDragStart(e, post.id, 0)}
                               title={post.content?.text?.slice(0, 60) || 'Post'}
-                              className={`h-2.5 w-2.5 rounded-full shadow ${postColor} hover:ring-2 hover:ring-palette-gold transition`}
+                              className={`h-2 w-2 rounded-full shadow ${postColor} hover:ring-2 hover:ring-palette-gold transition flex-shrink-0`}
                             />
                           </PostHoverPreviewWrapper>
                         )
                       })}
-                      {posts.length > 8 && (
-                        <span className="text-[10px] text-gray-600 ml-1">+{posts.length - 8}</span>
+                      {posts.length > 50 && (
+                        <span className="text-[9px] text-gray-600 col-span-full text-center mt-0.5">+{posts.length - 50}</span>
                       )}
                     </div>
                   </div>
@@ -489,10 +641,113 @@ export default function WorkspaceCalendar() {
               {weekDays.map((d, i) => {
                 const posts = getPostsForDate(d).sort((a, b) => a.scheduledFor.getTime() - b.scheduledFor.getTime())
                 const isToday = d.toDateString() === today.toDateString()
+                
+                const containerHeight = typeof window !== 'undefined' ? window.innerHeight - 160 : 600
+                const hourHeight = containerHeight / 24
+                
+                // Helper function to determine which 15-minute slot a post belongs to
+                const getTimeSlot = (hours: number, minutes: number): { hour: number; slot: 1 | 2 | 3 | 4; slotOffset: number } => {
+                  // Determine slot based on minutes
+                  let slot: 1 | 2 | 3 | 4
+                  let slotOffset: number // Position within the hour (0-1)
+                  const hour = hours
+                  
+                  if (minutes === 0) {
+                    // :00 should be at the bottom of the previous hour (slot 4)
+                    // Position it at the bottom of the current hour
+                    slot = 4
+                    slotOffset = 1.0
+                  } else if (minutes >= 1 && minutes <= 15) {
+                    // Slot 1: :01 to :15 - above the hour line (at top, 0% of hour)
+                    slot = 1
+                    slotOffset = 0
+                  } else if (minutes >= 16 && minutes <= 30) {
+                    // Slot 2: :16 to :30 - first half of hour space (at 25% of hour)
+                    slot = 2
+                    slotOffset = 0.25
+                  } else if (minutes >= 31 && minutes <= 45) {
+                    // Slot 3: :31 to :45 - second half of hour space (at 75% of hour)
+                    slot = 3
+                    slotOffset = 0.75
+                  } else {
+                    // Slot 4: :46 to :59 - above next hour line (at bottom, 100% of hour)
+                    slot = 4
+                    slotOffset = 1.0
+                  }
+                  
+                  return { hour, slot, slotOffset }
+                }
+                
+                // Map posts to their time slots
+                const postsWithSlots = posts.map((post) => {
+                  const hours = post.scheduledFor.getHours()
+                  const minutes = post.scheduledFor.getMinutes()
+                  const timeSlot = getTimeSlot(hours, minutes)
+                  
+                  // Calculate base vertical position
+                  const hourTop = hours * hourHeight
+                  const slotTop = hourTop + (timeSlot.slotOffset * hourHeight)
+                  
+                  return {
+                    post,
+                    hours,
+                    minutes,
+                    timeSlot,
+                    slotTop,
+                    slotKey: `${timeSlot.hour}-${timeSlot.slot}` // Unique key for grouping
+                  }
+                })
+                
+                // Group posts by slot (hour + slot number)
+                const groupedBySlot = new Map<string, typeof postsWithSlots>()
+                postsWithSlots.forEach(item => {
+                  const existing = groupedBySlot.get(item.slotKey) || []
+                  existing.push(item)
+                  groupedBySlot.set(item.slotKey, existing)
+                })
+                
+                // Calculate final positions for each post
+                const postsWithLayout = postsWithSlots.map(item => {
+                  const group = groupedBySlot.get(item.slotKey) || []
+                  const indexInGroup = group.findIndex(g => g.post.id === item.post.id)
+                  const groupSize = group.length
+                  
+                  // If dragging this post, use preview offset; if optimistic update exists, use that; otherwise use slot position
+                  const isBeingDragged = draggedPost?.postId === item.post.id
+                  const hasOptimisticUpdate = item.post.id in optimisticUpdates
+                  
+                  let topOffset: number
+                  if (isBeingDragged) {
+                    topOffset = draggedPost.previewOffset
+                  } else if (hasOptimisticUpdate) {
+                    topOffset = optimisticUpdates[item.post.id]
+                  } else {
+                    topOffset = item.slotTop
+                  }
+                  
+                  // For circular indicators: arrange horizontally centered
+                  const circleSpacing = 4 // pixels between circles
+                  const circleSize = 8 // 8px diameter (h-2 w-2)
+                  const circleOffset = indexInGroup * (circleSize + circleSpacing) // Offset from group start
+                  const totalGroupWidth = groupSize * circleSize + (groupSize - 1) * circleSpacing
+                  const groupStartOffset = -totalGroupWidth / 2 + circleSize / 2 // Center the group, offset by half circle
+                  const circleLeftPx = groupStartOffset + circleOffset
+                  
+                  return {
+                    ...item,
+                    topOffset,
+                    circleLeftPx,
+                    indexInGroup,
+                    groupSize,
+                    isBeingDragged,
+                    hasOptimisticUpdate
+                  }
+                })
+                
                 return (
                   <div key={i} className="border-r last:border-r-0 border-gray-400 relative bg-sidebar flex flex-col h-full">
                     {/* Day header */}
-                    <div className={`h-20 border-b border-gray-400 flex items-center justify-center text-sm font-medium shrink-0 bg-sidebar ${isToday ? 'bg-yellow-400/20' : ''}`}>
+                    <div className={`h-20 border-b border-gray-400 flex items-center justify-center text-sm font-medium shrink-0 bg-sidebar ${isToday ? '' : ''}`}>
                       <span className={isToday ? 'bg-yellow-400 text-black rounded-full w-6 h-6 flex items-center justify-center text-xs font-semibold' : 'text-gray-900'}>
                         {d.getDate()}
                       </span>
@@ -511,38 +766,25 @@ export default function WorkspaceCalendar() {
                         onDragOver={handleDragOverDay}
                         onDrop={(e) => handleDropOnDay(e, d)}
                       >
-                        {/* Today progress overlay (from 00:00 to now) */}
+                        {/* Current time indicator line */}
                         {isToday && (() => {
                           const now = new Date()
-                          const containerHeight = typeof window !== 'undefined' ? window.innerHeight - 160 : 600 // Approximate: full height - header - padding
-                          const hourHeight = containerHeight / 24
                           const heightPx = now.getHours() * hourHeight + (now.getMinutes() / 60) * hourHeight
                           return (
                             <div
-                              className="absolute left-0 right-0 bg-yellow-200/30 pointer-events-none"
-                              style={{ top: 0, height: `${heightPx}px` }}
-                            />
+                              className="absolute left-0 right-0 pointer-events-none z-30"
+                              style={{ top: `${heightPx}px` }}
+                            >
+                              <div className="h-0.5 bg-red-500 w-full" />
+                              <div className="absolute -left-1 top-1/2 -translate-y-1/2 w-2 h-2 bg-red-500 rounded-full" />
+                            </div>
                           )
                         })()}
 
-                        {posts.map((post) => {
+                        {postsWithLayout.map(({ post, topOffset, circleLeftPx, isBeingDragged, hasOptimisticUpdate }) => {
                           const hours = post.scheduledFor.getHours()
                           const minutes = post.scheduledFor.getMinutes()
-                          // Calculate hour height based on container
-                          const containerHeight = typeof window !== 'undefined' ? window.innerHeight - 160 : 600
-                          const hourHeight = containerHeight / 24
-                          // Position is now relative to the container which starts after the header
-                          const baseOffset = hours * hourHeight + (minutes / 60) * hourHeight
-                        
-                        // If dragging this post, use preview offset; if optimistic update exists, use that; otherwise use original
-                        const isBeingDragged = draggedPost?.postId === post.id
-                        const hasOptimisticUpdate = post.id in optimisticUpdates
-                        const topOffset = isBeingDragged 
-                          ? draggedPost.previewOffset 
-                          : hasOptimisticUpdate 
-                            ? optimisticUpdates[post.id] 
-                            : baseOffset
-                        
+                          
                           // Display time: use preview time when dragging or optimistic update, original time otherwise
                           let displayHours = hours
                           let displayMins = minutes
@@ -553,39 +795,43 @@ export default function WorkspaceCalendar() {
                           }
                           const time = `${displayHours.toString().padStart(2, '0')}:${displayMins.toString().padStart(2, '0')}`
                         
-                        const postColor = post.campaignId ? (campaignColors.get(post.campaignId) || 'bg-gray-400') : 'bg-gray-400'
-                        const campaign = campaigns.find(c => c.id === post.campaignId)
-                        
-                        return (
-                          <PostHoverPreviewWrapper
-                            key={post.id}
-                            post={post}
-                            campaignName={campaign?.name}
-                          >
-                            <div
-                              className={`absolute left-2 right-2 ${postColor} rounded-full shadow h-3 flex items-center justify-center ${
-                                isBeingDragged 
-                                  ? 'cursor-grabbing z-20 shadow-lg ring-2 ring-palette-gold' 
-                                  : 'cursor-grab hover:ring-2 hover:ring-palette-gold transition-all duration-200 z-10'
-                              }`}
-                              style={{ top: `${topOffset}px` }}
-                              draggable
-                              onDragStart={(e) => {
-                                e.stopPropagation()
-                                handleDragStart(e, post.id, baseOffset)
-                              }}
-                              onDragEnd={handleDragEnd}
-                              onClick={() => {
-                                // Only allow click to open dialog if not dragging
-                                if (!isDragging) {
-                                  setSelectedPostForPreview(post)
-                                }
-                              }}
-                              title={`${time} - ${campaign?.name || 'No Campaign'}`}
-                            />
-                          </PostHoverPreviewWrapper>
-                        )
-                      })}
+                          const postColor = getPostColor(post)
+                          const campaign = campaigns.find(c => c.id === post.campaignId)
+                          
+                          return (
+                            <PostHoverPreviewWrapper
+                              key={post.id}
+                              post={post}
+                              campaignName={campaign?.name}
+                            >
+                              <button
+                                className={`absolute ${postColor} rounded-full shadow h-2 w-2 flex items-center justify-center ${
+                                  isBeingDragged 
+                                    ? 'cursor-grabbing z-20 shadow-lg ring-2 ring-palette-gold scale-125' 
+                                    : 'cursor-grab hover:ring-2 hover:ring-palette-gold transition-all duration-200 z-10 hover:scale-110'
+                                }`}
+                                style={{ 
+                                  top: `${topOffset}px`,
+                                  left: '50%',
+                                  transform: `translateX(${circleLeftPx}px)`
+                                }}
+                                draggable
+                                onDragStart={(e) => {
+                                  e.stopPropagation()
+                                  handleDragStart(e, post.id, topOffset)
+                                }}
+                                onDragEnd={handleDragEnd}
+                                onClick={() => {
+                                  // Only allow click to open dialog if not dragging
+                                  if (!isDragging) {
+                                    setSelectedPostForPreview(post)
+                                  }
+                                }}
+                                title={`${time} - ${campaign?.name || 'No Campaign'}`}
+                              />
+                            </PostHoverPreviewWrapper>
+                          )
+                        })}
                       </div>
                     </div>
                   </div>
@@ -596,37 +842,48 @@ export default function WorkspaceCalendar() {
         )}
       </div>
 
-      {/* Campaign Legend */}
-      {campaignColors.size > 0 || allWorkspacePosts.some(p => !p.campaignId) ? (
+      {/* Group Legend */}
+      {availableGroups.length > 0 || (groupBy === 'campaign' && allWorkspacePosts.some(p => !p.campaignId)) || (groupBy === 'platform' && allWorkspacePosts.some(p => getPostPlatforms(p).length === 0)) ? (
         <div className="px-4 pb-4 border-t border-gray-300 shrink-0">
           <div className="flex items-center gap-4 flex-wrap mt-4 pt-4">
-            {Array.from(campaignColors.entries()).map(([campaignId, color]) => {
-              const campaign = campaigns.find(c => c.id === campaignId)
-              if (!campaign) return null
-              const isVisible = visibleCampaigns.has(campaignId)
+            {availableGroups.map((group) => {
+              const color = groupColors.get(group.id) || 'bg-gray-400'
+              const isVisible = visibleGroups.has(group.id)
               return (
                 <button
-                  key={campaignId}
-                  onClick={() => toggleCampaignVisibility(campaignId)}
+                  key={group.id}
+                  onClick={() => toggleGroupVisibility(group.id)}
                   className="flex items-center gap-1.5 cursor-pointer hover:opacity-70 transition-opacity"
                   title={isVisible ? 'Click to hide' : 'Click to show'}
                 >
                   <div className={`h-2.5 w-2.5 rounded-full shadow ${color} ${isVisible ? '' : 'opacity-30'}`} />
                   <span className={`text-xs font-medium ${isVisible ? 'text-gray-700' : 'text-gray-400 line-through'}`}>
-                    {campaign.name}
+                    {group.name}
                   </span>
                 </button>
               )
             })}
-            {allWorkspacePosts.some(p => !p.campaignId) && (
+            {groupBy === 'campaign' && allWorkspacePosts.some(p => !p.campaignId) && (
               <button
-                onClick={() => toggleCampaignVisibility('no-campaign')}
+                onClick={() => toggleGroupVisibility('no-campaign')}
                 className="flex items-center gap-1.5 cursor-pointer hover:opacity-70 transition-opacity"
-                title={visibleCampaigns.has('no-campaign') ? 'Click to hide' : 'Click to show'}
+                title={visibleGroups.has('no-campaign') ? 'Click to hide' : 'Click to show'}
               >
-                <div className={`h-2.5 w-2.5 rounded-full shadow bg-gray-400 ${visibleCampaigns.has('no-campaign') ? '' : 'opacity-30'}`} />
-                <span className={`text-xs font-medium ${visibleCampaigns.has('no-campaign') ? 'text-gray-700' : 'text-gray-400 line-through'}`}>
+                <div className={`h-2.5 w-2.5 rounded-full shadow bg-gray-400 ${visibleGroups.has('no-campaign') ? '' : 'opacity-30'}`} />
+                <span className={`text-xs font-medium ${visibleGroups.has('no-campaign') ? 'text-gray-700' : 'text-gray-400 line-through'}`}>
                   No Campaign
+                </span>
+              </button>
+            )}
+            {groupBy === 'platform' && allWorkspacePosts.some(p => getPostPlatforms(p).length === 0) && (
+              <button
+                onClick={() => toggleGroupVisibility('no-platform')}
+                className="flex items-center gap-1.5 cursor-pointer hover:opacity-70 transition-opacity"
+                title={visibleGroups.has('no-platform') ? 'Click to hide' : 'Click to show'}
+              >
+                <div className={`h-2.5 w-2.5 rounded-full shadow bg-gray-400 ${visibleGroups.has('no-platform') ? '' : 'opacity-30'}`} />
+                <span className={`text-xs font-medium ${visibleGroups.has('no-platform') ? 'text-gray-700' : 'text-gray-400 line-through'}`}>
+                  No Platform
                 </span>
               </button>
             )}
@@ -644,28 +901,51 @@ export default function WorkspaceCalendar() {
           onUpdate={async () => {
             await refreshPosts()
           }}
-          onDelete={async () => {
-            try {
-              const response = await fetch('/api/posts/delete', {
-                method: 'DELETE',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ postId: selectedPostForPreview.id, userId: user?.uid })
-              })
-              
-              if (response.ok) {
-                await refreshPosts()
-                setSelectedPostForPreview(null)
-                toast.success('Post deleted successfully')
-              } else {
-                toast.error('Failed to delete post')
-              }
-            } catch (error) {
-              console.error('Error deleting post:', error)
-              toast.error('Failed to delete post')
-            }
+          onDelete={() => {
+            setPostToDelete(selectedPostForPreview)
+            setShowDeleteConfirmation(true)
           }}
         />
       )}
+
+      {/* Delete Confirmation Dialog */}
+      <DeletePostConfirmationDialog
+        open={showDeleteConfirmation}
+        onOpenChange={(open) => {
+          setShowDeleteConfirmation(open)
+          if (!open) {
+            setPostToDelete(null)
+          }
+        }}
+        onConfirm={async () => {
+          if (!postToDelete || !user?.uid) return
+
+          setIsDeleting(true)
+          try {
+            const response = await fetch('/api/posts/delete', {
+              method: 'DELETE',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ postId: postToDelete.id, userId: user.uid })
+            })
+            
+            if (response.ok) {
+              await refreshPosts()
+              setSelectedPostForPreview(null)
+              setPostToDelete(null)
+              toast.success('Post deleted successfully')
+            } else {
+              toast.error('Failed to delete post')
+            }
+          } catch (error) {
+            console.error('Error deleting post:', error)
+            toast.error('Failed to delete post')
+          } finally {
+            setIsDeleting(false)
+            setShowDeleteConfirmation(false)
+          }
+        }}
+        isDeleting={isDeleting}
+      />
     </div>
   )
 }

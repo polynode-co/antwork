@@ -5,69 +5,256 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import Image from 'next/image'
 import { ScheduledPost, SocialAccount } from '@/types/database'
 import { renderBoldText } from '@/lib/utils'
+import { ThumbsUp, MessageCircle, Repeat2, Send, Globe, MoreHorizontal, ChevronDown, File } from 'lucide-react'
+import { useAuth } from '@/components/auth/auth-context'
+import { useVideoHandling } from './use-video-handling'
 
 interface LinkedInPreviewProps {
   post: ScheduledPost
   account: SocialAccount
+  mediaTypes?: Map<string, 'image' | 'video' | 'pdf' | 'other'> // Optional mapping of URL to media type
 }
 
-export function LinkedInPreview({ post, account }: LinkedInPreviewProps) {
+// Extract URLs from text content
+function extractUrls(text: string): string[] {
+  const urlRegex = /(https?:\/\/[^\s]+)/g
+  const matches = text.match(urlRegex)
+  return matches || []
+}
+
+// Get domain from URL
+function getDomain(url: string): string {
+  try {
+    const urlObj = new URL(url)
+    return urlObj.hostname.replace('www.', '')
+  } catch {
+    return url
+  }
+}
+
+// Get site name from domain
+function getSiteName(domain: string): string {
+  const parts = domain.split('.')
+  if (parts.length >= 2) {
+    return parts[parts.length - 2].charAt(0).toUpperCase() + parts[parts.length - 2].slice(1)
+  }
+  return domain
+}
+
+export function LinkedInPreview({ post, account, mediaTypes }: LinkedInPreviewProps) {
+  const { userProfile } = useAuth()
   const displayContent = post.content?.text || ''
   const hasMedia = post.content?.mediaUrls && post.content.mediaUrls.length > 0
   const mediaUrls = post.content?.mediaUrls || []
   const userName = account.accountName
   const userAvatar = account.profileImageUrl
+  
+  // Use shared video handling hook
+  const { pdfUrls, videoUrls, imageUrls, videoSignedUrls, videoLoadingStates } = useVideoHandling(mediaUrls, mediaTypes)
+  const hasPdfs = pdfUrls.length > 0
+  const hasVideos = videoUrls.length > 0
+  // Don't show images section if we have videos to prevent any duplicates
+  const hasImages = imageUrls.length > 0 && videoUrls.length === 0
+  
+  // Construct LinkedIn headline from user profile
+  const getProfileHeadline = (): string => {
+    if (!userProfile) return 'Professional'
+    
+    const role = userProfile.role
+    const company = userProfile.company
+    
+    if (role && company) {
+      return `${role} at ${company}`
+    } else if (role) {
+      return role
+    } else if (company) {
+      return company
+    }
+    
+    return 'Professional'
+  }
+  
+  const profileTitle = getProfileHeadline()
+  
+  // Extract URLs from content
+  const urls = extractUrls(displayContent)
+  const hasLinks = urls.length > 0
+  
+  // Remove URLs from display content (they'll be shown as link previews)
+  let contentWithoutUrls = displayContent
+  urls.forEach(url => {
+    contentWithoutUrls = contentWithoutUrls.replace(url, '').trim()
+  })
+
 
   return (
-    <div className="bg-white border border-gray-300 rounded-lg">
-      <div className="p-4">
+    <div className="bg-white border border-gray-300 rounded-lg overflow-hidden">
+      {/* Header */}
+      <div className="p-4 pb-3">
         <div className="flex gap-3 mb-3">
-          <Avatar className="w-12 h-12">
+          <Avatar className="w-12 h-12 flex-shrink-0">
             <AvatarImage src={userAvatar} />
-            <AvatarFallback className="bg-palette-navy text-white">
+            <AvatarFallback className="bg-gray-600 text-white">
               {userName.charAt(0).toUpperCase()}
             </AvatarFallback>
           </Avatar>
-          <div className="flex-1">
-            <div className="font-semibold text-palette-navy">{userName}</div>
-            <div className="text-sm text-gray-500">Just now</div>
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center gap-1.5 mb-0.5">
+              <span className="font-semibold text-gray-800 text-[14px] leading-tight">{userName}</span>
+              <div className="relative flex-shrink-0 w-3.5 h-3.5">
+                <svg viewBox="0 0 16 16" fill="none" className="w-3.5 h-3.5">
+                  <path d="M8 0L2 3v5c0 4.5 3.5 7.5 6 8.5 2.5-1 6-4 6-8.5V3L8 0z" fill="#4B5563"/>
+                  <path d="M5.5 8l2 2 3-3" stroke="white" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
+                </svg>
+              </div>
+              <span className="text-gray-500 text-[10px] leading-none">•</span>
+              <span className="text-gray-600 text-[14px] font-normal">You</span>
+            </div>
+            <div className="text-xs text-gray-600 leading-tight mb-1 line-clamp-2">
+              {profileTitle}
+            </div>
+            <div className="flex items-center gap-1 text-xs text-gray-500">
+              <span>4d</span>
+              <span>•</span>
+              <Globe className="h-3 w-3 text-gray-600" />
+            </div>
           </div>
+          <button className="text-gray-500 hover:text-gray-700 p-1">
+            <MoreHorizontal className="h-5 w-5" />
+          </button>
         </div>
         
-        <p className="text-palette-navy whitespace-pre-wrap break-words mb-3">
-          {renderBoldText(displayContent)}
-        </p>
+        {/* Post Content */}
+        {contentWithoutUrls && (
+          <p className="text-[#000000E6] text-[14px] leading-[1.4] whitespace-pre-wrap break-words mb-3">
+            {renderBoldText(contentWithoutUrls)}
+          </p>
+        )}
+
+        {/* Link Previews */}
+        {hasLinks && urls.map((url, index) => {
+          const domain = getDomain(url)
+          const siteName = getSiteName(domain)
+          
+          return (
+            <div key={index} className="border border-gray-200 rounded-lg overflow-hidden mb-3 hover:bg-gray-50 transition-colors cursor-pointer">
+              <div className="flex">
+                {/* Left side - colored background */}
+                <div className="w-20 bg-[#E7F3FF] flex items-center justify-center flex-shrink-0">
+                  <div className="w-10 h-10 bg-[#0A66C2] rounded-full flex items-center justify-center">
+                    <span className="text-white font-semibold text-sm">{siteName.charAt(0)}</span>
+                  </div>
+                </div>
+                {/* Right side - content */}
+                <div className="flex-1 p-3 bg-white">
+                  <div className="font-semibold text-[#0A66C2] text-sm mb-0.5">{siteName}</div>
+                  <div className="text-xs text-gray-500">{domain}</div>
+                </div>
+              </div>
+            </div>
+          )
+        })}
       </div>
 
-      {hasMedia && (
+      {/* Media */}
+      {hasMedia && !hasLinks && (
         <div className="border-t border-gray-200">
-          {mediaUrls.map((url, index) => (
-            <div key={index} className="relative bg-gray-100 aspect-video">
+          {/* Videos */}
+          {hasVideos && videoUrls.map((url, index) => {
+            // Use signed URL if available, otherwise use original URL
+            const videoUrl = videoSignedUrls.get(url) || url
+            const isLoading = videoLoadingStates.get(url) ?? false
+            
+            return (
+              <div key={`video-${index}`} className="relative bg-gray-100 aspect-video w-full">
+                {isLoading ? (
+                  <div className="w-full h-full flex items-center justify-center">
+                    <div className="text-sm text-gray-500">Loading video...</div>
+                  </div>
+                ) : (
+                  <video
+                    src={videoUrl}
+                    controls
+                    className="w-full h-full object-cover"
+                    preload="metadata"
+                    playsInline
+                    onError={(e) => {
+                      console.error('Video load error:', e, videoUrl)
+                    }}
+                  />
+                )}
+              </div>
+            )
+          })}
+          {/* Images */}
+          {hasImages && imageUrls.map((url, index) => (
+            <div key={`img-${index}`} className="relative bg-gray-100 aspect-video">
               <Image
                 src={url}
-                alt={`Media ${index + 1}`}
+                alt=""
                 fill
                 className="object-cover"
                 sizes="(max-width: 600px) 500px, 500px"
               />
             </div>
           ))}
+          {/* PDFs */}
+          {hasPdfs && pdfUrls.map((url, index) => {
+            // Extract filename from URL
+            const fileName = url.split('/').pop()?.split('?')[0] || `Document ${index + 1}.pdf`
+            return (
+              <div key={`pdf-${index}`} className="border-t border-gray-200 first:border-t-0">
+                <div className="p-4 bg-gray-50 hover:bg-gray-100 transition-colors">
+                  <div className="flex items-center gap-3">
+                    <div className="w-12 h-12 bg-[#0A66C2] rounded flex items-center justify-center flex-shrink-0">
+                      <File className="w-6 h-6 text-white" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="font-semibold text-gray-800 text-sm truncate">
+                        {fileName}
+                      </div>
+                      <div className="text-xs text-gray-500">PDF Document</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )
+          })}
         </div>
       )}
 
-      <div className="flex items-center justify-around border-t border-gray-200 p-2">
-        <button className="flex items-center gap-2 py-2 px-4 hover:bg-gray-100 rounded transition-colors text-gray-600">
-          <span className="text-sm font-medium">Like</span>
+      {/* Action Buttons */}
+      <div className="flex items-center border-t border-gray-200 px-4 py-2">
+        {/* Profile picture with dropdown */}
+        <button className="flex items-center gap-1 mr-4 flex-shrink-0 hover:bg-black/5 rounded-lg px-1.5 py-1 transition-colors">
+          <Avatar className="w-8 h-8">
+            <AvatarImage src={userAvatar} />
+            <AvatarFallback className="bg-[#0A66C2] text-white text-xs">
+              {userName.charAt(0).toUpperCase()}
+            </AvatarFallback>
+          </Avatar>
+          <ChevronDown className="h-4 w-4 text-gray-600" />
         </button>
-        <button className="flex items-center gap-2 py-2 px-4 hover:bg-gray-100 rounded transition-colors text-gray-600">
-          <span className="text-sm font-medium">Comment</span>
-        </button>
-        <button className="flex items-center gap-2 py-2 px-4 hover:bg-gray-100 rounded transition-colors text-gray-600">
-          <span className="text-sm font-medium">Repost</span>
-        </button>
-        <button className="flex items-center gap-2 py-2 px-4 hover:bg-gray-100 rounded transition-colors text-gray-600">
-          <span className="text-sm font-medium">Send</span>
-        </button>
+        
+        {/* Action buttons */}
+        <div className="flex items-center flex-1">
+          <button className="flex-1 flex items-center justify-center gap-2 py-2 hover:bg-black/5 rounded transition-colors text-gray-700">
+            <ThumbsUp className="h-5 w-5 text-gray-700" />
+            <span className="text-sm font-medium text-gray-700">Like</span>
+          </button>
+          <button className="flex-1 flex items-center justify-center gap-2 py-2 hover:bg-black/5 rounded transition-colors text-gray-700">
+            <MessageCircle className="h-5 w-5 text-gray-700" />
+            <span className="text-sm font-medium text-gray-700">Comment</span>
+          </button>
+          <button className="flex-1 flex items-center justify-center gap-2 py-2 hover:bg-black/5 rounded transition-colors text-gray-700">
+            <Repeat2 className="h-5 w-5 text-gray-700" />
+            <span className="text-sm font-medium text-gray-700">Repost</span>
+          </button>
+          <button className="flex-1 flex items-center justify-center gap-2 py-2 hover:bg-black/5 rounded transition-colors text-gray-700">
+            <Send className="h-5 w-5 text-gray-700" />
+            <span className="text-sm font-medium text-gray-700">Send</span>
+          </button>
+        </div>
       </div>
     </div>
   )

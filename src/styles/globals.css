@@ -445,4 +445,17 @@ html {
   .animate-dash {
     animation: dash 3s linear infinite;
   }
+
+  @keyframes flash-ball {
+    0%, 100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.3;
+    }
+  }
+
+  .animate-flash-ball {
+    animation: flash-ball 1.5s ease-in-out infinite;
+  }
 }
