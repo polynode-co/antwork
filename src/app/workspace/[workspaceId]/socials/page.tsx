@@ -401,10 +401,6 @@ export default function SocialsPage() {
             title="Social Connections"
             subtitle={`Connect and manage your social media accounts for ${currentWorkspace.name}`}
             icon={Share2}
-            backButton={{
-              label: 'Back to Dashboard',
-              onClick: () => router.push(`/workspace/${workspaceId}/dashboard`)
-            }}
           />
         </div>
 

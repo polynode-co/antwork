@@ -438,10 +438,6 @@ export default function MediaPage() {
               Upload Media
             </CorporateButton>
           }
-          backButton={{
-            label: 'Back to Dashboard',
-            onClick: () => router.push(`/workspace/${workspaceId}/dashboard`)
-          }}
         />
 
         {/* Stats Overview */}
