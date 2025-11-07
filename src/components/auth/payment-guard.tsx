@@ -40,24 +40,16 @@ export function PaymentGuard({ children }: PaymentGuardProps) {
     }
 
     // If payment method not collected, redirect to onboarding
+    // Onboarding is considered complete once payment is set up
     if (!userProfile?.paymentMethodCollected) {
       router.push('/onboarding');
       return;
     }
 
-    // Note: onboardingCompleted may already be true after payment setup,
-    // but users still need to complete brand profile before fully completing onboarding.
-    // Always allow access to brand-profile page regardless of onboardingCompleted status
-    // (users may still be completing the onboarding flow)
+    // Always allow access to brand-profile page (users may be completing onboarding flow)
     const isBrandProfilePage = pathname?.match(/^\/workspace\/[^/]+\/brand-profile$/);
     if (isBrandProfilePage) {
-      // Always allow access to brand profile page during onboarding flow
-      return;
-    }
-    
-    // If onboarding not completed, redirect to onboarding
-    if (!userProfile?.onboardingCompleted) {
-      router.push('/onboarding');
+      // Always allow access to brand profile page if payment is collected
       return;
     }
 
@@ -89,13 +81,8 @@ export function PaymentGuard({ children }: PaymentGuardProps) {
   // Always allow access to brand-profile page (users may be completing onboarding flow)
   const isBrandProfilePage = pathname?.match(/^\/workspace\/[^/]+\/brand-profile$/);
   if (isBrandProfilePage) {
-    // Always allow access to brand profile page
+    // Always allow access to brand profile page if payment is collected
     return <>{children}</>;
-  }
-  
-  // If onboarding not completed, don't render children (will redirect)
-  if (!userProfile?.onboardingCompleted) {
-    return <BrandedLoading message="Redirecting to onboarding..." size="sm" />;
   }
 
   // DEVELOPMENT MODE: Skip trial expiration check

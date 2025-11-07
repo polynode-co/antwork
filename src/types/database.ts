@@ -24,6 +24,34 @@ export interface User {
   stripeCustomerId?: string;
 }
 
+export interface BrandingColors {
+  primary?: string;
+  secondary?: string;
+  accent?: string;
+  background?: string;
+  textPrimary?: string;
+  textSecondary?: string;
+}
+
+export interface BrandingFont {
+  family: string;
+}
+
+export interface BrandingTypography {
+  fontFamilies?: {
+    primary?: string;
+    heading?: string;
+    code?: string;
+  };
+}
+
+export interface BrandingInfo {
+  logo?: string;
+  colors?: BrandingColors;
+  fonts?: BrandingFont[];
+  typography?: BrandingTypography;
+}
+
 export interface BrandProfile {
   workspaceId: string;
   website?: string;
@@ -40,6 +68,7 @@ export interface BrandProfile {
   competitiveDifferentiators: string;
   contentThemes: string;
   doNotMention: string;
+  branding?: BrandingInfo;
 }
 
 export type WorkspaceRole = 'owner' | 'admin' | 'member';

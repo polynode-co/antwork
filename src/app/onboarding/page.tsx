@@ -13,7 +13,7 @@ import { Input } from '@/components/ui/input';
 import Image from 'next/image';
 import { db } from '@/lib/firebase';
 import { collection, query, where, getDocs, doc, setDoc, getDoc, Timestamp } from 'firebase/firestore';
-import type { SocialAccount } from '@/types/database';
+import type { SocialAccount, BrandProfile } from '@/types/database';
 import { loadStripe } from '@stripe/stripe-js';
 import { Elements } from '@stripe/react-stripe-js';
 import { StripePaymentForm } from '@/components/forms/payment/stripe-payment-form';
@@ -735,30 +735,22 @@ export default function OnboardingPage() {
       
       // Save extracted brand data directly to brand profile
       try {
-        const brandProfileData: Record<string, string | Timestamp> = {
+        const brandProfileData: Partial<BrandProfile> & { updatedAt: Timestamp } = {
           workspaceId: targetWorkspaceId,
           updatedAt: Timestamp.now(),
         };
         
-        // Map extracted fields to brand profile fields
-        if (extractedData.brandName) brandProfileData.brandName = extractedData.brandName;
-        if (extractedData.tagline) brandProfileData.tagline = extractedData.tagline;
-        if (extractedData.mission) brandProfileData.mission = extractedData.mission;
-        if (extractedData.values) brandProfileData.values = extractedData.values;
-        if (extractedData.targetAudience) brandProfileData.targetAudience = extractedData.targetAudience;
-        if (extractedData.industry) {
-          // Normalize industry to match exact option from dropdown
-          const { normalizeIndustry } = await import('@/lib/industry-mapper');
-          brandProfileData.industry = normalizeIndustry(extractedData.industry);
+        // Save branding information from Firecrawl
+        if (extractedData.branding) {
+          brandProfileData.branding = extractedData.branding;
         }
+        
         if (websiteToExtract) brandProfileData.website = websiteToExtract;
         
         // Update workspace name with extracted brand name (or website URL as fallback)
         let workspaceName = 'My Workspace';
         
-        if (extractedData.brandName?.trim()) {
-          workspaceName = extractedData.brandName.trim();
-        } else if (websiteToExtract) {
+        if (websiteToExtract) {
           try {
             // Extract domain from website URL as fallback
             let urlString = websiteToExtract.trim();
@@ -773,10 +765,10 @@ export default function OnboardingPage() {
           }
         }
         
-        // Update workspace with name and logo
+        // Update workspace with name and logo from branding
         await DatabaseService.updateWorkspace(targetWorkspaceId, {
           name: workspaceName,
-          ...(extractedData.logoUrl ? { logoUrl: extractedData.logoUrl } : {})
+          ...(extractedData.branding?.logo ? { logoUrl: extractedData.branding.logo } : {})
         });
         
         // Save brand profile
@@ -785,6 +777,11 @@ export default function OnboardingPage() {
         
         console.log('[Brand Extraction] Brand profile saved successfully');
         console.log('[Brand Extraction] Workspace name updated to:', workspaceName);
+        console.log('[Brand Extraction] Branding data saved:', {
+          hasLogo: !!extractedData.branding?.logo,
+          hasColors: !!extractedData.branding?.colors,
+          fontCount: extractedData.branding?.fonts?.length || 0,
+        });
         
         // Refresh workspace data to update name and logo
         await refreshData();
