@@ -11,9 +11,10 @@ interface FacebookPreviewProps {
   post: ScheduledPost
   account: SocialAccount
   mediaTypes?: Map<string, 'image' | 'video' | 'pdf' | 'other'>
+  theme?: 'light' | 'dark'
 }
 
-export function FacebookPreview({ post, account, mediaTypes }: FacebookPreviewProps) {
+export function FacebookPreview({ post, account, mediaTypes, theme = 'light' }: FacebookPreviewProps) {
   const displayContent = post.content?.text || ''
   const mediaUrls = post.content?.mediaUrls || []
   const userName = account.accountName
@@ -22,31 +23,33 @@ export function FacebookPreview({ post, account, mediaTypes }: FacebookPreviewPr
   const { videoUrls, imageUrls, videoSignedUrls, videoLoadingStates } = useVideoHandling(mediaUrls, mediaTypes)
   const hasVideos = videoUrls.length > 0
   const hasImages = imageUrls.length > 0 && !hasVideos
+  
+  const isDark = theme === 'dark'
 
   return (
-    <div className="bg-white border border-gray-300 rounded-lg">
+    <div className={`${isDark ? 'bg-black border-gray-700' : 'bg-white border-gray-300'} border rounded-lg`}>
       <div className="p-4">
-        <div className="flex gap-3 mb-3">
-          <Avatar className="w-10 h-10">
-            <AvatarImage src={userAvatar} />
-            <AvatarFallback className="bg-palette-navy text-white">
-              {userName.charAt(0).toUpperCase()}
-            </AvatarFallback>
-          </Avatar>
-          <div className="flex-1">
-            <div className="font-semibold text-palette-navy">{userName}</div>
-            <div className="text-xs text-gray-500">Just now · 🌎</div>
+          <div className="flex gap-3 mb-3">
+            <Avatar className="w-10 h-10">
+              <AvatarImage src={userAvatar} />
+              <AvatarFallback className="bg-palette-navy text-white">
+                {userName.charAt(0).toUpperCase()}
+              </AvatarFallback>
+            </Avatar>
+            <div className="flex-1">
+              <div className={`font-semibold ${isDark ? 'text-white' : 'text-palette-navy'}`}>{userName}</div>
+              <div className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>Just now · 🌎</div>
+            </div>
           </div>
-        </div>
         
-        <p className="text-palette-navy whitespace-pre-wrap break-words mb-3">
+        <p className={`whitespace-pre-wrap break-words mb-3 ${isDark ? 'text-white' : 'text-palette-navy'}`}>
           {renderBoldText(displayContent)}
         </p>
       </div>
 
       {/* Videos */}
       {hasVideos && (
-        <div className="border-t border-gray-200">
+        <div className={`border-t ${isDark ? 'border-gray-700' : 'border-gray-200'}`}>
           {videoUrls.map((url, index) => {
             const videoUrl = videoSignedUrls.get(url) || url
             const isLoading = videoLoadingStates.get(url) ?? false
@@ -73,7 +76,7 @@ export function FacebookPreview({ post, account, mediaTypes }: FacebookPreviewPr
 
       {/* Images */}
       {hasImages && (
-        <div className="border-t border-gray-200">
+        <div className={`border-t ${isDark ? 'border-gray-700' : 'border-gray-200'}`}>
           {imageUrls.map((url, index) => (
             <div key={index} className="relative bg-black aspect-video">
               <Image
@@ -88,15 +91,15 @@ export function FacebookPreview({ post, account, mediaTypes }: FacebookPreviewPr
         </div>
       )}
 
-      <div className="p-2 border-t border-gray-200">
+      <div className={`p-2 border-t ${isDark ? 'border-gray-700 bg-black' : 'border-gray-200'}`}>
         <div className="flex items-center justify-around">
-          <button className="flex items-center gap-2 py-2 px-4 hover:bg-gray-100 rounded transition-colors text-gray-600">
+          <button className={`flex items-center gap-2 py-2 px-4 rounded transition-colors ${isDark ? 'hover:bg-gray-800 text-gray-300' : 'hover:bg-gray-100 text-gray-600'}`}>
             <span className="text-sm font-medium">👍 Like</span>
           </button>
-          <button className="flex items-center gap-2 py-2 px-4 hover:bg-gray-100 rounded transition-colors text-gray-600">
+          <button className={`flex items-center gap-2 py-2 px-4 rounded transition-colors ${isDark ? 'hover:bg-gray-800 text-gray-300' : 'hover:bg-gray-100 text-gray-600'}`}>
             <span className="text-sm font-medium">💬 Comment</span>
           </button>
-          <button className="flex items-center gap-2 py-2 px-4 hover:bg-gray-100 rounded transition-colors text-gray-600">
+          <button className={`flex items-center gap-2 py-2 px-4 rounded transition-colors ${isDark ? 'hover:bg-gray-800 text-gray-300' : 'hover:bg-gray-100 text-gray-600'}`}>
             <span className="text-sm font-medium">↗️ Share</span>
           </button>
         </div>

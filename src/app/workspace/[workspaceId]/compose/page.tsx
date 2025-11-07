@@ -20,9 +20,9 @@ import { DatabaseService } from '@/services/database-service'
 import { StorageService } from '@/services/storage-service'
 import { ScheduledPost } from '@/types/database'
 import { toast } from 'sonner'
-import Image from 'next/image'
 import { Button } from '@/components/ui/button'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { PreviewWithHeader } from '@/components/posts/platform-previews/preview-with-header'
 
 export default function ComposePage() {
   const params = useParams()
@@ -316,62 +316,6 @@ export default function ComposePage() {
   // Get selected accounts for preview
   const selectedAccounts = socialAccounts.filter(account => selectedPlatforms.includes(account.id))
 
-  // Get platform logo path
-  const getPlatformLogo = (platform: string) => {
-    switch (platform) {
-      case 'linkedin':
-        return '/linkedin-logo.svg'
-      case 'x':
-        return '/x-logo.svg'
-      case 'facebook':
-        return '/facebook-logo.svg'
-      case 'threads':
-        return '/threads-logo.webp'
-      case 'youtube':
-        return '/youtube-logo.svg'
-      case 'instagram':
-        return '/instagram-logo.png'
-      case 'reddit':
-        return '/reddit-logo.svg'
-      case 'tiktok':
-        return '/tiktok-logo.svg'
-      case 'pinterest':
-        return '/pinterest-logo.svg'
-      case 'discord':
-        return '/discord-logo.svg'
-      default:
-        return null
-    }
-  }
-
-  // Get platform display name
-  const getPlatformDisplayName = (platform: string) => {
-    switch (platform) {
-      case 'x':
-        return 'X (Twitter)'
-      case 'linkedin':
-        return 'LinkedIn'
-      case 'facebook':
-        return 'Facebook'
-      case 'threads':
-        return 'Threads'
-      case 'youtube':
-        return 'YouTube'
-      case 'instagram':
-        return 'Instagram'
-      case 'reddit':
-        return 'Reddit'
-      case 'tiktok':
-        return 'TikTok'
-      case 'pinterest':
-        return 'Pinterest'
-      case 'discord':
-        return 'Discord'
-      default:
-        return platform
-    }
-  }
-
   // Create media types mapping for preview
   const mediaTypesMap = new Map<string, 'image' | 'video' | 'pdf' | 'other'>()
   mediaFiles.forEach(file => {
@@ -381,20 +325,20 @@ export default function ComposePage() {
   })
 
   // Render platform preview based on account platform
-  const renderPlatformPreview = (account: typeof socialAccounts[0]) => {
+  const renderPlatformPreview = (account: typeof socialAccounts[0], theme: 'light' | 'dark') => {
     switch (account.platform) {
       case 'x':
-        return <XPreview post={previewPost} account={account} mediaTypes={mediaTypesMap} />
+        return <XPreview post={previewPost} account={account} mediaTypes={mediaTypesMap} theme={theme} />
       case 'linkedin':
-        return <LinkedInPreview post={previewPost} account={account} mediaTypes={mediaTypesMap} />
+        return <LinkedInPreview post={previewPost} account={account} mediaTypes={mediaTypesMap} theme={theme} />
       case 'facebook':
-        return <FacebookPreview post={previewPost} account={account} mediaTypes={mediaTypesMap} />
+        return <FacebookPreview post={previewPost} account={account} mediaTypes={mediaTypesMap} theme={theme} />
       case 'threads':
-        return <ThreadsPreview post={previewPost} account={account} mediaTypes={mediaTypesMap} />
+        return <ThreadsPreview post={previewPost} account={account} mediaTypes={mediaTypesMap} theme={theme} />
       case 'reddit':
-        return <RedditPreview post={previewPost} account={account} mediaTypes={mediaTypesMap} />
+        return <RedditPreview post={previewPost} account={account} mediaTypes={mediaTypesMap} theme={theme} />
       default:
-        return <GenericPreview post={previewPost} account={account} mediaTypes={mediaTypesMap} />
+        return <GenericPreview post={previewPost} account={account} mediaTypes={mediaTypesMap} theme={theme} />
     }
   }
 
@@ -511,32 +455,13 @@ export default function ComposePage() {
                   </div>
                 ) : (
                   <div className={`${isFormCollapsed ? 'grid grid-cols-2 gap-6' : 'space-y-6'}`}>
-                    {selectedAccounts.map((account) => {
-                      const logoPath = getPlatformLogo(account.platform)
-                      const displayName = getPlatformDisplayName(account.platform)
-                      
-                      return (
-                        <div key={account.id} className="space-y-2">
-                          <div className="flex items-center gap-2 mb-2">
-                            {logoPath && (
-                              <div className="w-5 h-5 flex items-center justify-center flex-shrink-0">
-                                <Image
-                                  src={logoPath}
-                                  alt={displayName}
-                                  width={20}
-                                  height={20}
-                                  className="object-contain w-full h-full"
-                                />
-                              </div>
-                            )}
-                            <h3 className="text-sm font-semibold text-gray-700">
-                              {displayName}
-                            </h3>
-                          </div>
-                          {renderPlatformPreview(account)}
-                        </div>
-                      )
-                    })}
+                  {selectedAccounts.map((account) => {
+                    return (
+                      <PreviewWithHeader key={account.id} account={account}>
+                        {(theme) => renderPlatformPreview(account, theme)}
+                      </PreviewWithHeader>
+                    )
+                  })}
                   </div>
                 )}
               </div>

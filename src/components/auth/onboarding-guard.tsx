@@ -43,10 +43,9 @@ export function OnboardingGuard({ children }: OnboardingGuardProps) {
       return; // Always allow access to brand profile page if payment is collected
     }
     
-    // Redirect to /onboarding if authenticated but onboarding not completed
-    // However, allow access to brand-profile page during onboarding flow (even if onboardingCompleted is already true)
-    // since onboardingCompleted may be set during payment setup, but users still need to save their brand profile
-    if (user && userProfile && !userProfile.onboardingCompleted) {
+    // Redirect to /onboarding if authenticated but payment method not collected
+    // Onboarding is considered complete once payment is set up
+    if (user && userProfile && !userProfile.paymentMethodCollected) {
       // Only redirect if not already on an onboarding-related page
       if (!pathname?.startsWith('/onboarding')) {
         router.push('/onboarding');

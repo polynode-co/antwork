@@ -140,7 +140,8 @@ export default function BrandProfilePage() {
     keyMessages: '',
     competitiveDifferentiators: '',
     contentThemes: '',
-    doNotMention: ''
+    doNotMention: '',
+    branding: undefined
   })
 
   // Selected chips state (for other multi-select fields)
@@ -212,7 +213,8 @@ export default function BrandProfilePage() {
         keyMessages: '',
         competitiveDifferentiators: '',
         contentThemes: '',
-        doNotMention: ''
+        doNotMention: '',
+        branding: undefined
       })
       
       try {
@@ -242,7 +244,8 @@ export default function BrandProfilePage() {
             keyMessages: '',
             competitiveDifferentiators: '',
             contentThemes: '',
-            doNotMention: ''
+            doNotMention: '',
+            branding: undefined
           }
         }
         
@@ -289,7 +292,8 @@ export default function BrandProfilePage() {
         keyMessages: '',
         competitiveDifferentiators: '',
         contentThemes: '',
-        doNotMention: ''
+        doNotMention: '',
+        branding: undefined
       })
       setIsLoading(false)
     }
@@ -568,12 +572,12 @@ export default function BrandProfilePage() {
         </div>
 
         {/* Profile Completion Bar */}
-        <Card className={`border-2 shadow-lg transition-all duration-300 ${
+        <div className={`rounded-lg transition-all duration-300 ${
           isProfileComplete 
-            ? 'bg-gradient-to-br from-green-50 to-emerald-50 border-green-300/60' 
-            : 'bg-gradient-to-br from-amber-50 to-orange-50 border-amber-300/60'
+            ? 'bg-gradient-to-br from-green-50 to-emerald-50' 
+            : 'bg-gradient-to-br from-amber-50 to-orange-50'
         }`}>
-          <CardContent className="pt-4 pb-4">
+          <div className="pt-4 pb-4 px-6">
             <div className="space-y-3">
               <div className="flex items-start justify-between gap-6">
                 <div className="flex items-start gap-3 flex-1">
@@ -636,8 +640,196 @@ export default function BrandProfilePage() {
                 )}
               </div>
             </div>
-          </CardContent>
-        </Card>
+          </div>
+        </div>
+
+        {/* Branding Information */}
+        {brandProfile.branding && (
+          <Card className="border border-gray-300 bg-white shadow-md hover:shadow-xl transition-all duration-300 group">
+            <CardHeader className="border-b border-gray-200/60 bg-gradient-to-r from-indigo-50/50 to-transparent">
+              <div className="flex items-center gap-3">
+                <div className="w-11 h-11 bg-gradient-to-br from-indigo-500 to-indigo-600 rounded-xl flex items-center justify-center shadow-md group-hover:scale-110 transition-transform duration-300">
+                  <Palette className="h-6 w-6 text-white" />
+                </div>
+                <div>
+                  <CardTitle className="text-palette-navy text-lg font-semibold">Branding</CardTitle>
+                  <CardDescription className="text-sm mt-0.5">Visual identity extracted from your website</CardDescription>
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent className="space-y-6 pt-6">
+              {/* Logo */}
+              {brandProfile.branding.logo && (
+                <div className="space-y-2.5">
+                  <Label className="text-palette-navy flex items-center gap-2 text-sm font-semibold">
+                    <ImageIcon className="h-4 w-4 text-indigo-500" />
+                    Extracted Logo
+                  </Label>
+                  <div className="flex items-center gap-4">
+                    <div className="relative w-24 h-24 border-2 border-gray-300 rounded-lg overflow-hidden bg-gray-50">
+                      <Image
+                        src={brandProfile.branding.logo}
+                        alt="Brand logo"
+                        fill
+                        className="object-contain"
+                        unoptimized
+                        onError={(e) => {
+                          const target = e.target as HTMLImageElement;
+                          target.style.display = 'none';
+                        }}
+                      />
+                    </div>
+                    <div className="flex-1">
+                      <p className="text-sm text-gray-600 break-all">{brandProfile.branding.logo}</p>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Colors */}
+              {brandProfile.branding.colors && (
+                <div className="space-y-2.5">
+                  <Label className="text-palette-navy flex items-center gap-2 text-sm font-semibold">
+                    <Palette className="h-4 w-4 text-indigo-500" />
+                    Color Palette
+                  </Label>
+                  <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+                    {brandProfile.branding.colors.primary && (
+                      <div className="flex items-center gap-2 p-2 bg-gray-50 rounded-lg border border-gray-200">
+                        <div 
+                          className="w-8 h-8 rounded border border-gray-300"
+                          style={{ backgroundColor: brandProfile.branding.colors.primary }}
+                        />
+                        <div className="flex-1 min-w-0">
+                          <p className="text-xs font-medium text-gray-700">Primary</p>
+                          <p className="text-xs text-gray-500 truncate">{brandProfile.branding.colors.primary}</p>
+                        </div>
+                      </div>
+                    )}
+                    {brandProfile.branding.colors.secondary && (
+                      <div className="flex items-center gap-2 p-2 bg-gray-50 rounded-lg border border-gray-200">
+                        <div 
+                          className="w-8 h-8 rounded border border-gray-300"
+                          style={{ backgroundColor: brandProfile.branding.colors.secondary }}
+                        />
+                        <div className="flex-1 min-w-0">
+                          <p className="text-xs font-medium text-gray-700">Secondary</p>
+                          <p className="text-xs text-gray-500 truncate">{brandProfile.branding.colors.secondary}</p>
+                        </div>
+                      </div>
+                    )}
+                    {brandProfile.branding.colors.accent && (
+                      <div className="flex items-center gap-2 p-2 bg-gray-50 rounded-lg border border-gray-200">
+                        <div 
+                          className="w-8 h-8 rounded border border-gray-300"
+                          style={{ backgroundColor: brandProfile.branding.colors.accent }}
+                        />
+                        <div className="flex-1 min-w-0">
+                          <p className="text-xs font-medium text-gray-700">Accent</p>
+                          <p className="text-xs text-gray-500 truncate">{brandProfile.branding.colors.accent}</p>
+                        </div>
+                      </div>
+                    )}
+                    {brandProfile.branding.colors.background && (
+                      <div className="flex items-center gap-2 p-2 bg-gray-50 rounded-lg border border-gray-200">
+                        <div 
+                          className="w-8 h-8 rounded border border-gray-300"
+                          style={{ backgroundColor: brandProfile.branding.colors.background }}
+                        />
+                        <div className="flex-1 min-w-0">
+                          <p className="text-xs font-medium text-gray-700">Background</p>
+                          <p className="text-xs text-gray-500 truncate">{brandProfile.branding.colors.background}</p>
+                        </div>
+                      </div>
+                    )}
+                    {brandProfile.branding.colors.textPrimary && (
+                      <div className="flex items-center gap-2 p-2 bg-gray-50 rounded-lg border border-gray-200">
+                        <div 
+                          className="w-8 h-8 rounded border border-gray-300"
+                          style={{ backgroundColor: brandProfile.branding.colors.textPrimary }}
+                        />
+                        <div className="flex-1 min-w-0">
+                          <p className="text-xs font-medium text-gray-700">Text Primary</p>
+                          <p className="text-xs text-gray-500 truncate">{brandProfile.branding.colors.textPrimary}</p>
+                        </div>
+                      </div>
+                    )}
+                    {brandProfile.branding.colors.textSecondary && (
+                      <div className="flex items-center gap-2 p-2 bg-gray-50 rounded-lg border border-gray-200">
+                        <div 
+                          className="w-8 h-8 rounded border border-gray-300"
+                          style={{ backgroundColor: brandProfile.branding.colors.textSecondary }}
+                        />
+                        <div className="flex-1 min-w-0">
+                          <p className="text-xs font-medium text-gray-700">Text Secondary</p>
+                          <p className="text-xs text-gray-500 truncate">{brandProfile.branding.colors.textSecondary}</p>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* Fonts */}
+              {brandProfile.branding.fonts && brandProfile.branding.fonts.length > 0 && (
+                <div className="space-y-2.5">
+                  <Label className="text-palette-navy flex items-center gap-2 text-sm font-semibold">
+                    <FileText className="h-4 w-4 text-indigo-500" />
+                    Fonts
+                  </Label>
+                  <div className="flex flex-wrap gap-2">
+                    {brandProfile.branding.fonts.map((font, index) => (
+                      <Badge
+                        key={index}
+                        variant="outline"
+                        className="bg-indigo-50 text-indigo-700 border-indigo-200 px-3 py-1"
+                        style={{ fontFamily: font.family }}
+                      >
+                        {font.family}
+                      </Badge>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Typography */}
+              {brandProfile.branding.typography?.fontFamilies && (
+                <div className="space-y-2.5">
+                  <Label className="text-palette-navy flex items-center gap-2 text-sm font-semibold">
+                    <FileText className="h-4 w-4 text-indigo-500" />
+                    Typography
+                  </Label>
+                  <div className="space-y-2">
+                    {brandProfile.branding.typography.fontFamilies.primary && (
+                      <div className="p-3 bg-gray-50 rounded-lg border border-gray-200">
+                        <p className="text-xs font-medium text-gray-700 mb-1">Primary Font</p>
+                        <p className="text-sm text-gray-600" style={{ fontFamily: brandProfile.branding.typography.fontFamilies.primary }}>
+                          {brandProfile.branding.typography.fontFamilies.primary}
+                        </p>
+                      </div>
+                    )}
+                    {brandProfile.branding.typography.fontFamilies.heading && (
+                      <div className="p-3 bg-gray-50 rounded-lg border border-gray-200">
+                        <p className="text-xs font-medium text-gray-700 mb-1">Heading Font</p>
+                        <p className="text-sm text-gray-600" style={{ fontFamily: brandProfile.branding.typography.fontFamilies.heading }}>
+                          {brandProfile.branding.typography.fontFamilies.heading}
+                        </p>
+                      </div>
+                    )}
+                    {brandProfile.branding.typography.fontFamilies.code && (
+                      <div className="p-3 bg-gray-50 rounded-lg border border-gray-200">
+                        <p className="text-xs font-medium text-gray-700 mb-1">Code Font</p>
+                        <p className="text-sm text-gray-600" style={{ fontFamily: brandProfile.branding.typography.fontFamilies.code }}>
+                          {brandProfile.branding.typography.fontFamilies.code}
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        )}
 
         {/* Two Column Grid */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">

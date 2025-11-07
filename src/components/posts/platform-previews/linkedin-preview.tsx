@@ -49,7 +49,11 @@ function getSiteName(domain: string): string {
   return domain
 }
 
-export function LinkedInPreview({ post, account, mediaTypes }: LinkedInPreviewProps) {
+interface LinkedInPreviewPropsExtended extends LinkedInPreviewProps {
+  theme?: 'light' | 'dark'
+}
+
+export function LinkedInPreview({ post, account, mediaTypes, theme = 'light' }: LinkedInPreviewPropsExtended) {
   const { userProfile } = useAuth()
   const displayContent = post.content?.text || ''
   const hasMedia = post.content?.mediaUrls && post.content.mediaUrls.length > 0
@@ -129,10 +133,12 @@ export function LinkedInPreview({ post, account, mediaTypes }: LinkedInPreviewPr
   }, [lastUrl])
 
 
+  const isDark = theme === 'dark'
+  
   return (
-    <div className="bg-white border border-gray-300 rounded-lg overflow-hidden">
+    <div className={`${isDark ? 'bg-black border-gray-700' : 'bg-white border-gray-300'} border rounded-lg overflow-hidden`}>
       {/* Header */}
-      <div className="p-4 pb-3">
+      <div className={`p-4 pb-3 ${isDark ? 'bg-black' : ''}`}>
         <div className="flex gap-3 mb-3">
           <Avatar className="w-12 h-12 flex-shrink-0">
             <AvatarImage src={userAvatar} />
@@ -142,40 +148,40 @@ export function LinkedInPreview({ post, account, mediaTypes }: LinkedInPreviewPr
           </Avatar>
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-1.5 mb-0.5">
-              <span className="font-semibold text-gray-800 text-[14px] leading-tight">{userName}</span>
+              <span className={`font-semibold text-[14px] leading-tight ${isDark ? 'text-white' : 'text-gray-800'}`}>{userName}</span>
               <div className="relative flex-shrink-0 w-3.5 h-3.5">
                 <svg viewBox="0 0 16 16" fill="none" className="w-3.5 h-3.5">
                   <path d="M8 0L2 3v5c0 4.5 3.5 7.5 6 8.5 2.5-1 6-4 6-8.5V3L8 0z" fill="#4B5563"/>
                   <path d="M5.5 8l2 2 3-3" stroke="white" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
                 </svg>
               </div>
-              <span className="text-gray-500 text-[10px] leading-none">•</span>
-              <span className="text-gray-600 text-[14px] font-normal">You</span>
+              <span className={`text-[10px] leading-none ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>•</span>
+              <span className={`text-[14px] font-normal ${isDark ? 'text-gray-300' : 'text-gray-600'}`}>You</span>
             </div>
-            <div className="text-xs text-gray-600 leading-tight mb-1 line-clamp-2">
+            <div className={`text-xs leading-tight mb-1 line-clamp-2 ${isDark ? 'text-gray-300' : 'text-gray-600'}`}>
               {profileTitle}
             </div>
-            <div className="flex items-center gap-1 text-xs text-gray-500">
+            <div className={`flex items-center gap-1 text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>
               <span>4d</span>
               <span>•</span>
-              <Globe className="h-3 w-3 text-gray-600" />
+              <Globe className={`h-3 w-3 ${isDark ? 'text-gray-400' : 'text-gray-600'}`} />
             </div>
           </div>
-          <button className="text-gray-500 hover:text-gray-700 p-1">
+          <button className={`p-1 ${isDark ? 'text-gray-400 hover:text-gray-300' : 'text-gray-500 hover:text-gray-700'}`}>
             <MoreHorizontal className="h-5 w-5" />
           </button>
         </div>
         
         {/* Post Content */}
         {contentWithoutUrls && (
-          <p className="text-[#000000E6] text-[14px] leading-[1.4] whitespace-pre-wrap break-words mb-3">
+          <p className={`text-[14px] leading-[1.4] whitespace-pre-wrap break-words mb-3 ${isDark ? 'text-white' : 'text-[#000000E6]'}`}>
             {renderBoldText(contentWithoutUrls)}
           </p>
         )}
 
         {/* Link Preview - Only show the last URL */}
         {hasLinks && lastUrl && (
-          <div className="border border-gray-200 rounded-lg overflow-hidden mb-3 hover:bg-gray-50 transition-colors cursor-pointer">
+            <div className={`border rounded-lg overflow-hidden mb-3 transition-colors cursor-pointer ${isDark ? 'border-gray-700 hover:bg-gray-900' : 'border-gray-200 hover:bg-gray-50'}`}>
             {isLoadingMetadata ? (
               <div className="flex items-center justify-center p-8">
                 <Loader2 className="h-5 w-5 animate-spin text-gray-400" />
@@ -206,18 +212,18 @@ export function LinkedInPreview({ post, account, mediaTypes }: LinkedInPreviewPr
                   </div>
                 )}
                 {/* Right side - content */}
-                <div className="flex-1 p-3 bg-white min-w-0">
+                <div className={`flex-1 p-3 min-w-0 ${isDark ? 'bg-gray-900' : 'bg-white'}`}>
                   {linkMetadata.title && (
-                    <div className="font-semibold text-gray-900 text-sm mb-1 line-clamp-2">
+                    <div className={`font-semibold text-sm mb-1 line-clamp-2 ${isDark ? 'text-white' : 'text-gray-900'}`}>
                       {linkMetadata.title}
                     </div>
                   )}
                   {linkMetadata.description && (
-                    <div className="text-xs text-gray-600 mb-1 line-clamp-2">
+                    <div className={`text-xs mb-1 line-clamp-2 ${isDark ? 'text-gray-300' : 'text-gray-600'}`}>
                       {linkMetadata.description}
                     </div>
                   )}
-                  <div className="text-xs text-gray-500">
+                  <div className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>
                     {linkMetadata.siteName || getDomain(lastUrl)}
                   </div>
                 </div>
@@ -232,11 +238,11 @@ export function LinkedInPreview({ post, account, mediaTypes }: LinkedInPreviewPr
                     </span>
                   </div>
                 </div>
-                <div className="flex-1 p-3 bg-white">
-                  <div className="font-semibold text-gray-900 text-sm mb-0.5">
+                <div className={`flex-1 p-3 ${isDark ? 'bg-gray-900' : 'bg-white'}`}>
+                  <div className={`font-semibold text-sm mb-0.5 ${isDark ? 'text-white' : 'text-gray-900'}`}>
                     {getSiteName(getDomain(lastUrl))}
                   </div>
-                  <div className="text-xs text-gray-500">{getDomain(lastUrl)}</div>
+                  <div className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>{getDomain(lastUrl)}</div>
                 </div>
               </div>
             )}
@@ -246,7 +252,7 @@ export function LinkedInPreview({ post, account, mediaTypes }: LinkedInPreviewPr
 
       {/* Media */}
       {hasMedia && !hasLinks && (
-        <div className="border-t border-gray-200">
+        <div className={`border-t ${isDark ? 'border-gray-700' : 'border-gray-200'}`}>
           {/* Videos */}
           {hasVideos && videoUrls.map((url, index) => {
             // Use signed URL if available, otherwise use original URL
@@ -312,35 +318,35 @@ export function LinkedInPreview({ post, account, mediaTypes }: LinkedInPreviewPr
       )}
 
       {/* Action Buttons */}
-      <div className="flex items-center border-t border-gray-200 px-4 py-2">
+      <div className={`flex items-center border-t px-4 py-2 ${isDark ? 'border-gray-700 bg-black' : 'border-gray-200'}`}>
         {/* Profile picture with dropdown */}
-        <button className="flex items-center gap-1 mr-4 flex-shrink-0 hover:bg-black/5 rounded-lg px-1.5 py-1 transition-colors">
+        <button className={`flex items-center gap-1 mr-4 flex-shrink-0 rounded-lg px-1.5 py-1 transition-colors ${isDark ? 'hover:bg-gray-800' : 'hover:bg-black/5'}`}>
           <Avatar className="w-8 h-8">
             <AvatarImage src={userAvatar} />
             <AvatarFallback className="bg-[#0A66C2] text-white text-xs">
               {userName.charAt(0).toUpperCase()}
             </AvatarFallback>
           </Avatar>
-          <ChevronDown className="h-4 w-4 text-gray-600" />
+          <ChevronDown className={`h-4 w-4 ${isDark ? 'text-gray-400' : 'text-gray-600'}`} />
         </button>
         
         {/* Action buttons */}
         <div className="flex items-center flex-1">
-          <button className="flex-1 flex items-center justify-center gap-2 py-2 hover:bg-black/5 rounded transition-colors text-gray-700">
-            <ThumbsUp className="h-5 w-5 text-gray-700" />
-            <span className="text-sm font-medium text-gray-700">Like</span>
+          <button className={`flex-1 flex items-center justify-center gap-2 py-2 rounded transition-colors ${isDark ? 'hover:bg-gray-800 text-gray-300' : 'hover:bg-black/5 text-gray-700'}`}>
+            <ThumbsUp className={`h-5 w-5 ${isDark ? 'text-gray-300' : 'text-gray-700'}`} />
+            <span className={`text-sm font-medium ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Like</span>
           </button>
-          <button className="flex-1 flex items-center justify-center gap-2 py-2 hover:bg-black/5 rounded transition-colors text-gray-700">
-            <MessageCircle className="h-5 w-5 text-gray-700" />
-            <span className="text-sm font-medium text-gray-700">Comment</span>
+          <button className={`flex-1 flex items-center justify-center gap-2 py-2 rounded transition-colors ${isDark ? 'hover:bg-gray-800 text-gray-300' : 'hover:bg-black/5 text-gray-700'}`}>
+            <MessageCircle className={`h-5 w-5 ${isDark ? 'text-gray-300' : 'text-gray-700'}`} />
+            <span className={`text-sm font-medium ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Comment</span>
           </button>
-          <button className="flex-1 flex items-center justify-center gap-2 py-2 hover:bg-black/5 rounded transition-colors text-gray-700">
-            <Repeat2 className="h-5 w-5 text-gray-700" />
-            <span className="text-sm font-medium text-gray-700">Repost</span>
+          <button className={`flex-1 flex items-center justify-center gap-2 py-2 rounded transition-colors ${isDark ? 'hover:bg-gray-800 text-gray-300' : 'hover:bg-black/5 text-gray-700'}`}>
+            <Repeat2 className={`h-5 w-5 ${isDark ? 'text-gray-300' : 'text-gray-700'}`} />
+            <span className={`text-sm font-medium ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Repost</span>
           </button>
-          <button className="flex-1 flex items-center justify-center gap-2 py-2 hover:bg-black/5 rounded transition-colors text-gray-700">
-            <Send className="h-5 w-5 text-gray-700" />
-            <span className="text-sm font-medium text-gray-700">Send</span>
+          <button className={`flex-1 flex items-center justify-center gap-2 py-2 rounded transition-colors ${isDark ? 'hover:bg-gray-800 text-gray-300' : 'hover:bg-black/5 text-gray-700'}`}>
+            <Send className={`h-5 w-5 ${isDark ? 'text-gray-300' : 'text-gray-700'}`} />
+            <span className={`text-sm font-medium ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Send</span>
           </button>
         </div>
       </div>

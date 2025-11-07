@@ -12,6 +12,7 @@ interface ThreadsPreviewProps {
   post: ScheduledPost
   account: SocialAccount
   mediaTypes?: Map<string, 'image' | 'video' | 'pdf' | 'other'>
+  theme?: 'light' | 'dark'
 }
 
 interface VideoThumbnailProps {
@@ -114,7 +115,7 @@ function VideoThumbnail({ url, videoUrl, isVideo, isLoading, isSingleItem }: Vid
   )
 }
 
-export function ThreadsPreview({ post, account, mediaTypes }: ThreadsPreviewProps) {
+export function ThreadsPreview({ post, account, mediaTypes, theme = 'light' }: ThreadsPreviewProps) {
   const displayContent = post.content?.text || ''
   const hasMedia = post.content?.mediaUrls && post.content.mediaUrls.length > 0
   const mediaUrls = post.content?.mediaUrls || []
@@ -126,9 +127,11 @@ export function ThreadsPreview({ post, account, mediaTypes }: ThreadsPreviewProp
   
   // Combine all media for carousel display - prioritize videos, but show all if mixed
   const allMedia = hasVideos ? videoUrls : imageUrls
+  
+  const isDark = theme === 'dark'
 
   return (
-    <div className="bg-[#1a1a1a] border border-gray-700 rounded-lg p-4">
+    <div className={`${isDark ? 'bg-[#1a1a1a] border-gray-700' : 'bg-white border-gray-300'} border rounded-lg p-4`}>
       {/* Header with user info and menu */}
       <div className="flex items-start gap-3 mb-3">
         <Avatar className="w-10 h-10 flex-shrink-0">
@@ -140,10 +143,10 @@ export function ThreadsPreview({ post, account, mediaTypes }: ThreadsPreviewProp
         <div className="flex-1 min-w-0">
           <div className="flex items-center justify-between mb-1">
             <div className="flex flex-col">
-              <span className="font-semibold text-white text-sm">{userName}</span>
-              <span className="text-gray-400 text-xs">1m</span>
+              <span className={`font-semibold text-sm ${isDark ? 'text-white' : 'text-gray-900'}`}>{userName}</span>
+              <span className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>1m</span>
             </div>
-            <button className="text-gray-400 hover:text-gray-300">
+            <button className={isDark ? 'text-gray-400 hover:text-gray-300' : 'text-gray-500 hover:text-gray-700'}>
               <MoreHorizontal className="w-5 h-5" />
             </button>
           </div>
@@ -152,7 +155,7 @@ export function ThreadsPreview({ post, account, mediaTypes }: ThreadsPreviewProp
 
       {/* Post content */}
       <div className="mb-3">
-        <p className="text-white whitespace-pre-wrap break-words text-sm">
+        <p className={`whitespace-pre-wrap break-words text-sm ${isDark ? 'text-white' : 'text-gray-900'}`}>
           {renderBoldText(displayContent)}
         </p>
       </div>
@@ -181,17 +184,17 @@ export function ThreadsPreview({ post, account, mediaTypes }: ThreadsPreviewProp
       )}
 
       {/* Interaction icons */}
-      <div className="flex items-center gap-6 text-gray-400">
-        <button className="hover:text-white transition-colors">
+      <div className={`flex items-center gap-6 ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>
+        <button className={isDark ? 'hover:text-white transition-colors' : 'hover:text-gray-700 transition-colors'}>
           <Heart className="w-5 h-5 stroke-2" />
         </button>
-        <button className="hover:text-white transition-colors">
+        <button className={isDark ? 'hover:text-white transition-colors' : 'hover:text-gray-700 transition-colors'}>
           <MessageCircle className="w-5 h-5 stroke-2" />
         </button>
-        <button className="hover:text-white transition-colors">
+        <button className={isDark ? 'hover:text-white transition-colors' : 'hover:text-gray-700 transition-colors'}>
           <Repeat2 className="w-5 h-5 stroke-2" />
         </button>
-        <button className="hover:text-white transition-colors">
+        <button className={isDark ? 'hover:text-white transition-colors' : 'hover:text-gray-700 transition-colors'}>
           <Send className="w-5 h-5 stroke-2" />
         </button>
       </div>
