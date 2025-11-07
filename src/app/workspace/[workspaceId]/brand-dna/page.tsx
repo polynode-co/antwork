@@ -1782,7 +1782,7 @@ export default function BrandProfilePage() {
                 <div className="space-y-2.5">
                   <Label className="text-palette-navy flex items-center gap-2 text-sm font-semibold">
                     <Megaphone className="h-4 w-4 text-green-500" />
-                    Favorite Social/Media Platforms
+                    Where Do They Usually Hang Out?
                   </Label>
                   <PlatformLogoSelector
                     options={PLATFORM_OPTIONS}

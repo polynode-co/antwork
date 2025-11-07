@@ -292,10 +292,7 @@ export default function PostsPage() {
               Create Post
             </CorporateButton>
           }
-          backButton={{
-            label: 'See campaigns',
-            onClick: () => router.push(`/workspace/${workspaceId}/campaigns`)
-          }}
+
         />
 
         {/* Stats Overview */}
