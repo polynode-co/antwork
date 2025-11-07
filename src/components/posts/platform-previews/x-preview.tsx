@@ -12,9 +12,10 @@ interface XPreviewProps {
   post: ScheduledPost
   account: SocialAccount
   mediaTypes?: Map<string, 'image' | 'video' | 'pdf' | 'other'>
+  theme?: 'light' | 'dark'
 }
 
-export function XPreview({ post, account, mediaTypes }: XPreviewProps) {
+export function XPreview({ post, account, mediaTypes, theme = 'light' }: XPreviewProps) {
   const displayContent = post.content?.text || ''
   const mediaUrls = post.content?.mediaUrls || []
   const userName = account.accountName
@@ -24,9 +25,11 @@ export function XPreview({ post, account, mediaTypes }: XPreviewProps) {
   const { videoUrls, imageUrls, videoSignedUrls, videoLoadingStates } = useVideoHandling(mediaUrls, mediaTypes)
   const hasVideos = videoUrls.length > 0
   const hasImages = imageUrls.length > 0 && !hasVideos
+  
+  const isDark = theme === 'dark'
 
   return (
-    <div className="bg-white border border-gray-300 rounded-lg p-4">
+    <div className={`${isDark ? 'bg-black border-gray-700' : 'bg-white border-gray-300'} border rounded-lg p-4`}>
       <div className="flex gap-3">
         <Avatar className="w-12 h-12">
           <AvatarImage src={userAvatar} />
@@ -36,10 +39,10 @@ export function XPreview({ post, account, mediaTypes }: XPreviewProps) {
         </Avatar>
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-1 mb-1">
-            <span className="font-bold text-palette-navy">{userName}</span>
-            <span className="text-gray-500">@{userHandle}</span>
+            <span className={`font-bold ${isDark ? 'text-white' : 'text-palette-navy'}`}>{userName}</span>
+            <span className={isDark ? 'text-gray-400' : 'text-gray-500'}>@{userHandle}</span>
           </div>
-          <p className="text-palette-navy whitespace-pre-wrap break-words">
+          <p className={`whitespace-pre-wrap break-words ${isDark ? 'text-white' : 'text-palette-navy'}`}>
             {renderBoldText(displayContent)}
           </p>
           
@@ -89,24 +92,24 @@ export function XPreview({ post, account, mediaTypes }: XPreviewProps) {
             </div>
           )}
 
-          <div className="flex items-center justify-between mt-3 text-gray-500">
-            <button className="flex items-center gap-2 hover:text-blue-500 transition-colors">
+          <div className={`flex items-center justify-between mt-3 ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>
+            <button className={`flex items-center gap-2 transition-colors ${isDark ? 'hover:text-blue-400' : 'hover:text-blue-500'}`}>
               <MessageCircle className="w-5 h-5" />
               <span className="text-sm">0</span>
             </button>
-            <button className="flex items-center gap-2 hover:text-green-500 transition-colors">
+            <button className={`flex items-center gap-2 transition-colors ${isDark ? 'hover:text-green-400' : 'hover:text-green-500'}`}>
               <Repeat2 className="w-5 h-5" />
               <span className="text-sm">0</span>
             </button>
-            <button className="flex items-center gap-2 hover:text-red-500 transition-colors">
+            <button className={`flex items-center gap-2 transition-colors ${isDark ? 'hover:text-red-400' : 'hover:text-red-500'}`}>
               <Heart className="w-5 h-5" />
               <span className="text-sm">0</span>
             </button>
-            <button className="flex items-center gap-2 hover:text-blue-500 transition-colors">
+            <button className={`flex items-center gap-2 transition-colors ${isDark ? 'hover:text-blue-400' : 'hover:text-blue-500'}`}>
               <BarChart3 className="w-5 h-5" />
               <span className="text-sm">0</span>
             </button>
-            <button className="hover:text-blue-500 transition-colors">
+            <button className={`transition-colors ${isDark ? 'hover:text-blue-400' : 'hover:text-blue-500'}`}>
               <Share className="w-5 h-5" />
             </button>
           </div>

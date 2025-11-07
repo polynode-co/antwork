@@ -11,9 +11,10 @@ interface GenericPreviewProps {
   post: ScheduledPost
   account: SocialAccount
   mediaTypes?: Map<string, 'image' | 'video' | 'pdf' | 'other'>
+  theme?: 'light' | 'dark'
 }
 
-export function GenericPreview({ post, account, mediaTypes }: GenericPreviewProps) {
+export function GenericPreview({ post, account, mediaTypes, theme = 'light' }: GenericPreviewProps) {
   const displayContent = post.content?.text || ''
   const mediaUrls = post.content?.mediaUrls || []
   const userName = account.accountName
@@ -23,9 +24,11 @@ export function GenericPreview({ post, account, mediaTypes }: GenericPreviewProp
   const { videoUrls, imageUrls, videoSignedUrls, videoLoadingStates } = useVideoHandling(mediaUrls, mediaTypes)
   const hasVideos = videoUrls.length > 0
   const hasImages = imageUrls.length > 0 && !hasVideos
+  
+  const isDark = theme === 'dark'
 
   return (
-    <div className="bg-white border border-gray-300 rounded-lg p-4">
+    <div className={`${isDark ? 'bg-black border-gray-700' : 'bg-white border-gray-300'} border rounded-lg p-4`}>
       <div className="flex gap-3">
         <Avatar className="w-12 h-12">
           <AvatarImage src={userAvatar} />
@@ -35,10 +38,10 @@ export function GenericPreview({ post, account, mediaTypes }: GenericPreviewProp
         </Avatar>
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-1 mb-1">
-            <span className="font-bold text-palette-navy">{userName}</span>
-            {userHandle && <span className="text-gray-500">@{userHandle}</span>}
+            <span className={`font-bold ${isDark ? 'text-white' : 'text-palette-navy'}`}>{userName}</span>
+            {userHandle && <span className={isDark ? 'text-gray-400' : 'text-gray-500'}>@{userHandle}</span>}
           </div>
-          <p className="text-palette-navy whitespace-pre-wrap break-words">
+          <p className={`whitespace-pre-wrap break-words ${isDark ? 'text-white' : 'text-palette-navy'}`}>
             {renderBoldText(displayContent)}
           </p>
           
