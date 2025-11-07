@@ -215,7 +215,7 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId, campaign:
 
     if (formData.generateWithAI) {
       if (!isProfileComplete) {
-        toast.error(`Brand profile must be 100% complete to use AI generation. Current completion: ${profileCompletion}%`)
+        toast.error(`Brand DNA must be 100% complete to use AI generation. Current completion: ${profileCompletion}%`)
         return
       }
       
@@ -576,15 +576,15 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId, campaign:
                     <div className="text-sm">
                       <p className="text-amber-800 font-medium">
                         {hasBrandProfile === false 
-                          ? 'Brand profile required' 
-                          : `Brand profile incomplete (${profileCompletion}%)`}
+                          ? 'Brand DNA required' 
+                          : `Brand DNA incomplete (${profileCompletion}%)`}
                       </p>
                       <p className="text-amber-700 mt-0.5">
                         {hasBrandProfile === false ? (
                           <>
-                            Create a brand profile to use AI generation.{' '}
+                            Create a Brand DNA to use AI generation.{' '}
                             <Link 
-                              href={`/workspace/${workspaceId}/brand-profile`}
+                              href={`/workspace/${workspaceId}/brand-dna`}
                               className="underline font-semibold hover:text-amber-900"
                               onClick={() => onOpenChange(false)}
                             >
@@ -593,9 +593,9 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId, campaign:
                           </>
                         ) : (
                           <>
-                            Complete your brand profile to 100% to enable AI generation.{' '}
+                            Complete your Brand DNA to 100% to enable AI generation.{' '}
                             <Link 
-                              href={`/workspace/${workspaceId}/brand-profile`}
+                              href={`/workspace/${workspaceId}/brand-dna`}
                               className="underline font-semibold hover:text-amber-900"
                               onClick={() => onOpenChange(false)}
                             >

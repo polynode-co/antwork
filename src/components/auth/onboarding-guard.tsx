@@ -37,8 +37,8 @@ export function OnboardingGuard({ children }: OnboardingGuardProps) {
       return;
     }
 
-    // Always allow access to brand-profile page (users may be completing onboarding flow)
-    const isBrandProfilePage = pathname?.match(/^\/workspace\/[^/]+\/brand-profile$/);
+    // Always allow access to brand-dna page (users may be completing onboarding flow)
+    const isBrandProfilePage = pathname?.match(/^\/workspace\/[^/]+\/brand-dna$/);
     if (isBrandProfilePage && userProfile?.paymentMethodCollected) {
       return; // Always allow access to brand profile page if payment is collected
     }

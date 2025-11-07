@@ -352,11 +352,11 @@ export default function LandingPage() {
                     </div>
                     
                     <h3 className="text-2xl md:text-3xl font-bold text-palette-navy mb-4 text-center z-10 relative">
-                      Complete Your Brand Profile
+                      Complete Your Brand DNA
                     </h3>
                     
                     <p className="text-palette-navy/70 leading-relaxed text-center mb-6 text-base md:text-lg z-10 relative">
-                      Build your brand profile with mission, values, target audience, and tone of voice. Our AI uses Discovery Engine (RAG) to learn your unique brand identity.
+                      Build your Brand DNA with mission, values, target audience, and tone of voice. Our AI uses Discovery Engine (RAG) to learn your unique brand identity.
                     </p>
 
                     {/* Feature highlights */}
@@ -405,7 +405,7 @@ export default function LandingPage() {
                     </h3>
                     
                     <p className="text-palette-navy/70 leading-relaxed text-center mb-6 text-base md:text-lg z-10 relative">
-                      Create campaigns with AI auto-generation. Our AI creates personalized posts based on your brand profile, schedules them automatically, and lets you review before publishing.
+                      Create campaigns with AI auto-generation. Our AI creates personalized posts based on your Brand DNA, schedules them automatically, and lets you review before publishing.
                     </p>
 
                     {/* Feature highlights */}

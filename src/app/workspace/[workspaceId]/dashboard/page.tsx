@@ -5,7 +5,7 @@ import Image from 'next/image'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { UserInvitationsBanner } from '@/components/workspace/user-invitations-banner'
 import { useParams } from 'next/navigation'
 import Link from 'next/link'
@@ -128,19 +128,23 @@ export default function WorkspaceDashboard() {
                 <div className="relative bg-transparent backdrop-blur-0 border-transparent rounded-2xl p-4 sm:p-6 md:p-8 shadow-none">
                   <div className="flex items-center gap-3 sm:gap-4">
                     <div className="relative">
-                      <div className="absolute inset-0 bg-gradient-to-br from-blue-500 to-purple-600 rounded-2xl blur-md opacity-30" />
-                      <Avatar className="w-12 h-12 sm:w-14 sm:h-14 md:w-16 md:h-16 relative border-2 border-white shadow-lg">
-                        {currentWorkspace.logoUrl ? (
-                          <AvatarImage 
-                            src={currentWorkspace.logoUrl} 
+                      {currentWorkspace.logoUrl ? (
+                        <div className="w-12 h-12 sm:w-14 sm:h-14 md:w-16 md:h-16 relative border border-gray-200 rounded-lg overflow-hidden bg-white shadow-sm">
+                          <Image
+                            src={currentWorkspace.logoUrl}
                             alt={`${currentWorkspace.name} logo`}
-                            className="object-cover"
+                            fill
+                            className="object-contain p-1"
+                            unoptimized
                           />
-                        ) : null}
-                        <AvatarFallback className="bg-gradient-to-br from-blue-500 to-purple-600 text-white font-bold text-2xl">
-                          {getIcon(currentWorkspace.name)}
-                        </AvatarFallback>
-                      </Avatar>
+                        </div>
+                      ) : (
+                        <div className="w-12 h-12 sm:w-14 sm:h-14 md:w-16 md:h-16 relative border border-gray-200 rounded-lg bg-white shadow-sm flex items-center justify-center">
+                          <span className="text-gray-400 font-bold text-2xl">
+                            {getIcon(currentWorkspace.name)}
+                          </span>
+                        </div>
+                      )}
                     </div>
                     <div>
                       <h1 className="text-xl sm:text-2xl md:text-3xl font-bold bg-gradient-to-r from-gray-900 to-gray-600 bg-clip-text text-transparent">

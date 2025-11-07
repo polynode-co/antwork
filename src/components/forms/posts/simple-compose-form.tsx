@@ -260,7 +260,7 @@ export function SimpleComposeForm({
 
   const generateAIContent = async () => {
     if (!currentWorkspace || !brandProfile?.brandName) {
-      toast.error('Brand profile not loaded')
+      toast.error('Brand DNA not loaded')
       return
     }
 
@@ -977,7 +977,7 @@ export function SimpleComposeForm({
                 <div className="space-y-4">
                   <div>
                     <h3 className="font-semibold text-palette-navy mb-2">AI Content Generation</h3>
-                    <p className="text-sm text-gray-500">Generate content based on your brand profile</p>
+                    <p className="text-sm text-gray-500">Generate content based on your Brand DNA</p>
                   </div>
 
                   <div className="space-y-3">

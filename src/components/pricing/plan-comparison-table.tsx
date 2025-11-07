@@ -106,7 +106,7 @@ export function PlanComparisonTable() {
               <td className="text-center py-3 px-4"><Check className="w-5 h-5 text-palette-blue mx-auto" /></td>
             </tr>
             <tr className="border-b border-gray-100 hover:bg-gray-50 transition-colors">
-              <td className="py-3 px-4 text-gray-600">Brand profile integration</td>
+              <td className="py-3 px-4 text-gray-600">Brand DNA integration</td>
               <td className="text-center py-3 px-4"><Check className="w-5 h-5 text-palette-blue mx-auto" /></td>
               <td className="text-center py-3 px-4"><Check className="w-5 h-5 text-palette-blue mx-auto" /></td>
               <td className="text-center py-3 px-4 bg-palette-blue/5"><Check className="w-5 h-5 text-palette-blue mx-auto" /></td>
@@ -246,7 +246,7 @@ export function PlanComparisonTable() {
               <td className="text-center py-2 px-3"><Check className="w-4 h-4 text-palette-blue mx-auto" /></td>
             </tr>
             <tr className="border-b border-gray-100 hover:bg-gray-50 transition-colors">
-              <td className="py-2 px-3 text-gray-600 text-xs sticky left-0 bg-white">Brand profile</td>
+              <td className="py-2 px-3 text-gray-600 text-xs sticky left-0 bg-white">Brand DNA</td>
               <td className="text-center py-2 px-3"><Check className="w-4 h-4 text-palette-blue mx-auto" /></td>
               <td className="text-center py-2 px-3"><Check className="w-4 h-4 text-palette-blue mx-auto" /></td>
               <td className="text-center py-2 px-3 bg-palette-blue/5"><Check className="w-4 h-4 text-palette-blue mx-auto" /></td>
