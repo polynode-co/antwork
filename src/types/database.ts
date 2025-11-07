@@ -68,6 +68,7 @@ export interface BrandProfile {
   competitiveDifferentiators: string;
   contentThemes: string;
   doNotMention: string;
+  contentGuidelines?: string;
   branding?: BrandingInfo;
 }
 

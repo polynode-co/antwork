@@ -2,10 +2,19 @@ import { NextRequest, NextResponse } from 'next/server';
 import Firecrawl from '@mendable/firecrawl-js';
 import { adminAuth } from '@/lib/firebase-admin';
 
-// Initialize Firecrawl
-const firecrawl = new Firecrawl({ 
-  apiKey: process.env.FIRECRAWL_API_KEY || '' 
-});
+// Lazy-initialize Firecrawl client to avoid build-time errors
+let firecrawlInstance: Firecrawl | null = null;
+
+function getFirecrawl(): Firecrawl {
+  if (!firecrawlInstance) {
+    const apiKey = process.env.FIRECRAWL_API_KEY;
+    if (!apiKey) {
+      throw new Error('FIRECRAWL_API_KEY environment variable is not set');
+    }
+    firecrawlInstance = new Firecrawl({ apiKey });
+  }
+  return firecrawlInstance;
+}
 
 interface BrandingColors {
   primary?: string;
@@ -63,6 +72,9 @@ async function extractBrandInfoFromWebsite(url: string): Promise<ExtractedBrandI
     const normalizedUrl = normalizeUrl(url);
     
     console.log('[Brand Extraction] Scraping website with Firecrawl:', normalizedUrl);
+    
+    // Get Firecrawl client (lazy initialization)
+    const firecrawl = getFirecrawl();
     
     // First, get branding information
     const brandingResult = await firecrawl.scrape(normalizedUrl, {
@@ -198,6 +210,14 @@ export async function POST(request: NextRequest) {
     }
 
     console.log(`🔍 Extracting brand info for website: ${website}, workspace: ${workspaceId}`);
+
+    // Check if FIRECRAWL_API_KEY is available
+    if (!process.env.FIRECRAWL_API_KEY) {
+      return NextResponse.json(
+        { error: 'Brand extraction service is not configured. Please contact support.' },
+        { status: 500 }
+      );
+    }
 
     // Extract brand information using Firecrawl
     const extractedInfo = await extractBrandInfoFromWebsite(website);

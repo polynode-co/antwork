@@ -21,7 +21,7 @@ import { DatabaseService } from '@/services/database-service'
 import { BrandProfile } from '@/types/database'
 import { UserProfileUpdate } from '@/types/user'
 import { toast } from 'sonner'
-import { Save, Globe, Building2, Heart, Users, FileText, Target, Briefcase, Tag, Lightbulb, Shield, Megaphone, Palette, Ban, X, Camera, Image as ImageIcon, Loader2, User, Copy, Check, Brain, AlertCircle, UserCircle } from 'lucide-react'
+import { Save, Globe, Building2, Heart, Users, FileText, Target, Briefcase, Tag, Lightbulb, Shield, Megaphone, Palette, X, Camera, Image as ImageIcon, Loader2, User, Copy, Check, Brain, AlertCircle, UserCircle } from 'lucide-react'
 import { BrandedLoading } from '@/components/ui/branded-loading'
 import { StorageService } from '@/services/storage-service'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
@@ -60,12 +60,12 @@ const VALUES_OPTIONS = [
 
 const CONTENT_THEMES_OPTIONS = [
   'Product Education', 'Industry Insights', 'Customer Stories', 'Behind-the-scenes',
-  'Tips & How-tos', 'Company News', 'Thought Leadership', 'Case Studies', 'Trends & Analysis'
+  'Tips & How-tos', 'Company News', 'Case Studies', 'Trends & Analysis'
 ]
 
 const CONTENT_PURPOSE_OPTIONS = [
   'Educate', 'Inspire', 'Entertain', 'Sell', 'Build community', 'Build brand awareness',
-  'Generate leads', 'Provide support', 'Share news', 'Showcase products',
+  'Generate leads', 'Showcase products',
 ]
 
 const POST_STRUCTURE_OPTIONS = [
@@ -365,8 +365,8 @@ export default function BrandProfilePage() {
   const [contentPurposeInput, setContentPurposeInput] = useState<string>('')
   const [selectedPostStructures, setSelectedPostStructures] = useState<string[]>([])
   const [contentFormats, setContentFormats] = useState<string[]>([])
-  const [contentLength, setContentLength] = useState<string[]>([])
-  const [postingFrequency, setPostingFrequency] = useState<string[]>([])
+  const [contentLength, setContentLength] = useState<string>('')
+  const [postingFrequency, setPostingFrequency] = useState<string>('')
 
   // Helper function to parse comma-separated values
   const parseValues = (value: string): string[] => {
@@ -501,20 +501,28 @@ export default function BrandProfilePage() {
           }
         }
 
-        // Parse content guidelines if stored as structured data in competitiveDifferentiators
-        if (loadedProfile.competitiveDifferentiators) {
+        // Parse content guidelines if stored as structured data
+        // First check the new contentGuidelines field, then fall back to competitiveDifferentiators for backward compatibility
+        const contentGuidelinesSource = loadedProfile.contentGuidelines || loadedProfile.competitiveDifferentiators
+        if (contentGuidelinesSource) {
           try {
-            const parsed = JSON.parse(loadedProfile.competitiveDifferentiators)
+            const parsed = JSON.parse(contentGuidelinesSource)
             if (typeof parsed === 'object' && parsed !== null && Array.isArray(parsed.formats)) {
               // It's our structured content guidelines data
               setSelectedContentPurposes(Array.isArray(parsed.contentPurpose) ? parsed.contentPurpose : (parsed.contentPurpose ? parsed.contentPurpose.split(',').map((p: string) => p.trim()) : []))
               setSelectedPostStructures(Array.isArray(parsed.postStructure) ? parsed.postStructure : (parsed.postStructure ? parsed.postStructure.split(',').map((p: string) => p.trim()) : []))
               setContentFormats(parsed.formats || [])
-              setContentLength(Array.isArray(parsed.length) ? parsed.length : (parsed.length ? [parsed.length] : []))
-              setPostingFrequency(Array.isArray(parsed.postingFrequency) ? parsed.postingFrequency : (parsed.postingFrequency ? [parsed.postingFrequency] : []))
+              setContentLength(Array.isArray(parsed.length) ? (parsed.length[0] || '') : (parsed.length || ''))
+              setPostingFrequency(Array.isArray(parsed.postingFrequency) ? (parsed.postingFrequency[0] || '') : (parsed.postingFrequency || ''))
+              
+              // If we loaded from competitiveDifferentiators, migrate it to contentGuidelines
+              if (loadedProfile.competitiveDifferentiators && !loadedProfile.contentGuidelines) {
+                // This will be saved on next save, migrating the data
+              }
             }
           } catch {
-            // If not JSON, it's the old plain text format - keep it as is
+            // If not JSON, it's plain text - only treat as content guidelines if it's in contentGuidelines field
+            // If it's in competitiveDifferentiators and not JSON, it's the "What Makes You Unique?" text
           }
         }
 
@@ -628,7 +636,7 @@ export default function BrandProfilePage() {
       contentPurpose: selectedContentPurposes,
       postStructure: selectedPostStructures
     })
-    const contentGuidelinesChanged = currentContentGuidelinesData !== (initialBrandProfile.competitiveDifferentiators || '')
+    const contentGuidelinesChanged = currentContentGuidelinesData !== (initialBrandProfile.contentGuidelines || '')
 
     // Check if logo has changed
     const logoChanged = (logoPreview !== null && logoPreview !== initialLogoUrl) || 
@@ -1031,7 +1039,6 @@ export default function BrandProfilePage() {
       }
       
       // Combine structured content guidelines into JSON
-      // Store in competitiveDifferentiators field as JSON for now (can be moved to dedicated field later)
       const contentGuidelinesData = {
         formats: contentFormats,
         length: contentLength,
@@ -1044,7 +1051,21 @@ export default function BrandProfilePage() {
       const profileToSave = {
         ...brandProfile,
         targetAudience: JSON.stringify(audienceData),
-        competitiveDifferentiators: JSON.stringify(contentGuidelinesData)
+        contentGuidelines: JSON.stringify(contentGuidelinesData)
+      }
+      
+      // Migration: If competitiveDifferentiators contains JSON (old format), clear it
+      // Only clear if it's actually JSON content guidelines, not user text
+      if (profileToSave.competitiveDifferentiators) {
+        try {
+          const parsed = JSON.parse(profileToSave.competitiveDifferentiators)
+          if (typeof parsed === 'object' && parsed !== null && Array.isArray(parsed.formats)) {
+            // It's old content guidelines data - clear it since we're moving to contentGuidelines
+            profileToSave.competitiveDifferentiators = ''
+          }
+        } catch {
+          // Not JSON, so it's user text for "What Makes You Unique?" - keep it
+        }
       }
       
       await DatabaseService.setDoc(
@@ -1259,7 +1280,7 @@ export default function BrandProfilePage() {
                     value={brandProfile.website}
                     onChange={(e) => handleChange('website', e.target.value)}
                     placeholder="https://www.yourwebsite.com"
-                    className="bg-white border-gray-200/60 hover:border-gray-300/80 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 placeholder:text-gray-400 transition-all shadow-sm"
+                    className="bg-white/60 border-gray-200/60 hover:border-gray-300/80 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 placeholder:text-gray-400 transition-all shadow-sm"
                   />
                 </div>
 
@@ -1274,7 +1295,7 @@ export default function BrandProfilePage() {
                     value={brandProfile.brandName}
                     onChange={(e) => handleChange('brandName', e.target.value)}
                     placeholder="e.g., Acme Corp"
-                    className="bg-white border-gray-200/60 hover:border-gray-300/80 focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20 placeholder:text-gray-400 transition-all shadow-sm"
+                    className="bg-white/60 border-gray-200/60 hover:border-gray-300/80 focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20 placeholder:text-gray-400 transition-all shadow-sm"
                   />
                 </div>
 
@@ -1288,7 +1309,7 @@ export default function BrandProfilePage() {
                     value={brandProfile.brandType || ''}
                     onValueChange={(value) => handleChange('brandType', value)}
                   >
-                    <SelectTrigger className="bg-white border-gray-200/60 hover:border-gray-300/80 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-sm transition-all">
+                    <SelectTrigger className="bg-white/60 border-gray-200/60 hover:border-gray-300/80 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-sm transition-all">
                       <SelectValue placeholder="Select brand type" />
                     </SelectTrigger>
                     <SelectContent>
@@ -1308,7 +1329,7 @@ export default function BrandProfilePage() {
                     value={INDUSTRY_OPTIONS.includes(brandProfile.industry) ? brandProfile.industry : brandProfile.industry ? 'Other' : ''}
                     onValueChange={handleIndustryChange}
                   >
-                    <SelectTrigger className="bg-white border-gray-200/60 hover:border-gray-300/80 focus:border-green-500 focus:ring-2 focus:ring-green-500/20 shadow-sm transition-all">
+                    <SelectTrigger className="bg-white/60 border-gray-200/60 hover:border-gray-300/80 focus:border-green-500 focus:ring-2 focus:ring-green-500/20 shadow-sm transition-all">
                       <SelectValue placeholder="Select your industry" />
                     </SelectTrigger>
                     <SelectContent>
@@ -1345,7 +1366,7 @@ export default function BrandProfilePage() {
                     value={brandProfile.tagline}
                     onChange={(e) => handleChange('tagline', e.target.value)}
                     placeholder="e.g., Innovation that inspires"
-                    className="bg-white border-gray-200/60 hover:border-gray-300/80 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 placeholder:text-gray-400 transition-all shadow-sm"
+                    className="bg-white/60 border-gray-200/60 hover:border-gray-300/80 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 placeholder:text-gray-400 transition-all shadow-sm"
                   />
                 </div>
               </div>
@@ -1576,7 +1597,7 @@ export default function BrandProfilePage() {
                   value={brandProfile.mission}
                   onChange={(e) => handleChange('mission', e.target.value)}
                   placeholder="Describe your brand's purpose and what you aim to achieve"
-                    className="bg-white border-gray-200/60 hover:border-gray-300/80 focus:border-red-500 focus:ring-2 focus:ring-red-500/20 min-h-[100px] placeholder:text-gray-400 transition-all resize-y shadow-sm"
+                    className="bg-white/60 border-gray-200/60 hover:border-gray-300/80 focus:border-red-500 focus:ring-2 focus:ring-red-500/20 min-h-[100px] placeholder:text-gray-400 transition-all resize-y shadow-sm"
                 />
               </div>
 
@@ -1594,7 +1615,7 @@ export default function BrandProfilePage() {
                     value={brandProfile.competitiveDifferentiators}
                     onChange={(e) => handleChange('competitiveDifferentiators', e.target.value)}
                     placeholder="Describe what sets your brand apart from competitors"
-                    className="bg-white border-gray-200/60 hover:border-gray-300/80 focus:border-yellow-500 focus:ring-2 focus:ring-yellow-500/20 min-h-[100px] placeholder:text-gray-400 transition-all resize-y shadow-sm"
+                    className="bg-white/60 border-gray-200/60 hover:border-gray-300/80 focus:border-yellow-500 focus:ring-2 focus:ring-yellow-500/20 min-h-[100px] placeholder:text-gray-400 transition-all resize-y shadow-sm"
                   />
                 </div>
               </div>
@@ -1660,7 +1681,7 @@ export default function BrandProfilePage() {
                           setHasUnsavedChanges(true)
                         }}
                       >
-                        <SelectTrigger className="bg-white border-gray-200/60 hover:border-gray-300/80 focus:border-green-500 focus:ring-2 focus:ring-green-500/20 shadow-sm transition-all">
+                        <SelectTrigger className="bg-white/60 border-gray-200/60 hover:border-gray-300/80 focus:border-green-500 focus:ring-2 focus:ring-green-500/20 shadow-sm transition-all">
                           <SelectValue placeholder="Select gender" />
                         </SelectTrigger>
                         <SelectContent>
@@ -1681,7 +1702,7 @@ export default function BrandProfilePage() {
                           setHasUnsavedChanges(true)
                         }}
                       >
-                        <SelectTrigger className="bg-white border-gray-200/60 hover:border-gray-300/80 focus:border-green-500 focus:ring-2 focus:ring-green-500/20 shadow-sm transition-all">
+                        <SelectTrigger className="bg-white/60 border-gray-200/60 hover:border-gray-300/80 focus:border-green-500 focus:ring-2 focus:ring-green-500/20 shadow-sm transition-all">
                           <SelectValue placeholder="Select income level" />
                         </SelectTrigger>
                         <SelectContent>
@@ -1707,7 +1728,7 @@ export default function BrandProfilePage() {
                           setHasUnsavedChanges(true)
                         }}
                       >
-                        <SelectTrigger className="bg-white border-gray-200/60 hover:border-gray-300/80 focus:border-green-500 focus:ring-2 focus:ring-green-500/20 shadow-sm transition-all">
+                        <SelectTrigger className="bg-white/60 border-gray-200/60 hover:border-gray-300/80 focus:border-green-500 focus:ring-2 focus:ring-green-500/20 shadow-sm transition-all">
                           <SelectValue placeholder="Select business type" />
                         </SelectTrigger>
                         <SelectContent>
@@ -1789,7 +1810,7 @@ export default function BrandProfilePage() {
                           setHasUnsavedChanges(true)
                         }}
                         placeholder="What problems do they face? What challenges do they have?"
-                        className="bg-white border-gray-200/60 hover:border-gray-300/80 focus:border-green-500 focus:ring-2 focus:ring-green-500/20 min-h-[80px] placeholder:text-gray-400 text-sm transition-all resize-y shadow-sm"
+                        className="bg-white/60 border-gray-200/60 hover:border-gray-300/80 focus:border-green-500 focus:ring-2 focus:ring-green-500/20 min-h-[80px] placeholder:text-gray-400 text-sm transition-all resize-y shadow-sm"
                       />
                     </div>
                     <div className="space-y-2">
@@ -1804,7 +1825,7 @@ export default function BrandProfilePage() {
                           setHasUnsavedChanges(true)
                         }}
                         placeholder="What are their goals, aspirations, and what do they want to achieve?"
-                        className="bg-white border-gray-200/60 hover:border-gray-300/80 focus:border-green-500 focus:ring-2 focus:ring-green-500/20 min-h-[80px] placeholder:text-gray-400 text-sm transition-all resize-y shadow-sm"
+                        className="bg-white/60 border-gray-200/60 hover:border-gray-300/80 focus:border-green-500 focus:ring-2 focus:ring-green-500/20 min-h-[80px] placeholder:text-gray-400 text-sm transition-all resize-y shadow-sm"
                       />
                     </div>
                   </div>
@@ -1822,7 +1843,7 @@ export default function BrandProfilePage() {
                       setHasUnsavedChanges(true)
                     }}
                     placeholder="e.g., industry leaders, niche communities, specific influencers"
-                    className="bg-white border-gray-200/60 hover:border-gray-300/80 focus:border-green-500 focus:ring-2 focus:ring-green-500/20 min-h-[80px] placeholder:text-gray-400 text-sm transition-all resize-y shadow-sm"
+                    className="bg-white/60 border-gray-200/60 hover:border-gray-300/80 focus:border-green-500 focus:ring-2 focus:ring-green-500/20 min-h-[80px] placeholder:text-gray-400 text-sm transition-all resize-y shadow-sm"
                   />
                 </div>
               </div>
@@ -2076,7 +2097,9 @@ export default function BrandProfilePage() {
                 </div>
               </div>
             <div className="space-y-6">
-              {/* Content Purpose - First Question */}
+              {/* Content Purpose and Tone of Voice - Side by Side */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {/* Content Purpose - First Question */}
                   <div className="space-y-2.5">
                     <Label className="text-xs text-gray-600 font-medium">
                       What is the primary purpose of your brand&apos;s content? <span className="text-gray-500 font-normal">{selectedContentPurposes.length} / {MAX_CHIP_SELECTIONS}</span>
@@ -2096,7 +2119,7 @@ export default function BrandProfilePage() {
                     />
                   </div>
 
-              {/* Tone of Voice - Second Question */}
+                {/* Tone of Voice - Second Question */}
                   <div className="space-y-2.5">
                     <Label className="text-xs text-gray-600 font-medium">
                       Tone of Voice <span className="text-gray-500 font-normal">{selectedTones.length} / {MAX_CHIP_SELECTIONS}</span>
@@ -2114,6 +2137,7 @@ export default function BrandProfilePage() {
                       placeholder="Type and press Enter to add a custom tone..."
                       className="bg-transparent border-0 hover:border-0 focus:border-0 focus:ring-0 placeholder:text-gray-400 text-sm transition-all shadow-none"
                     />
+                </div>
                   </div>
 
               {/* Multi-select Dropdowns - Horizontal Row */}
@@ -2141,68 +2165,58 @@ export default function BrandProfilePage() {
                 {/* Preferred Content Length */}
                 <div className="space-y-2">
                   <Label className="text-xs text-gray-600 font-medium">
-                    Preferred Content Length <span className="text-gray-500 font-normal">{contentLength.length} / {MAX_CHIP_SELECTIONS}</span>
+                    Preferred Content Length
                   </Label>
-                  <MultiSelect
-                    options={CONTENT_LENGTH_OPTIONS}
+                  <Select
                     value={contentLength}
-                    onChange={(selected) => {
-                      const limited = selected.slice(0, MAX_CHIP_SELECTIONS)
-                      setContentLength(limited)
+                    onValueChange={(value) => {
+                      setContentLength(value)
                       setHasUnsavedChanges(true)
-                      if (selected.length > MAX_CHIP_SELECTIONS) {
-                        toast.error('Maximum of 5 selections allowed')
-                      }
                     }}
-                    placeholder="Select content length..."
-                    className="w-full"
-                  />
+                  >
+                    <SelectTrigger className="bg-white/60 border-gray-200/60 hover:border-gray-300/80 focus:border-green-500 focus:ring-2 focus:ring-green-500/20 shadow-sm transition-all hover:bg-white/60 hover:text-inherit">
+                      <SelectValue placeholder="Select content length..." />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {CONTENT_LENGTH_OPTIONS.map((option) => (
+                        <SelectItem key={option} value={option} className="hover:bg-white focus:bg-white">
+                          {option}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
 
                 {/* Preferred Posting Frequency */}
                 <div className="space-y-2">
                   <Label className="text-xs text-gray-600 font-medium">
-                    Preferred Posting Frequency <span className="text-gray-500 font-normal">{postingFrequency.length} / {MAX_CHIP_SELECTIONS}</span>
-                  </Label>
-                  <MultiSelect
-                    options={POSTING_FREQUENCY_OPTIONS}
-                    value={postingFrequency}
-                    onChange={(selected) => {
-                      const limited = selected.slice(0, MAX_CHIP_SELECTIONS)
-                      setPostingFrequency(limited)
-                      setHasUnsavedChanges(true)
-                      if (selected.length > MAX_CHIP_SELECTIONS) {
-                        toast.error('Maximum of 5 selections allowed')
-                      }
-                    }}
-                    placeholder="Select posting frequency..."
-                    className="w-full"
-                  />
-                </div>
-              </div>
-
-                  {/* Preferred Content Formats */}
-                  <div className="space-y-2.5">
-                    <Label className="text-palette-navy flex items-center gap-2 text-sm font-semibold">
-                      <FileText className="h-4 w-4 text-purple-500" />
-                      Preferred Content Formats <span className="text-xs text-gray-500 font-normal">{contentFormats.length} / {MAX_CHIP_SELECTIONS}</span>
+                    Preferred Posting Frequency
                     </Label>
-                    <MultiSelectChips
-                      options={CONTENT_FORMAT_OPTIONS}
-                      selected={contentFormats}
-                      onChange={(selected) => {
-                        setContentFormats(selected)
+                  <Select
+                    value={postingFrequency}
+                    onValueChange={(value) => {
+                      setPostingFrequency(value)
                         setHasUnsavedChanges(true)
                       }}
-                      colorClass="bg-purple-500"
-                />
+                  >
+                    <SelectTrigger className="bg-white/60 border-gray-200/60 hover:border-gray-300/80 focus:border-green-500 focus:ring-2 focus:ring-green-500/20 shadow-sm transition-all hover:bg-white/60 hover:text-inherit">
+                      <SelectValue placeholder="Select posting frequency..." />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {POSTING_FREQUENCY_OPTIONS.map((option) => (
+                        <SelectItem key={option} value={option} className="hover:bg-white focus:bg-white">
+                          {option}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
               </div>
 
               {/* Preferred Content Themes */}
               <div className="space-y-2.5">
-                <Label htmlFor="contentThemes" className="text-palette-navy flex items-center gap-2 text-sm font-semibold">
-                  <FileText className="h-4 w-4 text-teal-500" />
-                      Preferred Content Themes <span className="text-xs text-gray-500 font-normal">{selectedContentThemes.length} / {MAX_CHIP_SELECTIONS}</span>
+                <Label htmlFor="contentThemes" className="text-xs text-gray-600 font-medium">
+                  Preferred Content Themes <span className="text-gray-500 font-normal">{selectedContentThemes.length} / {MAX_CHIP_SELECTIONS}</span>
                 </Label>
                   <MultiSelectChips
                     options={CONTENT_THEMES_OPTIONS}
@@ -2220,12 +2234,27 @@ export default function BrandProfilePage() {
                 />
               </div>
 
+              {/* Preferred Content Formats */}
+              <div className="space-y-2.5">
+                <Label className="text-xs text-gray-600 font-medium">
+                  Preferred Content Formats <span className="text-gray-500 font-normal">{contentFormats.length} / {MAX_CHIP_SELECTIONS}</span>
+                </Label>
+                <MultiSelectChips
+                  options={CONTENT_FORMAT_OPTIONS}
+                  selected={contentFormats}
+                  onChange={(selected) => {
+                    setContentFormats(selected)
+                    setHasUnsavedChanges(true)
+                  }}
+                  colorClass="bg-purple-500"
+                />
+                </div>
+
               {/* Topics to Avoid - Bottom */}
               <div className="space-y-2.5">
-                <Label htmlFor="doNotMention" className="text-palette-navy flex items-center gap-2 text-sm font-semibold">
-                  <Ban className="h-4 w-4 text-red-500" />
+                <Label htmlFor="doNotMention" className="text-xs text-gray-600 font-medium flex items-center justify-between">
                   Topics to Avoid
-                  <Badge variant="outline" className="ml-auto text-xs bg-white/50 text-gray-500 border-gray-200/50 font-normal">
+                  <Badge variant="outline" className="text-xs bg-white/50 text-gray-500 border-gray-200/50 font-normal">
                     Optional
                   </Badge>
                 </Label>
@@ -2234,7 +2263,7 @@ export default function BrandProfilePage() {
                   value={brandProfile.doNotMention}
                   onChange={(e) => handleChange('doNotMention', e.target.value)}
                   placeholder="Sensitive topics, competitors, or subjects you prefer not to discuss"
-                  className="bg-white border-gray-200/60 hover:border-gray-300/80 focus:border-red-500 focus:ring-2 focus:ring-red-500/20 min-h-[80px] placeholder:text-gray-400 transition-all resize-y shadow-sm"
+                  className="bg-white/60 border-gray-200/60 hover:border-gray-300/80 focus:border-red-500 focus:ring-2 focus:ring-red-500/20 min-h-[80px] placeholder:text-gray-400 transition-all resize-y shadow-sm"
                 />
               </div>
             </div>
