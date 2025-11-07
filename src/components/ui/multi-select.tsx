@@ -54,7 +54,7 @@ export function MultiSelect({
         variant="outline"
         onClick={() => setIsOpen(!isOpen)}
         className={cn(
-          "w-full justify-between h-auto min-h-[40px] bg-palette-cream border-palette-navy/20 focus:border-palette-navy/20 focus:ring-1 focus:ring-palette-navy/20 focus:outline-none",
+          "w-full justify-between h-auto min-h-[40px] bg-white border-palette-navy/20 focus:border-palette-navy/20 focus:ring-1 focus:ring-palette-navy/20 focus:outline-none",
           value.length === 0 && "text-palette-navy/40"
         )}
       >
@@ -87,7 +87,7 @@ export function MultiSelect({
       </Button>
 
       {isOpen && (
-        <div className="absolute z-50 w-full mt-1 bg-palette-cream border border-palette-navy/20 rounded-md shadow-lg max-h-60 overflow-y-auto">
+        <div className="absolute z-50 w-full mt-1 bg-white border border-palette-navy/20 rounded-md shadow-lg max-h-60 overflow-y-auto">
           {options.map((option) => (
             <div
               key={option}
