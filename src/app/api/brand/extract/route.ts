@@ -33,6 +33,7 @@ interface BrandingInfo {
   colors?: BrandingColors;
   fonts?: BrandingFont[];
   typography?: BrandingTypography;
+  personality?: string;
 }
 
 interface ExtractedBrandInfo {
@@ -63,14 +64,15 @@ async function extractBrandInfoFromWebsite(url: string): Promise<ExtractedBrandI
     
     console.log('[Brand Extraction] Scraping website with Firecrawl:', normalizedUrl);
     
-    const result = await firecrawl.scrape(normalizedUrl, {
+    // First, get branding information
+    const brandingResult = await firecrawl.scrape(normalizedUrl, {
       formats: ['branding']
     });
 
-    console.log('[Brand Extraction] Firecrawl response received');
+    console.log('[Brand Extraction] Firecrawl branding response received');
 
     // Extract branding information from Firecrawl response
-    const branding = result.branding || {};
+    const branding = brandingResult.branding || {};
     
     // Extract only the fields we need: logo, colors, fonts, typography
     const extractedBranding: BrandingInfo = {
@@ -95,11 +97,56 @@ async function extractBrandInfoFromWebsite(url: string): Promise<ExtractedBrandI
       } : undefined,
     };
 
+    // Extract personality information (tone, energy, target audience)
+    let personality: string | undefined;
+    try {
+      console.log('[Brand Extraction] Extracting personality information');
+      
+      const personalityResult = await firecrawl.extract({
+        urls: [normalizedUrl],
+        prompt: 'Extract the brand personality, tone, energy, and target audience from this website. Describe the brand\'s voice, communication style, energy level (e.g., energetic, calm, professional, playful), and who the brand is targeting. Provide a concise summary (2-3 sentences) that captures the brand\'s personality and target audience.',
+      });
+
+      // Handle different response structures
+      if (personalityResult) {
+        // Check if it's an array
+        if (Array.isArray(personalityResult)) {
+          const firstResult = personalityResult[0];
+          if (firstResult && firstResult.extract) {
+            personality = typeof firstResult.extract === 'string' 
+              ? firstResult.extract 
+              : JSON.stringify(firstResult.extract);
+            console.log('[Brand Extraction] Successfully extracted personality info');
+          }
+        } 
+        // Check if it's an object with extract property
+        else if (typeof personalityResult === 'object' && 'extract' in personalityResult) {
+          personality = typeof personalityResult.extract === 'string' 
+            ? personalityResult.extract 
+            : JSON.stringify(personalityResult.extract);
+          console.log('[Brand Extraction] Successfully extracted personality info');
+        }
+        // Check if it's a string directly
+        else if (typeof personalityResult === 'string') {
+          personality = personalityResult;
+          console.log('[Brand Extraction] Successfully extracted personality info');
+        }
+      }
+    } catch (personalityError) {
+      console.warn('[Brand Extraction] Failed to extract personality, continuing without it:', personalityError);
+      // Don't fail the entire extraction if personality extraction fails
+    }
+
+    if (personality) {
+      extractedBranding.personality = personality;
+    }
+
     console.log('[Brand Extraction] Successfully extracted branding info:', {
       hasLogo: !!extractedBranding.logo,
       hasColors: !!extractedBranding.colors,
       fontCount: extractedBranding.fonts?.length || 0,
       hasTypography: !!extractedBranding.typography,
+      hasPersonality: !!extractedBranding.personality,
     });
 
     return {

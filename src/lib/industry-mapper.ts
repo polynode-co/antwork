@@ -1,4 +1,4 @@
-// Industry options - must match exactly with brand-profile page
+// Industry options - must match exactly with brand-dna page
 const INDUSTRY_OPTIONS = [
   'Technology',
   'Healthcare',

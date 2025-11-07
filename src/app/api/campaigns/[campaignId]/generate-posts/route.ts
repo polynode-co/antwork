@@ -223,8 +223,8 @@ export async function POST(
     if (!brandProfile || !brandName) {
       return NextResponse.json(
         { 
-          error: 'Brand profile required',
-          message: 'Please create a brand profile for this workspace before generating campaign posts. Go to Brand Settings to set up your brand profile.',
+          error: 'Brand DNA required',
+          message: 'Please create a Brand DNA for this workspace before generating campaign posts. Go to Brand DNA to set up your brand identity.',
           completion: 0
         },
         { status: 400 }
@@ -236,8 +236,8 @@ export async function POST(
     if (profileCompletion < 100) {
       return NextResponse.json(
         { 
-          error: 'Brand profile incomplete',
-          message: `Your brand profile is only ${profileCompletion}% complete. Please complete all essential fields (Brand Name, Mission, Target Audience, Industry, Values, Tone, Personality, Key Messages, and Content Themes) to use AI generation.`,
+          error: 'Brand DNA incomplete',
+          message: `Your Brand DNA is only ${profileCompletion}% complete. Please complete all essential fields (Brand Name, Mission, Target Audience, Industry, Values, Tone, Personality, Key Messages, and Content Themes) to use AI generation.`,
           completion: profileCompletion
         },
         { status: 400 }
@@ -260,7 +260,7 @@ export async function POST(
       return NextResponse.json(
         { 
           error: 'Brand logo required',
-          message: 'A brand logo is required to generate AI content. Please upload a logo in your brand profile settings.',
+          message: 'A brand logo is required to generate AI content. Please upload a logo in your Brand DNA settings.',
           completion: profileCompletion
         },
         { status: 400 }

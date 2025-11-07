@@ -63,7 +63,7 @@ export interface BrandProfile {
   values: string;
   targetAudience: string;
   toneOfVoice: string;
-  brandPersonality: string;
+  brandPersonality?: string;
   keyMessages: string;
   competitiveDifferentiators: string;
   contentThemes: string;

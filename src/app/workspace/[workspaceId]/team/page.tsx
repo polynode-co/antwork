@@ -9,7 +9,6 @@ import { InviteMemberDialog } from '@/components/workspace/invite-member-dialog'
 import { TeamMembersTable } from '@/components/workspace/team-members-table';
 import { PendingInvitations } from '@/components/workspace/pending-invitations';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Users, UserPlus } from 'lucide-react';
 import { WorkspaceRole } from '@/types/database';
 
@@ -96,19 +95,23 @@ export default function TeamPage() {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 sm:gap-6">
               <div className="flex items-center gap-3 sm:gap-4">
                 <div className="relative">
-                  <div className="absolute inset-0 bg-gradient-to-br from-blue-500 to-purple-600 rounded-2xl blur-md opacity-30" />
-                  <Avatar className="w-12 h-12 sm:w-14 sm:h-14 md:w-16 md:h-16 relative border-2 border-white shadow-lg">
-                    {currentWorkspace.logoUrl ? (
-                      <AvatarImage 
-                        src={currentWorkspace.logoUrl} 
+                  {currentWorkspace.logoUrl ? (
+                    <div className="w-12 h-12 sm:w-14 sm:h-14 md:w-16 md:h-16 relative border border-gray-200 rounded-lg overflow-hidden bg-white shadow-sm">
+                      <Image
+                        src={currentWorkspace.logoUrl}
                         alt={`${currentWorkspace.name} logo`}
-                        className="object-cover"
+                        fill
+                        className="object-contain p-1"
+                        unoptimized
                       />
-                    ) : null}
-                    <AvatarFallback className="bg-gradient-to-br from-blue-500 to-purple-600 text-white font-bold text-2xl">
-                      {getIcon(currentWorkspace.name)}
-                    </AvatarFallback>
-                  </Avatar>
+                    </div>
+                  ) : (
+                    <div className="w-12 h-12 sm:w-14 sm:h-14 md:w-16 md:h-16 relative border border-gray-200 rounded-lg bg-white shadow-sm flex items-center justify-center">
+                      <span className="text-gray-400 font-bold text-2xl">
+                        {getIcon(currentWorkspace.name)}
+                      </span>
+                    </div>
+                  )}
                 </div>
                 <div>
                   <h1 className="text-xl sm:text-2xl md:text-3xl font-bold bg-gradient-to-r from-gray-900 to-gray-600 bg-clip-text text-transparent">
