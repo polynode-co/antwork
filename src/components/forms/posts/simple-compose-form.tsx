@@ -219,7 +219,6 @@ export function SimpleComposeForm({
             tagline: '',
             mission: '',
             values: '',
-            targetAudience: '',
             toneOfVoice: '',
             brandPersonality: '',
             keyMessages: '',

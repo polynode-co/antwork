@@ -1,7 +1,7 @@
 'use client'
 
 import React, { useState, useEffect } from 'react'
-import { useParams, useRouter } from 'next/navigation'
+import { useParams } from 'next/navigation'
 import Image from 'next/image'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useAuth } from '@/components/auth/auth-context'
@@ -51,7 +51,6 @@ interface MediaFile {
 
 export default function MediaPage() {
   const params = useParams()
-  const router = useRouter()
   const workspaceId = params.workspaceId as string
   
   const { currentWorkspace, scheduledPosts } = useWorkspace()
