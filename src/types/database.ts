@@ -54,6 +54,9 @@ export interface BrandingInfo {
 
 // Target Audience fields - stored individually for better queryability
 export interface TargetAudience {
+  // Text-based first question
+  targetAudience?: string; // Description of the target audience
+  
   // Demographics
   ageRange?: string[];
   gender?: string; // 'male' | 'female' | 'both'
@@ -81,34 +84,13 @@ export interface TargetAudience {
   brandPerception?: string[];
 }
 
-// Legacy BrandProfile interface - kept for reference but deprecated
-// Use BrandDNA instead
-export interface BrandProfile {
-  workspaceId: string;
-  website?: string;
-  brandName: string;
-  brandType?: 'personal' | 'business';
-  industry: string;
-  tagline: string;
-  mission: string;
-  values: string;
-  targetAudienceFields?: TargetAudience; // Structured target audience data
-  toneOfVoice: string;
-  brandPersonality?: string;
-  keyMessages: string;
-  competitiveDifferentiators: string;
-  contentThemes: string;
-  doNotMention: string;
-  contentGuidelines?: string;
-  branding?: BrandingInfo;
-}
-
 // Content Guidelines structure
 export interface ContentGuidelines {
   // Content strategy
   keyMessages?: string;
   contentThemes?: string;
   doNotMention?: string;
+  toneOfVoice?: string[]; // Brand tone of voice (moved from BrandIdentity) - array like other chip-based fields
   
   // Content format preferences
   formats?: string[]; // e.g., ['Image', 'Video', 'Carousel', 'Story', 'Reel']
@@ -127,8 +109,8 @@ export interface BrandIdentity {
   tagline?: string;
   mission?: string;
   values?: string[]; // Array of core values
-  toneOfVoice?: string;
-  brandPersonality?: string;
+  tone?: string; // Brand tone from personality
+  energy?: string; // Brand energy from personality
   competitiveDifferentiators?: string;
   branding?: BrandingInfo; // Logo, colors, fonts, typography
 }
@@ -156,7 +138,6 @@ export interface Workspace {
   id: string;
   name: string;
   description?: string;
-  logoUrl?: string; // URL to workspace logo image
   ownerId: string; // User ID who owns this workspace
   members: string[]; // Array of user IDs who are members (kept for backward compatibility and Firestore queries)
   memberDetails?: WorkspaceMember[]; // Detailed member information with roles

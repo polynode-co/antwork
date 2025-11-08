@@ -22,8 +22,7 @@ function calculateProfileCompletion(brandDna: Record<string, unknown>): number {
     { field: brandIdentity?.mission as string | undefined, weight: 2 },
     { field: Array.isArray(brandIdentity?.values) ? (brandIdentity.values.length > 0 ? brandIdentity.values.join(', ') : undefined) : (brandIdentity?.values as string | undefined), weight: 1 },
     { field: targetAudience ? (Object.keys(targetAudience).length > 0 ? 'hasTargetAudience' : undefined) : undefined, weight: 2 },
-    { field: brandIdentity?.toneOfVoice as string | undefined, weight: 1 },
-    { field: brandIdentity?.brandPersonality as string | undefined, weight: 1 },
+    { field: Array.isArray(contentGuidelines?.toneOfVoice) ? (contentGuidelines.toneOfVoice.length > 0 ? contentGuidelines.toneOfVoice.join(', ') : undefined) : undefined, weight: 1 },
     { field: contentGuidelines?.keyMessages as string | undefined, weight: 1 },
     { field: contentGuidelines?.contentThemes as string | undefined, weight: 1 },
   ];
@@ -249,7 +248,7 @@ export async function POST(
       );
     }
 
-    // Fetch workspace to get selected social accounts and logo
+    // Fetch workspace to get selected social accounts
     const workspaceDoc = await adminDb.collection('workspaces').doc(workspaceId).get();
     if (!workspaceDoc.exists) {
       return NextResponse.json(
@@ -260,8 +259,10 @@ export async function POST(
 
     const workspace = workspaceDoc.data();
     
-    // Check for logo URL in workspace (required for AI content generation)
-    if (!workspace?.logoUrl) {
+    // Check for logo URL in brand DNA (required for AI content generation)
+    const brandIdentity = brandDna?.brandIdentity as { branding?: { logo?: string } } | undefined;
+    const logoUrl = brandIdentity?.branding?.logo;
+    if (!logoUrl) {
       return NextResponse.json(
         { 
           error: 'Brand logo required',

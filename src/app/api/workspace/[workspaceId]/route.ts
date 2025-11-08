@@ -42,14 +42,20 @@ export async function DELETE(
       );
     }
 
-    // Delete workspace logo from storage if it exists
-    if (workspaceData?.logoUrl) {
-      try {
-        await StorageService.deleteWorkspaceLogo(workspaceData.logoUrl);
-      } catch (error) {
-        console.warn('Error deleting workspace logo:', error);
-        // Continue with deletion even if logo deletion fails
+    // Delete workspace logo from storage if it exists in brand DNA
+    try {
+      const brandDnaRef = adminDb.collection('brand_dna').doc(workspaceId);
+      const brandDnaDoc = await brandDnaRef.get();
+      if (brandDnaDoc.exists) {
+        const brandDna = brandDnaDoc.data();
+        const logoUrl = brandDna?.brandIdentity?.branding?.logo;
+        if (logoUrl) {
+          await StorageService.deleteWorkspaceLogo(logoUrl);
+        }
       }
+    } catch (error) {
+      console.warn('Error deleting workspace logo:', error);
+      // Continue with deletion even if logo deletion fails
     }
 
     // Get all campaigns in this workspace

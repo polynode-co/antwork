@@ -164,8 +164,7 @@ BRAND PROFILE:
 - Tagline: ${brandDna.brandIdentity?.tagline || 'N/A'}
 - Mission: ${brandDna.brandIdentity?.mission || 'N/A'}
 - Industry: ${brandDna.brandIdentity?.industry || 'N/A'}
-- Tone of Voice: ${brandDna.brandIdentity?.toneOfVoice || 'Professional'}
-- Brand Personality: ${brandDna.brandIdentity?.brandPersonality || 'N/A'}
+- Tone of Voice: ${Array.isArray(brandDna.contentGuidelines?.toneOfVoice) ? brandDna.contentGuidelines.toneOfVoice.join(', ') : (brandDna.contentGuidelines?.toneOfVoice || 'Professional')}
 - Values: ${Array.isArray(brandDna.brandIdentity?.values) ? brandDna.brandIdentity.values.join(', ') : (brandDna.brandIdentity?.values || 'N/A')}
 - Target Audience: ${formatTargetAudienceForPrompt(brandDna, targetAudience)}
 - Key Messages: ${brandDna.contentGuidelines?.keyMessages || 'N/A'}
@@ -185,7 +184,7 @@ POST REQUIREMENTS:
 - Content Angle: ${contentAngle}
 - Hook Style: ${hookStyle}
 - Make this post UNIQUE and DIFFERENT from others in the campaign
-- Match the brand's tone (${brandDna.brandIdentity?.toneOfVoice || 'Professional'}) and personality (${brandDna.brandIdentity?.brandPersonality || 'N/A'})
+- Match the brand's tone (${Array.isArray(brandDna.contentGuidelines?.toneOfVoice) ? brandDna.contentGuidelines.toneOfVoice.join(', ') : (brandDna.contentGuidelines?.toneOfVoice || 'Professional')}) and values (${Array.isArray(brandDna.brandIdentity?.values) ? brandDna.brandIdentity.values.join(', ') : (brandDna.brandIdentity?.values || 'N/A')})
 - Keep it concise and engaging (ideal for social media)
 - Include relevant hashtags if appropriate
 - IMPORTANT: Write a COMPLETE, FINISHED post - do not cut off mid-sentence

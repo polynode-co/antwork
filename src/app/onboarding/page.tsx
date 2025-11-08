@@ -769,15 +769,33 @@ export default function OnboardingPage() {
             // Keep as array for BrandDNA
             brandIdentity.values = brandData.values;
           }
-          if (brandData.toneOfVoice) brandIdentity.toneOfVoice = brandData.toneOfVoice;
           if (brandData.competitiveDifferentiators) {
             brandIdentity.competitiveDifferentiators = brandData.competitiveDifferentiators;
           }
+          // Add personality fields from branding scrape
+          if (brandData.tone) brandIdentity.tone = brandData.tone;
+          if (brandData.energy) brandIdentity.energy = brandData.energy;
         }
         
         // Only add brandIdentity if it has data
         if (Object.keys(brandIdentity).length > 0) {
           brandDnaData.brandIdentity = brandIdentity;
+        }
+        
+        // Build Content Guidelines block (include toneOfVoice from brandData as array)
+        if (extractedData.brandData?.toneOfVoice) {
+          // Convert toneOfVoice string to array (comma-separated values)
+          const toneOfVoiceArray = typeof extractedData.brandData.toneOfVoice === 'string'
+            ? extractedData.brandData.toneOfVoice.split(',').map((t: string) => t.trim()).filter((t: string) => t)
+            : Array.isArray(extractedData.brandData.toneOfVoice)
+            ? extractedData.brandData.toneOfVoice
+            : [];
+          
+          if (toneOfVoiceArray.length > 0) {
+            brandDnaData.contentGuidelines = {
+              toneOfVoice: toneOfVoiceArray
+            };
+          }
         }
         
         // Build Target Audience block
@@ -786,6 +804,11 @@ export default function OnboardingPage() {
           
           // Convert target audience data to structured format (individual fields)
           const targetAudienceFields: Partial<TargetAudience> = {};
+          
+          // Text-based first question: target audience
+          if (audienceData.targetAudience && typeof audienceData.targetAudience === 'string' && audienceData.targetAudience.trim().length > 0) {
+            targetAudienceFields.targetAudience = audienceData.targetAudience;
+          }
           
           // Demographics - only include if not empty
           if (audienceData.ageRange && Array.isArray(audienceData.ageRange) && audienceData.ageRange.length > 0) {
@@ -906,7 +929,7 @@ export default function OnboardingPage() {
           hasMission: !!brandIdentity.mission,
           valuesCount: brandIdentity.values?.length || 0,
           hasTargetAudience: !!brandDnaData.targetAudience,
-          toneOfVoice: brandIdentity.toneOfVoice,
+          toneOfVoice: brandDnaData.contentGuidelines?.toneOfVoice,
           hasDifferentiators: !!brandIdentity.competitiveDifferentiators,
         });
         

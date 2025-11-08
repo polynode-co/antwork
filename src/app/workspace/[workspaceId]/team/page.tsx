@@ -10,8 +10,10 @@ import { TeamMembersTable } from '@/components/workspace/team-members-table';
 import { PendingInvitations } from '@/components/workspace/pending-invitations';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Users, UserPlus } from 'lucide-react';
-import { WorkspaceRole } from '@/types/database';
+import { WorkspaceRole, BrandDNA } from '@/types/database';
 import { getImageUrl } from '@/lib/image-utils';
+import { getDocFromServer, getDoc, doc } from 'firebase/firestore';
+import { db } from '@/lib/firebase';
 
 export default function TeamPage() {
   const params = useParams();
@@ -20,6 +22,7 @@ export default function TeamPage() {
   const { currentWorkspace } = useWorkspace();
   const [refreshTrigger, setRefreshTrigger] = useState(0);
   const [userRole, setUserRole] = useState<WorkspaceRole>('member');
+  const [logoUrl, setLogoUrl] = useState<string | null>(null);
 
   useEffect(() => {
     if (currentWorkspace && user) {
@@ -34,6 +37,39 @@ export default function TeamPage() {
       }
     }
   }, [currentWorkspace, user]);
+
+  // Load logo from brand DNA
+  useEffect(() => {
+    // Clear logo immediately when workspace changes to prevent showing stale data
+    setLogoUrl(null)
+    
+    const loadLogo = async () => {
+      if (!workspaceId) return;
+      try {
+        // Try getDocFromServer first to bypass cache, fallback to getDoc if it fails
+        let brandDnaDoc
+        try {
+          brandDnaDoc = await getDocFromServer(doc(db, 'brand_dna', workspaceId))
+        } catch (serverError) {
+          // Fallback to regular getDoc if getDocFromServer fails (e.g., offline)
+          console.warn('getDocFromServer failed, using getDoc:', serverError)
+          brandDnaDoc = await getDoc(doc(db, 'brand_dna', workspaceId))
+        }
+        
+        if (brandDnaDoc.exists()) {
+          const brandDna = brandDnaDoc.data() as BrandDNA;
+          const logo = brandDna.brandIdentity?.branding?.logo;
+          setLogoUrl(logo || null);
+        } else {
+          setLogoUrl(null)
+        }
+      } catch (error) {
+        console.error('Error loading logo:', error);
+        setLogoUrl(null)
+      }
+    };
+    loadLogo();
+  }, [workspaceId]);
 
   const handleRefresh = () => {
     setRefreshTrigger((prev) => prev + 1);
@@ -96,10 +132,10 @@ export default function TeamPage() {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 sm:gap-6">
               <div className="flex items-center gap-3 sm:gap-4">
                 <div className="relative">
-                  {currentWorkspace.logoUrl ? (
+                  {logoUrl ? (
                     <div className="w-12 h-12 sm:w-14 sm:h-14 md:w-16 md:h-16 relative border border-gray-200 rounded-lg overflow-hidden bg-white shadow-sm">
                       <Image
-                        src={getImageUrl(currentWorkspace.logoUrl) || currentWorkspace.logoUrl}
+                        src={getImageUrl(logoUrl) || logoUrl}
                         alt={`${currentWorkspace.name} logo`}
                         fill
                         className="object-contain p-1"
