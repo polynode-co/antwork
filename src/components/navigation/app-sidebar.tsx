@@ -46,6 +46,7 @@ import { CreateWorkspaceDialog } from "@/components/forms/workspaces/create-work
 import { UpdateWorkspaceDialog } from "@/components/forms/workspaces/update-workspace-form"
 import { useAuth } from "@/components/auth/auth-context"
 import { useWorkspace } from "@/contexts/workspace-context"
+import { getImageUrl } from "@/lib/image-utils"
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const { user } = useAuth()
@@ -110,11 +111,11 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                         data-tour="workspace-dropdown"
                         className="flex items-center justify-center w-full p-2 rounded-lg hover:bg-black/5 hover:shadow-sm transition-all"
                       >
-                        <Avatar className="w-8 h-8 flex-shrink-0">
+                        <Avatar className="w-8 h-8 flex-shrink-0 rounded-lg">
                           {currentWorkspace?.logoUrl ? (
-                            <AvatarImage src={currentWorkspace.logoUrl} alt={currentWorkspace.name} />
+                            <AvatarImage src={getImageUrl(currentWorkspace.logoUrl)} alt={currentWorkspace.name} className="object-contain p-0.5" />
                           ) : null}
-                          <AvatarFallback className="bg-palette-gold text-palette-navy font-bold text-sm">
+                          <AvatarFallback className="bg-palette-gold text-palette-navy font-bold text-sm rounded-lg">
                             {currentWorkspace?.name ? getIcon(currentWorkspace.name) : user?.displayName ? getIcon(user.displayName) : 'W'}
                           </AvatarFallback>
                         </Avatar>
@@ -131,11 +132,11 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                     data-tour="workspace-dropdown"
                     className="flex items-center gap-3 w-full p-2 rounded-lg hover:bg-black/5 hover:shadow-sm transition-all"
                   >
-                    <Avatar className="w-8 h-8 flex-shrink-0">
+                    <Avatar className="w-8 h-8 flex-shrink-0 rounded-lg">
                       {currentWorkspace?.logoUrl ? (
-                        <AvatarImage src={currentWorkspace.logoUrl} alt={currentWorkspace.name} />
+                        <AvatarImage src={getImageUrl(currentWorkspace.logoUrl)} alt={currentWorkspace.name} className="object-contain p-0.5" />
                       ) : null}
-                      <AvatarFallback className="bg-palette-gold text-palette-navy font-bold text-sm">
+                      <AvatarFallback className="bg-palette-gold text-palette-navy font-bold text-sm rounded-lg">
                         {currentWorkspace?.name ? getIcon(currentWorkspace.name) : user?.displayName ? getIcon(user.displayName) : 'W'}
                       </AvatarFallback>
                     </Avatar>
@@ -161,11 +162,11 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                           className="flex items-center gap-2 cursor-pointer flex-1 p-0 hover:bg-transparent focus:bg-transparent data-[highlighted]:bg-transparent"
                           onClick={() => handleWorkspaceClick(workspace)}
                         >
-                          <Avatar className="w-6 h-6 flex-shrink-0">
+                          <Avatar className="w-6 h-6 flex-shrink-0 rounded-lg">
                             {workspace.logoUrl ? (
-                              <AvatarImage src={workspace.logoUrl} alt={workspace.name} />
+                              <AvatarImage src={getImageUrl(workspace.logoUrl)} alt={workspace.name} className="object-contain p-0.5" />
                             ) : null}
-                            <AvatarFallback className="bg-palette-blue text-white font-bold text-xs">
+                            <AvatarFallback className="bg-palette-blue text-white font-bold text-xs rounded-lg">
                               {getIcon(workspace.name)}
                             </AvatarFallback>
                           </Avatar>
