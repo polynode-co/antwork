@@ -9,6 +9,7 @@ import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { UserInvitationsBanner } from '@/components/workspace/user-invitations-banner'
 import { useParams } from 'next/navigation'
 import Link from 'next/link'
+import { getImageUrl } from '@/lib/image-utils'
 import { 
   Calendar, 
   CalendarDays,
@@ -131,7 +132,7 @@ export default function WorkspaceDashboard() {
                       {currentWorkspace.logoUrl ? (
                         <div className="w-12 h-12 sm:w-14 sm:h-14 md:w-16 md:h-16 relative border border-gray-200 rounded-lg overflow-hidden bg-white shadow-sm">
                           <Image
-                            src={currentWorkspace.logoUrl}
+                            src={getImageUrl(currentWorkspace.logoUrl) || currentWorkspace.logoUrl}
                             alt={`${currentWorkspace.name} logo`}
                             fill
                             className="object-contain p-1"

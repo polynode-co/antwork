@@ -694,7 +694,6 @@ export default function BrandProfilePage() {
 
         // Store initial state for change detection (use the loaded DNA)
         setInitialBrandDna({ ...loadedDna })
-        setHasUnsavedChanges(false)
         
         // Check if profile was prepopulated (has extracted data)
         const hasExtractedData = 
@@ -724,6 +723,11 @@ export default function BrandProfilePage() {
             localStorage.setItem(toastKey, 'true');
           }
           hasShownPrepopulatedToast.current = true
+          // Set unsaved changes flag if prepopulated data exists (so save button appears)
+          setHasUnsavedChanges(true)
+        } else {
+          // If toast was already shown, don't show unsaved changes (data was already saved)
+          setHasUnsavedChanges(false)
         }
       } catch (error) {
         console.error('Error loading brand profile:', error)
@@ -1509,18 +1513,25 @@ export default function BrandProfilePage() {
                   >
                     {logoPreview ? (
                     <div className="relative w-24 h-24 rounded-lg overflow-hidden bg-white shadow-md hover:shadow-lg transition-all group-hover:opacity-90">
-                        {/* Use regular img for external URLs (from brand extraction), Next.js Image for Firebase Storage */}
+                        {/* Use proxy endpoint for Firebase Storage URLs, direct URL for external images */}
                         {(() => {
-                          // Check if it's a Firebase Storage URL (already configured in next.config)
+                          // Check if it's a Firebase Storage URL
                           const isFirebaseStorage = logoPreview.includes('firebasestorage.googleapis.com');
                           if (isFirebaseStorage) {
-                            // Firebase Storage URL - use Next.js Image
+                            // Firebase Storage URL - use proxy endpoint to handle authentication
+                            const proxyUrl = `/api/image/proxy?url=${encodeURIComponent(logoPreview)}`;
                             return (
                               <Image
-                                src={logoPreview}
+                                src={proxyUrl}
                                 alt="Brand logo"
                                 fill
                                 className="object-contain"
+                                unoptimized
+                                onError={(e) => {
+                                  // Fallback if image fails to load
+                                  const target = e.target as HTMLImageElement;
+                                  target.style.display = 'none';
+                                }}
                               />
                             );
                           } else {
