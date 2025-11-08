@@ -104,7 +104,6 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId, campaign:
       { field: valuesField, weight: 1 },
       { field: hasTargetAudienceData() ? 'filled' : '', weight: 2 },
       { field: brandIdentity.toneOfVoice, weight: 1 },
-      { field: brandIdentity.brandPersonality, weight: 1 },
       { field: contentGuidelines.keyMessages, weight: 1 },
       { field: contentGuidelines.contentThemes, weight: 1 },
     ]

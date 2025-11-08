@@ -23,7 +23,6 @@ function calculateProfileCompletion(brandDna: Record<string, unknown>): number {
     { field: Array.isArray(brandIdentity?.values) ? (brandIdentity.values.length > 0 ? brandIdentity.values.join(', ') : undefined) : (brandIdentity?.values as string | undefined), weight: 1 },
     { field: targetAudience ? (Object.keys(targetAudience).length > 0 ? 'hasTargetAudience' : undefined) : undefined, weight: 2 },
     { field: brandIdentity?.toneOfVoice as string | undefined, weight: 1 },
-    { field: brandIdentity?.brandPersonality as string | undefined, weight: 1 },
     { field: contentGuidelines?.keyMessages as string | undefined, weight: 1 },
     { field: contentGuidelines?.contentThemes as string | undefined, weight: 1 },
   ];

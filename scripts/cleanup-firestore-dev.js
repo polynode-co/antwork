@@ -39,7 +39,7 @@ const COLLECTIONS = [
   'media',
   'social_accounts',
   'campaigns',
-  'brand_profiles',
+  'brand_dna',
   'workspace_invitations',
   'feature_requests',
   'bug_reports',

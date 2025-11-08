@@ -553,27 +553,28 @@ IMPORTANT:
       return null;
     });
 
-    // Extract personality information (optional, for additional context)
-    const personalityPromise = firecrawl.extract({
-      urls: [normalizedUrl],
-      prompt: 'Extract the brand personality, tone, energy, and target audience from this website. Describe the brand\'s voice, communication style, energy level (e.g., energetic, calm, professional, playful), and who the brand is targeting. Provide a concise summary (2-3 sentences) that captures the brand\'s personality and target audience.',
-      timeout: 120000, // 2 minutes timeout
-    }).catch((error) => {
-      console.warn('[Brand Extraction] Personality extraction failed:', error);
-      return null;
-    });
-
-    // Wait for all parallel requests
-    const [scrapeResult, brandDataResult, targetAudienceResult, personalityResult] = await Promise.all([
+    // Wait for all parallel requests (removed personality extraction - using branding scrape format instead)
+    const [scrapeResult, brandDataResult, targetAudienceResult] = await Promise.all([
       brandingPromise,
       brandDataPromise,
       targetAudiencePromise,
-      personalityPromise,
     ]);
 
     console.log('[Brand Extraction] All parallel extractions completed');
 
     // Extract branding information from Firecrawl response
+    // Log the full branding structure to understand what fields are available
+    console.log('[Brand Extraction] Full branding scrape result structure:', {
+      hasBranding: !!scrapeResult.branding,
+      brandingKeys: scrapeResult.branding ? Object.keys(scrapeResult.branding) : [],
+      personalityType: scrapeResult.branding?.personality ? typeof scrapeResult.branding.personality : 'none',
+      personalityPreview: scrapeResult.branding?.personality 
+        ? (typeof scrapeResult.branding.personality === 'string' 
+          ? scrapeResult.branding.personality.substring(0, 200) 
+          : JSON.stringify(scrapeResult.branding.personality).substring(0, 200))
+        : 'none'
+    });
+    
     const branding = (scrapeResult.branding || {}) as {
       logo?: string;
       images?: { logo?: string };
@@ -593,6 +594,7 @@ IMPORTANT:
           code?: string;
         };
       };
+      personality?: string | Record<string, unknown>; // JSON string or object from branding scrape format
     };
     
     // Extract only the fields we need: logo, colors, fonts, typography
@@ -617,6 +619,44 @@ IMPORTANT:
         }
       } : undefined,
     };
+
+    // Parse personality from branding scrape format (if available)
+    // The personality field from branding scrape is a JSON string with: tone, energy, targetAudience
+    let parsedPersonality: {
+      tone?: string;
+      energy?: string;
+      targetAudience?: string;
+    } | null = null;
+
+    if (branding.personality) {
+      try {
+        // Log raw personality data before parsing
+        console.log('[Brand Extraction] Raw personality from branding scrape:', {
+          type: typeof branding.personality,
+          value: typeof branding.personality === 'string' 
+            ? branding.personality.substring(0, 500) + (branding.personality.length > 500 ? '...' : '')
+            : JSON.stringify(branding.personality).substring(0, 500),
+          fullLength: typeof branding.personality === 'string' 
+            ? branding.personality.length 
+            : JSON.stringify(branding.personality).length
+        });
+        
+        // Try to parse as JSON string
+        if (typeof branding.personality === 'string') {
+          parsedPersonality = JSON.parse(branding.personality) as typeof parsedPersonality;
+        } else if (typeof branding.personality === 'object' && branding.personality !== null) {
+          parsedPersonality = branding.personality as unknown as typeof parsedPersonality;
+        }
+        
+        console.log('[Brand Extraction] Successfully parsed personality from branding scrape:', JSON.stringify(parsedPersonality, null, 2));
+        console.log('[Brand Extraction] Personality fields available:', parsedPersonality ? Object.keys(parsedPersonality) : []);
+      } catch (parseError) {
+        console.warn('[Brand Extraction] Failed to parse personality from branding scrape:', parseError);
+        console.warn('[Brand Extraction] Raw personality value that failed to parse:', branding.personality);
+      }
+    } else {
+      console.log('[Brand Extraction] No personality field found in branding scrape result');
+    }
 
     // Process brand data extraction result
     let brandData: BrandData | undefined;
@@ -687,28 +727,79 @@ IMPORTANT:
       console.warn('[Brand Extraction] Target audience result is null or undefined');
     }
 
-    // Process personality information (optional, for additional context)
-    let personality: string | undefined;
-    if (personalityResult) {
-      try {
-        console.log('[Brand Extraction] Processing personality result');
-        const extractedPersonality = extractDataFromResult(personalityResult);
-        
-        if (extractedPersonality) {
-          if (typeof extractedPersonality === 'string') {
-            personality = extractedPersonality;
-          } else {
-            personality = JSON.stringify(extractedPersonality);
-          }
-          console.log('[Brand Extraction] Successfully extracted personality summary');
-        }
-      } catch (personalityError) {
-        console.warn('[Brand Extraction] Failed to process personality, continuing without it:', personalityError);
+    // Extract personality fields and add to brandData and targetAudienceData
+    // Note: Branding scrape personality provides short values (e.g., "modern", "medium")
+    // We prioritize more detailed values from brandData extraction when available
+    if (parsedPersonality || brandData) {
+      // Add personality fields to brandData (create if doesn't exist)
+      if (!brandData) {
+        brandData = {};
       }
-    }
-
-    if (personality) {
-      extractedBranding.personality = personality;
+      
+      const personality = parsedPersonality as {
+        tone?: string;
+        energy?: string;
+        summary?: string;
+        targetAudience?: string;
+      } | null;
+      
+      // Tone: Expand short tone values to be more descriptive
+      if (brandData.toneOfVoice && brandData.toneOfVoice.trim().length > 0) {
+        const toneValue = brandData.toneOfVoice.trim();
+        // If tone is short (single word or less than 20 chars), expand it
+        if (toneValue.split(/\s+/).length === 1 && toneValue.length < 20) {
+          // Create a more elaborated tone description
+          (brandData as Record<string, unknown>).tone = `${toneValue} and clear, with a focus on expertise and effective communication.`;
+        } else {
+          (brandData as Record<string, unknown>).tone = toneValue;
+        }
+      } else if (personality?.tone) {
+        const toneValue = personality.tone.trim();
+        // If tone is short, expand it
+        if (toneValue.split(/\s+/).length === 1 && toneValue.length < 20) {
+          (brandData as Record<string, unknown>).tone = `${toneValue} and clear, with a focus on expertise and effective communication.`;
+        } else {
+          (brandData as Record<string, unknown>).tone = toneValue;
+        }
+      }
+      
+      // Energy: Use personality.energy even if short (branding scrape format doesn't provide this in brandData)
+      if (personality?.energy) {
+        const energyValue = personality.energy.trim();
+        // If energy is short, expand it
+        if (energyValue.split(/\s+/).length === 1 && energyValue.length < 20) {
+          // Map common short energy values to more descriptive ones
+          const energyMap: Record<string, string> = {
+            'medium': 'Moderate and balanced, maintaining steady engagement without being overwhelming.',
+            'high': 'Energetic and dynamic, reflecting enthusiasm and forward momentum.',
+            'low': 'Calm and measured, focusing on thoughtful and deliberate communication.',
+            'medium-high': 'Energetic and ambitious, reflecting a culture that thrives on rapid development and innovation.',
+          };
+          (brandData as Record<string, unknown>).energy = energyMap[energyValue.toLowerCase()] || `${energyValue.charAt(0).toUpperCase() + energyValue.slice(1)} and balanced, maintaining appropriate engagement levels.`;
+        } else {
+          (brandData as Record<string, unknown>).energy = energyValue;
+        }
+      }
+      
+      // Target Audience: Always use the more detailed value, and ensure it's added to targetAudienceData
+      const personalityAudience = personality?.targetAudience?.trim() || '';
+      const brandDataAudience = brandData?.targetAudience?.trim() || '';
+      
+      // Determine which target audience to use (prefer the more detailed one)
+      let finalTargetAudience = '';
+      if (brandDataAudience && brandDataAudience.length >= personalityAudience.length) {
+        finalTargetAudience = brandDataAudience;
+      } else if (personalityAudience) {
+        finalTargetAudience = personalityAudience;
+      }
+      
+      // Always add targetAudience to targetAudienceData if we have a value
+      if (finalTargetAudience) {
+        if (!targetAudienceData) {
+          targetAudienceData = {};
+        }
+        (targetAudienceData as Record<string, unknown>).targetAudience = finalTargetAudience;
+      }
     }
 
     console.log('[Brand Extraction] Successfully extracted brand info:', {
@@ -716,7 +807,8 @@ IMPORTANT:
       hasColors: !!extractedBranding.colors,
       fontCount: extractedBranding.fonts?.length || 0,
       hasTypography: !!extractedBranding.typography,
-      hasPersonality: !!extractedBranding.personality,
+      hasPersonality: !!parsedPersonality,
+      personalityFields: parsedPersonality ? Object.keys(parsedPersonality) : [],
       hasBrandData: !!brandData,
       brandDataFields: brandData ? Object.keys(brandData).filter(k => brandData?.[k as keyof BrandData]) : [],
       hasTargetAudienceData: !!targetAudienceData,

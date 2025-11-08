@@ -54,6 +54,9 @@ export interface BrandingInfo {
 
 // Target Audience fields - stored individually for better queryability
 export interface TargetAudience {
+  // Text-based first question
+  targetAudience?: string; // Description of the target audience
+  
   // Demographics
   ageRange?: string[];
   gender?: string; // 'male' | 'female' | 'both'
@@ -81,28 +84,6 @@ export interface TargetAudience {
   brandPerception?: string[];
 }
 
-// Legacy BrandProfile interface - kept for reference but deprecated
-// Use BrandDNA instead
-export interface BrandProfile {
-  workspaceId: string;
-  website?: string;
-  brandName: string;
-  brandType?: 'personal' | 'business';
-  industry: string;
-  tagline: string;
-  mission: string;
-  values: string;
-  targetAudienceFields?: TargetAudience; // Structured target audience data
-  toneOfVoice: string;
-  brandPersonality?: string;
-  keyMessages: string;
-  competitiveDifferentiators: string;
-  contentThemes: string;
-  doNotMention: string;
-  contentGuidelines?: string;
-  branding?: BrandingInfo;
-}
-
 // Content Guidelines structure
 export interface ContentGuidelines {
   // Content strategy
@@ -128,7 +109,8 @@ export interface BrandIdentity {
   mission?: string;
   values?: string[]; // Array of core values
   toneOfVoice?: string;
-  brandPersonality?: string;
+  tone?: string; // Brand tone from personality
+  energy?: string; // Brand energy from personality
   competitiveDifferentiators?: string;
   branding?: BrandingInfo; // Logo, colors, fonts, typography
 }

@@ -773,6 +773,9 @@ export default function OnboardingPage() {
           if (brandData.competitiveDifferentiators) {
             brandIdentity.competitiveDifferentiators = brandData.competitiveDifferentiators;
           }
+          // Add personality fields from branding scrape
+          if (brandData.tone) brandIdentity.tone = brandData.tone;
+          if (brandData.energy) brandIdentity.energy = brandData.energy;
         }
         
         // Only add brandIdentity if it has data
@@ -786,6 +789,11 @@ export default function OnboardingPage() {
           
           // Convert target audience data to structured format (individual fields)
           const targetAudienceFields: Partial<TargetAudience> = {};
+          
+          // Text-based first question: target audience
+          if (audienceData.targetAudience && typeof audienceData.targetAudience === 'string' && audienceData.targetAudience.trim().length > 0) {
+            targetAudienceFields.targetAudience = audienceData.targetAudience;
+          }
           
           // Demographics - only include if not empty
           if (audienceData.ageRange && Array.isArray(audienceData.ageRange) && audienceData.ageRange.length > 0) {
