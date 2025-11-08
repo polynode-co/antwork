@@ -6,7 +6,7 @@ import { useWorkspace } from '@/contexts/workspace-context'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import { DatabaseService } from '@/services/database-service'
-import { Campaign, BrandProfile } from '@/types/database'
+import { Campaign, BrandDNA } from '@/types/database'
 import { FORM_CONSTANTS } from '@/components/forms/shared/form-constants'
 import { collection, query, where, getDocs } from 'firebase/firestore'
 import { db } from '@/lib/firebase'
@@ -67,11 +67,11 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId, campaign:
   const genIntervalRef = React.useRef<number | null>(null)
 
   // Calculate profile completion
-  const calculateCompletion = (profile: BrandProfile): number => {
-    // Helper to check if targetAudienceFields has meaningful data
+  const calculateCompletion = (brandDna: BrandDNA): number => {
+    // Helper to check if targetAudience has meaningful data
     const hasTargetAudienceData = (): boolean => {
-      if (!profile.targetAudienceFields) return false
-      const fields = profile.targetAudienceFields
+      if (!brandDna.targetAudience) return false
+      const fields = brandDna.targetAudience
       return !!(
         (fields.ageRange && fields.ageRange.length > 0) ||
         fields.gender ||
@@ -90,41 +90,48 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId, campaign:
       )
     }
 
+    const brandIdentity = brandDna.brandIdentity || {}
+    const contentGuidelines = brandDna.contentGuidelines || {}
+    
+    const valuesField = Array.isArray(brandIdentity.values) 
+      ? brandIdentity.values.join(', ') 
+      : (brandIdentity.values || '')
+
     const requiredFields = [
-      { field: profile.brandName, weight: 2 },
-      { field: profile.industry, weight: 1 },
-      { field: profile.mission, weight: 2 },
-      { field: profile.values, weight: 1 },
+      { field: brandIdentity.brandName, weight: 2 },
+      { field: brandIdentity.industry, weight: 1 },
+      { field: brandIdentity.mission, weight: 2 },
+      { field: valuesField, weight: 1 },
       { field: hasTargetAudienceData() ? 'filled' : '', weight: 2 },
-      { field: profile.toneOfVoice, weight: 1 },
-      { field: profile.brandPersonality, weight: 1 },
-      { field: profile.keyMessages, weight: 1 },
-      { field: profile.contentThemes, weight: 1 },
+      { field: brandIdentity.toneOfVoice, weight: 1 },
+      { field: brandIdentity.brandPersonality, weight: 1 },
+      { field: contentGuidelines.keyMessages, weight: 1 },
+      { field: contentGuidelines.contentThemes, weight: 1 },
     ]
 
     const totalWeight = requiredFields.reduce((sum, item) => sum + item.weight, 0)
     const filledWeight = requiredFields.reduce((sum, item) => {
-      return sum + (item.field && item.field.trim() ? item.weight : 0)
+      return sum + (item.field && String(item.field).trim() ? item.weight : 0)
     }, 0)
 
     return Math.round((filledWeight / totalWeight) * 100)
   }
 
-  // Check for brand profile
+  // Check for brand DNA
   React.useEffect(() => {
-    const checkBrandProfile = async () => {
+    const checkBrandDna = async () => {
       if (!workspaceId) return
       
       try {
         const q = query(
-          collection(db, 'brand_profiles'),
+          collection(db, 'brand_dna'),
           where('workspaceId', '==', workspaceId)
         )
         const snapshot = await getDocs(q)
         
         if (!snapshot.empty) {
-          const profile = snapshot.docs[0].data() as BrandProfile
-          const completion = calculateCompletion(profile)
+          const brandDna = snapshot.docs[0].data() as BrandDNA
+          const completion = calculateCompletion(brandDna)
           const complete = completion === 100
           
           setHasBrandProfile(true)
@@ -141,7 +148,7 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId, campaign:
           setFormData(prev => ({ ...prev, generateWithAI: false }))
         }
       } catch (error) {
-        console.error('Error checking brand profile:', error)
+        console.error('Error checking brand DNA:', error)
         setHasBrandProfile(false)
         setIsProfileComplete(false)
         setProfileCompletion(0)
@@ -149,7 +156,7 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId, campaign:
     }
     
     if (open) {
-      checkBrandProfile()
+      checkBrandDna()
     }
   }, [workspaceId, open])
 

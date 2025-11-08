@@ -1,17 +1,17 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { VertexAI } from '@google-cloud/vertexai';
 import { getAdminDb } from '@/lib/firebase-admin';
-import { BrandProfile } from '@/types/database';
+import { BrandDNA } from '@/types/database';
 
 const adminDb = getAdminDb();
 
 /**
- * Format target audience data for prompt - handles both new individual fields and old JSON string format
+ * Format target audience data for prompt from BrandDNA structure
  */
-function formatTargetAudienceForPrompt(brandProfile: BrandProfile, fallbackAudience?: string): string {
-  // Prefer new individual fields format
-  if (brandProfile.targetAudienceFields) {
-    const fields = brandProfile.targetAudienceFields;
+function formatTargetAudienceForPrompt(brandDna: BrandDNA, fallbackAudience?: string): string {
+  // Use targetAudience block from BrandDNA
+  if (brandDna.targetAudience) {
+    const fields = brandDna.targetAudience;
     const parts: string[] = [];
     
     // Demographics
@@ -128,22 +128,29 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Fetch brand profile from Firestore
-    const brandProfileQuery = await adminDb
-      .collection('brand_profiles')
+    // Fetch brand DNA from Firestore
+    const brandDnaQuery = await adminDb
+      .collection('brand_dna')
       .where('workspaceId', '==', workspaceId)
-      .where('brandName', '==', brandName)
       .limit(1)
       .get();
 
-    if (brandProfileQuery.empty) {
+    if (brandDnaQuery.empty) {
       return NextResponse.json(
-        { error: 'Brand profile not found' },
+        { error: 'Brand DNA not found' },
         { status: 404 }
       );
     }
 
-    const brandProfile = brandProfileQuery.docs[0].data() as BrandProfile;
+    const brandDna = brandDnaQuery.docs[0].data() as BrandDNA;
+    
+    // Validate brand name matches
+    if (brandDna.brandIdentity?.brandName !== brandName) {
+      return NextResponse.json(
+        { error: 'Brand name mismatch' },
+        { status: 404 }
+      );
+    }
 
     // Select variety parameters based on post number
     const contentAngle = CONTENT_ANGLES[postNumber % CONTENT_ANGLES.length];
@@ -153,19 +160,19 @@ export async function POST(req: NextRequest) {
     const prompt = `You are a social media content creator. Generate a unique social media post based on the following:
 
 BRAND PROFILE:
-- Brand Name: ${brandProfile.brandName}
-- Tagline: ${brandProfile.tagline || 'N/A'}
-- Mission: ${brandProfile.mission || 'N/A'}
-- Industry: ${brandProfile.industry || 'N/A'}
-- Tone of Voice: ${brandProfile.toneOfVoice || 'Professional'}
-- Brand Personality: ${brandProfile.brandPersonality || 'N/A'}
-- Values: ${brandProfile.values || 'N/A'}
-- Target Audience: ${formatTargetAudienceForPrompt(brandProfile, targetAudience)}
-- Key Messages: ${brandProfile.keyMessages || 'N/A'}
-- Content Themes: ${brandProfile.contentThemes || contentTheme || 'N/A'}
-- Competitive Differentiators: ${brandProfile.competitiveDifferentiators || 'N/A'}
-${brandProfile.doNotMention ? `- DO NOT MENTION: ${brandProfile.doNotMention}` : ''}
-${brandProfile.website ? `- Website: ${brandProfile.website}` : ''}
+- Brand Name: ${brandDna.brandIdentity?.brandName || 'N/A'}
+- Tagline: ${brandDna.brandIdentity?.tagline || 'N/A'}
+- Mission: ${brandDna.brandIdentity?.mission || 'N/A'}
+- Industry: ${brandDna.brandIdentity?.industry || 'N/A'}
+- Tone of Voice: ${brandDna.brandIdentity?.toneOfVoice || 'Professional'}
+- Brand Personality: ${brandDna.brandIdentity?.brandPersonality || 'N/A'}
+- Values: ${Array.isArray(brandDna.brandIdentity?.values) ? brandDna.brandIdentity.values.join(', ') : (brandDna.brandIdentity?.values || 'N/A')}
+- Target Audience: ${formatTargetAudienceForPrompt(brandDna, targetAudience)}
+- Key Messages: ${brandDna.contentGuidelines?.keyMessages || 'N/A'}
+- Content Themes: ${brandDna.contentGuidelines?.contentThemes || contentTheme || 'N/A'}
+- Competitive Differentiators: ${brandDna.brandIdentity?.competitiveDifferentiators || 'N/A'}
+${brandDna.contentGuidelines?.doNotMention ? `- DO NOT MENTION: ${brandDna.contentGuidelines.doNotMention}` : ''}
+${brandDna.brandIdentity?.website ? `- Website: ${brandDna.brandIdentity.website}` : ''}
 
 CAMPAIGN:
 - Name: ${campaign?.name || 'General Content'}
@@ -178,7 +185,7 @@ POST REQUIREMENTS:
 - Content Angle: ${contentAngle}
 - Hook Style: ${hookStyle}
 - Make this post UNIQUE and DIFFERENT from others in the campaign
-- Match the brand's tone (${brandProfile.toneOfVoice}) and personality (${brandProfile.brandPersonality})
+- Match the brand's tone (${brandDna.brandIdentity?.toneOfVoice || 'Professional'}) and personality (${brandDna.brandIdentity?.brandPersonality || 'N/A'})
 - Keep it concise and engaging (ideal for social media)
 - Include relevant hashtags if appropriate
 - IMPORTANT: Write a COMPLETE, FINISHED post - do not cut off mid-sentence

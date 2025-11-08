@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import Firecrawl from '@mendable/firecrawl-js';
 import { z } from 'zod';
-import { adminAuth, adminDb, admin } from '@/lib/firebase-admin';
+import { adminAuth, adminDb, admin, initializeAdmin } from '@/lib/firebase-admin';
+import { getConfig } from '@/lib/config';
 
 // Lazy-initialize Firecrawl client to avoid build-time errors
 let firecrawlInstance: Firecrawl | null = null;
@@ -286,12 +287,13 @@ function extractDataFromResult(result: unknown): unknown {
   
   // Check if it's an array
   if (Array.isArray(result)) {
+    // If it's an empty array, return null
+    if (result.length === 0) return null;
+    
     const firstResult = result[0];
     if (firstResult) {
-      // Check for data property first
-      if (firstResult.data) {
-        extractedData = firstResult.data;
-      } else if (firstResult.extract) {
+      // Check for extract property first (Firecrawl extract returns { extract: ... })
+      if (firstResult.extract) {
         const extractValue = firstResult.extract;
         if (typeof extractValue === 'string') {
           try {
@@ -302,16 +304,44 @@ function extractDataFromResult(result: unknown): unknown {
         } else {
           extractedData = extractValue;
         }
+      } else if (firstResult.data) {
+        extractedData = firstResult.data;
+      } else {
+        // If no extract or data property, use the first result itself
+        extractedData = firstResult;
       }
     }
   } 
   // Check if it's an object with data property (Firecrawl's standard response)
-  else if (typeof result === 'object' && 'data' in result) {
-    extractedData = result.data;
+  else if (typeof result === 'object' && result !== null && 'data' in result) {
+    const dataValue = (result as { data: unknown }).data;
+    
+    // If data is an array, extract from first element
+    if (Array.isArray(dataValue)) {
+      if (dataValue.length === 0) return null;
+      
+      const firstDataItem = dataValue[0];
+      if (firstDataItem && typeof firstDataItem === 'object' && 'extract' in firstDataItem) {
+        const extractValue = (firstDataItem as { extract: unknown }).extract;
+        if (typeof extractValue === 'string') {
+          try {
+            extractedData = JSON.parse(extractValue);
+          } catch {
+            extractedData = extractValue;
+          }
+        } else {
+          extractedData = extractValue;
+        }
+      } else {
+        extractedData = firstDataItem;
+      }
+    } else {
+      extractedData = dataValue;
+    }
   }
   // Check if it's an object with extract property
-  else if (typeof result === 'object' && 'extract' in result) {
-    const extractValue = result.extract;
+  else if (typeof result === 'object' && result !== null && 'extract' in result) {
+    const extractValue = (result as { extract: unknown }).extract;
     if (typeof extractValue === 'string') {
       try {
         extractedData = JSON.parse(extractValue);
@@ -323,7 +353,7 @@ function extractDataFromResult(result: unknown): unknown {
     }
   }
   // Check if it's the data directly
-  else if (typeof result === 'object') {
+  else if (typeof result === 'object' && result !== null) {
     extractedData = result;
   }
 
@@ -339,6 +369,11 @@ function extractDataFromResult(result: unknown): unknown {
       } catch {
         // Could not parse as JSON, return as is
       }
+    }
+    
+    // If it's an empty array, return null
+    if (Array.isArray(extractedData) && extractedData.length === 0) {
+      return null;
     }
   }
   
@@ -375,8 +410,12 @@ async function saveLogoToMediaLibrary(
     const fileName = `logo-${Date.now()}.${extension}`;
     const storagePath = `workspaces/${workspaceId}/media/${fileName}`;
 
+    // Ensure Firebase Admin is initialized
+    initializeAdmin();
+
     // Upload to Firebase Storage using Admin SDK
-    const bucket = admin.storage().bucket();
+    const config = getConfig();
+    const bucket = admin.storage().bucket(config.firebase.storageBucket);
     const file = bucket.file(storagePath);
 
     await file.save(buffer, {
@@ -385,11 +424,11 @@ async function saveLogoToMediaLibrary(
       },
     });
 
-    // Make the file publicly readable
-    await file.makePublic();
-
-    // Get the public download URL
-    const downloadUrl = file.publicUrl();
+    // Use Firebase Storage download URL format
+    // This works with storage security rules that allow authenticated reads
+    // Format: https://firebasestorage.googleapis.com/v0/b/{bucket}/o/{path}?alt=media
+    const encodedPath = encodeURIComponent(storagePath);
+    const downloadUrl = `https://firebasestorage.googleapis.com/v0/b/${config.firebase.storageBucket}/o/${encodedPath}?alt=media`;
 
     console.log('[Brand Extraction] Logo uploaded to media library:', downloadUrl);
 
@@ -481,7 +520,7 @@ IMPORTANT:
     const targetAudiencePrompt = `Analyze this website and extract detailed target audience information. Return it as a JSON object with the following structure:
 
 {
-  "ageRange": ["array of age ranges - MUST be from: 'All ages', '18-24', '25-34', '35-44', '45-54', '55-64', '65+'"],
+  "ageRange": ["array of age ranges - MUST be from: 'All ages', '18-24', '25-34', '35-44', '45-54', '55-64', '65+'. Try to infer from content, imagery, language style, product/service type, and target market descriptions. If the website targets professionals/businesses, consider '25-34', '35-44', '45-54'. If it targets students, consider '18-24'. If it's a general consumer product, consider 'All ages' or multiple ranges. Include at least one age range if possible."],
   "gender": "MUST be one of: 'male', 'female', 'both' - or omit if not applicable",
   "location": ["array of locations - extract any locations mentioned, can be custom (e.g., Global, Urban, Suburban, North America, Europe, specific cities or regions, etc.)"],
   "incomeLevel": "MUST be one of: 'under-25k', '25k-50k', '50k-75k', '75k-100k', '100k-150k', '150k-200k', '200k-plus', 'varies' - or omit if not applicable",
@@ -499,6 +538,7 @@ IMPORTANT:
 
 IMPORTANT: 
 - For dropdown/select fields (gender, incomeLevel, businessType, ageRange, buyingMotivations, decisionStyle, favoritePlatforms, brandPerception), use EXACT values from the lists above
+- For "ageRange": Try to infer from the website content, imagery, product type, and target market. If unsure, use 'All ages' or make reasonable inferences based on the product/service type and language used
 - For "location", "interests", and "lifestyle": Extract any values mentioned, don't restrict to predefined options - these fields accept custom values
 - Only include fields that you can confidently infer from the website content
 - Return valid JSON only`;
@@ -605,6 +645,7 @@ IMPORTANT:
     if (targetAudienceResult) {
       try {
         console.log('[Brand Extraction] Processing target audience data result');
+        console.log('[Brand Extraction] Raw target audience result:', JSON.stringify(targetAudienceResult, null, 2));
         const extractedAudienceData = extractDataFromResult(targetAudienceResult);
         
         if (extractedAudienceData) {
@@ -621,7 +662,7 @@ IMPORTANT:
               // If schema validation fails, try to map values to valid options
               console.warn('[Brand Extraction] Schema validation failed, attempting to map values:', schemaError);
               const mappedData = mapTargetAudienceToValidOptions(extractedAudienceData as Record<string, unknown>);
-              if (mappedData) {
+              if (mappedData && Object.keys(mappedData).length > 0) {
                 try {
                   const validatedData = targetAudienceSchema.parse(mappedData);
                   targetAudienceData = validatedData;
@@ -629,13 +670,21 @@ IMPORTANT:
                 } catch {
                   console.warn('[Brand Extraction] Failed to validate mapped data, skipping target audience data');
                 }
+              } else {
+                console.warn('[Brand Extraction] No mappable target audience data found');
               }
             }
+          } else {
+            console.warn('[Brand Extraction] Extracted audience data is not a valid object:', typeof extractedAudienceData, Array.isArray(extractedAudienceData));
           }
+        } else {
+          console.warn('[Brand Extraction] No target audience data extracted from result');
         }
       } catch (audienceError) {
         console.warn('[Brand Extraction] Failed to process target audience data, continuing without it:', audienceError);
       }
+    } else {
+      console.warn('[Brand Extraction] Target audience result is null or undefined');
     }
 
     // Process personality information (optional, for additional context)
