@@ -769,7 +769,6 @@ export default function OnboardingPage() {
             // Keep as array for BrandDNA
             brandIdentity.values = brandData.values;
           }
-          if (brandData.toneOfVoice) brandIdentity.toneOfVoice = brandData.toneOfVoice;
           if (brandData.competitiveDifferentiators) {
             brandIdentity.competitiveDifferentiators = brandData.competitiveDifferentiators;
           }
@@ -781,6 +780,22 @@ export default function OnboardingPage() {
         // Only add brandIdentity if it has data
         if (Object.keys(brandIdentity).length > 0) {
           brandDnaData.brandIdentity = brandIdentity;
+        }
+        
+        // Build Content Guidelines block (include toneOfVoice from brandData as array)
+        if (extractedData.brandData?.toneOfVoice) {
+          // Convert toneOfVoice string to array (comma-separated values)
+          const toneOfVoiceArray = typeof extractedData.brandData.toneOfVoice === 'string'
+            ? extractedData.brandData.toneOfVoice.split(',').map((t: string) => t.trim()).filter((t: string) => t)
+            : Array.isArray(extractedData.brandData.toneOfVoice)
+            ? extractedData.brandData.toneOfVoice
+            : [];
+          
+          if (toneOfVoiceArray.length > 0) {
+            brandDnaData.contentGuidelines = {
+              toneOfVoice: toneOfVoiceArray
+            };
+          }
         }
         
         // Build Target Audience block
@@ -914,7 +929,7 @@ export default function OnboardingPage() {
           hasMission: !!brandIdentity.mission,
           valuesCount: brandIdentity.values?.length || 0,
           hasTargetAudience: !!brandDnaData.targetAudience,
-          toneOfVoice: brandIdentity.toneOfVoice,
+          toneOfVoice: brandDnaData.contentGuidelines?.toneOfVoice,
           hasDifferentiators: !!brandIdentity.competitiveDifferentiators,
         });
         

@@ -565,13 +565,27 @@ export default function MediaPage() {
                 >
                   <div className="relative aspect-square bg-gray-100 flex items-center justify-center overflow-hidden">
                     {file.type === 'image' ? (
-                      <Image 
-                        src={file.url} 
-                        alt={file.name}
-                        fill
-                        className="object-cover"
-                        unoptimized
-                      />
+                      (() => {
+                        // Check if it's a Firebase Storage URL
+                        const isFirebaseStorage = file.url.includes('firebasestorage.googleapis.com');
+                        const imageUrl = isFirebaseStorage 
+                          ? `/api/image/proxy?url=${encodeURIComponent(file.url)}`
+                          : file.url;
+                        return (
+                          <Image 
+                            src={imageUrl} 
+                            alt={file.name}
+                            fill
+                            className="object-contain"
+                            unoptimized
+                            onError={(e) => {
+                              // Fallback if image fails to load
+                              const target = e.target as HTMLImageElement;
+                              target.style.display = 'none';
+                            }}
+                          />
+                        );
+                      })()
                     ) : (
                       <Icon className="w-16 h-16 text-gray-400" />
                     )}
@@ -769,13 +783,27 @@ export default function MediaPage() {
               <div className="relative aspect-video bg-gray-100 rounded-lg overflow-hidden flex items-center justify-center">
                 {selectedMedia.type === 'image' ? (
                   <div className="relative w-full h-full">
-                    <Image 
-                      src={selectedMedia.url} 
-                      alt={selectedMedia.name}
-                      fill
-                      className="object-contain"
-                      unoptimized
-                    />
+                    {(() => {
+                      // Check if it's a Firebase Storage URL
+                      const isFirebaseStorage = selectedMedia.url.includes('firebasestorage.googleapis.com');
+                      const imageUrl = isFirebaseStorage 
+                        ? `/api/image/proxy?url=${encodeURIComponent(selectedMedia.url)}`
+                        : selectedMedia.url;
+                      return (
+                        <Image 
+                          src={imageUrl} 
+                          alt={selectedMedia.name}
+                          fill
+                          className="object-contain"
+                          unoptimized
+                          onError={(e) => {
+                            // Fallback if image fails to load
+                            const target = e.target as HTMLImageElement;
+                            target.style.display = 'none';
+                          }}
+                        />
+                      );
+                    })()}
                   </div>
                 ) : selectedMedia.type === 'video' ? (
                   <video 

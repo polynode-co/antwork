@@ -10,7 +10,6 @@ import {
   where, 
   orderBy,
   Timestamp,
-  deleteField,
   onSnapshot,
   Unsubscribe,
   setDoc as firestoreSetDoc
@@ -396,11 +395,6 @@ export class DatabaseService {
       ...data,
       updatedAt: Timestamp.now()
     };
-    
-    // Handle logoUrl deletion - if empty string, use deleteField()
-    if ('logoUrl' in data && data.logoUrl === '') {
-      updateData.logoUrl = deleteField();
-    }
     
     await updateDoc(docRef, updateData);
   }

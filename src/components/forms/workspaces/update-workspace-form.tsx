@@ -3,16 +3,15 @@
 import React from 'react'
 import { ActionDialog, FormField } from '@/components/ui/action-dialog'
 import { DatabaseService } from '@/services/database-service'
-import { StorageService } from '@/services/storage-service'
 import { useAuth } from '@/components/auth/auth-context'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import { Workspace } from '@/types/database'
 import { FORM_CONSTANTS } from '@/components/forms/shared/form-constants'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
-import { Camera, Upload, Trash2 } from 'lucide-react'
+import { Trash2, Loader2 } from 'lucide-react'
+import Image from 'next/image'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -34,34 +33,8 @@ export function UpdateWorkspaceDialog({ trigger, workspace, onSuccess }: UpdateW
   const { user } = useAuth()
   const { refreshData, workspaces } = useWorkspace()
   const router = useRouter()
-  const [logoPreview, setLogoPreview] = React.useState<string | null>(workspace.logoUrl || null)
-  const [selectedFile, setSelectedFile] = React.useState<File | null>(null)
-  const [shouldDeleteLogo, setShouldDeleteLogo] = React.useState(false)
   const [showDeleteDialog, setShowDeleteDialog] = React.useState(false)
   const [isDeleting, setIsDeleting] = React.useState(false)
-  const fileInputRef = React.useRef<HTMLInputElement>(null)
-
-  const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0]
-    if (file) {
-      setSelectedFile(file)
-      setShouldDeleteLogo(false) // Cancel any pending deletion
-      const reader = new FileReader()
-      reader.onloadend = () => {
-        setLogoPreview(reader.result as string)
-      }
-      reader.readAsDataURL(file)
-    }
-  }
-
-  const handleRemoveLogo = () => {
-    setSelectedFile(null)
-    setLogoPreview(null)
-    setShouldDeleteLogo(true) // Mark for deletion
-    if (fileInputRef.current) {
-      fileInputRef.current.value = ''
-    }
-  }
 
   const fields: FormField[] = [
     {
@@ -82,33 +55,11 @@ export function UpdateWorkspaceDialog({ trigger, workspace, onSuccess }: UpdateW
     }
 
     try {
-      const updateData: { name: string; logoUrl?: string } = {
+      const updateData: { name: string } = {
         name: data.name
       }
       
-      // Handle logo deletion
-      if (shouldDeleteLogo && workspace.logoUrl) {
-        // Delete from storage
-        await StorageService.deleteWorkspaceLogo(workspace.logoUrl)
-        // Set logoUrl to empty string to remove it from the database (will be converted to deleteField in service)
-        updateData.logoUrl = ''
-      }
-      // Upload new logo if provided
-      else if (selectedFile) {
-        // Delete old logo if it exists
-        if (workspace.logoUrl) {
-          await StorageService.deleteWorkspaceLogo(workspace.logoUrl)
-        }
-        
-        // Upload new logo
-        updateData.logoUrl = await StorageService.uploadWorkspaceLogo(workspace.id, selectedFile)
-      }
-      
       await DatabaseService.updateWorkspace(workspace.id, updateData)
-      
-      // Reset states
-      setShouldDeleteLogo(false)
-      setSelectedFile(null)
       
       toast.success('Workspace updated successfully!')
       onSuccess?.()
@@ -167,6 +118,11 @@ export function UpdateWorkspaceDialog({ trigger, workspace, onSuccess }: UpdateW
     }
   }
 
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const handleDialogOpenChange = (_open: boolean) => {
+    // Form will reset automatically via ActionDialog
+  }
+
   return (
     <>
       <ActionDialog
@@ -176,99 +132,57 @@ export function UpdateWorkspaceDialog({ trigger, workspace, onSuccess }: UpdateW
         fields={fields}
         onSubmit={handleSubmit}
         submitLabel="Update Workspace"
-        footer={({ handleSubmit: submit, canSubmit, isLoading, setDialogOpen }) => (
-        <div className="w-full space-y-4">
-          {/* Avatar Section */}
-          <div className="flex flex-col items-center gap-3 pb-4 border-b border-palette-navy/10">
-            <label className="text-sm font-medium text-palette-navy">Workspace Logo</label>
-            <div className="relative">
-              <Avatar className="w-24 h-24 border-2 border-palette-navy/20">
-                <AvatarImage src={logoPreview || undefined} alt="Workspace logo" />
-                <AvatarFallback className="bg-palette-cream text-palette-navy text-2xl">
-                  <Camera className="w-10 h-10 text-palette-navy/40" />
-                </AvatarFallback>
-              </Avatar>
-            </div>
-            <div className="flex gap-2">
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/*"
-                onChange={handleFileSelect}
-                className="hidden"
-                id="workspace-logo-update"
-              />
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => fileInputRef.current?.click()}
-                className="bg-palette-cream border-palette-navy/20 text-palette-navy hover:bg-palette-cream/80"
-              >
-                <Upload className="w-4 h-4 mr-2" />
-                {logoPreview ? 'Change' : 'Upload'}
-              </Button>
-              {logoPreview && (
-                <Button
+        onOpenChange={handleDialogOpenChange}
+        footer={({ handleSubmit: submit, canSubmit, isLoading, setDialogOpen }) => {
+          // eslint-disable-next-line @typescript-eslint/no-unused-vars
+          void setDialogOpen; // Required by ActionDialog interface but not used
+          return (
+            <div className="w-full space-y-4 -mt-4">
+              {/* Action Buttons */}
+              <div className="flex justify-between items-center pt-1">
+                <Button 
                   type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={handleRemoveLogo}
-                  className="bg-palette-cream border-palette-navy/20 text-red-600 hover:bg-red-50"
+                  variant="outline" 
+                  onClick={() => setShowDeleteDialog(true)} 
+                  className="bg-white border-gray-300 text-red-600 hover:bg-red-50 px-6 shadow-sm"
+                  disabled={isLoading}
                 >
                   <Trash2 className="w-4 h-4 mr-2" />
-                  Remove
+                  Delete
                 </Button>
-              )}
+                <Button 
+                  type="button"
+                  onClick={submit} 
+                  className="bg-palette-gold text-palette-navy hover:bg-palette-gold/90 gap-2 px-6 shadow-sm"
+                  disabled={!canSubmit || isLoading}
+                >
+                  {isLoading ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      Updating...
+                    </>
+                  ) : (
+                    <>
+                      Update
+                      <Image 
+                        src="/logo.svg" 
+                        alt="Antwork Logo" 
+                        width={16} 
+                        height={16}
+                        className="object-contain"
+                      />
+                    </>
+                  )}
+                </Button>
+              </div>
             </div>
-          </div>
-
-          {/* Action Buttons */}
-          <div className="flex justify-between items-center">
-            <Button 
-              type="button"
-              variant="outline" 
-              onClick={() => setShowDeleteDialog(true)} 
-              className="bg-red-50 border-red-200 text-red-600 hover:bg-red-100 px-6"
-              disabled={isLoading}
-            >
-              <Trash2 className="w-4 h-4 mr-2" />
-              Delete Workspace
-            </Button>
-            <div className="flex gap-3">
-              <Button 
-                type="button"
-                variant="outline" 
-                onClick={() => setDialogOpen(false)} 
-                className="bg-palette-cream border-palette-navy/20 text-palette-navy hover:bg-palette-cream/80 px-6"
-                disabled={isLoading}
-              >
-                Cancel
-              </Button>
-              <Button 
-                type="button"
-                onClick={submit} 
-                className="bg-palette-gold text-palette-navy hover:bg-palette-gold/90 gap-2 px-6"
-                disabled={!canSubmit || isLoading}
-              >
-                {isLoading ? (
-                  <>
-                    <span className="animate-spin">⏳</span>
-                    Updating...
-                  </>
-                ) : (
-                  'Update Workspace'
-                )}
-              </Button>
-            </div>
-          </div>
-        </div>
-      )}
-    />
+          )
+        }}
+      />
 
     {/* Delete Workspace Confirmation Dialog */}
     <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
-      <AlertDialogContent className="bg-white border-gray-200">
+      <AlertDialogContent className="bg-palette-cream border-gray-200">
         <AlertDialogHeader>
           <AlertDialogTitle>Delete Workspace</AlertDialogTitle>
           <AlertDialogDescription className="space-y-4 text-left">
@@ -288,10 +202,6 @@ export function UpdateWorkspaceDialog({ trigger, workspace, onSuccess }: UpdateW
                 </li>
                 <li className="flex items-start gap-2">
                   <span className="text-red-600 mt-0.5">•</span>
-                  <span>Delete the workspace logo and any uploaded files</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <span className="text-red-600 mt-0.5">•</span>
                   <span>Remove all workspace settings and configurations</span>
                 </li>
               </ul>
@@ -303,7 +213,7 @@ export function UpdateWorkspaceDialog({ trigger, workspace, onSuccess }: UpdateW
         </AlertDialogHeader>
         <AlertDialogFooter className="gap-3 mt-6">
           <AlertDialogCancel 
-            className="bg-palette-cream border-palette-navy/20 text-palette-navy hover:bg-palette-cream/80"
+            className="bg-white border-palette-navy/20 text-palette-navy hover:bg-gray-50"
             disabled={isDeleting}
           >
             Cancel

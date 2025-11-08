@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import { useRouter, usePathname } from "next/navigation"
-// Removed unused useState, useEffect
+import { useState, useEffect } from "react"
 import {
   ChevronDown,
   ChevronsLeft,
@@ -47,6 +47,9 @@ import { UpdateWorkspaceDialog } from "@/components/forms/workspaces/update-work
 import { useAuth } from "@/components/auth/auth-context"
 import { useWorkspace } from "@/contexts/workspace-context"
 import { getImageUrl } from "@/lib/image-utils"
+import { BrandDNA } from "@/types/database"
+import { getDocFromServer, getDoc, doc } from "firebase/firestore"
+import { db } from "@/lib/firebase"
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const { user } = useAuth()
@@ -62,12 +65,94 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   } = useWorkspace()
   
   const isCollapsed = state === "collapsed"
+  const [logoUrl, setLogoUrl] = useState<string | null>(null)
+  const [workspaceLogos, setWorkspaceLogos] = useState<Record<string, string | null>>({})
 
   // Get icon from name (first letter or first two letters)
   const getIcon = (name: string) => {
     if (name.length <= 2) return name.toUpperCase()
     return name.substring(0, 1).toUpperCase()
   }
+
+  // Load logo from brand DNA for current workspace
+  useEffect(() => {
+    // Clear logo immediately when workspace changes to prevent showing stale data
+    setLogoUrl(null)
+    
+    const loadLogo = async () => {
+      if (!currentWorkspace?.id) {
+        setLogoUrl(null)
+        return
+      }
+      try {
+        // Try getDocFromServer first to bypass cache, fallback to getDoc if it fails
+        let brandDnaDoc
+        try {
+          brandDnaDoc = await getDocFromServer(doc(db, 'brand_dna', currentWorkspace.id))
+        } catch (serverError) {
+          // Fallback to regular getDoc if getDocFromServer fails (e.g., offline)
+          console.warn('getDocFromServer failed, using getDoc:', serverError)
+          brandDnaDoc = await getDoc(doc(db, 'brand_dna', currentWorkspace.id))
+        }
+        
+        if (brandDnaDoc.exists()) {
+          const brandDna = brandDnaDoc.data() as BrandDNA
+          const logo = brandDna.brandIdentity?.branding?.logo
+          setLogoUrl(logo || null)
+        } else {
+          setLogoUrl(null)
+        }
+      } catch (error) {
+        console.error('Error loading logo:', error)
+        setLogoUrl(null)
+      }
+    }
+    loadLogo()
+  }, [currentWorkspace?.id])
+
+  // Load logos from brand DNA for all workspaces
+  useEffect(() => {
+    // Clear logos immediately when workspaces change
+    setWorkspaceLogos({})
+    
+    const loadWorkspaceLogos = async () => {
+      const logos: Record<string, string | null> = {}
+      try {
+        // Use getDocFromServer to bypass cache and get fresh data
+        await Promise.all(
+          workspaces.map(async (workspace) => {
+            try {
+              // Try getDocFromServer first, fallback to getDoc
+              let brandDnaDoc
+              try {
+                brandDnaDoc = await getDocFromServer(doc(db, 'brand_dna', workspace.id))
+              } catch {
+                // Fallback to regular getDoc if getDocFromServer fails
+                brandDnaDoc = await getDoc(doc(db, 'brand_dna', workspace.id))
+              }
+              
+              if (brandDnaDoc.exists()) {
+                const brandDna = brandDnaDoc.data() as BrandDNA
+                const logo = brandDna.brandIdentity?.branding?.logo
+                logos[workspace.id] = logo || null
+              } else {
+                logos[workspace.id] = null
+              }
+            } catch (error) {
+              console.error(`Error loading logo for workspace ${workspace.id}:`, error)
+              logos[workspace.id] = null
+            }
+          })
+        )
+        setWorkspaceLogos(logos)
+      } catch (error) {
+        console.error('Error loading workspace logos:', error)
+      }
+    }
+    if (workspaces.length > 0) {
+      loadWorkspaceLogos()
+    }
+  }, [workspaces])
 
   // Handlers for dialogs with refresh
   const handleWorkspaceCreated = async () => {
@@ -112,8 +197,8 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                         className="flex items-center justify-center w-full p-2 rounded-lg hover:bg-black/5 hover:shadow-sm transition-all"
                       >
                         <Avatar className="w-8 h-8 flex-shrink-0 rounded-lg">
-                          {currentWorkspace?.logoUrl ? (
-                            <AvatarImage src={getImageUrl(currentWorkspace.logoUrl)} alt={currentWorkspace.name} className="object-contain p-0.5" />
+                          {logoUrl ? (
+                            <AvatarImage src={getImageUrl(logoUrl)} alt={currentWorkspace?.name || ''} className="object-contain p-0.5" />
                           ) : null}
                           <AvatarFallback className="bg-palette-gold text-palette-navy font-bold text-sm rounded-lg">
                             {currentWorkspace?.name ? getIcon(currentWorkspace.name) : user?.displayName ? getIcon(user.displayName) : 'W'}
@@ -133,8 +218,8 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                     className="flex items-center gap-3 w-full p-2 rounded-lg hover:bg-black/5 hover:shadow-sm transition-all"
                   >
                     <Avatar className="w-8 h-8 flex-shrink-0 rounded-lg">
-                      {currentWorkspace?.logoUrl ? (
-                        <AvatarImage src={getImageUrl(currentWorkspace.logoUrl)} alt={currentWorkspace.name} className="object-contain p-0.5" />
+                      {logoUrl ? (
+                        <AvatarImage src={getImageUrl(logoUrl)} alt={currentWorkspace?.name || ''} className="object-contain p-0.5" />
                       ) : null}
                       <AvatarFallback className="bg-palette-gold text-palette-navy font-bold text-sm rounded-lg">
                         {currentWorkspace?.name ? getIcon(currentWorkspace.name) : user?.displayName ? getIcon(user.displayName) : 'W'}
@@ -163,8 +248,8 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                           onClick={() => handleWorkspaceClick(workspace)}
                         >
                           <Avatar className="w-6 h-6 flex-shrink-0 rounded-lg">
-                            {workspace.logoUrl ? (
-                              <AvatarImage src={getImageUrl(workspace.logoUrl)} alt={workspace.name} className="object-contain p-0.5" />
+                            {workspaceLogos[workspace.id] ? (
+                              <AvatarImage src={getImageUrl(workspaceLogos[workspace.id]!)} alt={workspace.name} className="object-contain p-0.5" />
                             ) : null}
                             <AvatarFallback className="bg-palette-blue text-white font-bold text-xs rounded-lg">
                               {getIcon(workspace.name)}

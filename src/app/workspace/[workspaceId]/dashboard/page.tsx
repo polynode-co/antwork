@@ -1,6 +1,6 @@
 'use client'
 
-import React from 'react'
+import React, { useState, useEffect } from 'react'
 import Image from 'next/image'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -10,6 +10,9 @@ import { UserInvitationsBanner } from '@/components/workspace/user-invitations-b
 import { useParams } from 'next/navigation'
 import Link from 'next/link'
 import { getImageUrl } from '@/lib/image-utils'
+import { BrandDNA } from '@/types/database'
+import { getDocFromServer, getDoc, doc } from 'firebase/firestore'
+import { db } from '@/lib/firebase'
 import { 
   Calendar, 
   CalendarDays,
@@ -31,6 +34,7 @@ export default function WorkspaceDashboard() {
   } = useWorkspace()
   const params = useParams()
   const workspaceId = params.workspaceId as string
+  const [logoUrl, setLogoUrl] = useState<string | null>(null)
   
   // Get workspace-specific data
   const workspaceCampaigns = campaigns.filter(c => c.workspaceId === workspaceId)
@@ -44,6 +48,39 @@ export default function WorkspaceDashboard() {
   const publishedPosts = workspacePosts.filter(post => post.status === 'published').length
   const scheduledPostsCount = workspacePosts.filter(post => post.status === 'scheduled').length
   const draftPosts = workspacePosts.filter(post => post.status === 'draft').length
+
+  // Load logo from brand DNA
+  useEffect(() => {
+    // Clear logo immediately when workspace changes to prevent showing stale data
+    setLogoUrl(null)
+    
+    const loadLogo = async () => {
+      if (!workspaceId) return
+      try {
+        // Try getDocFromServer first to bypass cache, fallback to getDoc if it fails
+        let brandDnaDoc
+        try {
+          brandDnaDoc = await getDocFromServer(doc(db, 'brand_dna', workspaceId))
+        } catch (serverError) {
+          // Fallback to regular getDoc if getDocFromServer fails (e.g., offline)
+          console.warn('getDocFromServer failed, using getDoc:', serverError)
+          brandDnaDoc = await getDoc(doc(db, 'brand_dna', workspaceId))
+        }
+        
+        if (brandDnaDoc.exists()) {
+          const brandDna = brandDnaDoc.data() as BrandDNA
+          const logo = brandDna.brandIdentity?.branding?.logo
+          setLogoUrl(logo || null)
+        } else {
+          setLogoUrl(null)
+        }
+      } catch (error) {
+        console.error('Error loading logo:', error)
+        setLogoUrl(null)
+      }
+    }
+    loadLogo()
+  }, [workspaceId])
 
   // Get upcoming posts (next 7 days)
   const now = new Date()
@@ -129,10 +166,10 @@ export default function WorkspaceDashboard() {
                 <div className="relative bg-transparent backdrop-blur-0 border-transparent rounded-2xl p-4 sm:p-6 md:p-8 shadow-none">
                   <div className="flex items-center gap-3 sm:gap-4">
                     <div className="relative">
-                      {currentWorkspace.logoUrl ? (
+                      {logoUrl ? (
                         <div className="w-12 h-12 sm:w-14 sm:h-14 md:w-16 md:h-16 relative border border-gray-200 rounded-lg overflow-hidden bg-white shadow-sm">
                           <Image
-                            src={getImageUrl(currentWorkspace.logoUrl) || currentWorkspace.logoUrl}
+                            src={getImageUrl(logoUrl) || logoUrl}
                             alt={`${currentWorkspace.name} logo`}
                             fill
                             className="object-contain p-1"

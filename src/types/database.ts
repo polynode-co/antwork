@@ -90,6 +90,7 @@ export interface ContentGuidelines {
   keyMessages?: string;
   contentThemes?: string;
   doNotMention?: string;
+  toneOfVoice?: string[]; // Brand tone of voice (moved from BrandIdentity) - array like other chip-based fields
   
   // Content format preferences
   formats?: string[]; // e.g., ['Image', 'Video', 'Carousel', 'Story', 'Reel']
@@ -108,7 +109,6 @@ export interface BrandIdentity {
   tagline?: string;
   mission?: string;
   values?: string[]; // Array of core values
-  toneOfVoice?: string;
   tone?: string; // Brand tone from personality
   energy?: string; // Brand energy from personality
   competitiveDifferentiators?: string;
@@ -138,7 +138,6 @@ export interface Workspace {
   id: string;
   name: string;
   description?: string;
-  logoUrl?: string; // URL to workspace logo image
   ownerId: string; // User ID who owns this workspace
   members: string[]; // Array of user IDs who are members (kept for backward compatibility and Firestore queries)
   memberDetails?: WorkspaceMember[]; // Detailed member information with roles
