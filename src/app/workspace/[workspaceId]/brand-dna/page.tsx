@@ -18,7 +18,7 @@ import {
 } from '@/components/ui/select'
 import { MultiSelect } from '@/components/ui/multi-select'
 import { DatabaseService } from '@/services/database-service'
-import { BrandProfile } from '@/types/database'
+import { BrandDNA, BrandIdentity, TargetAudience, ContentGuidelines, BrandingInfo } from '@/types/database'
 import { UserProfileUpdate } from '@/types/user'
 import { toast } from 'sonner'
 import { Save, Globe, Building2, Heart, Users, FileText, Target, Briefcase, Tag, Lightbulb, Shield, Megaphone, Palette, X, Camera, Image as ImageIcon, Loader2, User, Copy, Check, Brain, AlertCircle, UserCircle } from 'lucide-react'
@@ -165,6 +165,113 @@ const getPlatformLogoFromDisplayName = (displayName: string): string | null => {
   return getPlatformLogo(platformKey)
 }
 
+// Common font suggestions for autocomplete
+const COMMON_FONTS = [
+  'Arial', 'Helvetica', 'Times New Roman', 'Courier New', 'Verdana', 'Georgia',
+  'Palatino', 'Garamond', 'Bookman', 'Comic Sans MS', 'Trebuchet MS', 'Impact',
+  'Roboto', 'Open Sans', 'Lato', 'Montserrat', 'Raleway', 'Poppins', 'Inter',
+  'Playfair Display', 'Merriweather', 'Source Sans Pro', 'Oswald', 'Ubuntu',
+  'Satoshi', 'P22 Mackinac Pro Book', 'Futura', 'Bodoni', 'Baskerville'
+]
+
+interface FontInputWithSuggestionsProps {
+  value: string
+  onChange: (value: string) => void
+  onAdd: (fontName: string) => void
+  existingFonts: string[]
+  placeholder?: string
+}
+
+function FontInputWithSuggestions({ value, onChange, onAdd, existingFonts, placeholder = 'Type font name...' }: FontInputWithSuggestionsProps) {
+  const [showSuggestions, setShowSuggestions] = useState(false)
+  const [selectedSuggestionIndex, setSelectedSuggestionIndex] = useState(-1)
+  
+  // Filter suggestions based on input - only show if user has typed something
+  const filteredSuggestions = value.trim()
+    ? COMMON_FONTS.filter(font => 
+        font.toLowerCase().includes(value.toLowerCase()) && 
+        !existingFonts.includes(font)
+      ).slice(0, 5)
+    : []
+  
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter') {
+      e.preventDefault()
+      if (selectedSuggestionIndex >= 0 && selectedSuggestionIndex < filteredSuggestions.length) {
+        // Select from suggestions
+        onAdd(filteredSuggestions[selectedSuggestionIndex])
+        setShowSuggestions(false)
+        setSelectedSuggestionIndex(-1)
+      } else if (value.trim()) {
+        // Add custom font
+        onAdd(value.trim())
+        setShowSuggestions(false)
+      }
+    } else if (e.key === 'ArrowDown' && filteredSuggestions.length > 0) {
+      e.preventDefault()
+      setShowSuggestions(true)
+      setSelectedSuggestionIndex(prev => 
+        prev < filteredSuggestions.length - 1 ? prev + 1 : prev
+      )
+    } else if (e.key === 'ArrowUp' && filteredSuggestions.length > 0) {
+      e.preventDefault()
+      setSelectedSuggestionIndex(prev => prev > 0 ? prev - 1 : -1)
+    } else if (e.key === 'Escape') {
+      setShowSuggestions(false)
+      setSelectedSuggestionIndex(-1)
+    }
+  }
+  
+  return (
+    <div className="relative">
+      <Input
+        type="text"
+        value={value}
+        onChange={(e) => {
+          onChange(e.target.value)
+          // Only show suggestions when user starts typing
+          if (e.target.value.trim()) {
+            setShowSuggestions(true)
+            setSelectedSuggestionIndex(-1)
+          } else {
+            setShowSuggestions(false)
+            setSelectedSuggestionIndex(-1)
+          }
+        }}
+        onBlur={() => {
+          // Delay to allow click on suggestion
+          setTimeout(() => setShowSuggestions(false), 200)
+        }}
+        onKeyDown={handleKeyDown}
+        placeholder={placeholder}
+        className="bg-transparent border-0 hover:border-0 focus:border-0 focus:ring-0 placeholder:text-gray-400 text-sm transition-all shadow-none"
+        style={{ fontFamily: value || 'inherit' }}
+      />
+      {showSuggestions && filteredSuggestions.length > 0 && (
+        <div className="absolute z-10 w-full mt-1 bg-white border border-gray-200 rounded-lg shadow-lg max-h-48 overflow-y-auto">
+          {filteredSuggestions.map((font, index) => (
+            <button
+              key={font}
+              type="button"
+              onClick={() => {
+                onAdd(font)
+                setShowSuggestions(false)
+                setSelectedSuggestionIndex(-1)
+              }}
+              className={`w-full text-left px-3 py-2 hover:bg-gray-50 transition-colors ${
+                selectedSuggestionIndex === index ? 'bg-gray-50' : ''
+              }`}
+              style={{ fontFamily: font }}
+            >
+              {font}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
 // Custom platform selector with logos
 interface PlatformLogoSelectorProps {
   options: string[]
@@ -178,7 +285,7 @@ function PlatformLogoSelector({ options, selected, onChange }: PlatformLogoSelec
       onChange(selected.filter(item => item !== platform))
     } else {
       // No limit - allow all platforms to be selected
-      onChange([...selected, platform])
+        onChange([...selected, platform])
     }
   }
 
@@ -287,25 +394,15 @@ export default function BrandProfilePage() {
   const [selectedFile, setSelectedFile] = useState<File | null>(null)
   const [shouldDeleteLogo, setShouldDeleteLogo] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
-  const [initialBrandProfile, setInitialBrandProfile] = useState<BrandProfile | null>(null)
+  const [initialBrandDna, setInitialBrandDna] = useState<BrandDNA | null>(null)
   const [initialLogoUrl, setInitialLogoUrl] = useState<string | undefined>(undefined)
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false)
   const hasShownPrepopulatedToast = useRef(false)
-  const [brandProfile, setBrandProfile] = useState<BrandProfile>({
+  const [brandDna, setBrandDna] = useState<BrandDNA>({
     workspaceId: '',
-    website: '',
-    brandName: '',
-    brandType: undefined,
-    industry: '',
-    tagline: '',
-    mission: '',
-    values: '',
-    toneOfVoice: '',
-    keyMessages: '',
-    competitiveDifferentiators: '',
-    contentThemes: '',
-    doNotMention: '',
-    branding: undefined
+    brandIdentity: {},
+    targetAudience: {},
+    contentGuidelines: {}
   })
 
   // Selected chips state (for other multi-select fields)
@@ -362,15 +459,19 @@ export default function BrandProfilePage() {
   const [contentFormats, setContentFormats] = useState<string[]>([])
   const [contentLength, setContentLength] = useState<string>('')
   const [postingFrequency, setPostingFrequency] = useState<string>('')
+  
+  // Font input states
+  const [fontsInput, setFontsInput] = useState<string>('')
+  const [typographyInputs, setTypographyInputs] = useState<{ primary?: string; heading?: string; code?: string }>({})
 
   // Calculate progress for each section
   const progress = useMemo(() => {
     // Brand Identity Section (weight: 33%)
     const brandIdentityFields = {
-      brandName: (brandProfile.brandName?.trim() || '') ? 1 : 0,
-      brandType: brandProfile.brandType ? 1 : 0,
-      industry: (brandProfile.industry?.trim() || '') ? 1 : 0,
-      mission: (brandProfile.mission?.trim() || '') ? 1 : 0,
+      brandName: (brandDna.brandIdentity?.brandName?.trim() || '') ? 1 : 0,
+      brandType: brandDna.brandIdentity?.brandType ? 1 : 0,
+      industry: (brandDna.brandIdentity?.industry?.trim() || '') ? 1 : 0,
+      mission: (brandDna.brandIdentity?.mission?.trim() || '') ? 1 : 0,
       values: selectedValues.length > 0 ? 1 : 0,
     }
     const brandIdentityProgress = Object.values(brandIdentityFields).reduce((a, b) => a + b, 0) / Object.keys(brandIdentityFields).length
@@ -410,10 +511,10 @@ export default function BrandProfilePage() {
       contentGuidelines: Math.round(contentGuidelinesProgress * 100),
     }
   }, [
-    brandProfile.brandName,
-    brandProfile.brandType,
-    brandProfile.industry,
-    brandProfile.mission,
+    brandDna.brandIdentity?.brandName,
+    brandDna.brandIdentity?.brandType,
+    brandDna.brandIdentity?.industry,
+    brandDna.brandIdentity?.mission,
     selectedValues,
     selectedAgeRanges,
     selectedLocations,
@@ -451,25 +552,25 @@ export default function BrandProfilePage() {
 
   // Update chip selections when brand profile changes
   useEffect(() => {
-    setSelectedTones(parseValues(brandProfile.toneOfVoice))
-    setSelectedValues(parseValues(brandProfile.values))
-    setSelectedContentThemes(parseValues(brandProfile.contentThemes))
+    setSelectedTones(parseValues(brandDna.brandIdentity?.toneOfVoice || ''))
+    setSelectedValues(parseValues(Array.isArray(brandDna.brandIdentity?.values) ? brandDna.brandIdentity.values.join(', ') : ''))
+    setSelectedContentThemes(parseValues(brandDna.contentGuidelines?.contentThemes || ''))
     
     // Only set industryOtherValue if industry is actually "Other" or a custom value not in options
     // If it's a valid option, clear the other value
-    if (brandProfile.industry === 'Other') {
+    if (brandDna.brandIdentity?.industry === 'Other') {
       // Keep existing other value or empty string
       if (!industryOtherValue) {
         setIndustryOtherValue('')
       }
-    } else if (brandProfile.industry && !INDUSTRY_OPTIONS.includes(brandProfile.industry)) {
+    } else if (brandDna.brandIdentity?.industry && !INDUSTRY_OPTIONS.includes(brandDna.brandIdentity.industry)) {
       // Custom value not in options - set it as the other value
-      setIndustryOtherValue(brandProfile.industry)
+      setIndustryOtherValue(brandDna.brandIdentity.industry)
     } else {
       // Valid option selected - clear other value
       setIndustryOtherValue('')
     }
-  }, [brandProfile.toneOfVoice, brandProfile.values, brandProfile.contentThemes, brandProfile.industry, industryOtherValue])
+  }, [brandDna.brandIdentity?.toneOfVoice, brandDna.brandIdentity?.values, brandDna.contentGuidelines?.contentThemes, brandDna.brandIdentity?.industry, industryOtherValue])
 
   useEffect(() => {
     const loadBrandProfile = async () => {
@@ -480,59 +581,41 @@ export default function BrandProfilePage() {
       
       setIsLoading(true)
       
-      // Reset brand profile state to default values first
-      setBrandProfile({
+      // Reset brand DNA state to default values first
+      setBrandDna({
         workspaceId: currentWorkspace.id,
-        website: '',
-        brandName: '',
-        brandType: undefined,
-        industry: '',
-        tagline: '',
-        mission: '',
-        values: '',
-        toneOfVoice: '',
-        keyMessages: '',
-        competitiveDifferentiators: '',
-        contentThemes: '',
-        doNotMention: '',
-        branding: undefined
+        brandIdentity: {},
+        targetAudience: {},
+        contentGuidelines: {}
       })
       
       try {
-        // Load brand profile from standalone collection
-        const brandProfileDoc = await DatabaseService.getDoc(
-          `brand_profiles/${currentWorkspace.id}`
+        // Load brand DNA from brand_dna collection
+        const brandDnaDoc = await DatabaseService.getDoc(
+          `brand_dna/${currentWorkspace.id}`
         )
         
-        let loadedProfile: BrandProfile
+        let loadedDna: BrandDNA
         
-        if (brandProfileDoc.exists()) {
-          loadedProfile = brandProfileDoc.data() as BrandProfile
+        if (brandDnaDoc.exists()) {
+          loadedDna = brandDnaDoc.data() as BrandDNA
         } else {
-          // Initialize with workspace name if no profile exists
-          loadedProfile = {
+          // Initialize with workspace name if no DNA exists
+          loadedDna = {
             workspaceId: currentWorkspace.id,
-            website: '',
-            brandName: currentWorkspace.name || '',
-            brandType: undefined,
-            industry: '',
-            tagline: '',
-            mission: '',
-            values: '',
-            toneOfVoice: '',
-            keyMessages: '',
-            competitiveDifferentiators: '',
-            contentThemes: '',
-            doNotMention: '',
-            branding: undefined
+            brandIdentity: {
+              brandName: currentWorkspace.name || ''
+            },
+            targetAudience: {},
+            contentGuidelines: {}
           }
         }
         
-        setBrandProfile(loadedProfile)
+        setBrandDna(loadedDna)
 
-        // Load target audience data from individual fields
-        if (loadedProfile.targetAudienceFields) {
-          const audienceFields = loadedProfile.targetAudienceFields;
+        // Load target audience data from targetAudience block
+        if (loadedDna.targetAudience) {
+          const audienceFields = loadedDna.targetAudience;
           
           // Demographics
           setSelectedAgeRanges(Array.isArray(audienceFields.ageRange) ? audienceFields.ageRange : [])
@@ -540,49 +623,58 @@ export default function BrandProfilePage() {
           setSelectedLocations(Array.isArray(audienceFields.location) ? audienceFields.location : [])
           setAudienceIncomeLevel(audienceFields.incomeLevel || '')
           setAudienceBusinessType(audienceFields.businessType || '')
-          
-          // Psychographics
+              
+              // Psychographics
           setSelectedInterests(Array.isArray(audienceFields.interests) ? audienceFields.interests : [])
           setSelectedLifestyles(Array.isArray(audienceFields.lifestyle) ? audienceFields.lifestyle : [])
-          
-          // Pain Points & Goals
+              
+              // Pain Points & Goals
           setAudiencePainPoints(audienceFields.painPoints || '')
           setAudienceGoals(audienceFields.goals || '')
-          
-          // Behavior & Habits
+              
+              // Behavior & Habits
           setSelectedBuyingMotivations(Array.isArray(audienceFields.buyingMotivations) ? audienceFields.buyingMotivations : [])
           setSelectedDecisionStyles(Array.isArray(audienceFields.decisionStyle) ? audienceFields.decisionStyle : [])
-          
-          // Digital Behavior
+              
+              // Digital Behavior
           setSelectedPlatforms(Array.isArray(audienceFields.favoritePlatforms) ? audienceFields.favoritePlatforms : [])
           setAudienceInfluencers(audienceFields.influencers || '')
-          
-          // Brand Relationship
+              
+              // Brand Relationship
           setSelectedBrandPerceptions(Array.isArray(audienceFields.brandPerception) ? audienceFields.brandPerception : [])
         }
 
-        // Parse content guidelines if stored as structured data
-        // First check the new contentGuidelines field, then fall back to competitiveDifferentiators for backward compatibility
-        const contentGuidelinesSource = loadedProfile.contentGuidelines || loadedProfile.competitiveDifferentiators
-        if (contentGuidelinesSource) {
-          try {
-            const parsed = JSON.parse(contentGuidelinesSource)
-            if (typeof parsed === 'object' && parsed !== null && Array.isArray(parsed.formats)) {
-              // It's our structured content guidelines data
-              setSelectedContentPurposes(Array.isArray(parsed.contentPurpose) ? parsed.contentPurpose : (parsed.contentPurpose ? parsed.contentPurpose.split(',').map((p: string) => p.trim()) : []))
-              setSelectedPostStructures(Array.isArray(parsed.postStructure) ? parsed.postStructure : (parsed.postStructure ? parsed.postStructure.split(',').map((p: string) => p.trim()) : []))
-              setContentFormats(parsed.formats || [])
-              setContentLength(Array.isArray(parsed.length) ? (parsed.length[0] || '') : (parsed.length || ''))
-              setPostingFrequency(Array.isArray(parsed.postingFrequency) ? (parsed.postingFrequency[0] || '') : (parsed.postingFrequency || ''))
-              
-              // If we loaded from competitiveDifferentiators, migrate it to contentGuidelines
-              if (loadedProfile.competitiveDifferentiators && !loadedProfile.contentGuidelines) {
-                // This will be saved on next save, migrating the data
-              }
+        // Load brand identity values and tones as arrays
+        if (loadedDna.brandIdentity) {
+          // Load values - handle both array and string formats
+          if (Array.isArray(loadedDna.brandIdentity.values)) {
+            setSelectedValues(loadedDna.brandIdentity.values)
+          } else if (loadedDna.brandIdentity.values) {
+            setSelectedValues(parseValues(String(loadedDna.brandIdentity.values)))
+          }
+          
+          // Load tones from toneOfVoice
+          if (loadedDna.brandIdentity.toneOfVoice) {
+            setSelectedTones(parseValues(loadedDna.brandIdentity.toneOfVoice))
+          }
+        }
+
+        // Load content guidelines from contentGuidelines block
+        if (loadedDna.contentGuidelines) {
+          const guidelines = loadedDna.contentGuidelines;
+          setSelectedContentPurposes(Array.isArray(guidelines.contentPurpose) ? guidelines.contentPurpose : [])
+          setSelectedPostStructures(Array.isArray(guidelines.postStructure) ? guidelines.postStructure : [])
+          setContentFormats(guidelines.formats || [])
+          setContentLength(guidelines.length || '')
+          setPostingFrequency(guidelines.postingFrequency || '')
+          
+          // Load contentThemes - handle both string and array formats
+          if (guidelines.contentThemes) {
+            if (typeof guidelines.contentThemes === 'string') {
+              setSelectedContentThemes(parseValues(guidelines.contentThemes))
+            } else if (Array.isArray(guidelines.contentThemes)) {
+              setSelectedContentThemes(guidelines.contentThemes)
             }
-          } catch {
-            // If not JSON, it's plain text - only treat as content guidelines if it's in contentGuidelines field
-            // If it's in competitiveDifferentiators and not JSON, it's the "What Makes You Unique?" text
           }
         }
 
@@ -591,29 +683,29 @@ export default function BrandProfilePage() {
           setLogoUrl(currentWorkspace.logoUrl)
           setLogoPreview(currentWorkspace.logoUrl)
           setInitialLogoUrl(currentWorkspace.logoUrl)
-        } else if (loadedProfile.branding?.logo) {
+        } else if (loadedDna.brandIdentity?.branding?.logo) {
           // Use extracted logo from branding if workspace logo doesn't exist
-          setLogoUrl(loadedProfile.branding.logo)
-          setLogoPreview(loadedProfile.branding.logo)
-          setInitialLogoUrl(loadedProfile.branding.logo)
+          setLogoUrl(loadedDna.brandIdentity.branding.logo)
+          setLogoPreview(loadedDna.brandIdentity.branding.logo)
+          setInitialLogoUrl(loadedDna.brandIdentity.branding.logo)
         } else {
           setInitialLogoUrl(undefined)
         }
 
-        // Store initial state for change detection (use the loaded profile)
-        setInitialBrandProfile({ ...loadedProfile })
+        // Store initial state for change detection (use the loaded DNA)
+        setInitialBrandDna({ ...loadedDna })
         setHasUnsavedChanges(false)
         
         // Check if profile was prepopulated (has extracted data)
         const hasExtractedData = 
-          loadedProfile.brandName ||
-          loadedProfile.branding?.logo ||
-          loadedProfile.branding?.colors ||
-          loadedProfile.branding?.fonts ||
-          loadedProfile.tagline ||
-          loadedProfile.mission ||
-          loadedProfile.targetAudienceFields ||
-          loadedProfile.industry;
+          loadedDna.brandIdentity?.brandName ||
+          loadedDna.brandIdentity?.branding?.logo ||
+          loadedDna.brandIdentity?.branding?.colors ||
+          loadedDna.brandIdentity?.branding?.fonts ||
+          loadedDna.brandIdentity?.tagline ||
+          loadedDna.brandIdentity?.mission ||
+          loadedDna.targetAudience ||
+          loadedDna.brandIdentity?.industry;
         
         // Check if coming from onboarding (check searchParams directly to avoid timing issues)
         const comingFromOnboarding = searchParams.get('onboarding') === 'true' || isFromOnboarding;
@@ -647,117 +739,157 @@ export default function BrandProfilePage() {
   // Reset state when workspace becomes null (cleanup effect)
   useEffect(() => {
     if (!currentWorkspace) {
-      setBrandProfile({
+      setBrandDna({
         workspaceId: '',
-        website: '',
-        brandName: '',
-        brandType: undefined,
-        industry: '',
-        tagline: '',
-        mission: '',
-        values: '',
-        toneOfVoice: '',
-        brandPersonality: '',
-        keyMessages: '',
-        competitiveDifferentiators: '',
-        contentThemes: '',
-        doNotMention: '',
-        branding: undefined
+        brandIdentity: {},
+        targetAudience: {},
+        contentGuidelines: {}
       })
       setIsLoading(false)
     }
   }, [currentWorkspace])
 
-  const handleChange = (field: keyof BrandProfile, value: string) => {
-    setBrandProfile(prev => ({
+  // Helper function to update brand identity fields
+  const updateBrandIdentity = (field: keyof BrandIdentity, value: BrandIdentity[keyof BrandIdentity]) => {
+    setBrandDna(prev => ({
       ...prev,
+      brandIdentity: {
+        ...prev.brandIdentity,
       [field]: value
+      }
     }))
-    // Mark as having unsaved changes
     setHasUnsavedChanges(true)
   }
 
-  // Check for unsaved changes whenever brand profile, logo, or file selection changes
+  // Helper function to update content guidelines fields
+  const updateContentGuidelines = (field: keyof ContentGuidelines, value: ContentGuidelines[keyof ContentGuidelines]) => {
+    setBrandDna(prev => ({
+      ...prev,
+      contentGuidelines: {
+        ...prev.contentGuidelines,
+        [field]: value
+      }
+    }))
+    setHasUnsavedChanges(true)
+  }
+
+  // Helper function to update branding (colors, fonts, typography)
+  const updateBranding = (updater: (prev: BrandingInfo | undefined) => BrandingInfo) => {
+    setBrandDna(prev => ({
+      ...prev,
+      brandIdentity: {
+        ...prev.brandIdentity,
+        branding: updater(prev.brandIdentity?.branding)
+      }
+    }))
+    setHasUnsavedChanges(true)
+  }
+
+  // Legacy handleChange for backward compatibility - maps to brandIdentity
+  const handleChange = (field: string, value: string) => {
+    const brandIdentityFields: (keyof BrandIdentity)[] = ['brandName', 'brandType', 'industry', 'tagline', 'mission', 'toneOfVoice', 'brandPersonality', 'competitiveDifferentiators', 'website']
+    const contentGuidelinesFields: (keyof ContentGuidelines)[] = ['keyMessages', 'contentThemes', 'doNotMention']
+    
+    if (brandIdentityFields.includes(field as keyof BrandIdentity)) {
+      updateBrandIdentity(field as keyof BrandIdentity, value)
+    } else if (contentGuidelinesFields.includes(field as keyof ContentGuidelines)) {
+      updateContentGuidelines(field as keyof ContentGuidelines, value)
+    } else if (field === 'values') {
+      // Handle values as array
+      updateBrandIdentity('values', value ? value.split(',').map(v => v.trim()).filter(v => v) : [])
+    }
+  }
+
+  // Check for unsaved changes whenever brand DNA, logo, or file selection changes
   useEffect(() => {
-    if (!initialBrandProfile) return
+    if (!initialBrandDna) return
 
-    // Check if brand profile has changed
-    const profileChanged = Object.keys(brandProfile).some(key => {
-      const field = key as keyof BrandProfile
-      return brandProfile[field] !== initialBrandProfile[field]
-    })
+    // Helper to normalize data for comparison (remove undefined, empty arrays, etc.)
+    const normalizeForComparison = (obj: unknown): string => {
+      if (!obj || typeof obj !== 'object') return JSON.stringify(obj || null)
+      
+      const normalized: Record<string, unknown> = {}
+      for (const [key, value] of Object.entries(obj)) {
+        // Skip undefined, null, empty strings, and empty arrays
+        if (value === undefined || value === null || value === '') continue
+        if (Array.isArray(value) && value.length === 0) continue
+        
+        normalized[key] = value
+      }
+      
+      // Sort keys for consistent comparison
+      const sortedKeys = Object.keys(normalized).sort()
+      const sortedObj: Record<string, unknown> = {}
+      for (const key of sortedKeys) {
+        sortedObj[key] = normalized[key]
+      }
+      
+      return JSON.stringify(sortedObj)
+    }
 
-    // Check if audience fields have changed (by comparing the combined JSON)
-    const currentAudienceData = JSON.stringify({
-      // Demographics
+    // Check if brand identity has changed
+    const brandIdentityChanged = normalizeForComparison(brandDna.brandIdentity) !== normalizeForComparison(initialBrandDna.brandIdentity)
+
+    // Check if audience fields have changed
+    const currentAudienceData = {
       ageRange: selectedAgeRanges,
       gender: audienceGender,
       location: selectedLocations,
       incomeLevel: audienceIncomeLevel,
       businessType: audienceBusinessType,
-      
-        // Psychographics
-        interests: selectedInterests,
-        lifestyle: selectedLifestyles,
-      
-      // Pain Points & Goals
+      interests: selectedInterests,
+      lifestyle: selectedLifestyles,
       painPoints: audiencePainPoints,
       goals: audienceGoals,
-      
-      // Behavior & Habits
       buyingMotivations: selectedBuyingMotivations,
       decisionStyle: selectedDecisionStyles,
-      
-      // Digital Behavior
       favoritePlatforms: selectedPlatforms,
       influencers: audienceInfluencers,
-      
-        // Brand Relationship
-        brandPerception: selectedBrandPerceptions
-    })
-    const initialAudienceData = initialBrandProfile.targetAudienceFields 
-      ? JSON.stringify(initialBrandProfile.targetAudienceFields)
-      : ''
-    const audienceChanged = currentAudienceData !== initialAudienceData
+      brandPerception: selectedBrandPerceptions
+    }
+    const audienceChanged = normalizeForComparison(currentAudienceData) !== normalizeForComparison(initialBrandDna.targetAudience || {})
 
     // Check if content guidelines fields have changed
-    const currentContentGuidelinesData = JSON.stringify({
+    const currentContentGuidelinesData = {
       formats: contentFormats,
       length: contentLength,
       postingFrequency: postingFrequency,
       contentPurpose: selectedContentPurposes,
-      postStructure: selectedPostStructures
-    })
-    const contentGuidelinesChanged = currentContentGuidelinesData !== (initialBrandProfile.contentGuidelines || '')
+      postStructure: selectedPostStructures,
+      keyMessages: brandDna.contentGuidelines?.keyMessages,
+      contentThemes: brandDna.contentGuidelines?.contentThemes,
+      doNotMention: brandDna.contentGuidelines?.doNotMention
+    }
+    const contentGuidelinesChanged = normalizeForComparison(currentContentGuidelinesData) !== normalizeForComparison(initialBrandDna.contentGuidelines || {})
 
     // Check if logo has changed
     const logoChanged = (logoPreview !== null && logoPreview !== initialLogoUrl) || 
                        (selectedFile !== null) || 
                        (shouldDeleteLogo && initialLogoUrl !== undefined)
 
-    setHasUnsavedChanges(profileChanged || audienceChanged || contentGuidelinesChanged || logoChanged)
-  }, [brandProfile, logoPreview, selectedFile, shouldDeleteLogo, initialBrandProfile, initialLogoUrl, selectedAgeRanges, audienceGender, selectedLocations, audienceIncomeLevel, audienceBusinessType, selectedInterests, selectedLifestyles, audiencePainPoints, audienceGoals, selectedBuyingMotivations, selectedDecisionStyles, selectedPlatforms, audienceInfluencers, selectedBrandPerceptions, selectedContentPurposes, selectedPostStructures, contentFormats, contentLength, postingFrequency])
+    setHasUnsavedChanges(brandIdentityChanged || audienceChanged || contentGuidelinesChanged || logoChanged)
+  }, [brandDna, logoPreview, selectedFile, shouldDeleteLogo, initialBrandDna, initialLogoUrl, selectedAgeRanges, audienceGender, selectedLocations, audienceIncomeLevel, audienceBusinessType, selectedInterests, selectedLifestyles, audiencePainPoints, audienceGoals, selectedBuyingMotivations, selectedDecisionStyles, selectedPlatforms, audienceInfluencers, selectedBrandPerceptions, selectedContentPurposes, selectedPostStructures, contentFormats, contentLength, postingFrequency])
 
   // Handler for industry dropdown
   const handleIndustryChange = (value: string) => {
     if (value === 'Other') {
       // If switching to Other, keep the existing custom value if it exists
       if (industryOtherValue) {
-        handleChange('industry', industryOtherValue)
+        updateBrandIdentity('industry', industryOtherValue)
       } else {
-        handleChange('industry', 'Other')
+        updateBrandIdentity('industry', 'Other')
       }
     } else {
       // Clear the "Other" input value when selecting a standard option
       setIndustryOtherValue('')
-      handleChange('industry', value)
+      updateBrandIdentity('industry', value)
     }
   }
 
   // Handler for "Other" industry input
   const handleIndustryOtherChange = (value: string) => {
     setIndustryOtherValue(value)
-    handleChange('industry', value)
+    updateBrandIdentity('industry', value)
   }
 
   // Handlers for chip selections
@@ -1062,7 +1194,7 @@ export default function BrandProfilePage() {
     if (!currentWorkspace) return
 
     // Validate required fields (logo is optional but recommended for AI content)
-    if (!brandProfile.brandName?.trim()) {
+    if (!brandDna.brandIdentity?.brandName?.trim()) {
       toast.error('Brand name is required')
       return
     }
@@ -1098,85 +1230,110 @@ export default function BrandProfilePage() {
         setSelectedFile(null)
       }
 
-      // Combine structured audience fields into individual fields (not JSON string)
-      const targetAudienceFields = {
+      // Build Brand DNA with three blocks
+      const brandDnaToSave: Partial<BrandDNA> = {
+        workspaceId: currentWorkspace.id,
+        updatedAt: new Date(),
+      }
+
+      // Build Brand Identity block
+      const brandIdentity: Partial<BrandIdentity> = {
+        ...brandDna.brandIdentity,
+      }
+      
+      // Update brand identity fields from state
+      if (brandDna.brandIdentity?.brandName !== undefined) brandIdentity.brandName = brandDna.brandIdentity.brandName
+      if (brandDna.brandIdentity?.brandType !== undefined) brandIdentity.brandType = brandDna.brandIdentity.brandType
+      if (brandDna.brandIdentity?.industry !== undefined) brandIdentity.industry = brandDna.brandIdentity.industry
+      if (brandDna.brandIdentity?.tagline !== undefined) brandIdentity.tagline = brandDna.brandIdentity.tagline
+      if (brandDna.brandIdentity?.mission !== undefined) brandIdentity.mission = brandDna.brandIdentity.mission
+      // Save values as array from selectedValues state
+      if (selectedValues.length > 0) brandIdentity.values = selectedValues
+      if (brandDna.brandIdentity?.toneOfVoice !== undefined) brandIdentity.toneOfVoice = brandDna.brandIdentity.toneOfVoice
+      if (brandDna.brandIdentity?.brandPersonality !== undefined) brandIdentity.brandPersonality = brandDna.brandIdentity.brandPersonality
+      if (brandDna.brandIdentity?.competitiveDifferentiators !== undefined) brandIdentity.competitiveDifferentiators = brandDna.brandIdentity.competitiveDifferentiators
+      if (brandDna.brandIdentity?.website !== undefined) brandIdentity.website = brandDna.brandIdentity.website
+      if (brandDna.brandIdentity?.branding !== undefined) brandIdentity.branding = brandDna.brandIdentity.branding
+
+      // Build Target Audience block
+      const targetAudienceFields: Partial<TargetAudience> = {
         // Demographics
-        ageRange: selectedAgeRanges,
+        ageRange: selectedAgeRanges.length > 0 ? selectedAgeRanges : undefined,
         gender: audienceGender || undefined,
-        location: selectedLocations,
+        location: selectedLocations.length > 0 ? selectedLocations : undefined,
         incomeLevel: audienceIncomeLevel || undefined,
         businessType: audienceBusinessType || undefined,
         
         // Psychographics
-        interests: selectedInterests,
-        lifestyle: selectedLifestyles,
+        interests: selectedInterests.length > 0 ? selectedInterests : undefined,
+        lifestyle: selectedLifestyles.length > 0 ? selectedLifestyles : undefined,
         
         // Pain Points & Goals
         painPoints: audiencePainPoints || undefined,
         goals: audienceGoals || undefined,
-        
-        // Behavior & Habits
-        buyingMotivations: selectedBuyingMotivations,
-        decisionStyle: selectedDecisionStyles,
-        
-        // Digital Behavior
-        favoritePlatforms: selectedPlatforms,
         influencers: audienceInfluencers || undefined,
         
+        // Behavior & Habits
+        buyingMotivations: selectedBuyingMotivations.length > 0 ? selectedBuyingMotivations : undefined,
+        decisionStyle: selectedDecisionStyles.length > 0 ? selectedDecisionStyles : undefined,
+        
+        // Digital Behavior
+        favoritePlatforms: selectedPlatforms.length > 0 ? selectedPlatforms : undefined,
+        
         // Brand Relationship
-        brandPerception: selectedBrandPerceptions
-      }
-      
-      // Combine structured content guidelines into JSON
-      const contentGuidelinesData = {
-        formats: contentFormats,
-        length: contentLength,
-        postingFrequency: postingFrequency,
-        contentPurpose: selectedContentPurposes,
-        postStructure: selectedPostStructures
+        brandPerception: selectedBrandPerceptions.length > 0 ? selectedBrandPerceptions : undefined
       }
 
       // Clean targetAudienceFields - remove undefined values (Firebase doesn't allow undefined)
-      const cleanedTargetAudienceFields = Object.fromEntries(
+      const cleanedTargetAudience = Object.fromEntries(
         Object.entries(targetAudienceFields).filter(([, value]) => value !== undefined)
-      ) as typeof targetAudienceFields;
-      
-      // Save brand profile to standalone collection with individual target audience fields
-      const profileToSave = {
-        ...brandProfile,
-        targetAudienceFields: Object.keys(cleanedTargetAudienceFields).length > 0 ? cleanedTargetAudienceFields : undefined,
-        contentGuidelines: JSON.stringify(contentGuidelinesData)
+      ) as Partial<TargetAudience>
+
+      // Build Content Guidelines block
+      const contentGuidelinesData: Partial<ContentGuidelines> = {
+        keyMessages: brandDna.contentGuidelines?.keyMessages,
+        contentThemes: selectedContentThemes.length > 0 ? selectedContentThemes.join(', ') : brandDna.contentGuidelines?.contentThemes,
+        doNotMention: brandDna.contentGuidelines?.doNotMention,
+        formats: contentFormats.length > 0 ? contentFormats : undefined,
+        length: contentLength || undefined,
+        postingFrequency: postingFrequency || undefined,
+        contentPurpose: selectedContentPurposes.length > 0 ? selectedContentPurposes : undefined,
+        postStructure: selectedPostStructures.length > 0 ? selectedPostStructures : undefined
+      }
+
+      // Clean contentGuidelines - remove undefined values
+      const cleanedContentGuidelines = Object.fromEntries(
+        Object.entries(contentGuidelinesData).filter(([, value]) => value !== undefined)
+      ) as Partial<ContentGuidelines>
+
+      // Only add blocks if they have data
+      if (Object.keys(brandIdentity).length > 0) {
+        brandDnaToSave.brandIdentity = brandIdentity as BrandIdentity
+      }
+      if (Object.keys(cleanedTargetAudience).length > 0) {
+        brandDnaToSave.targetAudience = cleanedTargetAudience as TargetAudience
+      }
+      if (Object.keys(cleanedContentGuidelines).length > 0) {
+        brandDnaToSave.contentGuidelines = cleanedContentGuidelines as ContentGuidelines
       }
       
-      // Remove any undefined values from the entire profile before saving
-      const cleanedProfile = Object.fromEntries(
-        Object.entries(profileToSave).filter(([, value]) => value !== undefined)
+      // Remove any undefined values from the entire DNA before saving
+      const cleanedDna = Object.fromEntries(
+        Object.entries(brandDnaToSave).filter(([, value]) => value !== undefined)
       )
       
-      // Migration: If competitiveDifferentiators contains JSON (old format), clear it
-      // Only clear if it's actually JSON content guidelines, not user text
-      if (cleanedProfile.competitiveDifferentiators) {
-        try {
-          const parsed = JSON.parse(cleanedProfile.competitiveDifferentiators as string)
-          if (typeof parsed === 'object' && parsed !== null && Array.isArray(parsed.formats)) {
-            // It's old content guidelines data - clear it since we're moving to contentGuidelines
-            cleanedProfile.competitiveDifferentiators = ''
-          }
-        } catch {
-          // Not JSON, so it's user text for "What Makes You Unique?" - keep it
-        }
-      }
-      
       await DatabaseService.setDoc(
-        `brand_profiles/${currentWorkspace.id}`,
-        cleanedProfile as unknown as Record<string, unknown>
+        `brand_dna/${currentWorkspace.id}`,
+        cleanedDna as unknown as Record<string, unknown>
       )
       
       // Update initial state to reflect saved data
-      setInitialBrandProfile({
-        ...cleanedProfile,
-        branding: brandProfile.branding
-      } as BrandProfile)
+      setInitialBrandDna({
+        ...cleanedDna,
+        brandIdentity: brandIdentity as BrandIdentity,
+        targetAudience: cleanedTargetAudience as TargetAudience,
+        contentGuidelines: cleanedContentGuidelines as ContentGuidelines
+      } as BrandDNA)
       
       // Trigger document import to Discovery Engine
       try {
@@ -1242,7 +1399,7 @@ export default function BrandProfilePage() {
       await refreshData()
 
       // Update initial state to reflect saved changes
-      setInitialBrandProfile({ ...brandProfile })
+      setInitialBrandDna({ ...brandDna })
       if (logoPreview) {
         setInitialLogoUrl(logoPreview)
         setLogoUrl(logoPreview)
@@ -1331,7 +1488,7 @@ export default function BrandProfilePage() {
               </div>
             <div className="space-y-5">
               {/* Brand Logo */}
-              {brandProfile.branding && (
+              {brandDna.brandIdentity?.branding && (
               <div className="space-y-2.5">
                 <Label className="text-palette-navy flex items-center gap-2 text-sm font-semibold">
                     <ImageIcon className="h-4 w-4 text-indigo-500" />
@@ -1417,7 +1574,7 @@ export default function BrandProfilePage() {
                   <Input
                     id="website"
                     type="url"
-                    value={brandProfile.website}
+                    value={brandDna.brandIdentity?.website || ''}
                     onChange={(e) => handleChange('website', e.target.value)}
                     placeholder="https://www.yourwebsite.com"
                     className="bg-white/60 border-gray-200/60 hover:border-gray-300/80 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 placeholder:text-gray-400 transition-all shadow-sm"
@@ -1432,7 +1589,7 @@ export default function BrandProfilePage() {
                   </Label>
                   <Input
                     id="brandName"
-                    value={brandProfile.brandName}
+                    value={brandDna.brandIdentity?.brandName || ''}
                     onChange={(e) => handleChange('brandName', e.target.value)}
                     placeholder="e.g., Acme Corp"
                     className="bg-white/60 border-gray-200/60 hover:border-gray-300/80 focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20 placeholder:text-gray-400 transition-all shadow-sm"
@@ -1446,7 +1603,7 @@ export default function BrandProfilePage() {
                     Brand Type
                   </Label>
                   <Select
-                    value={brandProfile.brandType || ''}
+                    value={brandDna.brandIdentity?.brandType || ''}
                     onValueChange={(value) => handleChange('brandType', value)}
                   >
                     <SelectTrigger className="bg-white/60 border-gray-200/60 hover:border-gray-300/80 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-sm transition-all">
@@ -1466,7 +1623,7 @@ export default function BrandProfilePage() {
                     Industry
                   </Label>
                   <Select
-                    value={INDUSTRY_OPTIONS.includes(brandProfile.industry) ? brandProfile.industry : brandProfile.industry ? 'Other' : ''}
+                    value={INDUSTRY_OPTIONS.includes(brandDna.brandIdentity?.industry || '') ? (brandDna.brandIdentity?.industry || '') : brandDna.brandIdentity?.industry ? 'Other' : ''}
                     onValueChange={handleIndustryChange}
                   >
                     <SelectTrigger className="bg-white/60 border-gray-200/60 hover:border-gray-300/80 focus:border-green-500 focus:ring-2 focus:ring-green-500/20 shadow-sm transition-all">
@@ -1481,7 +1638,7 @@ export default function BrandProfilePage() {
                     </SelectContent>
                   </Select>
                   {/* Only show "Other" input when "Other" is selected OR when there's a custom value that's not in the options */}
-                  {(brandProfile.industry === 'Other' || (brandProfile.industry && !INDUSTRY_OPTIONS.includes(brandProfile.industry) && industryOtherValue)) && (
+                  {(brandDna.brandIdentity?.industry === 'Other' || (brandDna.brandIdentity?.industry && !INDUSTRY_OPTIONS.includes(brandDna.brandIdentity.industry) && industryOtherValue)) && (
                     <Input
                       id="industry-other"
                       value={industryOtherValue || ''}
@@ -1503,7 +1660,7 @@ export default function BrandProfilePage() {
                   </Label>
                   <Input
                     id="tagline"
-                    value={brandProfile.tagline}
+                    value={brandDna.brandIdentity?.tagline || ''}
                     onChange={(e) => handleChange('tagline', e.target.value)}
                     placeholder="e.g., Innovation that inspires"
                     className="bg-white/60 border-gray-200/60 hover:border-gray-300/80 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 placeholder:text-gray-400 transition-all shadow-sm"
@@ -1519,9 +1676,9 @@ export default function BrandProfilePage() {
                 </Label>
                 <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2">
                   {['primary', 'secondary', 'accent', 'background', 'textPrimary', 'textSecondary'].map((colorKey) => {
-                    const hex = brandProfile.branding?.colors?.[colorKey as keyof typeof brandProfile.branding.colors] || '';
+                    const hex = brandDna.brandIdentity?.branding?.colors?.[colorKey as keyof typeof brandDna.brandIdentity.branding.colors] || '';
                     const label = colorKey === 'textPrimary' ? 'Text Primary' : colorKey === 'textSecondary' ? 'Text Secondary' : colorKey.charAt(0).toUpperCase() + colorKey.slice(1);
-                    return (
+                      return (
                       <div key={colorKey} className="flex items-center gap-2 p-2 rounded-lg hover:bg-gray-50/50 transition-colors">
                         <div className="relative group">
                           <input
@@ -1529,17 +1686,13 @@ export default function BrandProfilePage() {
                             value={hex || '#000000'}
                             onChange={(e) => {
                               const newValue = e.target.value;
-                              setBrandProfile(prev => ({
-                                ...prev,
-                                branding: {
-                                  ...prev.branding,
-                                  colors: {
-                                    ...prev.branding?.colors,
-                                    [colorKey]: newValue,
-                                  },
+                              updateBranding((prev) => ({
+                                ...(prev || {}),
+                                colors: {
+                                  ...(prev?.colors || {}),
+                                  [colorKey]: newValue,
                                 },
                               }));
-                              setHasUnsavedChanges(true);
                             }}
                             className="w-8 h-8 rounded-lg shadow-sm cursor-pointer [&::-webkit-color-swatch-wrapper]:p-0 [&::-webkit-color-swatch]:border-0 [&::-webkit-color-swatch]:rounded-lg [&::-moz-color-swatch]:border-0 [&::-moz-color-swatch]:rounded-lg"
                             style={{ 
@@ -1567,25 +1720,21 @@ export default function BrandProfilePage() {
                               <Copy className="w-3 h-3 text-gray-500" />
                             )}
                           </button>
-                        </div>
-                        <div className="flex-1 min-w-0">
+                          </div>
+                          <div className="flex-1 min-w-0">
                           <p className="text-xs font-medium text-gray-700 truncate">{label}</p>
                           <input
                             type="text"
                             value={hex || ''}
                             onChange={(e) => {
                               const newValue = e.target.value;
-                              setBrandProfile(prev => ({
-                                ...prev,
-                                branding: {
-                                  ...prev.branding,
-                                  colors: {
-                                    ...prev.branding?.colors,
-                                    [colorKey]: newValue,
-                                  },
+                              updateBranding((prev) => ({
+                                ...(prev || {}),
+                                colors: {
+                                  ...(prev?.colors || {}),
+                                  [colorKey]: newValue,
                                 },
                               }));
-                              setHasUnsavedChanges(true);
                             }}
                             placeholder="#000000"
                             className="h-5 text-xs px-1.5 py-0.5 w-full bg-white/60 rounded"
@@ -1596,115 +1745,154 @@ export default function BrandProfilePage() {
                             }}
                             pattern="^#[0-9A-Fa-f]{6}$"
                           />
+                          </div>
                         </div>
-                      </div>
-                    );
+                      );
                   })}
-                </div>
-              </div>
+                            </div>
+                          </div>
 
               {/* Fonts */}
-              <div className="space-y-2.5">
-                <Label className="text-palette-navy flex items-center gap-2 text-sm font-semibold">
-                  <FileText className="h-4 w-4 text-indigo-500" />
-                  Fonts
-                </Label>
-                <div className="space-y-2">
-                  {/* Regular Fonts */}
-                  <div className="space-y-1.5">
-                    <p className="text-xs text-gray-600 font-medium">Font Families</p>
-                    <div className="flex flex-wrap gap-1.5">
-                      {(brandProfile.branding?.fonts || []).map((font, index) => (
-                        <div key={index} className="relative group">
-                          <Input
-                            type="text"
-                            value={font.family || ''}
-                            onChange={(e) => {
-                              const newFonts = [...(brandProfile.branding?.fonts || [])];
-                              newFonts[index] = { family: e.target.value };
-                              setBrandProfile(prev => ({
-                                ...prev,
-                                branding: {
-                                  ...prev.branding,
-                                  fonts: newFonts,
-                                },
-                              }));
-                              setHasUnsavedChanges(true);
-                            }}
-                            className="bg-gray-100/80 text-gray-700 border-gray-200/60 hover:bg-gray-200/80 hover:border-gray-300/80 rounded-full px-3 py-1 text-xs font-medium transition-all shadow-sm pr-8"
-                            style={{ fontFamily: font.family }}
-                            placeholder="Font name"
-                          />
-                          <button
-                            onClick={() => {
-                              const newFonts = (brandProfile.branding?.fonts || []).filter((_, i) => i !== index);
-                              setBrandProfile(prev => ({
-                                ...prev,
-                                branding: {
-                                  ...prev.branding,
-                                  fonts: newFonts.length > 0 ? newFonts : undefined,
-                                },
-                              }));
-                              setHasUnsavedChanges(true);
-                            }}
-                            className="absolute right-2 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 transition-opacity"
-                          >
-                            <X className="w-3 h-3 text-gray-500 hover:text-gray-700" />
-                          </button>
-                        </div>
-                      ))}
-                      <button
-                        onClick={() => {
-                          const newFonts = [...(brandProfile.branding?.fonts || []), { family: '' }];
-                          setBrandProfile(prev => ({
-                            ...prev,
-                            branding: {
-                              ...prev.branding,
-                              fonts: newFonts,
-                            },
-                          }));
-                          setHasUnsavedChanges(true);
-                        }}
-                        className="bg-gray-100/80 text-gray-700 border border-gray-200/60 hover:bg-gray-200/80 hover:border-gray-300/80 rounded-full px-3 py-1 text-xs font-medium transition-all shadow-sm"
-                      >
-                        + Add Font
-                      </button>
-                    </div>
-                  </div>
-                  {/* Typography Fonts */}
-                  <div className="space-y-1.5">
-                    <p className="text-xs text-gray-600 font-medium">Typography</p>
-                    <div className="flex flex-wrap gap-1.5">
-                      {['primary', 'heading', 'code'].map((typographyKey) => {
-                        const fontValue = brandProfile.branding?.typography?.fontFamilies?.[typographyKey as keyof typeof brandProfile.branding.typography.fontFamilies] || '';
-                        const label = typographyKey.charAt(0).toUpperCase() + typographyKey.slice(1);
+                <div className="space-y-2.5">
+                  <Label className="text-palette-navy flex items-center gap-2 text-sm font-semibold">
+                    <FileText className="h-4 w-4 text-indigo-500" />
+                    Fonts
+                  </Label>
+                <div className="space-y-3">
+                      {/* Regular Fonts */}
+                  <div className="space-y-2">
+                    <Label className="text-xs text-gray-600 font-medium">Font Families</Label>
+                    <div className="flex flex-wrap gap-2.5">
+                      {(brandDna.brandIdentity?.branding?.fonts || []).map((font, index) => {
+                        const fontName = font.family || '';
                         return (
-                          <div key={typographyKey} className="relative group">
-                            <Input
-                              type="text"
-                              value={fontValue}
-                              onChange={(e) => {
-                                const newValue = e.target.value;
-                                setBrandProfile(prev => ({
+                        <Badge
+                          key={index}
+                          variant="outline"
+                            className="bg-white border-gray-300 text-palette-navy px-3 py-1.5 text-sm font-medium"
+                            style={{ fontFamily: fontName }}
+                          >
+                            {fontName}
+                            <X 
+                              className="ml-1.5 h-3.5 w-3.5 inline-flex items-center cursor-pointer hover:text-red-500 transition-colors" 
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                const newFonts = (brandDna.brandIdentity?.branding?.fonts || []).filter((_, i) => i !== index);
+                                updateBranding((prev) => ({
                                   ...prev,
-                                  branding: {
-                                    ...prev.branding,
-                                    typography: {
-                                      ...prev.branding?.typography,
-                                      fontFamilies: {
-                                        ...prev.branding?.typography?.fontFamilies,
-                                        [typographyKey]: newValue,
-                                      },
-                                    },
-                                  },
+                                  fonts: newFonts.length > 0 ? newFonts : undefined,
                                 }));
-                                setHasUnsavedChanges(true);
                               }}
-                              className="bg-gray-100/80 text-gray-700 border-gray-200/60 hover:bg-gray-200/80 hover:border-gray-300/80 rounded-full px-3 py-1 text-xs font-medium transition-all shadow-sm"
-                              style={{ fontFamily: fontValue }}
-                              placeholder={`${label} font`}
                             />
-                          </div>
+                        </Badge>
+                        );
+                      })}
+                    </div>
+                    <FontInputWithSuggestions
+                      value={fontsInput}
+                      onChange={setFontsInput}
+                      onAdd={(fontName) => {
+                        const newFonts = [...(brandDna.brandIdentity?.branding?.fonts || []), { family: fontName }];
+                        updateBranding((prev) => ({
+                          ...prev,
+                          fonts: newFonts,
+                        }));
+                        setFontsInput('');
+                      }}
+                      existingFonts={(brandDna.brandIdentity?.branding?.fonts || []).map(f => f.family)}
+                    />
+                  </div>
+                      {/* Typography Fonts */}
+                  <div className="space-y-2">
+                    <Label className="text-xs text-gray-600 font-medium">Typography</Label>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+                      {['primary', 'heading', 'code'].map((typographyKey) => {
+                        const fontValue = brandDna.brandIdentity?.branding?.typography?.fontFamilies?.[typographyKey as keyof typeof brandDna.brandIdentity.branding.typography.fontFamilies] || '';
+                        const label = typographyKey.charAt(0).toUpperCase() + typographyKey.slice(1);
+                        const key = typographyKey as keyof typeof typographyInputs;
+                        const inputValue = typographyInputs[key] !== undefined 
+                          ? typographyInputs[key] 
+                          : fontValue;
+                        const isActivelyEditing = typographyInputs[key] !== undefined;
+                        const showChip = fontValue && !isActivelyEditing;
+                        
+                        return (
+                          <div key={typographyKey} className="flex items-center gap-3">
+                            <Label className="text-xs text-gray-500 w-20 flex-shrink-0">{label}</Label>
+                            <div className="flex-1">
+                              {showChip ? (
+                        <Badge
+                          variant="outline"
+                                  className="bg-white border-gray-300 text-palette-navy px-3 py-1.5 text-sm font-medium"
+                                  style={{ fontFamily: fontValue }}
+                                >
+                                  {fontValue}
+                                  <X 
+                                    className="ml-1.5 h-3.5 w-3.5 inline-flex items-center cursor-pointer hover:text-red-500 transition-colors" 
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      updateBranding((prev) => ({
+                                        ...(prev || {}),
+                                        typography: {
+                                          ...(prev?.typography || {}),
+                                          fontFamilies: {
+                                            ...(prev?.typography?.fontFamilies || {}),
+                                            [typographyKey]: '',
+                                          },
+                                        },
+                                      }));
+                                      setTypographyInputs(prev => {
+                                        const next = { ...prev };
+                                        delete next[key];
+                                        return next;
+                                      });
+                                      setHasUnsavedChanges(true);
+                                    }}
+                                  />
+                        </Badge>
+                              ) : (
+                                <FontInputWithSuggestions
+                                  value={inputValue}
+                                  onChange={(value) => {
+                                    setTypographyInputs(prev => ({ ...prev, [key]: value }));
+                                    // Update immediately as user types
+                                    if (value.trim()) {
+                                      updateBranding((prev) => ({
+                                        ...(prev || {}),
+                                        typography: {
+                                          ...(prev?.typography || {}),
+                                          fontFamilies: {
+                                            ...(prev?.typography?.fontFamilies || {}),
+                                            [typographyKey]: value.trim(),
+                                          },
+                                        },
+                                      }));
+                                    }
+                                  }}
+                                  onAdd={(fontName) => {
+                                    updateBranding((prev) => ({
+                                      ...(prev || {}),
+                                      typography: {
+                                        ...(prev?.typography || {}),
+                                        fontFamilies: {
+                                          ...(prev?.typography?.fontFamilies || {}),
+                                          [typographyKey]: fontName,
+                                        },
+                                      },
+                                    }));
+                                    setHasUnsavedChanges(true);
+                                    setTypographyInputs(prev => {
+                                      const next = { ...prev };
+                                      delete next[key];
+                                      return next;
+                                    });
+                                  }}
+                                  existingFonts={[]}
+                                  placeholder={`${label} font`}
+                                />
+                      )}
+                    </div>
+                </div>
                         );
                       })}
                     </div>
@@ -1722,7 +1910,7 @@ export default function BrandProfilePage() {
                 </Label>
                 <Textarea
                   id="mission"
-                  value={brandProfile.mission}
+                  value={brandDna.brandIdentity?.mission || ''}
                   onChange={(e) => handleChange('mission', e.target.value)}
                   placeholder="Describe your brand's purpose and what you aim to achieve"
                     className="bg-white/60 border-gray-200/60 hover:border-gray-300/80 focus:border-red-500 focus:ring-2 focus:ring-red-500/20 min-h-[100px] placeholder:text-gray-400 transition-all resize-y shadow-sm"
@@ -1740,7 +1928,7 @@ export default function BrandProfilePage() {
                   </Label>
                   <Textarea
                     id="competitiveDifferentiators"
-                    value={brandProfile.competitiveDifferentiators}
+                    value={brandDna.brandIdentity?.competitiveDifferentiators || ''}
                     onChange={(e) => handleChange('competitiveDifferentiators', e.target.value)}
                     placeholder="Describe what sets your brand apart from competitors"
                     className="bg-white/60 border-gray-200/60 hover:border-gray-300/80 focus:border-yellow-500 focus:ring-2 focus:ring-yellow-500/20 min-h-[100px] placeholder:text-gray-400 transition-all resize-y shadow-sm"
@@ -2388,7 +2576,7 @@ export default function BrandProfilePage() {
                 </Label>
                 <Textarea
                   id="doNotMention"
-                  value={brandProfile.doNotMention}
+                  value={brandDna.contentGuidelines?.doNotMention || ''}
                   onChange={(e) => handleChange('doNotMention', e.target.value)}
                   placeholder="Sensitive topics, competitors, or subjects you prefer not to discuss"
                   className="bg-white/60 border-gray-200/60 hover:border-gray-300/80 focus:border-red-500 focus:ring-2 focus:ring-red-500/20 min-h-[80px] placeholder:text-gray-400 transition-all resize-y shadow-sm"
@@ -2398,8 +2586,8 @@ export default function BrandProfilePage() {
           </div>
         </div>
 
-        {/* Fixed Save Button - Bottom Right (appears when there are unsaved changes or when coming from onboarding) */}
-        {(hasUnsavedChanges || isFromOnboarding) && (
+        {/* Fixed Save Button - Bottom Right (appears only when there are unsaved changes) */}
+        {hasUnsavedChanges && (
         <div className="fixed bottom-6 right-6 z-50">
           <Button
             onClick={handleSave}

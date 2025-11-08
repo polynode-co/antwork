@@ -81,6 +81,8 @@ export interface TargetAudience {
   brandPerception?: string[];
 }
 
+// Legacy BrandProfile interface - kept for reference but deprecated
+// Use BrandDNA instead
 export interface BrandProfile {
   workspaceId: string;
   website?: string;
@@ -99,6 +101,46 @@ export interface BrandProfile {
   doNotMention: string;
   contentGuidelines?: string;
   branding?: BrandingInfo;
+}
+
+// Content Guidelines structure
+export interface ContentGuidelines {
+  // Content strategy
+  keyMessages?: string;
+  contentThemes?: string;
+  doNotMention?: string;
+  
+  // Content format preferences
+  formats?: string[]; // e.g., ['Image', 'Video', 'Carousel', 'Story', 'Reel']
+  length?: string; // e.g., 'Short', 'Medium', 'Long'
+  postingFrequency?: string; // e.g., 'Daily', 'Weekly', 'Bi-weekly'
+  contentPurpose?: string[]; // e.g., ['Educate', 'Entertain', 'Inspire', 'Promote']
+  postStructure?: string[]; // e.g., ['Hook', 'Body', 'CTA']
+}
+
+// Brand Identity block - all brand identity related fields
+export interface BrandIdentity {
+  website?: string;
+  brandName?: string;
+  brandType?: 'personal' | 'business';
+  industry?: string;
+  tagline?: string;
+  mission?: string;
+  values?: string[]; // Array of core values
+  toneOfVoice?: string;
+  brandPersonality?: string;
+  competitiveDifferentiators?: string;
+  branding?: BrandingInfo; // Logo, colors, fonts, typography
+}
+
+// Brand DNA - new structure with three independent blocks
+export interface BrandDNA {
+  workspaceId: string;
+  brandIdentity?: BrandIdentity;
+  targetAudience?: TargetAudience;
+  contentGuidelines?: ContentGuidelines;
+  updatedAt?: Date;
+  createdAt?: Date;
 }
 
 export type WorkspaceRole = 'owner' | 'admin' | 'member';

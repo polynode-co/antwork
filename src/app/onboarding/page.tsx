@@ -13,7 +13,7 @@ import { Input } from '@/components/ui/input';
 import Image from 'next/image';
 import { db } from '@/lib/firebase';
 import { collection, query, where, getDocs, doc, setDoc, getDoc, Timestamp } from 'firebase/firestore';
-import type { SocialAccount, BrandProfile } from '@/types/database';
+import type { SocialAccount, BrandDNA, BrandIdentity, TargetAudience } from '@/types/database';
 import { loadStripe } from '@stripe/stripe-js';
 import { Elements } from '@stripe/react-stripe-js';
 import { StripePaymentForm } from '@/components/forms/payment/stripe-payment-form';
@@ -423,13 +423,15 @@ export default function OnboardingPage() {
     // Auto-advance to next step for steps 1 and 2 with animation
     if (currentStep === 1 && field === 'brandType' && value !== '') {
       console.log('[Onboarding] Saving brand type:', value);
-      // Save brandType to brand_profiles immediately
+      // Save brandType to brand_dna immediately
       if (workspaceId) {
         try {
-          const brandProfileRef = doc(db, 'brand_profiles', workspaceId);
-          await setDoc(brandProfileRef, {
-            brandType: value,
+          const brandDnaRef = doc(db, 'brand_dna', workspaceId);
+          await setDoc(brandDnaRef, {
             workspaceId: workspaceId,
+            brandIdentity: {
+              brandType: value
+            },
             updatedAt: Timestamp.now()
           }, { merge: true });
           console.log('[Onboarding] Brand type saved successfully');
@@ -501,24 +503,25 @@ export default function OnboardingPage() {
         setUserLocalStorage('onboarding_workspace_id', newWorkspaceId);
         setUserLocalStorage('is_onboarding', 'true');
         
-        // Save both brandType and website to brand profile
-        const brandProfileData: Record<string, string | Timestamp> = {
+        // Save both brandType and website to brand DNA
+        const brandDnaData: Partial<BrandDNA> = {
           workspaceId: newWorkspaceId,
-          updatedAt: Timestamp.now()
+          updatedAt: Timestamp.now().toDate(),
+          brandIdentity: {}
         };
         
         // Only add fields that have values
-        if (formData.brandType) {
-          brandProfileData.brandType = formData.brandType;
-        }
-        if (formData.website) {
-          brandProfileData.website = normalizeWebsiteUrl(formData.website);
+        if (formData.brandType || formData.website) {
+          brandDnaData.brandIdentity = {
+            ...(formData.brandType ? { brandType: formData.brandType as 'personal' | 'business' } : {}),
+            ...(formData.website ? { website: normalizeWebsiteUrl(formData.website) } : {})
+          };
         }
         
-        console.log('[Onboarding] Saving brand profile data:', brandProfileData);
-        const brandProfileRef = doc(db, 'brand_profiles', newWorkspaceId);
-        await setDoc(brandProfileRef, brandProfileData, { merge: true });
-        console.log('[Onboarding] Brand profile data saved successfully');
+        console.log('[Onboarding] Saving brand DNA data:', brandDnaData);
+        const brandDnaRef = doc(db, 'brand_dna', newWorkspaceId);
+        await setDoc(brandDnaRef, brandDnaData as unknown as Record<string, unknown>, { merge: true });
+        console.log('[Onboarding] Brand DNA data saved successfully');
       } catch (error) {
         console.error('[Onboarding] Error creating workspace:', error);
         toast.error('Failed to create workspace. Please try again.');
@@ -529,28 +532,29 @@ export default function OnboardingPage() {
       }
     } else if (currentStep === 3 && workspaceId) {
       // Save both brandType and website when leaving step 3 if workspace already exists
-      console.log('[Onboarding] Updating existing workspace brand profile');
+      console.log('[Onboarding] Updating existing workspace brand DNA');
       console.log('[Onboarding] Current formData:', formData);
       try {
-        const brandProfileData: Record<string, string | Timestamp> = {
+        const brandDnaData: Partial<BrandDNA> = {
           workspaceId: workspaceId,
-          updatedAt: Timestamp.now()
+          updatedAt: Timestamp.now().toDate(),
+          brandIdentity: {}
         };
         
         // Only add fields that have values
-        if (formData.brandType) {
-          brandProfileData.brandType = formData.brandType;
-        }
-        if (formData.website) {
-          brandProfileData.website = normalizeWebsiteUrl(formData.website);
+        if (formData.brandType || formData.website) {
+          brandDnaData.brandIdentity = {
+            ...(formData.brandType ? { brandType: formData.brandType as 'personal' | 'business' } : {}),
+            ...(formData.website ? { website: normalizeWebsiteUrl(formData.website) } : {})
+          };
         }
         
-        console.log('[Onboarding] Saving brand profile data:', brandProfileData);
-        const brandProfileRef = doc(db, 'brand_profiles', workspaceId);
-        await setDoc(brandProfileRef, brandProfileData, { merge: true });
-        console.log('[Onboarding] Brand profile data saved successfully');
+        console.log('[Onboarding] Saving brand DNA data:', brandDnaData);
+        const brandDnaRef = doc(db, 'brand_dna', workspaceId);
+        await setDoc(brandDnaRef, brandDnaData as unknown as Record<string, unknown>, { merge: true });
+        console.log('[Onboarding] Brand DNA data saved successfully');
       } catch (error) {
-        console.error('Error saving brand profile data:', error);
+        console.error('Error saving brand DNA data:', error);
       }
     }
     
@@ -625,12 +629,12 @@ export default function OnboardingPage() {
     
     if (!websiteToExtract && workspaceId) {
       try {
-        // Try to load website from brand profile
-        const brandProfileRef = doc(db, 'brand_profiles', workspaceId);
-        const brandProfileSnap = await getDoc(brandProfileRef);
-        if (brandProfileSnap.exists()) {
-          const brandData = brandProfileSnap.data();
-          websiteToExtract = brandData?.website?.trim();
+        // Try to load website from brand DNA
+        const brandDnaRef = doc(db, 'brand_dna', workspaceId);
+        const brandDnaSnap = await getDoc(brandDnaRef);
+        if (brandDnaSnap.exists()) {
+          const brandData = brandDnaSnap.data();
+          websiteToExtract = brandData?.brandIdentity?.website?.trim();
           // Update formData with loaded website
           if (websiteToExtract) {
             setFormData(prev => ({ ...prev, website: websiteToExtract! }));
@@ -733,97 +737,128 @@ export default function OnboardingPage() {
       const result = await response.json();
       const extractedData = result.data;
       
-      // Save extracted brand data directly to brand profile
+      // Save extracted brand data directly to brand DNA with three blocks
       try {
-        const brandProfileData: Partial<BrandProfile> & { updatedAt: Timestamp } = {
+        const brandDnaData: Partial<BrandDNA> = {
           workspaceId: targetWorkspaceId,
-          updatedAt: Timestamp.now(),
+          updatedAt: Timestamp.now().toDate(),
         };
+        
+        // Build Brand Identity block
+        const brandIdentity: Partial<BrandIdentity> = {};
+        
+        if (websiteToExtract) {
+          brandIdentity.website = websiteToExtract;
+        }
         
         // Save branding information from Firecrawl
         if (extractedData.branding) {
-          brandProfileData.branding = extractedData.branding;
+          brandIdentity.branding = extractedData.branding;
         }
         
-        // Save structured brand data from Firecrawl
+        // Save structured brand data from Firecrawl to brandIdentity
         if (extractedData.brandData) {
           const brandData = extractedData.brandData;
           
-          if (brandData.brandName) brandProfileData.brandName = brandData.brandName;
-          if (brandData.brandType) brandProfileData.brandType = brandData.brandType as 'personal' | 'business';
-          if (brandData.industry) brandProfileData.industry = brandData.industry;
-          if (brandData.tagline) brandProfileData.tagline = brandData.tagline;
-          if (brandData.mission) brandProfileData.mission = brandData.mission;
+          if (brandData.brandName) brandIdentity.brandName = brandData.brandName;
+          if (brandData.brandType) brandIdentity.brandType = brandData.brandType as 'personal' | 'business';
+          if (brandData.industry) brandIdentity.industry = brandData.industry;
+          if (brandData.tagline) brandIdentity.tagline = brandData.tagline;
+          if (brandData.mission) brandIdentity.mission = brandData.mission;
           if (brandData.values && Array.isArray(brandData.values)) {
-            // Convert array of values to comma-separated string
-            brandProfileData.values = brandData.values.join(', ');
+            // Keep as array for BrandDNA
+            brandIdentity.values = brandData.values;
           }
-          // Don't save targetAudience string here - we'll use structured targetAudienceData if available
-          if (brandData.toneOfVoice) brandProfileData.toneOfVoice = brandData.toneOfVoice;
+          if (brandData.toneOfVoice) brandIdentity.toneOfVoice = brandData.toneOfVoice;
           if (brandData.competitiveDifferentiators) {
-            brandProfileData.competitiveDifferentiators = brandData.competitiveDifferentiators;
+            brandIdentity.competitiveDifferentiators = brandData.competitiveDifferentiators;
           }
         }
         
-        // Save target audience data from Firecrawl (structured format as individual fields)
-        // Prioritize structured targetAudienceData over simple string from brandData
+        // Only add brandIdentity if it has data
+        if (Object.keys(brandIdentity).length > 0) {
+          brandDnaData.brandIdentity = brandIdentity;
+        }
+        
+        // Build Target Audience block
         if (extractedData.targetAudienceData) {
           const audienceData = extractedData.targetAudienceData;
           
           // Convert target audience data to structured format (individual fields)
-          const targetAudienceFields = {
-            // Demographics
-            ageRange: audienceData.ageRange || [],
-            gender: audienceData.gender,
-            location: audienceData.location || [],
-            incomeLevel: audienceData.incomeLevel,
-            businessType: audienceData.businessType,
-            
-            // Psychographics
-            interests: audienceData.interests || [],
-            lifestyle: audienceData.lifestyle || [],
-            
-            // Pain Points & Goals
-            painPoints: audienceData.painPoints,
-            goals: audienceData.goals,
-            
-            // Behavior & Habits
-            buyingMotivations: audienceData.buyingMotivations || [],
-            decisionStyle: audienceData.decisionStyle || [],
-            
-            // Digital Behavior
-            favoritePlatforms: audienceData.favoritePlatforms || [],
-            influencers: audienceData.influencers,
-            
-            // Brand Relationship
-            brandPerception: audienceData.brandPerception || [],
-          };
+          const targetAudienceFields: Partial<TargetAudience> = {};
+          
+          // Demographics - only include if not empty
+          if (audienceData.ageRange && Array.isArray(audienceData.ageRange) && audienceData.ageRange.length > 0) {
+            targetAudienceFields.ageRange = audienceData.ageRange;
+          }
+          if (audienceData.gender) {
+            targetAudienceFields.gender = audienceData.gender;
+          }
+          if (audienceData.location && Array.isArray(audienceData.location) && audienceData.location.length > 0) {
+            targetAudienceFields.location = audienceData.location;
+          }
+          if (audienceData.incomeLevel) {
+            targetAudienceFields.incomeLevel = audienceData.incomeLevel;
+          }
+          if (audienceData.businessType) {
+            targetAudienceFields.businessType = audienceData.businessType;
+          }
+          
+          // Psychographics
+          if (audienceData.interests && Array.isArray(audienceData.interests) && audienceData.interests.length > 0) {
+            targetAudienceFields.interests = audienceData.interests;
+          }
+          if (audienceData.lifestyle && Array.isArray(audienceData.lifestyle) && audienceData.lifestyle.length > 0) {
+            targetAudienceFields.lifestyle = audienceData.lifestyle;
+          }
+          
+          // Pain Points & Goals
+          if (audienceData.painPoints && typeof audienceData.painPoints === 'string' && audienceData.painPoints.trim().length > 0) {
+            targetAudienceFields.painPoints = audienceData.painPoints;
+          }
+          if (audienceData.goals && typeof audienceData.goals === 'string' && audienceData.goals.trim().length > 0) {
+            targetAudienceFields.goals = audienceData.goals;
+          }
+          
+          // Behavior & Habits
+          if (audienceData.buyingMotivations && Array.isArray(audienceData.buyingMotivations) && audienceData.buyingMotivations.length > 0) {
+            targetAudienceFields.buyingMotivations = audienceData.buyingMotivations;
+          }
+          if (audienceData.decisionStyle && Array.isArray(audienceData.decisionStyle) && audienceData.decisionStyle.length > 0) {
+            targetAudienceFields.decisionStyle = audienceData.decisionStyle;
+          }
+          
+          // Digital Behavior
+          if (audienceData.favoritePlatforms && Array.isArray(audienceData.favoritePlatforms) && audienceData.favoritePlatforms.length > 0) {
+            targetAudienceFields.favoritePlatforms = audienceData.favoritePlatforms;
+          }
+          if (audienceData.influencers && typeof audienceData.influencers === 'string' && audienceData.influencers.trim().length > 0) {
+            targetAudienceFields.influencers = audienceData.influencers;
+          }
+          
+          // Brand Relationship
+          if (audienceData.brandPerception && Array.isArray(audienceData.brandPerception) && audienceData.brandPerception.length > 0) {
+            targetAudienceFields.brandPerception = audienceData.brandPerception;
+          }
           
           // Only save if we have at least some data
-          const hasAudienceData = Object.values(targetAudienceFields).some(value => {
-            if (Array.isArray(value)) return value.length > 0;
-            if (typeof value === 'string') return value.trim().length > 0;
-            return false;
-          });
-          
-          if (hasAudienceData) {
-            // Save as individual fields for better queryability
-            brandProfileData.targetAudienceFields = targetAudienceFields;
-            console.log('[Brand Extraction] Target audience data saved as individual fields:', {
-              ageRangeCount: targetAudienceFields.ageRange.length,
-              locationCount: targetAudienceFields.location.length,
-              interestsCount: targetAudienceFields.interests.length,
+          if (Object.keys(targetAudienceFields).length > 0) {
+            brandDnaData.targetAudience = targetAudienceFields;
+            console.log('[Brand Extraction] Target audience data saved:', {
+              ageRangeCount: targetAudienceFields.ageRange?.length || 0,
+              locationCount: targetAudienceFields.location?.length || 0,
+              interestsCount: targetAudienceFields.interests?.length || 0,
               hasPainPoints: !!targetAudienceFields.painPoints,
               hasGoals: !!targetAudienceFields.goals,
-              platformsCount: targetAudienceFields.favoritePlatforms.length,
+              platformsCount: targetAudienceFields.favoritePlatforms?.length || 0,
               hasGender: !!targetAudienceFields.gender,
               hasIncomeLevel: !!targetAudienceFields.incomeLevel,
               hasBusinessType: !!targetAudienceFields.businessType,
             });
+          } else {
+            console.warn('[Brand Extraction] No target audience data to save (all fields empty)');
           }
         }
-        
-        if (websiteToExtract) brandProfileData.website = websiteToExtract;
         
         // Update workspace name with extracted brand name (or website URL as fallback)
         let workspaceName = 'My Workspace';
@@ -852,11 +887,11 @@ export default function OnboardingPage() {
           ...(extractedData.branding?.logo ? { logoUrl: extractedData.branding.logo } : {})
         });
         
-        // Save brand profile
-        const brandProfileRef = doc(db, 'brand_profiles', targetWorkspaceId);
-        await setDoc(brandProfileRef, brandProfileData, { merge: true });
+        // Save brand DNA
+        const brandDnaRef = doc(db, 'brand_dna', targetWorkspaceId);
+        await setDoc(brandDnaRef, brandDnaData as unknown as Record<string, unknown>, { merge: true });
         
-        console.log('[Brand Extraction] Brand profile saved successfully');
+        console.log('[Brand Extraction] Brand DNA saved successfully');
         console.log('[Brand Extraction] Workspace name updated to:', workspaceName);
         console.log('[Brand Extraction] Branding data saved:', {
           hasLogo: !!extractedData.branding?.logo,
@@ -864,15 +899,15 @@ export default function OnboardingPage() {
           fontCount: extractedData.branding?.fonts?.length || 0,
         });
         console.log('[Brand Extraction] Structured brand data saved:', {
-          brandName: brandProfileData.brandName,
-          brandType: brandProfileData.brandType,
-          industry: brandProfileData.industry,
-          tagline: brandProfileData.tagline,
-          hasMission: !!brandProfileData.mission,
-          hasValues: !!brandProfileData.values,
-          hasTargetAudienceFields: !!brandProfileData.targetAudienceFields,
-          toneOfVoice: brandProfileData.toneOfVoice,
-          hasDifferentiators: !!brandProfileData.competitiveDifferentiators,
+          brandName: brandIdentity.brandName,
+          brandType: brandIdentity.brandType,
+          industry: brandIdentity.industry,
+          tagline: brandIdentity.tagline,
+          hasMission: !!brandIdentity.mission,
+          valuesCount: brandIdentity.values?.length || 0,
+          hasTargetAudience: !!brandDnaData.targetAudience,
+          toneOfVoice: brandIdentity.toneOfVoice,
+          hasDifferentiators: !!brandIdentity.competitiveDifferentiators,
         });
         
         // Refresh workspace data to update name and logo
@@ -950,23 +985,24 @@ export default function OnboardingPage() {
       console.log('[Onboarding] Current formData:', formData);
       
       // Only include fields that have values to avoid overwriting with empty strings
-      const brandProfileData: Record<string, string | Timestamp> = {
+      const brandDnaData: Partial<BrandDNA> = {
         workspaceId: finalWorkspaceId,
-        updatedAt: Timestamp.now()
+        updatedAt: Timestamp.now().toDate(),
+        brandIdentity: {}
       };
       
       // Only add brandType and website if they have values
-      if (formData.brandType) {
-        brandProfileData.brandType = formData.brandType;
-      }
-      if (formData.website) {
-        brandProfileData.website = formData.website;
+      if (formData.brandType || formData.website) {
+        brandDnaData.brandIdentity = {
+          ...(formData.brandType ? { brandType: formData.brandType as 'personal' | 'business' } : {}),
+          ...(formData.website ? { website: formData.website } : {})
+        };
       }
       
-      console.log('[Onboarding] Brand profile data to save:', brandProfileData);
-      const brandProfileRef = doc(db, 'brand_profiles', finalWorkspaceId);
-      await setDoc(brandProfileRef, brandProfileData, { merge: true });
-      console.log('[Onboarding] Brand profile saved successfully');
+      console.log('[Onboarding] Brand DNA data to save:', brandDnaData);
+      const brandDnaRef = doc(db, 'brand_dna', finalWorkspaceId);
+      await setDoc(brandDnaRef, brandDnaData as unknown as Record<string, unknown>, { merge: true });
+      console.log('[Onboarding] Brand DNA saved successfully');
       
       // Step 4: Refresh workspace context and verify
       console.log('[Onboarding] Refreshing workspace data...');
@@ -1026,23 +1062,24 @@ export default function OnboardingPage() {
         setUserLocalStorage('onboarding_workspace_id', newWorkspaceId);
         setUserLocalStorage('is_onboarding', 'true');
         
-        // Save form data to brand profile if available
-        const brandProfileData: Record<string, string | Timestamp> = {
+        // Save form data to brand DNA if available
+        const brandDnaData: Partial<BrandDNA> = {
           workspaceId: newWorkspaceId,
-          updatedAt: Timestamp.now()
+          updatedAt: Timestamp.now().toDate(),
+          brandIdentity: {}
         };
         
-        if (formData.brandType) {
-          brandProfileData.brandType = formData.brandType;
-        }
-        if (formData.website) {
-          brandProfileData.website = formData.website;
+        if (formData.brandType || formData.website) {
+          brandDnaData.brandIdentity = {
+            ...(formData.brandType ? { brandType: formData.brandType as 'personal' | 'business' } : {}),
+            ...(formData.website ? { website: formData.website } : {})
+          };
         }
         
-        if (Object.keys(brandProfileData).length > 2) {
-          console.log('[Onboarding] Saving brand profile data:', brandProfileData);
-          const brandProfileRef = doc(db, 'brand_profiles', newWorkspaceId);
-          await setDoc(brandProfileRef, brandProfileData, { merge: true });
+        if (Object.keys(brandDnaData.brandIdentity || {}).length > 0) {
+          console.log('[Onboarding] Saving brand DNA data:', brandDnaData);
+          const brandDnaRef = doc(db, 'brand_dna', newWorkspaceId);
+          await setDoc(brandDnaRef, brandDnaData as unknown as Record<string, unknown>, { merge: true });
         }
       } catch (error) {
         console.error('[Onboarding] Error creating workspace:', error);

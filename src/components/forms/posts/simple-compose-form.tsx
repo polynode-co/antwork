@@ -4,7 +4,7 @@ import React, { useState, useEffect, useCallback, useRef } from 'react'
 import { useAuth } from '@/components/auth/auth-context'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { toast } from 'sonner'
-import { Campaign, BrandProfile, ScheduledPost, SocialAccount } from '@/types/database'
+import { Campaign, BrandDNA, ScheduledPost, SocialAccount } from '@/types/database'
 import { FORM_CONSTANTS } from '@/components/forms/shared/form-constants'
 import { StorageService } from '@/services/storage-service'
 import { DatabaseService } from '@/services/database-service'
@@ -194,45 +194,38 @@ export function SimpleComposeForm({
   const [emojiSearch, setEmojiSearch] = useState('')
   const [selectedEmojiCategory, setSelectedEmojiCategory] = useState('frequently-used')
   
-  // Brand profile state
-  const [brandProfile, setBrandProfile] = useState<BrandProfile | null>(null)
+  // Brand DNA state
+  const [brandDna, setBrandDna] = useState<BrandDNA | null>(null)
 
-  // Load brand profile
+  // Load brand DNA
   useEffect(() => {
-    const loadBrandProfile = async () => {
+    const loadBrandDna = async () => {
       if (!currentWorkspace) return
       
       try {
-        const brandProfileDoc = await DatabaseService.getDoc(
-          `brand_profiles/${currentWorkspace.id}`
+        const brandDnaDoc = await DatabaseService.getDoc(
+          `brand_dna/${currentWorkspace.id}`
         )
         
-        if (brandProfileDoc.exists()) {
-          const profileData = brandProfileDoc.data() as BrandProfile
-          setBrandProfile(profileData)
+        if (brandDnaDoc.exists()) {
+          const dnaData = brandDnaDoc.data() as BrandDNA
+          setBrandDna(dnaData)
         } else {
-          setBrandProfile({
+          setBrandDna({
             workspaceId: currentWorkspace.id,
-            brandName: currentWorkspace.name,
-            website: '',
-            industry: '',
-            tagline: '',
-            mission: '',
-            values: '',
-            toneOfVoice: '',
-            brandPersonality: '',
-            keyMessages: '',
-            competitiveDifferentiators: '',
-            contentThemes: '',
-            doNotMention: ''
+            brandIdentity: {
+              brandName: currentWorkspace.name
+            },
+            targetAudience: {},
+            contentGuidelines: {}
           })
         }
       } catch (error) {
-        console.error('Error loading brand profile:', error)
+        console.error('Error loading brand DNA:', error)
       }
     }
 
-    loadBrandProfile()
+    loadBrandDna()
   }, [currentWorkspace])
 
   // Set default campaign if only one exists
@@ -258,7 +251,7 @@ export function SimpleComposeForm({
   }
 
   const generateAIContent = async () => {
-    if (!currentWorkspace || !brandProfile?.brandName) {
+    if (!currentWorkspace || !brandDna?.brandIdentity?.brandName) {
       toast.error('Brand DNA not loaded')
       return
     }
@@ -277,7 +270,7 @@ export function SimpleComposeForm({
         },
         body: JSON.stringify({
           workspaceId: currentWorkspace.id,
-          brandName: brandProfile.brandName,
+          brandName: brandDna.brandIdentity.brandName,
           campaign: {
             name: 'General Content',
             description: aiTopic,

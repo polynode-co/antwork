@@ -11,17 +11,21 @@ interface BrandContext {
 }
 
 // Calculate profile completion (must match frontend logic)
-function calculateProfileCompletion(profile: Record<string, unknown>): number {
+function calculateProfileCompletion(brandDna: Record<string, unknown>): number {
+  const brandIdentity = brandDna.brandIdentity as Record<string, unknown> | undefined;
+  const targetAudience = brandDna.targetAudience as Record<string, unknown> | undefined;
+  const contentGuidelines = brandDna.contentGuidelines as Record<string, unknown> | undefined;
+  
   const requiredFields = [
-    { field: profile.brandName as string | undefined, weight: 2 },
-    { field: profile.industry as string | undefined, weight: 1 },
-    { field: profile.mission as string | undefined, weight: 2 },
-    { field: profile.values as string | undefined, weight: 1 },
-    { field: profile.targetAudience as string | undefined, weight: 2 },
-    { field: profile.toneOfVoice as string | undefined, weight: 1 },
-    { field: profile.brandPersonality as string | undefined, weight: 1 },
-    { field: profile.keyMessages as string | undefined, weight: 1 },
-    { field: profile.contentThemes as string | undefined, weight: 1 },
+    { field: brandIdentity?.brandName as string | undefined, weight: 2 },
+    { field: brandIdentity?.industry as string | undefined, weight: 1 },
+    { field: brandIdentity?.mission as string | undefined, weight: 2 },
+    { field: Array.isArray(brandIdentity?.values) ? (brandIdentity.values.length > 0 ? brandIdentity.values.join(', ') : undefined) : (brandIdentity?.values as string | undefined), weight: 1 },
+    { field: targetAudience ? (Object.keys(targetAudience).length > 0 ? 'hasTargetAudience' : undefined) : undefined, weight: 2 },
+    { field: brandIdentity?.toneOfVoice as string | undefined, weight: 1 },
+    { field: brandIdentity?.brandPersonality as string | undefined, weight: 1 },
+    { field: contentGuidelines?.keyMessages as string | undefined, weight: 1 },
+    { field: contentGuidelines?.contentThemes as string | undefined, weight: 1 },
   ];
 
   const totalWeight = requiredFields.reduce((sum, item) => sum + item.weight, 0);
@@ -201,26 +205,27 @@ export async function POST(
       endDate: campaignData?.endDate?.toDate ? campaignData.endDate.toDate() : campaignData?.endDate,
     } as Campaign & { id: string };
 
-    // Fetch brand profile to get brand name for accurate AI generation
+    // Fetch brand DNA to get brand name for accurate AI generation
     let brandName: string | undefined;
-    let brandProfile: Record<string, unknown> | undefined;
+    let brandDna: Record<string, unknown> | undefined;
     try {
-      const brandProfileDoc = await adminDb
-        .collection('brand_profiles')
+      const brandDnaDoc = await adminDb
+        .collection('brand_dna')
         .where('workspaceId', '==', workspaceId)
         .limit(1)
         .get();
       
-      if (!brandProfileDoc.empty) {
-        brandProfile = brandProfileDoc.docs[0].data();
-        brandName = brandProfile?.brandName as string | undefined;
+      if (!brandDnaDoc.empty) {
+        brandDna = brandDnaDoc.docs[0].data();
+        const brandIdentity = brandDna?.brandIdentity as { brandName?: string } | undefined;
+        brandName = brandIdentity?.brandName;
       }
     } catch (error) {
-      console.warn('Could not fetch brand profile:', error);
+      console.warn('Could not fetch brand DNA:', error);
     }
 
-    // Require brand profile exists
-    if (!brandProfile || !brandName) {
+    // Require brand DNA exists
+    if (!brandDna || !brandName) {
       return NextResponse.json(
         { 
           error: 'Brand DNA required',
@@ -232,7 +237,7 @@ export async function POST(
     }
 
     // Validate brand profile is 100% complete
-    const profileCompletion = calculateProfileCompletion(brandProfile);
+    const profileCompletion = calculateProfileCompletion(brandDna);
     if (profileCompletion < 100) {
       return NextResponse.json(
         { 
