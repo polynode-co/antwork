@@ -52,6 +52,35 @@ export interface BrandingInfo {
   typography?: BrandingTypography;
 }
 
+// Target Audience fields - stored individually for better queryability
+export interface TargetAudience {
+  // Demographics
+  ageRange?: string[];
+  gender?: string; // 'male' | 'female' | 'both'
+  location?: string[];
+  incomeLevel?: string; // 'under-25k' | '25k-50k' | '50k-75k' | '75k-100k' | '100k-150k' | '150k-200k' | '200k-plus' | 'varies'
+  businessType?: string; // 'b2c' | 'b2b' | 'b2b2c' | 'both' | 'neither'
+  
+  // Psychographics
+  interests?: string[];
+  lifestyle?: string[];
+  
+  // Pain Points & Goals
+  painPoints?: string;
+  goals?: string;
+  influencers?: string;
+  
+  // Behavior & Habits
+  buyingMotivations?: string[];
+  decisionStyle?: string[];
+  
+  // Digital Behavior
+  favoritePlatforms?: string[];
+  
+  // Brand Relationship
+  brandPerception?: string[];
+}
+
 export interface BrandProfile {
   workspaceId: string;
   website?: string;
@@ -61,7 +90,7 @@ export interface BrandProfile {
   tagline: string;
   mission: string;
   values: string;
-  targetAudience: string;
+  targetAudienceFields?: TargetAudience; // Structured target audience data
   toneOfVoice: string;
   brandPersonality?: string;
   keyMessages: string;

@@ -68,12 +68,34 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId, campaign:
 
   // Calculate profile completion
   const calculateCompletion = (profile: BrandProfile): number => {
+    // Helper to check if targetAudienceFields has meaningful data
+    const hasTargetAudienceData = (): boolean => {
+      if (!profile.targetAudienceFields) return false
+      const fields = profile.targetAudienceFields
+      return !!(
+        (fields.ageRange && fields.ageRange.length > 0) ||
+        fields.gender ||
+        (fields.location && fields.location.length > 0) ||
+        fields.incomeLevel ||
+        fields.businessType ||
+        (fields.interests && fields.interests.length > 0) ||
+        (fields.lifestyle && fields.lifestyle.length > 0) ||
+        fields.painPoints ||
+        fields.goals ||
+        fields.influencers ||
+        (fields.buyingMotivations && fields.buyingMotivations.length > 0) ||
+        (fields.decisionStyle && fields.decisionStyle.length > 0) ||
+        (fields.favoritePlatforms && fields.favoritePlatforms.length > 0) ||
+        (fields.brandPerception && fields.brandPerception.length > 0)
+      )
+    }
+
     const requiredFields = [
       { field: profile.brandName, weight: 2 },
       { field: profile.industry, weight: 1 },
       { field: profile.mission, weight: 2 },
       { field: profile.values, weight: 1 },
-      { field: profile.targetAudience, weight: 2 },
+      { field: hasTargetAudienceData() ? 'filled' : '', weight: 2 },
       { field: profile.toneOfVoice, weight: 1 },
       { field: profile.brandPersonality, weight: 1 },
       { field: profile.keyMessages, weight: 1 },

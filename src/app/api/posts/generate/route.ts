@@ -1,8 +1,78 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { VertexAI } from '@google-cloud/vertexai';
 import { getAdminDb } from '@/lib/firebase-admin';
+import { BrandProfile } from '@/types/database';
 
 const adminDb = getAdminDb();
+
+/**
+ * Format target audience data for prompt - handles both new individual fields and old JSON string format
+ */
+function formatTargetAudienceForPrompt(brandProfile: BrandProfile, fallbackAudience?: string): string {
+  // Prefer new individual fields format
+  if (brandProfile.targetAudienceFields) {
+    const fields = brandProfile.targetAudienceFields;
+    const parts: string[] = [];
+    
+    // Demographics
+    if (fields.ageRange && fields.ageRange.length > 0) {
+      parts.push(`Age: ${fields.ageRange.join(', ')}`);
+    }
+    if (fields.gender) {
+      parts.push(`Gender: ${fields.gender}`);
+    }
+    if (fields.location && fields.location.length > 0) {
+      parts.push(`Location: ${fields.location.join(', ')}`);
+    }
+    if (fields.incomeLevel) {
+      parts.push(`Income: ${fields.incomeLevel}`);
+    }
+    if (fields.businessType) {
+      parts.push(`Business Type: ${fields.businessType}`);
+    }
+    
+    // Psychographics
+    if (fields.interests && fields.interests.length > 0) {
+      parts.push(`Interests: ${fields.interests.join(', ')}`);
+    }
+    if (fields.lifestyle && fields.lifestyle.length > 0) {
+      parts.push(`Lifestyle: ${fields.lifestyle.join(', ')}`);
+    }
+    
+    // Pain Points & Goals
+    if (fields.painPoints) {
+      parts.push(`Pain Points: ${fields.painPoints}`);
+    }
+    if (fields.goals) {
+      parts.push(`Goals: ${fields.goals}`);
+    }
+    
+    // Behavior
+    if (fields.buyingMotivations && fields.buyingMotivations.length > 0) {
+      parts.push(`Buying Motivations: ${fields.buyingMotivations.join(', ')}`);
+    }
+    if (fields.decisionStyle && fields.decisionStyle.length > 0) {
+      parts.push(`Decision Style: ${fields.decisionStyle.join(', ')}`);
+    }
+    
+    // Digital Behavior
+    if (fields.favoritePlatforms && fields.favoritePlatforms.length > 0) {
+      parts.push(`Platforms: ${fields.favoritePlatforms.join(', ')}`);
+    }
+    if (fields.influencers) {
+      parts.push(`Influencers: ${fields.influencers}`);
+    }
+    
+    // Brand Relationship
+    if (fields.brandPerception && fields.brandPerception.length > 0) {
+      parts.push(`Brand Perception: ${fields.brandPerception.join(', ')}`);
+    }
+    
+    return parts.length > 0 ? parts.join('; ') : (fallbackAudience || 'general audience');
+  }
+  
+  return fallbackAudience || 'general audience';
+}
 
 // Initialize Vertex AI
 const PROJECT_ID = 'antwork-app-dev-01';
@@ -73,7 +143,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const brandProfile = brandProfileQuery.docs[0].data();
+    const brandProfile = brandProfileQuery.docs[0].data() as BrandProfile;
 
     // Select variety parameters based on post number
     const contentAngle = CONTENT_ANGLES[postNumber % CONTENT_ANGLES.length];
@@ -90,7 +160,7 @@ BRAND PROFILE:
 - Tone of Voice: ${brandProfile.toneOfVoice || 'Professional'}
 - Brand Personality: ${brandProfile.brandPersonality || 'N/A'}
 - Values: ${brandProfile.values || 'N/A'}
-- Target Audience: ${brandProfile.targetAudience || targetAudience || 'general audience'}
+- Target Audience: ${formatTargetAudienceForPrompt(brandProfile, targetAudience)}
 - Key Messages: ${brandProfile.keyMessages || 'N/A'}
 - Content Themes: ${brandProfile.contentThemes || contentTheme || 'N/A'}
 - Competitive Differentiators: ${brandProfile.competitiveDifferentiators || 'N/A'}

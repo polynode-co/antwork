@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useState, useEffect, useRef } from 'react'
+import React, { useState, useEffect, useRef, useMemo } from 'react'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useSearchParams } from 'next/navigation'
 import { useAuth } from '@/components/auth/auth-context'
@@ -173,17 +173,12 @@ interface PlatformLogoSelectorProps {
 }
 
 function PlatformLogoSelector({ options, selected, onChange }: PlatformLogoSelectorProps) {
-  const MAX_SELECTIONS = 5
-  
   const togglePlatform = (platform: string) => {
     if (selected.includes(platform)) {
       onChange(selected.filter(item => item !== platform))
     } else {
-      if (selected.length < MAX_SELECTIONS) {
-        onChange([...selected, platform])
-      } else {
-        toast.error('Maximum of 5 selections allowed')
-      }
+      // No limit - allow all platforms to be selected
+      onChange([...selected, platform])
     }
   }
 
@@ -295,6 +290,7 @@ export default function BrandProfilePage() {
   const [initialBrandProfile, setInitialBrandProfile] = useState<BrandProfile | null>(null)
   const [initialLogoUrl, setInitialLogoUrl] = useState<string | undefined>(undefined)
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false)
+  const hasShownPrepopulatedToast = useRef(false)
   const [brandProfile, setBrandProfile] = useState<BrandProfile>({
     workspaceId: '',
     website: '',
@@ -304,7 +300,6 @@ export default function BrandProfilePage() {
     tagline: '',
     mission: '',
     values: '',
-    targetAudience: '',
     toneOfVoice: '',
     keyMessages: '',
     competitiveDifferentiators: '',
@@ -368,6 +363,75 @@ export default function BrandProfilePage() {
   const [contentLength, setContentLength] = useState<string>('')
   const [postingFrequency, setPostingFrequency] = useState<string>('')
 
+  // Calculate progress for each section
+  const progress = useMemo(() => {
+    // Brand Identity Section (weight: 33%)
+    const brandIdentityFields = {
+      brandName: (brandProfile.brandName?.trim() || '') ? 1 : 0,
+      brandType: brandProfile.brandType ? 1 : 0,
+      industry: (brandProfile.industry?.trim() || '') ? 1 : 0,
+      mission: (brandProfile.mission?.trim() || '') ? 1 : 0,
+      values: selectedValues.length > 0 ? 1 : 0,
+    }
+    const brandIdentityProgress = Object.values(brandIdentityFields).reduce((a, b) => a + b, 0) / Object.keys(brandIdentityFields).length
+
+    // Target Audience Section (weight: 33%)
+    const targetAudienceFields = {
+      ageRange: selectedAgeRanges.length > 0 ? 1 : 0,
+      location: selectedLocations.length > 0 ? 1 : 0,
+      platforms: selectedPlatforms.length > 0 ? 1 : 0,
+      painPoints: (audiencePainPoints?.trim() || '') ? 1 : 0,
+      goals: (audienceGoals?.trim() || '') ? 1 : 0,
+      interests: selectedInterests.length > 0 ? 1 : 0,
+      lifestyles: selectedLifestyles.length > 0 ? 1 : 0,
+      buyingMotivations: selectedBuyingMotivations.length > 0 ? 1 : 0,
+    }
+    const targetAudienceProgress = Object.values(targetAudienceFields).reduce((a, b) => a + b, 0) / Object.keys(targetAudienceFields).length
+
+    // Content Guidelines Section (weight: 34%)
+    const contentGuidelinesFields = {
+      contentPurpose: selectedContentPurposes.length > 0 ? 1 : 0,
+      toneOfVoice: selectedTones.length > 0 ? 1 : 0,
+      postStructure: selectedPostStructures.length > 0 ? 1 : 0,
+      contentLength: (contentLength?.trim() || '') ? 1 : 0,
+      postingFrequency: (postingFrequency?.trim() || '') ? 1 : 0,
+      contentThemes: selectedContentThemes.length > 0 ? 1 : 0,
+      contentFormats: contentFormats.length > 0 ? 1 : 0,
+    }
+    const contentGuidelinesProgress = Object.values(contentGuidelinesFields).reduce((a, b) => a + b, 0) / Object.keys(contentGuidelinesFields).length
+
+    // Overall progress (weighted average)
+    const overallProgress = (brandIdentityProgress * 0.33 + targetAudienceProgress * 0.33 + contentGuidelinesProgress * 0.34)
+
+    return {
+      overall: Math.round(overallProgress * 100),
+      brandIdentity: Math.round(brandIdentityProgress * 100),
+      targetAudience: Math.round(targetAudienceProgress * 100),
+      contentGuidelines: Math.round(contentGuidelinesProgress * 100),
+    }
+  }, [
+    brandProfile.brandName,
+    brandProfile.brandType,
+    brandProfile.industry,
+    brandProfile.mission,
+    selectedValues,
+    selectedAgeRanges,
+    selectedLocations,
+    selectedPlatforms,
+    audiencePainPoints,
+    audienceGoals,
+    selectedInterests,
+    selectedLifestyles,
+    selectedBuyingMotivations,
+    selectedContentPurposes,
+    selectedTones,
+    selectedPostStructures,
+    contentLength,
+    postingFrequency,
+    selectedContentThemes,
+    contentFormats,
+  ])
+
   // Helper function to parse comma-separated values
   const parseValues = (value: string): string[] => {
     return value ? value.split(',').map(v => v.trim()).filter(v => v) : []
@@ -411,6 +475,9 @@ export default function BrandProfilePage() {
     const loadBrandProfile = async () => {
       if (!currentWorkspace) return
       
+      // Reset toast flag when workspace changes (localStorage is workspace-specific via the key)
+      hasShownPrepopulatedToast.current = false
+      
       setIsLoading(true)
       
       // Reset brand profile state to default values first
@@ -423,7 +490,6 @@ export default function BrandProfilePage() {
         tagline: '',
         mission: '',
         values: '',
-        targetAudience: '',
         toneOfVoice: '',
         keyMessages: '',
         competitiveDifferentiators: '',
@@ -453,7 +519,6 @@ export default function BrandProfilePage() {
             tagline: '',
             mission: '',
             values: '',
-            targetAudience: '',
             toneOfVoice: '',
             keyMessages: '',
             competitiveDifferentiators: '',
@@ -465,40 +530,35 @@ export default function BrandProfilePage() {
         
         setBrandProfile(loadedProfile)
 
-        // Parse targetAudience if it contains structured data (JSON format)
-        if (loadedProfile.targetAudience) {
-          try {
-            const parsed = JSON.parse(loadedProfile.targetAudience)
-            if (typeof parsed === 'object' && parsed !== null) {
-              // Demographics - handle both array and string formats for backward compatibility
-              setSelectedAgeRanges(Array.isArray(parsed.ageRange) ? parsed.ageRange : (parsed.ageRange ? [parsed.ageRange] : []))
-              setAudienceGender(parsed.gender || '')
-              setSelectedLocations(Array.isArray(parsed.location) ? parsed.location : (parsed.location ? [parsed.location] : []))
-              setAudienceIncomeLevel(parsed.incomeLevel || '')
-              setAudienceBusinessType(parsed.businessType || '')
-              
-              // Psychographics
-              setSelectedInterests(Array.isArray(parsed.interests) ? parsed.interests : (parsed.interests ? parsed.interests.split(',').map((i: string) => i.trim()) : []))
-              setSelectedLifestyles(Array.isArray(parsed.lifestyle) ? parsed.lifestyle : (parsed.lifestyle ? parsed.lifestyle.split(',').map((l: string) => l.trim()) : []))
-              
-              // Pain Points & Goals
-              setAudiencePainPoints(parsed.painPoints || '')
-              setAudienceGoals(parsed.goals || '')
-              
-              // Behavior & Habits
-              setSelectedBuyingMotivations(Array.isArray(parsed.buyingMotivations) ? parsed.buyingMotivations : (parsed.buyingMotivations ? parsed.buyingMotivations.split(',').map((b: string) => b.trim()) : []))
-              setSelectedDecisionStyles(Array.isArray(parsed.decisionStyle) ? parsed.decisionStyle : (parsed.decisionStyle ? parsed.decisionStyle.split(',').map((d: string) => d.trim()) : []))
-              
-              // Digital Behavior
-              setSelectedPlatforms(Array.isArray(parsed.favoritePlatforms) ? parsed.favoritePlatforms : (parsed.favoritePlatforms ? parsed.favoritePlatforms.split(',').map((p: string) => p.trim()) : []))
-              setAudienceInfluencers(parsed.influencers || '')
-              
-              // Brand Relationship
-              setSelectedBrandPerceptions(Array.isArray(parsed.brandPerception) ? parsed.brandPerception : (parsed.brandPerception ? parsed.brandPerception.split(',').map((b: string) => b.trim()) : []))
-            }
-          } catch {
-            // If not JSON, treat as plain text - legacy format, try to preserve
-          }
+        // Load target audience data from individual fields
+        if (loadedProfile.targetAudienceFields) {
+          const audienceFields = loadedProfile.targetAudienceFields;
+          
+          // Demographics
+          setSelectedAgeRanges(Array.isArray(audienceFields.ageRange) ? audienceFields.ageRange : [])
+          setAudienceGender(audienceFields.gender || '')
+          setSelectedLocations(Array.isArray(audienceFields.location) ? audienceFields.location : [])
+          setAudienceIncomeLevel(audienceFields.incomeLevel || '')
+          setAudienceBusinessType(audienceFields.businessType || '')
+          
+          // Psychographics
+          setSelectedInterests(Array.isArray(audienceFields.interests) ? audienceFields.interests : [])
+          setSelectedLifestyles(Array.isArray(audienceFields.lifestyle) ? audienceFields.lifestyle : [])
+          
+          // Pain Points & Goals
+          setAudiencePainPoints(audienceFields.painPoints || '')
+          setAudienceGoals(audienceFields.goals || '')
+          
+          // Behavior & Habits
+          setSelectedBuyingMotivations(Array.isArray(audienceFields.buyingMotivations) ? audienceFields.buyingMotivations : [])
+          setSelectedDecisionStyles(Array.isArray(audienceFields.decisionStyle) ? audienceFields.decisionStyle : [])
+          
+          // Digital Behavior
+          setSelectedPlatforms(Array.isArray(audienceFields.favoritePlatforms) ? audienceFields.favoritePlatforms : [])
+          setAudienceInfluencers(audienceFields.influencers || '')
+          
+          // Brand Relationship
+          setSelectedBrandPerceptions(Array.isArray(audienceFields.brandPerception) ? audienceFields.brandPerception : [])
         }
 
         // Parse content guidelines if stored as structured data
@@ -543,6 +603,36 @@ export default function BrandProfilePage() {
         // Store initial state for change detection (use the loaded profile)
         setInitialBrandProfile({ ...loadedProfile })
         setHasUnsavedChanges(false)
+        
+        // Check if profile was prepopulated (has extracted data)
+        const hasExtractedData = 
+          loadedProfile.brandName ||
+          loadedProfile.branding?.logo ||
+          loadedProfile.branding?.colors ||
+          loadedProfile.branding?.fonts ||
+          loadedProfile.tagline ||
+          loadedProfile.mission ||
+          loadedProfile.targetAudienceFields ||
+          loadedProfile.industry;
+        
+        // Check if coming from onboarding (check searchParams directly to avoid timing issues)
+        const comingFromOnboarding = searchParams.get('onboarding') === 'true' || isFromOnboarding;
+        
+        // Check if we've already shown the toast for this workspace (persist across refreshes)
+        const toastKey = `prepopulated_toast_shown_${currentWorkspace.id}`;
+        const hasShownBefore = typeof window !== 'undefined' && localStorage.getItem(toastKey) === 'true';
+        
+        // Show toast notification only once after initial prepopulation (not on every save or refresh)
+        if (!hasShownBefore && (comingFromOnboarding || hasExtractedData)) {
+          toast.info('Brand information has been prepopulated. Please double-check all fields and fill in any missing information.', {
+            duration: 6000,
+          })
+          // Mark as shown in localStorage so it doesn't show again on refresh
+          if (typeof window !== 'undefined') {
+            localStorage.setItem(toastKey, 'true');
+          }
+          hasShownPrepopulatedToast.current = true
+        }
       } catch (error) {
         console.error('Error loading brand profile:', error)
         toast.error('Failed to load brand DNA')
@@ -552,7 +642,7 @@ export default function BrandProfilePage() {
     }
 
     loadBrandProfile()
-  }, [currentWorkspace])
+  }, [currentWorkspace, isFromOnboarding, searchParams])
 
   // Reset state when workspace becomes null (cleanup effect)
   useEffect(() => {
@@ -566,7 +656,6 @@ export default function BrandProfilePage() {
         tagline: '',
         mission: '',
         values: '',
-        targetAudience: '',
         toneOfVoice: '',
         brandPersonality: '',
         keyMessages: '',
@@ -626,7 +715,10 @@ export default function BrandProfilePage() {
         // Brand Relationship
         brandPerception: selectedBrandPerceptions
     })
-    const audienceChanged = currentAudienceData !== (initialBrandProfile.targetAudience || '')
+    const initialAudienceData = initialBrandProfile.targetAudienceFields 
+      ? JSON.stringify(initialBrandProfile.targetAudienceFields)
+      : ''
+    const audienceChanged = currentAudienceData !== initialAudienceData
 
     // Check if content guidelines fields have changed
     const currentContentGuidelinesData = JSON.stringify({
@@ -904,12 +996,9 @@ export default function BrandProfilePage() {
 
 
   const handlePlatformsChipsChange = (selected: string[]) => {
-    const limited = selected.slice(0, MAX_CHIP_SELECTIONS)
-    setSelectedPlatforms(limited)
+    // No limit - allow all platforms to be selected
+    setSelectedPlatforms(selected)
     setHasUnsavedChanges(true)
-    if (selected.length > MAX_CHIP_SELECTIONS) {
-      toast.error('Maximum of 5 selections allowed')
-    }
   }
 
   const handleBrandPerceptionsChipsChange = (selected: string[]) => {
@@ -1009,22 +1098,22 @@ export default function BrandProfilePage() {
         setSelectedFile(null)
       }
 
-      // Combine structured audience fields into JSON
-      const audienceData = {
+      // Combine structured audience fields into individual fields (not JSON string)
+      const targetAudienceFields = {
         // Demographics
         ageRange: selectedAgeRanges,
-        gender: audienceGender,
+        gender: audienceGender || undefined,
         location: selectedLocations,
-        incomeLevel: audienceIncomeLevel,
-        businessType: audienceBusinessType,
+        incomeLevel: audienceIncomeLevel || undefined,
+        businessType: audienceBusinessType || undefined,
         
         // Psychographics
         interests: selectedInterests,
         lifestyle: selectedLifestyles,
         
         // Pain Points & Goals
-        painPoints: audiencePainPoints,
-        goals: audienceGoals,
+        painPoints: audiencePainPoints || undefined,
+        goals: audienceGoals || undefined,
         
         // Behavior & Habits
         buyingMotivations: selectedBuyingMotivations,
@@ -1032,7 +1121,7 @@ export default function BrandProfilePage() {
         
         // Digital Behavior
         favoritePlatforms: selectedPlatforms,
-        influencers: audienceInfluencers,
+        influencers: audienceInfluencers || undefined,
         
         // Brand Relationship
         brandPerception: selectedBrandPerceptions
@@ -1047,21 +1136,31 @@ export default function BrandProfilePage() {
         postStructure: selectedPostStructures
       }
 
-      // Save brand profile to standalone collection
+      // Clean targetAudienceFields - remove undefined values (Firebase doesn't allow undefined)
+      const cleanedTargetAudienceFields = Object.fromEntries(
+        Object.entries(targetAudienceFields).filter(([, value]) => value !== undefined)
+      ) as typeof targetAudienceFields;
+      
+      // Save brand profile to standalone collection with individual target audience fields
       const profileToSave = {
         ...brandProfile,
-        targetAudience: JSON.stringify(audienceData),
+        targetAudienceFields: Object.keys(cleanedTargetAudienceFields).length > 0 ? cleanedTargetAudienceFields : undefined,
         contentGuidelines: JSON.stringify(contentGuidelinesData)
       }
       
+      // Remove any undefined values from the entire profile before saving
+      const cleanedProfile = Object.fromEntries(
+        Object.entries(profileToSave).filter(([, value]) => value !== undefined)
+      )
+      
       // Migration: If competitiveDifferentiators contains JSON (old format), clear it
       // Only clear if it's actually JSON content guidelines, not user text
-      if (profileToSave.competitiveDifferentiators) {
+      if (cleanedProfile.competitiveDifferentiators) {
         try {
-          const parsed = JSON.parse(profileToSave.competitiveDifferentiators)
+          const parsed = JSON.parse(cleanedProfile.competitiveDifferentiators as string)
           if (typeof parsed === 'object' && parsed !== null && Array.isArray(parsed.formats)) {
             // It's old content guidelines data - clear it since we're moving to contentGuidelines
-            profileToSave.competitiveDifferentiators = ''
+            cleanedProfile.competitiveDifferentiators = ''
           }
         } catch {
           // Not JSON, so it's user text for "What Makes You Unique?" - keep it
@@ -1070,12 +1169,12 @@ export default function BrandProfilePage() {
       
       await DatabaseService.setDoc(
         `brand_profiles/${currentWorkspace.id}`,
-        profileToSave as unknown as Record<string, unknown>
+        cleanedProfile as unknown as Record<string, unknown>
       )
       
-      // Update initial state to reflect saved data (including JSON stringified audience)
+      // Update initial state to reflect saved data
       setInitialBrandProfile({
-        ...profileToSave,
+        ...cleanedProfile,
         branding: brandProfile.branding
       } as BrandProfile)
       
@@ -1174,8 +1273,49 @@ export default function BrandProfilePage() {
   }
 
   return (
-    <div className="flex-1 overflow-auto p-6 bg-sidebar">
-      <div className="max-w-7xl mx-auto space-y-8">
+    <div className="flex-1 overflow-auto p-6 bg-sidebar relative">
+      {/* Vertical Progress Bar - Fixed on Right Side */}
+      <div className="fixed right-8 top-0 bottom-24 w-20 flex items-center justify-center z-40 pointer-events-none">
+        <div className="flex flex-col items-center gap-3 h-full py-6">
+          {/* Progress Percentage */}
+          <div className="flex flex-col items-center gap-1 mb-2 mt-4 bg-white/80 backdrop-blur-sm rounded-lg px-3 py-2 shadow-sm border border-gray-200/50">
+            <div className="text-2xl font-bold text-palette-navy">{progress.overall}%</div>
+            <div className="text-xs text-gray-600 font-medium">Complete</div>
+          </div>
+
+          {/* Progress Bar - Larger height */}
+          <div className="h-[calc(100vh-280px)] max-h-[700px] w-4 bg-gray-200/70 rounded-full relative overflow-hidden shadow-inner border border-gray-300/30">
+            <div 
+              className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-green-600 via-green-500 to-green-400 rounded-full transition-all duration-500 ease-out shadow-md"
+              style={{ height: `${progress.overall}%` }}
+            />
+          </div>
+
+          {/* Section Status with Labels - Positioned higher */}
+          <div className="flex flex-col items-center gap-2.5 mt-4">
+            <div className="flex items-center gap-2 bg-white/80 backdrop-blur-sm rounded-lg px-2 py-1.5 shadow-sm border border-gray-200/50">
+              <div className={`w-2.5 h-2.5 rounded-full transition-all duration-300 ${progress.brandIdentity === 100 ? 'bg-blue-500 shadow-sm' : progress.brandIdentity > 0 ? 'bg-blue-300' : 'bg-gray-300'}`} />
+              <div className="text-[10px] font-medium text-gray-700 min-w-[50px]">
+                Identity <span className="text-gray-500">({progress.brandIdentity}%)</span>
+              </div>
+            </div>
+            <div className="flex items-center gap-2 bg-white/80 backdrop-blur-sm rounded-lg px-2 py-1.5 shadow-sm border border-gray-200/50">
+              <div className={`w-2.5 h-2.5 rounded-full transition-all duration-300 ${progress.targetAudience === 100 ? 'bg-green-500 shadow-sm' : progress.targetAudience > 0 ? 'bg-green-300' : 'bg-gray-300'}`} />
+              <div className="text-[10px] font-medium text-gray-700 min-w-[50px]">
+                Audience <span className="text-gray-500">({progress.targetAudience}%)</span>
+              </div>
+            </div>
+            <div className="flex items-center gap-2 bg-white/80 backdrop-blur-sm rounded-lg px-2 py-1.5 shadow-sm border border-gray-200/50">
+              <div className={`w-2.5 h-2.5 rounded-full transition-all duration-300 ${progress.contentGuidelines === 100 ? 'bg-purple-500 shadow-sm' : progress.contentGuidelines > 0 ? 'bg-purple-300' : 'bg-gray-300'}`} />
+              <div className="text-[10px] font-medium text-gray-700 min-w-[50px]">
+                Content <span className="text-gray-500">({progress.contentGuidelines}%)</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="max-w-7xl mx-auto space-y-8 pr-24">
         {/* Single Column Layout */}
         <div className="space-y-8">
           {/* Brand Identity */}
@@ -1372,217 +1512,205 @@ export default function BrandProfilePage() {
               </div>
 
               {/* Colors */}
-              {brandProfile.branding?.colors && (
               <div className="space-y-2.5">
                 <Label className="text-palette-navy flex items-center gap-2 text-sm font-semibold">
                   <Palette className="h-4 w-4 text-indigo-500" />
                   Color Palette
                 </Label>
                 <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2">
-                    {brandProfile.branding.colors.primary && (() => {
-                      const hex = brandProfile.branding.colors.primary;
-                      return (
-                        <div className="flex items-center gap-2 p-2 rounded-lg hover:bg-gray-50/50 transition-colors">
+                  {['primary', 'secondary', 'accent', 'background', 'textPrimary', 'textSecondary'].map((colorKey) => {
+                    const hex = brandProfile.branding?.colors?.[colorKey as keyof typeof brandProfile.branding.colors] || '';
+                    const label = colorKey === 'textPrimary' ? 'Text Primary' : colorKey === 'textSecondary' ? 'Text Secondary' : colorKey.charAt(0).toUpperCase() + colorKey.slice(1);
+                    return (
+                      <div key={colorKey} className="flex items-center gap-2 p-2 rounded-lg hover:bg-gray-50/50 transition-colors">
+                        <div className="relative group">
+                          <input
+                            type="color"
+                            value={hex || '#000000'}
+                            onChange={(e) => {
+                              const newValue = e.target.value;
+                              setBrandProfile(prev => ({
+                                ...prev,
+                                branding: {
+                                  ...prev.branding,
+                                  colors: {
+                                    ...prev.branding?.colors,
+                                    [colorKey]: newValue,
+                                  },
+                                },
+                              }));
+                              setHasUnsavedChanges(true);
+                            }}
+                            className="w-8 h-8 rounded-lg shadow-sm cursor-pointer [&::-webkit-color-swatch-wrapper]:p-0 [&::-webkit-color-swatch]:border-0 [&::-webkit-color-swatch]:rounded-lg [&::-moz-color-swatch]:border-0 [&::-moz-color-swatch]:rounded-lg"
+                            style={{ 
+                              backgroundColor: hex || '#000000',
+                              border: 'none',
+                              outline: 'none',
+                              padding: 0,
+                              WebkitAppearance: 'none',
+                              MozAppearance: 'none',
+                              appearance: 'none'
+                            }}
+                            title={`Edit ${label}`}
+                          />
                           <button
-                            onClick={() => handleCopyHex(hex)}
-                            className="relative w-8 h-8 rounded-lg shadow-sm ring-1 ring-gray-200/50 flex-shrink-0 cursor-pointer group hover:ring-2 hover:ring-gray-300/60 transition-all"
-                            style={{ backgroundColor: hex }}
-                            title="Click to copy"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleCopyHex(hex);
+                            }}
+                            className="absolute -top-1 -right-1 w-5 h-5 bg-white rounded-full shadow-sm border border-gray-200 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity hover:bg-gray-50"
+                            title="Copy hex"
                           >
-                            <div className="absolute inset-0 flex items-center justify-center bg-black/0 group-hover:bg-black/10 transition-colors rounded-lg">
-                              {copiedHex === hex ? (
-                                <Check className="w-4 h-4 text-white drop-shadow-lg" />
-                              ) : (
-                                <Copy className="w-4 h-4 text-white opacity-0 group-hover:opacity-100 transition-opacity drop-shadow-lg" />
-                              )}
-                            </div>
+                            {copiedHex === hex && hex ? (
+                              <Check className="w-3 h-3 text-gray-700" />
+                            ) : (
+                              <Copy className="w-3 h-3 text-gray-500" />
+                            )}
                           </button>
-                          <div className="flex-1 min-w-0">
-                            <p className="text-xs font-medium text-gray-700 truncate">Primary</p>
-                            <p className="text-xs text-gray-500 truncate">{hex}</p>
-                          </div>
                         </div>
-                      );
-                    })()}
-                    {brandProfile.branding.colors.secondary && (() => {
-                      const hex = brandProfile.branding.colors.secondary;
-                      return (
-                        <div className="flex items-center gap-2 p-2 rounded-lg hover:bg-gray-50/50 transition-colors">
-                          <button
-                            onClick={() => handleCopyHex(hex)}
-                            className="relative w-8 h-8 rounded-lg shadow-sm ring-1 ring-gray-200/50 flex-shrink-0 cursor-pointer group hover:ring-2 hover:ring-gray-300/60 transition-all"
-                            style={{ backgroundColor: hex }}
-                            title="Click to copy"
-                          >
-                            <div className="absolute inset-0 flex items-center justify-center bg-black/0 group-hover:bg-black/10 transition-colors rounded-lg">
-                              {copiedHex === hex ? (
-                                <Check className="w-4 h-4 text-white drop-shadow-lg" />
-                              ) : (
-                                <Copy className="w-4 h-4 text-white opacity-0 group-hover:opacity-100 transition-opacity drop-shadow-lg" />
-                              )}
-                            </div>
-                          </button>
-                          <div className="flex-1 min-w-0">
-                            <p className="text-xs font-medium text-gray-700 truncate">Secondary</p>
-                            <p className="text-xs text-gray-500 truncate">{hex}</p>
-                          </div>
+                        <div className="flex-1 min-w-0">
+                          <p className="text-xs font-medium text-gray-700 truncate">{label}</p>
+                          <input
+                            type="text"
+                            value={hex || ''}
+                            onChange={(e) => {
+                              const newValue = e.target.value;
+                              setBrandProfile(prev => ({
+                                ...prev,
+                                branding: {
+                                  ...prev.branding,
+                                  colors: {
+                                    ...prev.branding?.colors,
+                                    [colorKey]: newValue,
+                                  },
+                                },
+                              }));
+                              setHasUnsavedChanges(true);
+                            }}
+                            placeholder="#000000"
+                            className="h-5 text-xs px-1.5 py-0.5 w-full bg-white/60 rounded"
+                            style={{
+                              border: 'none',
+                              outline: 'none',
+                              boxShadow: 'none'
+                            }}
+                            pattern="^#[0-9A-Fa-f]{6}$"
+                          />
                         </div>
-                      );
-                    })()}
-                    {brandProfile.branding.colors.accent && (() => {
-                      const hex = brandProfile.branding.colors.accent;
-                      return (
-                        <div className="flex items-center gap-2 p-2 rounded-lg hover:bg-gray-50/50 transition-colors">
-                          <button
-                            onClick={() => handleCopyHex(hex)}
-                            className="relative w-8 h-8 rounded-lg shadow-sm ring-1 ring-gray-200/50 flex-shrink-0 cursor-pointer group hover:ring-2 hover:ring-gray-300/60 transition-all"
-                            style={{ backgroundColor: hex }}
-                            title="Click to copy"
-                          >
-                            <div className="absolute inset-0 flex items-center justify-center bg-black/0 group-hover:bg-black/10 transition-colors rounded-lg">
-                              {copiedHex === hex ? (
-                                <Check className="w-4 h-4 text-white drop-shadow-lg" />
-                              ) : (
-                                <Copy className="w-4 h-4 text-white opacity-0 group-hover:opacity-100 transition-opacity drop-shadow-lg" />
-                              )}
-                            </div>
-                          </button>
-                          <div className="flex-1 min-w-0">
-                            <p className="text-xs font-medium text-gray-700 truncate">Accent</p>
-                            <p className="text-xs text-gray-500 truncate">{hex}</p>
-                          </div>
-                        </div>
-                      );
-                    })()}
-                    {brandProfile.branding.colors.background && (() => {
-                      const hex = brandProfile.branding.colors.background;
-                      return (
-                        <div className="flex items-center gap-2 p-2 rounded-lg hover:bg-gray-50/50 transition-colors">
-                          <button
-                            onClick={() => handleCopyHex(hex)}
-                            className="relative w-8 h-8 rounded-lg shadow-sm ring-1 ring-gray-200/50 flex-shrink-0 cursor-pointer group hover:ring-2 hover:ring-gray-300/60 transition-all"
-                            style={{ backgroundColor: hex }}
-                            title="Click to copy"
-                          >
-                            <div className="absolute inset-0 flex items-center justify-center bg-black/0 group-hover:bg-black/10 transition-colors rounded-lg">
-                              {copiedHex === hex ? (
-                                <Check className="w-4 h-4 text-white drop-shadow-lg" />
-                              ) : (
-                                <Copy className="w-4 h-4 text-white opacity-0 group-hover:opacity-100 transition-opacity drop-shadow-lg" />
-                              )}
-                            </div>
-                          </button>
-                          <div className="flex-1 min-w-0">
-                            <p className="text-xs font-medium text-gray-700 truncate">Background</p>
-                            <p className="text-xs text-gray-500 truncate">{hex}</p>
-                          </div>
-                        </div>
-                      );
-                    })()}
-                    {brandProfile.branding.colors.textPrimary && (() => {
-                      const hex = brandProfile.branding.colors.textPrimary;
-                      return (
-                        <div className="flex items-center gap-2 p-2 rounded-lg hover:bg-gray-50/50 transition-colors">
-                          <button
-                            onClick={() => handleCopyHex(hex)}
-                            className="relative w-8 h-8 rounded-lg shadow-sm ring-1 ring-gray-200/50 flex-shrink-0 cursor-pointer group hover:ring-2 hover:ring-gray-300/60 transition-all"
-                            style={{ backgroundColor: hex }}
-                            title="Click to copy"
-                          >
-                            <div className="absolute inset-0 flex items-center justify-center bg-black/0 group-hover:bg-black/10 transition-colors rounded-lg">
-                              {copiedHex === hex ? (
-                                <Check className="w-4 h-4 text-white drop-shadow-lg" />
-                              ) : (
-                                <Copy className="w-4 h-4 text-white opacity-0 group-hover:opacity-100 transition-opacity drop-shadow-lg" />
-                              )}
-                            </div>
-                          </button>
-                          <div className="flex-1 min-w-0">
-                            <p className="text-xs font-medium text-gray-700 truncate">Text Primary</p>
-                            <p className="text-xs text-gray-500 truncate">{hex}</p>
-                          </div>
-                        </div>
-                      );
-                    })()}
-                    {brandProfile.branding.colors.textSecondary && (() => {
-                      const hex = brandProfile.branding.colors.textSecondary;
-                      return (
-                        <div className="flex items-center gap-2 p-2 rounded-lg hover:bg-gray-50/50 transition-colors">
-                          <button
-                            onClick={() => handleCopyHex(hex)}
-                            className="relative w-8 h-8 rounded-lg shadow-sm ring-1 ring-gray-200/50 flex-shrink-0 cursor-pointer group hover:ring-2 hover:ring-gray-300/60 transition-all"
-                            style={{ backgroundColor: hex }}
-                            title="Click to copy"
-                          >
-                            <div className="absolute inset-0 flex items-center justify-center bg-black/0 group-hover:bg-black/10 transition-colors rounded-lg">
-                              {copiedHex === hex ? (
-                                <Check className="w-4 h-4 text-white drop-shadow-lg" />
-                              ) : (
-                                <Copy className="w-4 h-4 text-white opacity-0 group-hover:opacity-100 transition-opacity drop-shadow-lg" />
-                              )}
-                            </div>
-                          </button>
-                          <div className="flex-1 min-w-0">
-                            <p className="text-xs font-medium text-gray-700 truncate">Text Secondary</p>
-                            <p className="text-xs text-gray-500 truncate">{hex}</p>
-                          </div>
-                        </div>
-                      );
-                    })()}
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
-            )}
 
               {/* Fonts */}
-              {((brandProfile.branding?.fonts && brandProfile.branding.fonts.length > 0) || brandProfile.branding?.typography?.fontFamilies) && (
-                <div className="space-y-2.5">
-                  <Label className="text-palette-navy flex items-center gap-2 text-sm font-semibold">
-                    <FileText className="h-4 w-4 text-indigo-500" />
-                    Fonts
-                  </Label>
-                  <div className="flex flex-wrap gap-1.5">
-                      {/* Regular Fonts */}
-                      {brandProfile.branding?.fonts && brandProfile.branding.fonts.map((font, index) => (
-                        <Badge
-                          key={index}
-                          variant="outline"
-                          className="bg-gray-100/80 text-gray-700 border-gray-200/60 hover:bg-gray-200/80 hover:border-gray-300/80 rounded-full px-3 py-1 text-xs font-medium transition-all shadow-sm"
-                          style={{ fontFamily: font.family }}
-                        >
-                          {font.family}
-                        </Badge>
+              <div className="space-y-2.5">
+                <Label className="text-palette-navy flex items-center gap-2 text-sm font-semibold">
+                  <FileText className="h-4 w-4 text-indigo-500" />
+                  Fonts
+                </Label>
+                <div className="space-y-2">
+                  {/* Regular Fonts */}
+                  <div className="space-y-1.5">
+                    <p className="text-xs text-gray-600 font-medium">Font Families</p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {(brandProfile.branding?.fonts || []).map((font, index) => (
+                        <div key={index} className="relative group">
+                          <Input
+                            type="text"
+                            value={font.family || ''}
+                            onChange={(e) => {
+                              const newFonts = [...(brandProfile.branding?.fonts || [])];
+                              newFonts[index] = { family: e.target.value };
+                              setBrandProfile(prev => ({
+                                ...prev,
+                                branding: {
+                                  ...prev.branding,
+                                  fonts: newFonts,
+                                },
+                              }));
+                              setHasUnsavedChanges(true);
+                            }}
+                            className="bg-gray-100/80 text-gray-700 border-gray-200/60 hover:bg-gray-200/80 hover:border-gray-300/80 rounded-full px-3 py-1 text-xs font-medium transition-all shadow-sm pr-8"
+                            style={{ fontFamily: font.family }}
+                            placeholder="Font name"
+                          />
+                          <button
+                            onClick={() => {
+                              const newFonts = (brandProfile.branding?.fonts || []).filter((_, i) => i !== index);
+                              setBrandProfile(prev => ({
+                                ...prev,
+                                branding: {
+                                  ...prev.branding,
+                                  fonts: newFonts.length > 0 ? newFonts : undefined,
+                                },
+                              }));
+                              setHasUnsavedChanges(true);
+                            }}
+                            className="absolute right-2 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 transition-opacity"
+                          >
+                            <X className="w-3 h-3 text-gray-500 hover:text-gray-700" />
+                          </button>
+                        </div>
                       ))}
-                      {/* Typography Fonts */}
-                      {brandProfile.branding?.typography?.fontFamilies?.primary && (
-                        <Badge
-                          variant="outline"
-                          className="bg-gray-100/80 text-gray-700 border-gray-200/60 hover:bg-gray-200/80 hover:border-gray-300/80 rounded-full px-3 py-1 text-xs font-medium transition-all shadow-sm"
-                          style={{ fontFamily: brandProfile.branding.typography.fontFamilies.primary }}
-                        >
-                          Primary: {brandProfile.branding.typography.fontFamilies.primary}
-                        </Badge>
-                      )}
-                      {brandProfile.branding?.typography?.fontFamilies?.heading && (
-                        <Badge
-                          variant="outline"
-                          className="bg-gray-100/80 text-gray-700 border-gray-200/60 hover:bg-gray-200/80 hover:border-gray-300/80 rounded-full px-3 py-1 text-xs font-medium transition-all shadow-sm"
-                          style={{ fontFamily: brandProfile.branding.typography.fontFamilies.heading }}
-                        >
-                          Heading: {brandProfile.branding.typography.fontFamilies.heading}
-                        </Badge>
-                      )}
-                      {brandProfile.branding?.typography?.fontFamilies?.code && (
-                        <Badge
-                          variant="outline"
-                          className="bg-gray-100/80 text-gray-700 border-gray-200/60 hover:bg-gray-200/80 hover:border-gray-300/80 rounded-full px-3 py-1 text-xs font-medium transition-all shadow-sm"
-                          style={{ fontFamily: brandProfile.branding.typography.fontFamilies.code }}
-                        >
-                          Code: {brandProfile.branding.typography.fontFamilies.code}
-                        </Badge>
-                      )}
+                      <button
+                        onClick={() => {
+                          const newFonts = [...(brandProfile.branding?.fonts || []), { family: '' }];
+                          setBrandProfile(prev => ({
+                            ...prev,
+                            branding: {
+                              ...prev.branding,
+                              fonts: newFonts,
+                            },
+                          }));
+                          setHasUnsavedChanges(true);
+                        }}
+                        className="bg-gray-100/80 text-gray-700 border border-gray-200/60 hover:bg-gray-200/80 hover:border-gray-300/80 rounded-full px-3 py-1 text-xs font-medium transition-all shadow-sm"
+                      >
+                        + Add Font
+                      </button>
                     </div>
+                  </div>
+                  {/* Typography Fonts */}
+                  <div className="space-y-1.5">
+                    <p className="text-xs text-gray-600 font-medium">Typography</p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {['primary', 'heading', 'code'].map((typographyKey) => {
+                        const fontValue = brandProfile.branding?.typography?.fontFamilies?.[typographyKey as keyof typeof brandProfile.branding.typography.fontFamilies] || '';
+                        const label = typographyKey.charAt(0).toUpperCase() + typographyKey.slice(1);
+                        return (
+                          <div key={typographyKey} className="relative group">
+                            <Input
+                              type="text"
+                              value={fontValue}
+                              onChange={(e) => {
+                                const newValue = e.target.value;
+                                setBrandProfile(prev => ({
+                                  ...prev,
+                                  branding: {
+                                    ...prev.branding,
+                                    typography: {
+                                      ...prev.branding?.typography,
+                                      fontFamilies: {
+                                        ...prev.branding?.typography?.fontFamilies,
+                                        [typographyKey]: newValue,
+                                      },
+                                    },
+                                  },
+                                }));
+                                setHasUnsavedChanges(true);
+                              }}
+                              className="bg-gray-100/80 text-gray-700 border-gray-200/60 hover:bg-gray-200/80 hover:border-gray-300/80 rounded-full px-3 py-1 text-xs font-medium transition-all shadow-sm"
+                              style={{ fontFamily: fontValue }}
+                              placeholder={`${label} font`}
+                            />
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
                 </div>
-              )}
+              </div>
 
               {/* Mission Statement and What Makes You Unique - Same Row */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-5">

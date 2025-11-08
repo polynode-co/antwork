@@ -745,12 +745,93 @@ export default function OnboardingPage() {
           brandProfileData.branding = extractedData.branding;
         }
         
+        // Save structured brand data from Firecrawl
+        if (extractedData.brandData) {
+          const brandData = extractedData.brandData;
+          
+          if (brandData.brandName) brandProfileData.brandName = brandData.brandName;
+          if (brandData.brandType) brandProfileData.brandType = brandData.brandType as 'personal' | 'business';
+          if (brandData.industry) brandProfileData.industry = brandData.industry;
+          if (brandData.tagline) brandProfileData.tagline = brandData.tagline;
+          if (brandData.mission) brandProfileData.mission = brandData.mission;
+          if (brandData.values && Array.isArray(brandData.values)) {
+            // Convert array of values to comma-separated string
+            brandProfileData.values = brandData.values.join(', ');
+          }
+          // Don't save targetAudience string here - we'll use structured targetAudienceData if available
+          if (brandData.toneOfVoice) brandProfileData.toneOfVoice = brandData.toneOfVoice;
+          if (brandData.competitiveDifferentiators) {
+            brandProfileData.competitiveDifferentiators = brandData.competitiveDifferentiators;
+          }
+        }
+        
+        // Save target audience data from Firecrawl (structured format as individual fields)
+        // Prioritize structured targetAudienceData over simple string from brandData
+        if (extractedData.targetAudienceData) {
+          const audienceData = extractedData.targetAudienceData;
+          
+          // Convert target audience data to structured format (individual fields)
+          const targetAudienceFields = {
+            // Demographics
+            ageRange: audienceData.ageRange || [],
+            gender: audienceData.gender,
+            location: audienceData.location || [],
+            incomeLevel: audienceData.incomeLevel,
+            businessType: audienceData.businessType,
+            
+            // Psychographics
+            interests: audienceData.interests || [],
+            lifestyle: audienceData.lifestyle || [],
+            
+            // Pain Points & Goals
+            painPoints: audienceData.painPoints,
+            goals: audienceData.goals,
+            
+            // Behavior & Habits
+            buyingMotivations: audienceData.buyingMotivations || [],
+            decisionStyle: audienceData.decisionStyle || [],
+            
+            // Digital Behavior
+            favoritePlatforms: audienceData.favoritePlatforms || [],
+            influencers: audienceData.influencers,
+            
+            // Brand Relationship
+            brandPerception: audienceData.brandPerception || [],
+          };
+          
+          // Only save if we have at least some data
+          const hasAudienceData = Object.values(targetAudienceFields).some(value => {
+            if (Array.isArray(value)) return value.length > 0;
+            if (typeof value === 'string') return value.trim().length > 0;
+            return false;
+          });
+          
+          if (hasAudienceData) {
+            // Save as individual fields for better queryability
+            brandProfileData.targetAudienceFields = targetAudienceFields;
+            console.log('[Brand Extraction] Target audience data saved as individual fields:', {
+              ageRangeCount: targetAudienceFields.ageRange.length,
+              locationCount: targetAudienceFields.location.length,
+              interestsCount: targetAudienceFields.interests.length,
+              hasPainPoints: !!targetAudienceFields.painPoints,
+              hasGoals: !!targetAudienceFields.goals,
+              platformsCount: targetAudienceFields.favoritePlatforms.length,
+              hasGender: !!targetAudienceFields.gender,
+              hasIncomeLevel: !!targetAudienceFields.incomeLevel,
+              hasBusinessType: !!targetAudienceFields.businessType,
+            });
+          }
+        }
+        
         if (websiteToExtract) brandProfileData.website = websiteToExtract;
         
         // Update workspace name with extracted brand name (or website URL as fallback)
         let workspaceName = 'My Workspace';
         
-        if (websiteToExtract) {
+        // Use extracted brand name if available
+        if (extractedData.brandData?.brandName) {
+          workspaceName = extractedData.brandData.brandName;
+        } else if (websiteToExtract) {
           try {
             // Extract domain from website URL as fallback
             let urlString = websiteToExtract.trim();
@@ -781,6 +862,17 @@ export default function OnboardingPage() {
           hasLogo: !!extractedData.branding?.logo,
           hasColors: !!extractedData.branding?.colors,
           fontCount: extractedData.branding?.fonts?.length || 0,
+        });
+        console.log('[Brand Extraction] Structured brand data saved:', {
+          brandName: brandProfileData.brandName,
+          brandType: brandProfileData.brandType,
+          industry: brandProfileData.industry,
+          tagline: brandProfileData.tagline,
+          hasMission: !!brandProfileData.mission,
+          hasValues: !!brandProfileData.values,
+          hasTargetAudienceFields: !!brandProfileData.targetAudienceFields,
+          toneOfVoice: brandProfileData.toneOfVoice,
+          hasDifferentiators: !!brandProfileData.competitiveDifferentiators,
         });
         
         // Refresh workspace data to update name and logo
