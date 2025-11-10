@@ -5,6 +5,7 @@ import { flushSync } from 'react-dom'
 import { useAuth } from '@/components/auth/auth-context'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useRouter, useParams } from 'next/navigation'
+import Link from 'next/link'
 import { toast } from 'sonner'
 import { DatabaseService } from '@/services/database-service'
 import { Campaign, BrandDNA } from '@/types/database'
@@ -1125,7 +1126,13 @@ export default function CreateCampaignPage() {
                 {socialAccounts.length === 0 ? (
                   <div className="p-4 bg-yellow-50 border-2 border-yellow-200 rounded-lg shadow-sm">
                     <p className="text-sm text-yellow-800 font-medium">
-                      No social media accounts connected. Please connect accounts in your workspace settings first.
+                      No social media accounts connected.{' '}
+                      <Link 
+                        href={`/workspace/${workspaceId}/socials`}
+                        className="text-palette-gold hover:underline font-semibold"
+                      >
+                        Please connect accounts in your workspace settings first.
+                      </Link>
                     </p>
                   </div>
                 ) : (
