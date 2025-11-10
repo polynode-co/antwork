@@ -96,6 +96,7 @@ export interface ContentGuidelines {
   formats?: string[]; // e.g., ['Image', 'Video', 'Carousel', 'Story', 'Reel']
   length?: string; // e.g., 'Short', 'Medium', 'Long'
   postingFrequency?: string; // e.g., 'Daily', 'Weekly', 'Bi-weekly'
+  includeHashtags?: string; // e.g., 'always', 'sometimes', 'never'
   contentPurpose?: string[]; // e.g., ['Educate', 'Entertain', 'Inspire', 'Promote']
   postStructure?: string[]; // e.g., ['Hook', 'Body', 'CTA']
 }
@@ -228,6 +229,7 @@ export interface Campaign {
     contentFormats?: string[];
     contentLength?: string;
     postingFrequency?: string;
+    includeHashtags?: string;
     // Demographics fields
     ageRange?: string[];
     gender?: string;

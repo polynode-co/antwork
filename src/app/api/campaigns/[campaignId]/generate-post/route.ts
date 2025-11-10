@@ -18,8 +18,6 @@ function calculateProfileCompletion(brandDna: Record<string, unknown>): number {
 async function generateAIContent(
   campaign: Campaign,
   brandContext: BrandContext,
-  postNumber: number,
-  totalPosts: number,
   planDetails?: {
     postStructure?: string;
     theme?: string;
@@ -43,8 +41,6 @@ async function generateAIContent(
           name: campaign.name,
           description: campaign.description,
         },
-        postNumber,
-        totalPosts,
         targetAudience: planDetails?.targetAudience?.[0] || campaign.settings?.targetAudience,
         contentTheme: planDetails?.theme || campaign.settings?.contentTheme,
         postStructure: planDetails?.postStructure,
@@ -195,26 +191,29 @@ export async function POST(
       theme: Array.isArray(planPost.theme) ? planPost.theme[0] : planPost.theme,
       primaryPurpose: Array.isArray(planPost.primaryPurpose) ? planPost.primaryPurpose[0] : planPost.primaryPurpose,
       toneOfVoice: Array.isArray(planPost.toneOfVoice) ? planPost.toneOfVoice[0] : planPost.toneOfVoice,
-      targetAudience: Array.isArray(planPost.targetAudience) ? planPost.targetAudience : [planPost.targetAudience].filter(Boolean),
+      targetAudience: Array.isArray(planPost.targetAudience) 
+        ? planPost.targetAudience.filter((aud: unknown): aud is string => typeof aud === 'string')
+        : planPost.targetAudience 
+        ? [planPost.targetAudience].filter((aud: unknown): aud is string => typeof aud === 'string')
+        : undefined,
       length: planPost.length,
     };
 
-    // Log plan details for debugging
+    // Log plan details being used for this post
     console.log('📋 Generating post with plan details:', {
       postStructure: planDetails.postStructure,
       theme: planDetails.theme,
       primaryPurpose: planDetails.primaryPurpose,
       toneOfVoice: planDetails.toneOfVoice,
+      targetAudience: planDetails.targetAudience,
       length: planDetails.length,
-      platforms: postPlatforms,
       scheduledFor: scheduledDate.toISOString(),
+      platforms: postPlatforms,
     });
 
     const result = await generateAIContent(
       campaign,
       brandContext,
-      1, // postNumber (not used in single post generation)
-      1, // totalPosts (not used in single post generation)
       planDetails
     );
 

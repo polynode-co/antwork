@@ -29,7 +29,7 @@ interface PlannedPost {
 
 interface CampaignPlan {
   posts: PlannedPost[];
-  strategy: string; // Overall campaign strategy description
+  description: string; // Overall campaign description
   estimatedPosts: number;
 }
 
@@ -200,11 +200,17 @@ export async function POST(
       availableFormats.push('Text')
     }
     
-    // Get content length and ensure it's not "Varies by platform"
-    const contentLength = campaign.settings?.contentLength || 'Medium (1-2 paragraphs)'
-    const validLength = contentLength === 'Varies by platform' 
-      ? 'Medium (1-2 paragraphs)' 
-      : contentLength
+    // Get content length options (now an array) and filter out "Varies by platform"
+    const contentLengthOptions = Array.isArray(campaign.settings?.contentLength) 
+      ? campaign.settings.contentLength.filter(l => l !== 'Varies by platform')
+      : (campaign.settings?.contentLength && campaign.settings.contentLength !== 'Varies by platform')
+        ? [campaign.settings.contentLength]
+        : ['Medium (1-2 paragraphs)']
+    
+    // Function to randomly select a length from available options
+    const getRandomLength = () => {
+      return contentLengthOptions[Math.floor(Math.random() * contentLengthOptions.length)]
+    }
 
     // Prepare context for Gemini - include all form data
     const campaignContext = {
@@ -240,7 +246,8 @@ export async function POST(
         : campaign.settings?.postStructure || '',
       contentFormats: availableFormats.join(', '),
       availableFormats: availableFormats, // Keep as array for validation
-      contentLength: validLength,
+      contentLength: contentLengthOptions.join(', '), // Show all options in context
+      contentLengthOptions: contentLengthOptions, // Keep as array for random selection
       postingFrequency: campaign.settings?.postingFrequency || campaign.postFrequency || 'weekly',
       platforms: requestedPlatforms || campaign.settings?.platforms || [],
       numberOfPosts: postingDates.length,
@@ -305,7 +312,7 @@ ${existingPosts.map((post, idx) => `${idx + 1}. ${post.scheduledFor.toISOString(
 
 Create a strategic campaign plan with the following structure:
 
-1. Overall Strategy: A brief description of the campaign strategy and approach.
+1. Campaign Description: A brief description of the campaign and approach.
 
 2. Post Schedule: For each of the ${campaignContext.numberOfPosts} posting dates, provide labels/categories:
    - scheduledFor: ISO date string (must match one of the posting dates)
@@ -314,14 +321,14 @@ Create a strategic campaign plan with the following structure:
    - format: Array of 1-2 content formats. CRITICAL: You MUST ONLY use "Text" format. Do NOT use "Image", "Video", "Carousel", or any other format. Only "Text" is currently supported. Use exactly: ${availableFormats.map(f => `"${f}"`).join(', ')}.
    - theme: Array of 1-2 themes from: ${campaignContext.contentTheme || 'Product Education, Industry Insights, Customer Stories, Behind-the-scenes, Tips & How-tos, Company News, Case Studies, Trends & Analysis'}
    - platforms: Array of platform names from: ${campaignContext.platforms.join(', ')}
-   - length: Content length. MUST be exactly: "${campaignContext.contentLength}". Do NOT use "Varies by platform" or any other value.
+   - length: Content length. MUST be one of: ${campaignContext.contentLengthOptions.map(l => `"${l}"`).join(', ')}. Randomly vary the length across posts to create diversity. Do NOT use "Varies by platform" or any other value.
    - targetAudience: Array of 1-2 specific audience segments (subset of main target audience, e.g., "Young professionals", "Small business owners", "Tech enthusiasts")
    - primaryPurpose: Array of 1-2 purposes from: ${campaignContext.contentPurpose || 'Educate, Inspire, Entertain, Sell, Build community, Build brand awareness, Generate leads, Showcase products'}
    - toneOfVoice: Array of 1-2 tones from: ${campaignContext.toneOfVoice || 'Professional, Casual, Friendly, Authoritative, Conversational, Playful, Inspirational, Educational, Empathetic, Bold'}
 
 Return your response as a JSON object with this exact structure:
 {
-  "strategy": "Overall campaign strategy description...",
+  "description": "Overall campaign description...",
   "posts": [
     {
       "scheduledFor": "2024-01-15T09:00:00.000Z",
@@ -330,7 +337,7 @@ Return your response as a JSON object with this exact structure:
       "format": ["Text"],
       "theme": ["Product Education"],
       "platforms": ["x", "linkedin"],
-      "length": "Medium (1-2 paragraphs)",
+      "length": "${getRandomLength()}",
       "targetAudience": ["Young professionals"],
       "primaryPurpose": ["Educate"],
       "toneOfVoice": ["Professional"]
@@ -350,7 +357,7 @@ IMPORTANT REQUIREMENTS:
 - All label arrays should have 1-2 items (except platforms which can have multiple)
 - Make sure each post has at least one platform assigned
 - CRITICAL FORMAT REQUIREMENT: The format field MUST ALWAYS be ["Text"] for EVERY post. You MUST NEVER use "Image", "Video", "Carousel", or any other format. These formats are not supported. Every single post must have format: ["Text"] and nothing else.
-- CRITICAL: length field MUST be exactly "${campaignContext.contentLength}". Never use "Varies by platform" or any other value.`;
+- CRITICAL: length field MUST be one of: ${campaignContext.contentLengthOptions.map(l => `"${l}"`).join(', ')}. Randomly vary the length across different posts. Never use "Varies by platform" or any other value.`;
 
     // Generate content with Vertex AI
     const result = await model.generateContent({
@@ -397,7 +404,7 @@ IMPORTANT REQUIREMENTS:
         : ['Professional', 'Friendly']
       
       planJson = {
-        strategy: 'Strategic campaign plan focusing on engaging the target audience with varied content formats.',
+        description: 'Campaign focusing on engaging the target audience with varied content formats.',
         posts: postingDates.map((date, idx) => ({
           scheduledFor: date.toISOString(),
           suggestedTime: '09:00',
@@ -405,7 +412,7 @@ IMPORTANT REQUIREMENTS:
           format: ['Text'], // Always use Text format only
           theme: [defaultThemes[idx % defaultThemes.length]],
           platforms: requestedPlatforms || campaign.settings?.platforms || ['x'],
-          length: validLength,
+          length: getRandomLength(),
           targetAudience: [campaign.settings?.targetAudience || 'General audience'],
           primaryPurpose: [defaultPurposes[idx % defaultPurposes.length]],
           toneOfVoice: [defaultTones[idx % defaultTones.length]],
@@ -434,7 +441,7 @@ IMPORTANT REQUIREMENTS:
         format: ['Text'], // Always use Text format only
         theme: [defaultThemes[idx % defaultThemes.length]],
         platforms: requestedPlatforms || campaign.settings?.platforms || ['x'],
-        length: validLength,
+        length: getRandomLength(),
         targetAudience: [campaign.settings?.targetAudience || 'General audience'],
         primaryPurpose: [defaultPurposes[idx % defaultPurposes.length]],
         toneOfVoice: [defaultTones[idx % defaultTones.length]],
@@ -494,9 +501,9 @@ IMPORTANT REQUIREMENTS:
       platforms: Array.isArray(post.platforms) && post.platforms.length > 0 
         ? post.platforms 
         : requestedPlatforms || campaign.settings?.platforms || ['x'],
-      length: (post.length && post.length !== 'Varies by platform') 
+      length: (post.length && post.length !== 'Varies by platform' && contentLengthOptions.includes(post.length)) 
         ? post.length 
-        : validLength, // Ensure length is never "Varies by platform"
+        : getRandomLength(), // Randomly select from available options if not provided or invalid
       targetAudience: Array.isArray(post.targetAudience) && post.targetAudience.length > 0
         ? post.targetAudience
         : [campaign.settings?.targetAudience || 'General audience'],
@@ -509,7 +516,7 @@ IMPORTANT REQUIREMENTS:
     }));
 
     planJson.estimatedPosts = planJson.posts.length;
-    planJson.strategy = planJson.strategy || 'Strategic campaign plan focusing on engaging the target audience.';
+    planJson.description = planJson.description || 'Campaign focusing on engaging the target audience.';
 
     // Save plan to Firestore
     await adminDb.collection('campaign_plans').doc(campaignId).set({

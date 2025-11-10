@@ -304,7 +304,7 @@ function PlatformLogoSelector({ options, selected, onChange }: PlatformLogoSelec
             onClick={() => togglePlatform(platform)}
             className={`relative w-12 h-12 rounded-lg flex items-center justify-center transition-all duration-200 hover:scale-110 active:scale-95 border-2 ${
               isSelected
-                ? 'border-green-500 bg-green-50 shadow-md ring-2 ring-green-500/20'
+                ? 'border-palette-navy bg-palette-navy/10 shadow-md ring-2 ring-palette-navy/20'
                 : 'border-gray-200 bg-white hover:border-gray-300 hover:shadow-sm'
             }`}
             title={platform}
@@ -321,7 +321,7 @@ function PlatformLogoSelector({ options, selected, onChange }: PlatformLogoSelec
               <span className="text-xs font-medium text-gray-600">{platform.charAt(0)}</span>
             )}
             {isSelected && (
-              <div className="absolute -top-1 -right-1 w-5 h-5 bg-green-500 rounded-full flex items-center justify-center border-2 border-white">
+              <div className="absolute -top-1 -right-1 w-5 h-5 bg-palette-navy rounded-full flex items-center justify-center border-2 border-white">
                 <Check className="w-3 h-3 text-white" />
               </div>
             )}
@@ -341,7 +341,7 @@ interface MultiSelectChipsProps {
   bypassLimitOptions?: string[] // Options that can bypass the selection limit
 }
 
-function MultiSelectChips({ options, selected, onChange, colorClass = 'bg-palette-blue', bypassLimitOptions = [] }: MultiSelectChipsProps) {
+function MultiSelectChips({ options, selected, onChange, colorClass = 'bg-palette-navy', bypassLimitOptions = [] }: MultiSelectChipsProps) {
   const MAX_SELECTIONS = 5
   
   const toggleOption = (option: string) => {
@@ -1683,7 +1683,7 @@ export default function BrandProfilePage() {
               {/* Brand Logo - Always visible */}
               <div className="space-y-2.5">
                 <Label className="text-palette-navy flex items-center gap-2 text-sm font-semibold">
-                    <ImageIcon className="h-4 w-4 text-indigo-500" />
+                    <ImageIcon className="h-4 w-4 text-black" />
                   Brand Logo
                 </Label>
                 <div className="flex items-center gap-4">
@@ -1763,7 +1763,7 @@ export default function BrandProfilePage() {
                 {/* Website URL */}
                 <div className="space-y-2.5">
                   <Label htmlFor="website" className="text-palette-navy flex items-center gap-2 text-sm font-semibold">
-                    <Globe className="h-4 w-4 text-blue-500" />
+                    <Globe className="h-4 w-4 text-black" />
                     Website URL
                     <Badge variant="outline" className="ml-auto text-xs bg-white/50 text-gray-500 border-gray-200/50 font-normal">
                       Optional
@@ -1814,7 +1814,7 @@ export default function BrandProfilePage() {
                       className={`bg-white/60 border-2 transition-all duration-200 h-11 pl-24 pr-12 text-base shadow-sm hover:shadow-md focus:shadow-lg ${
                         websiteError 
                           ? 'border-red-300 focus:border-red-400 focus:ring-2 focus:ring-red-400/20' 
-                          : 'border-gray-200/60 hover:border-gray-300/80 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20'
+                          : 'border-gray-200/60 hover:border-gray-300/80 focus:border-gray-400 focus:ring-2 focus:ring-gray-400/20'
                       } ${
                         brandDna.brandIdentity?.website 
                           ? 'font-semibold text-palette-navy' 
@@ -1826,14 +1826,14 @@ export default function BrandProfilePage() {
                     {websiteError && (
                       <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none animate-in fade-in">
                         <div className="flex items-center justify-center w-5 h-5 rounded-full bg-red-100">
-                          <AlertCircle className="w-3.5 h-3.5 text-red-500" />
+                          <AlertCircle className="w-3.5 h-3.5 text-black" />
                         </div>
                       </div>
                     )}
                     {!websiteError && brandDna.brandIdentity?.website && (
                       <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none animate-in fade-in">
                         <div className="flex items-center justify-center w-5 h-5 rounded-full bg-green-100">
-                          <CheckCircle2 className="w-3.5 h-3.5 text-green-500" />
+                          <CheckCircle2 className="w-3.5 h-3.5 text-black" />
                         </div>
                       </div>
                     )}
@@ -1854,7 +1854,7 @@ export default function BrandProfilePage() {
                 {/* Brand Name */}
                 <div className="space-y-2.5">
                   <Label htmlFor="brandName" className="text-palette-navy flex items-center gap-2 text-sm font-semibold">
-                    <Building2 className="h-4 w-4 text-purple-500" />
+                    <Building2 className="h-4 w-4 text-black" />
                     Brand Name
                   </Label>
                   <Input
@@ -1862,21 +1862,21 @@ export default function BrandProfilePage() {
                     value={brandDna.brandIdentity?.brandName || ''}
                     onChange={(e) => handleChange('brandName', e.target.value)}
                     placeholder="e.g., Acme Corp"
-                    className="bg-white/60 border-gray-200/60 hover:border-gray-300/80 focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20 placeholder:text-gray-400 transition-all shadow-sm"
+                    className="bg-white/60 border-gray-200/60 hover:border-gray-300/80 focus:border-gray-400 focus:ring-2 focus:ring-gray-400/20 placeholder:text-gray-400 transition-all shadow-sm"
                   />
                 </div>
 
                 {/* Brand Type */}
                 <div className="space-y-2.5">
                   <Label htmlFor="brandType" className="text-palette-navy flex items-center gap-2 text-sm font-semibold">
-                    <User className="h-4 w-4 text-blue-500" />
+                    <User className="h-4 w-4 text-black" />
                     Brand Type
                   </Label>
                   <Select
                     value={brandDna.brandIdentity?.brandType || ''}
                     onValueChange={(value) => handleChange('brandType', value)}
                   >
-                    <SelectTrigger className="bg-white/60 border-gray-200/60 hover:border-gray-300/80 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-sm transition-all">
+                    <SelectTrigger className="bg-white/60 border-gray-200/60 hover:border-gray-300/80 focus:border-gray-400 focus:ring-2 focus:ring-gray-400/20 shadow-sm transition-all">
                       <SelectValue placeholder="Select brand type" />
                     </SelectTrigger>
                     <SelectContent>
@@ -1889,14 +1889,14 @@ export default function BrandProfilePage() {
                 {/* Industry */}
                 <div className="space-y-2.5">
                   <Label htmlFor="industry" className="text-palette-navy flex items-center gap-2 text-sm font-semibold">
-                    <Briefcase className="h-4 w-4 text-green-500" />
+                    <Briefcase className="h-4 w-4 text-black" />
                     Industry
                   </Label>
                   <Select
                     value={INDUSTRY_OPTIONS.includes(brandDna.brandIdentity?.industry || '') ? (brandDna.brandIdentity?.industry || '') : brandDna.brandIdentity?.industry ? 'Other' : ''}
                     onValueChange={handleIndustryChange}
                   >
-                    <SelectTrigger className="bg-white/60 border-gray-200/60 hover:border-gray-300/80 focus:border-green-500 focus:ring-2 focus:ring-green-500/20 shadow-sm transition-all">
+                    <SelectTrigger className="bg-white/60 border-gray-200/60 hover:border-gray-300/80 focus:border-gray-400 focus:ring-2 focus:ring-gray-400/20 shadow-sm transition-all">
                       <SelectValue placeholder="Select your industry" />
                     </SelectTrigger>
                     <SelectContent>
@@ -1922,7 +1922,7 @@ export default function BrandProfilePage() {
                 {/* Tagline / Slogan */}
                 <div className="space-y-2.5 md:col-span-2 lg:col-span-1">
                   <Label htmlFor="tagline" className="text-palette-navy flex items-center gap-2 text-sm font-semibold">
-                    <Tag className="h-4 w-4 text-orange-500" />
+                    <Tag className="h-4 w-4 text-black" />
                     Tagline / Slogan
                     <Badge variant="outline" className="ml-auto text-xs bg-white/50 text-gray-500 border-gray-200/50 font-normal">
                       Optional
@@ -1933,7 +1933,7 @@ export default function BrandProfilePage() {
                     value={brandDna.brandIdentity?.tagline || ''}
                     onChange={(e) => handleChange('tagline', e.target.value)}
                     placeholder="e.g., Innovation that inspires"
-                    className="bg-white/60 border-gray-200/60 hover:border-gray-300/80 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 placeholder:text-gray-400 transition-all shadow-sm"
+                    className="bg-white/60 border-gray-200/60 hover:border-gray-300/80 focus:border-gray-400 focus:ring-2 focus:ring-gray-400/20 placeholder:text-gray-400 transition-all shadow-sm"
                   />
                 </div>
               </div>
@@ -1941,7 +1941,7 @@ export default function BrandProfilePage() {
               {/* Colors */}
               <div className="space-y-2.5">
                 <Label className="text-palette-navy flex items-center gap-2 text-sm font-semibold">
-                  <Palette className="h-4 w-4 text-indigo-500" />
+                  <Palette className="h-4 w-4 text-black" />
                   Color Palette
                 </Label>
                 <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2">
@@ -2025,7 +2025,7 @@ export default function BrandProfilePage() {
               {/* Fonts */}
               <div className="space-y-2.5">
                 <Label className="text-palette-navy flex items-center gap-2 text-sm font-semibold">
-                  <FileText className="h-4 w-4 text-indigo-500" />
+                  <FileText className="h-4 w-4 text-black" />
                   Fonts
                 </Label>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -2133,7 +2133,7 @@ export default function BrandProfilePage() {
                 {/* Mission Statement */}
               <div className="space-y-2.5">
                 <Label htmlFor="mission" className="text-palette-navy flex items-center gap-2 text-sm font-semibold">
-                  <Target className="h-4 w-4 text-red-500" />
+                  <Target className="h-4 w-4 text-black" />
                   Mission Statement
                 </Label>
                 <Textarea
@@ -2141,14 +2141,14 @@ export default function BrandProfilePage() {
                   value={brandDna.brandIdentity?.mission || ''}
                   onChange={(e) => handleChange('mission', e.target.value)}
                   placeholder="Describe your brand's purpose and what you aim to achieve"
-                    className="bg-white/60 border-gray-200/60 hover:border-gray-300/80 focus:border-red-500 focus:ring-2 focus:ring-red-500/20 min-h-[100px] placeholder:text-gray-400 transition-all resize-y shadow-sm"
+                    className="bg-white/60 border-gray-200/60 hover:border-gray-300/80 focus:border-gray-400 focus:ring-2 focus:ring-gray-400/20 min-h-[100px] placeholder:text-gray-400 transition-all resize-y shadow-sm"
                 />
               </div>
 
                 {/* What Makes You Unique */}
                 <div className="space-y-2.5">
                   <Label htmlFor="competitiveDifferentiators" className="text-palette-navy flex items-center gap-2 text-sm font-semibold">
-                    <Lightbulb className="h-4 w-4 text-yellow-500" />
+                    <Lightbulb className="h-4 w-4 text-black" />
                     What Makes You Unique?
                   </Label>
                   <Textarea
@@ -2156,7 +2156,7 @@ export default function BrandProfilePage() {
                     value={brandDna.brandIdentity?.competitiveDifferentiators || ''}
                     onChange={(e) => handleChange('competitiveDifferentiators', e.target.value)}
                     placeholder="Describe what sets your brand apart from competitors"
-                    className="bg-white/60 border-gray-200/60 hover:border-gray-300/80 focus:border-yellow-500 focus:ring-2 focus:ring-yellow-500/20 min-h-[100px] placeholder:text-gray-400 transition-all resize-y shadow-sm"
+                    className="bg-white/60 border-gray-200/60 hover:border-gray-300/80 focus:border-gray-400 focus:ring-2 focus:ring-gray-400/20 min-h-[100px] placeholder:text-gray-400 transition-all resize-y shadow-sm"
                   />
                 </div>
               </div>
@@ -2166,7 +2166,7 @@ export default function BrandProfilePage() {
                 {/* Tone */}
                 <div className="space-y-2.5">
                   <Label htmlFor="tone" className="text-palette-navy flex items-center gap-2 text-sm font-semibold">
-                    <Megaphone className="h-4 w-4 text-purple-500" />
+                    <Megaphone className="h-4 w-4 text-black" />
                     Tone
                   </Label>
                   <Textarea
@@ -2174,14 +2174,14 @@ export default function BrandProfilePage() {
                     value={brandDna.brandIdentity?.tone || ''}
                     onChange={(e) => handleChange('tone', e.target.value)}
                     placeholder="Brand tone (e.g., Professional, Casual, Friendly)"
-                    className="bg-white/60 border-gray-200/60 hover:border-gray-300/80 focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20 min-h-[80px] placeholder:text-gray-400 transition-all resize-y shadow-sm"
+                    className="bg-white/60 border-gray-200/60 hover:border-gray-300/80 focus:border-gray-400 focus:ring-2 focus:ring-gray-400/20 min-h-[80px] placeholder:text-gray-400 transition-all resize-y shadow-sm"
                   />
                 </div>
 
                 {/* Energy */}
                 <div className="space-y-2.5">
                   <Label htmlFor="energy" className="text-palette-navy flex items-center gap-2 text-sm font-semibold">
-                    <Brain className="h-4 w-4 text-pink-500" />
+                    <Brain className="h-4 w-4 text-black" />
                     Energy
                   </Label>
                   <Textarea
@@ -2189,7 +2189,7 @@ export default function BrandProfilePage() {
                     value={brandDna.brandIdentity?.energy || ''}
                     onChange={(e) => handleChange('energy', e.target.value)}
                     placeholder="Brand energy (e.g., Energetic, Calm, Professional, Playful)"
-                    className="bg-white/60 border-gray-200/60 hover:border-gray-300/80 focus:border-pink-500 focus:ring-2 focus:ring-pink-500/20 min-h-[80px] placeholder:text-gray-400 transition-all resize-y shadow-sm"
+                    className="bg-white/60 border-gray-200/60 hover:border-gray-300/80 focus:border-gray-400 focus:ring-2 focus:ring-gray-400/20 min-h-[80px] placeholder:text-gray-400 transition-all resize-y shadow-sm"
                   />
                 </div>
               </div>
@@ -2198,14 +2198,14 @@ export default function BrandProfilePage() {
               {/* Core Values */}
               <div className="space-y-2.5">
                 <Label htmlFor="values" className="text-palette-navy flex items-center gap-2 text-sm font-semibold">
-                  <Shield className="h-4 w-4 text-indigo-500" />
+                  <Shield className="h-4 w-4 text-black" />
                   Core Values <span className="text-xs text-gray-500 font-normal">{selectedValues.length} / {MAX_CHIP_SELECTIONS}</span>
                 </Label>
                   <MultiSelectChips
                     options={VALUES_OPTIONS}
                     selected={selectedValues}
                     onChange={handleValuesChipsChange}
-                    colorClass="bg-indigo-500"
+                    colorClass="bg-palette-navy"
                   />
                 <Input
                   id="values"
@@ -2239,7 +2239,7 @@ export default function BrandProfilePage() {
                 {/* Text-based first question: Target Audience */}
                 <div className="space-y-2.5">
                   <Label htmlFor="audienceTargetAudience" className="text-palette-navy flex items-center gap-2 text-sm font-semibold">
-                    <Target className="h-4 w-4 text-green-500" />
+                    <Target className="h-4 w-4 text-black" />
                     Target Audience
                   </Label>
                   <Textarea
@@ -2250,14 +2250,14 @@ export default function BrandProfilePage() {
                       setHasUnsavedChanges(true)
                     }}
                     placeholder="Describe your target audience - who you're speaking to"
-                    className="bg-white/60 border-gray-200/60 hover:border-gray-300/80 focus:border-green-500 focus:ring-2 focus:ring-green-500/20 min-h-[100px] placeholder:text-gray-400 transition-all resize-y shadow-sm"
+                    className="bg-white/60 border-gray-200/60 hover:border-gray-300/80 focus:border-gray-400 focus:ring-2 focus:ring-gray-400/20 min-h-[100px] placeholder:text-gray-400 transition-all resize-y shadow-sm"
                   />
                 </div>
                 
                 {/* Dropdowns Section */}
                 <div className="space-y-4">
                   <h4 className="text-sm font-semibold text-gray-700 flex items-center gap-2">
-                    <UserCircle className="h-4 w-4 text-blue-500" />
+                    <UserCircle className="h-4 w-4 text-black" />
                     Demographics
                   </h4>
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -2272,7 +2272,7 @@ export default function BrandProfilePage() {
                           setHasUnsavedChanges(true)
                         }}
                       >
-                        <SelectTrigger className="bg-white/60 border-gray-200/60 hover:border-gray-300/80 focus:border-green-500 focus:ring-2 focus:ring-green-500/20 shadow-sm transition-all">
+                        <SelectTrigger className="bg-white/60 border-gray-200/60 hover:border-gray-300/80 focus:border-gray-400 focus:ring-2 focus:ring-gray-400/20 shadow-sm transition-all">
                           <SelectValue placeholder="Select gender" />
                         </SelectTrigger>
                         <SelectContent>
@@ -2293,7 +2293,7 @@ export default function BrandProfilePage() {
                           setHasUnsavedChanges(true)
                         }}
                       >
-                        <SelectTrigger className="bg-white/60 border-gray-200/60 hover:border-gray-300/80 focus:border-green-500 focus:ring-2 focus:ring-green-500/20 shadow-sm transition-all">
+                        <SelectTrigger className="bg-white/60 border-gray-200/60 hover:border-gray-300/80 focus:border-gray-400 focus:ring-2 focus:ring-gray-400/20 shadow-sm transition-all">
                           <SelectValue placeholder="Select income level" />
                         </SelectTrigger>
                         <SelectContent>
@@ -2319,7 +2319,7 @@ export default function BrandProfilePage() {
                           setHasUnsavedChanges(true)
                         }}
                       >
-                        <SelectTrigger className="bg-white/60 border-gray-200/60 hover:border-gray-300/80 focus:border-green-500 focus:ring-2 focus:ring-green-500/20 shadow-sm transition-all">
+                        <SelectTrigger className="bg-white/60 border-gray-200/60 hover:border-gray-300/80 focus:border-gray-400 focus:ring-2 focus:ring-gray-400/20 shadow-sm transition-all">
                           <SelectValue placeholder="Select business type" />
                         </SelectTrigger>
                         <SelectContent>
@@ -2341,7 +2341,7 @@ export default function BrandProfilePage() {
                             options={AGE_RANGE_OPTIONS}
                             selected={selectedAgeRanges}
                             onChange={handleAgeRangeChipsChange}
-                            colorClass="bg-green-500"
+                            colorClass="bg-palette-navy"
                             bypassLimitOptions={['All ages']}
                           />
                         </div>
@@ -2353,7 +2353,7 @@ export default function BrandProfilePage() {
                             options={LOCATION_OPTIONS}
                             selected={selectedLocations}
                             onChange={handleLocationChipsChange}
-                            colorClass="bg-green-500"
+                            colorClass="bg-palette-navy"
                             bypassLimitOptions={['Global']}
                           />
                           <Input
@@ -2372,7 +2372,7 @@ export default function BrandProfilePage() {
                 {/* Favorite Social/Media Platforms */}
                 <div className="space-y-2.5">
                   <Label className="text-palette-navy flex items-center gap-2 text-sm font-semibold">
-                    <Megaphone className="h-4 w-4 text-green-500" />
+                    <Megaphone className="h-4 w-4 text-black" />
                     Where Do They Usually Hang Out?
                   </Label>
                   <PlatformLogoSelector
@@ -2385,7 +2385,7 @@ export default function BrandProfilePage() {
                 {/* Text-based Fields Section */}
                 <div className="space-y-4">
                   <h4 className="text-sm font-semibold text-gray-700 flex items-center gap-2">
-                    <AlertCircle className="h-4 w-4 text-orange-500" />
+                    <AlertCircle className="h-4 w-4 text-black" />
                     Pain Points & Goals
                   </h4>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -2401,7 +2401,7 @@ export default function BrandProfilePage() {
                           setHasUnsavedChanges(true)
                         }}
                         placeholder="What problems do they face? What challenges do they have?"
-                        className="bg-white/60 border-gray-200/60 hover:border-gray-300/80 focus:border-green-500 focus:ring-2 focus:ring-green-500/20 min-h-[80px] placeholder:text-gray-400 text-sm transition-all resize-y shadow-sm"
+                        className="bg-white/60 border-gray-200/60 hover:border-gray-300/80 focus:border-gray-400 focus:ring-2 focus:ring-gray-400/20 min-h-[80px] placeholder:text-gray-400 text-sm transition-all resize-y shadow-sm"
                       />
                     </div>
                     <div className="space-y-2">
@@ -2416,7 +2416,7 @@ export default function BrandProfilePage() {
                           setHasUnsavedChanges(true)
                         }}
                         placeholder="What are their goals, aspirations, and what do they want to achieve?"
-                        className="bg-white/60 border-gray-200/60 hover:border-gray-300/80 focus:border-green-500 focus:ring-2 focus:ring-green-500/20 min-h-[80px] placeholder:text-gray-400 text-sm transition-all resize-y shadow-sm"
+                        className="bg-white/60 border-gray-200/60 hover:border-gray-300/80 focus:border-gray-400 focus:ring-2 focus:ring-gray-400/20 min-h-[80px] placeholder:text-gray-400 text-sm transition-all resize-y shadow-sm"
                       />
                     </div>
                   </div>
@@ -2445,7 +2445,7 @@ export default function BrandProfilePage() {
                 {/* Chip-based Fields Section - Horizontal Layout */}
                 <div className="space-y-4 md:col-span-2">
                   <h4 className="text-sm font-semibold text-gray-700 flex items-center gap-2">
-                    <Brain className="h-4 w-4 text-purple-500" />
+                    <Brain className="h-4 w-4 text-black" />
                     Psychographics
                   </h4>
                   <div className="grid grid-cols-5 gap-2">
@@ -2463,7 +2463,7 @@ export default function BrandProfilePage() {
                               variant="outline"
                               className={`cursor-pointer transition-all duration-200 hover:scale-105 active:scale-95 border ${
                                 isSelected 
-                                  ? 'bg-green-500 text-white hover:brightness-110 border-transparent shadow-sm' 
+                                  ? 'bg-palette-navy text-white hover:brightness-110 border-transparent shadow-sm' 
                                   : 'bg-white border-gray-300 text-palette-navy hover:border-gray-400 hover:bg-gray-50/80 hover:shadow-sm'
                               } px-2 py-0.5 text-xs font-medium`}
                               onClick={() => handleInterestsChipsChange(isSelected ? selectedInterests.filter(i => i !== item) : [...selectedInterests, item])}
@@ -2477,7 +2477,7 @@ export default function BrandProfilePage() {
                           <Badge
                             key={item}
                             variant="outline"
-                            className="bg-green-500 text-white hover:brightness-110 border-transparent shadow-sm cursor-pointer transition-all duration-200 hover:scale-105 active:scale-95 px-2 py-0.5 text-xs font-medium"
+                            className="bg-palette-navy text-white hover:brightness-110 border-transparent shadow-sm cursor-pointer transition-all duration-200 hover:scale-105 active:scale-95 px-2 py-0.5 text-xs font-medium"
                             onClick={() => handleInterestsChipsChange(selectedInterests.filter(i => i !== item))}
                           >
                             {item}
@@ -2508,7 +2508,7 @@ export default function BrandProfilePage() {
                               variant="outline"
                               className={`cursor-pointer transition-all duration-200 hover:scale-105 active:scale-95 border ${
                                 isSelected 
-                                  ? 'bg-green-500 text-white hover:brightness-110 border-transparent shadow-sm' 
+                                  ? 'bg-palette-navy text-white hover:brightness-110 border-transparent shadow-sm' 
                                   : 'bg-white border-gray-300 text-palette-navy hover:border-gray-400 hover:bg-gray-50/80 hover:shadow-sm'
                               } px-2 py-0.5 text-xs font-medium`}
                               onClick={() => handleLifestylesChipsChange(isSelected ? selectedLifestyles.filter(i => i !== item) : [...selectedLifestyles, item])}
@@ -2522,7 +2522,7 @@ export default function BrandProfilePage() {
                           <Badge
                             key={item}
                             variant="outline"
-                            className="bg-green-500 text-white hover:brightness-110 border-transparent shadow-sm cursor-pointer transition-all duration-200 hover:scale-105 active:scale-95 px-2 py-0.5 text-xs font-medium"
+                            className="bg-palette-navy text-white hover:brightness-110 border-transparent shadow-sm cursor-pointer transition-all duration-200 hover:scale-105 active:scale-95 px-2 py-0.5 text-xs font-medium"
                             onClick={() => handleLifestylesChipsChange(selectedLifestyles.filter(i => i !== item))}
                           >
                             {item}
@@ -2553,7 +2553,7 @@ export default function BrandProfilePage() {
                               variant="outline"
                               className={`cursor-pointer transition-all duration-200 hover:scale-105 active:scale-95 border ${
                                 isSelected 
-                                  ? 'bg-green-500 text-white hover:brightness-110 border-transparent shadow-sm' 
+                                  ? 'bg-palette-navy text-white hover:brightness-110 border-transparent shadow-sm' 
                                   : 'bg-white border-gray-300 text-palette-navy hover:border-gray-400 hover:bg-gray-50/80 hover:shadow-sm'
                               } px-2 py-0.5 text-xs font-medium`}
                               onClick={() => handleBuyingMotivationsChipsChange(isSelected ? selectedBuyingMotivations.filter(i => i !== item) : [...selectedBuyingMotivations, item])}
@@ -2567,7 +2567,7 @@ export default function BrandProfilePage() {
                           <Badge
                             key={item}
                             variant="outline"
-                            className="bg-green-500 text-white hover:brightness-110 border-transparent shadow-sm cursor-pointer transition-all duration-200 hover:scale-105 active:scale-95 px-2 py-0.5 text-xs font-medium"
+                            className="bg-palette-navy text-white hover:brightness-110 border-transparent shadow-sm cursor-pointer transition-all duration-200 hover:scale-105 active:scale-95 px-2 py-0.5 text-xs font-medium"
                             onClick={() => handleBuyingMotivationsChipsChange(selectedBuyingMotivations.filter(i => i !== item))}
                           >
                             {item}
@@ -2598,7 +2598,7 @@ export default function BrandProfilePage() {
                               variant="outline"
                               className={`cursor-pointer transition-all duration-200 hover:scale-105 active:scale-95 border ${
                                 isSelected 
-                                  ? 'bg-green-500 text-white hover:brightness-110 border-transparent shadow-sm' 
+                                  ? 'bg-palette-navy text-white hover:brightness-110 border-transparent shadow-sm' 
                                   : 'bg-white border-gray-300 text-palette-navy hover:border-gray-400 hover:bg-gray-50/80 hover:shadow-sm'
                               } px-2 py-0.5 text-xs font-medium`}
                               onClick={() => handleDecisionStylesChipsChange(isSelected ? selectedDecisionStyles.filter(i => i !== item) : [...selectedDecisionStyles, item])}
@@ -2612,7 +2612,7 @@ export default function BrandProfilePage() {
                           <Badge
                             key={item}
                             variant="outline"
-                            className="bg-green-500 text-white hover:brightness-110 border-transparent shadow-sm cursor-pointer transition-all duration-200 hover:scale-105 active:scale-95 px-2 py-0.5 text-xs font-medium"
+                            className="bg-palette-navy text-white hover:brightness-110 border-transparent shadow-sm cursor-pointer transition-all duration-200 hover:scale-105 active:scale-95 px-2 py-0.5 text-xs font-medium"
                             onClick={() => handleDecisionStylesChipsChange(selectedDecisionStyles.filter(i => i !== item))}
                           >
                             {item}
@@ -2643,7 +2643,7 @@ export default function BrandProfilePage() {
                               variant="outline"
                               className={`cursor-pointer transition-all duration-200 hover:scale-105 active:scale-95 border ${
                                 isSelected 
-                                  ? 'bg-green-500 text-white hover:brightness-110 border-transparent shadow-sm' 
+                                  ? 'bg-palette-navy text-white hover:brightness-110 border-transparent shadow-sm' 
                                   : 'bg-white border-gray-300 text-palette-navy hover:border-gray-400 hover:bg-gray-50/80 hover:shadow-sm'
                               } px-2 py-0.5 text-xs font-medium`}
                               onClick={() => handleBrandPerceptionsChipsChange(isSelected ? selectedBrandPerceptions.filter(i => i !== item) : [...selectedBrandPerceptions, item])}
@@ -2657,7 +2657,7 @@ export default function BrandProfilePage() {
                           <Badge
                             key={item}
                             variant="outline"
-                            className="bg-green-500 text-white hover:brightness-110 border-transparent shadow-sm cursor-pointer transition-all duration-200 hover:scale-105 active:scale-95 px-2 py-0.5 text-xs font-medium"
+                            className="bg-palette-navy text-white hover:brightness-110 border-transparent shadow-sm cursor-pointer transition-all duration-200 hover:scale-105 active:scale-95 px-2 py-0.5 text-xs font-medium"
                             onClick={() => handleBrandPerceptionsChipsChange(selectedBrandPerceptions.filter(i => i !== item))}
                           >
                             {item}
@@ -2702,7 +2702,7 @@ export default function BrandProfilePage() {
                       options={CONTENT_PURPOSE_OPTIONS}
                       selected={selectedContentPurposes}
                       onChange={handleContentPurposesChipsChange}
-                      colorClass="bg-purple-500"
+                      colorClass="bg-palette-navy"
                     />
                     <Input
                       value={contentPurposeInput}
@@ -2722,7 +2722,7 @@ export default function BrandProfilePage() {
                       options={TONE_OPTIONS}
                       selected={selectedTones}
                       onChange={handleTonesChipsChange}
-                      colorClass="bg-purple-500"
+                      colorClass="bg-palette-navy"
                     />
                     <Input
                       value={tonesInput}
@@ -2768,7 +2768,7 @@ export default function BrandProfilePage() {
                       setHasUnsavedChanges(true)
                     }}
                   >
-                    <SelectTrigger className="bg-white/60 border-gray-200/60 hover:border-gray-300/80 focus:border-green-500 focus:ring-2 focus:ring-green-500/20 shadow-sm transition-all hover:bg-white/60 hover:text-inherit">
+                    <SelectTrigger className="bg-white/60 border-gray-200/60 hover:border-gray-300/80 focus:border-gray-400 focus:ring-2 focus:ring-gray-400/20 shadow-sm transition-all hover:bg-white/60 hover:text-inherit">
                       <SelectValue placeholder="Select content length..." />
                     </SelectTrigger>
                     <SelectContent>
@@ -2793,7 +2793,7 @@ export default function BrandProfilePage() {
                         setHasUnsavedChanges(true)
                       }}
                   >
-                    <SelectTrigger className="bg-white/60 border-gray-200/60 hover:border-gray-300/80 focus:border-green-500 focus:ring-2 focus:ring-green-500/20 shadow-sm transition-all hover:bg-white/60 hover:text-inherit">
+                    <SelectTrigger className="bg-white/60 border-gray-200/60 hover:border-gray-300/80 focus:border-gray-400 focus:ring-2 focus:ring-gray-400/20 shadow-sm transition-all hover:bg-white/60 hover:text-inherit">
                       <SelectValue placeholder="Select posting frequency..." />
                     </SelectTrigger>
                     <SelectContent>
@@ -2816,7 +2816,7 @@ export default function BrandProfilePage() {
                     options={CONTENT_THEMES_OPTIONS}
                     selected={selectedContentThemes}
                     onChange={handleContentThemesChipsChange}
-                    colorClass="bg-teal-500"
+                    colorClass="bg-palette-navy"
                   />
                 <Input
                   id="contentThemes"
@@ -2840,7 +2840,7 @@ export default function BrandProfilePage() {
                     setContentFormats(selected)
                     setHasUnsavedChanges(true)
                   }}
-                  colorClass="bg-purple-500"
+                  colorClass="bg-yellow-500"
                   bypassLimitOptions={CONTENT_FORMAT_OPTIONS}
                 />
                 </div>

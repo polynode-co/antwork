@@ -43,7 +43,16 @@ export default function CampaignDetailsPage() {
   const workspaceId = params.workspaceId as string
   const campaignId = params.campaignId as string
   
-  const { campaigns, scheduledPosts, refreshPosts, refreshData, currentWorkspace } = useWorkspace()
+  const { campaigns, scheduledPosts, refreshPosts, refreshData, currentWorkspace, loading: workspaceLoading, campaignsLoading } = useWorkspace()
+  
+  // Refresh data when component mounts or campaignId changes (only once per campaignId)
+  React.useEffect(() => {
+    if (campaignId && currentWorkspace) {
+      refreshPosts()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [campaignId, currentWorkspace?.id])
+  
   const { user } = useAuth()
   const { socialAccounts } = useSocialAccounts()
   const [selectedPost, setSelectedPost] = React.useState<ScheduledPost | null>(null)
@@ -67,33 +76,19 @@ export default function CampaignDetailsPage() {
     failed: false
   })
   
-  const [hasPlan, setHasPlan] = React.useState<boolean>(false)
   const [showDeleteCampaignDialog, setShowDeleteCampaignDialog] = React.useState(false)
   const [isDeletingCampaign, setIsDeletingCampaign] = React.useState(false)
   
   const campaign = campaigns.find(c => c.id === campaignId)
   const campaignPosts = scheduledPosts.filter(post => post.campaignId === campaignId)
   
-  // Check if campaign has a plan
+  // Handle redirect if campaign not found (after campaigns have loaded)
   React.useEffect(() => {
-    if (!campaign) return
-    
-    const checkPlan = async () => {
-      try {
-        const planResponse = await fetch(`/api/campaigns/${campaignId}/plan`)
-        if (planResponse.ok) {
-          const planData = await planResponse.json()
-          setHasPlan(!!planData.plan)
-        } else {
-          setHasPlan(false)
-        }
-      } catch {
-        setHasPlan(false)
-      }
+    if (!workspaceLoading && !campaignsLoading && campaigns.length > 0 && !campaign) {
+      router.push(`/workspace/${workspaceId}/campaigns`)
     }
-    
-    checkPlan()
-  }, [campaign, campaignId])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [workspaceLoading, campaignsLoading, campaigns.length, campaign, router, workspaceId])
   
   const toggleGroup = (group: 'scheduled' | 'published' | 'draft' | 'failed') => {
     setCollapsedGroups(prev => ({
@@ -261,7 +256,26 @@ export default function CampaignDetailsPage() {
     return Array.from(platformSet)
   }, [campaignPosts, socialAccounts])
 
-  if (!campaign || !currentWorkspace) {
+  // Show loading while workspace or campaigns are loading
+  if (workspaceLoading || campaignsLoading || !currentWorkspace) {
+    return (
+      <div className="flex items-center justify-center h-full">
+        <BrandedLoading />
+      </div>
+    )
+  }
+
+  // If campaigns have loaded but this campaign doesn't exist, show redirect message
+  if (!workspaceLoading && !campaignsLoading && campaigns.length > 0 && !campaign) {
+    return (
+      <div className="flex items-center justify-center h-full">
+        <BrandedLoading message="Campaign not found, redirecting..." />
+      </div>
+    )
+  }
+
+  // If no campaign found and we're still waiting for campaigns to load, show loading
+  if (!campaign) {
     return (
       <div className="flex items-center justify-center h-full">
         <BrandedLoading />
@@ -444,19 +458,26 @@ export default function CampaignDetailsPage() {
               )}
             </div>
             <div className="flex items-center gap-2">
-              {hasPlan && (
+              {campaignStatus.status === 'planning' && (
                 <Button
                   onClick={() => {
-                    if (campaignStatus.status === 'in_review') {
-                      router.push(`/workspace/${workspaceId}/campaigns/${campaignId}/review`)
-                    } else {
-                      router.push(`/workspace/${workspaceId}/campaigns/${campaignId}/plan`)
-                    }
+                    router.push(`/workspace/${workspaceId}/campaigns/${campaignId}/plan`)
                   }}
                   className="bg-palette-gold hover:bg-palette-gold/90 text-palette-navy font-semibold"
                 >
                   <Sparkles className="h-4 w-4 mr-2" />
-                  {campaignStatus.status === 'in_review' ? 'View Campaign Review' : 'View Campaign Plan'}
+                  View Campaign Plan
+                </Button>
+              )}
+              {campaignStatus.status === 'in_review' && (
+                <Button
+                  onClick={() => {
+                    router.push(`/workspace/${workspaceId}/campaigns/${campaignId}/review`)
+                  }}
+                  className="bg-palette-gold hover:bg-palette-gold/90 text-palette-navy font-semibold"
+                >
+                  <Sparkles className="h-4 w-4 mr-2" />
+                  View Campaign Review
                 </Button>
               )}
               <DropdownMenu>
@@ -638,7 +659,7 @@ export default function CampaignDetailsPage() {
         </Card>
 
         {/* Filters and Actions */}
-        {campaignStatus.status !== 'planning' && (
+        {filteredPosts.length > 0 && (
           <div className="mb-6 space-y-4">
             <FiltersSearch
               searchPlaceholder="Search posts by content..."
@@ -695,24 +716,34 @@ export default function CampaignDetailsPage() {
         )}
 
         {/* Filtered Posts */}
-        {campaignStatus.status === 'planning' || (campaignStatus.status === 'in_review' && filteredPosts.length === 0) ? (
+        {filteredPosts.length === 0 ? (
           <EmptyState
             icon={FileText}
             title="No posts yet"
-            description={hasPlan ? (campaignStatus.status === 'in_review' ? "Review and approve your generated posts" : "View your campaign plan to manage posts") : "Create a campaign plan to generate posts for this campaign"}
-            action={hasPlan ? {
-              label: campaignStatus.status === 'in_review' ? 'View Campaign Review' : 'View Campaign Plan',
-              onClick: () => {
-                if (campaignStatus.status === 'in_review') {
-                  router.push(`/workspace/${workspaceId}/campaigns/${campaignId}/review`)
-                } else {
-                  router.push(`/workspace/${workspaceId}/campaigns/${campaignId}/plan`)
-                }
-              },
-              icon: Sparkles,
-            } : undefined}
+            description={
+              campaignStatus.status === 'in_review' 
+                ? "Review and approve your generated posts" 
+                : campaignStatus.status === 'planning'
+                ? "View your campaign plan to manage posts"
+                : "Schedule your first post for this campaign to get started"
+            }
+            action={
+              campaignStatus.status === 'in_review' || campaignStatus.status === 'planning'
+                ? {
+                    label: campaignStatus.status === 'in_review' ? 'View Campaign Review' : 'View Campaign Plan',
+                    onClick: () => {
+                      if (campaignStatus.status === 'in_review') {
+                        router.push(`/workspace/${workspaceId}/campaigns/${campaignId}/review`)
+                      } else {
+                        router.push(`/workspace/${workspaceId}/campaigns/${campaignId}/plan`)
+                      }
+                    },
+                    icon: Sparkles,
+                  }
+                : undefined
+            }
           />
-        ) : filteredPosts.length > 0 ? (
+        ) : (
           <div className="space-y-8">
             {/* Scheduled Posts */}
             {groupedPosts.scheduled.length > 0 && (
@@ -830,29 +861,6 @@ export default function CampaignDetailsPage() {
               </div>
             )}
           </div>
-        ) : (
-          <EmptyState
-            icon={FileText}
-            title={
-              searchQuery.trim().length > 0 || statusFilter.length > 0 || platformFilter.length > 0
-                ? 'No posts match your filters'
-                : 'No posts yet'
-            }
-            description={
-              searchQuery.trim().length > 0 || statusFilter.length > 0 || platformFilter.length > 0
-                ? 'Try adjusting your filters or search terms to find what you\'re looking for'
-                : 'Schedule your first post for this campaign to get started'
-            }
-            action={
-              searchQuery.trim().length === 0 && statusFilter.length === 0 && platformFilter.length === 0
-                ? {
-                    label: 'Schedule First Post',
-                    onClick: () => router.push(`/workspace/${workspaceId}/compose`),
-                    icon: Calendar,
-                  }
-                : undefined
-            }
-          />
         )}
 
       </div>

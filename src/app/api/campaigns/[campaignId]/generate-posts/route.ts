@@ -400,6 +400,12 @@ export async function POST(
       );
     }
 
+    // Check if this is the first batch of posts (before generation)
+    const existingPostsBeforeGeneration = await adminDb.collection('posts')
+      .where('campaignId', '==', campaignId)
+      .get();
+    const isFirstBatch = existingPostsBeforeGeneration.empty;
+
     const generatedPosts: Array<{
       postId: string;
       scheduledFor: string;
@@ -473,6 +479,20 @@ export async function POST(
       } catch (error) {
         console.error('❌ Error deducting AI credits:', error);
         // Don't fail the request if credit deduction fails, just log it
+      }
+    }
+
+    // Update campaign status to 'in_review' if this is the first batch of posts being generated
+    if (isFirstBatch && generatedPosts.length > 0) {
+      try {
+        await adminDb.collection('campaigns').doc(campaignId).update({
+          status: 'in_review',
+          updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+        });
+        console.log(`✅ Updated campaign ${campaignId} status to 'in_review'`);
+      } catch (error) {
+        console.error('Error updating campaign status:', error);
+        // Don't fail the request if status update fails
       }
     }
 

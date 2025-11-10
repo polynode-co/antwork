@@ -113,8 +113,6 @@ export async function POST(req: NextRequest) {
       workspaceId, 
       brandName, 
       campaign, 
-      postNumber = 1, 
-      totalPosts = 1,
       targetAudience,
       contentTheme,
       postStructure,
@@ -123,7 +121,16 @@ export async function POST(req: NextRequest) {
       length
     } = body;
 
-    console.log('Gemini API Request:', { workspaceId, brandName, postNumber, totalPosts });
+    console.log('Gemini API Request:', { 
+      workspaceId, 
+      brandName,
+      postStructure,
+      theme: contentTheme,
+      primaryPurpose,
+      toneOfVoice,
+      length,
+      targetAudience
+    });
 
     if (!workspaceId || !brandName) {
       return NextResponse.json(
@@ -156,9 +163,10 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Select variety parameters based on post number
-    const contentAngle = CONTENT_ANGLES[postNumber % CONTENT_ANGLES.length];
-    const hookStyle = HOOK_STYLES[postNumber % HOOK_STYLES.length];
+    // Select variety parameters randomly for content diversity
+    const randomIndex = Math.floor(Math.random() * CONTENT_ANGLES.length);
+    const contentAngle = CONTENT_ANGLES[randomIndex];
+    const hookStyle = HOOK_STYLES[randomIndex];
 
     // Build the prompt with brand context and variety instructions
     const prompt = `You are a social media content creator. Generate a unique social media post based on the following:
@@ -184,12 +192,12 @@ CAMPAIGN:
 - Theme: ${contentTheme || 'N/A'}
 
 POST REQUIREMENTS:
-- This is post ${postNumber} of ${totalPosts} in the series
-${postStructure ? `- Post Structure: ${postStructure} (follow this structure exactly)` : `- Content Angle: ${contentAngle}`}
-${postStructure ? `- Hook Style: Use a hook that matches the ${postStructure} structure` : `- Hook Style: ${hookStyle}`}
-${primaryPurpose ? `- Primary Purpose: ${primaryPurpose} (this post should ${primaryPurpose.toLowerCase()} the audience)` : ''}
-${toneOfVoice ? `- Tone of Voice: ${toneOfVoice} (use this specific tone throughout)` : `- Match the brand's tone (${Array.isArray(brandDna.contentGuidelines?.toneOfVoice) ? brandDna.contentGuidelines.toneOfVoice.join(', ') : (brandDna.contentGuidelines?.toneOfVoice || 'Professional')})`}
-${length ? `- Length: ${length} (strictly adhere to this length requirement)` : '- Keep it concise and engaging (ideal for social media)'}
+${postStructure && postStructure.trim() ? `- Post Structure: ${postStructure} (follow this structure exactly)` : `- Content Angle: ${contentAngle}`}
+${postStructure && postStructure.trim() ? `- Hook Style: Use a hook that matches the ${postStructure} structure` : `- Hook Style: ${hookStyle}`}
+${primaryPurpose && primaryPurpose.trim() ? `- Primary Purpose: ${primaryPurpose} (this post should ${primaryPurpose.toLowerCase()} the audience)` : ''}
+${toneOfVoice && toneOfVoice.trim() ? `- Tone of Voice: ${toneOfVoice} (use this specific tone throughout)` : `- Match the brand's tone (${Array.isArray(brandDna.contentGuidelines?.toneOfVoice) ? brandDna.contentGuidelines.toneOfVoice.join(', ') : (brandDna.contentGuidelines?.toneOfVoice || 'Professional')})`}
+${length && length.trim() ? `- Length: ${length} (strictly adhere to this length requirement)` : '- Keep it concise and engaging (ideal for social media)'}
+${contentTheme && contentTheme.trim() ? `- Content Theme: ${contentTheme} (focus on this theme)` : ''}
 - Make this post UNIQUE and DIFFERENT from others in the campaign
 - Match the brand's values (${Array.isArray(brandDna.brandIdentity?.values) ? brandDna.brandIdentity.values.join(', ') : (brandDna.brandIdentity?.values || 'N/A')})
 - Include relevant hashtags if appropriate
@@ -198,7 +206,10 @@ ${length ? `- Length: ${length} (strictly adhere to this length requirement)` : 
 - Write a full, coherent post from start to finish
 - DO NOT include explanations, preambles, or meta-commentary
 - DO NOT include placeholder links like "[Link to...]"
-- Return ONLY the complete post text, ready to publish
+- CRITICAL: DO NOT use any markdown formatting (no **bold**, *italic*, __underline__, etc.)
+- Social media platforms do not support rich text formatting - use plain text only
+- If you want to emphasize text, use capitalization, spacing, or punctuation instead of markdown
+- Return ONLY the complete post text in plain text format, ready to publish
 
 Generate the COMPLETE social media post:`;
 
@@ -256,7 +267,6 @@ Generate the COMPLETE social media post:`;
     return NextResponse.json({
       success: true,
       content: generatedText.trim(),
-      postNumber,
       contentAngle,
       hookStyle,
       tokenUsage: {

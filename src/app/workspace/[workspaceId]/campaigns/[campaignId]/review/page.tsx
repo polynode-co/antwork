@@ -203,7 +203,7 @@ export default function CampaignReviewPage() {
   const workspaceId = params.workspaceId as string
   const campaignId = params.campaignId as string
   
-  const { campaigns, scheduledPosts, refreshPosts, currentWorkspace } = useWorkspace()
+  const { campaigns, scheduledPosts, refreshPosts, refreshData, currentWorkspace } = useWorkspace()
   const { user } = useAuth()
   
   const [selectedPosts, setSelectedPosts] = React.useState<Set<string>>(new Set())
@@ -289,10 +289,9 @@ export default function CampaignReviewPage() {
     return matchedPlanPost
   }
   
-  // Check if review has already been completed - redirect if so
+  // Check if review has already been completed - redirect if so (without toast)
   React.useEffect(() => {
     if (campaign && campaign.reviewCompletedAt) {
-      toast.info('Review for this campaign has already been completed')
       router.push(`/workspace/${workspaceId}/campaigns/${campaignId}`)
     }
   }, [campaign, campaignId, workspaceId, router])
@@ -555,11 +554,14 @@ export default function CampaignReviewPage() {
         // Reset the initial load flag so new decisions can be loaded if needed
         hasLoadedInitialDecisions.current = false
         
-        // Refresh posts to show updated status
+        // Refresh posts and campaigns to show updated status
         await refreshPosts()
+        await refreshData()
         
-        // Show success message and redirect to campaign page
+        // Show success message
         toast.success(data.message || 'Review completed successfully')
+        
+        // Redirect to campaign overview page
         router.push(`/workspace/${workspaceId}/campaigns/${campaignId}`)
       } else {
         toast.error(data.error || 'Failed to finish review')

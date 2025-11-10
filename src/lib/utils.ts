@@ -7,31 +7,41 @@ export function cn(...inputs: ClassValue[]) {
 }
 
 /**
- * Renders text with markdown-style bold formatting (*text* becomes bold)
+ * Renders text with markdown-style bold formatting (**text** or *text* becomes bold)
  * @param text - The text to render
  * @returns React elements with bold formatting applied
  */
 export function renderBoldText(text: string): React.ReactNode {
   if (!text) return text
   
-  // Split text by *text* pattern, capturing the content
   const parts: React.ReactNode[] = []
-  const regex = /\*([^*]+)\*/g
   let lastIndex = 0
-  let match
   let key = 0
+  
+  // First, handle double asterisks **text** (standard markdown bold)
+  // Then handle single asterisks *text* (alternative format)
+  // Use a regex that matches both patterns, prioritizing double asterisks
+  const regex = /\*\*([^*]+)\*\*|\*([^*]+)\*/g
+  let match
 
   while ((match = regex.exec(text)) !== null) {
     // Add text before the bold section
     if (match.index > lastIndex) {
-      parts.push(
-        React.createElement(React.Fragment, { key: `text-${key++}` }, text.substring(lastIndex, match.index))
-      )
+      // Recursively process any remaining bold patterns in the text before this match
+      const beforeText = text.substring(lastIndex, match.index)
+      if (beforeText) {
+        parts.push(
+          React.createElement(React.Fragment, { key: `text-${key++}` }, beforeText)
+        )
+      }
     }
+    
+    // match[1] is for **text**, match[2] is for *text*
+    const boldContent = match[1] || match[2]
     
     // Add the bold section
     parts.push(
-      React.createElement('strong', { key: `bold-${key++}` }, match[1])
+      React.createElement('strong', { key: `bold-${key++}` }, boldContent)
     )
     
     lastIndex = match.index + match[0].length
@@ -39,9 +49,12 @@ export function renderBoldText(text: string): React.ReactNode {
 
   // Add remaining text after the last match
   if (lastIndex < text.length) {
-    parts.push(
-      React.createElement(React.Fragment, { key: `text-${key++}` }, text.substring(lastIndex))
-    )
+    const remainingText = text.substring(lastIndex)
+    if (remainingText) {
+      parts.push(
+        React.createElement(React.Fragment, { key: `text-${key++}` }, remainingText)
+      )
+    }
   }
 
   // If no matches found, return original text

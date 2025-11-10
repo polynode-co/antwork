@@ -37,7 +37,7 @@ interface MultiSelectChipsProps {
   disabledOptions?: string[]
 }
 
-function MultiSelectChips({ options, selected, onChange, colorClass = 'bg-palette-blue', bypassLimitOptions = [], disabledOptions = [] }: MultiSelectChipsProps) {
+function MultiSelectChips({ options, selected, onChange, colorClass = 'bg-palette-navy', bypassLimitOptions = [], disabledOptions = [] }: MultiSelectChipsProps) {
   const MAX_SELECTIONS = 5
   
   const toggleOption = (option: string) => {
@@ -121,6 +121,7 @@ const CONTENT_FORMAT_OPTIONS = [
 const DISABLED_CONTENT_FORMATS = ['Image', 'Video', 'Carousel']
 
 const CONTENT_LENGTH_OPTIONS = [
+  'All lengths',
   'Very Short (1-2 sentences)',
   'Short (2-3 sentences)',
   'Medium (1-2 paragraphs)',
@@ -190,8 +191,9 @@ export default function CreateCampaignPage() {
     contentPurpose: [] as string[],
     postStructure: [] as string[],
     contentFormats: [] as string[],
-    contentLength: '',
+    contentLength: [] as string[],
     postingFrequency: '',
+    includeHashtags: '',
     selectedPlatforms: [] as string[] // Account IDs
   })
   
@@ -298,11 +300,18 @@ export default function CreateCampaignPage() {
           }
           
           if (contentGuidelines.length) {
-            setFormData(prev => ({ ...prev, contentLength: contentGuidelines.length! }))
+            // Convert single length to array if it's a string
+            const lengthValue = contentGuidelines.length
+            const lengthArray = Array.isArray(lengthValue) ? lengthValue : [lengthValue].filter(Boolean)
+            setFormData(prev => ({ ...prev, contentLength: lengthArray }))
           }
           
           if (contentGuidelines.postingFrequency) {
             setFormData(prev => ({ ...prev, postingFrequency: contentGuidelines.postingFrequency! }))
+          }
+          
+          if (contentGuidelines.includeHashtags) {
+            setFormData(prev => ({ ...prev, includeHashtags: contentGuidelines.includeHashtags! }))
           }
           
         } else {
@@ -374,8 +383,9 @@ export default function CreateCampaignPage() {
     if (formData.contentPurpose.length === 0 || 
         formData.toneOfVoice.length === 0 || 
         formData.postStructure.length === 0 || 
-        !formData.contentLength?.trim() || 
+        formData.contentLength.length === 0 || 
         !formData.postingFrequency?.trim() || 
+        !formData.includeHashtags?.trim() || 
         formData.contentTheme.length === 0 || 
         formData.contentFormats.length === 0) {
       return false
@@ -397,6 +407,7 @@ export default function CreateCampaignPage() {
     formData.postStructure,
     formData.contentLength,
     formData.postingFrequency,
+    formData.includeHashtags,
     formData.contentTheme,
     formData.contentFormats,
     formData.selectedPlatforms
@@ -432,8 +443,9 @@ export default function CreateCampaignPage() {
     if (formData.contentPurpose.length === 0 || 
         formData.toneOfVoice.length === 0 || 
         formData.postStructure.length === 0 || 
-        !formData.contentLength?.trim() || 
+        formData.contentLength.length === 0 || 
         !formData.postingFrequency?.trim() || 
+        !formData.includeHashtags?.trim() || 
         formData.contentTheme.length === 0 || 
         formData.contentFormats.length === 0) {
       toast.error('Please fill in all required Content Guidelines fields')
@@ -451,12 +463,20 @@ export default function CreateCampaignPage() {
       return
     }
 
-    setIsSubmitting(true)
+    // Show loading modal IMMEDIATELY before any async operations
+    // Use flushSync to force React to render synchronously
+    flushSync(() => {
+      setGenOpen(true)
+      setIsGeneratingPlan(true)
+      setIsSubmitting(true)
+    })
 
     try {
       if (!formData.startDate || !formData.endDate) {
         toast.error('Please select start and end dates')
         setIsSubmitting(false)
+        setGenOpen(false)
+        setIsGeneratingPlan(false)
         return
       }
       
@@ -466,6 +486,8 @@ export default function CreateCampaignPage() {
       if (startDate >= endDate) {
         toast.error('End date must be after start date')
         setIsSubmitting(false)
+        setGenOpen(false)
+        setIsGeneratingPlan(false)
         return
       }
 
@@ -521,12 +543,16 @@ export default function CreateCampaignPage() {
         settings.contentFormats = formData.contentFormats
       }
       
-      if (formData.contentLength && formData.contentLength.trim()) {
-        settings.contentLength = formData.contentLength.trim()
+      if (formData.contentLength && formData.contentLength.length > 0) {
+        settings.contentLength = formData.contentLength
       }
       
       if (formData.postingFrequency && formData.postingFrequency.trim()) {
         settings.postingFrequency = formData.postingFrequency.trim()
+      }
+      
+      if (formData.includeHashtags && formData.includeHashtags.trim()) {
+        settings.includeHashtags = formData.includeHashtags.trim()
       }
 
       // Use postingFrequency from Content Guidelines if available, otherwise default to 'weekly'
@@ -538,16 +564,7 @@ export default function CreateCampaignPage() {
            'weekly') as Campaign['postFrequency']
         : 'weekly' as Campaign['postFrequency']
 
-      const campaignId = await DatabaseService.createCampaign(user.uid, {
-        name: formData.name,
-        workspaceId,
-        startDate,
-        endDate,
-        postFrequency,
-        settings: settings as Campaign['settings']
-      })
-      
-      // Convert selected account IDs to platform names
+      // Convert selected account IDs to platform names (before campaign creation)
       const selectedAccounts = socialAccounts.filter(account => 
         formData.selectedPlatforms.includes(account.id)
       )
@@ -556,81 +573,86 @@ export default function CreateCampaignPage() {
       if (platforms.length === 0) {
         toast.error('No valid platforms selected')
         setIsSubmitting(false)
+        setGenOpen(false)
+        setIsGeneratingPlan(false)
         return
       }
 
-      // Update campaign settings with platforms using DatabaseService
-      const campaign = await DatabaseService.getCampaign(campaignId)
-      if (campaign) {
-        await DatabaseService.updateCampaign(campaignId, {
-          settings: {
-            ...campaign.settings,
-            platforms: platforms,
-          },
-        })
-      }
+      // Include platforms in initial campaign creation
+      const campaignSettings = {
+        ...settings,
+        platforms: platforms,
+      } as Campaign['settings']
 
-      await refreshData()
-      
-      const newCampaign = await DatabaseService.getCampaign(campaignId)
-      if (newCampaign) {
-        setCurrentCampaign(newCampaign)
-      }
-      
-      // Generate plan before redirecting
-      // Show the loading modal FIRST, before any other state changes
-      // Use flushSync to force immediate DOM update
-      flushSync(() => {
-        setGenOpen(true)
-        setIsGeneratingPlan(true)
-        setIsSubmitting(false)
+      const campaignId = await DatabaseService.createCampaign(user.uid, {
+        name: formData.name,
+        workspaceId,
+        startDate,
+        endDate,
+        postFrequency,
+        settings: campaignSettings
       })
       
-      // Small delay to ensure React renders the modal before API call
-      await new Promise(resolve => setTimeout(resolve, 200))
+      setIsSubmitting(false)
       
+      // Start plan generation immediately after campaign creation (don't wait for other updates)
+      // This makes the POST request appear instant
+      const planGenerationPromise = fetch(`/api/campaigns/${campaignId}/plan`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          userId: user.uid,
+          workspaceId,
+          platforms: platforms,
+        }),
+      })
+
+      // Do data refresh in parallel (non-blocking)
+      const dataRefreshPromise = (async () => {
+        try {
+          await refreshData()
+          const newCampaign = await DatabaseService.getCampaign(campaignId)
+          if (newCampaign) {
+            setCurrentCampaign(newCampaign)
+          }
+        } catch (error) {
+          console.error('Error refreshing data:', error)
+          // Don't block plan generation if data refresh fails
+        }
+      })()
+
+      // Wait for plan generation (this is what the user is waiting for)
       try {
-        // Get platforms from campaign settings
-        const platforms = Array.from(new Set(selectedAccounts.map(account => account.platform)))
-        
-        const planResponse = await fetch(`/api/campaigns/${campaignId}/plan`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            userId: user.uid,
-            workspaceId,
-            platforms: platforms,
-          }),
-        })
+        const planResponse = await planGenerationPromise
 
         if (!planResponse.ok) {
           const errorData = await planResponse.json().catch(() => ({ error: 'Unknown error' }))
           throw new Error(errorData.error || 'Failed to generate plan')
         }
 
-        // Wait a moment to ensure plan is saved and loading screen is visible
-        await new Promise(resolve => setTimeout(resolve, 800))
+        // Wait for data refresh to complete (or timeout)
+        await Promise.race([
+          dataRefreshPromise,
+          new Promise(resolve => setTimeout(resolve, 2000)) // Max 2s wait
+        ])
         
-        // Keep loading state true during redirect - redirect will unmount this component
-        // Now redirect to plan page
+        // Redirect to plan page
         router.push(`/workspace/${workspaceId}/campaigns/${campaignId}/plan`)
       } catch (error) {
         console.error('Error generating plan:', error)
         toast.error(error instanceof Error ? error.message : 'Failed to generate plan. You can generate it manually from the plan page.')
-        // Wait a moment to show loading before redirect
-        await new Promise(resolve => setTimeout(resolve, 500))
         // Still redirect to plan page so user can generate manually
         router.push(`/workspace/${workspaceId}/campaigns/${campaignId}/plan`)
       }
-      // Don't set isGeneratingPlan to false here - let the redirect happen while loading is shown
-      // The component will unmount on navigation, so state cleanup isn't needed
       
     } catch (error) {
       console.error('Error creating campaign:', error)
       toast.error('Failed to create campaign. Please try again.')
       setIsSubmitting(false)
+      setGenOpen(false)
+      setIsGeneratingPlan(false)
     }
   }
 
@@ -669,7 +691,7 @@ export default function CreateCampaignPage() {
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
                 <div className="space-y-2.5">
                   <Label htmlFor="name" className="text-palette-navy flex items-center gap-2 text-sm font-semibold">
-                    <FileText className="h-4 w-4 text-blue-500" />
+                    <FileText className="h-4 w-4 text-black" />
                     Campaign Name <span className="text-red-500">*</span>
                   </Label>
                   <Input
@@ -679,7 +701,7 @@ export default function CreateCampaignPage() {
                     onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                     maxLength={FORM_CONSTANTS.MAX_LENGTHS.CAMPAIGN_NAME}
                     required
-                    className="bg-white/60 border-gray-200/60 hover:border-gray-300/80 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 placeholder:text-gray-400 transition-all shadow-sm"
+                    className="bg-white/60 border-gray-200/60 hover:border-gray-300/80 focus:border-gray-400 focus:ring-2 focus:ring-gray-400/20 placeholder:text-gray-400 transition-all shadow-sm"
                   />
                   <p className="text-xs text-gray-500">
                     {formData.name.length}/{FORM_CONSTANTS.MAX_LENGTHS.CAMPAIGN_NAME} characters
@@ -688,7 +710,7 @@ export default function CreateCampaignPage() {
 
                 <div className="space-y-2.5">
                   <Label htmlFor="startDate" className="text-palette-navy flex items-center gap-2 text-sm font-semibold">
-                    <CalendarDays className="h-4 w-4 text-green-500" />
+                    <CalendarDays className="h-4 w-4 text-black" />
                     Start Date <span className="text-red-500">*</span>
                   </Label>
                   <Input
@@ -696,14 +718,14 @@ export default function CreateCampaignPage() {
                     type="date"
                     value={formData.startDate}
                     onChange={(e) => setFormData({ ...formData, startDate: e.target.value })}
-                    className="bg-white/60 border-gray-200/60 hover:border-gray-300/80 focus:border-green-500 focus:ring-2 focus:ring-green-500/20 shadow-sm transition-all"
+                    className="bg-white/60 border-gray-200/60 hover:border-gray-300/80 focus:border-gray-400 focus:ring-2 focus:ring-gray-400/20 shadow-sm transition-all"
                     required
                   />
                 </div>
 
                 <div className="space-y-2.5">
                   <Label htmlFor="endDate" className="text-palette-navy flex items-center gap-2 text-sm font-semibold">
-                    <CalendarDays className="h-4 w-4 text-green-500" />
+                    <CalendarDays className="h-4 w-4 text-black" />
                     End Date <span className="text-red-500">*</span>
                   </Label>
                   <Input
@@ -711,15 +733,15 @@ export default function CreateCampaignPage() {
                     type="date"
                     value={formData.endDate}
                     onChange={(e) => setFormData({ ...formData, endDate: e.target.value })}
-                    className="bg-white/60 border-gray-200/60 hover:border-gray-300/80 focus:border-green-500 focus:ring-2 focus:ring-green-500/20 shadow-sm transition-all"
+                    className="bg-white/60 border-gray-200/60 hover:border-gray-300/80 focus:border-gray-400 focus:ring-2 focus:ring-gray-400/20 shadow-sm transition-all"
                     required
                   />
                 </div>
 
-                {/* Post Structure, Content Length, and Posting Frequency - Second Row */}
+                {/* Post Structure, Posting Frequency, and Include Hashtags - Second Row */}
                 <div className="space-y-2">
                   <Label className="text-palette-navy flex items-center gap-2 text-sm font-semibold">
-                    <Layout className="h-4 w-4 text-purple-500" />
+                    <Layout className="h-4 w-4 text-black" />
                     Post Structure for this campaign <span className="text-red-500">*</span> <span className="text-gray-500 font-normal text-xs">{formData.postStructure.length} / 3</span>
                   </Label>
                   <MultiSelect
@@ -739,36 +761,14 @@ export default function CreateCampaignPage() {
 
                 <div className="space-y-2">
                   <Label className="text-palette-navy flex items-center gap-2 text-sm font-semibold">
-                    <Type className="h-4 w-4 text-blue-500" />
-                    Content Length for this campaign <span className="text-red-500">*</span>
-                  </Label>
-                  <Select
-                    value={formData.contentLength}
-                    onValueChange={(value) => setFormData({ ...formData, contentLength: value })}
-                  >
-                    <SelectTrigger className="bg-white/60 border-gray-200/60 hover:border-gray-300/80 focus:border-green-500 focus:ring-2 focus:ring-green-500/20 shadow-sm transition-all hover:bg-white/60 hover:text-inherit">
-                      <SelectValue placeholder="Select content length..." />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {CONTENT_LENGTH_OPTIONS.map((option) => (
-                        <SelectItem key={option} value={option} className="hover:bg-white focus:bg-white">
-                          {option}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div className="space-y-2">
-                  <Label className="text-palette-navy flex items-center gap-2 text-sm font-semibold">
-                    <Repeat className="h-4 w-4 text-purple-500" />
+                    <Repeat className="h-4 w-4 text-black" />
                     Posting Frequency for this campaign <span className="text-red-500">*</span>
                   </Label>
                   <Select
                     value={formData.postingFrequency}
                     onValueChange={(value) => setFormData({ ...formData, postingFrequency: value })}
                   >
-                    <SelectTrigger className="bg-white/60 border-gray-200/60 hover:border-gray-300/80 focus:border-green-500 focus:ring-2 focus:ring-green-500/20 shadow-sm transition-all hover:bg-white/60 hover:text-inherit">
+                    <SelectTrigger className="bg-white/60 border-gray-200/60 hover:border-gray-300/80 focus:border-gray-400 focus:ring-2 focus:ring-gray-400/20 shadow-sm transition-all hover:bg-white/60 hover:text-inherit">
                       <SelectValue placeholder="Select posting frequency..." />
                     </SelectTrigger>
                     <SelectContent>
@@ -781,9 +781,64 @@ export default function CreateCampaignPage() {
                   </Select>
                 </div>
 
+                <div className="space-y-2">
+                  <Label className="text-palette-navy flex items-center gap-2 text-sm font-semibold">
+                    <span className="text-palette-navy">#</span>
+                    Include Hashtags <span className="text-red-500">*</span>
+                  </Label>
+                  <Select
+                    value={formData.includeHashtags}
+                    onValueChange={(value) => setFormData({ ...formData, includeHashtags: value })}
+                  >
+                    <SelectTrigger className="bg-white/60 border-gray-200/60 hover:border-gray-300/80 focus:border-gray-400 focus:ring-2 focus:ring-gray-400/20 shadow-sm transition-all hover:bg-white/60 hover:text-inherit">
+                      <SelectValue placeholder="Select..." />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="always" className="hover:bg-white focus:bg-white">Always</SelectItem>
+                      <SelectItem value="sometimes" className="hover:bg-white focus:bg-white">Sometimes</SelectItem>
+                      <SelectItem value="never" className="hover:bg-white focus:bg-white">Never</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                {/* Content Length - Third Row (full width) */}
+                <div className="md:col-span-2 lg:col-span-3 space-y-2">
+                  <Label className="text-palette-navy flex items-center gap-2 text-sm font-semibold">
+                    <Type className="h-4 w-4 text-black" />
+                    Content Length for this campaign <span className="text-red-500">*</span> <span className="text-gray-500 font-normal text-xs">{formData.contentLength.length} / {MAX_CHIP_SELECTIONS}</span>
+                  </Label>
+                  <MultiSelectChips
+                    options={CONTENT_LENGTH_OPTIONS.filter(opt => opt !== 'Varies by platform')}
+                    selected={formData.contentLength}
+                    onChange={(value) => {
+                      const wasAllSelected = formData.contentLength.includes('All lengths')
+                      const isAllSelected = value.includes('All lengths')
+                      
+                      // If "All lengths" was selected and user selects a specific option
+                      if (wasAllSelected && !isAllSelected) {
+                        // Remove "All lengths" and keep the new selection
+                        const withoutAll = value.filter(v => v !== 'All lengths')
+                        setFormData({ ...formData, contentLength: withoutAll })
+                      } else if (!wasAllSelected && isAllSelected) {
+                        // User selected "All lengths" - deselect all others
+                        setFormData({ ...formData, contentLength: ['All lengths'] })
+                      } else if (isAllSelected && value.length > 1) {
+                        // "All lengths" is selected and user selected another option, deselect "All lengths"
+                        const withoutAll = value.filter(v => v !== 'All lengths')
+                        setFormData({ ...formData, contentLength: withoutAll })
+                      } else {
+                        // Normal selection
+                        setFormData({ ...formData, contentLength: value })
+                      }
+                    }}
+                    colorClass="bg-palette-navy"
+                    bypassLimitOptions={['All lengths']}
+                  />
+                </div>
+
                 <div className="md:col-span-2 lg:col-span-3 space-y-2.5">
                   <Label htmlFor="targetAudience" className="text-palette-navy flex items-center gap-2 text-sm font-semibold">
-                    <Target className="h-4 w-4 text-green-500" />
+                    <Target className="h-4 w-4 text-black" />
                     Target Audience <span className="text-red-500">*</span>
                   </Label>
                   <Textarea
@@ -791,7 +846,7 @@ export default function CreateCampaignPage() {
                     placeholder="Describe your target audience - who you're speaking to"
                     value={formData.targetAudience}
                     onChange={(e) => setFormData({ ...formData, targetAudience: e.target.value })}
-                    className="bg-white/60 border-gray-200/60 hover:border-gray-300/80 focus:border-green-500 focus:ring-2 focus:ring-green-500/20 min-h-[100px] placeholder:text-gray-400 transition-all resize-y shadow-sm"
+                    className="bg-white/60 border-gray-200/60 hover:border-gray-300/80 focus:border-gray-400 focus:ring-2 focus:ring-gray-400/20 min-h-[100px] placeholder:text-gray-400 transition-all resize-y shadow-sm"
                   />
                   <p className="text-xs text-gray-500">
                     Prepopulated from Brand DNA
@@ -802,7 +857,7 @@ export default function CreateCampaignPage() {
               {/* Demographics Section */}
               <div className="space-y-4 pt-6 border-t border-gray-200/60">
                 <h4 className="text-sm font-semibold text-gray-700 flex items-center gap-2">
-                  <UserCircle className="h-4 w-4 text-blue-500" />
+                  <UserCircle className="h-4 w-4 text-black" />
                   Demographics
                 </h4>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -814,7 +869,7 @@ export default function CreateCampaignPage() {
                       value={formData.gender}
                       onValueChange={(value) => setFormData({ ...formData, gender: value })}
                     >
-                      <SelectTrigger className="bg-white/60 border-gray-200/60 hover:border-gray-300/80 focus:border-green-500 focus:ring-2 focus:ring-green-500/20 shadow-sm transition-all">
+                      <SelectTrigger className="bg-white/60 border-gray-200/60 hover:border-gray-300/80 focus:border-gray-400 focus:ring-2 focus:ring-gray-400/20 shadow-sm transition-all">
                         <SelectValue placeholder="Select gender" />
                       </SelectTrigger>
                       <SelectContent>
@@ -833,7 +888,7 @@ export default function CreateCampaignPage() {
                       value={formData.incomeLevel}
                       onValueChange={(value) => setFormData({ ...formData, incomeLevel: value })}
                     >
-                      <SelectTrigger className="bg-white/60 border-gray-200/60 hover:border-gray-300/80 focus:border-green-500 focus:ring-2 focus:ring-green-500/20 shadow-sm transition-all">
+                      <SelectTrigger className="bg-white/60 border-gray-200/60 hover:border-gray-300/80 focus:border-gray-400 focus:ring-2 focus:ring-gray-400/20 shadow-sm transition-all">
                         <SelectValue placeholder="Select income level" />
                       </SelectTrigger>
                       <SelectContent>
@@ -857,7 +912,7 @@ export default function CreateCampaignPage() {
                       value={formData.businessType}
                       onValueChange={(value) => setFormData({ ...formData, businessType: value })}
                     >
-                      <SelectTrigger className="bg-white/60 border-gray-200/60 hover:border-gray-300/80 focus:border-green-500 focus:ring-2 focus:ring-green-500/20 shadow-sm transition-all">
+                      <SelectTrigger className="bg-white/60 border-gray-200/60 hover:border-gray-300/80 focus:border-gray-400 focus:ring-2 focus:ring-gray-400/20 shadow-sm transition-all">
                         <SelectValue placeholder="Select business type" />
                       </SelectTrigger>
                       <SelectContent>
@@ -877,8 +932,28 @@ export default function CreateCampaignPage() {
                     <MultiSelectChips
                       options={AGE_RANGE_OPTIONS}
                       selected={formData.ageRange}
-                      onChange={(value) => setFormData({ ...formData, ageRange: value })}
-                      colorClass="bg-green-500"
+                      onChange={(value) => {
+                        const wasAllSelected = formData.ageRange.includes('All ages')
+                        const isAllSelected = value.includes('All ages')
+                        
+                        // If "All ages" was selected and user selects a specific age range
+                        if (wasAllSelected && !isAllSelected) {
+                          // Remove "All ages" and keep the new selection
+                          const withoutAll = value.filter(v => v !== 'All ages')
+                          setFormData({ ...formData, ageRange: withoutAll })
+                        } else if (!wasAllSelected && isAllSelected) {
+                          // User selected "All ages" - deselect all others
+                          setFormData({ ...formData, ageRange: ['All ages'] })
+                        } else if (isAllSelected && value.length > 1) {
+                          // "All ages" is selected and user selected another option, deselect "All ages"
+                          const withoutAll = value.filter(v => v !== 'All ages')
+                          setFormData({ ...formData, ageRange: withoutAll })
+                        } else {
+                          // Normal selection
+                          setFormData({ ...formData, ageRange: value })
+                        }
+                      }}
+                      colorClass="bg-palette-navy"
                       bypassLimitOptions={['All ages']}
                     />
                   </div>
@@ -890,8 +965,28 @@ export default function CreateCampaignPage() {
                     <MultiSelectChips
                       options={LOCATION_OPTIONS}
                       selected={formData.location}
-                      onChange={(value) => setFormData({ ...formData, location: value })}
-                      colorClass="bg-green-500"
+                      onChange={(value) => {
+                        const wasGlobalSelected = formData.location.includes('Global')
+                        const isGlobalSelected = value.includes('Global')
+                        
+                        // If "Global" was selected and user selects a specific location
+                        if (wasGlobalSelected && !isGlobalSelected) {
+                          // Remove "Global" and keep the new selection
+                          const withoutGlobal = value.filter(v => v !== 'Global')
+                          setFormData({ ...formData, location: withoutGlobal })
+                        } else if (!wasGlobalSelected && isGlobalSelected) {
+                          // User selected "Global" - deselect all others
+                          setFormData({ ...formData, location: ['Global'] })
+                        } else if (isGlobalSelected && value.length > 1) {
+                          // "Global" is selected and user selected another option, deselect "Global"
+                          const withoutGlobal = value.filter(v => v !== 'Global')
+                          setFormData({ ...formData, location: withoutGlobal })
+                        } else {
+                          // Normal selection
+                          setFormData({ ...formData, location: value })
+                        }
+                      }}
+                      colorClass="bg-palette-navy"
                       bypassLimitOptions={['Global']}
                     />
                     <Input
@@ -901,7 +996,11 @@ export default function CreateCampaignPage() {
                         if (e.key === 'Enter') {
                           e.preventDefault()
                           if (locationInput.trim() && !formData.location.includes(locationInput.trim()) && formData.location.length < MAX_CHIP_SELECTIONS) {
-                            setFormData({ ...formData, location: [...formData.location, locationInput.trim()] })
+                            // If "Global" is selected, remove it when adding custom location
+                            const newLocation = formData.location.includes('Global')
+                              ? [locationInput.trim()]
+                              : [...formData.location, locationInput.trim()]
+                            setFormData({ ...formData, location: newLocation })
                             setLocationInput('')
                           }
                         }
@@ -929,7 +1028,7 @@ export default function CreateCampaignPage() {
                       options={CONTENT_PURPOSE_OPTIONS}
                       selected={formData.contentPurpose}
                       onChange={(value) => setFormData({ ...formData, contentPurpose: value })}
-                      colorClass="bg-purple-500"
+                      colorClass="bg-palette-navy"
                     />
                     <Input
                       value={contentPurposeInput}
@@ -949,7 +1048,7 @@ export default function CreateCampaignPage() {
                       options={TONE_OPTIONS}
                       selected={formData.toneOfVoice}
                       onChange={(value) => setFormData({ ...formData, toneOfVoice: value })}
-                      colorClass="bg-purple-500"
+                      colorClass="bg-palette-navy"
                     />
                     <Input
                       value={toneOfVoiceInput}
@@ -971,7 +1070,7 @@ export default function CreateCampaignPage() {
                     options={CONTENT_THEME_OPTIONS}
                     selected={formData.contentTheme}
                     onChange={(value) => setFormData({ ...formData, contentTheme: value })}
-                    colorClass="bg-teal-500"
+                    colorClass="bg-palette-navy"
                   />
                   <Input
                     id="contentTheme"
@@ -1010,7 +1109,7 @@ export default function CreateCampaignPage() {
                     value={formData.doNotMention}
                     onChange={(e) => setFormData({ ...formData, doNotMention: e.target.value })}
                     placeholder="Sensitive topics, competitors, or subjects you prefer not to discuss"
-                    className="bg-white/60 border-gray-200/60 hover:border-gray-300/80 focus:border-red-500 focus:ring-2 focus:ring-red-500/20 min-h-[80px] placeholder:text-gray-400 transition-all resize-y shadow-sm"
+                    className="bg-white/60 border-gray-200/60 hover:border-gray-300/80 focus:border-gray-400 focus:ring-2 focus:ring-gray-400/20 min-h-[80px] placeholder:text-gray-400 transition-all resize-y shadow-sm"
                   />
                 </div>
               </div>
@@ -1020,7 +1119,7 @@ export default function CreateCampaignPage() {
             <div className="space-y-5">
               <div>
                 <Label className="text-palette-navy flex items-center gap-2 text-sm font-semibold mb-3">
-                  <Megaphone className="h-4 w-4 text-green-500" />
+                  <Megaphone className="h-4 w-4 text-black" />
                   Target Platforms <span className="text-red-500">*</span>
                 </Label>
                 {socialAccounts.length === 0 ? (

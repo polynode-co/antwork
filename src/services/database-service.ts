@@ -213,6 +213,7 @@ export class DatabaseService {
       if (!campaign.startDate || !campaign.endDate) continue
 
       // Don't update workflow states (in_review) or manually paused campaigns
+      // 'scheduled' campaigns should transition to 'running' when start date arrives
       if (campaign.status === 'in_review' || campaign.status === 'paused') {
         continue
       }
@@ -220,9 +221,17 @@ export class DatabaseService {
       let newStatus: Campaign['status'] = campaign.status
       
       if (now < campaign.startDate) {
-        newStatus = 'planning' // Campaign hasn't started yet
+        // Don't reset 'scheduled' to 'planning' - scheduled is a workflow state
+        // Only set to 'planning' if it's already 'planning'
+        if (campaign.status === 'planning') {
+          newStatus = 'planning' // Campaign hasn't started yet
+        }
+        // Keep 'scheduled' as-is until start date arrives
       } else if (now >= campaign.startDate && now <= campaign.endDate) {
-        newStatus = 'running' // Campaign is currently running
+        // Transition 'scheduled' to 'running' when start date arrives
+        if (campaign.status === 'scheduled' || campaign.status === 'planning') {
+          newStatus = 'running' // Campaign is currently running
+        }
       } else if (now > campaign.endDate) {
         newStatus = 'published' // Campaign has ended
       }
