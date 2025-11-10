@@ -4,7 +4,6 @@ import React, { useState, useEffect, useRef, useMemo } from 'react'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useSearchParams } from 'next/navigation'
 import { useAuth } from '@/components/auth/auth-context'
-import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { Label } from '@/components/ui/label'
@@ -21,7 +20,8 @@ import { DatabaseService } from '@/services/database-service'
 import { BrandDNA, BrandIdentity, TargetAudience, ContentGuidelines, BrandingInfo } from '@/types/database'
 import { UserProfileUpdate } from '@/types/user'
 import { toast } from 'sonner'
-import { Save, Globe, Building2, Heart, Users, FileText, Target, Briefcase, Tag, Lightbulb, Shield, Megaphone, Palette, X, Camera, Image as ImageIcon, Loader2, User, Copy, Check, Brain, AlertCircle, UserCircle, CheckCircle2 } from 'lucide-react'
+import { Save, Globe, Building2, Heart, Users, FileText, Target, Briefcase, Tag, Lightbulb, Shield, Megaphone, Palette, X, Camera, Image as ImageIcon, User, Copy, Check, Brain, AlertCircle, UserCircle, CheckCircle2 } from 'lucide-react'
+import { FixedActionButton } from '@/components/ui/fixed-action-button'
 import { BrandedLoading } from '@/components/ui/branded-loading'
 import { StorageService } from '@/services/storage-service'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
@@ -673,6 +673,10 @@ export default function BrandProfilePage() {
         
         if (brandDnaDoc.exists()) {
           loadedDna = brandDnaDoc.data() as BrandDNA
+          // Normalize website URL if it exists (remove https:// prefix for display)
+          if (loadedDna.brandIdentity?.website) {
+            loadedDna.brandIdentity.website = normalizeWebsiteUrl(loadedDna.brandIdentity.website)
+          }
         } else {
           // Initialize with workspace name if no DNA exists
           loadedDna = {
@@ -2860,28 +2864,16 @@ export default function BrandProfilePage() {
 
         {/* Fixed Save Button - Bottom Right (appears only when there are unsaved changes) */}
         {hasUnsavedChanges && (
-        <div className="fixed bottom-6 right-6 z-50">
-          <Button
+          <FixedActionButton
             onClick={handleSave}
             disabled={isSaving}
-            className="bg-gradient-to-r from-palette-gold to-yellow-400 hover:from-palette-gold/90 hover:to-yellow-400/90 text-palette-navy font-semibold shadow-2xl hover:shadow-3xl transition-all duration-200 px-6 py-6 text-lg rounded-full h-auto"
-            size="lg"
+            loading={isSaving}
+            icon={<Save className="h-6 w-6" />}
             title="Save brand DNA changes"
           >
-            {isSaving ? (
-              <>
-                <Loader2 className="h-6 w-6 mr-3 animate-spin" />
-                Saving...
-              </>
-            ) : (
-              <>
-                <Save className="h-6 w-6 mr-3" />
-                Save Changes
-              </>
-            )}
-          </Button>
-        </div>
-      )}
+            {isSaving ? 'Saving...' : 'Save Changes'}
+          </FixedActionButton>
+        )}
     </div>
   )
 }

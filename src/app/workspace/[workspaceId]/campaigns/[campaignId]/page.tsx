@@ -4,7 +4,7 @@ import React from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useAuth } from '@/components/auth/auth-context'
-import { ArrowLeft, Calendar, CalendarDays, Repeat, Edit, FileText, Clock, CheckCircle2, AlertCircle, ChevronDown, ChevronUp, Target } from 'lucide-react'
+import { ArrowLeft, Calendar, CalendarDays, Repeat, FileText, Clock, CheckCircle2, AlertCircle, ChevronDown, ChevronUp, Target, Sparkles } from 'lucide-react'
 import Image from 'next/image'
 import { FiltersSearch } from '@/components/ui/filters-search'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
@@ -12,49 +12,15 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
-import { CreateCampaignModal } from '@/components/forms/campaigns/create-campaign-modal'
 import { PostPreviewDialog } from '@/components/posts/post-preview-dialog'
 import { PostsTable } from '@/components/posts/posts-table'
 import { BrandedLoading } from '@/components/ui/branded-loading'
 import { EmptyState } from '@/components/ui/empty-state'
-import { ScheduledPost, Campaign } from '@/types/database'
+import { ScheduledPost } from '@/types/database'
 import { POST_STATUS_COLORS } from '@/lib/status-constants'
 import { DeletePostConfirmationDialog } from '@/components/posts/delete-post-confirmation-dialog'
 
-// Calculate campaign status based on dates
-const getCampaignStatus = (campaign: Campaign): { status: string; label: string; color: string } => {
-  const now = new Date()
-  
-  // If campaign is manually paused, show paused
-  if (campaign.status === 'paused') {
-    return { status: 'paused', label: 'Paused', color: 'bg-gray-100 text-gray-700' }
-  }
-  
-  // Calculate based on dates if available
-  if (campaign.startDate && campaign.endDate) {
-    const startDate = new Date(campaign.startDate)
-    const endDate = new Date(campaign.endDate)
-    
-    if (now < startDate) {
-      return { status: 'scheduled', label: 'Scheduled', color: 'bg-blue-100 text-blue-700' }
-    } else if (now >= startDate && now <= endDate) {
-      return { status: 'running', label: 'Running', color: 'bg-green-100 text-green-700' }
-    } else if (now > endDate) {
-      return { status: 'finished', label: 'Finished', color: 'bg-gray-100 text-gray-700' }
-    }
-  }
-  
-  // Fallback to stored status with better labels
-  const statusMap: Record<string, { label: string; color: string }> = {
-    'draft': { label: 'Scheduled', color: 'bg-blue-100 text-blue-700' },
-    'active': { label: 'Running', color: 'bg-green-100 text-green-700' },
-    'completed': { label: 'Finished', color: 'bg-gray-100 text-gray-700' },
-    'paused': { label: 'Paused', color: 'bg-gray-100 text-gray-700' }
-  }
-  
-  const mapped = statusMap[campaign.status] || { label: 'Draft', color: 'bg-gray-100 text-gray-700' }
-  return { status: campaign.status, label: mapped.label, color: mapped.color }
-}
+import { getCampaignStatus } from '@/lib/campaign-status'
 
 export default function CampaignDetailsPage() {
   const params = useParams()
@@ -65,7 +31,6 @@ export default function CampaignDetailsPage() {
   const { campaigns, scheduledPosts, refreshPosts, currentWorkspace } = useWorkspace()
   const { user } = useAuth()
   const { socialAccounts } = useSocialAccounts()
-  const [updateDialogOpen, setUpdateDialogOpen] = React.useState(false)
   const [selectedPost, setSelectedPost] = React.useState<ScheduledPost | null>(null)
   const [postToDelete, setPostToDelete] = React.useState<ScheduledPost | null>(null)
   const [showDeleteConfirmation, setShowDeleteConfirmation] = React.useState(false)
@@ -87,8 +52,31 @@ export default function CampaignDetailsPage() {
     failed: false
   })
   
+  const [hasPlan, setHasPlan] = React.useState<boolean>(false)
+  
   const campaign = campaigns.find(c => c.id === campaignId)
   const campaignPosts = scheduledPosts.filter(post => post.campaignId === campaignId)
+  
+  // Check if campaign has a plan
+  React.useEffect(() => {
+    if (!campaign) return
+    
+    const checkPlan = async () => {
+      try {
+        const planResponse = await fetch(`/api/campaigns/${campaignId}/plan`)
+        if (planResponse.ok) {
+          const planData = await planResponse.json()
+          setHasPlan(!!planData.plan)
+        } else {
+          setHasPlan(false)
+        }
+      } catch {
+        setHasPlan(false)
+      }
+    }
+    
+    checkPlan()
+  }, [campaign, campaignId])
   
   const toggleGroup = (group: 'scheduled' | 'published' | 'draft' | 'failed') => {
     setCollapsedGroups(prev => ({
@@ -99,7 +87,6 @@ export default function CampaignDetailsPage() {
   
   // Reset local state when workspace changes
   React.useEffect(() => {
-    setUpdateDialogOpen(false)
     setSelectedPost(null)
     setSearchQuery('')
     setStatusFilter([])
@@ -304,7 +291,7 @@ export default function CampaignDetailsPage() {
     }
   }
 
-  const campaignStatus = getCampaignStatus(campaign)
+  const campaignStatus = getCampaignStatus(campaign, campaignPosts, hasPlan)
 
   // Get platform logo path
   const getPlatformLogo = (platform: string): string | null => {
@@ -339,15 +326,17 @@ export default function CampaignDetailsPage() {
       <div className="max-w-7xl mx-auto p-6 md:p-8">
         {/* Header with Back Button */}
         <div className="mb-8">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => router.push(`/workspace/${workspaceId}/campaigns`)}
-            className="mb-4 text-palette-navy hover:bg-palette-gold/10"
-          >
-            <ArrowLeft className="h-4 w-4 mr-2" />
-            Back to Campaigns
-          </Button>
+          <div className="flex items-center gap-2 mb-4">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => router.push(`/workspace/${workspaceId}/campaigns`)}
+              className="text-palette-navy hover:bg-palette-gold/10"
+            >
+              <ArrowLeft className="h-4 w-4 mr-2" />
+              Back to Campaigns
+            </Button>
+          </div>
 
           <div className="flex items-start justify-between">
             <div className="flex-1">
@@ -392,14 +381,6 @@ export default function CampaignDetailsPage() {
                 </div>
               )}
             </div>
-            <Button
-              variant="outline"
-              onClick={() => setUpdateDialogOpen(true)}
-              className="border-gray-300 bg-white hover:bg-black/5"
-            >
-              <Edit className="h-4 w-4 mr-2" />
-              Edit Campaign
-            </Button>
           </div>
         </div>
 
@@ -551,62 +532,75 @@ export default function CampaignDetailsPage() {
         </Card>
 
         {/* Filters and Actions */}
-        <div className="mb-6 space-y-4">
-          <FiltersSearch
-            searchPlaceholder="Search posts by content..."
-            searchValue={searchQuery}
-            onSearchChange={setSearchQuery}
-            statusFilter={{
-              options: [
-                { value: 'scheduled', label: 'Scheduled' },
-                { value: 'draft', label: 'Draft' },
-                { value: 'published', label: 'Published' },
-                { value: 'failed', label: 'Failed' },
-              ],
-              selected: statusFilter,
-              onSelectionChange: setStatusFilter,
-            }}
-            platformFilter={{
-              options: [
-                { value: 'x', label: 'X (Twitter)' },
-                { value: 'linkedin', label: 'LinkedIn' },
-                { value: 'facebook', label: 'Facebook' },
-                { value: 'threads', label: 'Threads' },
-                { value: 'youtube', label: 'YouTube' },
-                { value: 'instagram', label: 'Instagram' },
-                { value: 'reddit', label: 'Reddit' },
-                { value: 'tiktok', label: 'TikTok' },
-                { value: 'pinterest', label: 'Pinterest' },
-                { value: 'discord', label: 'Discord' },
-              ],
-              selected: platformFilter,
-              onSelectionChange: setPlatformFilter,
-            }}
-            sortOptions={[
-              { value: 'date-desc', label: 'Date (Newest)' },
-              { value: 'date-asc', label: 'Date (Oldest)' },
-              { value: 'status-asc', label: 'Status (A-Z)' },
-              { value: 'status-desc', label: 'Status (Z-A)' },
-            ]}
-            sortValue={`${sortBy}-${sortOrder}`}
-            onSortChange={(value) => {
-              const [field, order] = value.split('-')
-              setSortBy(field as 'date' | 'status')
-              setSortOrder(order as 'asc' | 'desc')
-            }}
-            onClearFilters={() => {
-              setSearchQuery('')
-              setStatusFilter([])
-              setPlatformFilter([])
-              setSortBy('date')
-              setSortOrder('desc')
-            }}
-            className="mb-4"
-          />
-        </div>
+        {campaignStatus.status !== 'planning' && (
+          <div className="mb-6 space-y-4">
+            <FiltersSearch
+              searchPlaceholder="Search posts by content..."
+              searchValue={searchQuery}
+              onSearchChange={setSearchQuery}
+              statusFilter={{
+                options: [
+                  { value: 'scheduled', label: 'Scheduled' },
+                  { value: 'draft', label: 'Draft' },
+                  { value: 'published', label: 'Published' },
+                  { value: 'failed', label: 'Failed' },
+                ],
+                selected: statusFilter,
+                onSelectionChange: setStatusFilter,
+              }}
+              platformFilter={{
+                options: [
+                  { value: 'x', label: 'X (Twitter)' },
+                  { value: 'linkedin', label: 'LinkedIn' },
+                  { value: 'facebook', label: 'Facebook' },
+                  { value: 'threads', label: 'Threads' },
+                  { value: 'youtube', label: 'YouTube' },
+                  { value: 'instagram', label: 'Instagram' },
+                  { value: 'reddit', label: 'Reddit' },
+                  { value: 'tiktok', label: 'TikTok' },
+                  { value: 'pinterest', label: 'Pinterest' },
+                  { value: 'discord', label: 'Discord' },
+                ],
+                selected: platformFilter,
+                onSelectionChange: setPlatformFilter,
+              }}
+              sortOptions={[
+                { value: 'date-desc', label: 'Date (Newest)' },
+                { value: 'date-asc', label: 'Date (Oldest)' },
+                { value: 'status-asc', label: 'Status (A-Z)' },
+                { value: 'status-desc', label: 'Status (Z-A)' },
+              ]}
+              sortValue={`${sortBy}-${sortOrder}`}
+              onSortChange={(value) => {
+                const [field, order] = value.split('-')
+                setSortBy(field as 'date' | 'status')
+                setSortOrder(order as 'asc' | 'desc')
+              }}
+              onClearFilters={() => {
+                setSearchQuery('')
+                setStatusFilter([])
+                setPlatformFilter([])
+                setSortBy('date')
+                setSortOrder('desc')
+              }}
+              className="mb-4"
+            />
+          </div>
+        )}
 
         {/* Filtered Posts */}
-        {filteredPosts.length > 0 ? (
+        {campaignStatus.status === 'planning' ? (
+          <EmptyState
+            icon={FileText}
+            title="No posts yet"
+            description="Create a campaign plan to generate posts for this campaign"
+            action={{
+              label: 'View Campaign Plan',
+              onClick: () => router.push(`/workspace/${workspaceId}/campaigns/${campaignId}/plan`),
+              icon: Sparkles,
+            }}
+          />
+        ) : filteredPosts.length > 0 ? (
           <div className="space-y-8">
             {/* Scheduled Posts */}
             {groupedPosts.scheduled.length > 0 && (
@@ -740,9 +734,9 @@ export default function CampaignDetailsPage() {
             action={
               searchQuery.trim().length === 0 && statusFilter.length === 0 && platformFilter.length === 0
                 ? {
-                label: 'Schedule First Post',
-                onClick: () => router.push(`/workspace/${workspaceId}/compose`),
-                icon: Calendar,
+                    label: 'Schedule First Post',
+                    onClick: () => router.push(`/workspace/${workspaceId}/compose`),
+                    icon: Calendar,
                   }
                 : undefined
             }
@@ -750,17 +744,6 @@ export default function CampaignDetailsPage() {
         )}
 
       </div>
-
-      {/* Update Campaign Dialog */}
-      <CreateCampaignModal
-        open={updateDialogOpen}
-        onOpenChange={setUpdateDialogOpen}
-        workspaceId={workspaceId}
-        campaign={campaign}
-        onSuccess={() => {
-          setUpdateDialogOpen(false)
-        }}
-      />
 
       {/* Post Preview Dialog */}
       {selectedPost && (

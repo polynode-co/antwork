@@ -27,7 +27,9 @@ export function useSubscriptionGuard() {
     
     if (!user) {
       safePush('/login');
-    } else if (!userProfile?.firstName) {
+    } else if (!userProfile?.paymentMethodCollected) {
+      // Onboarding is considered complete when paymentMethodCollected is true
+      // (This is consistent with OnboardingGuard, PaymentGuard, and login page)
       safePush('/onboarding');
     }
     // DEVELOPMENT MODE: Skip subscription checks

@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDb, admin } from '@/lib/firebase-admin';
-import { Campaign } from '@/types/database';
+import { Campaign, BrandDNA } from '@/types/database';
 import { checkAICredits } from '@/lib/quota-helpers';
+import { calculateBrandDnaCompletion } from '@/lib/brand-dna-completion';
 
 const adminDb = getAdminDb();
 
@@ -10,29 +11,9 @@ interface BrandContext {
   brandName: string; // Required for AI generation
 }
 
-// Calculate profile completion (must match frontend logic)
+// Calculate profile completion (uses shared utility to match frontend logic)
 function calculateProfileCompletion(brandDna: Record<string, unknown>): number {
-  const brandIdentity = brandDna.brandIdentity as Record<string, unknown> | undefined;
-  const targetAudience = brandDna.targetAudience as Record<string, unknown> | undefined;
-  const contentGuidelines = brandDna.contentGuidelines as Record<string, unknown> | undefined;
-  
-  const requiredFields = [
-    { field: brandIdentity?.brandName as string | undefined, weight: 2 },
-    { field: brandIdentity?.industry as string | undefined, weight: 1 },
-    { field: brandIdentity?.mission as string | undefined, weight: 2 },
-    { field: Array.isArray(brandIdentity?.values) ? (brandIdentity.values.length > 0 ? brandIdentity.values.join(', ') : undefined) : (brandIdentity?.values as string | undefined), weight: 1 },
-    { field: targetAudience ? (Object.keys(targetAudience).length > 0 ? 'hasTargetAudience' : undefined) : undefined, weight: 2 },
-    { field: Array.isArray(contentGuidelines?.toneOfVoice) ? (contentGuidelines.toneOfVoice.length > 0 ? contentGuidelines.toneOfVoice.join(', ') : undefined) : undefined, weight: 1 },
-    { field: contentGuidelines?.keyMessages as string | undefined, weight: 1 },
-    { field: contentGuidelines?.contentThemes as string | undefined, weight: 1 },
-  ];
-
-  const totalWeight = requiredFields.reduce((sum, item) => sum + item.weight, 0);
-  const filledWeight = requiredFields.reduce((sum, item) => {
-    return sum + (item.field && String(item.field).trim() ? item.weight : 0);
-  }, 0);
-
-  return Math.round((filledWeight / totalWeight) * 100);
+  return calculateBrandDnaCompletion(brandDna as unknown as BrandDNA)
 }
 
 // Helper function to calculate posting dates based on campaign frequency

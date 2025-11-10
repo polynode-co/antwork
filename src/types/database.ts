@@ -219,6 +219,23 @@ export interface Campaign {
       days: string[]; // ['monday', 'tuesday', etc.]
       times: string[]; // ['09:00', '18:00']
     };
+    // Content Guidelines fields
+    keyMessages?: string;
+    doNotMention?: string;
+    toneOfVoice?: string[];
+    contentPurpose?: string[];
+    postStructure?: string[];
+    contentFormats?: string[];
+    contentLength?: string;
+    postingFrequency?: string;
+    // Demographics fields
+    ageRange?: string[];
+    gender?: string;
+    location?: string[];
+    incomeLevel?: string;
+    businessType?: string;
+    // Platform settings
+    platforms?: string[];
   };
 }
 

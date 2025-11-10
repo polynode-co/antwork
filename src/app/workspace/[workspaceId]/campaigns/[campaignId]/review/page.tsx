@@ -36,6 +36,7 @@ import { PostHoverPreviewWrapper } from '@/components/posts/post-hover-preview'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { MultiPlatformPreview } from '@/components/posts/multi-platform-preview'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { FixedActionButton } from '@/components/ui/fixed-action-button'
 
 // Small monthly calendar showing expected publish dates
 function ScheduleOverviewCalendar({ posts, campaigns, campaignId, className = '', onOpenPost }: { posts: ScheduledPost[]; campaigns: Campaign[]; campaignId: string; className?: string; onOpenPost: (post: ScheduledPost) => void }) {
@@ -1136,27 +1137,16 @@ export default function CampaignReviewPage() {
 
       {/* Fixed Finish Review Button - Bottom Right */}
       {allPostsResolved && draftPosts.length > 0 && (
-        <div className="fixed bottom-6 right-6 z-50">
-          <Button
-            onClick={handleFinishReview}
-            disabled={isFinishingReview}
-            className="bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 text-white font-semibold shadow-2xl hover:shadow-3xl transition-all duration-200 px-6 py-6 text-lg rounded-full h-auto"
-            size="lg"
-            title="Finish review and process all decisions"
-          >
-            {isFinishingReview ? (
-              <>
-                <Loader2 className="h-6 w-6 mr-3 animate-spin" />
-                Processing...
-              </>
-            ) : (
-              <>
-                <CheckCheck className="h-6 w-6 mr-3" />
-                Finish Review ({pendingDecisionsCount} decision{pendingDecisionsCount === 1 ? '' : 's'})
-              </>
-            )}
-          </Button>
-        </div>
+        <FixedActionButton
+          onClick={handleFinishReview}
+          disabled={isFinishingReview}
+          loading={isFinishingReview}
+          icon={<CheckCheck className="h-6 w-6" />}
+          title="Finish review and process all decisions"
+          className="bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 text-white"
+        >
+          {isFinishingReview ? 'Processing...' : `Finish Review (${pendingDecisionsCount} decision${pendingDecisionsCount === 1 ? '' : 's'})`}
+        </FixedActionButton>
       )}
     </div>
   )

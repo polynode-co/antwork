@@ -346,11 +346,14 @@ function AuthForm() {
 }
 
 function AuthPageContent() {
-  const { user, userProfile } = useAuth();
+  const { user, userProfile, loading } = useAuth();
   const router = useRouter();
   const searchParams = useSearchParams();
 
   useEffect(() => {
+    // Wait for auth to finish loading before redirecting
+    if (loading) return;
+    
     if (user) {
       // Check if there's a return URL from the search params
       const returnUrl = searchParams.get('returnUrl');
@@ -360,19 +363,22 @@ function AuthPageContent() {
         const decodedUrl = decodeURIComponent(returnUrl);
         router.push(decodedUrl);
       } else {
-                // DEVELOPMENT MODE: Skip subscription checks
-        if (!userProfile?.firstName) {
+        // Check if onboarding is completed
+        // Onboarding is considered complete when paymentMethodCollected is true
+        // (This is consistent with OnboardingGuard and PaymentGuard)
+        if (!userProfile?.paymentMethodCollected) {
           // User hasn't completed onboarding, redirect there
           router.push('/onboarding');
-            } else {
+        } else {
           // User has completed onboarding, go to home (no subscription check in dev)
-              router.push('/home');
-            }
+          router.push('/home');
+        }
       }
     }
-  }, [user, userProfile, router, searchParams]);
+  }, [user, userProfile, loading, router, searchParams]);
 
-  if (user) {
+  // Show loading while auth is initializing or redirecting
+  if (loading || user) {
     return <BrandedLoading message="Redirecting..." />;
   }
 
