@@ -27,6 +27,9 @@ export interface UserProfile {
   // AI Credits tracking (for quota management)
   aiCreditsUsed?: number; // Total credits consumed in current billing cycle
   
+  // Workspace tracking
+  lastWorkspaceId?: string; // ID of the last workspace the user was in
+  
   // Metadata
   createdAt?: Date;
   updatedAt?: Date;

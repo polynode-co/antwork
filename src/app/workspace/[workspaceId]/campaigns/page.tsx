@@ -3,7 +3,7 @@
 import React from 'react'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useParams, useRouter } from 'next/navigation'
-import { Plus, Megaphone, CalendarDays, Repeat, FileText, ChevronDown, ChevronUp, PlayCircle, Clock, CheckCircle2, AlertCircle, Sparkles, Lightbulb, Eye } from 'lucide-react'
+import { Plus, Megaphone, CalendarDays, Repeat, FileText, ChevronDown, ChevronUp, PlayCircle, Clock, CheckCircle2, AlertCircle, Lightbulb, Eye } from 'lucide-react'
 import Image from 'next/image'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -229,8 +229,7 @@ export default function CampaignsPage() {
       
       // Status filter
       if (statusFilter.length > 0) {
-        const campaignPosts = getCampaignPosts(campaign.id)
-        const campaignStatus = getCampaignStatus(campaign, campaignPosts, false) // Default hasPlan to false for list view
+        const campaignStatus = getCampaignStatus(campaign)
         if (!statusFilter.includes(campaignStatus.status)) {
           return false
         }
@@ -262,8 +261,8 @@ export default function CampaignsPage() {
           comparison = dateA - dateB
           break
         case 'status':
-          const statusA = getCampaignStatus(a, getCampaignPosts(a.id), false).status
-          const statusB = getCampaignStatus(b, getCampaignPosts(b.id), false).status
+          const statusA = getCampaignStatus(a).status
+          const statusB = getCampaignStatus(b).status
           comparison = statusA.localeCompare(statusB)
           break
       }
@@ -295,11 +294,10 @@ export default function CampaignsPage() {
     }
 
     filteredCampaigns.forEach(campaign => {
-      const campaignPosts = getCampaignPosts(campaign.id)
-      const status = getCampaignStatus(campaign, campaignPosts, false)
+      const status = getCampaignStatus(campaign)
       if (status.status === 'planning') {
         groups.planning.push(campaign)
-      } else if (status.status === 'in review') {
+      } else if (status.status === 'in_review') {
         groups.inReview.push(campaign)
       } else if (status.status === 'scheduled') {
         groups.scheduled.push(campaign)
@@ -337,16 +335,16 @@ export default function CampaignsPage() {
     })
 
     return groups
-  }, [filteredCampaigns, sortBy, sortOrder, getCampaignPosts])
+  }, [filteredCampaigns, sortBy, sortOrder])
 
   // Calculate stats for scorecards
   const campaignStats = {
     total: workspaceCampaigns.length,
-    planning: workspaceCampaigns.filter(c => getCampaignStatus(c, getCampaignPosts(c.id), false).status === 'planning').length,
-    inReview: workspaceCampaigns.filter(c => getCampaignStatus(c, getCampaignPosts(c.id), false).status === 'in review').length,
-    running: workspaceCampaigns.filter(c => getCampaignStatus(c, getCampaignPosts(c.id), false).status === 'running').length,
-    scheduled: workspaceCampaigns.filter(c => getCampaignStatus(c, getCampaignPosts(c.id), false).status === 'scheduled').length,
-    published: workspaceCampaigns.filter(c => getCampaignStatus(c, getCampaignPosts(c.id), false).status === 'published').length,
+    planning: workspaceCampaigns.filter(c => getCampaignStatus(c).status === 'planning').length,
+    inReview: workspaceCampaigns.filter(c => getCampaignStatus(c).status === 'in_review').length,
+    running: workspaceCampaigns.filter(c => getCampaignStatus(c).status === 'running').length,
+    scheduled: workspaceCampaigns.filter(c => getCampaignStatus(c).status === 'scheduled').length,
+    published: workspaceCampaigns.filter(c => getCampaignStatus(c).status === 'published').length,
     totalPosts: workspaceCampaigns.reduce((sum, c) => sum + getCampaignPostsCount(c.id), 0),
   }
 
@@ -509,7 +507,7 @@ export default function CampaignsPage() {
                   { value: 'scheduled', label: 'Scheduled' },
                   { value: 'running', label: 'Running' },
                   { value: 'planning', label: 'Planning' },
-                  { value: 'in review', label: 'In Review' },
+                  { value: 'in_review', label: 'In Review' },
                   { value: 'published', label: 'Published' },
                   { value: 'paused', label: 'Paused' },
                 ],
@@ -561,9 +559,9 @@ export default function CampaignsPage() {
             title="No campaigns yet"
             description="Create your first campaign to organize and schedule your social media posts"
             action={{
-              label: 'Campaign Plan',
+              label: 'Create Campaign',
               onClick: () => router.push(`/workspace/${workspaceId}/campaigns/create`),
-              icon: Sparkles,
+              icon: Plus,
             }}
           />
         ) : (
@@ -577,8 +575,8 @@ export default function CampaignsPage() {
                   : "Create your first campaign to organize and schedule your social media posts"}
                 action={searchQuery || statusFilter.length > 0 || platformFilter.length > 0 ? undefined : {
                   label: 'Create Campaign',
+                  icon: Plus,
                   onClick: () => router.push(`/workspace/${workspaceId}/campaigns/create`),
-                  icon: Sparkles,
                 }}
               />
             ) : (
@@ -605,8 +603,7 @@ export default function CampaignsPage() {
                         {groupedCampaigns.planning.map((campaign) => {
                           const postsCount = getCampaignPostsCount(campaign.id)
                           const isExpanded = expandedCampaigns.has(campaign.id)
-                          const campaignPosts = getCampaignPosts(campaign.id)
-                          const campaignStatus = getCampaignStatus(campaign, campaignPosts, false)
+                          const campaignStatus = getCampaignStatus(campaign)
                           const uniquePlatforms = getUniquePlatforms(campaign.id)
               
                           return (
@@ -885,8 +882,7 @@ export default function CampaignsPage() {
                         {groupedCampaigns.inReview.map((campaign) => {
                           const postsCount = getCampaignPostsCount(campaign.id)
                           const isExpanded = expandedCampaigns.has(campaign.id)
-                          const campaignPosts = getCampaignPosts(campaign.id)
-                          const campaignStatus = getCampaignStatus(campaign, campaignPosts, false)
+                          const campaignStatus = getCampaignStatus(campaign)
                           const uniquePlatforms = getUniquePlatforms(campaign.id)
               
                           return (
@@ -1165,8 +1161,7 @@ export default function CampaignsPage() {
                         {groupedCampaigns.scheduled.map((campaign) => {
               const postsCount = getCampaignPostsCount(campaign.id)
               const isExpanded = expandedCampaigns.has(campaign.id)
-              const campaignPosts = getCampaignPosts(campaign.id)
-                          const campaignStatus = getCampaignStatus(campaign, campaignPosts, false)
+                          const campaignStatus = getCampaignStatus(campaign)
                           const uniquePlatforms = getUniquePlatforms(campaign.id)
               
               return (
@@ -1445,8 +1440,7 @@ export default function CampaignsPage() {
                         {groupedCampaigns.running.map((campaign) => {
                           const postsCount = getCampaignPostsCount(campaign.id)
                           const isExpanded = expandedCampaigns.has(campaign.id)
-                          const campaignPosts = getCampaignPosts(campaign.id)
-                          const campaignStatus = getCampaignStatus(campaign, campaignPosts, false)
+                          const campaignStatus = getCampaignStatus(campaign)
                           const uniquePlatforms = getUniquePlatforms(campaign.id)
                           
                           return (
@@ -1725,8 +1719,7 @@ export default function CampaignsPage() {
                         {groupedCampaigns.published.map((campaign) => {
                           const postsCount = getCampaignPostsCount(campaign.id)
                           const isExpanded = expandedCampaigns.has(campaign.id)
-                          const campaignPosts = getCampaignPosts(campaign.id)
-                          const campaignStatus = getCampaignStatus(campaign, campaignPosts, false)
+                          const campaignStatus = getCampaignStatus(campaign)
                           const uniquePlatforms = getUniquePlatforms(campaign.id)
                           
                           return (
@@ -1865,8 +1858,7 @@ export default function CampaignsPage() {
                         {groupedCampaigns.paused.map((campaign) => {
                           const postsCount = getCampaignPostsCount(campaign.id)
                           const isExpanded = expandedCampaigns.has(campaign.id)
-                          const campaignPosts = getCampaignPosts(campaign.id)
-                          const campaignStatus = getCampaignStatus(campaign, campaignPosts, false)
+                          const campaignStatus = getCampaignStatus(campaign)
                           const uniquePlatforms = getUniquePlatforms(campaign.id)
                           
                           return (

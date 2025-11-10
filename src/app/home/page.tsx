@@ -102,11 +102,24 @@ export default function HomeRedirect() {
       }
 
       // Determine target workspace
+      // Priority: 1) lastWorkspaceId from profile, 2) currentWorkspace, 3) first available
       let targetWorkspace = currentWorkspace;
 
-      // If no current workspace, use the first available
+      // Try to use the last workspace the user was in
+      if (userProfile?.lastWorkspaceId && workspaces.length > 0) {
+        const lastWorkspace = workspaces.find(w => w.id === userProfile.lastWorkspaceId);
+        if (lastWorkspace) {
+          targetWorkspace = lastWorkspace;
+        }
+      }
+
+      // If still no workspace, use the first available
       if (!targetWorkspace && workspaces.length > 0) {
         targetWorkspace = workspaces[0];
+      }
+
+      // Set the target workspace if we found one
+      if (targetWorkspace && targetWorkspace.id !== currentWorkspace?.id) {
         await setCurrentWorkspace(targetWorkspace);
       }
 

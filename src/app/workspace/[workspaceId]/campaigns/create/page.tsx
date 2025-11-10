@@ -1,6 +1,7 @@
 "use client"
 
 import React from 'react'
+import { flushSync } from 'react-dom'
 import { useAuth } from '@/components/auth/auth-context'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useRouter, useParams } from 'next/navigation'
@@ -24,6 +25,7 @@ import { calculateBrandDnaCompletion } from '@/lib/brand-dna-completion'
 import { Badge } from '@/components/ui/badge'
 import { X } from 'lucide-react'
 import { MultiSelect } from '@/components/ui/multi-select'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 
 // Multi-select chip component (matching brand DNA page)
 interface MultiSelectChipsProps {
@@ -32,12 +34,15 @@ interface MultiSelectChipsProps {
   onChange: (selected: string[]) => void
   colorClass?: string
   bypassLimitOptions?: string[]
+  disabledOptions?: string[]
 }
 
-function MultiSelectChips({ options, selected, onChange, colorClass = 'bg-palette-blue', bypassLimitOptions = [] }: MultiSelectChipsProps) {
+function MultiSelectChips({ options, selected, onChange, colorClass = 'bg-palette-blue', bypassLimitOptions = [], disabledOptions = [] }: MultiSelectChipsProps) {
   const MAX_SELECTIONS = 5
   
   const toggleOption = (option: string) => {
+    if (disabledOptions.includes(option)) return
+    
     if (selected.includes(option)) {
       onChange(selected.filter(item => item !== option))
     } else {
@@ -51,26 +56,39 @@ function MultiSelectChips({ options, selected, onChange, colorClass = 'bg-palett
   const allItems = Array.from(new Set([...options, ...selected]))
 
   return (
-    <div className="flex flex-wrap gap-2.5">
-      {allItems.map((item) => {
-        const isSelected = selected.includes(item)
-        return (
-          <Badge
-            key={item}
-            variant="outline"
-            className={`cursor-pointer transition-all duration-200 hover:scale-105 active:scale-95 border ${
-              isSelected 
-                ? `${colorClass} text-white hover:brightness-110 border-transparent shadow-sm` 
-                : 'bg-white border-gray-300 text-palette-navy hover:border-gray-400 hover:bg-gray-50/80 hover:shadow-sm'
-            } px-3 py-1.5 text-sm font-medium`}
-            onClick={() => toggleOption(item)}
-          >
-            {item}
-            {isSelected && <X className="ml-1.5 h-3.5 w-3.5 inline-flex items-center" />}
-          </Badge>
-        )
-      })}
-    </div>
+    <TooltipProvider delayDuration={200}>
+      <div className="flex flex-wrap gap-2.5">
+        {allItems.map((item) => {
+          const isSelected = selected.includes(item)
+          const isDisabled = disabledOptions.includes(item)
+          return (
+            <Tooltip key={item}>
+              <TooltipTrigger asChild>
+                <Badge
+                  variant="outline"
+                  className={`transition-all duration-200 border ${
+                    isDisabled
+                      ? 'bg-gray-100 border-gray-200 text-gray-400 cursor-not-allowed opacity-60'
+                      : isSelected 
+                        ? `${colorClass} text-white hover:brightness-110 border-transparent shadow-sm cursor-pointer hover:scale-105 active:scale-95` 
+                        : 'bg-white border-gray-300 text-palette-navy hover:border-gray-400 hover:bg-gray-50/80 hover:shadow-sm cursor-pointer hover:scale-105 active:scale-95'
+                  } px-3 py-1.5 text-sm font-medium`}
+                  onClick={() => toggleOption(item)}
+                >
+                  {item}
+                  {isSelected && !isDisabled && <X className="ml-1.5 h-3.5 w-3.5 inline-flex items-center" />}
+                </Badge>
+              </TooltipTrigger>
+              {isDisabled && (
+                <TooltipContent className="bg-gray-800 text-white" side="top">
+                  <p>Coming soon</p>
+                </TooltipContent>
+              )}
+            </Tooltip>
+          )
+        })}
+      </div>
+    </TooltipProvider>
   )
 }
 
@@ -94,9 +112,13 @@ const POST_STRUCTURE_OPTIONS = [
 ]
 
 const CONTENT_FORMAT_OPTIONS = [
-  'Single Image', 'Carousel', 'Video', 'Reels/Short-form Video', 'Stories', 
-  'Text-only', 'Link Preview', 'Poll', 'Live Video', 'IGTV/Long-form Video'
+  'Text',
+  'Image',
+  'Video',
+  'Carousel'
 ]
+
+const DISABLED_CONTENT_FORMATS = ['Image', 'Video', 'Carousel']
 
 const CONTENT_LENGTH_OPTIONS = [
   'Very Short (1-2 sentences)',
@@ -179,8 +201,9 @@ export default function CreateCampaignPage() {
   const [contentPurposeInput, setContentPurposeInput] = React.useState('')
   const [locationInput, setLocationInput] = React.useState('')
   const [isSubmitting, setIsSubmitting] = React.useState(false)
-  const [genOpen] = React.useState(false)
-  const [genTotal] = React.useState(0)
+  const [isGeneratingPlan, setIsGeneratingPlan] = React.useState(false)
+  const [genOpen, setGenOpen] = React.useState(false)
+  const [genTotal] = React.useState(1)
   const [genCount] = React.useState(0)
   const genIntervalRef = React.useRef<number | null>(null)
 
@@ -547,8 +570,6 @@ export default function CreateCampaignPage() {
         })
       }
 
-      toast.success('Campaign created successfully!')
-      
       await refreshData()
       
       const newCampaign = await DatabaseService.getCampaign(campaignId)
@@ -556,21 +577,67 @@ export default function CreateCampaignPage() {
         setCurrentCampaign(newCampaign)
       }
       
-      // Always redirect to plan page (AI is always enabled)
-      router.push(`/workspace/${workspaceId}/campaigns/${campaignId}/plan`)
+      // Generate plan before redirecting
+      // Show the loading modal FIRST, before any other state changes
+      // Use flushSync to force immediate DOM update
+      flushSync(() => {
+        setGenOpen(true)
+        setIsGeneratingPlan(true)
+        setIsSubmitting(false)
+      })
+      
+      // Small delay to ensure React renders the modal before API call
+      await new Promise(resolve => setTimeout(resolve, 200))
+      
+      try {
+        // Get platforms from campaign settings
+        const platforms = Array.from(new Set(selectedAccounts.map(account => account.platform)))
+        
+        const planResponse = await fetch(`/api/campaigns/${campaignId}/plan`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            userId: user.uid,
+            workspaceId,
+            platforms: platforms,
+          }),
+        })
+
+        if (!planResponse.ok) {
+          const errorData = await planResponse.json().catch(() => ({ error: 'Unknown error' }))
+          throw new Error(errorData.error || 'Failed to generate plan')
+        }
+
+        // Wait a moment to ensure plan is saved and loading screen is visible
+        await new Promise(resolve => setTimeout(resolve, 800))
+        
+        // Keep loading state true during redirect - redirect will unmount this component
+        // Now redirect to plan page
+        router.push(`/workspace/${workspaceId}/campaigns/${campaignId}/plan`)
+      } catch (error) {
+        console.error('Error generating plan:', error)
+        toast.error(error instanceof Error ? error.message : 'Failed to generate plan. You can generate it manually from the plan page.')
+        // Wait a moment to show loading before redirect
+        await new Promise(resolve => setTimeout(resolve, 500))
+        // Still redirect to plan page so user can generate manually
+        router.push(`/workspace/${workspaceId}/campaigns/${campaignId}/plan`)
+      }
+      // Don't set isGeneratingPlan to false here - let the redirect happen while loading is shown
+      // The component will unmount on navigation, so state cleanup isn't needed
       
     } catch (error) {
       console.error('Error creating campaign:', error)
       toast.error('Failed to create campaign. Please try again.')
-    } finally {
       setIsSubmitting(false)
     }
   }
 
-  if (isLoadingBrandDna) {
+  if (isLoadingBrandDna || isGeneratingPlan) {
     return (
       <div className="min-h-screen bg-palette-cream flex items-center justify-center">
-        <BrandedLoading message="Loading..." />
+        <BrandedLoading message={isGeneratingPlan ? "Generating campaign plan..." : "Loading..."} />
       </div>
     )
   }
@@ -926,6 +993,7 @@ export default function CreateCampaignPage() {
                     selected={formData.contentFormats}
                     onChange={(value) => setFormData({ ...formData, contentFormats: value })}
                     colorClass="bg-purple-500"
+                    disabledOptions={DISABLED_CONTENT_FORMATS}
                   />
                 </div>
 
@@ -990,6 +1058,7 @@ export default function CreateCampaignPage() {
         open={genOpen}
         totalPosts={genTotal}
         currentCount={genCount}
+        message="Generating campaign plan..."
       />
     </>
   )

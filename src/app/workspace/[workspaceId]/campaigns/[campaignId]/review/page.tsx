@@ -21,7 +21,12 @@ import {
   XCircle,
   FileText,
   ChevronLeft,
-  ChevronRight
+  ChevronRight,
+  Layout,
+  Palette,
+  Target,
+  MessageSquare,
+  Ruler
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -218,8 +223,71 @@ export default function CampaignReviewPage() {
   const [editingDateTime, setEditingDateTime] = React.useState<{ postId: string; field: 'date' | 'time' } | null>(null)
   const [editDateTimeDate, setEditDateTimeDate] = React.useState('')
   const [editDateTimeTime, setEditDateTimeTime] = React.useState('')
+  const [plan, setPlan] = React.useState<{
+    posts?: Array<{
+      scheduledFor: string;
+      suggestedTime?: string;
+      postStructure?: string | string[];
+      theme?: string | string[];
+      primaryPurpose?: string | string[];
+      toneOfVoice?: string | string[];
+      length?: string;
+    }>;
+  } | null>(null)
   
   const campaign = campaigns.find(c => c.id === campaignId)
+  
+  // Fetch plan to get post specifications
+  React.useEffect(() => {
+    const fetchPlan = async () => {
+      try {
+        const response = await fetch(`/api/campaigns/${campaignId}/plan`)
+        if (response.ok) {
+          const data = await response.json()
+          setPlan(data.plan)
+        }
+      } catch (error) {
+        console.error('Error fetching plan:', error)
+      }
+    }
+    
+    if (campaignId) {
+      fetchPlan()
+    }
+  }, [campaignId])
+  
+  // Helper function to match a post to a plan entry
+  const getPostPlanDetails = (post: ScheduledPost) => {
+    if (!plan || !plan.posts) return null
+    
+    // Match by scheduled date/time (within 1 hour tolerance)
+    const postDate = new Date(post.scheduledFor)
+    const postTime = postDate.getHours() * 60 + postDate.getMinutes()
+    
+    const matchedPlanPost = plan.posts.find((planPost: {
+      scheduledFor: string;
+      suggestedTime?: string;
+      postStructure?: string | string[];
+      theme?: string | string[];
+      primaryPurpose?: string | string[];
+      toneOfVoice?: string | string[];
+      length?: string;
+    }) => {
+      const planDate = new Date(planPost.scheduledFor)
+      if (planPost.suggestedTime) {
+        const [hours, minutes] = planPost.suggestedTime.split(':')
+        planDate.setHours(parseInt(hours || '9'), parseInt(minutes || '0'), 0, 0)
+      }
+      const planTime = planDate.getHours() * 60 + planDate.getMinutes()
+      
+      // Match if same date and time is within 1 hour
+      const sameDate = planDate.toDateString() === postDate.toDateString()
+      const timeDiff = Math.abs(planTime - postTime)
+      return sameDate && timeDiff <= 60
+    })
+    
+    return matchedPlanPost
+  }
   
   // Check if review has already been completed - redirect if so
   React.useEffect(() => {
@@ -981,6 +1049,97 @@ export default function CampaignReviewPage() {
                           )}
                         </div>
                       </div>
+                      
+                      {/* Plan Specifications Labels - Below Date/Time */}
+                      {(() => {
+                        const planDetails = getPostPlanDetails(post)
+                        if (!planDetails) return null
+                        
+                        return (
+                          <div className="flex flex-wrap gap-1.5 mb-3">
+                            {/* Purpose */}
+                            {planDetails.primaryPurpose && (
+                              <TooltipProvider delayDuration={200}>
+                                <Tooltip>
+                                  <TooltipTrigger asChild>
+                                    <span className="px-2 py-1 bg-blue-50 text-blue-700 rounded text-xs font-medium border border-blue-200 flex items-center gap-1.5 hover:bg-blue-100 hover:border-blue-300 transition-colors cursor-default">
+                                      <Target className="h-3 w-3" />
+                                      {Array.isArray(planDetails.primaryPurpose) ? planDetails.primaryPurpose[0] : planDetails.primaryPurpose}
+                                    </span>
+                                  </TooltipTrigger>
+                                  <TooltipContent className="bg-gray-800 text-white">
+                                    <p>Primary Purpose: The main goal this post aims to achieve</p>
+                                  </TooltipContent>
+                                </Tooltip>
+                              </TooltipProvider>
+                            )}
+                            {/* Structure */}
+                            {planDetails.postStructure && (
+                              <TooltipProvider delayDuration={200}>
+                                <Tooltip>
+                                  <TooltipTrigger asChild>
+                                    <span className="px-2 py-1 bg-purple-50 text-purple-700 rounded text-xs font-medium border border-purple-200 flex items-center gap-1.5 hover:bg-purple-100 hover:border-purple-300 transition-colors cursor-default">
+                                      <Layout className="h-3 w-3" />
+                                      {Array.isArray(planDetails.postStructure) ? planDetails.postStructure[0] : planDetails.postStructure}
+                                    </span>
+                                  </TooltipTrigger>
+                                  <TooltipContent className="bg-gray-800 text-white">
+                                    <p>Post Structure: The format and flow of the post content</p>
+                                  </TooltipContent>
+                                </Tooltip>
+                              </TooltipProvider>
+                            )}
+                            {/* Theme */}
+                            {planDetails.theme && (
+                              <TooltipProvider delayDuration={200}>
+                                <Tooltip>
+                                  <TooltipTrigger asChild>
+                                    <span className="px-2 py-1 bg-green-50 text-green-700 rounded text-xs font-medium border border-green-200 flex items-center gap-1.5 hover:bg-green-100 hover:border-green-300 transition-colors cursor-default">
+                                      <Palette className="h-3 w-3" />
+                                      {Array.isArray(planDetails.theme) ? planDetails.theme[0] : planDetails.theme}
+                                    </span>
+                                  </TooltipTrigger>
+                                  <TooltipContent className="bg-gray-800 text-white">
+                                    <p>Theme: The main topic or subject of the post</p>
+                                  </TooltipContent>
+                                </Tooltip>
+                              </TooltipProvider>
+                            )}
+                            {/* Length */}
+                            {planDetails.length && (
+                              <TooltipProvider delayDuration={200}>
+                                <Tooltip>
+                                  <TooltipTrigger asChild>
+                                    <span className="px-2 py-1 bg-indigo-50 text-indigo-700 rounded text-xs font-medium border border-indigo-200 flex items-center gap-1.5 hover:bg-indigo-100 hover:border-indigo-300 transition-colors cursor-default">
+                                      <Ruler className="h-3 w-3" />
+                                      {planDetails.length}
+                                    </span>
+                                  </TooltipTrigger>
+                                  <TooltipContent className="bg-gray-800 text-white">
+                                    <p>Length: The expected word count or paragraph length</p>
+                                  </TooltipContent>
+                                </Tooltip>
+                              </TooltipProvider>
+                            )}
+                            {/* Tone */}
+                            {planDetails.toneOfVoice && (
+                              <TooltipProvider delayDuration={200}>
+                                <Tooltip>
+                                  <TooltipTrigger asChild>
+                                    <span className="px-2 py-1 bg-orange-50 text-orange-700 rounded text-xs font-medium border border-orange-200 flex items-center gap-1.5 hover:bg-orange-100 hover:border-orange-300 transition-colors cursor-default">
+                                      <MessageSquare className="h-3 w-3" />
+                                      {Array.isArray(planDetails.toneOfVoice) ? planDetails.toneOfVoice[0] : planDetails.toneOfVoice}
+                                    </span>
+                                  </TooltipTrigger>
+                                  <TooltipContent className="bg-gray-800 text-white">
+                                    <p>Tone of Voice: The style and personality of the communication</p>
+                                  </TooltipContent>
+                                </Tooltip>
+                              </TooltipProvider>
+                            )}
+                          </div>
+                        )
+                      })()}
                       
                       {editingPost?.id === post.id ? (
                         <>

@@ -397,9 +397,9 @@ export default function WorkspaceDashboard() {
                                 {/* Status Badge */}
                                 <div className="mt-4 flex justify-center">
                                   <Badge 
-                                    variant={campaign.status === 'active' ? 'default' : 'secondary'} 
+                                    variant={campaign.status === 'running' ? 'default' : 'secondary'} 
                                     className={`text-xs px-3 py-1 font-semibold ${
-                                      campaign.status === 'active' 
+                                      campaign.status === 'running' 
                                         ? 'bg-gradient-to-r from-palette-gold to-yellow-400 text-palette-navy border-0 shadow-sm' 
                                         : 'bg-gray-200 text-gray-700 border-gray-300'
                                     }`}

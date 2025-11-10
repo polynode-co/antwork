@@ -20,7 +20,10 @@ export function CampaignGenerationOverlay({ open, totalPosts, currentCount, mess
   const progressPct = Math.round((clampedCount / safeTotal) * 100)
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+    <div 
+      className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/40"
+      style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0 }}
+    >
       <div className="w-full max-w-xl mx-4 rounded-lg bg-white border border-gray-300 shadow-lg">
         <div className="p-6">
           <div className="flex flex-col items-center text-center">

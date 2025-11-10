@@ -82,8 +82,10 @@ const POST_STRUCTURE_OPTIONS = [
 ]
 
 const CONTENT_FORMAT_OPTIONS = [
-  'Single Image', 'Carousel', 'Video', 'Reels/Short-form Video', 'Stories', 
-  'Text-only', 'Link Preview', 'Poll', 'Live Video', 'IGTV/Long-form Video'
+  'Text',
+  'Image',
+  'Video',
+  'Carousel'
 ]
 
 const CONTENT_LENGTH_OPTIONS = [
@@ -2829,7 +2831,7 @@ export default function BrandProfilePage() {
               {/* Preferred Content Formats */}
               <div className="space-y-2.5">
                 <Label className="text-xs text-gray-600 font-medium">
-                  Preferred Content Formats <span className="text-gray-500 font-normal">{contentFormats.length} / {MAX_CHIP_SELECTIONS}</span>
+                  Preferred Content Formats
                 </Label>
                 <MultiSelectChips
                   options={CONTENT_FORMAT_OPTIONS}
@@ -2839,6 +2841,7 @@ export default function BrandProfilePage() {
                     setHasUnsavedChanges(true)
                   }}
                   colorClass="bg-purple-500"
+                  bypassLimitOptions={CONTENT_FORMAT_OPTIONS}
                 />
                 </div>
 

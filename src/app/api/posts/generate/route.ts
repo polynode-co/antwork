@@ -116,7 +116,11 @@ export async function POST(req: NextRequest) {
       postNumber = 1, 
       totalPosts = 1,
       targetAudience,
-      contentTheme 
+      contentTheme,
+      postStructure,
+      primaryPurpose,
+      toneOfVoice,
+      length
     } = body;
 
     console.log('Gemini API Request:', { workspaceId, brandName, postNumber, totalPosts });
@@ -181,11 +185,13 @@ CAMPAIGN:
 
 POST REQUIREMENTS:
 - This is post ${postNumber} of ${totalPosts} in the series
-- Content Angle: ${contentAngle}
-- Hook Style: ${hookStyle}
+${postStructure ? `- Post Structure: ${postStructure} (follow this structure exactly)` : `- Content Angle: ${contentAngle}`}
+${postStructure ? `- Hook Style: Use a hook that matches the ${postStructure} structure` : `- Hook Style: ${hookStyle}`}
+${primaryPurpose ? `- Primary Purpose: ${primaryPurpose} (this post should ${primaryPurpose.toLowerCase()} the audience)` : ''}
+${toneOfVoice ? `- Tone of Voice: ${toneOfVoice} (use this specific tone throughout)` : `- Match the brand's tone (${Array.isArray(brandDna.contentGuidelines?.toneOfVoice) ? brandDna.contentGuidelines.toneOfVoice.join(', ') : (brandDna.contentGuidelines?.toneOfVoice || 'Professional')})`}
+${length ? `- Length: ${length} (strictly adhere to this length requirement)` : '- Keep it concise and engaging (ideal for social media)'}
 - Make this post UNIQUE and DIFFERENT from others in the campaign
-- Match the brand's tone (${Array.isArray(brandDna.contentGuidelines?.toneOfVoice) ? brandDna.contentGuidelines.toneOfVoice.join(', ') : (brandDna.contentGuidelines?.toneOfVoice || 'Professional')}) and values (${Array.isArray(brandDna.brandIdentity?.values) ? brandDna.brandIdentity.values.join(', ') : (brandDna.brandIdentity?.values || 'N/A')})
-- Keep it concise and engaging (ideal for social media)
+- Match the brand's values (${Array.isArray(brandDna.brandIdentity?.values) ? brandDna.brandIdentity.values.join(', ') : (brandDna.brandIdentity?.values || 'N/A')})
 - Include relevant hashtags if appropriate
 - IMPORTANT: Write a COMPLETE, FINISHED post - do not cut off mid-sentence
 - Complete all thoughts and ideas - never truncate the message

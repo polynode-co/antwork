@@ -101,7 +101,15 @@ async function generateAIContent(
   campaign: Campaign,
   brandContext: BrandContext,
   postNumber: number,
-  totalPosts: number
+  totalPosts: number,
+  planDetails?: {
+    postStructure?: string;
+    theme?: string;
+    primaryPurpose?: string;
+    toneOfVoice?: string;
+    targetAudience?: string[];
+    length?: string;
+  }
 ): Promise<{ content: string; tokenUsage: { creditsUsed: number } }> {
   try {
     // Directly call the content generation endpoint
@@ -120,8 +128,12 @@ async function generateAIContent(
         },
         postNumber,
         totalPosts,
-        targetAudience: campaign.settings?.targetAudience,
-        contentTheme: campaign.settings?.contentTheme,
+        targetAudience: planDetails?.targetAudience?.[0] || campaign.settings?.targetAudience,
+        contentTheme: planDetails?.theme || campaign.settings?.contentTheme,
+        postStructure: planDetails?.postStructure,
+        primaryPurpose: planDetails?.primaryPurpose,
+        toneOfVoice: planDetails?.toneOfVoice,
+        length: planDetails?.length,
       }),
     });
 
@@ -156,7 +168,7 @@ export async function POST(
 ) {
   try {
     const body = await request.json();
-    const { userId, workspaceId, platforms: requestedPlatforms } = body;
+    const { userId, workspaceId, platforms: requestedPlatforms, planPosts } = body;
     const campaignId = params.campaignId;
 
     // Validate required fields
@@ -299,25 +311,76 @@ export async function POST(
       );
     }
 
-    // Extract preferred hours from campaign settings (default to 9 AM)
-    const preferredHour = campaign.settings?.preferredHour ?? 9;
-    const preferredMinute = campaign.settings?.preferredMinute ?? 0;
+    // Use planPosts if provided, otherwise calculate dates
+    let postsToGenerate: Array<{
+      scheduledFor: Date;
+      platforms: string[];
+      postStructure?: string;
+      theme?: string;
+      primaryPurpose?: string;
+      toneOfVoice?: string;
+      targetAudience?: string[];
+      length?: string;
+    }> = [];
 
-    // Calculate posting dates (dates already converted above).
-    // If numberOfPosts is omitted, this produces inclusive dates based on frequency
-    const postingDates = calculatePostingDates(
-      campaign.startDate,
-      campaign.endDate,
-      campaign.postFrequency,
-      undefined,
-      preferredHour,
-      preferredMinute
-    );
+    if (planPosts && Array.isArray(planPosts) && planPosts.length > 0) {
+      // Use plan posts - convert scheduledFor strings to Dates
+      postsToGenerate = planPosts.map((planPost: {
+        scheduledFor: string;
+        suggestedTime?: string;
+        platforms?: string[];
+        postStructure?: string | string[];
+        theme?: string | string[];
+        primaryPurpose?: string | string[];
+        toneOfVoice?: string | string[];
+        targetAudience?: string | string[];
+        length?: string;
+      }) => {
+        const scheduledDate = new Date(planPost.scheduledFor);
+        // Extract time from suggestedTime if available
+        if (planPost.suggestedTime) {
+          const [hours, minutes] = planPost.suggestedTime.split(':');
+          scheduledDate.setHours(parseInt(hours || '9'), parseInt(minutes || '0'), 0, 0);
+        }
+        
+        return {
+          scheduledFor: scheduledDate,
+          platforms: Array.isArray(planPost.platforms) ? planPost.platforms : ['x'],
+          postStructure: Array.isArray(planPost.postStructure) ? planPost.postStructure[0] : planPost.postStructure,
+          theme: Array.isArray(planPost.theme) ? planPost.theme[0] : planPost.theme,
+          primaryPurpose: Array.isArray(planPost.primaryPurpose) ? planPost.primaryPurpose[0] : planPost.primaryPurpose,
+          toneOfVoice: Array.isArray(planPost.toneOfVoice) ? planPost.toneOfVoice[0] : planPost.toneOfVoice,
+          targetAudience: Array.isArray(planPost.targetAudience) 
+            ? planPost.targetAudience.filter((aud): aud is string => typeof aud === 'string')
+            : planPost.targetAudience 
+            ? [planPost.targetAudience].filter((aud): aud is string => typeof aud === 'string')
+            : undefined,
+          length: planPost.length,
+        };
+      }).filter(post => post.scheduledFor > new Date()); // Only future dates
+    } else {
+      // Fallback to calculating dates (legacy behavior)
+      const preferredHour = campaign.settings?.preferredHour ?? 9;
+      const preferredMinute = campaign.settings?.preferredMinute ?? 0;
+      const postingDates = calculatePostingDates(
+        campaign.startDate,
+        campaign.endDate,
+        campaign.postFrequency,
+        undefined,
+        preferredHour,
+        preferredMinute
+      );
+      const futureDates = postingDates.filter(date => date > new Date());
+      
+      postsToGenerate = futureDates.map(date => ({
+        scheduledFor: date,
+        platforms: requestedPlatforms && Array.isArray(requestedPlatforms) && requestedPlatforms.length > 0
+          ? requestedPlatforms
+          : ['x'],
+      }));
+    }
 
-    // Filter out past dates
-    const futureDates = postingDates.filter(date => date > new Date());
-
-    if (futureDates.length === 0) {
+    if (postsToGenerate.length === 0) {
       return NextResponse.json(
         { error: 'No future dates available for scheduling. Please check your campaign dates.' },
         { status: 400 }
@@ -326,12 +389,12 @@ export async function POST(
 
     // Check if user has sufficient AI credits (estimate 1 credit per post)
     try {
-      await checkAICredits(userId, futureDates.length);
+      await checkAICredits(userId, postsToGenerate.length);
     } catch (error) {
       return NextResponse.json(
         { 
           error: error instanceof Error ? error.message : 'Insufficient AI credits',
-          requiredCredits: futureDates.length,
+          requiredCredits: postsToGenerate.length,
         },
         { status: 403 }
       );
@@ -348,16 +411,19 @@ export async function POST(
     let totalCreditsUsed = 0;
 
     // Generate and schedule posts
-    for (let i = 0; i < futureDates.length; i++) {
-      const scheduledDate = futureDates[i];
+    for (let i = 0; i < postsToGenerate.length; i++) {
+      const postPlan = postsToGenerate[i];
+      const scheduledDate = postPlan.scheduledFor;
+      const postPlatforms = postPlan.platforms || platforms;
       
       try {
-        // Generate AI content for this post using Discovery Engine RAG
+        // Generate AI content for this post using plan details
         const result = await generateAIContent(
           campaign,
           brandContext,
           i + 1,
-          futureDates.length
+          postsToGenerate.length,
+          postPlan // Pass plan details
         );
 
         // Track credits used for this post
@@ -372,7 +438,7 @@ export async function POST(
             text: result.content,
           },
           scheduledFor: admin.firestore.Timestamp.fromDate(scheduledDate),
-          platforms,
+          platforms: postPlatforms,
           status: 'draft',
           createdAt: admin.firestore.FieldValue.serverTimestamp(),
           updatedAt: admin.firestore.FieldValue.serverTimestamp(),
@@ -388,7 +454,7 @@ export async function POST(
           postId,
           scheduledFor: scheduledDate.toISOString(),
           content: result.content.substring(0, 100) + '...',
-          platforms,
+          platforms: postPlatforms,
         });
       } catch (error) {
         console.error(`Error generating post ${i + 1}:`, error);
@@ -411,7 +477,7 @@ export async function POST(
     }
 
     // Determine success status based on results
-    const allSucceeded = generatedPosts.length === futureDates.length;
+    const allSucceeded = generatedPosts.length === postsToGenerate.length;
     const someSucceeded = generatedPosts.length > 0;
 
     return NextResponse.json({
@@ -419,12 +485,12 @@ export async function POST(
       message: allSucceeded 
         ? `Successfully generated all ${generatedPosts.length} posts`
         : someSucceeded
-        ? `Generated ${generatedPosts.length} out of ${futureDates.length} posts. ${errors.length} failed.`
+        ? `Generated ${generatedPosts.length} out of ${postsToGenerate.length} posts. ${errors.length} failed.`
         : 'Failed to generate any posts',
       posts: generatedPosts,
       errors: errors.length > 0 ? errors : undefined,
       totalGenerated: generatedPosts.length,
-      totalScheduled: futureDates.length,
+      totalScheduled: postsToGenerate.length,
       totalFailed: errors.length,
       platforms,
       creditsUsed: totalCreditsUsed,

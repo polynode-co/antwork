@@ -16,10 +16,15 @@ const vertexAI = new VertexAI({
 
 interface PlannedPost {
   scheduledFor: string; // ISO date string
-  contentFormat: string; // e.g., "Educational", "Promotional", "Behind the Scenes", etc.
+  suggestedTime: string; // e.g., "09:00"
+  postStructure: string[]; // e.g., ["Hook → Value → CTA"]
+  format: string[]; // e.g., ["Single Image", "Video"]
+  theme: string[]; // e.g., ["Product Education", "Industry Insights"]
   platforms: string[]; // e.g., ["x", "linkedin"]
-  suggestedTime?: string; // e.g., "09:00"
-  description?: string; // Brief description of what the post should be about
+  length: string; // e.g., "Medium (1-2 paragraphs)"
+  targetAudience: string[]; // Subset of main target audience
+  primaryPurpose: string[]; // e.g., ["Educate", "Inspire"]
+  toneOfVoice: string[]; // e.g., ["Professional", "Friendly"]
 }
 
 interface CampaignPlan {
@@ -28,7 +33,7 @@ interface CampaignPlan {
   estimatedPosts: number;
 }
 
-// Helper function to calculate posting dates
+// Helper function to calculate posting dates based on posting frequency
 function calculatePostingDates(
   startDate: Date,
   endDate: Date,
@@ -38,25 +43,63 @@ function calculatePostingDates(
   const start = new Date(startDate);
   const end = new Date(endDate);
   
-  // Parse posting frequency
-  let intervalDays = 7; // default weekly
-  if (postingFrequency.toLowerCase().includes('daily')) {
-    intervalDays = 1;
-  } else if (postingFrequency.toLowerCase().includes('weekly')) {
-    intervalDays = 7;
-  } else if (postingFrequency.toLowerCase().includes('bi-weekly')) {
-    intervalDays = 14;
-  } else if (postingFrequency.toLowerCase().includes('monthly')) {
-    intervalDays = 30;
+  // Calculate total days in campaign
+  const totalDays = Math.ceil((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)) + 1;
+  
+  // Parse posting frequency to determine number of posts
+  const freqLower = postingFrequency.toLowerCase();
+  let numberOfPosts = 1;
+  
+  if (freqLower.includes('multiple times per day') || freqLower.includes('multiple')) {
+    // 2 posts per day
+    numberOfPosts = totalDays * 2;
+  } else if (freqLower.includes('once per day') || freqLower.includes('daily')) {
+    // 1 post per day
+    numberOfPosts = totalDays;
+  } else if (freqLower.includes('3-5 times per week') || freqLower.includes('3-5')) {
+    // ~4 posts per week
+    numberOfPosts = Math.ceil((totalDays / 7) * 4);
+  } else if (freqLower.includes('2-3 times per week') || freqLower.includes('2-3')) {
+    // ~2.5 posts per week
+    numberOfPosts = Math.ceil((totalDays / 7) * 2.5);
+  } else if (freqLower.includes('once per week') || freqLower.includes('weekly')) {
+    // 1 post per week
+    numberOfPosts = Math.max(1, Math.ceil(totalDays / 7));
+  } else if (freqLower.includes('few times per month') || freqLower.includes('monthly')) {
+    // ~3 posts per month
+    numberOfPosts = Math.ceil((totalDays / 30) * 3);
+  } else if (freqLower.includes('bi-weekly')) {
+    // 1 post every 2 weeks
+    numberOfPosts = Math.max(1, Math.ceil(totalDays / 14));
+  } else {
+    // Default: weekly
+    numberOfPosts = Math.max(1, Math.ceil(totalDays / 7));
   }
   
-  const currentDate = new Date(start);
-  currentDate.setHours(9, 0, 0, 0); // Default to 9 AM
+  // Ensure at least 1 post
+  numberOfPosts = Math.max(1, numberOfPosts);
   
-  while (currentDate <= end) {
-    dates.push(new Date(currentDate));
-    currentDate.setDate(currentDate.getDate() + intervalDays);
+  // Distribute posts evenly across the date range
+  if (numberOfPosts === 1) {
+    // Single post in the middle of the campaign
+    const midDate = new Date(start.getTime() + (end.getTime() - start.getTime()) / 2);
+    midDate.setHours(9, 0, 0, 0);
+    dates.push(midDate);
+  } else {
+    // Distribute posts evenly across the date range
+    const interval = (end.getTime() - start.getTime()) / (numberOfPosts - 1);
+    for (let i = 0; i < numberOfPosts; i++) {
+      const postDate = new Date(start.getTime() + (interval * i));
+      postDate.setHours(9, 0, 0, 0);
+      // Only add if within date range
+      if (postDate >= start && postDate <= end) {
+        dates.push(postDate);
+      }
+    }
   }
+  
+  // Sort dates chronologically
+  dates.sort((a, b) => a.getTime() - b.getTime());
   
   return dates;
 }
@@ -66,14 +109,23 @@ export async function POST(
   { params }: { params: { campaignId: string } }
 ) {
   try {
-    const body = await request.json();
-    const { userId, workspaceId, platforms: requestedPlatforms } = body;
+    let body;
+    try {
+      body = await request.json();
+    } catch {
+      return NextResponse.json(
+        { error: 'Invalid request body. Expected JSON with userId and workspaceId.' },
+        { status: 400 }
+      );
+    }
+
+    const { userId, workspaceId, platforms: requestedPlatforms } = body || {};
     const campaignId = params.campaignId;
 
     // Validate required fields
     if (!userId || !workspaceId || !campaignId) {
       return NextResponse.json(
-        { error: 'Missing required fields' },
+        { error: 'Missing required fields: userId, workspaceId, and campaignId are required' },
         { status: 400 }
       );
     }
@@ -111,11 +163,12 @@ export async function POST(
 
     const brandDna = brandDnaQuery.docs[0].data() as BrandDNA;
 
-    // Calculate posting dates
+    // Calculate posting dates based on posting frequency from settings or postFrequency
+    const postingFrequency = campaign.settings?.postingFrequency || campaign.postFrequency || 'weekly'
     const postingDates = calculatePostingDates(
       campaign.startDate,
       campaign.endDate,
-      campaign.postFrequency || 'weekly'
+      postingFrequency
     );
 
     // Get existing scheduled posts to avoid conflicts
@@ -133,13 +186,49 @@ export async function POST(
       };
     });
 
-    // Prepare context for Gemini
+    // Get available content formats from campaign settings
+    // Filter out disabled formats (Image, Video, Carousel) - only Text is supported for now
+    const rawFormats = Array.isArray(campaign.settings?.contentFormats) && campaign.settings.contentFormats.length > 0
+      ? campaign.settings.contentFormats
+      : ['Text'] // Default to Text if no formats specified
+    
+    // Only allow Text format for now (filter out Image, Video, Carousel)
+    const availableFormats = rawFormats.filter(f => f === 'Text')
+    
+    // If no Text format found after filtering, force Text
+    if (availableFormats.length === 0) {
+      availableFormats.push('Text')
+    }
+    
+    // Get content length and ensure it's not "Varies by platform"
+    const contentLength = campaign.settings?.contentLength || 'Medium (1-2 paragraphs)'
+    const validLength = contentLength === 'Varies by platform' 
+      ? 'Medium (1-2 paragraphs)' 
+      : contentLength
+
+    // Prepare context for Gemini - include all form data
     const campaignContext = {
       name: campaign.name,
+      description: campaign.description || '',
       startDate: campaign.startDate.toISOString(),
       endDate: campaign.endDate.toISOString(),
       targetAudience: campaign.settings?.targetAudience || '',
-      contentTheme: campaign.settings?.contentTheme || '',
+      // Demographics
+      ageRange: Array.isArray(campaign.settings?.ageRange) 
+        ? campaign.settings.ageRange.join(', ') 
+        : '',
+      gender: campaign.settings?.gender || '',
+      location: Array.isArray(campaign.settings?.location) 
+        ? campaign.settings.location.join(', ') 
+        : '',
+      incomeLevel: campaign.settings?.incomeLevel || '',
+      businessType: campaign.settings?.businessType || '',
+      // Content Guidelines
+      contentTheme: Array.isArray(campaign.settings?.contentTheme)
+        ? campaign.settings.contentTheme.join(', ')
+        : campaign.settings?.contentTheme || '',
+      keyMessages: campaign.settings?.keyMessages || '',
+      doNotMention: campaign.settings?.doNotMention || '',
       contentPurpose: Array.isArray(campaign.settings?.contentPurpose) 
         ? campaign.settings.contentPurpose.join(', ') 
         : campaign.settings?.contentPurpose || '',
@@ -149,12 +238,11 @@ export async function POST(
       postStructure: Array.isArray(campaign.settings?.postStructure)
         ? campaign.settings.postStructure.join(', ')
         : campaign.settings?.postStructure || '',
-      contentFormats: Array.isArray(campaign.settings?.contentFormats)
-        ? campaign.settings.contentFormats.join(', ')
-        : campaign.settings?.contentFormats || '',
-      contentLength: campaign.settings?.contentLength || '',
-      postingFrequency: campaign.postFrequency,
-      platforms: requestedPlatforms || [],
+      contentFormats: availableFormats.join(', '),
+      availableFormats: availableFormats, // Keep as array for validation
+      contentLength: validLength,
+      postingFrequency: campaign.settings?.postingFrequency || campaign.postFrequency || 'weekly',
+      platforms: requestedPlatforms || campaign.settings?.platforms || [],
       numberOfPosts: postingDates.length,
     };
 
@@ -177,18 +265,30 @@ export async function POST(
 
 CAMPAIGN DETAILS:
 - Campaign Name: ${campaignContext.name}
+${campaignContext.description ? `- Description: ${campaignContext.description}` : ''}
 - Start Date: ${campaignContext.startDate}
 - End Date: ${campaignContext.endDate}
-- Target Audience: ${campaignContext.targetAudience}
-- Content Theme: ${campaignContext.contentTheme}
+- Posting Frequency: ${campaignContext.postingFrequency}
+- Number of Posts: ${campaignContext.numberOfPosts}
+- Platforms: ${campaignContext.platforms.join(', ')}
+
+TARGET AUDIENCE:
+- Target Audience Description: ${campaignContext.targetAudience}
+${campaignContext.ageRange ? `- Age Range: ${campaignContext.ageRange}` : ''}
+${campaignContext.gender ? `- Gender: ${campaignContext.gender}` : ''}
+${campaignContext.location ? `- Location: ${campaignContext.location}` : ''}
+${campaignContext.incomeLevel ? `- Income Level: ${campaignContext.incomeLevel}` : ''}
+${campaignContext.businessType ? `- Business Type: ${campaignContext.businessType}` : ''}
+
+CONTENT GUIDELINES:
+- Content Themes: ${campaignContext.contentTheme}
 - Content Purpose: ${campaignContext.contentPurpose}
 - Tone of Voice: ${campaignContext.toneOfVoice}
 - Post Structure: ${campaignContext.postStructure}
 - Content Formats: ${campaignContext.contentFormats}
 - Content Length: ${campaignContext.contentLength}
-- Posting Frequency: ${campaignContext.postingFrequency}
-- Platforms: ${campaignContext.platforms.join(', ')}
-- Number of Posts: ${campaignContext.numberOfPosts}
+${campaignContext.keyMessages ? `- Key Messages: ${campaignContext.keyMessages}` : ''}
+${campaignContext.doNotMention ? `- Topics to Avoid: ${campaignContext.doNotMention}` : ''}
 
 BRAND CONTEXT:
 - Brand Name: ${brandContext.brandName}
@@ -207,12 +307,17 @@ Create a strategic campaign plan with the following structure:
 
 1. Overall Strategy: A brief description of the campaign strategy and approach.
 
-2. Post Schedule: For each of the ${campaignContext.numberOfPosts} posting dates, provide:
-   - Scheduled Date/Time (ISO format)
-   - Content Format/Type (e.g., "Educational", "Promotional", "Behind the Scenes", "User Testimonial", "Product Feature", "Industry Insight", "Question/Engagement", "Storytelling", etc.)
-   - Platforms (array of platform names: ${campaignContext.platforms.join(', ')})
-   - Suggested Time (HH:MM format, consider optimal posting times for each platform)
-   - Brief Description (1-2 sentences about what the post should cover)
+2. Post Schedule: For each of the ${campaignContext.numberOfPosts} posting dates, provide labels/categories:
+   - scheduledFor: ISO date string (must match one of the posting dates)
+   - suggestedTime: HH:MM format (consider optimal posting times for each platform)
+   - postStructure: Array of 1-3 post structures from: ${campaignContext.postStructure || 'Hook → Value → CTA, Story → Lesson → Invite, Problem → Solution → Benefit, Question → Insight → Call to Action, Fact → Explanation → Takeaway, Tip → Why it Works → CTA, Quote → Reflection → Engagement, Hook → Story → CTA, Problem → Agitation → Solution (PAS), Before → After → Bridge (BAB)'}
+   - format: Array of 1-2 content formats. CRITICAL: You MUST ONLY use "Text" format. Do NOT use "Image", "Video", "Carousel", or any other format. Only "Text" is currently supported. Use exactly: ${availableFormats.map(f => `"${f}"`).join(', ')}.
+   - theme: Array of 1-2 themes from: ${campaignContext.contentTheme || 'Product Education, Industry Insights, Customer Stories, Behind-the-scenes, Tips & How-tos, Company News, Case Studies, Trends & Analysis'}
+   - platforms: Array of platform names from: ${campaignContext.platforms.join(', ')}
+   - length: Content length. MUST be exactly: "${campaignContext.contentLength}". Do NOT use "Varies by platform" or any other value.
+   - targetAudience: Array of 1-2 specific audience segments (subset of main target audience, e.g., "Young professionals", "Small business owners", "Tech enthusiasts")
+   - primaryPurpose: Array of 1-2 purposes from: ${campaignContext.contentPurpose || 'Educate, Inspire, Entertain, Sell, Build community, Build brand awareness, Generate leads, Showcase products'}
+   - toneOfVoice: Array of 1-2 tones from: ${campaignContext.toneOfVoice || 'Professional, Casual, Friendly, Authoritative, Conversational, Playful, Inspirational, Educational, Empathetic, Bold'}
 
 Return your response as a JSON object with this exact structure:
 {
@@ -220,22 +325,32 @@ Return your response as a JSON object with this exact structure:
   "posts": [
     {
       "scheduledFor": "2024-01-15T09:00:00.000Z",
-      "contentFormat": "Educational",
-      "platforms": ["x", "linkedin"],
       "suggestedTime": "09:00",
-      "description": "Brief description of what this post should cover..."
+      "postStructure": ["Hook → Value → CTA"],
+      "format": ["Text"],
+      "theme": ["Product Education"],
+      "platforms": ["x", "linkedin"],
+      "length": "Medium (1-2 paragraphs)",
+      "targetAudience": ["Young professionals"],
+      "primaryPurpose": ["Educate"],
+      "toneOfVoice": ["Professional"]
     },
     ...
   ]
 }
 
-IMPORTANT:
-- Distribute content formats evenly across the campaign
+IMPORTANT REQUIREMENTS:
+- Create EXACTLY ${campaignContext.numberOfPosts} posts (one for each posting date)
+- Each post should ONLY have labels/chips - NO descriptions or content
+- Use ALL the provided information: demographics, content guidelines, key messages, and topics to avoid
+- Distribute themes and purposes evenly across the campaign
 - Vary posting times based on platform best practices
-- Ensure posts align with brand tone and values
-- Avoid scheduling conflicts with existing posts
-- Consider the campaign theme and purpose for each post
-- Make sure each post has at least one platform assigned`;
+- Vary targetAudience segments to reach different parts of the main target audience
+- Each post must have a unique scheduledFor date matching one of the posting dates provided
+- All label arrays should have 1-2 items (except platforms which can have multiple)
+- Make sure each post has at least one platform assigned
+- CRITICAL FORMAT REQUIREMENT: The format field MUST ALWAYS be ["Text"] for EVERY post. You MUST NEVER use "Image", "Video", "Carousel", or any other format. These formats are not supported. Every single post must have format: ["Text"] and nothing else.
+- CRITICAL: length field MUST be exactly "${campaignContext.contentLength}". Never use "Varies by platform" or any other value.`;
 
     // Generate content with Vertex AI
     const result = await model.generateContent({
@@ -269,40 +384,128 @@ IMPORTANT:
       planJson = JSON.parse(jsonString);
     } catch {
       console.error('Failed to parse Gemini response:', text);
-      // Fallback: create a basic plan structure
+      // Fallback: create a basic plan structure with labels
+      const defaultStructures = ['Hook → Value → CTA', 'Story → Lesson → Invite', 'Problem → Solution → Benefit']
+      const defaultThemes = Array.isArray(campaign.settings?.contentTheme) && campaign.settings.contentTheme.length > 0
+        ? campaign.settings.contentTheme
+        : ['Product Education', 'Industry Insights']
+      const defaultPurposes = Array.isArray(campaign.settings?.contentPurpose) && campaign.settings.contentPurpose.length > 0
+        ? campaign.settings.contentPurpose
+        : ['Educate', 'Inspire']
+      const defaultTones = Array.isArray(campaign.settings?.toneOfVoice) && campaign.settings.toneOfVoice.length > 0
+        ? campaign.settings.toneOfVoice
+        : ['Professional', 'Friendly']
+      
       planJson = {
         strategy: 'Strategic campaign plan focusing on engaging the target audience with varied content formats.',
         posts: postingDates.map((date, idx) => ({
           scheduledFor: date.toISOString(),
-          contentFormat: ['Educational', 'Promotional', 'Behind the Scenes', 'User Testimonial', 'Industry Insight'][idx % 5],
-          platforms: requestedPlatforms || ['x'],
           suggestedTime: '09:00',
-          description: `Post ${idx + 1} for ${campaign.name}`,
+          postStructure: [defaultStructures[idx % defaultStructures.length]],
+          format: ['Text'], // Always use Text format only
+          theme: [defaultThemes[idx % defaultThemes.length]],
+          platforms: requestedPlatforms || campaign.settings?.platforms || ['x'],
+          length: validLength,
+          targetAudience: [campaign.settings?.targetAudience || 'General audience'],
+          primaryPurpose: [defaultPurposes[idx % defaultPurposes.length]],
+          toneOfVoice: [defaultTones[idx % defaultTones.length]],
         })),
         estimatedPosts: postingDates.length,
       };
     }
 
     // Validate and enhance the plan
+    const defaultStructures = ['Hook → Value → CTA', 'Story → Lesson → Invite', 'Problem → Solution → Benefit']
+    const defaultThemes = Array.isArray(campaign.settings?.contentTheme) && campaign.settings.contentTheme.length > 0
+      ? campaign.settings.contentTheme
+      : ['Product Education', 'Industry Insights']
+    const defaultPurposes = Array.isArray(campaign.settings?.contentPurpose) && campaign.settings.contentPurpose.length > 0
+      ? campaign.settings.contentPurpose
+      : ['Educate', 'Inspire']
+    const defaultTones = Array.isArray(campaign.settings?.toneOfVoice) && campaign.settings.toneOfVoice.length > 0
+      ? campaign.settings.toneOfVoice
+      : ['Professional', 'Friendly']
+    
     if (!planJson.posts || !Array.isArray(planJson.posts)) {
       planJson.posts = postingDates.map((date, idx) => ({
         scheduledFor: date.toISOString(),
-        contentFormat: 'General',
-        platforms: requestedPlatforms || ['x'],
         suggestedTime: '09:00',
-        description: `Post ${idx + 1}`,
+        postStructure: [defaultStructures[idx % defaultStructures.length]],
+        format: ['Text'], // Always use Text format only
+        theme: [defaultThemes[idx % defaultThemes.length]],
+        platforms: requestedPlatforms || campaign.settings?.platforms || ['x'],
+        length: validLength,
+        targetAudience: [campaign.settings?.targetAudience || 'General audience'],
+        primaryPurpose: [defaultPurposes[idx % defaultPurposes.length]],
+        toneOfVoice: [defaultTones[idx % defaultTones.length]],
       }));
     }
 
-    // Ensure all posts have required fields
+    // Ensure all posts have required fields with proper structure
     planJson.posts = planJson.posts.map((post, idx) => ({
       scheduledFor: post.scheduledFor || postingDates[idx]?.toISOString() || new Date().toISOString(),
-      contentFormat: post.contentFormat || 'General',
+      suggestedTime: post.suggestedTime || '09:00',
+      postStructure: Array.isArray(post.postStructure) && post.postStructure.length > 0
+        ? post.postStructure
+        : [defaultStructures[idx % defaultStructures.length]],
+      format: (() => {
+        if (Array.isArray(post.format) && post.format.length > 0) {
+          // Normalize format names to match available formats (case-insensitive, handle variations)
+          const normalizedFormats = post.format.map(f => {
+            const normalized = f.trim()
+            // Try exact match first - only allow Text
+            if (normalized === 'Text') {
+              return 'Text'
+            }
+            // Try case-insensitive match - only for Text
+            if (normalized.toLowerCase() === 'text') {
+              return 'Text'
+            }
+            // Handle common variations - but only allow Text
+            const variations: Record<string, string> = {
+              'text': 'Text',
+              'text post': 'Text',
+            }
+            const lowerNormalized = normalized.toLowerCase()
+            if (variations[lowerNormalized] === 'Text') {
+              return 'Text'
+            }
+            // Reject any format that's not Text
+            if (normalized.toLowerCase().includes('image') || 
+                normalized.toLowerCase().includes('video') || 
+                normalized.toLowerCase().includes('carousel')) {
+              return null // Reject non-Text formats
+            }
+            return null
+          }).filter((f): f is 'Text' => f === 'Text')
+          
+          // If we have valid formats after normalization, use them (but only Text)
+          const textOnlyFormats = normalizedFormats.filter(f => f === 'Text')
+          if (textOnlyFormats.length > 0) {
+            return ['Text'] // Always return only Text
+          }
+        }
+        // Fallback to Text only
+        return ['Text']
+      })(),
+      theme: Array.isArray(post.theme) && post.theme.length > 0
+        ? post.theme
+        : [defaultThemes[idx % defaultThemes.length]],
       platforms: Array.isArray(post.platforms) && post.platforms.length > 0 
         ? post.platforms 
-        : requestedPlatforms || ['x'],
-      suggestedTime: post.suggestedTime || '09:00',
-      description: post.description || `Post ${idx + 1}`,
+        : requestedPlatforms || campaign.settings?.platforms || ['x'],
+      length: (post.length && post.length !== 'Varies by platform') 
+        ? post.length 
+        : validLength, // Ensure length is never "Varies by platform"
+      targetAudience: Array.isArray(post.targetAudience) && post.targetAudience.length > 0
+        ? post.targetAudience
+        : [campaign.settings?.targetAudience || 'General audience'],
+      primaryPurpose: Array.isArray(post.primaryPurpose) && post.primaryPurpose.length > 0
+        ? post.primaryPurpose
+        : [defaultPurposes[idx % defaultPurposes.length]],
+      toneOfVoice: Array.isArray(post.toneOfVoice) && post.toneOfVoice.length > 0
+        ? post.toneOfVoice
+        : [defaultTones[idx % defaultTones.length]],
     }));
 
     planJson.estimatedPosts = planJson.posts.length;

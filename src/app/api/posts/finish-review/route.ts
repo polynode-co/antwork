@@ -232,13 +232,35 @@ export async function POST(request: NextRequest) {
       campaignId = firstPost.data()?.campaignId || null;
     }
 
-    // Mark review as completed if we have a campaignId and at least one decision was successfully processed
+    // Mark review as completed and update campaign status if we have a campaignId and at least one decision was successfully processed
     if (campaignId && totalSuccess > 0) {
       try {
-        await adminDb.collection('campaigns').doc(campaignId).update({
-          reviewCompletedAt: admin.firestore.FieldValue.serverTimestamp(),
-          updatedAt: admin.firestore.FieldValue.serverTimestamp(),
-        });
+        const campaignDoc = await adminDb.collection('campaigns').doc(campaignId).get();
+        if (campaignDoc.exists) {
+          const campaignData = campaignDoc.data();
+          const now = new Date();
+          
+          // Determine new status based on campaign dates
+          let newStatus: 'scheduled' | 'running' | 'published' = 'scheduled';
+          if (campaignData?.startDate && campaignData?.endDate) {
+            const startDate = campaignData.startDate.toDate ? campaignData.startDate.toDate() : new Date(campaignData.startDate);
+            const endDate = campaignData.endDate.toDate ? campaignData.endDate.toDate() : new Date(campaignData.endDate);
+            
+            if (now >= startDate && now <= endDate) {
+              newStatus = 'running';
+            } else if (now > endDate) {
+              newStatus = 'published';
+            } else {
+              newStatus = 'scheduled';
+            }
+          }
+          
+          await adminDb.collection('campaigns').doc(campaignId).update({
+            reviewCompletedAt: admin.firestore.FieldValue.serverTimestamp(),
+            status: newStatus,
+            updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+          });
+        }
       } catch (error) {
         console.error(`Error updating campaign ${campaignId} review completion:`, error);
         // Don't fail the whole request if campaign update fails

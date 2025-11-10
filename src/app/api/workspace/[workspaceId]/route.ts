@@ -90,6 +90,16 @@ export async function DELETE(
         await postDoc.ref.delete();
       }
       
+      // Delete the campaign plan if it exists
+      try {
+        const planDoc = await adminDb.collection('campaign_plans').doc(campaignId).get();
+        if (planDoc.exists) {
+          await planDoc.ref.delete();
+        }
+      } catch (planError) {
+        console.error(`Error deleting campaign plan ${campaignId}:`, planError);
+      }
+      
       // Delete the campaign
       await campaignDoc.ref.delete();
     }

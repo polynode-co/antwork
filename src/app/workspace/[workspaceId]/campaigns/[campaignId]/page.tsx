@@ -4,7 +4,7 @@ import React from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useAuth } from '@/components/auth/auth-context'
-import { ArrowLeft, Calendar, CalendarDays, Repeat, FileText, Clock, CheckCircle2, AlertCircle, ChevronDown, ChevronUp, Target, Sparkles } from 'lucide-react'
+import { ArrowLeft, Calendar, CalendarDays, Repeat, FileText, Clock, CheckCircle2, AlertCircle, ChevronDown, ChevronUp, Target, Sparkles, Edit, Trash2, MoreVertical } from 'lucide-react'
 import Image from 'next/image'
 import { FiltersSearch } from '@/components/ui/filters-search'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
@@ -19,6 +19,21 @@ import { EmptyState } from '@/components/ui/empty-state'
 import { ScheduledPost } from '@/types/database'
 import { POST_STATUS_COLORS } from '@/lib/status-constants'
 import { DeletePostConfirmationDialog } from '@/components/posts/delete-post-confirmation-dialog'
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 
 import { getCampaignStatus } from '@/lib/campaign-status'
 
@@ -28,7 +43,7 @@ export default function CampaignDetailsPage() {
   const workspaceId = params.workspaceId as string
   const campaignId = params.campaignId as string
   
-  const { campaigns, scheduledPosts, refreshPosts, currentWorkspace } = useWorkspace()
+  const { campaigns, scheduledPosts, refreshPosts, refreshData, currentWorkspace } = useWorkspace()
   const { user } = useAuth()
   const { socialAccounts } = useSocialAccounts()
   const [selectedPost, setSelectedPost] = React.useState<ScheduledPost | null>(null)
@@ -53,6 +68,8 @@ export default function CampaignDetailsPage() {
   })
   
   const [hasPlan, setHasPlan] = React.useState<boolean>(false)
+  const [showDeleteCampaignDialog, setShowDeleteCampaignDialog] = React.useState(false)
+  const [isDeletingCampaign, setIsDeletingCampaign] = React.useState(false)
   
   const campaign = campaigns.find(c => c.id === campaignId)
   const campaignPosts = scheduledPosts.filter(post => post.campaignId === campaignId)
@@ -291,7 +308,52 @@ export default function CampaignDetailsPage() {
     }
   }
 
-  const campaignStatus = getCampaignStatus(campaign, campaignPosts, hasPlan)
+  const campaignStatus = campaign ? getCampaignStatus(campaign) : { status: 'planning', label: 'Planning', color: 'bg-yellow-100 text-yellow-700' }
+
+  const handleDeleteCampaign = async () => {
+    if (!campaign || !user?.uid) return
+
+    try {
+      setIsDeletingCampaign(true)
+      
+      const response = await fetch(`/api/campaigns/${campaignId}/delete`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          userId: user.uid,
+        }),
+      })
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({ error: 'Unknown error' }))
+        throw new Error(errorData.error || 'Failed to delete campaign')
+      }
+
+      const result = await response.json()
+      
+      await refreshData()
+      
+      const successMessage = result.postsDeleted > 0 
+        ? `Campaign and ${result.postsDeleted} associated posts deleted successfully!`
+        : 'Campaign deleted successfully!'
+      toast.success(successMessage)
+      
+      // Redirect to campaigns list
+      router.push(`/workspace/${workspaceId}/campaigns`)
+    } catch (error) {
+      console.error('Error deleting campaign:', error)
+      toast.error(error instanceof Error ? error.message : 'Failed to delete campaign')
+    } finally {
+      setIsDeletingCampaign(false)
+      setShowDeleteCampaignDialog(false)
+    }
+  }
+
+  const handleEditCampaign = () => {
+    router.push(`/workspace/${workspaceId}/campaigns/${campaignId}/edit`)
+  }
 
   // Get platform logo path
   const getPlatformLogo = (platform: string): string | null => {
@@ -380,6 +442,50 @@ export default function CampaignDetailsPage() {
                   })}
                 </div>
               )}
+            </div>
+            <div className="flex items-center gap-2">
+              {hasPlan && (
+                <Button
+                  onClick={() => {
+                    if (campaignStatus.status === 'in_review') {
+                      router.push(`/workspace/${workspaceId}/campaigns/${campaignId}/review`)
+                    } else {
+                      router.push(`/workspace/${workspaceId}/campaigns/${campaignId}/plan`)
+                    }
+                  }}
+                  className="bg-palette-gold hover:bg-palette-gold/90 text-palette-navy font-semibold"
+                >
+                  <Sparkles className="h-4 w-4 mr-2" />
+                  {campaignStatus.status === 'in_review' ? 'View Campaign Review' : 'View Campaign Plan'}
+                </Button>
+              )}
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    variant="outline"
+                    size="icon"
+                    className="border-gray-300 bg-white hover:bg-gray-50"
+                  >
+                    <MoreVertical className="h-4 w-4" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="bg-white border-gray-300">
+                  <DropdownMenuItem
+                    onClick={handleEditCampaign}
+                    className="cursor-pointer"
+                  >
+                    <Edit className="h-4 w-4 mr-2" />
+                    Edit Campaign
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onClick={() => setShowDeleteCampaignDialog(true)}
+                    className="cursor-pointer text-red-600 focus:text-red-600"
+                  >
+                    <Trash2 className="h-4 w-4 mr-2" />
+                    Delete Campaign
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </div>
           </div>
         </div>
@@ -589,16 +695,22 @@ export default function CampaignDetailsPage() {
         )}
 
         {/* Filtered Posts */}
-        {campaignStatus.status === 'planning' ? (
+        {campaignStatus.status === 'planning' || (campaignStatus.status === 'in_review' && filteredPosts.length === 0) ? (
           <EmptyState
             icon={FileText}
             title="No posts yet"
-            description="Create a campaign plan to generate posts for this campaign"
-            action={{
-              label: 'View Campaign Plan',
-              onClick: () => router.push(`/workspace/${workspaceId}/campaigns/${campaignId}/plan`),
+            description={hasPlan ? (campaignStatus.status === 'in_review' ? "Review and approve your generated posts" : "View your campaign plan to manage posts") : "Create a campaign plan to generate posts for this campaign"}
+            action={hasPlan ? {
+              label: campaignStatus.status === 'in_review' ? 'View Campaign Review' : 'View Campaign Plan',
+              onClick: () => {
+                if (campaignStatus.status === 'in_review') {
+                  router.push(`/workspace/${workspaceId}/campaigns/${campaignId}/review`)
+                } else {
+                  router.push(`/workspace/${workspaceId}/campaigns/${campaignId}/plan`)
+                }
+              },
               icon: Sparkles,
-            }}
+            } : undefined}
           />
         ) : filteredPosts.length > 0 ? (
           <div className="space-y-8">
@@ -777,6 +889,36 @@ export default function CampaignDetailsPage() {
         }}
         isDeleting={isDeleting}
       />
+
+      {/* Delete Campaign Confirmation Dialog */}
+      <AlertDialog open={showDeleteCampaignDialog} onOpenChange={setShowDeleteCampaignDialog}>
+        <AlertDialogContent className="bg-white border border-gray-300">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2 text-lg font-semibold text-palette-navy">
+              <Trash2 className="h-5 w-5 text-red-600" />
+              Delete Campaign
+            </AlertDialogTitle>
+            <AlertDialogDescription className="text-sm text-gray-600 pt-2">
+              Are you sure you want to delete &quot;{campaign?.name}&quot;? This will also delete all associated posts. This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel 
+              disabled={isDeletingCampaign}
+              className="border-gray-300 hover:bg-gray-50"
+            >
+              Cancel
+            </AlertDialogCancel>
+            <Button
+              onClick={handleDeleteCampaign}
+              disabled={isDeletingCampaign}
+              className="bg-red-600 text-white hover:bg-red-700 focus:ring-red-600"
+            >
+              {isDeletingCampaign ? 'Deleting...' : 'Delete Campaign'}
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }
