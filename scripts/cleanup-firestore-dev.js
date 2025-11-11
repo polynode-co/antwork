@@ -43,6 +43,7 @@ const COLLECTIONS = [
   'workspace_invitations',
   'feature_requests',
   'bug_reports',
+  'campaign_plans',
   'support_requests',
   'workspaces',
   'users',

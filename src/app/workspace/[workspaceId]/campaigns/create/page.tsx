@@ -3,7 +3,6 @@
 import React from 'react'
 import { flushSync } from 'react-dom'
 import { useAuth } from '@/components/auth/auth-context'
-import { useWorkspace } from '@/contexts/workspace-context'
 import { useRouter, useParams } from 'next/navigation'
 import Link from 'next/link'
 import { toast } from 'sonner'
@@ -18,14 +17,13 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { PlatformSelector, useSocialAccounts } from '@/components/forms/shared/platform-selector'
-import { Sparkles, ArrowLeft, CalendarDays, Target, FileText, Megaphone, Layout, Type, Repeat, UserCircle } from 'lucide-react'
+import { Sparkles, ArrowLeft, CalendarDays, Target, FileText, Megaphone, Layout, Type, Repeat, UserCircle, MessageSquare } from 'lucide-react'
 import { FixedActionButton } from '@/components/ui/fixed-action-button'
 import { CampaignGenerationOverlay } from '@/components/ui/campaign-generation-overlay'
 import { BrandedLoading } from '@/components/ui/branded-loading'
 import { calculateBrandDnaCompletion } from '@/lib/brand-dna-completion'
 import { Badge } from '@/components/ui/badge'
 import { X } from 'lucide-react'
-import { MultiSelect } from '@/components/ui/multi-select'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 
 // Multi-select chip component (matching brand DNA page)
@@ -36,9 +34,10 @@ interface MultiSelectChipsProps {
   colorClass?: string
   bypassLimitOptions?: string[]
   disabledOptions?: string[]
+  size?: 'sm' | 'md' | 'lg'
 }
 
-function MultiSelectChips({ options, selected, onChange, colorClass = 'bg-palette-navy', bypassLimitOptions = [], disabledOptions = [] }: MultiSelectChipsProps) {
+function MultiSelectChips({ options, selected, onChange, colorClass = 'bg-palette-navy', bypassLimitOptions = [], disabledOptions = [], size = 'md' }: MultiSelectChipsProps) {
   const MAX_SELECTIONS = 5
   
   const toggleOption = (option: string) => {
@@ -55,6 +54,19 @@ function MultiSelectChips({ options, selected, onChange, colorClass = 'bg-palett
   }
 
   const allItems = Array.from(new Set([...options, ...selected]))
+
+  // Size classes
+  const sizeClasses = {
+    sm: 'px-2.5 py-1 text-xs',
+    md: 'px-3 py-1.5 text-sm',
+    lg: 'px-4 py-2 text-base'
+  }
+
+  const iconSizes = {
+    sm: 'h-3 w-3',
+    md: 'h-3.5 w-3.5',
+    lg: 'h-4 w-4'
+  }
 
   return (
     <TooltipProvider delayDuration={200}>
@@ -73,11 +85,11 @@ function MultiSelectChips({ options, selected, onChange, colorClass = 'bg-palett
                       : isSelected 
                         ? `${colorClass} text-white hover:brightness-110 border-transparent shadow-sm cursor-pointer hover:scale-105 active:scale-95` 
                         : 'bg-white border-gray-300 text-palette-navy hover:border-gray-400 hover:bg-gray-50/80 hover:shadow-sm cursor-pointer hover:scale-105 active:scale-95'
-                  } px-3 py-1.5 text-sm font-medium`}
+                  } ${sizeClasses[size]} font-medium`}
                   onClick={() => toggleOption(item)}
                 >
                   {item}
-                  {isSelected && !isDisabled && <X className="ml-1.5 h-3.5 w-3.5 inline-flex items-center" />}
+                  {isSelected && !isDisabled && <X className={`ml-1.5 ${iconSizes[size]} inline-flex items-center`} />}
                 </Badge>
               </TooltipTrigger>
               {isDisabled && (
@@ -164,12 +176,11 @@ export default function CreateCampaignPage() {
   const params = useParams()
   const workspaceId = params.workspaceId as string
   const { user } = useAuth()
-  const { refreshData, setCurrentCampaign } = useWorkspace()
   const router = useRouter()
 
   // Brand profile state
-  const [isProfileComplete, setIsProfileComplete] = React.useState<boolean>(false)
-  const [profileCompletion, setProfileCompletion] = React.useState<number>(0)
+  const [, setIsProfileComplete] = React.useState<boolean>(false)
+  const [, setProfileCompletion] = React.useState<number>(0)
   const [isLoadingBrandDna, setIsLoadingBrandDna] = React.useState(true)
 
   // Form state
@@ -189,7 +200,7 @@ export default function CreateCampaignPage() {
     keyMessages: '',
     doNotMention: '',
     toneOfVoice: [] as string[],
-    contentPurpose: [] as string[],
+    contentPurpose: '',
     postStructure: [] as string[],
     contentFormats: [] as string[],
     contentLength: [] as string[],
@@ -201,8 +212,9 @@ export default function CreateCampaignPage() {
   // Input states for custom chip creation
   const [contentThemeInput, setContentThemeInput] = React.useState('')
   const [toneOfVoiceInput, setToneOfVoiceInput] = React.useState('')
-  const [contentPurposeInput, setContentPurposeInput] = React.useState('')
   const [locationInput, setLocationInput] = React.useState('')
+  const [postStructureInput, setPostStructureInput] = React.useState('')
+  const [contentPurposeInput, setContentPurposeInput] = React.useState('')
   const [isSubmitting, setIsSubmitting] = React.useState(false)
   const [isGeneratingPlan, setIsGeneratingPlan] = React.useState(false)
   const [genOpen, setGenOpen] = React.useState(false)
@@ -288,8 +300,13 @@ export default function CreateCampaignPage() {
             }
           }
           
-          if (contentGuidelines.contentPurpose && Array.isArray(contentGuidelines.contentPurpose)) {
-            setFormData(prev => ({ ...prev, contentPurpose: contentGuidelines.contentPurpose! }))
+          if (contentGuidelines.contentPurpose) {
+            const purpose = Array.isArray(contentGuidelines.contentPurpose) 
+              ? contentGuidelines.contentPurpose[0] 
+              : contentGuidelines.contentPurpose
+            if (purpose) {
+              setFormData(prev => ({ ...prev, contentPurpose: purpose }))
+            }
           }
           
           if (contentGuidelines.postStructure && Array.isArray(contentGuidelines.postStructure)) {
@@ -381,7 +398,7 @@ export default function CreateCampaignPage() {
     }
 
     // Required Content Guidelines fields
-    if (formData.contentPurpose.length === 0 || 
+    if (!formData.contentPurpose || 
         formData.toneOfVoice.length === 0 || 
         formData.postStructure.length === 0 || 
         formData.contentLength.length === 0 || 
@@ -441,7 +458,7 @@ export default function CreateCampaignPage() {
     }
 
     // Validate Content Guidelines required fields
-    if (formData.contentPurpose.length === 0 || 
+    if (!formData.contentPurpose || 
         formData.toneOfVoice.length === 0 || 
         formData.postStructure.length === 0 || 
         formData.contentLength.length === 0 || 
@@ -450,12 +467,6 @@ export default function CreateCampaignPage() {
         formData.contentTheme.length === 0 || 
         formData.contentFormats.length === 0) {
       toast.error('Please fill in all required Content Guidelines fields')
-      return
-    }
-
-    // AI is always enabled, so check requirements
-    if (!isProfileComplete) {
-      toast.error(`Brand DNA must be 100% complete to create campaign plan. Current completion: ${profileCompletion}%`)
       return
     }
     
@@ -532,7 +543,7 @@ export default function CreateCampaignPage() {
         settings.toneOfVoice = formData.toneOfVoice
       }
       
-      if (formData.contentPurpose && formData.contentPurpose.length > 0) {
+      if (formData.contentPurpose) {
         settings.contentPurpose = formData.contentPurpose
       }
       
@@ -610,20 +621,6 @@ export default function CreateCampaignPage() {
         }),
       })
 
-      // Do data refresh in parallel (non-blocking)
-      const dataRefreshPromise = (async () => {
-        try {
-          await refreshData()
-          const newCampaign = await DatabaseService.getCampaign(campaignId)
-          if (newCampaign) {
-            setCurrentCampaign(newCampaign)
-          }
-        } catch (error) {
-          console.error('Error refreshing data:', error)
-          // Don't block plan generation if data refresh fails
-        }
-      })()
-
       // Wait for plan generation (this is what the user is waiting for)
       try {
         const planResponse = await planGenerationPromise
@@ -633,19 +630,16 @@ export default function CreateCampaignPage() {
           throw new Error(errorData.error || 'Failed to generate plan')
         }
 
-        // Wait for data refresh to complete (or timeout)
-        await Promise.race([
-          dataRefreshPromise,
-          new Promise(resolve => setTimeout(resolve, 2000)) // Max 2s wait
-        ])
-        
-        // Redirect to plan page
-        router.push(`/workspace/${workspaceId}/campaigns/${campaignId}/plan`)
+        // Don't refresh data here - let the plan page handle it to avoid re-renders
+        // Keep loading state true and navigate immediately
+        // Use window.location for immediate navigation that doesn't cause re-renders
+        window.location.href = `/workspace/${workspaceId}/campaigns/${campaignId}/plan`
       } catch (error) {
         console.error('Error generating plan:', error)
         toast.error(error instanceof Error ? error.message : 'Failed to generate plan. You can generate it manually from the plan page.')
         // Still redirect to plan page so user can generate manually
-        router.push(`/workspace/${workspaceId}/campaigns/${campaignId}/plan`)
+        // Keep loading state true and navigate immediately
+        window.location.href = `/workspace/${workspaceId}/campaigns/${campaignId}/plan`
       }
       
     } catch (error) {
@@ -739,24 +733,46 @@ export default function CreateCampaignPage() {
                   />
                 </div>
 
-                {/* Post Structure, Posting Frequency, and Include Hashtags - Second Row */}
-                <div className="space-y-2">
+                <div className="space-y-2.5">
                   <Label className="text-palette-navy flex items-center gap-2 text-sm font-semibold">
-                    <Layout className="h-4 w-4 text-black" />
-                    Post Structure for this campaign <span className="text-red-500">*</span> <span className="text-gray-500 font-normal text-xs">{formData.postStructure.length} / 3</span>
+                    <Target className="h-4 w-4 text-black" />
+                    Primary Purpose for this campaign <span className="text-red-500">*</span>
                   </Label>
-                  <MultiSelect
-                    options={POST_STRUCTURE_OPTIONS}
-                    value={formData.postStructure}
-                    onChange={(selected) => {
-                      const limited = selected.slice(0, 3)
-                      setFormData({ ...formData, postStructure: limited })
-                      if (selected.length > 3) {
-                        toast.error('Maximum of 3 selections allowed')
+                  <Select
+                    value={formData.contentPurpose}
+                    onValueChange={(value) => setFormData({ ...formData, contentPurpose: value })}
+                  >
+                    <SelectTrigger className="bg-white/60 border-gray-200/60 hover:border-gray-300/80 focus:border-gray-400 focus:ring-2 focus:ring-gray-400/20 shadow-sm transition-all hover:bg-white/60 hover:text-inherit">
+                      <SelectValue placeholder="Select primary purpose..." />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {CONTENT_PURPOSE_OPTIONS.map((option) => (
+                        <SelectItem key={option} value={option} className="hover:bg-white focus:bg-white">
+                          {option}
+                        </SelectItem>
+                      ))}
+                      {/* Show custom value if it's not in the options */}
+                      {formData.contentPurpose && !CONTENT_PURPOSE_OPTIONS.includes(formData.contentPurpose) && (
+                        <SelectItem key={formData.contentPurpose} value={formData.contentPurpose} className="hover:bg-white focus:bg-white">
+                          {formData.contentPurpose}
+                        </SelectItem>
+                      )}
+                    </SelectContent>
+                  </Select>
+                  <Input
+                    value={contentPurposeInput}
+                    onChange={(e) => setContentPurposeInput(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault()
+                        if (contentPurposeInput.trim()) {
+                          setFormData({ ...formData, contentPurpose: contentPurposeInput.trim() })
+                          setContentPurposeInput('')
+                        }
                       }
                     }}
-                    placeholder="Select post structures..."
-                    className="w-full"
+                    placeholder="Type and press Enter to add custom purpose..."
+                    className="bg-transparent border-0 hover:border-0 focus:border-0 focus:ring-0 placeholder:text-gray-400 text-sm transition-all shadow-none"
                   />
                 </div>
 
@@ -802,40 +818,6 @@ export default function CreateCampaignPage() {
                   </Select>
                 </div>
 
-                {/* Content Length - Third Row (full width) */}
-                <div className="md:col-span-2 lg:col-span-3 space-y-2">
-                  <Label className="text-palette-navy flex items-center gap-2 text-sm font-semibold">
-                    <Type className="h-4 w-4 text-black" />
-                    Content Length for this campaign <span className="text-red-500">*</span> <span className="text-gray-500 font-normal text-xs">{formData.contentLength.length} / {MAX_CHIP_SELECTIONS}</span>
-                  </Label>
-                  <MultiSelectChips
-                    options={CONTENT_LENGTH_OPTIONS.filter(opt => opt !== 'Varies by platform')}
-                    selected={formData.contentLength}
-                    onChange={(value) => {
-                      const wasAllSelected = formData.contentLength.includes('All lengths')
-                      const isAllSelected = value.includes('All lengths')
-                      
-                      // If "All lengths" was selected and user selects a specific option
-                      if (wasAllSelected && !isAllSelected) {
-                        // Remove "All lengths" and keep the new selection
-                        const withoutAll = value.filter(v => v !== 'All lengths')
-                        setFormData({ ...formData, contentLength: withoutAll })
-                      } else if (!wasAllSelected && isAllSelected) {
-                        // User selected "All lengths" - deselect all others
-                        setFormData({ ...formData, contentLength: ['All lengths'] })
-                      } else if (isAllSelected && value.length > 1) {
-                        // "All lengths" is selected and user selected another option, deselect "All lengths"
-                        const withoutAll = value.filter(v => v !== 'All lengths')
-                        setFormData({ ...formData, contentLength: withoutAll })
-                      } else {
-                        // Normal selection
-                        setFormData({ ...formData, contentLength: value })
-                      }
-                    }}
-                    colorClass="bg-palette-navy"
-                    bypassLimitOptions={['All lengths']}
-                  />
-                </div>
 
                 <div className="md:col-span-2 lg:col-span-3 space-y-2.5">
                   <Label htmlFor="targetAudience" className="text-palette-navy flex items-center gap-2 text-sm font-semibold">
@@ -852,6 +834,34 @@ export default function CreateCampaignPage() {
                   <p className="text-xs text-gray-500">
                     Prepopulated from Brand DNA
                   </p>
+                </div>
+
+                {/* Target Platforms Section - Moved below Target Audience */}
+                <div className="md:col-span-2 lg:col-span-3 space-y-2.5">
+                  <Label className="text-palette-navy flex items-center gap-2 text-sm font-semibold">
+                    <Megaphone className="h-4 w-4 text-black" />
+                    Target Platforms <span className="text-red-500">*</span>
+                  </Label>
+                  {socialAccounts.length === 0 ? (
+                    <div className="p-4 bg-yellow-50 border-2 border-yellow-200 rounded-lg shadow-sm">
+                      <p className="text-sm text-yellow-800 font-medium">
+                        No social media accounts connected.{' '}
+                        <Link 
+                          href={`/workspace/${workspaceId}/socials`}
+                          className="text-palette-gold hover:underline font-semibold"
+                        >
+                          Please connect accounts in your workspace settings first.
+                        </Link>
+                      </p>
+                    </div>
+                  ) : (
+                    <PlatformSelector
+                      selectedPlatforms={formData.selectedPlatforms}
+                      onSelectedPlatformsChange={(accountIds) => setFormData({ ...formData, selectedPlatforms: accountIds })}
+                      mode="detailed"
+                      size="sm"
+                    />
+                  )}
                 </div>
               </div>
 
@@ -1010,6 +1020,71 @@ export default function CreateCampaignPage() {
                       className="bg-transparent border-0 hover:border-0 focus:border-0 focus:ring-0 placeholder:text-gray-400 text-sm transition-all shadow-none"
                     />
                   </div>
+
+                  <div className="space-y-2.5 md:col-span-2 lg:col-span-3">
+                    <Label className="text-palette-navy flex items-center gap-2 text-sm font-semibold">
+                      <Layout className="h-4 w-4 text-black" />
+                      Post Structure for this campaign <span className="text-red-500">*</span>
+                    </Label>
+                    <MultiSelectChips
+                      options={POST_STRUCTURE_OPTIONS}
+                      selected={formData.postStructure}
+                      onChange={(value) => {
+                        setFormData({ ...formData, postStructure: value })
+                      }}
+                      colorClass="bg-palette-navy"
+                    />
+                    <Input
+                      value={postStructureInput}
+                      onChange={(e) => setPostStructureInput(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault()
+                          if (postStructureInput.trim() && !formData.postStructure.includes(postStructureInput.trim())) {
+                            setFormData({ ...formData, postStructure: [...formData.postStructure, postStructureInput.trim()] })
+                            setPostStructureInput('')
+                          }
+                        }
+                      }}
+                      placeholder="Type and press Enter to add custom post structure..."
+                      className="bg-transparent border-0 hover:border-0 focus:border-0 focus:ring-0 placeholder:text-gray-400 text-sm transition-all shadow-none"
+                    />
+                  </div>
+
+                  {/* Content Length - Below Post Structure */}
+                  <div className="space-y-2.5 md:col-span-2 lg:col-span-3">
+                    <Label className="text-palette-navy flex items-center gap-2 text-sm font-semibold">
+                      <Type className="h-4 w-4 text-black" />
+                      Content Length for the posts of this campaign <span className="text-red-500">*</span> <span className="text-gray-500 font-normal text-xs">{formData.contentLength.length} / {MAX_CHIP_SELECTIONS}</span>
+                    </Label>
+                    <MultiSelectChips
+                      options={CONTENT_LENGTH_OPTIONS.filter(opt => opt !== 'Varies by platform')}
+                      selected={formData.contentLength}
+                      onChange={(value) => {
+                        const wasAllSelected = formData.contentLength.includes('All lengths')
+                        const isAllSelected = value.includes('All lengths')
+                        
+                        // If "All lengths" was selected and user selects a specific option
+                        if (wasAllSelected && !isAllSelected) {
+                          // Remove "All lengths" and keep the new selection
+                          const withoutAll = value.filter(v => v !== 'All lengths')
+                          setFormData({ ...formData, contentLength: withoutAll })
+                        } else if (!wasAllSelected && isAllSelected) {
+                          // User selected "All lengths" - deselect all others
+                          setFormData({ ...formData, contentLength: ['All lengths'] })
+                        } else if (isAllSelected && value.length > 1) {
+                          // "All lengths" is selected and user selected another option, deselect "All lengths"
+                          const withoutAll = value.filter(v => v !== 'All lengths')
+                          setFormData({ ...formData, contentLength: withoutAll })
+                        } else {
+                          // Normal selection
+                          setFormData({ ...formData, contentLength: value })
+                        }
+                      }}
+                      colorClass="bg-palette-navy"
+                      bypassLimitOptions={['All lengths']}
+                    />
+                  </div>
                 </div>
               </div>
 
@@ -1018,47 +1093,25 @@ export default function CreateCampaignPage() {
             {/* Content Guidelines Section */}
             <div className="space-y-5">
               <div className="space-y-6">
-                {/* Content Purpose and Tone of Voice - Side by Side */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {/* Content Purpose - First Question */}
-                  <div className="space-y-2.5">
-                    <Label className="text-xs text-gray-600 font-medium">
-                      What is the primary purpose of this campaign&apos;s content? <span className="text-red-500">*</span> <span className="text-gray-500 font-normal">{formData.contentPurpose.length} / {MAX_CHIP_SELECTIONS}</span>
-                    </Label>
-                    <MultiSelectChips
-                      options={CONTENT_PURPOSE_OPTIONS}
-                      selected={formData.contentPurpose}
-                      onChange={(value) => setFormData({ ...formData, contentPurpose: value })}
-                      colorClass="bg-palette-navy"
-                    />
-                    <Input
-                      value={contentPurposeInput}
-                      onChange={(e) => setContentPurposeInput(e.target.value)}
-                      onKeyDown={(e) => handleChipKeyDown(e, contentPurposeInput, setContentPurposeInput, formData.contentPurpose, (value) => setFormData({ ...formData, contentPurpose: value }))}
-                      placeholder="Type and press Enter to add custom purpose..."
-                      className="bg-transparent border-0 hover:border-0 focus:border-0 focus:ring-0 placeholder:text-gray-400 text-sm transition-all shadow-none"
-                    />
-                  </div>
-
-                  {/* Tone of Voice - Second Question */}
-                  <div className="space-y-2.5">
-                    <Label className="text-xs text-gray-600 font-medium">
-                      Tone of Voice for this campaign <span className="text-red-500">*</span> <span className="text-gray-500 font-normal">{formData.toneOfVoice.length} / {MAX_CHIP_SELECTIONS}</span>
-                    </Label>
-                    <MultiSelectChips
-                      options={TONE_OPTIONS}
-                      selected={formData.toneOfVoice}
-                      onChange={(value) => setFormData({ ...formData, toneOfVoice: value })}
-                      colorClass="bg-palette-navy"
-                    />
-                    <Input
-                      value={toneOfVoiceInput}
-                      onChange={(e) => setToneOfVoiceInput(e.target.value)}
-                      onKeyDown={(e) => handleChipKeyDown(e, toneOfVoiceInput, setToneOfVoiceInput, formData.toneOfVoice, (value) => setFormData({ ...formData, toneOfVoice: value }))}
-                      placeholder="Type and press Enter to add a custom tone..."
-                      className="bg-transparent border-0 hover:border-0 focus:border-0 focus:ring-0 placeholder:text-gray-400 text-sm transition-all shadow-none"
-                    />
-                  </div>
+                {/* Tone of Voice - Full Width */}
+                <div className="space-y-2.5">
+                  <Label className="text-palette-navy flex items-center gap-2 text-sm font-semibold">
+                    <MessageSquare className="h-4 w-4 text-black" />
+                    Tone of Voice for this campaign <span className="text-red-500">*</span> <span className="text-gray-500 font-normal text-xs">{formData.toneOfVoice.length} / {MAX_CHIP_SELECTIONS}</span>
+                  </Label>
+                  <MultiSelectChips
+                    options={TONE_OPTIONS}
+                    selected={formData.toneOfVoice}
+                    onChange={(value) => setFormData({ ...formData, toneOfVoice: value })}
+                    colorClass="bg-palette-navy"
+                  />
+                  <Input
+                    value={toneOfVoiceInput}
+                    onChange={(e) => setToneOfVoiceInput(e.target.value)}
+                    onKeyDown={(e) => handleChipKeyDown(e, toneOfVoiceInput, setToneOfVoiceInput, formData.toneOfVoice, (value) => setFormData({ ...formData, toneOfVoice: value }))}
+                    placeholder="Type and press Enter to add a custom tone..."
+                    className="bg-transparent border-0 hover:border-0 focus:border-0 focus:ring-0 placeholder:text-gray-400 text-sm transition-all shadow-none"
+                  />
                 </div>
 
 
@@ -1092,7 +1145,7 @@ export default function CreateCampaignPage() {
                     options={CONTENT_FORMAT_OPTIONS}
                     selected={formData.contentFormats}
                     onChange={(value) => setFormData({ ...formData, contentFormats: value })}
-                    colorClass="bg-purple-500"
+                    colorClass="bg-palette-navy"
                     disabledOptions={DISABLED_CONTENT_FORMATS}
                   />
                 </div>
@@ -1113,36 +1166,6 @@ export default function CreateCampaignPage() {
                     className="bg-white/60 border-gray-200/60 hover:border-gray-300/80 focus:border-gray-400 focus:ring-2 focus:ring-gray-400/20 min-h-[80px] placeholder:text-gray-400 transition-all resize-y shadow-sm"
                   />
                 </div>
-              </div>
-            </div>
-
-            {/* Platform Selection Section */}
-            <div className="space-y-5">
-              <div>
-                <Label className="text-palette-navy flex items-center gap-2 text-sm font-semibold mb-3">
-                  <Megaphone className="h-4 w-4 text-black" />
-                  Target Platforms <span className="text-red-500">*</span>
-                </Label>
-                {socialAccounts.length === 0 ? (
-                  <div className="p-4 bg-yellow-50 border-2 border-yellow-200 rounded-lg shadow-sm">
-                    <p className="text-sm text-yellow-800 font-medium">
-                      No social media accounts connected.{' '}
-                      <Link 
-                        href={`/workspace/${workspaceId}/socials`}
-                        className="text-palette-gold hover:underline font-semibold"
-                      >
-                        Please connect accounts in your workspace settings first.
-                      </Link>
-                    </p>
-                  </div>
-                ) : (
-                  <PlatformSelector
-                    selectedPlatforms={formData.selectedPlatforms}
-                    onSelectedPlatformsChange={(accountIds) => setFormData({ ...formData, selectedPlatforms: accountIds })}
-                    mode="detailed"
-                    size="md"
-                  />
-                )}
               </div>
             </div>
 

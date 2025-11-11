@@ -118,7 +118,8 @@ export async function POST(req: NextRequest) {
       postStructure,
       primaryPurpose,
       toneOfVoice,
-      length
+      length,
+      includeHashtags
     } = body;
 
     console.log('Gemini API Request:', { 
@@ -200,7 +201,7 @@ ${length && length.trim() ? `- Length: ${length} (strictly adhere to this length
 ${contentTheme && contentTheme.trim() ? `- Content Theme: ${contentTheme} (focus on this theme)` : ''}
 - Make this post UNIQUE and DIFFERENT from others in the campaign
 - Match the brand's values (${Array.isArray(brandDna.brandIdentity?.values) ? brandDna.brandIdentity.values.join(', ') : (brandDna.brandIdentity?.values || 'N/A')})
-- Include relevant hashtags if appropriate
+${includeHashtags === 'never' ? '- DO NOT include any hashtags in this post' : includeHashtags === 'always' ? '- MUST include relevant hashtags at the end of the post' : '- Include relevant hashtags if appropriate'}
 - IMPORTANT: Write a COMPLETE, FINISHED post - do not cut off mid-sentence
 - Complete all thoughts and ideas - never truncate the message
 - Write a full, coherent post from start to finish

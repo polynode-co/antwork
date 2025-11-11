@@ -1,18 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDb, admin } from '@/lib/firebase-admin';
-import { Campaign, BrandDNA } from '@/types/database';
+import { Campaign } from '@/types/database';
 import { checkAICredits } from '@/lib/quota-helpers';
-import { calculateBrandDnaCompletion } from '@/lib/brand-dna-completion';
 
 const adminDb = getAdminDb();
 
 interface BrandContext {
   workspaceId: string;
   brandName: string;
-}
-
-function calculateProfileCompletion(brandDna: Record<string, unknown>): number {
-  return calculateBrandDnaCompletion(brandDna as unknown as BrandDNA)
 }
 
 async function generateAIContent(
@@ -47,6 +42,7 @@ async function generateAIContent(
         primaryPurpose: planDetails?.primaryPurpose,
         toneOfVoice: planDetails?.toneOfVoice,
         length: planDetails?.length,
+        includeHashtags: campaign.settings?.includeHashtags,
       }),
     });
 
@@ -134,17 +130,18 @@ export async function POST(
       );
     }
 
-    const profileCompletion = calculateProfileCompletion(brandDna);
-    if (profileCompletion < 100) {
-      return NextResponse.json(
-        { 
-          error: 'Brand DNA incomplete',
-          message: `Your Brand DNA is only ${profileCompletion}% complete. Please complete all essential fields.`,
-          completion: profileCompletion
-        },
-        { status: 400 }
-      );
-    }
+    // Brand DNA completion check removed - AI generation can work with partial Brand DNA
+    // const profileCompletion = calculateProfileCompletion(brandDna);
+    // if (profileCompletion < 100) {
+    //   return NextResponse.json(
+    //     { 
+    //       error: 'Brand DNA incomplete',
+    //       message: `Your Brand DNA is only ${profileCompletion}% complete. Please complete all essential fields.`,
+    //       completion: profileCompletion
+    //     },
+    //     { status: 400 }
+    //   );
+    // }
 
     const brandIdentity = brandDna?.brandIdentity as { branding?: { logo?: string } } | undefined;
     const logoUrl = brandIdentity?.branding?.logo;
@@ -228,6 +225,11 @@ export async function POST(
       scheduledFor: admin.firestore.Timestamp.fromDate(scheduledDate),
       platforms: postPlatforms,
       status: 'draft',
+      // Save planning labels from plan details
+      primaryPurpose: planDetails.primaryPurpose || null,
+      postStructure: planDetails.postStructure || null,
+      theme: planDetails.theme || null,
+      toneOfVoice: planDetails.toneOfVoice || null,
       createdAt: admin.firestore.FieldValue.serverTimestamp(),
       updatedAt: admin.firestore.FieldValue.serverTimestamp(),
       createdBy: userId,

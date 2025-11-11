@@ -263,6 +263,11 @@ export interface ScheduledPost {
   updatedBy: string; // User ID who last updated this post
   publishedAt?: Date;
   errorMessage?: string;
+  // Planning labels from campaign plan
+  primaryPurpose?: string; // e.g., "Attract more leads", "Educate", etc.
+  postStructure?: string; // e.g., "Hook → Value → CTA"
+  theme?: string; // e.g., "Product Education"
+  toneOfVoice?: string; // e.g., "Professional"
   // Per-platform publishing status
   platformStatus?: {
     x?: 'success' | 'failed' | PlatformError | PlatformSuccess;

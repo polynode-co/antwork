@@ -1,7 +1,6 @@
 'use client'
 
 import React, { useState, useEffect } from 'react'
-import Image from 'next/image'
 import { useParams, useRouter } from 'next/navigation'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useAuth } from '@/components/auth/auth-context'
@@ -36,6 +35,7 @@ import { PostHoverPreviewWrapper } from '@/components/posts/post-hover-preview'
 import { CampaignGenerationOverlay } from '@/components/ui/campaign-generation-overlay'
 import { ScheduledPost, Campaign } from '@/types/database'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
+import { ConnectedSocialAccount } from '@/components/socials/connected-social-account'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
@@ -312,7 +312,60 @@ export default function CampaignPlanPage() {
   const hasLoadedPlan = React.useRef(false)
   
   // Get connected social accounts
-  const { socialAccounts } = useSocialAccounts()
+  const { socialAccounts: allSocialAccounts } = useSocialAccounts()
+  
+  // Filter social accounts to only show those selected during campaign creation
+  const socialAccounts = React.useMemo(() => {
+    if (!campaign?.settings?.platforms || !allSocialAccounts.length) {
+      return allSocialAccounts
+    }
+    const campaignPlatforms = campaign.settings.platforms as string[]
+    return allSocialAccounts.filter(account => campaignPlatforms.includes(account.platform))
+  }, [campaign?.settings?.platforms, allSocialAccounts])
+
+  // Merge custom post structure values from campaign settings with default options
+  const availablePostStructures = React.useMemo(() => {
+    const customStructures = Array.isArray(campaign?.settings?.postStructure)
+      ? campaign.settings.postStructure
+      : campaign?.settings?.postStructure
+        ? [campaign.settings.postStructure]
+        : []
+    return Array.from(new Set([...POST_STRUCTURE_OPTIONS, ...customStructures]))
+  }, [campaign?.settings?.postStructure])
+
+  // Merge custom theme values from campaign settings with default options
+  const availableThemes = React.useMemo(() => {
+    const customThemes = Array.isArray(campaign?.settings?.contentTheme)
+      ? campaign.settings.contentTheme
+      : campaign?.settings?.contentTheme
+        ? typeof campaign.settings.contentTheme === 'string'
+          ? campaign.settings.contentTheme.split(',').map(t => t.trim()).filter(t => t)
+          : [campaign.settings.contentTheme]
+        : []
+    return Array.from(new Set([...CONTENT_THEME_OPTIONS, ...customThemes]))
+  }, [campaign?.settings?.contentTheme])
+
+  // Merge custom purpose values from campaign settings with default options
+  const availablePurposes = React.useMemo(() => {
+    const customPurpose = campaign?.settings?.contentPurpose
+      ? Array.isArray(campaign.settings.contentPurpose)
+        ? campaign.settings.contentPurpose
+        : [campaign.settings.contentPurpose]
+      : []
+    return Array.from(new Set([...CONTENT_PURPOSE_OPTIONS, ...customPurpose]))
+  }, [campaign?.settings?.contentPurpose])
+
+  // Merge custom tone values from campaign settings with default options
+  const availableTones = React.useMemo(() => {
+    const customTones: string[] = Array.isArray(campaign?.settings?.toneOfVoice) && campaign.settings.toneOfVoice.length > 0
+      ? campaign.settings.toneOfVoice.filter((t): t is string => typeof t === 'string')
+      : campaign?.settings?.toneOfVoice
+        ? typeof campaign.settings.toneOfVoice === 'string'
+          ? [campaign.settings.toneOfVoice]
+          : []
+        : []
+    return Array.from(new Set([...TONE_OPTIONS, ...customTones])) as string[]
+  }, [campaign?.settings?.toneOfVoice])
 
   // Reset hasLoadedPlan when campaignId changes
   useEffect(() => {
@@ -761,6 +814,15 @@ export default function CampaignPlanPage() {
         
         if (errors.length > 0) {
           console.warn('Some posts failed to generate:', errors)
+          // Show detailed error messages
+          errors.forEach((errorMsg, idx) => {
+            if (idx < 3) { // Show first 3 errors to avoid spam
+              toast.error(errorMsg)
+            }
+          })
+          if (errors.length > 3) {
+            toast.error(`... and ${errors.length - 3} more errors. Check console for details.`)
+          }
         }
         
         // Small delay to show final progress
@@ -769,11 +831,16 @@ export default function CampaignPlanPage() {
         // Redirect to review page
         router.push(`/workspace/${workspaceId}/campaigns/${campaignId}/review`)
       } else {
-        throw new Error('Failed to generate any posts')
+        // Show all errors if all posts failed
+        const errorMessage = errors.length > 0 
+          ? errors[0] // Show first error as main message
+          : 'Failed to generate any posts'
+        throw new Error(errorMessage)
       }
     } catch (error) {
       console.error('Error approving plan:', error)
-      toast.error(error instanceof Error ? error.message : 'Failed to approve plan')
+      const errorMessage = error instanceof Error ? error.message : 'Failed to approve plan'
+      toast.error(errorMessage)
       setGeneratingPosts(false)
     } finally {
       setSaving(false)
@@ -903,7 +970,7 @@ export default function CampaignPlanPage() {
         <div>
           <div className="pb-3 mb-4">
             <h2 className="flex items-center gap-2 text-lg font-bold text-palette-navy">
-              <Layout className="h-5 w-5 text-purple-500" />
+              <Layout className="h-5 w-5 text-palette-navy" />
               Post Typology Summary
             </h2>
           </div>
@@ -944,82 +1011,82 @@ export default function CampaignPlanPage() {
               return (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
                 {/* Structure Summary */}
-                <div className="p-4 rounded-lg bg-purple-50/50 border-2 border-purple-100">
+                <div className="p-4 rounded-lg bg-white border border-gray-300">
                   <div className="flex items-center gap-2 mb-3">
-                    <Layout className="h-4 w-4 text-purple-600" />
-                    <h4 className="text-sm font-bold text-purple-700">Structure</h4>
+                    <Layout className="h-4 w-4 text-palette-navy" />
+                    <h4 className="text-sm font-bold text-palette-navy">Structure</h4>
                   </div>
                   <div className="flex flex-wrap gap-2">
                     {Object.entries(structureCounts).map(([structure, count]) => (
                       <span
                         key={structure}
-                        className="px-3 py-1.5 bg-purple-100 text-purple-800 rounded-lg text-xs font-semibold border-2 border-purple-300 shadow-sm hover:shadow-md transition-shadow"
+                        className="px-3 py-1.5 bg-gray-50 text-gray-800 rounded-lg text-xs font-semibold border border-gray-300 shadow-sm hover:shadow-md transition-shadow"
                       >
-                        {structure} <span className="font-bold text-purple-600">({count})</span>
+                        {structure} <span className="font-bold text-palette-navy">({count})</span>
                       </span>
                     ))}
                   </div>
                 </div>
                 
                 {/* Theme Summary */}
-                <div className="p-4 rounded-lg bg-green-50/50 border-2 border-green-100">
+                <div className="p-4 rounded-lg bg-white border border-gray-300">
                   <div className="flex items-center gap-2 mb-3">
-                    <Palette className="h-4 w-4 text-green-600" />
-                    <h4 className="text-sm font-bold text-green-700">Theme</h4>
+                    <Palette className="h-4 w-4 text-palette-navy" />
+                    <h4 className="text-sm font-bold text-palette-navy">Theme</h4>
                   </div>
                   <div className="flex flex-wrap gap-2">
                     {Object.entries(themeCounts).map(([theme, count]) => (
                       <span
                         key={theme}
-                        className="px-3 py-1.5 bg-green-100 text-green-800 rounded-lg text-xs font-semibold border-2 border-green-300 shadow-sm hover:shadow-md transition-shadow"
+                        className="px-3 py-1.5 bg-gray-50 text-gray-800 rounded-lg text-xs font-semibold border border-gray-300 shadow-sm hover:shadow-md transition-shadow"
                       >
-                        {theme} <span className="font-bold text-green-600">({count})</span>
+                        {theme} <span className="font-bold text-palette-navy">({count})</span>
                       </span>
                     ))}
                   </div>
                 </div>
                 
                 {/* Purpose Summary */}
-                <div className="p-4 rounded-lg bg-teal-50/50 border-2 border-teal-100">
+                <div className="p-4 rounded-lg bg-white border border-gray-300">
                   <div className="flex items-center gap-2 mb-3">
-                    <Target className="h-4 w-4 text-teal-600" />
-                    <h4 className="text-sm font-bold text-teal-700">Purpose</h4>
+                    <Target className="h-4 w-4 text-palette-navy" />
+                    <h4 className="text-sm font-bold text-palette-navy">Purpose</h4>
                   </div>
                   <div className="flex flex-wrap gap-2">
                     {Object.entries(purposeCounts).map(([purpose, count]) => (
                       <span
                         key={purpose}
-                        className="px-3 py-1.5 bg-teal-100 text-teal-800 rounded-lg text-xs font-semibold border-2 border-teal-300 shadow-sm hover:shadow-md transition-shadow"
+                        className="px-3 py-1.5 bg-gray-50 text-gray-800 rounded-lg text-xs font-semibold border border-gray-300 shadow-sm hover:shadow-md transition-shadow"
                       >
-                        {purpose} <span className="font-bold text-teal-600">({count})</span>
+                        {purpose} <span className="font-bold text-palette-navy">({count})</span>
                       </span>
                     ))}
                   </div>
                 </div>
                 
                 {/* Tone Summary */}
-                <div className="p-4 rounded-lg bg-pink-50/50 border-2 border-pink-100">
+                <div className="p-4 rounded-lg bg-white border border-gray-300">
                   <div className="flex items-center gap-2 mb-3">
-                    <MessageSquare className="h-4 w-4 text-pink-600" />
-                    <h4 className="text-sm font-bold text-pink-700">Tone</h4>
+                    <MessageSquare className="h-4 w-4 text-palette-navy" />
+                    <h4 className="text-sm font-bold text-palette-navy">Tone</h4>
                   </div>
                   <div className="flex flex-wrap gap-2">
                     {Object.entries(toneCounts).map(([tone, count]) => (
                       <span
                         key={tone}
-                        className="px-3 py-1.5 bg-pink-100 text-pink-800 rounded-lg text-xs font-semibold border-2 border-pink-300 shadow-sm hover:shadow-md transition-shadow"
+                        className="px-3 py-1.5 bg-gray-50 text-gray-800 rounded-lg text-xs font-semibold border border-gray-300 shadow-sm hover:shadow-md transition-shadow"
                       >
-                        {tone} <span className="font-bold text-pink-600">({count})</span>
+                        {tone} <span className="font-bold text-palette-navy">({count})</span>
                       </span>
                     ))}
                   </div>
                 </div>
                 
                 {/* Platform Summary */}
-                <div className="p-4 rounded-lg bg-blue-50/50 border-2 border-blue-100">
+                <div className="p-4 rounded-lg bg-white border border-gray-300">
                   <div className="flex items-center gap-2 mb-3">
-                    <Target className="h-4 w-4 text-blue-600" />
-                    <h4 className="text-sm font-bold text-blue-700">Platforms</h4>
+                    <Target className="h-4 w-4 text-palette-navy" />
+                    <h4 className="text-sm font-bold text-palette-navy">Platforms</h4>
                   </div>
                   <div className="flex flex-wrap gap-2">
                     {Object.entries(platformCounts).map(([platform, count]) => {
@@ -1027,9 +1094,9 @@ export default function CampaignPlanPage() {
                       return (
                         <span
                           key={platform}
-                          className="px-3 py-1.5 bg-blue-100 text-blue-800 rounded-lg text-xs font-semibold border-2 border-blue-300 shadow-sm hover:shadow-md transition-shadow"
+                          className="px-3 py-1.5 bg-gray-50 text-gray-800 rounded-lg text-xs font-semibold border border-gray-300 shadow-sm hover:shadow-md transition-shadow"
                         >
-                          {platformLabel} <span className="font-bold text-blue-600">({count})</span>
+                          {platformLabel} <span className="font-bold text-palette-navy">({count})</span>
                         </span>
                       )
                     })}
@@ -1037,14 +1104,14 @@ export default function CampaignPlanPage() {
                 </div>
                 
                 {/* Format Summary */}
-                <div className="p-4 rounded-lg bg-gray-50/50 border-2 border-gray-200">
+                <div className="p-4 rounded-lg bg-white border border-gray-300">
                   <div className="flex items-center gap-2 mb-3">
-                    <FileText className="h-4 w-4 text-gray-600" />
-                    <h4 className="text-sm font-bold text-gray-700">Format</h4>
+                    <FileText className="h-4 w-4 text-palette-navy" />
+                    <h4 className="text-sm font-bold text-palette-navy">Format</h4>
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    <span className="px-3 py-1.5 bg-gray-100 text-gray-800 rounded-lg text-xs font-semibold border-2 border-gray-300 shadow-sm">
-                      Text <span className="font-bold text-gray-600">({plan.posts.length})</span>
+                    <span className="px-3 py-1.5 bg-gray-50 text-gray-800 rounded-lg text-xs font-semibold border border-gray-300 shadow-sm">
+                      Text <span className="font-bold text-palette-navy">({plan.posts.length})</span>
                     </span>
                   </div>
                 </div>
@@ -1059,7 +1126,7 @@ export default function CampaignPlanPage() {
             <CardHeader>
               <div className="flex items-center justify-between">
                 <CardTitle className="flex items-center gap-2">
-                  <Calendar className="h-5 w-5 text-blue-500" />
+                  <Calendar className="h-5 w-5 text-palette-navy" />
                   Planned Posts ({plan.posts.length})
                 </CardTitle>
                 <Button 
@@ -1181,7 +1248,7 @@ export default function CampaignPlanPage() {
                             setEditDateTimeValue(post.suggestedTime || '09:00')
                             setEditingDateTime({ postIndex: index, field: 'time' })
                           }}
-                          className="flex items-center gap-2 text-sm font-semibold rounded-lg px-4 py-2 transition-all border-2 bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100 hover:border-blue-300 hover:shadow-sm"
+                          className="flex items-center gap-2 text-sm font-semibold rounded-lg px-4 py-2 transition-all border-2 bg-white text-palette-navy border-gray-300 hover:bg-gray-50 hover:border-gray-400 hover:shadow-sm"
                           title="Click to edit time"
                         >
                           <Clock className="h-4 w-4" />
@@ -1197,53 +1264,27 @@ export default function CampaignPlanPage() {
                       {/* Platforms in Header - Selectable compact view */}
                       <div className="flex items-center gap-2.5 ml-2">
                         {socialAccounts.map(account => {
-                          const platformOption = PLATFORM_OPTIONS.find(p => p.value === account.platform)
-                          const Icon = platformOption?.icon || Target
                           const isSelected = post.platforms.includes(account.platform)
+                          const handleToggle = () => {
+                            // Toggle the platform
+                            const platforms = isSelected
+                              ? post.platforms.filter(p => p !== account.platform)
+                              : post.platforms.includes(account.platform)
+                                ? post.platforms
+                                : [...post.platforms, account.platform]
+                            updatePost(index, { platforms })
+                          }
                           return (
-                            <div
-                              key={account.id}
-                              onClick={() => {
-                                // Toggle the platform
-                                const platforms = isSelected
-                                  ? post.platforms.filter(p => p !== account.platform)
-                                  : post.platforms.includes(account.platform)
-                                    ? post.platforms
-                                    : [...post.platforms, account.platform]
-                                updatePost(index, { platforms })
-                              }}
-                              className={`relative cursor-pointer transition-all ${
-                                isSelected
-                                  ? 'ring-2 ring-blue-500 ring-offset-1 rounded-full'
-                                  : 'opacity-50 hover:opacity-100'
-                              }`}
-                              title={`${account.accountName || account.accountHandle} - ${platformOption?.label || account.platform}`}
-                            >
-                              <div className="relative w-10 h-10 rounded-full border-2 border-white shadow-sm overflow-hidden bg-gradient-to-br from-gray-400 to-gray-600">
-                                {account.profileImageUrl ? (
-                                  <Image
-                                    src={account.profileImageUrl}
-                                    alt={account.accountName || account.platform}
-                                    width={40}
-                                    height={40}
-                                    className="object-cover w-full h-full"
-                                  />
-                                ) : (
-                                  <div className="w-full h-full flex items-center justify-center text-white text-sm font-bold">
-                                    {(account.accountName || account.accountHandle || '?')[0].toUpperCase()}
-                                  </div>
-                                )}
-                              </div>
-                              {/* Platform badge */}
-                              <div className={`absolute -bottom-0.5 -right-0.5 w-5 h-5 rounded-full border-2 border-white shadow-sm flex items-center justify-center ${
-                                account.platform === 'linkedin' ? 'bg-blue-600' :
-                                account.platform === 'x' ? 'bg-black' :
-                                account.platform === 'facebook' ? 'bg-blue-500' :
-                                account.platform === 'threads' ? 'bg-black' :
-                                'bg-gray-500'
-                              }`}>
-                                <Icon className="h-3 w-3 text-white" />
-                              </div>
+                            <div key={account.id} className="cursor-pointer">
+                              <ConnectedSocialAccount
+                                account={account}
+                                selectable={true}
+                                selected={isSelected}
+                                onSelect={handleToggle}
+                                size="sm"
+                                showConnectedDate={false}
+                                hideAccountInfo={true}
+                              />
                             </div>
                           )
                         })}
@@ -1264,8 +1305,8 @@ export default function CampaignPlanPage() {
                       {/* Left Column */}
                       <div className="space-y-3">
                         {/* Structure */}
-                        <div className="flex items-center gap-3 p-2.5 rounded-lg bg-purple-50/50 border border-purple-100">
-                          <span className="text-xs font-bold text-purple-700 whitespace-nowrap min-w-[75px] flex items-center gap-1.5">
+                        <div className="flex items-center gap-3 p-2.5 rounded-lg bg-white border border-gray-300">
+                          <span className="text-xs font-bold text-palette-navy whitespace-nowrap min-w-[75px] flex items-center gap-1.5">
                             <Layout className="h-3.5 w-3.5" />
                             Structure:
                           </span>
@@ -1273,11 +1314,11 @@ export default function CampaignPlanPage() {
                             value={Array.isArray(post.postStructure) ? post.postStructure[0] || '' : post.postStructure || ''}
                             onValueChange={(value) => updatePost(index, { postStructure: value })}
                           >
-                            <SelectTrigger className="flex-1 h-9 text-xs bg-white border-purple-200 hover:border-purple-300 focus:border-purple-400">
+                            <SelectTrigger className="flex-1 h-9 text-xs bg-white border-gray-300 hover:border-gray-400 focus:border-gray-500">
                               <SelectValue placeholder="Select structure..." />
                             </SelectTrigger>
                             <SelectContent>
-                              {POST_STRUCTURE_OPTIONS.map(structure => (
+                              {availablePostStructures.map(structure => (
                                 <SelectItem key={structure} value={structure}>{structure}</SelectItem>
                               ))}
                             </SelectContent>
@@ -1285,8 +1326,8 @@ export default function CampaignPlanPage() {
                         </div>
 
                         {/* Format */}
-                        <div className="flex items-center gap-3 p-2.5 rounded-lg bg-gray-50/50 border border-gray-200">
-                          <span className="text-xs font-bold text-gray-700 whitespace-nowrap min-w-[75px] flex items-center gap-1.5">
+                        <div className="flex items-center gap-3 p-2.5 rounded-lg bg-white border border-gray-300">
+                          <span className="text-xs font-bold text-palette-navy whitespace-nowrap min-w-[75px] flex items-center gap-1.5">
                             <FileText className="h-3.5 w-3.5" />
                             Format:
                           </span>
@@ -1301,8 +1342,8 @@ export default function CampaignPlanPage() {
                         </div>
 
                         {/* Theme */}
-                        <div className="flex items-center gap-3 p-2.5 rounded-lg bg-green-50/50 border border-green-100">
-                          <span className="text-xs font-bold text-green-700 whitespace-nowrap min-w-[75px] flex items-center gap-1.5">
+                        <div className="flex items-center gap-3 p-2.5 rounded-lg bg-white border border-gray-300">
+                          <span className="text-xs font-bold text-palette-navy whitespace-nowrap min-w-[75px] flex items-center gap-1.5">
                             <Palette className="h-3.5 w-3.5" />
                             Theme:
                           </span>
@@ -1310,11 +1351,11 @@ export default function CampaignPlanPage() {
                             value={Array.isArray(post.theme) ? post.theme[0] || '' : post.theme || ''}
                             onValueChange={(value) => updatePost(index, { theme: value })}
                           >
-                            <SelectTrigger className="flex-1 h-9 text-xs bg-white border-green-200 hover:border-green-300 focus:border-green-400">
+                            <SelectTrigger className="flex-1 h-9 text-xs bg-white border-gray-300 hover:border-gray-400 focus:border-gray-500">
                               <SelectValue placeholder="Select theme..." />
                             </SelectTrigger>
                             <SelectContent>
-                              {CONTENT_THEME_OPTIONS.map(theme => (
+                              {availableThemes.map(theme => (
                                 <SelectItem key={theme} value={theme}>{theme}</SelectItem>
                               ))}
                             </SelectContent>
@@ -1322,8 +1363,8 @@ export default function CampaignPlanPage() {
                         </div>
 
                         {/* Length */}
-                        <div className="flex items-center gap-3 p-2.5 rounded-lg bg-gray-50/50 border border-gray-200">
-                          <span className="text-xs font-bold text-gray-700 whitespace-nowrap min-w-[75px] flex items-center gap-1.5">
+                        <div className="flex items-center gap-3 p-2.5 rounded-lg bg-white border border-gray-300">
+                          <span className="text-xs font-bold text-palette-navy whitespace-nowrap min-w-[75px] flex items-center gap-1.5">
                             <FileText className="h-3.5 w-3.5" />
                             Length:
                           </span>
@@ -1346,8 +1387,8 @@ export default function CampaignPlanPage() {
                       {/* Right Column */}
                       <div className="space-y-3">
                         {/* Purpose */}
-                        <div className="flex items-center gap-3 p-2.5 rounded-lg bg-teal-50/50 border border-teal-100">
-                          <span className="text-xs font-bold text-teal-700 whitespace-nowrap min-w-[75px] flex items-center gap-1.5">
+                        <div className="flex items-center gap-3 p-2.5 rounded-lg bg-white border border-gray-300">
+                          <span className="text-xs font-bold text-palette-navy whitespace-nowrap min-w-[75px] flex items-center gap-1.5">
                             <Target className="h-3.5 w-3.5" />
                             Purpose:
                           </span>
@@ -1355,11 +1396,11 @@ export default function CampaignPlanPage() {
                             value={Array.isArray(post.primaryPurpose) ? post.primaryPurpose[0] || '' : post.primaryPurpose || ''}
                             onValueChange={(value) => updatePost(index, { primaryPurpose: value })}
                           >
-                            <SelectTrigger className="flex-1 h-9 text-xs bg-white border-teal-200 hover:border-teal-300 focus:border-teal-400">
+                            <SelectTrigger className="flex-1 h-9 text-xs bg-white border-gray-300 hover:border-gray-400 focus:border-gray-500">
                               <SelectValue placeholder="Select purpose..." />
                             </SelectTrigger>
                             <SelectContent>
-                              {CONTENT_PURPOSE_OPTIONS.map(purpose => (
+                              {availablePurposes.map(purpose => (
                                 <SelectItem key={purpose} value={purpose}>{purpose}</SelectItem>
                               ))}
                             </SelectContent>
@@ -1367,8 +1408,8 @@ export default function CampaignPlanPage() {
                         </div>
 
                         {/* Tone */}
-                        <div className="flex items-center gap-3 p-2.5 rounded-lg bg-pink-50/50 border border-pink-100">
-                          <span className="text-xs font-bold text-pink-700 whitespace-nowrap min-w-[75px] flex items-center gap-1.5">
+                        <div className="flex items-center gap-3 p-2.5 rounded-lg bg-white border border-gray-300">
+                          <span className="text-xs font-bold text-palette-navy whitespace-nowrap min-w-[75px] flex items-center gap-1.5">
                             <MessageSquare className="h-3.5 w-3.5" />
                             Tone:
                           </span>
@@ -1376,11 +1417,11 @@ export default function CampaignPlanPage() {
                             value={Array.isArray(post.toneOfVoice) ? post.toneOfVoice[0] || '' : post.toneOfVoice || ''}
                             onValueChange={(value) => updatePost(index, { toneOfVoice: value })}
                           >
-                            <SelectTrigger className="flex-1 h-9 text-xs bg-white border-pink-200 hover:border-pink-300 focus:border-pink-400">
+                            <SelectTrigger className="flex-1 h-9 text-xs bg-white border-gray-300 hover:border-gray-400 focus:border-gray-500">
                               <SelectValue placeholder="Select tone..." />
                             </SelectTrigger>
                             <SelectContent>
-                              {TONE_OPTIONS.map(tone => (
+                              {availableTones.map(tone => (
                                 <SelectItem key={tone} value={tone}>{tone}</SelectItem>
                               ))}
                             </SelectContent>
@@ -1388,8 +1429,8 @@ export default function CampaignPlanPage() {
                         </div>
 
                         {/* Audience - Full width in right column */}
-                        <div className="flex items-center gap-3 p-2.5 rounded-lg bg-blue-50/50 border border-blue-100">
-                          <span className="text-xs font-bold text-blue-700 whitespace-nowrap min-w-[75px] flex items-center gap-1.5">
+                        <div className="flex items-center gap-3 p-2.5 rounded-lg bg-white border border-gray-300">
+                          <span className="text-xs font-bold text-palette-navy whitespace-nowrap min-w-[75px] flex items-center gap-1.5">
                             <Users className="h-3.5 w-3.5" />
                             Audience:
                           </span>
@@ -1400,7 +1441,7 @@ export default function CampaignPlanPage() {
                               updatePost(index, { targetAudience: audiences })
                             }}
                             placeholder="Enter audience segments..."
-                            className="flex-1 h-9 text-xs bg-white border-blue-200 hover:border-blue-300 focus:border-blue-400"
+                            className="flex-1 h-9 text-xs bg-white border-gray-300 hover:border-gray-400 focus:border-gray-500"
                           />
                         </div>
                       </div>

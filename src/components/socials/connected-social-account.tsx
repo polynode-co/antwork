@@ -17,6 +17,7 @@ interface ConnectedSocialAccountProps {
   onSelect?: (accountId: string) => void;
   size?: 'sm' | 'md' | 'lg';
   showConnectedDate?: boolean;
+  hideAccountInfo?: boolean;
   disabled?: boolean;
   disabledReason?: string;
 }
@@ -62,6 +63,7 @@ export function ConnectedSocialAccount({
   onSelect,
   size = 'md',
   showConnectedDate = true,
+  hideAccountInfo = false,
   disabled = false,
   disabledReason,
 }: ConnectedSocialAccountProps) {
@@ -109,17 +111,17 @@ export function ConnectedSocialAccount({
   const content = (
     <>
       {/* Profile Picture with Platform Badge */}
-      <div className="relative">
+      <div className="relative pt-1 pr-1">
         <Avatar
           className={cn(
             sizes.avatar,
             'border-2 shadow-md transition-all relative overflow-hidden',
             selectable
               ? selected
-                ? 'border-palette-gold ring-2 ring-palette-gold/30'
+                ? 'border-palette-navy ring-2 ring-palette-navy/30'
                 : disabled
                 ? 'border-gray-200 opacity-50 cursor-not-allowed'
-                : 'border-gray-200 hover:border-palette-gold/50 cursor-pointer'
+                : 'border-gray-200 hover:border-palette-navy/50 cursor-pointer'
               : 'border-gray-200 group-hover:shadow-lg',
             selectable && !disabled && 'cursor-pointer'
           )}
@@ -168,28 +170,30 @@ export function ConnectedSocialAccount({
         </div>
         {/* Selected indicator */}
         {selectable && selected && (
-          <div className="absolute -top-1 -right-1 w-5 h-5 bg-palette-gold rounded-full flex items-center justify-center border-2 border-white shadow-md">
+          <div className="absolute top-0 right-0 w-5 h-5 bg-palette-navy rounded-full flex items-center justify-center border-2 border-white shadow-md z-10">
             <Check className="w-3 h-3 text-white" />
           </div>
         )}
       </div>
 
       {/* Account Info */}
-      <div className="mt-2 text-center w-full">
-        <p className={cn('font-medium text-gray-900 truncate w-full mx-auto', sizes.name, sizes.maxWidth)}>
-          {account.accountName}
-        </p>
-        {account.accountHandle && (
-          <p className={cn('text-gray-500 truncate w-full mx-auto', sizes.handle, sizes.maxWidth)}>
-            {account.accountHandle}
+      {!hideAccountInfo && (
+        <div className="mt-2 text-center w-full">
+          <p className={cn('font-medium text-gray-900 truncate w-full mx-auto', sizes.name, sizes.maxWidth)}>
+            {account.accountName}
           </p>
-        )}
-        {!selectable && showConnectedDate && (
-          <p className="text-xs text-gray-400 mt-1">
-            {account.connectedAt?.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
-          </p>
-        )}
-      </div>
+          {account.accountHandle && (
+            <p className={cn('text-gray-500 truncate w-full mx-auto', sizes.handle, sizes.maxWidth)}>
+              {account.accountHandle}
+            </p>
+          )}
+          {!selectable && showConnectedDate && (
+            <p className="text-xs text-gray-400 mt-1">
+              {account.connectedAt?.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+            </p>
+          )}
+        </div>
+      )}
 
       {/* Disconnect Button (optional) */}
       {showDisconnect && onDisconnect && (

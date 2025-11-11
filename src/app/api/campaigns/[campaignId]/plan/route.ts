@@ -200,12 +200,27 @@ export async function POST(
       availableFormats.push('Text')
     }
     
-    // Get content length options (now an array) and filter out "Varies by platform"
-    const contentLengthOptions = Array.isArray(campaign.settings?.contentLength) 
-      ? campaign.settings.contentLength.filter(l => l !== 'Varies by platform')
-      : (campaign.settings?.contentLength && campaign.settings.contentLength !== 'Varies by platform')
+    // Get content length options (now an array) and filter out "Varies by platform" and "All lengths"
+    let contentLengthOptions = Array.isArray(campaign.settings?.contentLength) 
+      ? campaign.settings.contentLength.filter(l => l !== 'Varies by platform' && l !== 'All lengths')
+      : (campaign.settings?.contentLength && campaign.settings.contentLength !== 'Varies by platform' && campaign.settings.contentLength !== 'All lengths')
         ? [campaign.settings.contentLength]
         : ['Medium (1-2 paragraphs)']
+    
+    // If "All lengths" was selected (or if no valid options), use all available length options
+    const hasAllLengths = Array.isArray(campaign.settings?.contentLength) 
+      ? campaign.settings.contentLength.includes('All lengths')
+      : campaign.settings?.contentLength === 'All lengths'
+    
+    if (hasAllLengths || contentLengthOptions.length === 0) {
+      // Use all available length options when "All lengths" is selected
+      contentLengthOptions = [
+        'Very Short (1-2 sentences)',
+        'Short (2-3 sentences)',
+        'Medium (1-2 paragraphs)',
+        'Long (3+ paragraphs)'
+      ]
+    }
     
     // Function to randomly select a length from available options
     const getRandomLength = () => {
@@ -392,15 +407,57 @@ IMPORTANT REQUIREMENTS:
     } catch {
       console.error('Failed to parse Gemini response:', text);
       // Fallback: create a basic plan structure with labels
-      const defaultStructures = ['Hook → Value → CTA', 'Story → Lesson → Invite', 'Problem → Solution → Benefit']
-      const defaultThemes = Array.isArray(campaign.settings?.contentTheme) && campaign.settings.contentTheme.length > 0
+      // Include custom post structures from campaign settings
+      const customStructures = Array.isArray(campaign.settings?.postStructure) && campaign.settings.postStructure.length > 0
+        ? campaign.settings.postStructure
+        : campaign.settings?.postStructure
+          ? [campaign.settings.postStructure]
+          : []
+      // Flatten to ensure all items are strings
+      const flattenedCustomStructures = customStructures.flat().filter((s): s is string => typeof s === 'string')
+      const defaultStructures: string[] = Array.from(new Set([
+        'Hook → Value → CTA',
+        'Story → Lesson → Invite',
+        'Problem → Solution → Benefit',
+        ...flattenedCustomStructures
+      ]))
+      
+      // Include custom themes from campaign settings (handle both string and array formats)
+      const customThemes = Array.isArray(campaign.settings?.contentTheme) && campaign.settings.contentTheme.length > 0
         ? campaign.settings.contentTheme
+        : campaign.settings?.contentTheme
+          ? typeof campaign.settings.contentTheme === 'string'
+            ? campaign.settings.contentTheme.split(',').map(t => t.trim()).filter(t => t)
+            : [campaign.settings.contentTheme]
+          : []
+      // Flatten to ensure all items are strings
+      const flattenedCustomThemes = customThemes.flat().filter((s): s is string => typeof s === 'string')
+      const defaultThemes: string[] = flattenedCustomThemes.length > 0
+        ? flattenedCustomThemes
         : ['Product Education', 'Industry Insights']
-      const defaultPurposes = Array.isArray(campaign.settings?.contentPurpose) && campaign.settings.contentPurpose.length > 0
+      
+      // Include custom purpose values from campaign settings
+      const customPurposes = Array.isArray(campaign.settings?.contentPurpose) && campaign.settings.contentPurpose.length > 0
         ? campaign.settings.contentPurpose
+        : campaign.settings?.contentPurpose
+          ? [campaign.settings.contentPurpose]
+          : []
+      // Flatten to ensure all items are strings
+      const flattenedCustomPurposes = customPurposes.flat().filter((s): s is string => typeof s === 'string')
+      const defaultPurposes: string[] = flattenedCustomPurposes.length > 0
+        ? flattenedCustomPurposes
         : ['Educate', 'Inspire']
-      const defaultTones = Array.isArray(campaign.settings?.toneOfVoice) && campaign.settings.toneOfVoice.length > 0
+      
+      // Include custom tone values from campaign settings
+      const customTones = Array.isArray(campaign.settings?.toneOfVoice) && campaign.settings.toneOfVoice.length > 0
         ? campaign.settings.toneOfVoice
+        : campaign.settings?.toneOfVoice
+          ? [campaign.settings.toneOfVoice]
+          : []
+      // Flatten to ensure all items are strings
+      const flattenedCustomTones = customTones.flat().filter((s): s is string => typeof s === 'string')
+      const defaultTones: string[] = flattenedCustomTones.length > 0
+        ? flattenedCustomTones
         : ['Professional', 'Friendly']
       
       planJson = {
@@ -422,15 +479,57 @@ IMPORTANT REQUIREMENTS:
     }
 
     // Validate and enhance the plan
-    const defaultStructures = ['Hook → Value → CTA', 'Story → Lesson → Invite', 'Problem → Solution → Benefit']
-    const defaultThemes = Array.isArray(campaign.settings?.contentTheme) && campaign.settings.contentTheme.length > 0
+    // Include custom post structures from campaign settings
+    const customStructures = Array.isArray(campaign.settings?.postStructure) && campaign.settings.postStructure.length > 0
+      ? campaign.settings.postStructure
+      : campaign.settings?.postStructure
+        ? [campaign.settings.postStructure]
+        : []
+    // Flatten to ensure all items are strings
+    const flattenedCustomStructures = customStructures.flat().filter((s): s is string => typeof s === 'string')
+    const defaultStructures: string[] = Array.from(new Set([
+      'Hook → Value → CTA',
+      'Story → Lesson → Invite',
+      'Problem → Solution → Benefit',
+      ...flattenedCustomStructures
+    ]))
+    
+    // Include custom themes from campaign settings (handle both string and array formats)
+    const customThemes = Array.isArray(campaign.settings?.contentTheme) && campaign.settings.contentTheme.length > 0
       ? campaign.settings.contentTheme
+      : campaign.settings?.contentTheme
+        ? typeof campaign.settings.contentTheme === 'string'
+          ? campaign.settings.contentTheme.split(',').map(t => t.trim()).filter(t => t)
+          : [campaign.settings.contentTheme]
+        : []
+    // Flatten to ensure all items are strings
+    const flattenedCustomThemes = customThemes.flat().filter((s): s is string => typeof s === 'string')
+    const defaultThemes: string[] = flattenedCustomThemes.length > 0
+      ? flattenedCustomThemes
       : ['Product Education', 'Industry Insights']
-    const defaultPurposes = Array.isArray(campaign.settings?.contentPurpose) && campaign.settings.contentPurpose.length > 0
+    
+    // Include custom purpose values from campaign settings
+    const customPurposes = Array.isArray(campaign.settings?.contentPurpose) && campaign.settings.contentPurpose.length > 0
       ? campaign.settings.contentPurpose
+      : campaign.settings?.contentPurpose
+        ? [campaign.settings.contentPurpose]
+        : []
+    // Flatten to ensure all items are strings
+    const flattenedCustomPurposes = customPurposes.flat().filter((s): s is string => typeof s === 'string')
+    const defaultPurposes: string[] = flattenedCustomPurposes.length > 0
+      ? flattenedCustomPurposes
       : ['Educate', 'Inspire']
-    const defaultTones = Array.isArray(campaign.settings?.toneOfVoice) && campaign.settings.toneOfVoice.length > 0
+    
+    // Include custom tone values from campaign settings
+    const customTones = Array.isArray(campaign.settings?.toneOfVoice) && campaign.settings.toneOfVoice.length > 0
       ? campaign.settings.toneOfVoice
+      : campaign.settings?.toneOfVoice
+        ? [campaign.settings.toneOfVoice]
+        : []
+    // Flatten to ensure all items are strings
+    const flattenedCustomTones = customTones.flat().filter((s): s is string => typeof s === 'string')
+    const defaultTones: string[] = flattenedCustomTones.length > 0
+      ? flattenedCustomTones
       : ['Professional', 'Friendly']
     
     if (!planJson.posts || !Array.isArray(planJson.posts)) {

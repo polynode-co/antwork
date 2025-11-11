@@ -172,17 +172,20 @@ export function PlatformSelector({
 
   const accountSize = mode === 'compact' ? 'sm' : size
 
-  // Use more columns when size is small for better space utilization
-  const gridCols = mode === 'compact' 
-    ? 'grid-cols-2 sm:grid-cols-3' 
-    : size === 'sm'
-    ? 'grid-cols-6 sm:grid-cols-7 lg:grid-cols-8'
-    : 'grid-cols-5'
+  // Use flex with nowrap for small size in detailed mode to fit all accounts in a single row
+  // Otherwise use grid layout
+  const useFlexRow = size === 'sm' && mode === 'detailed'
   
-  const gridGap = size === 'sm' ? 'gap-2' : 'gap-4 sm:gap-6'
+  const containerClass = useFlexRow
+    ? 'flex flex-nowrap gap-4 overflow-x-auto pb-2'
+    : mode === 'compact'
+    ? 'grid grid-cols-2 sm:grid-cols-3 gap-4 sm:gap-6'
+    : size === 'sm'
+    ? 'grid grid-cols-6 sm:grid-cols-7 lg:grid-cols-8 gap-2'
+    : 'grid grid-cols-5 gap-4 sm:gap-6'
 
   return (
-    <div className={`grid ${gridCols} ${gridGap}`}>
+    <div className={containerClass}>
       {socialAccounts.map((account) => {
         const isSelected = selectedPlatforms.includes(account.id)
         const { disabled, reason } = isPlatformDisabled(account.platform)

@@ -49,7 +49,8 @@ export async function checkSocialAccountLimit(userId: string): Promise<void> {
   const userDoc = await adminDb.collection('users').doc(userId).get();
   const userData = userDoc.data();
   const plan = (userData?.plan as PlanType) || 'starter'; // Default to starter plan
-  const onboardingCompleted = userData?.onboardingCompleted || false;
+  const onboardingCompleted =
+    Boolean(userData?.onboardingCompleted) || Boolean(userData?.paymentMethodCollected);
   
   // During onboarding (before plan selection), allow up to 5 social accounts
   // This matches the "starter" plan limit and allows users to connect accounts before choosing a plan

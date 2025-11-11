@@ -42,6 +42,9 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 import { MultiPlatformPreview } from '@/components/posts/multi-platform-preview'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { FixedActionButton } from '@/components/ui/fixed-action-button'
+import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
+import { XPreview, LinkedInPreview, FacebookPreview, ThreadsPreview, RedditPreview, GenericPreview } from '@/components/posts/platform-previews'
+import { PreviewWithHeader } from '@/components/posts/platform-previews/preview-with-header'
 
 // Small monthly calendar showing expected publish dates
 function ScheduleOverviewCalendar({ posts, campaigns, campaignId, className = '', onOpenPost }: { posts: ScheduledPost[]; campaigns: Campaign[]; campaignId: string; className?: string; onOpenPost: (post: ScheduledPost) => void }) {
@@ -205,6 +208,7 @@ export default function CampaignReviewPage() {
   
   const { campaigns, scheduledPosts, refreshPosts, refreshData, currentWorkspace } = useWorkspace()
   const { user } = useAuth()
+  const { socialAccounts } = useSocialAccounts()
   
   const [selectedPosts, setSelectedPosts] = React.useState<Set<string>>(new Set())
   // Track review decisions: 'approve', 'draft', or 'discard'
@@ -235,6 +239,10 @@ export default function CampaignReviewPage() {
     }>;
   } | null>(null)
   
+  // Preview mode state
+  const [previewMode, setPreviewMode] = React.useState(false) // true = Preview All, false = Review All
+  const [collapsedPosts, setCollapsedPosts] = React.useState<Set<string>>(new Set()) // Posts with collapsed edit box
+  
   const campaign = campaigns.find(c => c.id === campaignId)
   
   // Fetch plan to get post specifications
@@ -256,6 +264,49 @@ export default function CampaignReviewPage() {
     }
   }, [campaignId])
   
+  // Helper function to get account for a platform
+  const getAccountForPlatform = (platform: string) => {
+    return socialAccounts.find(account => account.platform === platform && account.isActive)
+  }
+
+  // Helper function to render platform preview
+  const renderPlatformPreview = (post: ScheduledPost, platform: string, theme: 'light' | 'dark' = 'light') => {
+    const account = getAccountForPlatform(platform)
+    if (!account) {
+      return (
+        <div className="text-sm text-gray-500 p-4 bg-gray-50 rounded-lg border border-gray-200">
+          No active account found for {platform}
+        </div>
+      )
+    }
+
+    switch (platform) {
+      case 'x':
+        return <XPreview post={post} account={account} theme={theme} />
+      case 'linkedin':
+        return <LinkedInPreview post={post} account={account} theme={theme} />
+      case 'facebook':
+        return <FacebookPreview post={post} account={account} theme={theme} />
+      case 'threads':
+        return <ThreadsPreview post={post} account={account} theme={theme} />
+      case 'reddit':
+        return <RedditPreview post={post} account={account} theme={theme} />
+      default:
+        return <GenericPreview post={post} account={account} theme={theme} />
+    }
+  }
+
+  // Helper function to toggle post collapse
+  const togglePostCollapse = (postId: string) => {
+    const newCollapsed = new Set(collapsedPosts)
+    if (newCollapsed.has(postId)) {
+      newCollapsed.delete(postId)
+    } else {
+      newCollapsed.add(postId)
+    }
+    setCollapsedPosts(newCollapsed)
+  }
+
   // Helper function to match a post to a plan entry
   const getPostPlanDetails = (post: ScheduledPost) => {
     if (!plan || !plan.posts) return null
@@ -761,20 +812,44 @@ export default function CampaignReviewPage() {
 
         {/* Action Buttons */}
         <div className="mb-6 flex items-center justify-between gap-4 flex-wrap">
-          <Button
-            variant="outline"
-            onClick={handleSelectAll}
-            className={`border-2 transition-all ${
-              selectedPosts.size === draftPosts.length && draftPosts.length > 0
-                ? 'bg-palette-gold border-palette-gold text-palette-navy hover:bg-palette-gold/90'
-                : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50'
-            }`}
-          >
-            <CheckCheck className={`h-4 w-4 mr-2 ${selectedPosts.size === draftPosts.length && draftPosts.length > 0 ? 'text-palette-navy' : 'text-gray-600'}`} />
-            {selectedPosts.size > 0 
-              ? `${selectedPosts.size} selected` 
-              : 'Select All'}
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              onClick={handleSelectAll}
+              className={`border-2 transition-all ${
+                selectedPosts.size === draftPosts.length && draftPosts.length > 0
+                  ? 'bg-palette-gold border-palette-gold text-palette-navy hover:bg-palette-gold/90'
+                  : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50'
+              }`}
+            >
+              <CheckCheck className={`h-4 w-4 mr-2 ${selectedPosts.size === draftPosts.length && draftPosts.length > 0 ? 'text-palette-navy' : 'text-gray-600'}`} />
+              {selectedPosts.size > 0 
+                ? `${selectedPosts.size} selected` 
+                : 'Select All'}
+            </Button>
+            
+            <Button
+              variant="outline"
+              onClick={() => setPreviewMode(!previewMode)}
+              className={`border-2 transition-all ${
+                previewMode
+                  ? 'bg-blue-50 border-blue-300 text-blue-700 hover:bg-blue-100'
+                  : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50'
+              }`}
+            >
+              {previewMode ? (
+                <>
+                  <FileText className="h-4 w-4 mr-2" />
+                  Review All
+                </>
+              ) : (
+                <>
+                  <Eye className="h-4 w-4 mr-2" />
+                  Preview All
+                </>
+              )}
+            </Button>
+          </div>
           
           <div className="flex gap-2 flex-wrap">
             {selectedPosts.size > 0 && (
@@ -813,10 +888,48 @@ export default function CampaignReviewPage() {
             const isMarkedForApproval = isPostMarkedForApproval(post.id)
             const isMarkedAsDraft = isPostMarkedAsDraft(post.id)
             const isMarkedForDiscard = isPostMarkedForDiscard(post.id)
+            const isCollapsed = collapsedPosts.has(post.id)
+            const showPreview = previewMode || isCollapsed
             
             // Only show draft posts that don't have a decision yet
             if (post.status === 'scheduled') {
               return null
+            }
+            
+            // When collapsed or in preview mode, show just the previews without card wrapper
+            if ((isCollapsed && !previewMode) || previewMode) {
+              return (
+                <div key={post.id} className="relative">
+                  {/* Expand Button - Show when collapsed (but not in preview mode) */}
+                  {isCollapsed && !previewMode && (
+                    <div className="absolute right-0 top-1/2 -translate-y-1/2 translate-x-1/2 z-20">
+                      <Button
+                        variant="outline"
+                        size="icon"
+                        onClick={() => togglePostCollapse(post.id)}
+                        className="h-10 w-10 rounded-full bg-white border-gray-300 shadow-lg hover:bg-gray-50 transition-all hover:scale-110"
+                        aria-label="Expand edit box"
+                      >
+                        <ChevronLeft className="h-5 w-5 text-gray-700" />
+                      </Button>
+                    </div>
+                  )}
+                  
+                  {/* Show previews in 2-column grid */}
+                  <div className="grid grid-cols-2 gap-6">
+                    {post.platforms.map((platform) => {
+                      const account = getAccountForPlatform(platform)
+                      if (!account) return null
+                      
+                      return (
+                        <PreviewWithHeader key={platform} account={account}>
+                          {(theme) => renderPlatformPreview(post, platform, theme)}
+                        </PreviewWithHeader>
+                      )
+                    })}
+                  </div>
+                </div>
+              )
             }
             
             return (
@@ -832,6 +945,21 @@ export default function CampaignReviewPage() {
                     : 'bg-white'
                 }`}
               >
+                {/* Collapse Button - Positioned on right border in the middle */}
+                {!showPreview && (
+                  <div className="absolute right-0 top-1/2 -translate-y-1/2 translate-x-1/2 z-20">
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      onClick={() => togglePostCollapse(post.id)}
+                      className="h-10 w-10 rounded-full bg-white border-gray-300 shadow-lg hover:bg-gray-50 transition-all hover:scale-110"
+                      aria-label="Collapse edit box"
+                    >
+                      <ChevronRight className="h-5 w-5 text-gray-700" />
+                    </Button>
+                  </div>
+                )}
+                
                 {isSelected && (
                   <div className="absolute -top-2 -right-2 w-6 h-6 bg-palette-gold rounded-full border-2 border-white shadow-md flex items-center justify-center z-10">
                     <CheckCheck className="h-4 w-4 text-palette-navy" />
@@ -862,6 +990,8 @@ export default function CampaignReviewPage() {
                     
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between mb-3">
+                        <div className="flex items-center gap-2">
+                        </div>
                         <div className="flex items-center gap-2">
                           {/* Date chip or input */}
                           {editingDateTime && editingDateTime.postId === post.id && editingDateTime.field === 'date' ? (
@@ -980,7 +1110,12 @@ export default function CampaignReviewPage() {
                                   <Button
                                     size="icon"
                                     variant="outline"
-                                    onClick={() => setPreviewPost(post)}
+                                    onClick={() => {
+                                      // Collapse the card and show preview
+                                      if (!isCollapsed) {
+                                        togglePostCollapse(post.id)
+                                      }
+                                    }}
                                     className="border-gray-300 bg-white hover:bg-gray-50 h-9 w-9"
                                   >
                                     <Eye className="h-5 w-5" />
@@ -1143,100 +1278,118 @@ export default function CampaignReviewPage() {
                         )
                       })()}
                       
-                      {editingPost?.id === post.id ? (
-                        <>
-                          <Textarea
-                            id={`content-${post.id}`}
-                            value={editContent}
-                            onChange={(e) => setEditContent(e.target.value)}
-                            className="mb-3 text-palette-navy whitespace-pre-wrap resize-none border-0 bg-transparent p-0 focus:ring-0 focus-visible:ring-0 focus-visible:ring-offset-0"
-                            rows={Math.max(6, Math.ceil(editContent.split('\n').length * 1.5))}
-                            style={{ 
-                              fontFamily: 'inherit',
-                              fontSize: 'inherit',
-                              lineHeight: 'inherit',
-                              boxShadow: 'none',
-                              overflow: 'hidden'
-                            }}
-                            ref={(el) => {
-                              if (el) {
-                                // Set initial height to match content after render
-                                requestAnimationFrame(() => {
-                                  el.style.height = 'auto'
-                                  el.style.height = `${el.scrollHeight}px`
-                                })
-                              }
-                            }}
-                            onInput={(e) => {
-                              const target = e.target as HTMLTextAreaElement
-                              target.style.height = 'auto'
-                              target.style.height = `${target.scrollHeight}px`
-                            }}
-                            autoFocus
-                          />
-                          <div className="flex items-center gap-2">
-                            {post.platforms.map((platform) => {
-                              const config = platformConfig[platform]
-                              if (!config) return null
-                              const Icon = config.icon
-                              return (
-                                <div
-                                  key={platform}
-                                  className={`w-7 h-7 rounded-md flex items-center justify-center ${config.bgColor} ${config.color}`}
-                                  title={config.name}
-                                >
-                                  <Icon className="h-4 w-4" />
-                                </div>
-                              )
-                            })}
-                          </div>
-                          <div className="flex gap-2 mt-3 pt-3 border-t border-gray-200">
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={() => setEditingPost(null)}
-                              className="border-gray-300 bg-white hover:bg-gray-50"
-                            >
-                              Cancel
-                            </Button>
-                            <Button
-                              size="sm"
-                              onClick={handleSaveEdit}
-                              disabled={isSavingEdit}
-                              className="bg-palette-gold hover:bg-palette-gold/90 text-palette-navy"
-                            >
-                              {isSavingEdit ? (
-                                <>
-                                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                                  Saving...
-                                </>
-                              ) : (
-                                'Save Changes'
-                              )}
-                            </Button>
-                          </div>
-                        </>
+                      {/* Show previews when in preview mode */}
+                      {previewMode ? (
+                        <div className="space-y-4">
+                          {post.platforms.map((platform) => {
+                            const account = getAccountForPlatform(platform)
+                            if (!account) return null
+                            
+                            return (
+                              <PreviewWithHeader key={platform} account={account}>
+                                {(theme) => renderPlatformPreview(post, platform, theme)}
+                              </PreviewWithHeader>
+                            )
+                          })}
+                        </div>
                       ) : (
                         <>
-                          <p className="mb-3 text-palette-navy whitespace-pre-wrap">
-                            {renderBoldText(post.content.text)}
-                          </p>
-                          <div className="flex items-center gap-2">
-                            {post.platforms.map((platform) => {
-                              const config = platformConfig[platform]
-                              if (!config) return null
-                              const Icon = config.icon
-                              return (
-                                <div
-                                  key={platform}
-                                  className={`w-7 h-7 rounded-md flex items-center justify-center ${config.bgColor} ${config.color}`}
-                                  title={config.name}
+                          {editingPost?.id === post.id ? (
+                            <>
+                              <Textarea
+                                id={`content-${post.id}`}
+                                value={editContent}
+                                onChange={(e) => setEditContent(e.target.value)}
+                                className="mb-3 text-palette-navy whitespace-pre-wrap resize-none border-0 bg-transparent p-0 focus:ring-0 focus-visible:ring-0 focus-visible:ring-offset-0"
+                                rows={Math.max(6, Math.ceil(editContent.split('\n').length * 1.5))}
+                                style={{ 
+                                  fontFamily: 'inherit',
+                                  fontSize: 'inherit',
+                                  lineHeight: 'inherit',
+                                  boxShadow: 'none',
+                                  overflow: 'hidden'
+                                }}
+                                ref={(el) => {
+                                  if (el) {
+                                    // Set initial height to match content after render
+                                    requestAnimationFrame(() => {
+                                      el.style.height = 'auto'
+                                      el.style.height = `${el.scrollHeight}px`
+                                    })
+                                  }
+                                }}
+                                onInput={(e) => {
+                                  const target = e.target as HTMLTextAreaElement
+                                  target.style.height = 'auto'
+                                  target.style.height = `${target.scrollHeight}px`
+                                }}
+                                autoFocus
+                              />
+                              <div className="flex items-center gap-2">
+                                {post.platforms.map((platform) => {
+                                  const config = platformConfig[platform]
+                                  if (!config) return null
+                                  const Icon = config.icon
+                                  return (
+                                    <div
+                                      key={platform}
+                                      className={`w-7 h-7 rounded-md flex items-center justify-center ${config.bgColor} ${config.color}`}
+                                      title={config.name}
+                                    >
+                                      <Icon className="h-4 w-4" />
+                                    </div>
+                                  )
+                                })}
+                              </div>
+                              <div className="flex gap-2 mt-3 pt-3 border-t border-gray-200">
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => setEditingPost(null)}
+                                  className="border-gray-300 bg-white hover:bg-gray-50"
                                 >
-                                  <Icon className="h-4 w-4" />
-                                </div>
-                              )
-                            })}
-                          </div>
+                                  Cancel
+                                </Button>
+                                <Button
+                                  size="sm"
+                                  onClick={handleSaveEdit}
+                                  disabled={isSavingEdit}
+                                  className="bg-palette-gold hover:bg-palette-gold/90 text-palette-navy"
+                                >
+                                  {isSavingEdit ? (
+                                    <>
+                                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                                      Saving...
+                                    </>
+                                  ) : (
+                                    'Save Changes'
+                                  )}
+                                </Button>
+                              </div>
+                            </>
+                          ) : (
+                            <>
+                              <p className="mb-3 text-palette-navy whitespace-pre-wrap">
+                                {renderBoldText(post.content.text)}
+                              </p>
+                              <div className="flex items-center gap-2">
+                                {post.platforms.map((platform) => {
+                                  const config = platformConfig[platform]
+                                  if (!config) return null
+                                  const Icon = config.icon
+                                  return (
+                                    <div
+                                      key={platform}
+                                      className={`w-7 h-7 rounded-md flex items-center justify-center ${config.bgColor} ${config.color}`}
+                                      title={config.name}
+                                    >
+                                      <Icon className="h-4 w-4" />
+                                    </div>
+                                  )
+                                })}
+                              </div>
+                            </>
+                          )}
                         </>
                       )}
                     </div>
