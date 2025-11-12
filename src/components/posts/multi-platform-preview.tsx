@@ -299,4 +299,3 @@ export function MultiPlatformPreview({
     </div>
   )
 }
-

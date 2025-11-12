@@ -12,4 +12,3 @@ exec('pkill -f "ngrok http" || true', (error) => {
     console.warn('Warning: Could not kill existing ngrok processes:', error.message);
   }
 });
-
