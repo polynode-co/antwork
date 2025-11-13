@@ -4,6 +4,7 @@ import React from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useAuth } from '@/components/auth/auth-context'
+import { useIsMobile } from '@/hooks/use-mobile'
 import { ArrowLeft, Calendar, CalendarDays, Repeat, FileText, Clock, CheckCircle2, AlertCircle, ChevronDown, ChevronUp, Target, Sparkles, Edit, Trash2, MoreVertical } from 'lucide-react'
 import Image from 'next/image'
 import { FiltersSearch } from '@/components/ui/filters-search'
@@ -55,6 +56,7 @@ export default function CampaignDetailsPage() {
   
   const { user } = useAuth()
   const { socialAccounts } = useSocialAccounts()
+  const isMobile = useIsMobile()
   const [selectedPost, setSelectedPost] = React.useState<ScheduledPost | null>(null)
   const [postToDelete, setPostToDelete] = React.useState<ScheduledPost | null>(null)
   const [showDeleteConfirmation, setShowDeleteConfirmation] = React.useState(false)
@@ -284,7 +286,12 @@ export default function CampaignDetailsPage() {
   }
 
   const handlePostClick = (post: ScheduledPost) => {
-    setSelectedPost(post)
+    // On mobile, navigate to post detail page; on desktop, show preview dialog
+    if (isMobile) {
+      router.push(`/workspace/${workspaceId}/posts/${post.id}`)
+    } else {
+      setSelectedPost(post)
+    }
   }
 
   const handleEditPost = (post: ScheduledPost) => {

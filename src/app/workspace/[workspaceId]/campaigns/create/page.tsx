@@ -490,7 +490,7 @@ export default function CreateCampaignPage() {
     }
   }
   
-  
+
   // Validate if form is ready to submit
   const isFormValid = React.useMemo(() => {
     // Required fields: name, startDate, endDate

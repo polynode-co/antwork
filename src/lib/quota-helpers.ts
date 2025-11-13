@@ -6,6 +6,7 @@
  */
 
 import { getAdminDb } from './firebase-admin';
+import { SubscriptionService } from '@/services/subscription-service';
 
 // Plan limits configuration
 const PLAN_LIMITS = {
@@ -48,7 +49,14 @@ export async function checkSocialAccountLimit(userId: string): Promise<void> {
   // Get user's plan and onboarding status
   const userDoc = await adminDb.collection('users').doc(userId).get();
   const userData = userDoc.data();
-  const plan = (userData?.plan as PlanType) || 'starter'; // Default to starter plan
+  let plan = (userData?.plan as PlanType) || 'starter'; // Default to starter plan
+  
+  // Check if user is in trial - if so, use starter plan limits
+  const isInTrial = await SubscriptionService.isInTrial(userId);
+  if (isInTrial) {
+    plan = 'starter';
+  }
+  
   const onboardingCompleted =
     Boolean(userData?.onboardingCompleted) || Boolean(userData?.paymentMethodCollected);
   
@@ -72,7 +80,7 @@ export async function checkSocialAccountLimit(userId: string): Promise<void> {
     return;
   }
   
-  // After onboarding, enforce plan limits
+  // After onboarding, enforce plan limits (or starter limits if in trial)
   const accountsSnapshot = await adminDb
     .collection('social_accounts')
     .where('ownerId', '==', userId)
@@ -107,7 +115,13 @@ export async function checkWorkspaceLimit(userId: string): Promise<void> {
   // Get user's plan
   const userDoc = await adminDb.collection('users').doc(userId).get();
   const userData = userDoc.data();
-  const plan = (userData?.plan as PlanType) || 'starter'; // Default to starter plan
+  let plan = (userData?.plan as PlanType) || 'starter'; // Default to starter plan
+
+  // Check if user is in trial - if so, use starter plan limits
+  const isInTrial = await SubscriptionService.isInTrial(userId);
+  if (isInTrial) {
+    plan = 'starter';
+  }
 
   const limit = PLAN_LIMITS.workspaces[plan];
 
@@ -128,11 +142,17 @@ export async function checkScheduledPostLimit(userId: string): Promise<void> {
   // Get user's plan
   const userDoc = await adminDb.collection('users').doc(userId).get();
   const userData = userDoc.data();
-  const plan = (userData?.plan as PlanType) || 'starter'; // Default to starter plan
+  let plan = (userData?.plan as PlanType) || 'starter'; // Default to starter plan
+
+  // Check if user is in trial - if so, use starter plan limits
+  const isInTrial = await SubscriptionService.isInTrial(userId);
+  if (isInTrial) {
+    plan = 'starter';
+  }
 
   const limit = PLAN_LIMITS.scheduledPosts[plan];
 
-  // Unlimited for business and agency
+  // Unlimited for business and agency (but not during trial)
   if (limit === null) {
     return;
   }
@@ -163,7 +183,14 @@ export async function checkAICredits(userId: string, requiredCredits: number): P
   // Get user's plan and credits used
   const userDoc = await adminDb.collection('users').doc(userId).get();
   const userData = userDoc.data();
-  const plan = (userData?.plan as PlanType) || 'starter'; // Default to starter plan
+  let plan = (userData?.plan as PlanType) || 'starter'; // Default to starter plan
+  
+  // Check if user is in trial - if so, use starter plan limits
+  const isInTrial = await SubscriptionService.isInTrial(userId);
+  if (isInTrial) {
+    plan = 'starter';
+  }
+  
   const creditsUsed = (userData?.aiCreditsUsed as number) || 0;
 
   const totalCredits = PLAN_LIMITS.aiCredits[plan];
