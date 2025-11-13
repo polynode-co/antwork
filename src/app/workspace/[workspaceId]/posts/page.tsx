@@ -270,11 +270,7 @@ export default function PostsPage() {
   }
 
   if (!currentWorkspace) {
-    return (
-      <div className="flex items-center justify-center h-full">
-        <BrandedLoading />
-      </div>
-    )
+    return <BrandedLoading variant="inline" />
   }
 
   return (

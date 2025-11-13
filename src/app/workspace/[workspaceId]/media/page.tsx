@@ -414,11 +414,7 @@ export default function MediaPage() {
   }
 
   if (!currentWorkspace) {
-    return (
-      <div className="flex items-center justify-center h-full">
-        <BrandedLoading />
-      </div>
-    )
+    return <BrandedLoading variant="inline" />
   }
 
   return (
@@ -546,9 +542,7 @@ export default function MediaPage() {
 
         {/* Media Grid */}
         {loading ? (
-          <div className="flex items-center justify-center py-12">
-            <BrandedLoading />
-          </div>
+          <BrandedLoading variant="inline" message="Loading media..." />
         ) : filteredMedia.length > 0 ? (
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
             {filteredMedia.map((file) => {

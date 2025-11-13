@@ -23,6 +23,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { MoreHorizontal, Crown, Shield, User, Trash2, Users } from 'lucide-react';
 import { toast } from 'sonner';
 import { WorkspaceRole } from '@/types/database';
+import { BrandedLoading } from '@/components/ui/branded-loading';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -224,14 +225,7 @@ export function TeamMembersTable({
   };
 
   if (loading) {
-    return (
-      <div className="flex items-center justify-center py-12">
-        <div className="flex flex-col items-center gap-3">
-          <div className="h-8 w-8 border-4 border-palette-gold border-t-transparent rounded-full animate-spin" />
-          <p className="text-sm text-gray-500">Loading team members...</p>
-        </div>
-      </div>
-    );
+    return <BrandedLoading variant="inline" message="Loading team members..." size="sm" />;
   }
 
   if (members.length === 0) {

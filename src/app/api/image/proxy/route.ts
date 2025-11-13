@@ -1,12 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { initializeAdmin } from '@/lib/firebase-admin';
-import admin from 'firebase-admin';
+import { initializeAdmin, admin } from '@/lib/firebase-admin';
 
 export const dynamic = 'force-dynamic';
 
 /**
  * Proxy endpoint for Firebase Storage images
- * This allows Next.js Image component to fetch authenticated Firebase Storage images
+ * Generates signed URLs for Firebase Storage images to avoid authentication issues
  * Usage: /api/image/proxy?url=https://firebasestorage.googleapis.com/...
  */
 export async function GET(request: NextRequest) {
@@ -49,23 +48,53 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    // Get file metadata
-    const [metadata] = await file.getMetadata();
-    const contentType = metadata.contentType || 'image/jpeg';
-    
-    // Download file as buffer
-    const [fileBuffer] = await file.download();
+    // Try to generate signed URL with CORS-friendly settings
+    // Expires in 1 hour
+    try {
+      const [signedUrl] = await file.getSignedUrl({
+        action: 'read',
+        expires: Date.now() + 3600000, // 1 hour
+        version: 'v4',
+      });
 
-    // Return image with proper headers
-    // Convert Buffer to Uint8Array for NextResponse compatibility
-    return new NextResponse(new Uint8Array(fileBuffer), {
-      headers: {
-        'Content-Type': contentType,
-        'Cache-Control': 'public, max-age=3600, s-maxage=3600', // Cache for 1 hour
-      },
-    });
+      // Redirect to the signed URL instead of proxying the file
+      // This avoids authentication issues and reduces server load
+      return NextResponse.redirect(signedUrl, {
+        status: 302,
+        headers: {
+          'Cache-Control': 'public, max-age=3600, s-maxage=3600', // Cache for 1 hour
+        },
+      });
+    } catch (signedUrlError) {
+      // If signed URL generation fails (e.g., auth issues), fall back to original URL
+      console.warn('Failed to generate signed URL, using original URL:', signedUrlError);
+      const { searchParams } = new URL(request.url);
+      const originalUrl = searchParams.get('url');
+      
+      if (originalUrl) {
+        // Return redirect to original URL as fallback
+        // This allows images to load if they have public read access or valid tokens
+        return NextResponse.redirect(originalUrl, {
+          status: 302,
+        });
+      }
+      
+      throw signedUrlError; // Re-throw if we can't fall back
+    }
   } catch (error) {
     console.error('Error proxying image:', error);
+    
+    // Final fallback: try to return the original URL
+    const { searchParams } = new URL(request.url);
+    const imageUrl = searchParams.get('url');
+    
+    if (imageUrl) {
+      // Return redirect to original URL as final fallback
+      return NextResponse.redirect(imageUrl, {
+        status: 302,
+      });
+    }
+    
     return NextResponse.json(
       { error: 'Failed to proxy image' },
       { status: 500 }

@@ -14,10 +14,9 @@ import { db } from '@/lib/firebase'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Textarea } from '@/components/ui/textarea'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { PlatformSelector, useSocialAccounts } from '@/components/forms/shared/platform-selector'
-import { Sparkles, ArrowLeft, CalendarDays, Target, FileText, Megaphone, Layout, Type, Repeat, UserCircle, MessageSquare } from 'lucide-react'
+import { Sparkles, ArrowLeft, CalendarDays, Target, FileText, Megaphone, Repeat, Users, FileText as FileTextIcon } from 'lucide-react'
 import { FixedActionButton } from '@/components/ui/fixed-action-button'
 import { CampaignGenerationOverlay } from '@/components/ui/campaign-generation-overlay'
 import { BrandedLoading } from '@/components/ui/branded-loading'
@@ -25,6 +24,9 @@ import { calculateBrandDnaCompletion } from '@/lib/brand-dna-completion'
 import { Badge } from '@/components/ui/badge'
 import { X } from 'lucide-react'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
+import { Checkbox } from '@/components/ui/checkbox'
+import { TargetAudienceForm, type TargetAudienceFormData } from '@/components/forms/brand-dna/target-audience-form'
+import { ContentGuidelinesForm, type ContentGuidelinesFormData } from '@/components/forms/brand-dna/content-guidelines-form'
 
 // Multi-select chip component (matching brand DNA page)
 interface MultiSelectChipsProps {
@@ -111,37 +113,6 @@ const CONTENT_PURPOSE_OPTIONS = [
   'Generate leads', 'Showcase products',
 ]
 
-const POST_STRUCTURE_OPTIONS = [
-  'Hook → Value → CTA',
-  'Story → Lesson → Invite',
-  'Problem → Solution → Benefit',
-  'Question → Insight → Call to Action',
-  'Fact → Explanation → Takeaway',
-  'Tip → Why it Works → CTA',
-  'Quote → Reflection → Engagement',
-  'Hook → Story → CTA',
-  'Problem → Agitation → Solution (PAS)',
-  'Before → After → Bridge (BAB)'
-]
-
-const CONTENT_FORMAT_OPTIONS = [
-  'Text',
-  'Image',
-  'Video',
-  'Carousel'
-]
-
-const DISABLED_CONTENT_FORMATS = ['Image', 'Video', 'Carousel']
-
-const CONTENT_LENGTH_OPTIONS = [
-  'All lengths',
-  'Very Short (1-2 sentences)',
-  'Short (2-3 sentences)',
-  'Medium (1-2 paragraphs)',
-  'Long (3+ paragraphs)',
-  'Varies by platform'
-]
-
 const POSTING_FREQUENCY_OPTIONS = [
   'Multiple times per day',
   'Once per day',
@@ -150,26 +121,6 @@ const POSTING_FREQUENCY_OPTIONS = [
   'Once per week',
   'A few times per month',
   'Varies'
-]
-
-// Demographics Options
-const AGE_RANGE_OPTIONS = [
-  'All ages', '18-24', '25-34', '35-44', '45-54', '55-64', '65+'
-]
-
-const LOCATION_OPTIONS = [
-  'Global', 'Urban', 'Suburban', 'Rural', 'North America', 'Europe', 'Asia', 'Latin America', 'Africa', 'Oceania'
-]
-
-const TONE_OPTIONS = [
-  'Professional', 'Casual', 'Friendly', 'Authoritative', 'Conversational',
-  'Playful', 'Inspirational', 'Educational', 'Empathetic', 'Bold'
-]
-
-// Content theme options (matching brand DNA page)
-const CONTENT_THEME_OPTIONS = [
-  'Product Education', 'Industry Insights', 'Customer Stories', 'Behind-the-scenes',
-  'Tips & How-tos', 'Company News', 'Case Studies', 'Trends & Analysis'
 ]
 
 export default function CreateCampaignPage() {
@@ -182,38 +133,47 @@ export default function CreateCampaignPage() {
   const [, setIsProfileComplete] = React.useState<boolean>(false)
   const [, setProfileCompletion] = React.useState<number>(0)
   const [isLoadingBrandDna, setIsLoadingBrandDna] = React.useState(true)
+  const [brandDna, setBrandDna] = React.useState<BrandDNA | null>(null)
+  
+  // Checkbox states for using Brand DNA (checked by default)
+  const [useBrandDnaTargetAudience, setUseBrandDnaTargetAudience] = React.useState(true)
+  const [useBrandDnaContentGuidelines, setUseBrandDnaContentGuidelines] = React.useState(true)
 
   // Form state
   const [formData, setFormData] = React.useState({
     name: '',
     startDate: '',
     endDate: '',
+    // Target Audience fields (matching TargetAudienceFormData)
     targetAudience: '',
-    // Demographics fields
     ageRange: [] as string[],
     gender: '',
     location: [] as string[],
     incomeLevel: '',
     businessType: '',
-    contentTheme: [] as string[], // Changed to array for chips
-    // Content Guidelines fields
-    keyMessages: '',
+    platforms: [] as string[],
+    painPoints: '',
+    goals: '',
+    influencers: '',
+    interests: [] as string[],
+    lifestyle: [] as string[],
+    buyingMotivations: [] as string[],
+    decisionStyles: [] as string[],
+    brandPerceptions: [] as string[],
+    // Content Guidelines fields (matching ContentGuidelinesFormData)
+    contentTheme: [] as string[],
     doNotMention: '',
     toneOfVoice: [] as string[],
-    contentPurpose: '',
+    contentPurpose: [] as string[], // Changed to array to match component
     postStructure: [] as string[],
     contentFormats: [] as string[],
-    contentLength: [] as string[],
+    contentLength: '', // Changed to string to match component
     postingFrequency: '',
     includeHashtags: '',
     selectedPlatforms: [] as string[] // Account IDs
   })
   
   // Input states for custom chip creation
-  const [contentThemeInput, setContentThemeInput] = React.useState('')
-  const [toneOfVoiceInput, setToneOfVoiceInput] = React.useState('')
-  const [locationInput, setLocationInput] = React.useState('')
-  const [postStructureInput, setPostStructureInput] = React.useState('')
   const [contentPurposeInput, setContentPurposeInput] = React.useState('')
   const [isSubmitting, setIsSubmitting] = React.useState(false)
   const [isGeneratingPlan, setIsGeneratingPlan] = React.useState(false)
@@ -242,6 +202,7 @@ export default function CreateCampaignPage() {
           
           setIsProfileComplete(complete)
           setProfileCompletion(completion)
+          setBrandDna(loadedBrandDna) // Store brand DNA for checkbox usage
           
           // Prefill form with brand DNA data
           const targetAudience = loadedBrandDna.targetAudience
@@ -281,10 +242,6 @@ export default function CreateCampaignPage() {
             }
           }
           
-          if (contentGuidelines.keyMessages) {
-            setFormData(prev => ({ ...prev, keyMessages: contentGuidelines.keyMessages! }))
-          }
-          
           if (contentGuidelines.doNotMention) {
             setFormData(prev => ({ ...prev, doNotMention: contentGuidelines.doNotMention! }))
           }
@@ -302,9 +259,11 @@ export default function CreateCampaignPage() {
           
           if (contentGuidelines.contentPurpose) {
             const purpose = Array.isArray(contentGuidelines.contentPurpose) 
-              ? contentGuidelines.contentPurpose[0] 
+              ? contentGuidelines.contentPurpose
               : contentGuidelines.contentPurpose
-            if (purpose) {
+                ? [contentGuidelines.contentPurpose]
+                : []
+            if (purpose.length > 0) {
               setFormData(prev => ({ ...prev, contentPurpose: purpose }))
             }
           }
@@ -318,10 +277,11 @@ export default function CreateCampaignPage() {
           }
           
           if (contentGuidelines.length) {
-            // Convert single length to array if it's a string
-            const lengthValue = contentGuidelines.length
-            const lengthArray = Array.isArray(lengthValue) ? lengthValue : [lengthValue].filter(Boolean)
-            setFormData(prev => ({ ...prev, contentLength: lengthArray }))
+            // Convert to string (single value)
+            const contentLength = Array.isArray(contentGuidelines.length)
+              ? contentGuidelines.length[0] || ''
+              : contentGuidelines.length || ''
+            setFormData(prev => ({ ...prev, contentLength }))
           }
           
           if (contentGuidelines.postingFrequency) {
@@ -335,6 +295,7 @@ export default function CreateCampaignPage() {
         } else {
           setIsProfileComplete(false)
           setProfileCompletion(0)
+          setBrandDna(null)
         }
       } catch (error) {
         console.error('Error checking brand DNA:', error)
@@ -348,41 +309,197 @@ export default function CreateCampaignPage() {
     checkBrandDna()
   }, [workspaceId])
 
+  // Populate form data when brandDna loads and checkboxes are checked by default
+  React.useEffect(() => {
+    if (!brandDna) return
+    
+    // Always populate target audience from Brand DNA (whether checkbox is checked or not)
+    // This allows users to see and edit the values when checkbox is unchecked
+    if (brandDna.targetAudience) {
+      const targetAudience = brandDna.targetAudience
+      setFormData(prev => ({
+        ...prev,
+        targetAudience: targetAudience.targetAudience?.trim() || '',
+        ageRange: Array.isArray(targetAudience.ageRange) ? targetAudience.ageRange : [],
+        gender: targetAudience.gender || '',
+        location: Array.isArray(targetAudience.location) ? targetAudience.location : [],
+        incomeLevel: targetAudience.incomeLevel || '',
+        businessType: targetAudience.businessType || '',
+        platforms: Array.isArray(targetAudience.favoritePlatforms) ? targetAudience.favoritePlatforms : [],
+        painPoints: targetAudience.painPoints || '',
+        goals: targetAudience.goals || '',
+        influencers: targetAudience.influencers || '',
+        interests: Array.isArray(targetAudience.interests) ? targetAudience.interests : [],
+        lifestyle: Array.isArray(targetAudience.lifestyle) ? targetAudience.lifestyle : [],
+        buyingMotivations: Array.isArray(targetAudience.buyingMotivations) ? targetAudience.buyingMotivations : [],
+        decisionStyles: Array.isArray(targetAudience.decisionStyle) ? targetAudience.decisionStyle : [],
+        brandPerceptions: Array.isArray(targetAudience.brandPerception) ? targetAudience.brandPerception : [],
+      }))
+    }
+    
+    // Populate content guidelines if checkbox is checked
+    if (useBrandDnaContentGuidelines && brandDna.contentGuidelines) {
+      const contentGuidelines = brandDna.contentGuidelines
+      
+      const themes = Array.isArray(contentGuidelines.contentThemes)
+        ? contentGuidelines.contentThemes
+        : typeof contentGuidelines.contentThemes === 'string'
+        ? contentGuidelines.contentThemes.split(',').map(t => t.trim()).filter(t => t)
+        : []
+      
+      const toneOfVoice: string[] = Array.isArray(contentGuidelines.toneOfVoice) 
+        ? contentGuidelines.toneOfVoice 
+        : typeof contentGuidelines.toneOfVoice === 'string'
+        ? (contentGuidelines.toneOfVoice as string).split(',').map((t: string) => t.trim()).filter((t: string) => t)
+        : []
+      
+      const purpose = Array.isArray(contentGuidelines.contentPurpose) 
+        ? contentGuidelines.contentPurpose
+        : contentGuidelines.contentPurpose
+          ? [contentGuidelines.contentPurpose]
+        : []
+      
+      const contentLength = Array.isArray(contentGuidelines.length)
+        ? contentGuidelines.length[0] || ''
+        : contentGuidelines.length || ''
+      
+      setFormData(prev => ({
+        ...prev,
+        contentTheme: themes,
+        doNotMention: contentGuidelines.doNotMention || '',
+        toneOfVoice,
+        contentPurpose: purpose,
+        postStructure: Array.isArray(contentGuidelines.postStructure) ? contentGuidelines.postStructure : [],
+        contentFormats: Array.isArray(contentGuidelines.formats) ? contentGuidelines.formats : [],
+        contentLength,
+        postingFrequency: contentGuidelines.postingFrequency || '',
+        includeHashtags: contentGuidelines.includeHashtags ? String(contentGuidelines.includeHashtags) : '',
+      }))
+    }
+  }, [brandDna, useBrandDnaTargetAudience, useBrandDnaContentGuidelines])
+
   // Get available social accounts
   const { socialAccounts } = useSocialAccounts()
   
-  // Chip handlers for custom input
-  const MAX_CHIP_SELECTIONS = 5
-  
-  const handleAddChip = (
-    input: string,
-    setInput: (value: string) => void,
-    selected: string[],
-    setSelected: (value: string[]) => void
-  ) => {
-    if (input.trim() && !selected.includes(input.trim()) && selected.length < MAX_CHIP_SELECTIONS) {
-      setSelected([...selected, input.trim()])
-      setInput('')
-    }
-  }
-  
-  const handleChipKeyDown = (
-    e: React.KeyboardEvent<HTMLInputElement>,
-    input: string,
-    setInput: (value: string) => void,
-    selected: string[],
-    setSelected: (value: string[]) => void
-  ) => {
-    if (e.key === 'Enter') {
-      e.preventDefault()
-      handleAddChip(input, setInput, selected, setSelected)
-    }
-  }
+  // Helper to convert formData to TargetAudienceFormData
+  const getTargetAudienceFormData = (): TargetAudienceFormData => ({
+    targetAudience: formData.targetAudience,
+    ageRange: formData.ageRange,
+    gender: formData.gender,
+    location: formData.location,
+    incomeLevel: formData.incomeLevel,
+    businessType: formData.businessType,
+    platforms: formData.platforms,
+    painPoints: formData.painPoints,
+    goals: formData.goals,
+    influencers: formData.influencers,
+    interests: formData.interests,
+    lifestyle: formData.lifestyle,
+    buyingMotivations: formData.buyingMotivations,
+    decisionStyles: formData.decisionStyles,
+    brandPerceptions: formData.brandPerceptions,
+  })
 
+  // Helper to convert formData to ContentGuidelinesFormData
+  const getContentGuidelinesFormData = (): ContentGuidelinesFormData => ({
+    contentPurpose: formData.contentPurpose,
+    toneOfVoice: formData.toneOfVoice,
+    postStructure: formData.postStructure,
+    contentLength: formData.contentLength,
+    postingFrequency: formData.postingFrequency,
+    contentThemes: formData.contentTheme,
+    contentFormats: formData.contentFormats,
+    doNotMention: formData.doNotMention,
+    includeHashtags: formData.includeHashtags,
+  })
+  
+  // Handle checkbox changes - populate from Brand DNA when checked or unchecked
+  const handleUseBrandDnaTargetAudience = (checked: boolean | 'indeterminate') => {
+    const isChecked = checked === true
+    setUseBrandDnaTargetAudience(isChecked)
+    
+    // Always populate form with Brand DNA values when Brand DNA exists
+    // This allows users to edit the values when checkbox is unchecked
+    if (brandDna?.targetAudience) {
+      const targetAudience = brandDna.targetAudience
+      
+      // Populate all target audience fields from Brand DNA
+      setFormData(prev => ({
+        ...prev,
+        targetAudience: targetAudience.targetAudience?.trim() || '',
+        ageRange: Array.isArray(targetAudience.ageRange) ? targetAudience.ageRange : [],
+        gender: targetAudience.gender || '',
+        location: Array.isArray(targetAudience.location) ? targetAudience.location : [],
+        incomeLevel: targetAudience.incomeLevel || '',
+        businessType: targetAudience.businessType || '',
+        platforms: Array.isArray(targetAudience.favoritePlatforms) ? targetAudience.favoritePlatforms : [],
+        painPoints: targetAudience.painPoints || '',
+        goals: targetAudience.goals || '',
+        influencers: targetAudience.influencers || '',
+        interests: Array.isArray(targetAudience.interests) ? targetAudience.interests : [],
+        lifestyle: Array.isArray(targetAudience.lifestyle) ? targetAudience.lifestyle : [],
+        buyingMotivations: Array.isArray(targetAudience.buyingMotivations) ? targetAudience.buyingMotivations : [],
+        decisionStyles: Array.isArray(targetAudience.decisionStyle) ? targetAudience.decisionStyle : [],
+        brandPerceptions: Array.isArray(targetAudience.brandPerception) ? targetAudience.brandPerception : [],
+      }))
+    }
+  }
+  
+  const handleUseBrandDnaContentGuidelines = (checked: boolean | 'indeterminate') => {
+    const isChecked = checked === true
+    setUseBrandDnaContentGuidelines(isChecked)
+    
+    if (isChecked && brandDna?.contentGuidelines) {
+      const contentGuidelines = brandDna.contentGuidelines
+      
+      // Populate all content guidelines fields from Brand DNA
+      const themes = Array.isArray(contentGuidelines.contentThemes)
+        ? contentGuidelines.contentThemes
+        : typeof contentGuidelines.contentThemes === 'string'
+        ? contentGuidelines.contentThemes.split(',').map(t => t.trim()).filter(t => t)
+        : []
+      
+      const toneOfVoice: string[] = Array.isArray(contentGuidelines.toneOfVoice) 
+        ? contentGuidelines.toneOfVoice 
+        : typeof contentGuidelines.toneOfVoice === 'string'
+        ? (contentGuidelines.toneOfVoice as string).split(',').map((t: string) => t.trim()).filter((t: string) => t)
+        : []
+      
+      const purpose = Array.isArray(contentGuidelines.contentPurpose) 
+        ? contentGuidelines.contentPurpose
+        : contentGuidelines.contentPurpose
+          ? [contentGuidelines.contentPurpose]
+          : []
+      
+      const contentLength = Array.isArray(contentGuidelines.length)
+        ? contentGuidelines.length[0] || ''
+        : contentGuidelines.length || ''
+      
+      setFormData(prev => ({
+        ...prev,
+        contentTheme: themes,
+        doNotMention: contentGuidelines.doNotMention || '',
+        toneOfVoice,
+        contentPurpose: purpose,
+        postStructure: Array.isArray(contentGuidelines.postStructure) ? contentGuidelines.postStructure : [],
+        contentFormats: Array.isArray(contentGuidelines.formats) ? contentGuidelines.formats : [],
+        contentLength,
+        postingFrequency: contentGuidelines.postingFrequency || '',
+        includeHashtags: contentGuidelines.includeHashtags ? String(contentGuidelines.includeHashtags) : '',
+      }))
+    }
+  }
+  
+  
   // Validate if form is ready to submit
   const isFormValid = React.useMemo(() => {
-    // Required fields: name, startDate, endDate, targetAudience
-    if (!formData.name?.trim() || !formData.startDate || !formData.endDate || !formData.targetAudience?.trim()) {
+    // Required fields: name, startDate, endDate
+    if (!formData.name?.trim() || !formData.startDate || !formData.endDate) {
+      return false
+    }
+    
+    // Target audience is required unless using Brand DNA
+    if (!useBrandDnaTargetAudience && !formData.targetAudience?.trim()) {
       return false
     }
 
@@ -397,16 +514,29 @@ export default function CreateCampaignPage() {
       return false
     }
 
-    // Required Content Guidelines fields
-    if (!formData.contentPurpose || 
+    // Required Content Guidelines fields (only if not using Brand DNA)
+    if (!useBrandDnaContentGuidelines) {
+    if (formData.contentPurpose.length === 0 || 
         formData.toneOfVoice.length === 0 || 
         formData.postStructure.length === 0 || 
-        formData.contentLength.length === 0 || 
+        !formData.contentLength?.trim() || 
         !formData.postingFrequency?.trim() || 
         !formData.includeHashtags?.trim() || 
         formData.contentTheme.length === 0 || 
         formData.contentFormats.length === 0) {
       return false
+      }
+    } else {
+      // When using Brand DNA, still need basic validation
+      if (formData.contentPurpose.length === 0 || 
+          formData.toneOfVoice.length === 0 || 
+          formData.postStructure.length === 0 || 
+          !formData.contentLength?.trim() || 
+          !formData.postingFrequency?.trim() || 
+          !formData.includeHashtags?.trim() || 
+          formData.contentTheme.length === 0) {
+        return false
+      }
     }
 
     // At least one platform must be selected (AI is always enabled)
@@ -428,7 +558,9 @@ export default function CreateCampaignPage() {
     formData.includeHashtags,
     formData.contentTheme,
     formData.contentFormats,
-    formData.selectedPlatforms
+    formData.selectedPlatforms,
+    useBrandDnaTargetAudience,
+    useBrandDnaContentGuidelines
   ])
 
   // Cleanup interval on unmount
@@ -452,22 +584,42 @@ export default function CreateCampaignPage() {
     }
 
     // Validate all required fields
-    if (!formData.name?.trim() || !formData.startDate || !formData.endDate || !formData.targetAudience?.trim()) {
+    if (!formData.name?.trim() || !formData.startDate || !formData.endDate) {
       toast.error('Please fill in all required fields')
       return
     }
 
-    // Validate Content Guidelines required fields
-    if (!formData.contentPurpose || 
+    // Target audience is required unless using Brand DNA
+    if (!useBrandDnaTargetAudience && !formData.targetAudience?.trim()) {
+      toast.error('Please fill in target audience or use Brand DNA Target Audience')
+      return
+    }
+
+    // Validate Content Guidelines required fields (only if not using Brand DNA)
+    if (!useBrandDnaContentGuidelines) {
+    if (formData.contentPurpose.length === 0 || 
         formData.toneOfVoice.length === 0 || 
         formData.postStructure.length === 0 || 
-        formData.contentLength.length === 0 || 
+        !formData.contentLength?.trim() || 
         !formData.postingFrequency?.trim() || 
         !formData.includeHashtags?.trim() || 
         formData.contentTheme.length === 0 || 
         formData.contentFormats.length === 0) {
       toast.error('Please fill in all required Content Guidelines fields')
       return
+      }
+    } else {
+      // When using Brand DNA, still need basic validation
+      if (formData.contentPurpose.length === 0 || 
+          formData.toneOfVoice.length === 0 || 
+          formData.postStructure.length === 0 || 
+          !formData.contentLength?.trim() || 
+          !formData.postingFrequency?.trim() || 
+          !formData.includeHashtags?.trim() || 
+          formData.contentTheme.length === 0) {
+        toast.error('Please ensure Brand DNA Content Guidelines are complete')
+        return
+      }
     }
     
     if (formData.selectedPlatforms.length === 0) {
@@ -531,9 +683,6 @@ export default function CreateCampaignPage() {
       }
       
       // Save all Content Guidelines fields
-      if (formData.keyMessages && formData.keyMessages.trim()) {
-        settings.keyMessages = formData.keyMessages.trim()
-      }
       
       if (formData.doNotMention && formData.doNotMention.trim()) {
         settings.doNotMention = formData.doNotMention.trim()
@@ -555,8 +704,8 @@ export default function CreateCampaignPage() {
         settings.contentFormats = formData.contentFormats
       }
       
-      if (formData.contentLength && formData.contentLength.length > 0) {
-        settings.contentLength = formData.contentLength
+      if (formData.contentLength && formData.contentLength.trim()) {
+        settings.contentLength = formData.contentLength.trim()
       }
       
       if (formData.postingFrequency && formData.postingFrequency.trim()) {
@@ -653,9 +802,7 @@ export default function CreateCampaignPage() {
 
   if (isLoadingBrandDna || isGeneratingPlan) {
     return (
-      <div className="min-h-screen bg-palette-cream flex items-center justify-center">
-        <BrandedLoading message={isGeneratingPlan ? "Generating campaign plan..." : "Loading..."} />
-      </div>
+      <BrandedLoading message={isGeneratingPlan ? "Generating campaign plan..." : "Loading..."} />
     )
   }
 
@@ -738,35 +885,21 @@ export default function CreateCampaignPage() {
                     <Target className="h-4 w-4 text-black" />
                     Primary Purpose for this campaign <span className="text-red-500">*</span>
                   </Label>
-                  <Select
-                    value={formData.contentPurpose}
-                    onValueChange={(value) => setFormData({ ...formData, contentPurpose: value })}
-                  >
-                    <SelectTrigger className="bg-white/60 border-gray-200/60 hover:border-gray-300/80 focus:border-gray-400 focus:ring-2 focus:ring-gray-400/20 shadow-sm transition-all hover:bg-white/60 hover:text-inherit">
-                      <SelectValue placeholder="Select primary purpose..." />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {CONTENT_PURPOSE_OPTIONS.map((option) => (
-                        <SelectItem key={option} value={option} className="hover:bg-white focus:bg-white">
-                          {option}
-                        </SelectItem>
-                      ))}
-                      {/* Show custom value if it's not in the options */}
-                      {formData.contentPurpose && !CONTENT_PURPOSE_OPTIONS.includes(formData.contentPurpose) && (
-                        <SelectItem key={formData.contentPurpose} value={formData.contentPurpose} className="hover:bg-white focus:bg-white">
-                          {formData.contentPurpose}
-                        </SelectItem>
-                      )}
-                    </SelectContent>
-                  </Select>
+                  <MultiSelectChips
+                    options={CONTENT_PURPOSE_OPTIONS}
+                    selected={formData.contentPurpose}
+                    onChange={(selected) => setFormData({ ...formData, contentPurpose: selected })}
+                    colorClass="bg-palette-navy"
+                    size="md"
+                  />
                   <Input
                     value={contentPurposeInput}
                     onChange={(e) => setContentPurposeInput(e.target.value)}
                     onKeyDown={(e) => {
                       if (e.key === 'Enter') {
                         e.preventDefault()
-                        if (contentPurposeInput.trim()) {
-                          setFormData({ ...formData, contentPurpose: contentPurposeInput.trim() })
+                        if (contentPurposeInput.trim() && !formData.contentPurpose.includes(contentPurposeInput.trim())) {
+                          setFormData({ ...formData, contentPurpose: [...formData.contentPurpose, contentPurposeInput.trim()] })
                           setContentPurposeInput('')
                         }
                       }
@@ -819,354 +952,359 @@ export default function CreateCampaignPage() {
                 </div>
 
 
-                <div className="md:col-span-2 lg:col-span-3 space-y-2.5">
-                  <Label htmlFor="targetAudience" className="text-palette-navy flex items-center gap-2 text-sm font-semibold">
-                    <Target className="h-4 w-4 text-black" />
-                    Target Audience <span className="text-red-500">*</span>
-                  </Label>
-                  <Textarea
-                    id="targetAudience"
-                    placeholder="Describe your target audience - who you're speaking to"
-                    value={formData.targetAudience}
-                    onChange={(e) => setFormData({ ...formData, targetAudience: e.target.value })}
-                    className="bg-white/60 border-gray-200/60 hover:border-gray-300/80 focus:border-gray-400 focus:ring-2 focus:ring-gray-400/20 min-h-[100px] placeholder:text-gray-400 transition-all resize-y shadow-sm"
-                  />
-                  <p className="text-xs text-gray-500">
-                    Prepopulated from Brand DNA
-                  </p>
-                </div>
+                {/* Use Brand DNA Target Audience Checkbox */}
+                {brandDna?.targetAudience && (
+                  <div className="md:col-span-2 lg:col-span-3 flex items-center space-x-2 p-3 bg-gray-50/50 rounded-lg border border-gray-200/60">
+                    <Checkbox
+                      id="useBrandDnaTargetAudience"
+                      checked={useBrandDnaTargetAudience}
+                      onCheckedChange={handleUseBrandDnaTargetAudience}
+                    />
+                    <Label
+                      htmlFor="useBrandDnaTargetAudience"
+                      className="text-sm font-medium text-palette-navy cursor-pointer flex-1"
+                    >
+                      Use Brand DNA Target Audience
+                    </Label>
+                  </div>
+                )}
 
-                {/* Target Platforms Section - Moved below Target Audience */}
-                <div className="md:col-span-2 lg:col-span-3 space-y-2.5">
-                  <Label className="text-palette-navy flex items-center gap-2 text-sm font-semibold">
-                    <Megaphone className="h-4 w-4 text-black" />
-                    Target Platforms <span className="text-red-500">*</span>
-                  </Label>
-                  {socialAccounts.length === 0 ? (
-                    <div className="p-4 bg-yellow-50 border-2 border-yellow-200 rounded-lg shadow-sm">
-                      <p className="text-sm text-yellow-800 font-medium">
-                        No social media accounts connected.{' '}
-                        <Link 
-                          href={`/workspace/${workspaceId}/socials`}
-                          className="text-palette-gold hover:underline font-semibold"
-                        >
-                          Please connect accounts in your workspace settings first.
-                        </Link>
-                      </p>
+                {!useBrandDnaTargetAudience && (
+                  <div className="md:col-span-2 lg:col-span-3">
+                    {/* Target Audience Card - Using reusable component */}
+                    <div className="bg-white border border-gray-200 rounded-lg p-6 shadow-sm">
+                      <div className="flex items-center gap-3 mb-4 pb-2 border-b border-gray-200/60">
+                        <div className="p-2 bg-blue-100 rounded-lg">
+                          <Target className="h-5 w-5 text-blue-600" />
+                        </div>
+                        <h3 className="text-lg font-semibold text-palette-navy">Target Audience</h3>
+                      </div>
+                      <TargetAudienceForm
+                        data={getTargetAudienceFormData()}
+                        onChange={(data) => {
+                          setFormData(prev => ({
+                            ...prev,
+                            targetAudience: data.targetAudience,
+                            ageRange: data.ageRange,
+                            gender: data.gender,
+                            location: data.location,
+                            incomeLevel: data.incomeLevel,
+                            businessType: data.businessType,
+                            platforms: data.platforms,
+                            painPoints: data.painPoints,
+                            goals: data.goals,
+                            influencers: data.influencers,
+                            interests: data.interests,
+                            lifestyle: data.lifestyle,
+                            buyingMotivations: data.buyingMotivations,
+                            decisionStyles: data.decisionStyles,
+                            brandPerceptions: data.brandPerceptions,
+                          }))
+                        }}
+                        showFullForm={true}
+                      />
                     </div>
-                  ) : (
-                    <PlatformSelector
-                      selectedPlatforms={formData.selectedPlatforms}
-                      onSelectedPlatformsChange={(accountIds) => setFormData({ ...formData, selectedPlatforms: accountIds })}
-                      mode="detailed"
-                      size="sm"
-                    />
-                  )}
+                  </div>
+                )}
+
+                {(useBrandDnaTargetAudience || useBrandDnaContentGuidelines) && brandDna && (
+                  <div className="md:col-span-2 lg:col-span-3">
+                    {/* Brand DNA Cards Section */}
+                    <div className="space-y-4">
+                      {/* Target Audience Card */}
+                      {useBrandDnaTargetAudience && brandDna.targetAudience && (
+                        <div className="bg-white border border-gray-200 rounded-lg p-6 shadow-sm">
+                          <div className="flex items-center gap-3 mb-4">
+                            <div className="p-2 bg-blue-100 rounded-lg">
+                              <Users className="h-5 w-5 text-blue-600" />
+                            </div>
+                            <h3 className="text-lg font-semibold text-palette-navy">Target Audience</h3>
+                          </div>
+                          <div className="space-y-3 text-sm">
+                            {brandDna.targetAudience.targetAudience && (
+                <div>
+                              <span className="font-medium text-palette-navy">Description:</span>
+                              <p className="mt-1 text-palette-navy/70">{brandDna.targetAudience.targetAudience}</p>
+                            </div>
+                          )}
+                          {((brandDna.targetAudience.ageRange && brandDna.targetAudience.ageRange.length > 0) || brandDna.targetAudience.gender || (brandDna.targetAudience.location && brandDna.targetAudience.location.length > 0) || brandDna.targetAudience.incomeLevel || brandDna.targetAudience.businessType) && (
+                            <div>
+                              <span className="font-medium text-palette-navy">Demographics:</span>
+                              <div className="mt-1 space-y-1 text-palette-navy/70">
+                                {brandDna.targetAudience.ageRange && brandDna.targetAudience.ageRange.length > 0 && (
+                                  <div>Age Range: {brandDna.targetAudience.ageRange.join(', ')}</div>
+                                )}
+                                {brandDna.targetAudience.gender && (
+                                  <div>Gender: {brandDna.targetAudience.gender}</div>
+                                )}
+                                {brandDna.targetAudience.location && brandDna.targetAudience.location.length > 0 && (
+                                  <div>Location: {brandDna.targetAudience.location.join(', ')}</div>
+                                )}
+                                {brandDna.targetAudience.incomeLevel && (
+                                  <div>Income Level: {brandDna.targetAudience.incomeLevel}</div>
+                                )}
+                                {brandDna.targetAudience.businessType && (
+                                  <div>Business Type: {brandDna.targetAudience.businessType}</div>
+                                )}
+                              </div>
+                            </div>
+                          )}
+                          {((brandDna.targetAudience.interests && brandDna.targetAudience.interests.length > 0) || (brandDna.targetAudience.lifestyle && brandDna.targetAudience.lifestyle.length > 0)) && (
+                            <div>
+                              <span className="font-medium text-palette-navy">Psychographics:</span>
+                              <div className="mt-1 flex flex-wrap gap-2">
+                                {brandDna.targetAudience.interests?.map((interest, idx) => (
+                                  <Badge key={idx} variant="outline" className="bg-blue-50 border-blue-200 text-palette-navy">
+                                    {interest}
+                                  </Badge>
+                                ))}
+                                {brandDna.targetAudience.lifestyle?.map((item, idx) => (
+                                  <Badge key={idx} variant="outline" className="bg-blue-50 border-blue-200 text-palette-navy">
+                                    {item}
+                                  </Badge>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+                          {(brandDna.targetAudience.painPoints || brandDna.targetAudience.goals) && (
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                              {brandDna.targetAudience.painPoints && (
+                                <div>
+                                  <span className="font-medium text-palette-navy">Pain Points:</span>
+                                  <p className="mt-1 text-palette-navy/70">{brandDna.targetAudience.painPoints}</p>
+                                </div>
+                              )}
+                              {brandDna.targetAudience.goals && (
+                                <div>
+                                  <span className="font-medium text-palette-navy">Goals:</span>
+                                  <p className="mt-1 text-palette-navy/70">{brandDna.targetAudience.goals}</p>
+                                </div>
+                              )}
+                            </div>
+                          )}
+                          {brandDna.targetAudience.buyingMotivations && brandDna.targetAudience.buyingMotivations.length > 0 && (
+                            <div>
+                              <span className="font-medium text-palette-navy">Buying Motivations:</span>
+                              <div className="mt-1 flex flex-wrap gap-2">
+                                {brandDna.targetAudience.buyingMotivations.map((motivation, idx) => (
+                                  <Badge key={idx} variant="outline" className="bg-blue-50 border-blue-200 text-palette-navy">
+                                    {motivation}
+                                  </Badge>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Use Brand DNA Content Guidelines Checkbox */}
+                      {brandDna?.contentGuidelines && (
+                        <div className="flex items-center space-x-2 p-3 bg-gray-50/50 rounded-lg border border-gray-200/60">
+                          <Checkbox
+                            id="useBrandDnaContentGuidelines"
+                            checked={useBrandDnaContentGuidelines}
+                            onCheckedChange={handleUseBrandDnaContentGuidelines}
+                          />
+                          <Label
+                            htmlFor="useBrandDnaContentGuidelines"
+                            className="text-sm font-medium text-palette-navy cursor-pointer flex-1"
+                          >
+                            Use Brand DNA Content Guidelines
+                          </Label>
+                        </div>
+                      )}
+
+                      {/* Content Guidelines Card */}
+                      {useBrandDnaContentGuidelines && brandDna.contentGuidelines && (
+                  <div className="bg-white border border-gray-200 rounded-lg p-6 shadow-sm">
+                    <div className="flex items-center gap-3 mb-4">
+                      <div className="p-2 bg-purple-100 rounded-lg">
+                        <FileTextIcon className="h-5 w-5 text-purple-600" />
+                      </div>
+                      <h3 className="text-lg font-semibold text-palette-navy">Content Guidelines</h3>
+                    </div>
+                    <div className="space-y-4 text-sm">
+                      {brandDna.contentGuidelines.contentThemes && (
+                        <div>
+                          <span className="font-medium text-palette-navy">Content Themes:</span>
+                          <div className="mt-1 flex flex-wrap gap-2">
+                            {Array.isArray(brandDna.contentGuidelines.contentThemes) ? (
+                              brandDna.contentGuidelines.contentThemes.map((theme, idx) => (
+                                <Badge key={idx} variant="outline" className="bg-purple-50 border-purple-200 text-palette-navy">
+                                  {theme}
+                                </Badge>
+                              ))
+                            ) : (
+                              <Badge variant="outline" className="bg-purple-50 border-purple-200 text-palette-navy">
+                                {brandDna.contentGuidelines.contentThemes}
+                              </Badge>
+                            )}
+                          </div>
+                        </div>
+                      )}
+                      {brandDna.contentGuidelines.toneOfVoice && (
+                        <div>
+                          <span className="font-medium text-palette-navy">Tone of Voice:</span>
+                          <div className="mt-1 flex flex-wrap gap-2">
+                            {Array.isArray(brandDna.contentGuidelines.toneOfVoice) ? (
+                              brandDna.contentGuidelines.toneOfVoice.map((tone, idx) => (
+                                <Badge key={idx} variant="outline" className="bg-purple-50 border-purple-200 text-palette-navy">
+                                  {tone}
+                                </Badge>
+                              ))
+                            ) : (
+                              <Badge variant="outline" className="bg-purple-50 border-purple-200 text-palette-navy">
+                                {brandDna.contentGuidelines.toneOfVoice}
+                              </Badge>
+                            )}
+                          </div>
+                        </div>
+                      )}
+                      {brandDna.contentGuidelines.postStructure && brandDna.contentGuidelines.postStructure.length > 0 && (
+                        <div>
+                          <span className="font-medium text-palette-navy">Post Structure:</span>
+                          <div className="mt-1 flex flex-wrap gap-2">
+                            {brandDna.contentGuidelines.postStructure.map((structure, idx) => (
+                              <Badge key={idx} variant="outline" className="bg-purple-50 border-purple-200 text-palette-navy">
+                                {structure}
+                              </Badge>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                      {brandDna.contentGuidelines.formats && brandDna.contentGuidelines.formats.length > 0 && (
+                        <div>
+                          <span className="font-medium text-palette-navy">Content Formats:</span>
+                          <div className="mt-1 flex flex-wrap gap-2">
+                            {brandDna.contentGuidelines.formats.map((format, idx) => (
+                              <Badge key={idx} variant="outline" className="bg-purple-50 border-purple-200 text-palette-navy">
+                                {format}
+                              </Badge>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                        {brandDna.contentGuidelines.length && (
+                          <div>
+                            <span className="font-medium text-palette-navy">Content Length:</span>
+                            <p className="mt-1 text-palette-navy/70">
+                              {Array.isArray(brandDna.contentGuidelines.length) 
+                                ? brandDna.contentGuidelines.length.join(', ')
+                                : brandDna.contentGuidelines.length}
+                            </p>
+                          </div>
+                        )}
+                        {brandDna.contentGuidelines.postingFrequency && (
+                          <div>
+                            <span className="font-medium text-palette-navy">Posting Frequency:</span>
+                            <p className="mt-1 text-palette-navy/70">{brandDna.contentGuidelines.postingFrequency}</p>
+                          </div>
+                        )}
+                        {brandDna.contentGuidelines.includeHashtags && (
+                          <div>
+                            <span className="font-medium text-palette-navy">Hashtags:</span>
+                            <p className="mt-1 text-palette-navy/70 capitalize">{brandDna.contentGuidelines.includeHashtags}</p>
+                          </div>
+                        )}
+                      </div>
+                      {brandDna.contentGuidelines.contentPurpose && (
+                        <div>
+                          <span className="font-medium text-palette-navy">Content Purpose:</span>
+                          <div className="mt-1 flex flex-wrap gap-2">
+                            {Array.isArray(brandDna.contentGuidelines.contentPurpose) ? (
+                              brandDna.contentGuidelines.contentPurpose.map((purpose, idx) => (
+                                <Badge key={idx} variant="outline" className="bg-purple-50 border-purple-200 text-palette-navy">
+                                  {purpose}
+                                </Badge>
+                              ))
+                            ) : (
+                              <Badge variant="outline" className="bg-purple-50 border-purple-200 text-palette-navy">
+                                {brandDna.contentGuidelines.contentPurpose}
+                              </Badge>
+                            )}
+                          </div>
+                        </div>
+                      )}
+                      {brandDna.contentGuidelines.doNotMention && (
+                        <div>
+                          <span className="font-medium text-palette-navy">Topics to Avoid:</span>
+                          <p className="mt-1 text-palette-navy/70">{brandDna.contentGuidelines.doNotMention}</p>
+                        </div>
+                      )}
+                    </div>
+                        </div>
+                      )}
+                  </div>
                 </div>
-              </div>
-
-              {/* Demographics Section */}
-              <div className="space-y-4 pt-6 border-t border-gray-200/60">
-                <h4 className="text-sm font-semibold text-gray-700 flex items-center gap-2">
-                  <UserCircle className="h-4 w-4 text-black" />
-                  Demographics
-                </h4>
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="gender" className="text-palette-navy flex items-center gap-2 text-sm font-semibold">
-                      Gender (if relevant)
-                    </Label>
-                    <Select
-                      value={formData.gender}
-                      onValueChange={(value) => setFormData({ ...formData, gender: value })}
-                    >
-                      <SelectTrigger className="bg-white/60 border-gray-200/60 hover:border-gray-300/80 focus:border-gray-400 focus:ring-2 focus:ring-gray-400/20 shadow-sm transition-all">
-                        <SelectValue placeholder="Select gender" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="male">Male</SelectItem>
-                        <SelectItem value="female">Female</SelectItem>
-                        <SelectItem value="both">Both</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="incomeLevel" className="text-palette-navy flex items-center gap-2 text-sm font-semibold">
-                      Income Level
-                    </Label>
-                    <Select
-                      value={formData.incomeLevel}
-                      onValueChange={(value) => setFormData({ ...formData, incomeLevel: value })}
-                    >
-                      <SelectTrigger className="bg-white/60 border-gray-200/60 hover:border-gray-300/80 focus:border-gray-400 focus:ring-2 focus:ring-gray-400/20 shadow-sm transition-all">
-                        <SelectValue placeholder="Select income level" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="under-25k">Under $25,000</SelectItem>
-                        <SelectItem value="25k-50k">$25,000 - $50,000</SelectItem>
-                        <SelectItem value="50k-75k">$50,000 - $75,000</SelectItem>
-                        <SelectItem value="75k-100k">$75,000 - $100,000</SelectItem>
-                        <SelectItem value="100k-150k">$100,000 - $150,000</SelectItem>
-                        <SelectItem value="150k-200k">$150,000 - $200,000</SelectItem>
-                        <SelectItem value="200k-plus">$200,000+</SelectItem>
-                        <SelectItem value="varies">Varies</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="businessType" className="text-palette-navy flex items-center gap-2 text-sm font-semibold">
-                      Business Type
-                    </Label>
-                    <Select
-                      value={formData.businessType}
-                      onValueChange={(value) => setFormData({ ...formData, businessType: value })}
-                    >
-                      <SelectTrigger className="bg-white/60 border-gray-200/60 hover:border-gray-300/80 focus:border-gray-400 focus:ring-2 focus:ring-gray-400/20 shadow-sm transition-all">
-                        <SelectValue placeholder="Select business type" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="b2c">B2C (Business to Consumer)</SelectItem>
-                        <SelectItem value="b2b">B2B (Business to Business)</SelectItem>
-                        <SelectItem value="b2b2c">B2B2C (Business to Business to Consumer)</SelectItem>
-                        <SelectItem value="both">Both B2C & B2B</SelectItem>
-                        <SelectItem value="neither">Neither / N/A</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  <div className="space-y-2.5 md:col-span-2 lg:col-span-3">
-                    <Label className="text-palette-navy flex items-center gap-2 text-sm font-semibold">
-                      Age Range <span className="text-gray-500 font-normal text-xs">{formData.ageRange.length} / {MAX_CHIP_SELECTIONS}</span>
-                    </Label>
-                    <MultiSelectChips
-                      options={AGE_RANGE_OPTIONS}
-                      selected={formData.ageRange}
-                      onChange={(value) => {
-                        const wasAllSelected = formData.ageRange.includes('All ages')
-                        const isAllSelected = value.includes('All ages')
-                        
-                        // If "All ages" was selected and user selects a specific age range
-                        if (wasAllSelected && !isAllSelected) {
-                          // Remove "All ages" and keep the new selection
-                          const withoutAll = value.filter(v => v !== 'All ages')
-                          setFormData({ ...formData, ageRange: withoutAll })
-                        } else if (!wasAllSelected && isAllSelected) {
-                          // User selected "All ages" - deselect all others
-                          setFormData({ ...formData, ageRange: ['All ages'] })
-                        } else if (isAllSelected && value.length > 1) {
-                          // "All ages" is selected and user selected another option, deselect "All ages"
-                          const withoutAll = value.filter(v => v !== 'All ages')
-                          setFormData({ ...formData, ageRange: withoutAll })
-                        } else {
-                          // Normal selection
-                          setFormData({ ...formData, ageRange: value })
-                        }
-                      }}
-                      colorClass="bg-palette-navy"
-                      bypassLimitOptions={['All ages']}
-                    />
-                  </div>
-
-                  <div className="space-y-2.5 md:col-span-2 lg:col-span-3">
-                    <Label className="text-palette-navy flex items-center gap-2 text-sm font-semibold">
-                      Location <span className="text-gray-500 font-normal text-xs">{formData.location.length} / {MAX_CHIP_SELECTIONS}</span>
-                    </Label>
-                    <MultiSelectChips
-                      options={LOCATION_OPTIONS}
-                      selected={formData.location}
-                      onChange={(value) => {
-                        const wasGlobalSelected = formData.location.includes('Global')
-                        const isGlobalSelected = value.includes('Global')
-                        
-                        // If "Global" was selected and user selects a specific location
-                        if (wasGlobalSelected && !isGlobalSelected) {
-                          // Remove "Global" and keep the new selection
-                          const withoutGlobal = value.filter(v => v !== 'Global')
-                          setFormData({ ...formData, location: withoutGlobal })
-                        } else if (!wasGlobalSelected && isGlobalSelected) {
-                          // User selected "Global" - deselect all others
-                          setFormData({ ...formData, location: ['Global'] })
-                        } else if (isGlobalSelected && value.length > 1) {
-                          // "Global" is selected and user selected another option, deselect "Global"
-                          const withoutGlobal = value.filter(v => v !== 'Global')
-                          setFormData({ ...formData, location: withoutGlobal })
-                        } else {
-                          // Normal selection
-                          setFormData({ ...formData, location: value })
-                        }
-                      }}
-                      colorClass="bg-palette-navy"
-                      bypassLimitOptions={['Global']}
-                    />
-                    <Input
-                      value={locationInput}
-                      onChange={(e) => setLocationInput(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') {
-                          e.preventDefault()
-                          if (locationInput.trim() && !formData.location.includes(locationInput.trim()) && formData.location.length < MAX_CHIP_SELECTIONS) {
-                            // If "Global" is selected, remove it when adding custom location
-                            const newLocation = formData.location.includes('Global')
-                              ? [locationInput.trim()]
-                              : [...formData.location, locationInput.trim()]
-                            setFormData({ ...formData, location: newLocation })
-                            setLocationInput('')
-                          }
-                        }
-                      }}
-                      placeholder="Type and press Enter to add custom location..."
-                      className="bg-transparent border-0 hover:border-0 focus:border-0 focus:ring-0 placeholder:text-gray-400 text-sm transition-all shadow-none"
-                    />
-                  </div>
-
-                  <div className="space-y-2.5 md:col-span-2 lg:col-span-3">
-                    <Label className="text-palette-navy flex items-center gap-2 text-sm font-semibold">
-                      <Layout className="h-4 w-4 text-black" />
-                      Post Structure for this campaign <span className="text-red-500">*</span>
-                    </Label>
-                    <MultiSelectChips
-                      options={POST_STRUCTURE_OPTIONS}
-                      selected={formData.postStructure}
-                      onChange={(value) => {
-                        setFormData({ ...formData, postStructure: value })
-                      }}
-                      colorClass="bg-palette-navy"
-                    />
-                    <Input
-                      value={postStructureInput}
-                      onChange={(e) => setPostStructureInput(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') {
-                          e.preventDefault()
-                          if (postStructureInput.trim() && !formData.postStructure.includes(postStructureInput.trim())) {
-                            setFormData({ ...formData, postStructure: [...formData.postStructure, postStructureInput.trim()] })
-                            setPostStructureInput('')
-                          }
-                        }
-                      }}
-                      placeholder="Type and press Enter to add custom post structure..."
-                      className="bg-transparent border-0 hover:border-0 focus:border-0 focus:ring-0 placeholder:text-gray-400 text-sm transition-all shadow-none"
-                    />
-                  </div>
-
-                  {/* Content Length - Below Post Structure */}
-                  <div className="space-y-2.5 md:col-span-2 lg:col-span-3">
-                    <Label className="text-palette-navy flex items-center gap-2 text-sm font-semibold">
-                      <Type className="h-4 w-4 text-black" />
-                      Content Length for the posts of this campaign <span className="text-red-500">*</span> <span className="text-gray-500 font-normal text-xs">{formData.contentLength.length} / {MAX_CHIP_SELECTIONS}</span>
-                    </Label>
-                    <MultiSelectChips
-                      options={CONTENT_LENGTH_OPTIONS.filter(opt => opt !== 'Varies by platform')}
-                      selected={formData.contentLength}
-                      onChange={(value) => {
-                        const wasAllSelected = formData.contentLength.includes('All lengths')
-                        const isAllSelected = value.includes('All lengths')
-                        
-                        // If "All lengths" was selected and user selects a specific option
-                        if (wasAllSelected && !isAllSelected) {
-                          // Remove "All lengths" and keep the new selection
-                          const withoutAll = value.filter(v => v !== 'All lengths')
-                          setFormData({ ...formData, contentLength: withoutAll })
-                        } else if (!wasAllSelected && isAllSelected) {
-                          // User selected "All lengths" - deselect all others
-                          setFormData({ ...formData, contentLength: ['All lengths'] })
-                        } else if (isAllSelected && value.length > 1) {
-                          // "All lengths" is selected and user selected another option, deselect "All lengths"
-                          const withoutAll = value.filter(v => v !== 'All lengths')
-                          setFormData({ ...formData, contentLength: withoutAll })
-                        } else {
-                          // Normal selection
-                          setFormData({ ...formData, contentLength: value })
-                        }
-                      }}
-                      colorClass="bg-palette-navy"
-                      bypassLimitOptions={['All lengths']}
-                    />
-                  </div>
-                </div>
+              )}
               </div>
 
             </div>
 
             {/* Content Guidelines Section */}
             <div className="space-y-5">
-              <div className="space-y-6">
-                {/* Tone of Voice - Full Width */}
-                <div className="space-y-2.5">
-                  <Label className="text-palette-navy flex items-center gap-2 text-sm font-semibold">
-                    <MessageSquare className="h-4 w-4 text-black" />
-                    Tone of Voice for this campaign <span className="text-red-500">*</span> <span className="text-gray-500 font-normal text-xs">{formData.toneOfVoice.length} / {MAX_CHIP_SELECTIONS}</span>
-                  </Label>
-                  <MultiSelectChips
-                    options={TONE_OPTIONS}
-                    selected={formData.toneOfVoice}
-                    onChange={(value) => setFormData({ ...formData, toneOfVoice: value })}
-                    colorClass="bg-palette-navy"
-                  />
-                  <Input
-                    value={toneOfVoiceInput}
-                    onChange={(e) => setToneOfVoiceInput(e.target.value)}
-                    onKeyDown={(e) => handleChipKeyDown(e, toneOfVoiceInput, setToneOfVoiceInput, formData.toneOfVoice, (value) => setFormData({ ...formData, toneOfVoice: value }))}
-                    placeholder="Type and press Enter to add a custom tone..."
-                    className="bg-transparent border-0 hover:border-0 focus:border-0 focus:ring-0 placeholder:text-gray-400 text-sm transition-all shadow-none"
-                  />
-                </div>
-
-
-                {/* Preferred Content Themes */}
-                <div className="space-y-2.5">
-                  <Label htmlFor="contentTheme" className="text-xs text-gray-600 font-medium">
-                    Content Themes for this campaign <span className="text-red-500">*</span> <span className="text-gray-500 font-normal">{formData.contentTheme.length} / {MAX_CHIP_SELECTIONS}</span>
-                  </Label>
-                  <MultiSelectChips
-                    options={CONTENT_THEME_OPTIONS}
-                    selected={formData.contentTheme}
-                    onChange={(value) => setFormData({ ...formData, contentTheme: value })}
-                    colorClass="bg-palette-navy"
-                  />
-                  <Input
-                    id="contentTheme"
-                    value={contentThemeInput}
-                    onChange={(e) => setContentThemeInput(e.target.value)}
-                    onKeyDown={(e) => handleChipKeyDown(e, contentThemeInput, setContentThemeInput, formData.contentTheme, (value) => setFormData({ ...formData, contentTheme: value }))}
-                    placeholder="Type and press Enter to add a custom content theme..."
-                    className="bg-transparent border-0 hover:border-0 focus:border-0 focus:ring-0 placeholder:text-gray-400 text-sm transition-all shadow-none"
-                  />
-                </div>
-
-                {/* Preferred Content Formats */}
-                <div className="space-y-2.5">
-                  <Label className="text-xs text-gray-600 font-medium">
-                    Content Formats for this campaign <span className="text-red-500">*</span> <span className="text-gray-500 font-normal">{formData.contentFormats.length} / {MAX_CHIP_SELECTIONS}</span>
-                  </Label>
-                  <MultiSelectChips
-                    options={CONTENT_FORMAT_OPTIONS}
-                    selected={formData.contentFormats}
-                    onChange={(value) => setFormData({ ...formData, contentFormats: value })}
-                    colorClass="bg-palette-navy"
-                    disabledOptions={DISABLED_CONTENT_FORMATS}
-                  />
-                </div>
-
-                {/* Topics to Avoid - Bottom */}
-                <div className="space-y-2.5">
-                  <Label htmlFor="doNotMention" className="text-xs text-gray-600 font-medium flex items-center justify-between">
-                    Topics to Avoid in this campaign
-                    <Badge variant="outline" className="text-xs bg-white/50 text-gray-500 border-gray-200/50 font-normal">
-                      Optional
-                    </Badge>
-                  </Label>
-                  <Textarea
-                    id="doNotMention"
-                    value={formData.doNotMention}
-                    onChange={(e) => setFormData({ ...formData, doNotMention: e.target.value })}
-                    placeholder="Sensitive topics, competitors, or subjects you prefer not to discuss"
-                    className="bg-white/60 border-gray-200/60 hover:border-gray-300/80 focus:border-gray-400 focus:ring-2 focus:ring-gray-400/20 min-h-[80px] placeholder:text-gray-400 transition-all resize-y shadow-sm"
+              {!useBrandDnaContentGuidelines && (
+              <div className="md:col-span-2 lg:col-span-3">
+                {/* Content Guidelines Card - Using reusable component */}
+                <div className="bg-white border border-gray-200 rounded-lg p-6 shadow-sm">
+                  <div className="flex items-center gap-3 mb-4 pb-2 border-b border-gray-200/60">
+                    <div className="p-2 bg-purple-100 rounded-lg">
+                      <FileTextIcon className="h-5 w-5 text-purple-600" />
+                    </div>
+                    <h3 className="text-lg font-semibold text-palette-navy">Content Guidelines</h3>
+                  </div>
+                  <ContentGuidelinesForm
+                    data={getContentGuidelinesFormData()}
+                    onChange={(data) => {
+                      setFormData(prev => ({
+                        ...prev,
+                        contentPurpose: data.contentPurpose,
+                        toneOfVoice: data.toneOfVoice,
+                        postStructure: data.postStructure,
+                        contentLength: data.contentLength,
+                        postingFrequency: data.postingFrequency,
+                        contentTheme: data.contentThemes,
+                        contentFormats: data.contentFormats,
+                        doNotMention: data.doNotMention,
+                        includeHashtags: data.includeHashtags || '',
+                      }))
+                    }}
+                    showFullForm={true}
+                    showCampaignFields={true}
                   />
                 </div>
               </div>
+              )}
+            </div>
+
+            {/* Target Platforms Section - At the end of the form */}
+            <div className="md:col-span-2 lg:col-span-3 space-y-2.5">
+              <Label className="text-palette-navy flex items-center gap-2 text-sm font-semibold">
+                <Megaphone className="h-4 w-4 text-black" />
+                Target Platforms <span className="text-red-500">*</span>
+              </Label>
+              {socialAccounts.length === 0 ? (
+                <div className="p-4 bg-yellow-50 border-2 border-yellow-200 rounded-lg shadow-sm">
+                  <p className="text-sm text-yellow-800 font-medium">
+                    No social media accounts connected.{' '}
+                    <Link 
+                      href={`/workspace/${workspaceId}/socials`}
+                      className="text-palette-gold hover:underline font-semibold"
+                    >
+                      Please connect accounts in your workspace settings first.
+                    </Link>
+                  </p>
+                </div>
+              ) : (
+                <PlatformSelector
+                  selectedPlatforms={formData.selectedPlatforms}
+                  onSelectedPlatformsChange={(accountIds) => setFormData({ ...formData, selectedPlatforms: accountIds })}
+                  mode="detailed"
+                  size="sm"
+                />
+              )}
             </div>
 
             {/* Fixed Action Button - Bottom Right */}

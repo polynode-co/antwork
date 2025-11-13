@@ -226,11 +226,7 @@ export default function SocialAccountPage() {
   }, [posts]);
 
   if (loading) {
-    return (
-      <div className="flex items-center justify-center h-screen w-full bg-palette-cream">
-        <BrandedLoading />
-      </div>
-    );
+    return <BrandedLoading />;
   }
 
   if (!account) {

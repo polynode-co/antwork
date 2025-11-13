@@ -387,17 +387,7 @@ function AuthPageContent() {
 
 export default function AuthPage() {
   return (
-    <Suspense fallback={
-      <div className="min-h-screen bg-palette-cream flex items-center justify-center">
-        <div className="text-center space-y-6">
-          <Image src="/logo.svg" alt="antwork" width={80} height={80} className="h-20 w-auto mx-auto opacity-90" />
-          <div className="space-y-3">
-            <div className="w-10 h-10 border-3 border-palette-gold border-t-transparent rounded-full animate-spin mx-auto"></div>
-            <p className="text-palette-navy font-medium">Loading...</p>
-          </div>
-        </div>
-      </div>
-    }>
+    <Suspense fallback={<BrandedLoading />}>
       <AuthPageContent />
     </Suspense>
   );

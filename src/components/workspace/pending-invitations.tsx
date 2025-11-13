@@ -12,6 +12,7 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Mail, Clock } from 'lucide-react';
 import { WorkspaceRole } from '@/types/database';
+import { BrandedLoading } from '@/components/ui/branded-loading';
 
 interface PendingInvitation {
   id: string;
@@ -80,14 +81,7 @@ export function PendingInvitations({ workspaceId, refreshTrigger }: PendingInvit
   };
 
   if (loading) {
-    return (
-      <div className="flex items-center justify-center py-12">
-        <div className="flex flex-col items-center gap-3">
-          <div className="h-8 w-8 border-4 border-palette-gold border-t-transparent rounded-full animate-spin" />
-          <p className="text-sm text-gray-500">Loading pending invitations...</p>
-        </div>
-      </div>
-    );
+    return <BrandedLoading variant="inline" message="Loading pending invitations..." size="sm" />;
   }
 
   if (invitations.length === 0) {

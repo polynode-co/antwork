@@ -848,18 +848,10 @@ export default function CampaignPlanPage() {
   }
 
   if (loading || generating || workspaceLoading || !campaign) {
-    return (
-      <div className="flex items-center justify-center min-h-screen w-screen bg-palette-cream">
-        <div className="text-center">
-          <BrandedLoading message={generating ? 'Generating campaign plan with AI...' : 'Loading campaign plan...'} />
-          {generating && (
-            <p className="mt-4 text-sm text-gray-600">
-              This may take a few moments while we analyze your campaign details and Brand DNA
-            </p>
-          )}
-        </div>
-      </div>
-    )
+    const loadingMessage = generating 
+      ? 'Generating campaign plan with AI... This may take a few moments while we analyze your campaign details and Brand DNA'
+      : 'Loading campaign plan...'
+    return <BrandedLoading message={loadingMessage} />
   }
 
   if (!plan || !campaign) {

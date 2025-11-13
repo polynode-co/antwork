@@ -15,18 +15,19 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { MultiSelect } from '@/components/ui/multi-select'
 import { DatabaseService } from '@/services/database-service'
 import { BrandDNA, BrandIdentity, TargetAudience, ContentGuidelines, BrandingInfo } from '@/types/database'
 import { UserProfileUpdate } from '@/types/user'
 import { toast } from 'sonner'
-import { Save, Globe, Building2, Heart, Users, FileText, Target, Briefcase, Tag, Lightbulb, Shield, Megaphone, Palette, X, Camera, Image as ImageIcon, User, Copy, Check, Brain, AlertCircle, UserCircle, CheckCircle2 } from 'lucide-react'
+import { Save, Globe, Building2, Heart, Users, FileText, Target, Briefcase, Tag, Lightbulb, Shield, Megaphone, Palette, X, Camera, Image as ImageIcon, User, Copy, Check, Brain, AlertCircle, CheckCircle2 } from 'lucide-react'
 import { FixedActionButton } from '@/components/ui/fixed-action-button'
 import { BrandedLoading } from '@/components/ui/branded-loading'
 import { StorageService } from '@/services/storage-service'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import Image from 'next/image'
-import { getPlatformLogo } from '@/lib/platform-utils'
+import { TargetAudienceForm, type TargetAudienceFormData } from '@/components/forms/brand-dna/target-audience-form'
+import { ContentGuidelinesForm, type ContentGuidelinesFormData } from '@/components/forms/brand-dna/content-guidelines-form'
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
 
 // Industry options for dropdown
 const INDUSTRY_OPTIONS = [
@@ -48,124 +49,10 @@ const INDUSTRY_OPTIONS = [
   'Other'
 ]
 
-const TONE_OPTIONS = [
-  'Professional', 'Casual', 'Friendly', 'Authoritative', 'Conversational',
-  'Playful', 'Inspirational', 'Educational', 'Empathetic', 'Bold'
-]
-
 const VALUES_OPTIONS = [
   'Innovation', 'Integrity', 'Sustainability', 'Customer-first', 'Quality',
   'Transparency', 'Collaboration', 'Excellence', 'Diversity', 'Growth'
 ]
-
-const CONTENT_THEMES_OPTIONS = [
-  'Product Education', 'Industry Insights', 'Customer Stories', 'Behind-the-scenes',
-  'Tips & How-tos', 'Company News', 'Case Studies', 'Trends & Analysis'
-]
-
-const CONTENT_PURPOSE_OPTIONS = [
-  'Educate', 'Inspire', 'Entertain', 'Sell', 'Build community', 'Build brand awareness',
-  'Generate leads', 'Showcase products',
-]
-
-const POST_STRUCTURE_OPTIONS = [
-  'Hook → Value → CTA',
-  'Story → Lesson → Invite',
-  'Problem → Solution → Benefit',
-  'Question → Insight → Call to Action',
-  'Fact → Explanation → Takeaway',
-  'Tip → Why it Works → CTA',
-  'Quote → Reflection → Engagement',
-  'Hook → Story → CTA',
-  'Problem → Agitation → Solution (PAS)',
-  'Before → After → Bridge (BAB)'
-]
-
-const CONTENT_FORMAT_OPTIONS = [
-  'Text',
-  'Image',
-  'Video',
-  'Carousel'
-]
-
-const CONTENT_LENGTH_OPTIONS = [
-  'Very Short (1-2 sentences)',
-  'Short (2-3 sentences)',
-  'Medium (1-2 paragraphs)',
-  'Long (3+ paragraphs)',
-  'Varies by platform'
-]
-
-const POSTING_FREQUENCY_OPTIONS = [
-  'Multiple times per day',
-  'Once per day',
-  '3-5 times per week',
-  '2-3 times per week',
-  'Once per week',
-  'A few times per month',
-  'Varies'
-]
-
-// Target Audience Options
-const AGE_RANGE_OPTIONS = [
-  'All ages', '18-24', '25-34', '35-44', '45-54', '55-64', '65+'
-]
-
-const LOCATION_OPTIONS = [
-  'Global', 'Urban', 'Suburban', 'Rural', 'North America', 'Europe', 'Asia', 'Latin America', 'Africa', 'Oceania'
-]
-
-const LIFESTYLE_OPTIONS = [
-  'Career-driven', 'Family-focused', 'Eco-conscious', 'Health & Wellness', 'Tech-savvy', 
-  'Creative', 'Entrepreneurial', 'Minimalist', 'Luxury-oriented', 'Budget-conscious'
-]
-
-const INTERESTS_OPTIONS = [
-  'Fitness & Exercise', 'Reading', 'Travel', 'Cooking', 'Photography', 'Music', 
-  'Gaming', 'Sports', 'Art & Design', 'Technology', 'Fashion', 'Food & Dining',
-  'Movies & TV', 'Outdoor Activities', 'Yoga & Meditation', 'Writing', 
-]
-
-const BUYING_MOTIVATION_OPTIONS = [
-  'Price', 'Quality', 'Status', 'Convenience', 'Innovation', 'Sustainability', 
-  'Brand reputation', 'Customer service', 'Customization', 'Speed'
-]
-
-const DECISION_STYLE_OPTIONS = [
-  'Research-oriented', 'Emotional', 'Spontaneous', 'Analytical', 'Intuitive', 
-  'Risk-averse', 'Early adopter', 'Follower', 'Independent'
-]
-
-const PLATFORM_OPTIONS = [
-  'Instagram', 'LinkedIn', 'TikTok', 'YouTube', 'Twitter/X', 'Facebook', 
-  'Pinterest', 'Reddit', 'Discord', 'Threads'
-]
-
-const BRAND_PERCEPTION_OPTIONS = [
-  'Innovative', 'Trustworthy', 'Premium', 'Accessible', 'Expert', 'Trendy', 
-  'Reliable', 'Cutting-edge', 'Traditional', 'Modern', 'Eco-friendly', 'Luxury'
-]
-
-// Platform logo mapping for display names
-const getPlatformLogoFromDisplayName = (displayName: string): string | null => {
-  const nameMap: Record<string, string> = {
-    'Instagram': 'instagram',
-    'LinkedIn': 'linkedin',
-    'TikTok': 'tiktok',
-    'YouTube': 'youtube',
-    'Twitter/X': 'x',
-    'Facebook': 'facebook',
-    'Pinterest': 'pinterest',
-    'Reddit': 'reddit',
-    'Discord': 'discord',
-    'Threads': 'threads'
-  }
-  const platformKey = nameMap[displayName]
-  if (!platformKey) return null
-  
-  // Use getPlatformLogo for known platforms, or return null for unknown
-  return getPlatformLogo(platformKey)
-}
 
 // Common font suggestions for autocomplete
 const COMMON_FONTS = [
@@ -274,64 +161,6 @@ function FontInputWithSuggestions({ value, onChange, onAdd, existingFonts, place
   )
 }
 
-// Custom platform selector with logos
-interface PlatformLogoSelectorProps {
-  options: string[]
-  selected: string[]
-  onChange: (selected: string[]) => void
-}
-
-function PlatformLogoSelector({ options, selected, onChange }: PlatformLogoSelectorProps) {
-  const togglePlatform = (platform: string) => {
-    if (selected.includes(platform)) {
-      onChange(selected.filter(item => item !== platform))
-    } else {
-      // No limit - allow all platforms to be selected
-        onChange([...selected, platform])
-    }
-  }
-
-  return (
-    <div className="flex flex-wrap gap-3">
-      {options.map((platform) => {
-        const isSelected = selected.includes(platform)
-        const logoPath = getPlatformLogoFromDisplayName(platform)
-        
-        return (
-          <button
-            key={platform}
-            type="button"
-            onClick={() => togglePlatform(platform)}
-            className={`relative w-12 h-12 rounded-lg flex items-center justify-center transition-all duration-200 hover:scale-110 active:scale-95 border-2 ${
-              isSelected
-                ? 'border-palette-navy bg-palette-navy/10 shadow-md ring-2 ring-palette-navy/20'
-                : 'border-gray-200 bg-white hover:border-gray-300 hover:shadow-sm'
-            }`}
-            title={platform}
-          >
-            {logoPath ? (
-              <Image
-                src={logoPath}
-                alt={platform}
-                width={32}
-                height={32}
-                className="object-contain w-8 h-8"
-              />
-            ) : (
-              <span className="text-xs font-medium text-gray-600">{platform.charAt(0)}</span>
-            )}
-            {isSelected && (
-              <div className="absolute -top-1 -right-1 w-5 h-5 bg-palette-navy rounded-full flex items-center justify-center border-2 border-white">
-                <Check className="w-3 h-3 text-white" />
-              </div>
-            )}
-          </button>
-        )
-      })}
-    </div>
-  )
-}
-
 // Multi-select chip component
 interface MultiSelectChipsProps {
   options: string[]
@@ -411,62 +240,44 @@ export default function BrandProfilePage() {
   })
 
   // Selected chips state (for other multi-select fields)
-  const [selectedTones, setSelectedTones] = useState<string[]>([])
   const [selectedValues, setSelectedValues] = useState<string[]>([])
-  const [selectedContentThemes, setSelectedContentThemes] = useState<string[]>([])
   const [industryOtherValue, setIndustryOtherValue] = useState<string>('')
   const [copiedHex, setCopiedHex] = useState<string | null>(null)
   
   // Input states for custom chip creation
   const [valuesInput, setValuesInput] = useState<string>('')
-  const [tonesInput, setTonesInput] = useState<string>('')
-  const [contentThemesInput, setContentThemesInput] = useState<string>('')
   
-  // Target Audience structured fields - Chip-based (arrays)
-  // Text-based first question
-  const [audienceTargetAudience, setAudienceTargetAudience] = useState<string>('')
+  // Target Audience form data
+  const [targetAudienceFormData, setTargetAudienceFormData] = useState<TargetAudienceFormData>({
+    targetAudience: '',
+    ageRange: [],
+    gender: '',
+    location: [],
+    incomeLevel: '',
+    businessType: '',
+    platforms: [],
+    painPoints: '',
+    goals: '',
+    influencers: '',
+    interests: [],
+    lifestyle: [],
+    buyingMotivations: [],
+    decisionStyles: [],
+    brandPerceptions: [],
+  })
   
-  // Demographics
-  const [selectedAgeRanges, setSelectedAgeRanges] = useState<string[]>([])
-  const [audienceGender, setAudienceGender] = useState<string>('')
-  const [selectedLocations, setSelectedLocations] = useState<string[]>([])
-  const [audienceIncomeLevel, setAudienceIncomeLevel] = useState<string>('')
-  const [audienceBusinessType, setAudienceBusinessType] = useState<string>('')
-  
-  // Psychographics
-  const [selectedInterests, setSelectedInterests] = useState<string[]>([])
-  const [selectedLifestyles, setSelectedLifestyles] = useState<string[]>([])
-  
-  // Pain Points & Goals
-  const [audiencePainPoints, setAudiencePainPoints] = useState<string>('')
-  const [audienceGoals, setAudienceGoals] = useState<string>('')
-  
-  // Behavior & Habits
-  const [selectedBuyingMotivations, setSelectedBuyingMotivations] = useState<string[]>([])
-  const [selectedDecisionStyles, setSelectedDecisionStyles] = useState<string[]>([])
-  
-  // Digital Behavior
-  const [selectedPlatforms, setSelectedPlatforms] = useState<string[]>([])
-  const [audienceInfluencers, setAudienceInfluencers] = useState<string>('')
-  
-  // Brand Relationship
-  const [selectedBrandPerceptions, setSelectedBrandPerceptions] = useState<string[]>([])
-  
-  // Input states for custom chip creation
-  const [locationInput, setLocationInput] = useState<string>('')
-  const [interestsInput, setInterestsInput] = useState<string>('')
-  const [lifestyleInput, setLifestyleInput] = useState<string>('')
-  const [buyingMotivationsInput, setBuyingMotivationsInput] = useState<string>('')
-  const [decisionStyleInput, setDecisionStyleInput] = useState<string>('')
-  const [brandPerceptionInput, setBrandPerceptionInput] = useState<string>('')
-  
-  // Content Guidelines structured fields
-  const [selectedContentPurposes, setSelectedContentPurposes] = useState<string[]>([])
-  const [contentPurposeInput, setContentPurposeInput] = useState<string>('')
-  const [selectedPostStructures, setSelectedPostStructures] = useState<string[]>([])
-  const [contentFormats, setContentFormats] = useState<string[]>([])
-  const [contentLength, setContentLength] = useState<string>('')
-  const [postingFrequency, setPostingFrequency] = useState<string>('')
+  // Content Guidelines form data
+  const [contentGuidelinesFormData, setContentGuidelinesFormData] = useState<ContentGuidelinesFormData>({
+    contentPurpose: [],
+    toneOfVoice: [],
+    postStructure: [],
+    contentLength: '',
+    postingFrequency: '',
+    contentThemes: [],
+    contentFormats: [],
+    doNotMention: '',
+    includeHashtags: '',
+  })
   
   // Font input states
   const [typographyInputs, setTypographyInputs] = useState<{ primary?: string; heading?: string; code?: string }>({})
@@ -535,27 +346,27 @@ export default function BrandProfilePage() {
 
     // Target Audience Section (weight: 33%)
     const targetAudienceFields = {
-      targetAudience: (audienceTargetAudience?.trim() || '') ? 1 : 0,
-      ageRange: selectedAgeRanges.length > 0 ? 1 : 0,
-      location: selectedLocations.length > 0 ? 1 : 0,
-      platforms: selectedPlatforms.length > 0 ? 1 : 0,
-      painPoints: (audiencePainPoints?.trim() || '') ? 1 : 0,
-      goals: (audienceGoals?.trim() || '') ? 1 : 0,
-      interests: selectedInterests.length > 0 ? 1 : 0,
-      lifestyles: selectedLifestyles.length > 0 ? 1 : 0,
-      buyingMotivations: selectedBuyingMotivations.length > 0 ? 1 : 0,
+      targetAudience: (targetAudienceFormData.targetAudience?.trim() || '') ? 1 : 0,
+      ageRange: targetAudienceFormData.ageRange.length > 0 ? 1 : 0,
+      location: targetAudienceFormData.location.length > 0 ? 1 : 0,
+      platforms: targetAudienceFormData.platforms.length > 0 ? 1 : 0,
+      painPoints: (targetAudienceFormData.painPoints?.trim() || '') ? 1 : 0,
+      goals: (targetAudienceFormData.goals?.trim() || '') ? 1 : 0,
+      interests: targetAudienceFormData.interests.length > 0 ? 1 : 0,
+      lifestyles: targetAudienceFormData.lifestyle.length > 0 ? 1 : 0,
+      buyingMotivations: targetAudienceFormData.buyingMotivations.length > 0 ? 1 : 0,
     }
     const targetAudienceProgress = Object.values(targetAudienceFields).reduce((a, b) => a + b, 0) / Object.keys(targetAudienceFields).length
 
     // Content Guidelines Section (weight: 34%)
     const contentGuidelinesFields = {
-      contentPurpose: selectedContentPurposes.length > 0 ? 1 : 0,
-      toneOfVoice: selectedTones.length > 0 ? 1 : 0,
-      postStructure: selectedPostStructures.length > 0 ? 1 : 0,
-      contentLength: (contentLength?.trim() || '') ? 1 : 0,
-      postingFrequency: (postingFrequency?.trim() || '') ? 1 : 0,
-      contentThemes: selectedContentThemes.length > 0 ? 1 : 0,
-      contentFormats: contentFormats.length > 0 ? 1 : 0,
+      contentPurpose: contentGuidelinesFormData.contentPurpose.length > 0 ? 1 : 0,
+      toneOfVoice: contentGuidelinesFormData.toneOfVoice.length > 0 ? 1 : 0,
+      postStructure: contentGuidelinesFormData.postStructure.length > 0 ? 1 : 0,
+      contentLength: (contentGuidelinesFormData.contentLength?.trim() || '') ? 1 : 0,
+      postingFrequency: (contentGuidelinesFormData.postingFrequency?.trim() || '') ? 1 : 0,
+      contentThemes: contentGuidelinesFormData.contentThemes.length > 0 ? 1 : 0,
+      contentFormats: contentGuidelinesFormData.contentFormats.length > 0 ? 1 : 0,
     }
     const contentGuidelinesProgress = Object.values(contentGuidelinesFields).reduce((a, b) => a + b, 0) / Object.keys(contentGuidelinesFields).length
 
@@ -577,22 +388,8 @@ export default function BrandProfilePage() {
     brandDna.brandIdentity?.tone,
     brandDna.brandIdentity?.energy,
     selectedValues,
-    audienceTargetAudience,
-    selectedAgeRanges,
-    selectedLocations,
-    selectedPlatforms,
-    audiencePainPoints,
-    audienceGoals,
-    selectedInterests,
-    selectedLifestyles,
-    selectedBuyingMotivations,
-    selectedContentPurposes,
-    selectedTones,
-    selectedPostStructures,
-    contentLength,
-    postingFrequency,
-    selectedContentThemes,
-    contentFormats,
+    targetAudienceFormData,
+    contentGuidelinesFormData,
   ])
 
   // Helper function to parse comma-separated values
@@ -614,17 +411,7 @@ export default function BrandProfilePage() {
 
   // Update chip selections when brand profile changes
   useEffect(() => {
-    if (brandDna.contentGuidelines?.toneOfVoice) {
-      if (Array.isArray(brandDna.contentGuidelines.toneOfVoice)) {
-        setSelectedTones(brandDna.contentGuidelines.toneOfVoice)
-      } else if (typeof brandDna.contentGuidelines.toneOfVoice === 'string') {
-        setSelectedTones(parseValues(brandDna.contentGuidelines.toneOfVoice))
-      }
-    } else {
-      setSelectedTones([])
-    }
     setSelectedValues(parseValues(Array.isArray(brandDna.brandIdentity?.values) ? brandDna.brandIdentity.values.join(', ') : ''))
-    setSelectedContentThemes(parseValues(brandDna.contentGuidelines?.contentThemes || ''))
     
     // Only set industryOtherValue if industry is actually "Other" or a custom value not in options
     // If it's a valid option, clear the other value
@@ -640,7 +427,7 @@ export default function BrandProfilePage() {
       // Valid option selected - clear other value
       setIndustryOtherValue('')
     }
-  }, [brandDna.contentGuidelines?.toneOfVoice, brandDna.brandIdentity?.values, brandDna.contentGuidelines?.contentThemes, brandDna.brandIdentity?.industry, industryOtherValue])
+  }, [brandDna.brandIdentity?.values, brandDna.brandIdentity?.industry, industryOtherValue])
 
   useEffect(() => {
     const loadBrandProfile = async () => {
@@ -696,38 +483,26 @@ export default function BrandProfilePage() {
         // Load target audience data from targetAudience block
         if (loadedDna.targetAudience) {
           const audienceFields = loadedDna.targetAudience;
-          
-          // Text-based first question
-          setAudienceTargetAudience(audienceFields.targetAudience || '')
-          
-          // Demographics
-          setSelectedAgeRanges(Array.isArray(audienceFields.ageRange) ? audienceFields.ageRange : [])
-          setAudienceGender(audienceFields.gender || '')
-          setSelectedLocations(Array.isArray(audienceFields.location) ? audienceFields.location : [])
-          setAudienceIncomeLevel(audienceFields.incomeLevel || '')
-          setAudienceBusinessType(audienceFields.businessType || '')
-              
-              // Psychographics
-          setSelectedInterests(Array.isArray(audienceFields.interests) ? audienceFields.interests : [])
-          setSelectedLifestyles(Array.isArray(audienceFields.lifestyle) ? audienceFields.lifestyle : [])
-              
-              // Pain Points & Goals
-          setAudiencePainPoints(audienceFields.painPoints || '')
-          setAudienceGoals(audienceFields.goals || '')
-              
-              // Behavior & Habits
-          setSelectedBuyingMotivations(Array.isArray(audienceFields.buyingMotivations) ? audienceFields.buyingMotivations : [])
-          setSelectedDecisionStyles(Array.isArray(audienceFields.decisionStyle) ? audienceFields.decisionStyle : [])
-              
-              // Digital Behavior
-          setSelectedPlatforms(Array.isArray(audienceFields.favoritePlatforms) ? audienceFields.favoritePlatforms : [])
-          setAudienceInfluencers(audienceFields.influencers || '')
-              
-              // Brand Relationship
-          setSelectedBrandPerceptions(Array.isArray(audienceFields.brandPerception) ? audienceFields.brandPerception : [])
+          setTargetAudienceFormData({
+            targetAudience: audienceFields.targetAudience || '',
+            ageRange: Array.isArray(audienceFields.ageRange) ? audienceFields.ageRange : [],
+            gender: audienceFields.gender || '',
+            location: Array.isArray(audienceFields.location) ? audienceFields.location : [],
+            incomeLevel: audienceFields.incomeLevel || '',
+            businessType: audienceFields.businessType || '',
+            platforms: Array.isArray(audienceFields.favoritePlatforms) ? audienceFields.favoritePlatforms : [],
+            painPoints: audienceFields.painPoints || '',
+            goals: audienceFields.goals || '',
+            influencers: audienceFields.influencers || '',
+            interests: Array.isArray(audienceFields.interests) ? audienceFields.interests : [],
+            lifestyle: Array.isArray(audienceFields.lifestyle) ? audienceFields.lifestyle : [],
+            buyingMotivations: Array.isArray(audienceFields.buyingMotivations) ? audienceFields.buyingMotivations : [],
+            decisionStyles: Array.isArray(audienceFields.decisionStyle) ? audienceFields.decisionStyle : [],
+            brandPerceptions: Array.isArray(audienceFields.brandPerception) ? audienceFields.brandPerception : [],
+          })
         }
 
-        // Load brand identity values and tones as arrays
+        // Load brand identity values
         if (loadedDna.brandIdentity) {
           // Load values - handle both array and string formats
           if (Array.isArray(loadedDna.brandIdentity.values)) {
@@ -735,45 +510,51 @@ export default function BrandProfilePage() {
           } else if (loadedDna.brandIdentity.values) {
             setSelectedValues(parseValues(String(loadedDna.brandIdentity.values)))
           }
-          
-          // Load tones from toneOfVoice (check both old location for migration and new location)
-          if (loadedDna.contentGuidelines?.toneOfVoice) {
-            // Handle both array (new format) and string (migration) formats
-            if (Array.isArray(loadedDna.contentGuidelines.toneOfVoice)) {
-              setSelectedTones(loadedDna.contentGuidelines.toneOfVoice)
-            } else if (typeof loadedDna.contentGuidelines.toneOfVoice === 'string') {
-              setSelectedTones(parseValues(loadedDna.contentGuidelines.toneOfVoice))
-            }
-          } else if ((loadedDna.brandIdentity as Record<string, unknown>)?.toneOfVoice) {
-            // Migration: move from brandIdentity to contentGuidelines (old data structure)
-            const oldToneOfVoice = (loadedDna.brandIdentity as Record<string, unknown>).toneOfVoice
-            if (typeof oldToneOfVoice === 'string') {
-              setSelectedTones(parseValues(oldToneOfVoice))
-            } else if (Array.isArray(oldToneOfVoice)) {
-              setSelectedTones(oldToneOfVoice)
-            }
-          }
         }
 
         // Load content guidelines from contentGuidelines block
         if (loadedDna.contentGuidelines) {
           const guidelines = loadedDna.contentGuidelines;
-          setSelectedContentPurposes(Array.isArray(guidelines.contentPurpose) ? guidelines.contentPurpose : [])
-          setSelectedPostStructures(Array.isArray(guidelines.postStructure) ? guidelines.postStructure : [])
-          setContentFormats(guidelines.formats || [])
-          setContentLength(guidelines.length || '')
-          setPostingFrequency(guidelines.postingFrequency || '')
           
-          // Load contentThemes - handle both string and array formats
-          if (guidelines.contentThemes) {
-            if (typeof guidelines.contentThemes === 'string') {
-              setSelectedContentThemes(parseValues(guidelines.contentThemes))
-            } else if (Array.isArray(guidelines.contentThemes)) {
-              setSelectedContentThemes(guidelines.contentThemes)
+          // Handle toneOfVoice - check both contentGuidelines and brandIdentity (for migration)
+          let toneOfVoice: string[] = []
+          if (guidelines.toneOfVoice) {
+            if (Array.isArray(guidelines.toneOfVoice)) {
+              toneOfVoice = guidelines.toneOfVoice
+            } else if (typeof guidelines.toneOfVoice === 'string') {
+              toneOfVoice = parseValues(guidelines.toneOfVoice)
+            }
+          } else if ((loadedDna.brandIdentity as Record<string, unknown>)?.toneOfVoice) {
+            // Migration: move from brandIdentity to contentGuidelines (old data structure)
+            const oldToneOfVoice = (loadedDna.brandIdentity as Record<string, unknown>).toneOfVoice
+            if (typeof oldToneOfVoice === 'string') {
+              toneOfVoice = parseValues(oldToneOfVoice)
+            } else if (Array.isArray(oldToneOfVoice)) {
+              toneOfVoice = oldToneOfVoice
             }
           }
           
-          // Note: toneOfVoice is loaded in the brandIdentity section above (for migration support)
+          // Handle contentThemes - handle both string and array formats
+          let contentThemes: string[] = []
+          if (guidelines.contentThemes) {
+            if (typeof guidelines.contentThemes === 'string') {
+              contentThemes = parseValues(guidelines.contentThemes)
+            } else if (Array.isArray(guidelines.contentThemes)) {
+              contentThemes = guidelines.contentThemes
+            }
+          }
+          
+          setContentGuidelinesFormData({
+            contentPurpose: Array.isArray(guidelines.contentPurpose) ? guidelines.contentPurpose : [],
+            toneOfVoice,
+            postStructure: Array.isArray(guidelines.postStructure) ? guidelines.postStructure : [],
+            contentLength: guidelines.length || '',
+            postingFrequency: guidelines.postingFrequency || '',
+            contentThemes,
+            contentFormats: guidelines.formats || [],
+            doNotMention: guidelines.doNotMention || '',
+            includeHashtags: guidelines.includeHashtags || '',
+          })
         }
 
         // Load logo from brand DNA branding
@@ -889,7 +670,7 @@ export default function BrandProfilePage() {
   // Handle change for brand identity and content guidelines fields
   const handleChange = (field: string, value: string) => {
     const brandIdentityFields: (keyof BrandIdentity)[] = ['brandName', 'brandType', 'industry', 'tagline', 'mission', 'tone', 'energy', 'competitiveDifferentiators', 'website']
-    const contentGuidelinesFields: (keyof ContentGuidelines)[] = ['keyMessages', 'contentThemes', 'doNotMention', 'toneOfVoice']
+    const contentGuidelinesFields: (keyof ContentGuidelines)[] = ['contentThemes', 'doNotMention', 'toneOfVoice']
     
     // Handle website validation
     if (field === 'website') {
@@ -960,37 +741,33 @@ export default function BrandProfilePage() {
     // Check if brand identity has changed
     const brandIdentityChanged = normalizeForComparison(brandDna.brandIdentity) !== normalizeForComparison(initialBrandDna.brandIdentity)
 
+    // Normalize form data for comparison (convert arrays to strings for comparison)
+    const normalizeFormData = (data: TargetAudienceFormData | ContentGuidelinesFormData) => {
+      const normalized: Record<string, unknown> = {}
+      for (const [key, value] of Object.entries(data)) {
+        if (Array.isArray(value)) {
+          normalized[key] = value.length > 0 ? value.join(', ') : ''
+        } else {
+          normalized[key] = value || ''
+        }
+      }
+      return normalized
+    }
+
     // Check if audience fields have changed
     const currentAudienceData = {
-      targetAudience: audienceTargetAudience,
-      ageRange: selectedAgeRanges,
-      gender: audienceGender,
-      location: selectedLocations,
-      incomeLevel: audienceIncomeLevel,
-      businessType: audienceBusinessType,
-      interests: selectedInterests,
-      lifestyle: selectedLifestyles,
-      painPoints: audiencePainPoints,
-      goals: audienceGoals,
-      buyingMotivations: selectedBuyingMotivations,
-      decisionStyle: selectedDecisionStyles,
-      favoritePlatforms: selectedPlatforms,
-      influencers: audienceInfluencers,
-      brandPerception: selectedBrandPerceptions
+      ...normalizeFormData(targetAudienceFormData),
+      favoritePlatforms: targetAudienceFormData.platforms.length > 0 ? targetAudienceFormData.platforms.join(', ') : '',
+      decisionStyle: targetAudienceFormData.decisionStyles.length > 0 ? targetAudienceFormData.decisionStyles.join(', ') : '',
+      brandPerception: targetAudienceFormData.brandPerceptions.length > 0 ? targetAudienceFormData.brandPerceptions.join(', ') : ''
     }
     const audienceChanged = normalizeForComparison(currentAudienceData) !== normalizeForComparison(initialBrandDna.targetAudience || {})
 
     // Check if content guidelines fields have changed
     const currentContentGuidelinesData = {
-      formats: contentFormats,
-      length: contentLength,
-      postingFrequency: postingFrequency,
-      contentPurpose: selectedContentPurposes,
-      postStructure: selectedPostStructures,
-      keyMessages: brandDna.contentGuidelines?.keyMessages,
-      contentThemes: selectedContentThemes.length > 0 ? selectedContentThemes.join(', ') : '',
-      doNotMention: brandDna.contentGuidelines?.doNotMention,
-      toneOfVoice: selectedTones
+      ...normalizeFormData(contentGuidelinesFormData),
+      formats: contentGuidelinesFormData.contentFormats.length > 0 ? contentGuidelinesFormData.contentFormats.join(', ') : '',
+      contentThemes: contentGuidelinesFormData.contentThemes.length > 0 ? contentGuidelinesFormData.contentThemes.join(', ') : ''
     }
     const contentGuidelinesChanged = normalizeForComparison(currentContentGuidelinesData) !== normalizeForComparison(initialBrandDna.contentGuidelines || {})
 
@@ -1000,7 +777,7 @@ export default function BrandProfilePage() {
                        (shouldDeleteLogo && initialLogoUrl !== undefined)
 
     setHasUnsavedChanges(brandIdentityChanged || audienceChanged || contentGuidelinesChanged || logoChanged)
-  }, [brandDna, logoPreview, selectedFile, shouldDeleteLogo, initialBrandDna, initialLogoUrl, audienceTargetAudience, selectedAgeRanges, audienceGender, selectedLocations, audienceIncomeLevel, audienceBusinessType, selectedInterests, selectedLifestyles, audiencePainPoints, audienceGoals, selectedBuyingMotivations, selectedDecisionStyles, selectedPlatforms, audienceInfluencers, selectedBrandPerceptions, selectedContentPurposes, selectedPostStructures, selectedTones, selectedContentThemes, contentFormats, contentLength, postingFrequency])
+  }, [brandDna, logoPreview, selectedFile, shouldDeleteLogo, initialBrandDna, initialLogoUrl, targetAudienceFormData, contentGuidelinesFormData])
 
   // Handler for industry dropdown
   const handleIndustryChange = (value: string) => {
@@ -1028,50 +805,11 @@ export default function BrandProfilePage() {
   // Maximum chip selections limit
   const MAX_CHIP_SELECTIONS = 5
 
-  const handleTonesChipsChange = (selected: string[]) => {
-    // Limit to 5 selections
-    const limited = selected.slice(0, MAX_CHIP_SELECTIONS)
-    setSelectedTones(limited)
-    handleChange('toneOfVoice', limited.join(', '))
-    if (selected.length > MAX_CHIP_SELECTIONS) {
-      toast.error('Maximum of 5 selections allowed')
-    }
-  }
-
   const handleValuesChipsChange = (selected: string[]) => {
     // Limit to 5 selections
     const limited = selected.slice(0, MAX_CHIP_SELECTIONS)
     setSelectedValues(limited)
     handleChange('values', limited.join(', '))
-    if (selected.length > MAX_CHIP_SELECTIONS) {
-      toast.error('Maximum of 5 selections allowed')
-    }
-  }
-
-  const handleContentPurposesChipsChange = (selected: string[]) => {
-    const limited = selected.slice(0, MAX_CHIP_SELECTIONS)
-    setSelectedContentPurposes(limited)
-    setHasUnsavedChanges(true)
-    if (selected.length > MAX_CHIP_SELECTIONS) {
-      toast.error('Maximum of 5 selections allowed')
-    }
-  }
-
-  const handlePostStructuresChipsChange = (selected: string[]) => {
-    const MAX_POST_STRUCTURE_SELECTIONS = 3
-    const limited = selected.slice(0, MAX_POST_STRUCTURE_SELECTIONS)
-    setSelectedPostStructures(limited)
-    setHasUnsavedChanges(true)
-    if (selected.length > MAX_POST_STRUCTURE_SELECTIONS) {
-      toast.error('Maximum of 3 selections allowed')
-    }
-  }
-
-  const handleContentThemesChipsChange = (selected: string[]) => {
-    // Limit to 5 selections
-    const limited = selected.slice(0, MAX_CHIP_SELECTIONS)
-    setSelectedContentThemes(limited)
-    handleChange('contentThemes', limited.join(', '))
     if (selected.length > MAX_CHIP_SELECTIONS) {
       toast.error('Maximum of 5 selections allowed')
     }
@@ -1095,193 +833,6 @@ export default function BrandProfilePage() {
       }
     }
   }
-
-  const handleAddToneChip = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter' && tonesInput.trim()) {
-      e.preventDefault()
-      const newTone = tonesInput.trim()
-      if (!selectedTones.includes(newTone) && selectedTones.length < MAX_CHIP_SELECTIONS) {
-        const updated = [...selectedTones, newTone]
-        setSelectedTones(updated)
-        handleChange('toneOfVoice', updated.join(', '))
-        setTonesInput('')
-      } else if (selectedTones.length >= MAX_CHIP_SELECTIONS) {
-        toast.error('Maximum of 5 selections allowed')
-        setTonesInput('')
-      } else {
-        setTonesInput('')
-      }
-    }
-  }
-
-  const handleAddContentThemeChip = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter' && contentThemesInput.trim()) {
-      e.preventDefault()
-      const newTheme = contentThemesInput.trim()
-      if (!selectedContentThemes.includes(newTheme) && selectedContentThemes.length < MAX_CHIP_SELECTIONS) {
-        const updated = [...selectedContentThemes, newTheme]
-        setSelectedContentThemes(updated)
-        handleChange('contentThemes', updated.join(', '))
-        setContentThemesInput('')
-      } else if (selectedContentThemes.length >= MAX_CHIP_SELECTIONS) {
-        toast.error('Maximum of 5 selections allowed')
-        setContentThemesInput('')
-      } else {
-        setContentThemesInput('')
-      }
-    }
-  }
-
-  // Generic handler for chip-based audience fields
-  const createChipHandler = (
-    selected: string[],
-    setSelected: (value: string[]) => void,
-    input: string,
-    setInput: (value: string) => void
-  ) => {
-    return (e: React.KeyboardEvent<HTMLInputElement>) => {
-      if (e.key === 'Enter' && input.trim()) {
-        e.preventDefault()
-        const newItem = input.trim()
-        if (!selected.includes(newItem) && selected.length < MAX_CHIP_SELECTIONS) {
-          const updated = [...selected, newItem]
-          setSelected(updated)
-          setHasUnsavedChanges(true)
-          setInput('')
-        } else if (selected.length >= MAX_CHIP_SELECTIONS) {
-          toast.error('Maximum of 5 selections allowed')
-          setInput('')
-        } else {
-          setInput('')
-        }
-      }
-    }
-  }
-
-  // Handlers for audience chip fields
-  const handleAgeRangeChipsChange = (selected: string[]) => {
-    // Check if "All ages" was just clicked (is in new selection but wasn't in previous)
-    const wasAllAgesSelected = selectedAgeRanges.includes('All ages')
-    const isAllAgesSelected = selected.includes('All ages')
-    
-    // If "All ages" is being newly selected (clicked when other options are selected)
-    if (isAllAgesSelected && !wasAllAgesSelected) {
-      // Deselect all others and keep only "All ages"
-      setSelectedAgeRanges(['All ages'])
-    } else if (isAllAgesSelected && wasAllAgesSelected && selected.length > 1) {
-      // If "All ages" was already selected and user selected another option, deselect "All ages"
-      const withoutAllAges = selected.filter(item => item !== 'All ages')
-      const limited = withoutAllAges.slice(0, MAX_CHIP_SELECTIONS)
-      setSelectedAgeRanges(limited)
-      if (withoutAllAges.length > MAX_CHIP_SELECTIONS) {
-        toast.error('Maximum of 5 selections allowed')
-      }
-    } else if (isAllAgesSelected && selected.length === 1) {
-      // "All ages" is selected alone
-      setSelectedAgeRanges(['All ages'])
-    } else {
-      // Normal selection without "All ages"
-      const limited = selected.slice(0, MAX_CHIP_SELECTIONS)
-      setSelectedAgeRanges(limited)
-      if (selected.length > MAX_CHIP_SELECTIONS) {
-        toast.error('Maximum of 5 selections allowed')
-      }
-    }
-    setHasUnsavedChanges(true)
-  }
-
-
-  const handleLocationChipsChange = (selected: string[]) => {
-    // Check if "Global" was just clicked (is in new selection but wasn't in previous)
-    const wasGlobalSelected = selectedLocations.includes('Global')
-    const isGlobalSelected = selected.includes('Global')
-    
-    // If "Global" is being newly selected (clicked when other options are selected)
-    if (isGlobalSelected && !wasGlobalSelected) {
-      // Deselect all others and keep only "Global"
-      setSelectedLocations(['Global'])
-    } else if (isGlobalSelected && wasGlobalSelected && selected.length > 1) {
-      // If "Global" was already selected and user selected another option, deselect "Global"
-      const withoutGlobal = selected.filter(item => item !== 'Global')
-      const limited = withoutGlobal.slice(0, MAX_CHIP_SELECTIONS)
-      setSelectedLocations(limited)
-      if (withoutGlobal.length > MAX_CHIP_SELECTIONS) {
-        toast.error('Maximum of 5 selections allowed')
-      }
-    } else if (isGlobalSelected && selected.length === 1) {
-      // "Global" is selected alone
-      setSelectedLocations(['Global'])
-    } else {
-      // Normal selection without "Global"
-      const limited = selected.slice(0, MAX_CHIP_SELECTIONS)
-      setSelectedLocations(limited)
-      if (selected.length > MAX_CHIP_SELECTIONS) {
-        toast.error('Maximum of 5 selections allowed')
-      }
-    }
-    setHasUnsavedChanges(true)
-  }
-
-  const handleInterestsChipsChange = (selected: string[]) => {
-    const limited = selected.slice(0, MAX_CHIP_SELECTIONS)
-    setSelectedInterests(limited)
-    setHasUnsavedChanges(true)
-    if (selected.length > MAX_CHIP_SELECTIONS) {
-      toast.error('Maximum of 5 selections allowed')
-    }
-  }
-
-  const handleLifestylesChipsChange = (selected: string[]) => {
-    const limited = selected.slice(0, MAX_CHIP_SELECTIONS)
-    setSelectedLifestyles(limited)
-    setHasUnsavedChanges(true)
-    if (selected.length > MAX_CHIP_SELECTIONS) {
-      toast.error('Maximum of 5 selections allowed')
-    }
-  }
-
-  const handleBuyingMotivationsChipsChange = (selected: string[]) => {
-    const limited = selected.slice(0, MAX_CHIP_SELECTIONS)
-    setSelectedBuyingMotivations(limited)
-    setHasUnsavedChanges(true)
-    if (selected.length > MAX_CHIP_SELECTIONS) {
-      toast.error('Maximum of 5 selections allowed')
-    }
-  }
-
-  const handleDecisionStylesChipsChange = (selected: string[]) => {
-    const limited = selected.slice(0, MAX_CHIP_SELECTIONS)
-    setSelectedDecisionStyles(limited)
-    setHasUnsavedChanges(true)
-    if (selected.length > MAX_CHIP_SELECTIONS) {
-      toast.error('Maximum of 5 selections allowed')
-    }
-  }
-
-
-  const handlePlatformsChipsChange = (selected: string[]) => {
-    // No limit - allow all platforms to be selected
-    setSelectedPlatforms(selected)
-    setHasUnsavedChanges(true)
-  }
-
-  const handleBrandPerceptionsChipsChange = (selected: string[]) => {
-    const limited = selected.slice(0, MAX_CHIP_SELECTIONS)
-    setSelectedBrandPerceptions(limited)
-    setHasUnsavedChanges(true)
-    if (selected.length > MAX_CHIP_SELECTIONS) {
-      toast.error('Maximum of 5 selections allowed')
-    }
-  }
-
-  // Enter key handlers for custom chips
-  const handleAddLocationChip = createChipHandler(selectedLocations, setSelectedLocations, locationInput, setLocationInput)
-  const handleAddInterestsChip = createChipHandler(selectedInterests, setSelectedInterests, interestsInput, setInterestsInput)
-  const handleAddLifestyleChip = createChipHandler(selectedLifestyles, setSelectedLifestyles, lifestyleInput, setLifestyleInput)
-  const handleAddBuyingMotivationsChip = createChipHandler(selectedBuyingMotivations, setSelectedBuyingMotivations, buyingMotivationsInput, setBuyingMotivationsInput)
-  const handleAddDecisionStyleChip = createChipHandler(selectedDecisionStyles, setSelectedDecisionStyles, decisionStyleInput, setDecisionStyleInput)
-  const handleAddBrandPerceptionChip = createChipHandler(selectedBrandPerceptions, setSelectedBrandPerceptions, brandPerceptionInput, setBrandPerceptionInput)
-  const handleAddContentPurposeChip = createChipHandler(selectedContentPurposes, setSelectedContentPurposes, contentPurposeInput, setContentPurposeInput)
 
   const handleCopyHex = async (hexCode: string) => {
     try {
@@ -1421,36 +972,36 @@ export default function BrandProfilePage() {
         }
       }
 
-      // Build Target Audience block
+      // Build Target Audience block from form data
       const targetAudienceFields: Partial<TargetAudience> = {
         // Text-based first question
-        targetAudience: audienceTargetAudience || undefined,
+        targetAudience: targetAudienceFormData.targetAudience || undefined,
         
         // Demographics
-        ageRange: selectedAgeRanges.length > 0 ? selectedAgeRanges : undefined,
-        gender: audienceGender || undefined,
-        location: selectedLocations.length > 0 ? selectedLocations : undefined,
-        incomeLevel: audienceIncomeLevel || undefined,
-        businessType: audienceBusinessType || undefined,
+        ageRange: targetAudienceFormData.ageRange.length > 0 ? targetAudienceFormData.ageRange : undefined,
+        gender: targetAudienceFormData.gender || undefined,
+        location: targetAudienceFormData.location.length > 0 ? targetAudienceFormData.location : undefined,
+        incomeLevel: targetAudienceFormData.incomeLevel || undefined,
+        businessType: targetAudienceFormData.businessType || undefined,
         
         // Psychographics
-        interests: selectedInterests.length > 0 ? selectedInterests : undefined,
-        lifestyle: selectedLifestyles.length > 0 ? selectedLifestyles : undefined,
+        interests: targetAudienceFormData.interests.length > 0 ? targetAudienceFormData.interests : undefined,
+        lifestyle: targetAudienceFormData.lifestyle.length > 0 ? targetAudienceFormData.lifestyle : undefined,
         
         // Pain Points & Goals
-        painPoints: audiencePainPoints || undefined,
-        goals: audienceGoals || undefined,
-        influencers: audienceInfluencers || undefined,
+        painPoints: targetAudienceFormData.painPoints || undefined,
+        goals: targetAudienceFormData.goals || undefined,
+        influencers: targetAudienceFormData.influencers || undefined,
         
         // Behavior & Habits
-        buyingMotivations: selectedBuyingMotivations.length > 0 ? selectedBuyingMotivations : undefined,
-        decisionStyle: selectedDecisionStyles.length > 0 ? selectedDecisionStyles : undefined,
+        buyingMotivations: targetAudienceFormData.buyingMotivations.length > 0 ? targetAudienceFormData.buyingMotivations : undefined,
+        decisionStyle: targetAudienceFormData.decisionStyles.length > 0 ? targetAudienceFormData.decisionStyles : undefined,
         
         // Digital Behavior
-        favoritePlatforms: selectedPlatforms.length > 0 ? selectedPlatforms : undefined,
+        favoritePlatforms: targetAudienceFormData.platforms.length > 0 ? targetAudienceFormData.platforms : undefined,
         
         // Brand Relationship
-        brandPerception: selectedBrandPerceptions.length > 0 ? selectedBrandPerceptions : undefined
+        brandPerception: targetAudienceFormData.brandPerceptions.length > 0 ? targetAudienceFormData.brandPerceptions : undefined
       }
 
       // Clean targetAudienceFields - remove undefined values (Firebase doesn't allow undefined)
@@ -1458,17 +1009,17 @@ export default function BrandProfilePage() {
         Object.entries(targetAudienceFields).filter(([, value]) => value !== undefined)
       ) as Partial<TargetAudience>
 
-      // Build Content Guidelines block
+      // Build Content Guidelines block from form data
       const contentGuidelinesData: Partial<ContentGuidelines> = {
-        keyMessages: brandDna.contentGuidelines?.keyMessages,
-        contentThemes: selectedContentThemes.length > 0 ? selectedContentThemes.join(', ') : brandDna.contentGuidelines?.contentThemes,
-        doNotMention: brandDna.contentGuidelines?.doNotMention,
-        toneOfVoice: selectedTones.length > 0 ? selectedTones : undefined,
-        formats: contentFormats.length > 0 ? contentFormats : undefined,
-        length: contentLength || undefined,
-        postingFrequency: postingFrequency || undefined,
-        contentPurpose: selectedContentPurposes.length > 0 ? selectedContentPurposes : undefined,
-        postStructure: selectedPostStructures.length > 0 ? selectedPostStructures : undefined
+        contentThemes: contentGuidelinesFormData.contentThemes.length > 0 ? contentGuidelinesFormData.contentThemes.join(', ') : brandDna.contentGuidelines?.contentThemes,
+        doNotMention: contentGuidelinesFormData.doNotMention || brandDna.contentGuidelines?.doNotMention,
+        toneOfVoice: contentGuidelinesFormData.toneOfVoice.length > 0 ? contentGuidelinesFormData.toneOfVoice : undefined,
+        formats: contentGuidelinesFormData.contentFormats.length > 0 ? contentGuidelinesFormData.contentFormats : undefined,
+        length: contentGuidelinesFormData.contentLength || undefined,
+        postingFrequency: contentGuidelinesFormData.postingFrequency || undefined,
+        contentPurpose: contentGuidelinesFormData.contentPurpose.length > 0 ? contentGuidelinesFormData.contentPurpose : undefined,
+        postStructure: contentGuidelinesFormData.postStructure.length > 0 ? contentGuidelinesFormData.postStructure : undefined,
+        includeHashtags: contentGuidelinesFormData.includeHashtags || undefined
       }
 
       // Clean contentGuidelines - remove undefined values
@@ -1615,62 +1166,47 @@ export default function BrandProfilePage() {
   }
 
   if (!currentWorkspace || isLoading) {
-    return (
-      <div className="flex items-center justify-center h-full">
-        <BrandedLoading />
-      </div>
-    )
+    return <BrandedLoading variant="inline" />
   }
 
   return (
     <div className="flex-1 overflow-auto p-6 bg-sidebar relative">
-      {/* Vertical Progress Bar - Fixed on Right Side */}
-      <div className="fixed right-8 top-0 bottom-24 w-20 flex items-center justify-center z-40 pointer-events-none">
-        <div className="flex flex-col items-center gap-3 h-full py-6">
-          {/* Progress Percentage */}
-          <div className="flex flex-col items-center gap-1 mb-2 mt-4 bg-white/80 backdrop-blur-sm rounded-lg px-3 py-2 shadow-sm border border-gray-200/50">
-            <div className="text-2xl font-bold text-palette-navy">{progress.overall}%</div>
-            <div className="text-xs text-gray-600 font-medium">Complete</div>
-          </div>
+      <div className="max-w-7xl mx-auto space-y-8">
+        {/* Tabs Layout */}
+        <Tabs defaultValue="brand-identity" className="w-full">
+          <TabsList className="bg-white border border-gray-200 rounded-lg p-1 h-auto shadow-sm mb-6">
+            <TabsTrigger 
+              value="brand-identity" 
+              className="flex items-center gap-2 px-4 py-2.5 data-[state=active]:bg-gradient-to-r data-[state=active]:from-red-500 data-[state=active]:to-red-600 data-[state=active]:text-white data-[state=active]:font-semibold transition-all duration-200"
+            >
+              <Heart className="h-4 w-4" />
+              Brand Identity
+              <span className="text-xs opacity-80">({progress.brandIdentity}%)</span>
+            </TabsTrigger>
+            <TabsTrigger 
+              value="target-audience" 
+              className="flex items-center gap-2 px-4 py-2.5 data-[state=active]:bg-gradient-to-r data-[state=active]:from-green-500 data-[state=active]:to-green-600 data-[state=active]:text-white data-[state=active]:font-semibold transition-all duration-200"
+            >
+              <Users className="h-4 w-4" />
+              Target Audience
+              <span className="text-xs opacity-80">({progress.targetAudience}%)</span>
+            </TabsTrigger>
+            <TabsTrigger 
+              value="content-guidelines" 
+              className="flex items-center gap-2 px-4 py-2.5 data-[state=active]:bg-gradient-to-r data-[state=active]:from-purple-500 data-[state=active]:to-purple-600 data-[state=active]:text-white data-[state=active]:font-semibold transition-all duration-200"
+            >
+              <FileText className="h-4 w-4" />
+              Content Guidelines
+              <span className="text-xs opacity-80">({progress.contentGuidelines}%)</span>
+            </TabsTrigger>
+          </TabsList>
 
-          {/* Progress Bar - Larger height */}
-          <div className="h-[calc(100vh-280px)] max-h-[700px] w-4 bg-gray-200/70 rounded-full relative overflow-hidden shadow-inner border border-gray-300/30">
-            <div 
-              className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-green-600 via-green-500 to-green-400 rounded-full transition-all duration-500 ease-out shadow-md"
-              style={{ height: `${progress.overall}%` }}
-            />
-          </div>
-
-          {/* Section Status with Labels - Positioned higher */}
-          <div className="flex flex-col items-center gap-2.5 mt-4">
-            <div className="flex items-center gap-2 bg-white/80 backdrop-blur-sm rounded-lg px-2 py-1.5 shadow-sm border border-gray-200/50">
-              <div className={`w-2.5 h-2.5 rounded-full transition-all duration-300 ${progress.brandIdentity === 100 ? 'bg-blue-500 shadow-sm' : progress.brandIdentity > 0 ? 'bg-blue-300' : 'bg-gray-300'}`} />
-              <div className="text-[10px] font-medium text-gray-700 min-w-[50px]">
-                Identity <span className="text-gray-500">({progress.brandIdentity}%)</span>
-              </div>
-            </div>
-            <div className="flex items-center gap-2 bg-white/80 backdrop-blur-sm rounded-lg px-2 py-1.5 shadow-sm border border-gray-200/50">
-              <div className={`w-2.5 h-2.5 rounded-full transition-all duration-300 ${progress.targetAudience === 100 ? 'bg-green-500 shadow-sm' : progress.targetAudience > 0 ? 'bg-green-300' : 'bg-gray-300'}`} />
-              <div className="text-[10px] font-medium text-gray-700 min-w-[50px]">
-                Audience <span className="text-gray-500">({progress.targetAudience}%)</span>
-              </div>
-            </div>
-            <div className="flex items-center gap-2 bg-white/80 backdrop-blur-sm rounded-lg px-2 py-1.5 shadow-sm border border-gray-200/50">
-              <div className={`w-2.5 h-2.5 rounded-full transition-all duration-300 ${progress.contentGuidelines === 100 ? 'bg-purple-500 shadow-sm' : progress.contentGuidelines > 0 ? 'bg-purple-300' : 'bg-gray-300'}`} />
-              <div className="text-[10px] font-medium text-gray-700 min-w-[50px]">
-                Content <span className="text-gray-500">({progress.contentGuidelines}%)</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div className="max-w-7xl mx-auto space-y-8 pr-24">
-        {/* Single Column Layout */}
-        <div className="space-y-8">
-          {/* Brand Identity */}
-          <div className="space-y-5">
-            <div className="flex items-center gap-3 pb-2 border-b border-gray-200/60">
+          {/* Brand Identity Tab */}
+          <TabsContent value="brand-identity" className="mt-0">
+            <div className="space-y-12">
+              {/* Brand Identity */}
+            <div className="space-y-5">
+              <div className="flex items-center gap-3 pb-2 border-b border-gray-200/60">
               <div className="w-9 h-9 bg-gradient-to-br from-red-500 to-red-600 rounded-lg flex items-center justify-center">
                 <Heart className="h-5 w-5 text-white" />
                 </div>
@@ -1679,7 +1215,7 @@ export default function BrandProfilePage() {
                 <p className="text-xs text-gray-500 mt-0.5">What your brand stands for</p>
                 </div>
               </div>
-            <div className="space-y-5">
+              <div className="space-y-5">
               {/* Brand Logo - Always visible */}
               <div className="space-y-2.5">
                 <Label className="text-palette-navy flex items-center gap-2 text-sm font-semibold">
@@ -2216,13 +1752,17 @@ export default function BrandProfilePage() {
                   className="bg-transparent border-0 hover:border-0 focus:border-0 focus:ring-0 placeholder:text-gray-400 text-sm transition-all shadow-none"
                 />
               </div>
+            </div>
+            </div>
+            </div>
+          </TabsContent>
 
-              </div>
-          </div>
-
-          {/* Target Audience & Voice */}
-          <div className="space-y-5">
-            <div className="flex items-center gap-3 pb-2 border-b border-gray-200/60">
+          {/* Target Audience Tab */}
+          <TabsContent value="target-audience" className="mt-0">
+            <div className="space-y-12">
+              {/* Target Audience & Voice */}
+            <div className="space-y-5">
+              <div className="flex items-center gap-3 pb-2 border-b border-gray-200/60">
               <div className="w-9 h-9 bg-gradient-to-br from-green-500 to-green-600 rounded-lg flex items-center justify-center">
                 <Users className="h-5 w-5 text-white" />
                 </div>
@@ -2232,456 +1772,29 @@ export default function BrandProfilePage() {
                 </div>
               </div>
             
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-              {/* Target Audience - Comprehensive Form */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+              {/* Target Audience - Using Form Component */}
               <div className="space-y-6 md:col-span-2">
-          
-                {/* Text-based first question: Target Audience */}
-                <div className="space-y-2.5">
-                  <Label htmlFor="audienceTargetAudience" className="text-palette-navy flex items-center gap-2 text-sm font-semibold">
-                    <Target className="h-4 w-4 text-black" />
-                    Target Audience
-                  </Label>
-                  <Textarea
-                    id="audienceTargetAudience"
-                    value={audienceTargetAudience}
-                    onChange={(e) => {
-                      setAudienceTargetAudience(e.target.value)
+                <TargetAudienceForm
+                  data={targetAudienceFormData}
+                  onChange={(data) => {
+                    setTargetAudienceFormData(data)
                       setHasUnsavedChanges(true)
                     }}
-                    placeholder="Describe your target audience - who you're speaking to"
-                    className="bg-white/60 border-gray-200/60 hover:border-gray-300/80 focus:border-gray-400 focus:ring-2 focus:ring-gray-400/20 min-h-[100px] placeholder:text-gray-400 transition-all resize-y shadow-sm"
+                  showFullForm={true}
                   />
-                </div>
-                
-                {/* Dropdowns Section */}
-                <div className="space-y-4">
-                  <h4 className="text-sm font-semibold text-gray-700 flex items-center gap-2">
-                    <UserCircle className="h-4 w-4 text-black" />
-                    Demographics
-                  </h4>
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                    <div className="space-y-2">
-                      <Label htmlFor="audienceGender" className="text-xs text-gray-600 font-medium">
-                        Gender (if relevant)
-                      </Label>
-                      <Select
-                        value={audienceGender}
-                        onValueChange={(value) => {
-                          setAudienceGender(value)
-                          setHasUnsavedChanges(true)
-                        }}
-                      >
-                        <SelectTrigger className="bg-white/60 border-gray-200/60 hover:border-gray-300/80 focus:border-gray-400 focus:ring-2 focus:ring-gray-400/20 shadow-sm transition-all">
-                          <SelectValue placeholder="Select gender" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="male">Male</SelectItem>
-                          <SelectItem value="female">Female</SelectItem>
-                          <SelectItem value="both">Both</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="audienceIncomeLevel" className="text-xs text-gray-600 font-medium">
-                        Income Level
-                      </Label>
-                      <Select
-                        value={audienceIncomeLevel}
-                        onValueChange={(value) => {
-                          setAudienceIncomeLevel(value)
-                          setHasUnsavedChanges(true)
-                        }}
-                      >
-                        <SelectTrigger className="bg-white/60 border-gray-200/60 hover:border-gray-300/80 focus:border-gray-400 focus:ring-2 focus:ring-gray-400/20 shadow-sm transition-all">
-                          <SelectValue placeholder="Select income level" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="under-25k">Under $25,000</SelectItem>
-                          <SelectItem value="25k-50k">$25,000 - $50,000</SelectItem>
-                          <SelectItem value="50k-75k">$50,000 - $75,000</SelectItem>
-                          <SelectItem value="75k-100k">$75,000 - $100,000</SelectItem>
-                          <SelectItem value="100k-150k">$100,000 - $150,000</SelectItem>
-                          <SelectItem value="150k-200k">$150,000 - $200,000</SelectItem>
-                          <SelectItem value="200k-plus">$200,000+</SelectItem>
-                          <SelectItem value="varies">Varies</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="audienceBusinessType" className="text-xs text-gray-600 font-medium">
-                        Business Type
-                      </Label>
-                      <Select
-                        value={audienceBusinessType}
-                        onValueChange={(value) => {
-                          setAudienceBusinessType(value)
-                          setHasUnsavedChanges(true)
-                        }}
-                      >
-                        <SelectTrigger className="bg-white/60 border-gray-200/60 hover:border-gray-300/80 focus:border-gray-400 focus:ring-2 focus:ring-gray-400/20 shadow-sm transition-all">
-                          <SelectValue placeholder="Select business type" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="b2c">B2C (Business to Consumer)</SelectItem>
-                          <SelectItem value="b2b">B2B (Business to Business)</SelectItem>
-                          <SelectItem value="b2b2c">B2B2C (Business to Business to Consumer)</SelectItem>
-                          <SelectItem value="both">Both B2C & B2B</SelectItem>
-                          <SelectItem value="neither">Neither / N/A</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    <div className="space-y-2.5 md:col-span-2 lg:col-span-3">
-                      <div className="space-y-4">
-                        <div className="space-y-2.5">
-                          <Label className="text-xs text-gray-600 font-medium">
-                            Age Range <span className="text-gray-500 font-normal">{selectedAgeRanges.length} / {MAX_CHIP_SELECTIONS}</span>
-                          </Label>
-                          <MultiSelectChips
-                            options={AGE_RANGE_OPTIONS}
-                            selected={selectedAgeRanges}
-                            onChange={handleAgeRangeChipsChange}
-                            colorClass="bg-palette-navy"
-                            bypassLimitOptions={['All ages']}
-                          />
-                        </div>
-                        <div className="space-y-2.5">
-                          <Label className="text-xs text-gray-600 font-medium">
-                            Location <span className="text-gray-500 font-normal">{selectedLocations.length} / {MAX_CHIP_SELECTIONS}</span>
-                          </Label>
-                          <MultiSelectChips
-                            options={LOCATION_OPTIONS}
-                            selected={selectedLocations}
-                            onChange={handleLocationChipsChange}
-                            colorClass="bg-palette-navy"
-                            bypassLimitOptions={['Global']}
-                          />
-                          <Input
-                            value={locationInput}
-                            onChange={(e) => setLocationInput(e.target.value)}
-                            onKeyDown={handleAddLocationChip}
-                            placeholder="Type and press Enter to add custom location..."
-                            className="bg-transparent border-0 hover:border-0 focus:border-0 focus:ring-0 placeholder:text-gray-400 text-sm transition-all shadow-none"
-                          />
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Favorite Social/Media Platforms */}
-                <div className="space-y-2.5">
-                  <Label className="text-palette-navy flex items-center gap-2 text-sm font-semibold">
-                    <Megaphone className="h-4 w-4 text-black" />
-                    Where Do They Usually Hang Out?
-                  </Label>
-                  <PlatformLogoSelector
-                    options={PLATFORM_OPTIONS}
-                    selected={selectedPlatforms}
-                    onChange={handlePlatformsChipsChange}
-                  />
-                </div>
-
-                {/* Text-based Fields Section */}
-                <div className="space-y-4">
-                  <h4 className="text-sm font-semibold text-gray-700 flex items-center gap-2">
-                    <AlertCircle className="h-4 w-4 text-black" />
-                    Pain Points & Goals
-                  </h4>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                      <Label htmlFor="audiencePainPoints" className="text-xs text-gray-600 font-medium">
-                        Main Problems They Want Solved
-                </Label>
-                <Textarea
-                        id="audiencePainPoints"
-                        value={audiencePainPoints}
-                        onChange={(e) => {
-                          setAudiencePainPoints(e.target.value)
-                          setHasUnsavedChanges(true)
-                        }}
-                        placeholder="What problems do they face? What challenges do they have?"
-                        className="bg-white/60 border-gray-200/60 hover:border-gray-300/80 focus:border-gray-400 focus:ring-2 focus:ring-gray-400/20 min-h-[80px] placeholder:text-gray-400 text-sm transition-all resize-y shadow-sm"
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="audienceGoals" className="text-xs text-gray-600 font-medium">
-                        Key Desires, Needs, or Aspirations
-                      </Label>
-                      <Textarea
-                        id="audienceGoals"
-                        value={audienceGoals}
-                        onChange={(e) => {
-                          setAudienceGoals(e.target.value)
-                          setHasUnsavedChanges(true)
-                        }}
-                        placeholder="What are their goals, aspirations, and what do they want to achieve?"
-                        className="bg-white/60 border-gray-200/60 hover:border-gray-300/80 focus:border-gray-400 focus:ring-2 focus:ring-gray-400/20 min-h-[80px] placeholder:text-gray-400 text-sm transition-all resize-y shadow-sm"
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="audienceInfluencers" className="text-xs text-gray-600 font-medium flex items-center gap-2">
-                    Influencers or Communities They Follow
-                    <Badge variant="outline" className="text-xs bg-white/50 text-gray-500 border-gray-200/50 font-normal">
-                      Optional
-                    </Badge>
-                  </Label>
-                  <Textarea
-                    id="audienceInfluencers"
-                    value={audienceInfluencers}
-                    onChange={(e) => {
-                      setAudienceInfluencers(e.target.value)
-                      setHasUnsavedChanges(true)
-                    }}
-                    placeholder="e.g., industry leaders, niche communities, specific influencers"
-                    className="bg-white/60 border-gray-200/60 hover:border-gray-300/80 focus:border-green-500 focus:ring-2 focus:ring-green-500/20 min-h-[80px] placeholder:text-gray-400 text-sm transition-all resize-y shadow-sm"
-                  />
-                </div>
-              </div>
-
-                {/* Chip-based Fields Section - Horizontal Layout */}
-                <div className="space-y-4 md:col-span-2">
-                  <h4 className="text-sm font-semibold text-gray-700 flex items-center gap-2">
-                    <Brain className="h-4 w-4 text-black" />
-                    Psychographics
-                  </h4>
-                  <div className="grid grid-cols-5 gap-2">
-                    {/* Interests & Hobbies */}
-                    <div className="space-y-1.5 bg-white rounded-lg p-2.5 border border-gray-200 shadow-sm">
-                      <Label className="text-xs text-gray-600 font-medium block">
-                        Interests & Hobbies <span className="text-gray-500 font-normal">{selectedInterests.length} / {MAX_CHIP_SELECTIONS}</span>
-                </Label>
-                      <div className="flex flex-wrap gap-1.5">
-                        {INTERESTS_OPTIONS.slice(0, 10).map((item) => {
-                          const isSelected = selectedInterests.includes(item)
-                          return (
-                            <Badge
-                              key={item}
-                              variant="outline"
-                              className={`cursor-pointer transition-all duration-200 hover:scale-105 active:scale-95 border ${
-                                isSelected 
-                                  ? 'bg-palette-navy text-white hover:brightness-110 border-transparent shadow-sm' 
-                                  : 'bg-white border-gray-300 text-palette-navy hover:border-gray-400 hover:bg-gray-50/80 hover:shadow-sm'
-                              } px-2 py-0.5 text-xs font-medium`}
-                              onClick={() => handleInterestsChipsChange(isSelected ? selectedInterests.filter(i => i !== item) : [...selectedInterests, item])}
-                            >
-                              {item}
-                              {isSelected && <X className="ml-1 h-3 w-3 inline-flex items-center" />}
-                            </Badge>
-                          )
-                        })}
-                        {selectedInterests.filter(i => !INTERESTS_OPTIONS.slice(0, 10).includes(i)).map((item) => (
-                          <Badge
-                            key={item}
-                            variant="outline"
-                            className="bg-palette-navy text-white hover:brightness-110 border-transparent shadow-sm cursor-pointer transition-all duration-200 hover:scale-105 active:scale-95 px-2 py-0.5 text-xs font-medium"
-                            onClick={() => handleInterestsChipsChange(selectedInterests.filter(i => i !== item))}
-                          >
-                            {item}
-                            <X className="ml-1 h-3 w-3 inline-flex items-center" />
-                          </Badge>
-                        ))}
-                      </div>
-                <Input
-                        value={interestsInput}
-                        onChange={(e) => setInterestsInput(e.target.value)}
-                        onKeyDown={handleAddInterestsChip}
-                        placeholder="Type and press Enter..."
-                        className="bg-transparent border-0 hover:border-0 focus:border-0 focus:ring-0 placeholder:text-gray-400 text-xs transition-all shadow-none h-6"
-                      />
-                    </div>
-
-                    {/* Lifestyle */}
-                    <div className="space-y-1.5 bg-white rounded-lg p-2.5 border border-gray-200 shadow-sm">
-                      <Label className="text-xs text-gray-600 font-medium block">
-                        Lifestyle <span className="text-gray-500 font-normal">{selectedLifestyles.length} / {MAX_CHIP_SELECTIONS}</span>
-                      </Label>
-                      <div className="flex flex-wrap gap-1.5">
-                        {LIFESTYLE_OPTIONS.map((item) => {
-                          const isSelected = selectedLifestyles.includes(item)
-                          return (
-                            <Badge
-                              key={item}
-                              variant="outline"
-                              className={`cursor-pointer transition-all duration-200 hover:scale-105 active:scale-95 border ${
-                                isSelected 
-                                  ? 'bg-palette-navy text-white hover:brightness-110 border-transparent shadow-sm' 
-                                  : 'bg-white border-gray-300 text-palette-navy hover:border-gray-400 hover:bg-gray-50/80 hover:shadow-sm'
-                              } px-2 py-0.5 text-xs font-medium`}
-                              onClick={() => handleLifestylesChipsChange(isSelected ? selectedLifestyles.filter(i => i !== item) : [...selectedLifestyles, item])}
-                            >
-                              {item}
-                              {isSelected && <X className="ml-1 h-3 w-3 inline-flex items-center" />}
-                            </Badge>
-                          )
-                        })}
-                        {selectedLifestyles.filter(i => !LIFESTYLE_OPTIONS.includes(i)).map((item) => (
-                          <Badge
-                            key={item}
-                            variant="outline"
-                            className="bg-palette-navy text-white hover:brightness-110 border-transparent shadow-sm cursor-pointer transition-all duration-200 hover:scale-105 active:scale-95 px-2 py-0.5 text-xs font-medium"
-                            onClick={() => handleLifestylesChipsChange(selectedLifestyles.filter(i => i !== item))}
-                          >
-                            {item}
-                            <X className="ml-1 h-3 w-3 inline-flex items-center" />
-                          </Badge>
-                        ))}
-                      </div>
-                      <Input
-                        value={lifestyleInput}
-                        onChange={(e) => setLifestyleInput(e.target.value)}
-                        onKeyDown={handleAddLifestyleChip}
-                        placeholder="Type and press Enter..."
-                        className="bg-transparent border-0 hover:border-0 focus:border-0 focus:ring-0 placeholder:text-gray-400 text-xs transition-all shadow-none h-6"
-                      />
-              </div>
-
-                    {/* Buying Motivations */}
-                    <div className="space-y-1.5 bg-white rounded-lg p-2.5 border border-gray-200 shadow-sm">
-                      <Label className="text-xs text-gray-600 font-medium block">
-                        Buying Motivations <span className="text-gray-500 font-normal">{selectedBuyingMotivations.length} / {MAX_CHIP_SELECTIONS}</span>
-                </Label>
-                      <div className="flex flex-wrap gap-1.5">
-                        {BUYING_MOTIVATION_OPTIONS.map((item) => {
-                          const isSelected = selectedBuyingMotivations.includes(item)
-                          return (
-                            <Badge
-                              key={item}
-                              variant="outline"
-                              className={`cursor-pointer transition-all duration-200 hover:scale-105 active:scale-95 border ${
-                                isSelected 
-                                  ? 'bg-palette-navy text-white hover:brightness-110 border-transparent shadow-sm' 
-                                  : 'bg-white border-gray-300 text-palette-navy hover:border-gray-400 hover:bg-gray-50/80 hover:shadow-sm'
-                              } px-2 py-0.5 text-xs font-medium`}
-                              onClick={() => handleBuyingMotivationsChipsChange(isSelected ? selectedBuyingMotivations.filter(i => i !== item) : [...selectedBuyingMotivations, item])}
-                            >
-                              {item}
-                              {isSelected && <X className="ml-1 h-3 w-3 inline-flex items-center" />}
-                            </Badge>
-                          )
-                        })}
-                        {selectedBuyingMotivations.filter(i => !BUYING_MOTIVATION_OPTIONS.includes(i)).map((item) => (
-                          <Badge
-                            key={item}
-                            variant="outline"
-                            className="bg-palette-navy text-white hover:brightness-110 border-transparent shadow-sm cursor-pointer transition-all duration-200 hover:scale-105 active:scale-95 px-2 py-0.5 text-xs font-medium"
-                            onClick={() => handleBuyingMotivationsChipsChange(selectedBuyingMotivations.filter(i => i !== item))}
-                          >
-                            {item}
-                            <X className="ml-1 h-3 w-3 inline-flex items-center" />
-                          </Badge>
-                        ))}
-                      </div>
-                <Input
-                        value={buyingMotivationsInput}
-                        onChange={(e) => setBuyingMotivationsInput(e.target.value)}
-                        onKeyDown={handleAddBuyingMotivationsChip}
-                        placeholder="Type and press Enter..."
-                        className="bg-transparent border-0 hover:border-0 focus:border-0 focus:ring-0 placeholder:text-gray-400 text-xs transition-all shadow-none h-6"
-                />
-              </div>
-
-                    {/* Decision Style */}
-                    <div className="space-y-1.5 bg-white rounded-lg p-2.5 border border-gray-200 shadow-sm">
-                      <Label className="text-xs text-gray-600 font-medium block">
-                        Decision Style <span className="text-gray-500 font-normal">{selectedDecisionStyles.length} / {MAX_CHIP_SELECTIONS}</span>
-                      </Label>
-                      <div className="flex flex-wrap gap-1.5">
-                        {DECISION_STYLE_OPTIONS.map((item) => {
-                          const isSelected = selectedDecisionStyles.includes(item)
-                          return (
-                            <Badge
-                              key={item}
-                              variant="outline"
-                              className={`cursor-pointer transition-all duration-200 hover:scale-105 active:scale-95 border ${
-                                isSelected 
-                                  ? 'bg-palette-navy text-white hover:brightness-110 border-transparent shadow-sm' 
-                                  : 'bg-white border-gray-300 text-palette-navy hover:border-gray-400 hover:bg-gray-50/80 hover:shadow-sm'
-                              } px-2 py-0.5 text-xs font-medium`}
-                              onClick={() => handleDecisionStylesChipsChange(isSelected ? selectedDecisionStyles.filter(i => i !== item) : [...selectedDecisionStyles, item])}
-                            >
-                              {item}
-                              {isSelected && <X className="ml-1 h-3 w-3 inline-flex items-center" />}
-                            </Badge>
-                          )
-                        })}
-                        {selectedDecisionStyles.filter(i => !DECISION_STYLE_OPTIONS.includes(i)).map((item) => (
-                          <Badge
-                            key={item}
-                            variant="outline"
-                            className="bg-palette-navy text-white hover:brightness-110 border-transparent shadow-sm cursor-pointer transition-all duration-200 hover:scale-105 active:scale-95 px-2 py-0.5 text-xs font-medium"
-                            onClick={() => handleDecisionStylesChipsChange(selectedDecisionStyles.filter(i => i !== item))}
-                          >
-                            {item}
-                            <X className="ml-1 h-3 w-3 inline-flex items-center" />
-                          </Badge>
-                        ))}
-                      </div>
-                      <Input
-                        value={decisionStyleInput}
-                        onChange={(e) => setDecisionStyleInput(e.target.value)}
-                        onKeyDown={handleAddDecisionStyleChip}
-                        placeholder="Type and press Enter..."
-                        className="bg-transparent border-0 hover:border-0 focus:border-0 focus:ring-0 placeholder:text-gray-400 text-xs transition-all shadow-none h-6"
-                      />
-                    </div>
-
-                    {/* Brand Perception */}
-                    <div className="space-y-1.5 bg-white rounded-lg p-2.5 border border-gray-200 shadow-sm">
-                      <Label className="text-xs text-gray-600 font-medium block">
-                        Brand Perception <span className="text-gray-500 font-normal">{selectedBrandPerceptions.length} / {MAX_CHIP_SELECTIONS}</span>
-                      </Label>
-                      <div className="flex flex-wrap gap-1.5">
-                        {BRAND_PERCEPTION_OPTIONS.slice(0, 10).map((item) => {
-                          const isSelected = selectedBrandPerceptions.includes(item)
-                          return (
-                            <Badge
-                              key={item}
-                              variant="outline"
-                              className={`cursor-pointer transition-all duration-200 hover:scale-105 active:scale-95 border ${
-                                isSelected 
-                                  ? 'bg-palette-navy text-white hover:brightness-110 border-transparent shadow-sm' 
-                                  : 'bg-white border-gray-300 text-palette-navy hover:border-gray-400 hover:bg-gray-50/80 hover:shadow-sm'
-                              } px-2 py-0.5 text-xs font-medium`}
-                              onClick={() => handleBrandPerceptionsChipsChange(isSelected ? selectedBrandPerceptions.filter(i => i !== item) : [...selectedBrandPerceptions, item])}
-                            >
-                              {item}
-                              {isSelected && <X className="ml-1 h-3 w-3 inline-flex items-center" />}
-                            </Badge>
-                          )
-                        })}
-                        {selectedBrandPerceptions.filter(i => !BRAND_PERCEPTION_OPTIONS.slice(0, 10).includes(i)).map((item) => (
-                          <Badge
-                            key={item}
-                            variant="outline"
-                            className="bg-palette-navy text-white hover:brightness-110 border-transparent shadow-sm cursor-pointer transition-all duration-200 hover:scale-105 active:scale-95 px-2 py-0.5 text-xs font-medium"
-                            onClick={() => handleBrandPerceptionsChipsChange(selectedBrandPerceptions.filter(i => i !== item))}
-                          >
-                            {item}
-                            <X className="ml-1 h-3 w-3 inline-flex items-center" />
-                          </Badge>
-                        ))}
-                      </div>
-                      <Input
-                        value={brandPerceptionInput}
-                        onChange={(e) => setBrandPerceptionInput(e.target.value)}
-                        onKeyDown={handleAddBrandPerceptionChip}
-                        placeholder="Type and press Enter..."
-                        className="bg-transparent border-0 hover:border-0 focus:border-0 focus:ring-0 placeholder:text-gray-400 text-xs transition-all shadow-none h-6"
-                      />
-                    </div>
-                  </div>
                 </div>
               </div>
             </div>
-          </div>
+            </div>
+          </TabsContent>
 
-          {/* Content Guidelines */}
-          <div className="space-y-5">
-            <div className="flex items-center gap-3 pb-2 border-b border-gray-200/60">
+          {/* Content Guidelines Tab */}
+          <TabsContent value="content-guidelines" className="mt-0">
+            <div className="space-y-12">
+              {/* Content Guidelines */}
+            <div className="space-y-5">
+              <div className="flex items-center gap-3 pb-2 border-b border-gray-200/60">
               <div className="w-9 h-9 bg-gradient-to-br from-purple-500 to-purple-600 rounded-lg flex items-center justify-center">
                 <FileText className="h-5 w-5 text-white" />
                 </div>
@@ -2690,180 +1803,20 @@ export default function BrandProfilePage() {
                 <p className="text-xs text-gray-500 mt-0.5">Guide AI content generation for social media platforms</p>
                 </div>
               </div>
-            <div className="space-y-6">
-              {/* Content Purpose and Tone of Voice - Side by Side */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {/* Content Purpose - First Question */}
-                  <div className="space-y-2.5">
-                    <Label className="text-xs text-gray-600 font-medium">
-                      What is the primary purpose of your brand&apos;s content? <span className="text-gray-500 font-normal">{selectedContentPurposes.length} / {MAX_CHIP_SELECTIONS}</span>
-                    </Label>
-                    <MultiSelectChips
-                      options={CONTENT_PURPOSE_OPTIONS}
-                      selected={selectedContentPurposes}
-                      onChange={handleContentPurposesChipsChange}
-                      colorClass="bg-palette-navy"
-                    />
-                    <Input
-                      value={contentPurposeInput}
-                      onChange={(e) => setContentPurposeInput(e.target.value)}
-                      onKeyDown={handleAddContentPurposeChip}
-                      placeholder="Type and press Enter to add custom purpose..."
-                      className="bg-transparent border-0 hover:border-0 focus:border-0 focus:ring-0 placeholder:text-gray-400 text-sm transition-all shadow-none"
-                    />
-                  </div>
-
-                {/* Tone of Voice - Second Question */}
-                  <div className="space-y-2.5">
-                    <Label className="text-xs text-gray-600 font-medium">
-                      Tone of Voice <span className="text-gray-500 font-normal">{selectedTones.length} / {MAX_CHIP_SELECTIONS}</span>
-                    </Label>
-                    <MultiSelectChips
-                      options={TONE_OPTIONS}
-                      selected={selectedTones}
-                      onChange={handleTonesChipsChange}
-                      colorClass="bg-palette-navy"
-                    />
-                    <Input
-                      value={tonesInput}
-                      onChange={(e) => setTonesInput(e.target.value)}
-                      onKeyDown={handleAddToneChip}
-                      placeholder="Type and press Enter to add a custom tone..."
-                      className="bg-transparent border-0 hover:border-0 focus:border-0 focus:ring-0 placeholder:text-gray-400 text-sm transition-all shadow-none"
-                    />
-                </div>
-                  </div>
-
-              {/* Multi-select Dropdowns - Horizontal Row */}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  {/* Preferred Post Structure */}
-                <div className="space-y-2">
-                    <Label className="text-xs text-gray-600 font-medium">
-                    Preferred Post Structure <span className="text-gray-500 font-normal">{selectedPostStructures.length} / 3</span>
-                    </Label>
-                  <MultiSelect
-                      options={POST_STRUCTURE_OPTIONS}
-                    value={selectedPostStructures}
-                    onChange={(selected) => {
-                      const limited = selected.slice(0, 3)
-                      handlePostStructuresChipsChange(limited)
-                      if (selected.length > 3) {
-                        toast.error('Maximum of 3 selections allowed')
-                      }
-                    }}
-                    placeholder="Select post structures..."
-                    className="w-full"
-                    />
-                  </div>
-
-                {/* Preferred Content Length */}
-                <div className="space-y-2">
-                  <Label className="text-xs text-gray-600 font-medium">
-                    Preferred Content Length
-                  </Label>
-                  <Select
-                    value={contentLength}
-                    onValueChange={(value) => {
-                      setContentLength(value)
+              <ContentGuidelinesForm
+                data={contentGuidelinesFormData}
+                onChange={(data) => {
+                  setContentGuidelinesFormData(data)
                       setHasUnsavedChanges(true)
                     }}
-                  >
-                    <SelectTrigger className="bg-white/60 border-gray-200/60 hover:border-gray-300/80 focus:border-gray-400 focus:ring-2 focus:ring-gray-400/20 shadow-sm transition-all hover:bg-white/60 hover:text-inherit">
-                      <SelectValue placeholder="Select content length..." />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {CONTENT_LENGTH_OPTIONS.map((option) => (
-                        <SelectItem key={option} value={option} className="hover:bg-white focus:bg-white">
-                          {option}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                {/* Preferred Posting Frequency */}
-                <div className="space-y-2">
-                  <Label className="text-xs text-gray-600 font-medium">
-                    Preferred Posting Frequency
-                    </Label>
-                  <Select
-                    value={postingFrequency}
-                    onValueChange={(value) => {
-                      setPostingFrequency(value)
-                        setHasUnsavedChanges(true)
-                      }}
-                  >
-                    <SelectTrigger className="bg-white/60 border-gray-200/60 hover:border-gray-300/80 focus:border-gray-400 focus:ring-2 focus:ring-gray-400/20 shadow-sm transition-all hover:bg-white/60 hover:text-inherit">
-                      <SelectValue placeholder="Select posting frequency..." />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {POSTING_FREQUENCY_OPTIONS.map((option) => (
-                        <SelectItem key={option} value={option} className="hover:bg-white focus:bg-white">
-                          {option}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-
-              {/* Preferred Content Themes */}
-              <div className="space-y-2.5">
-                <Label htmlFor="contentThemes" className="text-xs text-gray-600 font-medium">
-                  Preferred Content Themes <span className="text-gray-500 font-normal">{selectedContentThemes.length} / {MAX_CHIP_SELECTIONS}</span>
-                </Label>
-                  <MultiSelectChips
-                    options={CONTENT_THEMES_OPTIONS}
-                    selected={selectedContentThemes}
-                    onChange={handleContentThemesChipsChange}
-                    colorClass="bg-palette-navy"
-                  />
-                <Input
-                  id="contentThemes"
-                  value={contentThemesInput}
-                  onChange={(e) => setContentThemesInput(e.target.value)}
-                  onKeyDown={handleAddContentThemeChip}
-                  placeholder="Type and press Enter to add a custom content theme..."
-                      className="bg-transparent border-0 hover:border-0 focus:border-0 focus:ring-0 placeholder:text-gray-400 text-sm transition-all shadow-none"
+                showFullForm={true}
+                showCampaignFields={false}
                 />
-              </div>
-
-              {/* Preferred Content Formats */}
-              <div className="space-y-2.5">
-                <Label className="text-xs text-gray-600 font-medium">
-                  Preferred Content Formats
-                </Label>
-                <MultiSelectChips
-                  options={CONTENT_FORMAT_OPTIONS}
-                  selected={contentFormats}
-                  onChange={(selected) => {
-                    setContentFormats(selected)
-                    setHasUnsavedChanges(true)
-                  }}
-                  colorClass="bg-yellow-500"
-                  bypassLimitOptions={CONTENT_FORMAT_OPTIONS}
-                />
-                </div>
-
-              {/* Topics to Avoid - Bottom */}
-              <div className="space-y-2.5">
-                <Label htmlFor="doNotMention" className="text-xs text-gray-600 font-medium flex items-center justify-between">
-                  Topics to Avoid
-                  <Badge variant="outline" className="text-xs bg-white/50 text-gray-500 border-gray-200/50 font-normal">
-                    Optional
-                  </Badge>
-                </Label>
-                <Textarea
-                  id="doNotMention"
-                  value={brandDna.contentGuidelines?.doNotMention || ''}
-                  onChange={(e) => handleChange('doNotMention', e.target.value)}
-                  placeholder="Sensitive topics, competitors, or subjects you prefer not to discuss"
-                  className="bg-white/60 border-gray-200/60 hover:border-gray-300/80 focus:border-red-500 focus:ring-2 focus:ring-red-500/20 min-h-[80px] placeholder:text-gray-400 transition-all resize-y shadow-sm"
-                />
-              </div>
             </div>
-          </div>
-        </div>
+            </div>
+          </TabsContent>
+        </Tabs>
+      </div>
 
         {/* Fixed Save Button - Bottom Right (appears only when there are unsaved changes) */}
         {hasUnsavedChanges && (

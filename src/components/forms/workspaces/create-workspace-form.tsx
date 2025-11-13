@@ -18,6 +18,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { doc, setDoc, Timestamp } from 'firebase/firestore'
 import { db } from '@/lib/firebase'
 import type { BrandDNA, BrandIdentity, TargetAudience, ContentGuidelines } from '@/types/database'
+import { BrandedLoading } from '@/components/ui/branded-loading'
 
 interface CreateWorkspaceDialogProps {
   trigger: React.ReactNode
@@ -609,33 +610,14 @@ export function CreateWorkspaceDialog({ trigger, onSuccess }: CreateWorkspaceDia
         }}
       />
 
-      {/* Brand Extraction Loading Modal - Same as onboarding */}
+      {/* Brand Extraction Loading Modal */}
       {mounted && showExtractionLoading ? createPortal(
-        <div className="fixed inset-0 z-[99999] bg-palette-cream flex items-center justify-center backdrop-blur-sm">
-          <div className="text-center space-y-6">
-            <div className="relative">
-              <Image 
-                src="/logo.svg"
-                alt="Antwork Logo"
-                width={64}
-                height={64}
-                className="object-contain opacity-90 mx-auto"
-                priority
-              />
-            </div>
-            <div className="flex flex-col items-center space-y-4">
-              <div className="w-12 h-12 border-4 border-palette-gold border-t-transparent rounded-full animate-spin"></div>
-              <div className="space-y-2">
-                <h2 className="text-2xl font-bold text-palette-navy">
-                  Extracting Brand Information
-                </h2>
-                <p className="text-palette-navy font-medium text-base text-center max-w-md mx-auto">
-                  We&apos;re analyzing your website and extracting brand information. This may take a moment...
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>,
+        <BrandedLoading 
+          variant="overlay" 
+          message="We're analyzing your website and extracting brand information. This may take a moment..."
+          size="md"
+          className="z-[99999]"
+        />,
         document.body
       ) : null}
     </>
