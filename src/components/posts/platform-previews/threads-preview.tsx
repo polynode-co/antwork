@@ -55,7 +55,7 @@ function VideoThumbnail({ url, videoUrl, isVideo, isLoading, isSingleItem }: Vid
   }
 
   const containerClass = isSingleItem
-    ? "relative w-full max-w-[500px] mx-auto rounded-lg overflow-hidden bg-gray-800"
+    ? "relative w-full max-w-[500px] rounded-lg overflow-hidden bg-gray-800"
     : "relative flex-shrink-0 w-[200px] h-[200px] rounded-lg overflow-hidden bg-gray-800"
 
   if (isVideo) {
@@ -119,7 +119,7 @@ export function ThreadsPreview({ post, account, mediaTypes, theme = 'light' }: T
   const displayContent = post.content?.text || ''
   const hasMedia = post.content?.mediaUrls && post.content.mediaUrls.length > 0
   const mediaUrls = post.content?.mediaUrls || []
-  const userName = account.accountName
+  const userName = account.accountHandle || account.accountName
   const userAvatar = account.profileImageUrl
 
   const { videoUrls, imageUrls, videoSignedUrls, videoLoadingStates } = useVideoHandling(mediaUrls, mediaTypes)
@@ -132,71 +132,76 @@ export function ThreadsPreview({ post, account, mediaTypes, theme = 'light' }: T
 
   return (
     <div className={`${isDark ? 'bg-[#1a1a1a] border-gray-700' : 'bg-white border-gray-300'} border rounded-lg p-4`}>
-      {/* Header with user info and menu */}
-      <div className="flex items-start gap-3 mb-3">
+      <div className="flex items-start gap-3">
+        {/* Avatar */}
         <Avatar className="w-10 h-10 flex-shrink-0">
           <AvatarImage src={userAvatar} />
           <AvatarFallback className="bg-gray-600 text-white">
             {userName.charAt(0).toUpperCase()}
           </AvatarFallback>
         </Avatar>
+        
+        {/* Content area - username, text, media aligned vertically */}
         <div className="flex-1 min-w-0">
+          {/* Username row */}
           <div className="flex items-center justify-between mb-1">
-            <div className="flex flex-col">
-              <span className={`font-semibold text-sm ${isDark ? 'text-white' : 'text-gray-900'}`}>{userName}</span>
+            <div className="flex items-center gap-2">
+              <span className={`font-bold text-base ${isDark ? 'text-white' : 'text-gray-900'}`}>{userName}</span>
               <span className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>1m</span>
             </div>
             <button className={isDark ? 'text-gray-400 hover:text-gray-300' : 'text-gray-500 hover:text-gray-700'}>
               <MoreHorizontal className="w-5 h-5" />
             </button>
           </div>
-        </div>
-      </div>
 
-      {/* Post content */}
-      <div className="mb-3">
-        <p className={`whitespace-pre-wrap break-words text-sm ${isDark ? 'text-white' : 'text-gray-900'}`}>
-          {renderBoldText(displayContent)}
-        </p>
-      </div>
-      
-      {/* Media carousel */}
-      {hasMedia && allMedia.length > 0 && (
-        <div className={`mb-3 ${allMedia.length > 1 ? 'flex gap-2 overflow-x-auto scrollbar-hide' : ''}`}>
-          {allMedia.map((url, index) => {
-            const isVideoMedia = hasVideos && videoUrls.includes(url)
-            const videoUrl = isVideoMedia ? (videoSignedUrls.get(url) || url) : null
-            const isLoading = isVideoMedia ? (videoLoadingStates.get(url) ?? false) : false
-            const isSingleItem = allMedia.length === 1
-            
-            return (
-              <VideoThumbnail
-                key={`media-${index}`}
-                url={url}
-                videoUrl={videoUrl}
-                isVideo={isVideoMedia}
-                isLoading={isLoading}
-                isSingleItem={isSingleItem}
-              />
-            )
-          })}
-        </div>
-      )}
+          {/* Post text content */}
+          {displayContent && (
+            <div className="mb-3">
+              <p className={`whitespace-pre-wrap break-words text-sm ${isDark ? 'text-white' : 'text-gray-900'}`}>
+                {renderBoldText(displayContent)}
+              </p>
+            </div>
+          )}
+          
+          {/* Media carousel */}
+          {hasMedia && allMedia.length > 0 && (
+            <div className={`mb-3 ${allMedia.length > 1 ? 'flex gap-2 overflow-x-auto scrollbar-hide' : ''}`}>
+              {allMedia.map((url, index) => {
+                const isVideoMedia = hasVideos && videoUrls.includes(url)
+                const videoUrl = isVideoMedia ? (videoSignedUrls.get(url) || url) : null
+                const isLoading = isVideoMedia ? (videoLoadingStates.get(url) ?? false) : false
+                const isSingleItem = allMedia.length === 1
+                
+                return (
+                  <VideoThumbnail
+                    key={`media-${index}`}
+                    url={url}
+                    videoUrl={videoUrl}
+                    isVideo={isVideoMedia}
+                    isLoading={isLoading}
+                    isSingleItem={isSingleItem}
+                  />
+                )
+              })}
+            </div>
+          )}
 
-      {/* Interaction icons */}
-      <div className={`flex items-center gap-6 ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>
-        <button className={isDark ? 'hover:text-white transition-colors' : 'hover:text-gray-700 transition-colors'}>
-          <Heart className="w-5 h-5 stroke-2" />
-        </button>
-        <button className={isDark ? 'hover:text-white transition-colors' : 'hover:text-gray-700 transition-colors'}>
-          <MessageCircle className="w-5 h-5 stroke-2" />
-        </button>
-        <button className={isDark ? 'hover:text-white transition-colors' : 'hover:text-gray-700 transition-colors'}>
-          <Repeat2 className="w-5 h-5 stroke-2" />
-        </button>
-        <button className={isDark ? 'hover:text-white transition-colors' : 'hover:text-gray-700 transition-colors'}>
-          <Send className="w-5 h-5 stroke-2" />
-        </button>
+          {/* Interaction icons */}
+          <div className={`flex items-center gap-6 ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>
+            <button className={isDark ? 'hover:text-white transition-colors' : 'hover:text-gray-700 transition-colors'}>
+              <Heart className="w-5 h-5 stroke-2" />
+            </button>
+            <button className={isDark ? 'hover:text-white transition-colors' : 'hover:text-gray-700 transition-colors'}>
+              <MessageCircle className="w-5 h-5 stroke-2" />
+            </button>
+            <button className={isDark ? 'hover:text-white transition-colors' : 'hover:text-gray-700 transition-colors'}>
+              <Repeat2 className="w-5 h-5 stroke-2" />
+            </button>
+            <button className={isDark ? 'hover:text-white transition-colors' : 'hover:text-gray-700 transition-colors'}>
+              <Send className="w-5 h-5 stroke-2" />
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   )

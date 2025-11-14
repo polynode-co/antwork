@@ -6,7 +6,6 @@
  */
 
 import { getAdminDb } from './firebase-admin';
-import { SubscriptionService } from '@/services/subscription-service';
 
 // Plan limits configuration
 const PLAN_LIMITS = {
@@ -49,13 +48,10 @@ export async function checkSocialAccountLimit(userId: string): Promise<void> {
   // Get user's plan and onboarding status
   const userDoc = await adminDb.collection('users').doc(userId).get();
   const userData = userDoc.data();
-  let plan = (userData?.plan as PlanType) || 'starter'; // Default to starter plan
+  const plan = (userData?.plan as PlanType) || 'starter'; // Default to starter plan
   
-  // Check if user is in trial - if so, use starter plan limits
-  const isInTrial = await SubscriptionService.isInTrial(userId);
-  if (isInTrial) {
-    plan = 'starter';
-  }
+  // Note: When in trial, use the actual plan they're trialing (e.g., 'growth' for Growth trial)
+  // The plan field in the user document should already be set correctly by the webhook
   
   const onboardingCompleted =
     Boolean(userData?.onboardingCompleted) || Boolean(userData?.paymentMethodCollected);
@@ -80,7 +76,7 @@ export async function checkSocialAccountLimit(userId: string): Promise<void> {
     return;
   }
   
-  // After onboarding, enforce plan limits (or starter limits if in trial)
+  // After onboarding, enforce plan limits based on the user's actual plan
   const accountsSnapshot = await adminDb
     .collection('social_accounts')
     .where('ownerId', '==', userId)
@@ -115,13 +111,10 @@ export async function checkWorkspaceLimit(userId: string): Promise<void> {
   // Get user's plan
   const userDoc = await adminDb.collection('users').doc(userId).get();
   const userData = userDoc.data();
-  let plan = (userData?.plan as PlanType) || 'starter'; // Default to starter plan
+  const plan = (userData?.plan as PlanType) || 'starter'; // Default to starter plan
 
-  // Check if user is in trial - if so, use starter plan limits
-  const isInTrial = await SubscriptionService.isInTrial(userId);
-  if (isInTrial) {
-    plan = 'starter';
-  }
+  // Note: When in trial, use the actual plan they're trialing (e.g., 'growth' for Growth trial)
+  // The plan field in the user document should already be set correctly by the webhook
 
   const limit = PLAN_LIMITS.workspaces[plan];
 
@@ -142,17 +135,14 @@ export async function checkScheduledPostLimit(userId: string): Promise<void> {
   // Get user's plan
   const userDoc = await adminDb.collection('users').doc(userId).get();
   const userData = userDoc.data();
-  let plan = (userData?.plan as PlanType) || 'starter'; // Default to starter plan
+  const plan = (userData?.plan as PlanType) || 'starter'; // Default to starter plan
 
-  // Check if user is in trial - if so, use starter plan limits
-  const isInTrial = await SubscriptionService.isInTrial(userId);
-  if (isInTrial) {
-    plan = 'starter';
-  }
+  // Note: When in trial, use the actual plan they're trialing (e.g., 'growth' for Growth trial)
+  // The plan field in the user document should already be set correctly by the webhook
 
   const limit = PLAN_LIMITS.scheduledPosts[plan];
 
-  // Unlimited for business and agency (but not during trial)
+  // Unlimited for business and agency plans
   if (limit === null) {
     return;
   }
@@ -183,13 +173,10 @@ export async function checkAICredits(userId: string, requiredCredits: number): P
   // Get user's plan and credits used
   const userDoc = await adminDb.collection('users').doc(userId).get();
   const userData = userDoc.data();
-  let plan = (userData?.plan as PlanType) || 'starter'; // Default to starter plan
+  const plan = (userData?.plan as PlanType) || 'starter'; // Default to starter plan
   
-  // Check if user is in trial - if so, use starter plan limits
-  const isInTrial = await SubscriptionService.isInTrial(userId);
-  if (isInTrial) {
-    plan = 'starter';
-  }
+  // Note: When in trial, use the actual plan they're trialing (e.g., 'growth' for Growth trial)
+  // The plan field in the user document should already be set correctly by the webhook
   
   const creditsUsed = (userData?.aiCreditsUsed as number) || 0;
 
