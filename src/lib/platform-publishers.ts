@@ -1177,23 +1177,35 @@ export async function publishToThreads(account: SocialAccount, post: ScheduledPo
 
   const postText = post.content?.text?.trim() || '';
   
-  // Process media if available - Threads supports both images and videos
-  let imageUrl: string | null = null;
-  let videoUrl: string | null = null;
+  // Process media if available - Threads supports carousels with mixed images and videos
+  // Per Threads API: "You may publish up to 20 images, videos, or a mix of the two in a carousel post"
+  interface MediaItem {
+    url: string;
+    type: 'image' | 'video';
+  }
+  const mediaItems: MediaItem[] = [];
+  
   if (post.content?.mediaUrls && post.content.mediaUrls.length > 0) {
-    // Find the first media file (prioritize video over image)
-    for (const mediaUrl of post.content.mediaUrls) {
+    console.log(`Processing ${post.content.mediaUrls.length} media URLs for Threads...`);
+    for (let i = 0; i < post.content.mediaUrls.length; i++) {
+      const mediaUrl = post.content.mediaUrls[i];
+      console.log(`Processing media ${i + 1}/${post.content.mediaUrls.length}: ${mediaUrl.substring(0, 100)}...`);
       try {
         const pathMatch = mediaUrl.match(/\/o\/(.+?)\?/);
         if (!pathMatch || !pathMatch[1]) {
+          console.warn(`Skipping media ${i + 1}: Invalid Firebase Storage URL format`);
           continue;
         }
 
         const path = decodeURIComponent(pathMatch[1]);
-        const isImage = /\.(jpg|jpeg|png|gif|webp|bmp)$/i.test(path);
+        console.log(`Extracted path: ${path}`);
+        const isImage = /\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i.test(path);
         const isVideo = /\.(mp4|mov|avi|wmv|flv|webm|mkv|m4v|3gp)$/i.test(path);
         
+        console.log(`Media ${i + 1} type check: isImage=${isImage}, isVideo=${isVideo}`);
+        
         if (!isImage && !isVideo) {
+          console.warn(`Skipping media ${i + 1}: Unsupported file type (${path})`);
           continue;
         }
 
@@ -1202,105 +1214,255 @@ export async function publishToThreads(account: SocialAccount, post: ScheduledPo
         
         const [exists] = await file.exists();
         if (!exists) {
+          console.warn(`Skipping media ${i + 1}: File not found in storage: ${path}`);
           continue;
         }
 
-        // Try to get signed URL or make public
+        // Try to get public URL (Threads API requires publicly accessible URLs)
+        // For videos especially, we need public URLs that don't expire
+        let mediaUrlToUse: string | null = null;
         try {
-          const [signedUrl] = await file.getSignedUrl({
-            action: 'read',
-            expires: Date.now() + 3600000,
-          });
-          if (isVideo) {
-            videoUrl = signedUrl;
-            break; // Use first video
-          } else {
-            imageUrl = signedUrl;
-          }
+          // First try to make file public (best for Threads API)
+          await file.makePublic();
+          mediaUrlToUse = `https://storage.googleapis.com/${bucket.name}/${encodeURIComponent(path)}`;
+          console.log(`Made ${isVideo ? 'video' : 'image'} file public: ${mediaUrlToUse}`);
         } catch {
           try {
-            await file.makePublic();
-            const publicUrl = `https://storage.googleapis.com/${bucket.name}/${encodeURIComponent(path)}`;
-            if (isVideo) {
-              videoUrl = publicUrl;
-              break; // Use first video
-            } else {
-              imageUrl = publicUrl;
-            }
+            // Fallback to signed URL (less ideal but might work)
+            const [signedUrl] = await file.getSignedUrl({
+              action: 'read',
+              expires: Date.now() + 3600000, // 1 hour
+            });
+            mediaUrlToUse = signedUrl;
+            console.warn(`Using signed URL for ${isVideo ? 'video' : 'image'} (public URL failed)`);
           } catch {
-            if (isVideo) {
-              videoUrl = mediaUrl;
-              break; // Use first video
-            } else {
-              imageUrl = mediaUrl;
-            }
+            // Last resort: use original URL
+            mediaUrlToUse = mediaUrl;
+            console.warn(`Using original URL for ${isVideo ? 'video' : 'image'} (all other methods failed)`);
           }
         }
+
+        // Collect all media items (both images and videos)
+        mediaItems.push({
+          url: mediaUrlToUse,
+          type: isVideo ? 'video' : 'image'
+        });
+        console.log(`✓ Successfully added media ${i + 1} to carousel: ${isVideo ? 'video' : 'image'}`);
       } catch (error) {
-        console.error(`Error processing media file ${mediaUrl} for Threads:`, error);
+        console.error(`Error processing media file ${i + 1} (${mediaUrl.substring(0, 100)}...):`, error);
         continue;
       }
     }
+    console.log(`Finished processing: ${mediaItems.length} media items collected from ${post.content.mediaUrls.length} URLs`);
   }
 
-  // Step 1: Create a media container
-  interface ThreadsContainerPayload {
-    access_token: string;
-    media_type: 'IMAGE' | 'VIDEO' | 'TEXT';
-    image_url?: string;
-    video_url?: string;
-    caption?: string;
-    text?: string;
-  }
-  
-  const containerPayload: ThreadsContainerPayload = {
-    access_token: account.accessToken,
-    media_type: 'TEXT',
-    text: postText
-  };
-
-  // Prioritize video over image
-  if (videoUrl) {
-    containerPayload.media_type = 'VIDEO';
-    containerPayload.video_url = videoUrl;
-    if (postText) {
-      containerPayload.caption = postText;
-    }
-  } else if (imageUrl) {
-    containerPayload.media_type = 'IMAGE';
-    containerPayload.image_url = imageUrl;
-    if (postText) {
-      containerPayload.caption = postText;
-    }
-  } else {
-    containerPayload.media_type = 'TEXT';
-    containerPayload.text = postText;
-  }
-
-  const containerResponse = await fetch(`https://graph.threads.net/v1.0/${account.accountId}/threads`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify(containerPayload)
+  // Log media processing results
+  const videoCount = mediaItems.filter(m => m.type === 'video').length;
+  const imageCount = mediaItems.filter(m => m.type === 'image').length;
+  console.log('Threads media processing:', {
+    totalMedia: mediaItems.length,
+    videoCount,
+    imageCount,
+    willUseCarousel: mediaItems.length > 1
   });
 
-  if (!containerResponse.ok) {
-    const errorText = await containerResponse.text();
-    console.error('Threads container creation error:', {
-      status: containerResponse.status,
-      statusText: containerResponse.statusText,
-      error: errorText,
-      accountName: account.accountName
+  // Step 1: Create media container(s)
+  // If we have multiple media items, create a carousel (Threads supports up to 20 items)
+  // If we have a single item, create a single post
+  let creationId: string;
+
+  if (mediaItems.length === 0) {
+    // Text-only post
+    const containerPayload = {
+      access_token: account.accessToken,
+      media_type: 'TEXT',
+      text: postText
+    };
+
+    const containerResponse = await fetch(`https://graph.threads.net/v1.0/${account.accountId}/threads`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(containerPayload)
     });
-    throw new Error(`Threads API error (${containerResponse.status}): ${errorText}`);
+
+    if (!containerResponse.ok) {
+      const errorText = await containerResponse.text();
+      console.error('Threads container creation error:', {
+        status: containerResponse.status,
+        statusText: containerResponse.statusText,
+        error: errorText,
+        accountName: account.accountName
+      });
+      throw new Error(`Threads API error (${containerResponse.status}): ${errorText}`);
+    }
+
+    const containerData = await containerResponse.json();
+    creationId = containerData.id;
+  } else if (mediaItems.length === 1) {
+    // Single media post
+    const mediaItem = mediaItems[0];
+    const containerPayload: Record<string, string> = {
+      access_token: account.accessToken,
+      media_type: mediaItem.type === 'video' ? 'VIDEO' : 'IMAGE',
+    };
+
+    if (mediaItem.type === 'video') {
+      containerPayload.video_url = mediaItem.url;
+    } else {
+      containerPayload.image_url = mediaItem.url;
+    }
+
+    if (postText) {
+      containerPayload.caption = postText;
+    }
+
+    const containerResponse = await fetch(`https://graph.threads.net/v1.0/${account.accountId}/threads`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(containerPayload)
+    });
+
+    if (!containerResponse.ok) {
+      const errorText = await containerResponse.text();
+      console.error('Threads container creation error:', {
+        status: containerResponse.status,
+        statusText: containerResponse.statusText,
+        error: errorText,
+        accountName: account.accountName
+      });
+      throw new Error(`Threads API error (${containerResponse.status}): ${errorText}`);
+    }
+
+    const containerData = await containerResponse.json();
+    creationId = containerData.id;
+  } else {
+    // Multiple media items - create carousel
+    // Step 1a: Create individual media containers with is_carousel_item=true
+    console.log(`Creating carousel with ${mediaItems.length} media items...`);
+    const carouselItemIds: string[] = [];
+
+    for (let i = 0; i < mediaItems.length; i++) {
+      const mediaItem = mediaItems[i];
+      const itemPayload: Record<string, string> = {
+        access_token: account.accessToken,
+        is_carousel_item: 'true',
+        media_type: mediaItem.type === 'video' ? 'VIDEO' : 'IMAGE',
+      };
+
+      if (mediaItem.type === 'video') {
+        itemPayload.video_url = mediaItem.url;
+      } else {
+        itemPayload.image_url = mediaItem.url;
+      }
+
+      const itemResponse = await fetch(`https://graph.threads.net/v1.0/${account.accountId}/threads`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(itemPayload)
+      });
+
+      if (!itemResponse.ok) {
+        const errorText = await itemResponse.text();
+        console.error(`Error creating carousel item container:`, errorText);
+        throw new Error(`Failed to create carousel item container: ${errorText}`);
+      }
+
+      const itemData = await itemResponse.json();
+      carouselItemIds.push(itemData.id);
+      console.log(`Created carousel item ${carouselItemIds.length}/${mediaItems.length}: ${itemData.id}`);
+
+      // Wait for container to be ready before creating next one
+      // Threads API needs significant time to process each container
+      // Videos need more time, images need less
+      // Per Threads API docs: "It is recommended to wait on average 30 seconds before publishing"
+      // For carousel items, we need to wait for each to be processed before creating the carousel
+      if (mediaItem.type === 'video') {
+        console.log(`Waiting 15 seconds for video carousel item to be processed...`);
+        await new Promise(resolve => setTimeout(resolve, 15000));
+      } else {
+        console.log(`Waiting 10 seconds for image carousel item to be processed...`);
+        await new Promise(resolve => setTimeout(resolve, 10000));
+      }
+    }
+
+    // Additional wait before creating carousel container to ensure all items are fully ready
+    // Per Threads API docs, containers need time to be processed before they can be used in carousel
+    const hasVideoInCarousel = mediaItems.some(m => m.type === 'video');
+    const finalWaitTime = hasVideoInCarousel ? 20000 : 15000; // Longer wait if carousel has videos
+    console.log(`Waiting ${finalWaitTime / 1000} seconds before creating carousel container to ensure all ${mediaItems.length} items are ready...`);
+    await new Promise(resolve => setTimeout(resolve, finalWaitTime));
+
+    // Step 1b: Create carousel container
+    const carouselPayload: Record<string, string> = {
+      access_token: account.accessToken,
+      media_type: 'CAROUSEL',
+      children: carouselItemIds.join(','),
+    };
+
+    if (postText) {
+      carouselPayload.text = postText;
+    }
+
+    console.log('Creating carousel container with children:', carouselItemIds);
+
+    const carouselResponse = await fetch(`https://graph.threads.net/v1.0/${account.accountId}/threads`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(carouselPayload)
+    });
+
+    if (!carouselResponse.ok) {
+      const errorText = await carouselResponse.text();
+      console.error('Threads carousel container creation error:', {
+        status: carouselResponse.status,
+        statusText: carouselResponse.statusText,
+        error: errorText,
+        accountName: account.accountName
+      });
+      throw new Error(`Threads API error (${carouselResponse.status}): ${errorText}`);
+    }
+
+    const carouselData = await carouselResponse.json();
+    creationId = carouselData.id;
+    console.log('Carousel container created:', creationId);
   }
 
-  const containerData = await containerResponse.json();
-  const creationId = containerData.id;
-
   if (!creationId) {
+    console.error('Threads container response:', creationId);
     throw new Error('Failed to get container ID from Threads API');
+  }
+
+  console.log('Threads container created:', {
+    creationId,
+    mediaItemCount: mediaItems.length,
+    isCarousel: mediaItems.length > 1
+  });
+
+  // Per Threads API docs: "It is recommended to wait on average 30 seconds before publishing"
+  // Threads API needs time to process the media container before it can be published
+  // For carousels and videos, wait longer; for single images, shorter wait
+  const hasVideo = mediaItems.some(m => m.type === 'video');
+  if (hasVideo || mediaItems.length > 1) {
+    // Videos and carousels need more processing time
+    const waitTime = hasVideo ? 30000 : 10000; // 30s for videos, 10s for carousel images
+    console.log(`Waiting ${waitTime / 1000} seconds for container to be processed (as recommended by Threads API)...`);
+    await new Promise(resolve => setTimeout(resolve, waitTime));
+    console.log('✓ Wait complete, attempting to publish...');
+  } else if (mediaItems.length === 1 && mediaItems[0].type === 'image') {
+    console.log('Waiting 5 seconds for image container to be processed...');
+    await new Promise(resolve => setTimeout(resolve, 5000)); // 5 seconds for single images
+    console.log('✓ Wait complete, attempting to publish image...');
+  } else {
+    // Text posts don't need waiting
+    console.log('Text post, no wait needed');
   }
 
   // Step 2: Publish the container

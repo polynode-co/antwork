@@ -122,11 +122,10 @@ export function ThreadsPreview({ post, account, mediaTypes, theme = 'light' }: T
   const userName = account.accountHandle || account.accountName
   const userAvatar = account.profileImageUrl
 
-  const { videoUrls, imageUrls, videoSignedUrls, videoLoadingStates } = useVideoHandling(mediaUrls, mediaTypes)
-  const hasVideos = videoUrls.length > 0
+  const { isVideo, videoSignedUrls, videoLoadingStates } = useVideoHandling(mediaUrls, mediaTypes)
   
-  // Combine all media for carousel display - prioritize videos, but show all if mixed
-  const allMedia = hasVideos ? videoUrls : imageUrls
+  // Use original mediaUrls array to preserve insertion order (left to right)
+  const allMedia = mediaUrls
   
   const isDark = theme === 'dark'
 
@@ -167,7 +166,7 @@ export function ThreadsPreview({ post, account, mediaTypes, theme = 'light' }: T
           {hasMedia && allMedia.length > 0 && (
             <div className={`mb-3 ${allMedia.length > 1 ? 'flex gap-2 overflow-x-auto scrollbar-hide' : ''}`}>
               {allMedia.map((url, index) => {
-                const isVideoMedia = hasVideos && videoUrls.includes(url)
+                const isVideoMedia = isVideo(url)
                 const videoUrl = isVideoMedia ? (videoSignedUrls.get(url) || url) : null
                 const isLoading = isVideoMedia ? (videoLoadingStates.get(url) ?? false) : false
                 const isSingleItem = allMedia.length === 1
