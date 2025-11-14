@@ -1,12 +1,19 @@
 'use client'
 
-import React, { useRef, useState } from 'react'
+import React, { useRef, useState, useEffect } from 'react'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
-import { Heart, MessageCircle, Repeat2, Send, MoreHorizontal, VolumeX, Play } from 'lucide-react'
+import { Heart, MessageCircle, Repeat2, Send, MoreHorizontal, VolumeX, Play, Loader2 } from 'lucide-react'
 import Image from 'next/image'
 import { ScheduledPost, SocialAccount } from '@/types/database'
-import { renderBoldText } from '@/lib/utils'
 import { useVideoHandling } from './use-video-handling'
+
+interface LinkMetadata {
+  title?: string
+  description?: string
+  image?: string
+  url: string
+  siteName?: string
+}
 
 interface ThreadsPreviewProps {
   post: ScheduledPost
@@ -115,6 +122,93 @@ function VideoThumbnail({ url, videoUrl, isVideo, isLoading, isSingleItem }: Vid
   )
 }
 
+// Extract URLs from text content
+function extractUrls(text: string): string[] {
+  const urlRegex = /(https?:\/\/[^\s]+)/g
+  const matches = text.match(urlRegex)
+  return matches || []
+}
+
+// Get domain from URL
+function getDomain(url: string): string {
+  try {
+    const urlObj = new URL(url)
+    return urlObj.hostname.replace('www.', '')
+  } catch {
+    return url
+  }
+}
+
+// Get site name from domain
+function getSiteName(domain: string): string {
+  const parts = domain.split('.')
+  if (parts.length >= 2) {
+    return parts[parts.length - 2].charAt(0).toUpperCase() + parts[parts.length - 2].slice(1)
+  }
+  return domain
+}
+
+// Render text with links styled in blue
+function renderTextWithLinks(text: string, isDark: boolean): React.ReactNode {
+  if (!text) return text
+  
+  const parts: React.ReactNode[] = []
+  let lastIndex = 0
+  let key = 0
+  
+  // Combine both patterns - prioritize bold, then URLs
+  const combinedRegex = /\*\*([^*]+)\*\*|\*([^*]+)\*|(https?:\/\/[^\s]+)/g
+  let match
+
+  while ((match = combinedRegex.exec(text)) !== null) {
+    // Add text before the match
+    if (match.index > lastIndex) {
+      const beforeText = text.substring(lastIndex, match.index)
+      if (beforeText) {
+        parts.push(
+          React.createElement(React.Fragment, { key: `text-${key++}` }, beforeText)
+        )
+      }
+    }
+    
+    // match[1] is for **text**, match[2] is for *text*, match[3] is for URL
+    if (match[1] || match[2]) {
+      // Bold text
+      const boldContent = match[1] || match[2]
+      parts.push(
+        React.createElement('strong', { key: `bold-${key++}` }, boldContent)
+      )
+    } else if (match[3]) {
+      // URL - style in blue
+      const url = match[3]
+      parts.push(
+        React.createElement('span', 
+          { 
+            key: `link-${key++}`, 
+            className: isDark ? 'text-blue-400' : 'text-blue-500'
+          }, 
+          url
+        )
+      )
+    }
+    
+    lastIndex = match.index + match[0].length
+  }
+
+  // Add remaining text after the last match
+  if (lastIndex < text.length) {
+    const remainingText = text.substring(lastIndex)
+    if (remainingText) {
+      parts.push(
+        React.createElement(React.Fragment, { key: `text-${key++}` }, remainingText)
+      )
+    }
+  }
+
+  // If no matches found, return original text
+  return parts.length > 0 ? React.createElement(React.Fragment, null, ...parts) : text
+}
+
 export function ThreadsPreview({ post, account, mediaTypes, theme = 'light' }: ThreadsPreviewProps) {
   const displayContent = post.content?.text || ''
   const hasMedia = post.content?.mediaUrls && post.content.mediaUrls.length > 0
@@ -128,6 +222,52 @@ export function ThreadsPreview({ post, account, mediaTypes, theme = 'light' }: T
   const allMedia = mediaUrls
   
   const isDark = theme === 'dark'
+
+  // Extract URLs from content - only use the last URL for link preview
+  const allUrls = extractUrls(displayContent)
+  const lastUrl = allUrls.length > 0 ? allUrls[allUrls.length - 1] : null
+  const hasLinks = !!lastUrl
+
+  // State for link metadata
+  const [linkMetadata, setLinkMetadata] = useState<LinkMetadata | null>(null)
+  const [isLoadingMetadata, setIsLoadingMetadata] = useState(false)
+  const [imageError, setImageError] = useState(false)
+
+  // Fetch link metadata when lastUrl changes
+  useEffect(() => {
+    if (!lastUrl) {
+      setLinkMetadata(null)
+      setIsLoadingMetadata(false)
+      setImageError(false)
+      return
+    }
+
+    setIsLoadingMetadata(true)
+    setImageError(false)
+
+    fetch(`/api/link/metadata?url=${encodeURIComponent(lastUrl)}`)
+      .then(async (res) => {
+        if (!res.ok) {
+          throw new Error('Failed to fetch metadata')
+        }
+        const data = await res.json()
+        console.log('Link metadata received:', data)
+        setLinkMetadata(data)
+      })
+      .catch((error) => {
+        console.error('Error fetching link metadata:', error)
+        // Fallback to basic domain info
+        const domain = getDomain(lastUrl)
+        const siteName = getSiteName(domain)
+        setLinkMetadata({
+          url: lastUrl,
+          siteName,
+        })
+      })
+      .finally(() => {
+        setIsLoadingMetadata(false)
+      })
+  }, [lastUrl])
 
   return (
     <div className={`${isDark ? 'bg-[#1a1a1a] border-gray-700' : 'bg-white border-gray-300'} border rounded-lg p-4`}>
@@ -157,8 +297,95 @@ export function ThreadsPreview({ post, account, mediaTypes, theme = 'light' }: T
           {displayContent && (
             <div className="mb-3">
               <p className={`whitespace-pre-wrap break-words text-sm ${isDark ? 'text-white' : 'text-gray-900'}`}>
-                {renderBoldText(displayContent)}
+                {renderTextWithLinks(displayContent, isDark)}
               </p>
+            </div>
+          )}
+
+          {/* Link Preview Card - Only show the last URL */}
+          {hasLinks && lastUrl && (
+            <div className={`mb-3 rounded-lg overflow-hidden border ${isDark ? 'border-gray-700' : 'border-gray-200'} w-full max-w-[410px]`}>
+              {isLoadingMetadata ? (
+                <div className="flex flex-col">
+                  {/* Top section - loading state (white background) */}
+                  <div className="w-full h-[200px] bg-white flex items-center justify-center">
+                    <Loader2 className="h-5 w-5 animate-spin text-gray-400" />
+                  </div>
+                  {/* Bottom section - loading state (black background) */}
+                  <div className="p-3 bg-black">
+                    <div className="flex items-center gap-2">
+                      <div className="w-4 h-4 rounded bg-gray-700 flex items-center justify-center">
+                        <span className="text-[8px] text-white font-bold">
+                          {getSiteName(getDomain(lastUrl)).charAt(0).toUpperCase()}
+                        </span>
+                      </div>
+                      <span className="text-xs text-gray-400">
+                        {getDomain(lastUrl)}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div className="flex flex-col">
+                  {/* Top section - image or logo (white background) - Fixed height */}
+                  <div className="relative w-full h-[200px] bg-white flex items-center justify-center">
+                    {linkMetadata?.image && !imageError ? (
+                      <Image
+                        src={`/api/image/proxy-external?url=${encodeURIComponent(linkMetadata.image)}`}
+                        alt={linkMetadata.title || ''}
+                        fill
+                        className="object-contain p-4"
+                        sizes="(max-width: 410px) 100vw, 410px"
+                        onError={() => {
+                          console.error('Image load error:', linkMetadata.image)
+                          setImageError(true)
+                        }}
+                        onLoad={(e) => {
+                          const img = e.target as HTMLImageElement
+                          // Check if image is the 1x1 transparent error pixel
+                          if (img.naturalWidth === 1 && img.naturalHeight === 1) {
+                            console.log('Detected error placeholder, showing fallback')
+                            setImageError(true)
+                          } else {
+                            console.log('Image loaded successfully:', linkMetadata.image, img.naturalWidth, 'x', img.naturalHeight)
+                          }
+                        }}
+                      />
+                    ) : (
+                      <div className="w-16 h-16 rounded-full flex items-center justify-center bg-gray-100">
+                        <span className="text-2xl font-bold text-gray-800">
+                          {(linkMetadata?.siteName || getSiteName(getDomain(lastUrl))).charAt(0).toUpperCase()}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                  {/* Bottom section - content (black background) */}
+                  <div className="p-3 bg-black">
+                    <div className="flex items-center gap-2 mb-1">
+                      <div className="w-4 h-4 flex-shrink-0">
+                        {/* Small favicon - using first letter as fallback */}
+                        <div className="w-4 h-4 rounded bg-gray-700 flex items-center justify-center">
+                          <span className="text-[8px] text-white font-bold">
+                            {(linkMetadata?.siteName || getSiteName(getDomain(lastUrl))).charAt(0).toUpperCase()}
+                          </span>
+                        </div>
+                      </div>
+                      <span className="text-xs text-gray-400">
+                        {getDomain(lastUrl)}
+                      </span>
+                    </div>
+                    {linkMetadata?.title ? (
+                      <div className="font-semibold text-sm text-white">
+                        {linkMetadata.title}
+                      </div>
+                    ) : (
+                      <div className="font-semibold text-sm text-white">
+                        {getSiteName(getDomain(lastUrl))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
             </div>
           )}
           
