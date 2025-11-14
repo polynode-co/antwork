@@ -233,9 +233,10 @@ export function ThreadsPreview({ post, account, mediaTypes, theme = 'light' }: T
   const [isLoadingMetadata, setIsLoadingMetadata] = useState(false)
   const [imageError, setImageError] = useState(false)
 
-  // Fetch link metadata when lastUrl changes
+  // Fetch link metadata when lastUrl changes (only if no media is attached)
   useEffect(() => {
-    if (!lastUrl) {
+    // Don't fetch link metadata if media is attached - media takes precedence
+    if (!lastUrl || hasMedia) {
       setLinkMetadata(null)
       setIsLoadingMetadata(false)
       setImageError(false)
@@ -267,7 +268,7 @@ export function ThreadsPreview({ post, account, mediaTypes, theme = 'light' }: T
       .finally(() => {
         setIsLoadingMetadata(false)
       })
-  }, [lastUrl])
+  }, [lastUrl, hasMedia])
 
   return (
     <div className={`${isDark ? 'bg-[#1a1a1a] border-gray-700' : 'bg-white border-gray-300'} border rounded-lg p-4`}>
@@ -302,8 +303,8 @@ export function ThreadsPreview({ post, account, mediaTypes, theme = 'light' }: T
             </div>
           )}
 
-          {/* Link Preview Card - Only show the last URL */}
-          {hasLinks && lastUrl && (
+          {/* Link Preview Card - Only show the last URL (not when media is attached) */}
+          {hasLinks && lastUrl && !hasMedia && (
             <div className={`mb-3 rounded-lg overflow-hidden border ${isDark ? 'border-gray-700' : 'border-gray-200'} w-full max-w-[410px]`}>
               {isLoadingMetadata ? (
                 <div className="flex flex-col">
