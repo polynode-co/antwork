@@ -925,7 +925,25 @@ export function SimpleComposeForm({
                   const account = socialAccounts.find(acc => acc.id === accountId)
                   return account?.platform?.toLowerCase() === 'linkedin'
                 })
-                input.accept = hasLinkedIn ? 'image/*,video/*,application/pdf' : 'image/*,video/*'
+                
+                // For LinkedIn: restrict file types based on existing media
+                if (hasLinkedIn) {
+                  const existingImages = mediaFiles.filter(f => f.type === 'image').length
+                  const existingVideos = mediaFiles.filter(f => f.type === 'video').length
+                  
+                  if (existingImages > 0) {
+                    // If images exist, only allow images and PDFs
+                    input.accept = 'image/*,application/pdf'
+                  } else if (existingVideos > 0) {
+                    // If videos exist, only allow videos
+                    input.accept = 'video/*'
+                  } else {
+                    // No media yet, allow all
+                    input.accept = 'image/*,video/*,application/pdf'
+                  }
+                } else {
+                  input.accept = 'image/*,video/*'
+                }
                 input.multiple = true
                 input.onchange = (e) => {
                   const files = (e.target as HTMLInputElement).files
@@ -945,6 +963,23 @@ export function SimpleComposeForm({
                         type
                       }
                     })
+                    
+                    // LinkedIn validation: cannot mix images and videos
+                    if (hasLinkedIn) {
+                      const existingImages = mediaFiles.filter(f => f.type === 'image').length
+                      const existingVideos = mediaFiles.filter(f => f.type === 'video').length
+                      const newImages = newMediaFiles.filter(f => f.type === 'image').length
+                      const newVideos = newMediaFiles.filter(f => f.type === 'video').length
+                      
+                      const willHaveImages = existingImages + newImages > 0
+                      const willHaveVideos = existingVideos + newVideos > 0
+                      
+                      if (willHaveImages && willHaveVideos) {
+                        toast.error('LinkedIn posts cannot contain both images and videos. Please remove existing media or select only images or only videos.')
+                        return
+                      }
+                    }
+                    
                     setMediaFiles([...mediaFiles, ...newMediaFiles])
                   }
                 }

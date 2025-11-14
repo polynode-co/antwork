@@ -337,6 +337,7 @@ export function ThreadsPreview({ post, account, mediaTypes, theme = 'light' }: T
                         fill
                         className="object-contain p-4"
                         sizes="(max-width: 410px) 100vw, 410px"
+                        unoptimized
                         onError={() => {
                           console.error('Image load error:', linkMetadata.image)
                           setImageError(true)

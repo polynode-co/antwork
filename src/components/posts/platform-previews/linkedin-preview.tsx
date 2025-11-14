@@ -99,15 +99,20 @@ export function LinkedInPreview({ post, account, mediaTypes, theme = 'light' }: 
   // State for link metadata
   const [linkMetadata, setLinkMetadata] = useState<LinkMetadata | null>(null)
   const [isLoadingMetadata, setIsLoadingMetadata] = useState(false)
+  const [imageError, setImageError] = useState(false)
 
-  // Fetch link metadata when lastUrl changes
+  // Fetch link metadata when lastUrl changes (only if no media is attached)
   useEffect(() => {
-    if (!lastUrl) {
+    // Don't fetch link metadata if media is attached - media takes precedence
+    if (!lastUrl || hasMedia) {
       setLinkMetadata(null)
+      setIsLoadingMetadata(false)
+      setImageError(false)
       return
     }
 
     setIsLoadingMetadata(true)
+    setImageError(false)
 
     fetch(`/api/link/metadata?url=${encodeURIComponent(lastUrl)}`)
       .then(async (res) => {
@@ -130,7 +135,7 @@ export function LinkedInPreview({ post, account, mediaTypes, theme = 'light' }: 
       .finally(() => {
         setIsLoadingMetadata(false)
       })
-  }, [lastUrl])
+  }, [lastUrl, hasMedia])
 
 
   const isDark = theme === 'dark'
@@ -179,8 +184,8 @@ export function LinkedInPreview({ post, account, mediaTypes, theme = 'light' }: 
           </p>
         )}
 
-        {/* Link Preview - Only show the last URL */}
-        {hasLinks && lastUrl && (
+        {/* Link Preview - Only show the last URL (not when media is attached) */}
+        {hasLinks && lastUrl && !hasMedia && (
             <div className={`border rounded-lg overflow-hidden mb-3 transition-colors cursor-pointer ${isDark ? 'border-gray-700 hover:bg-gray-900' : 'border-gray-200 hover:bg-gray-50'}`}>
             {isLoadingMetadata ? (
               <div className="flex items-center justify-center p-8">
@@ -189,16 +194,26 @@ export function LinkedInPreview({ post, account, mediaTypes, theme = 'light' }: 
             ) : linkMetadata ? (
               <div className="flex">
                 {/* Left side - image or icon */}
-                {linkMetadata.image ? (
+                {linkMetadata.image && !imageError ? (
                   <div className="w-32 h-32 flex-shrink-0 relative bg-gray-100">
                     <Image
-                      src={linkMetadata.image}
+                      src={`/api/image/proxy-external?url=${encodeURIComponent(linkMetadata.image)}`}
                       alt={linkMetadata.title || ''}
                       fill
                       className="object-cover"
                       sizes="128px"
+                      unoptimized
                       onError={() => {
-                        // Fallback to icon if image fails to load
+                        console.error('Image load error:', linkMetadata.image)
+                        setImageError(true)
+                      }}
+                      onLoad={(e) => {
+                        const img = e.target as HTMLImageElement
+                        // Check if image is the 1x1 transparent error pixel
+                        if (img.naturalWidth === 1 && img.naturalHeight === 1) {
+                          console.log('Detected error placeholder, showing fallback')
+                          setImageError(true)
+                        }
                       }}
                     />
                   </div>
@@ -251,7 +266,7 @@ export function LinkedInPreview({ post, account, mediaTypes, theme = 'light' }: 
       </div>
 
       {/* Media */}
-      {hasMedia && !hasLinks && (
+      {hasMedia && (
         <div className={`border-t ${isDark ? 'border-gray-700' : 'border-gray-200'}`}>
           {/* Videos */}
           {hasVideos && videoUrls.map((url, index) => {
@@ -280,18 +295,141 @@ export function LinkedInPreview({ post, account, mediaTypes, theme = 'light' }: 
               </div>
             )
           })}
-          {/* Images */}
-          {hasImages && imageUrls.map((url, index) => (
-            <div key={`img-${index}`} className="relative bg-gray-100 aspect-video">
-              <Image
-                src={url}
-                alt=""
-                fill
-                className="object-cover"
-                sizes="(max-width: 600px) 500px, 500px"
-              />
-            </div>
-          ))}
+          {/* Images - Grouped layout with consistent height */}
+          {hasImages && (() => {
+            const totalImages = imageUrls.length
+            
+            // Base container with fixed height matching single image (16:9 aspect ratio)
+            const containerStyle = { aspectRatio: '16/9' }
+            
+            // Single image: full width
+            if (totalImages === 1) {
+              return (
+                <div className="relative bg-gray-100 w-full" style={containerStyle}>
+                  <Image
+                    src={imageUrls[0]}
+                    alt=""
+                    fill
+                    className="object-cover"
+                    sizes="(max-width: 600px) 500px, 500px"
+                  />
+                </div>
+              )
+            }
+            
+            // Two images: side by side (each takes half width, full height)
+            if (totalImages === 2) {
+              return (
+                <div className="grid grid-cols-2 gap-0.5 w-full" style={containerStyle}>
+                  {imageUrls.map((url, index) => (
+                    <div key={`img-${index}`} className="relative bg-gray-100 w-full h-full">
+                      <Image
+                        src={url}
+                        alt=""
+                        fill
+                        className="object-cover"
+                        sizes="(max-width: 600px) 250px, 300px"
+                      />
+                    </div>
+                  ))}
+                </div>
+              )
+            }
+            
+            // Three images: large on left (full height), 2 stacked on right (each half height)
+            if (totalImages === 3) {
+              return (
+                <div className="grid grid-cols-2 gap-0.5 w-full" style={{ ...containerStyle, gridTemplateRows: '1fr 1fr' }}>
+                  <div className="relative bg-gray-100 row-span-2 w-full h-full">
+                    <Image
+                      src={imageUrls[0]}
+                      alt=""
+                      fill
+                      className="object-cover"
+                      sizes="(max-width: 600px) 300px, 300px"
+                    />
+                  </div>
+                  {imageUrls.slice(1, 3).map((url, index) => (
+                    <div key={`img-${index + 1}`} className="relative bg-gray-100 w-full h-full">
+                      <Image
+                        src={url}
+                        alt=""
+                        fill
+                        className="object-cover"
+                        sizes="(max-width: 600px) 250px, 300px"
+                      />
+                    </div>
+                  ))}
+                </div>
+              )
+            }
+            
+            // Four images: large on left (full height), 3 stacked on right (each 1/3 height)
+            if (totalImages === 4) {
+              return (
+                <div className="grid grid-cols-2 gap-0.5 w-full" style={{ ...containerStyle, gridTemplateRows: '1fr 1fr 1fr' }}>
+                  <div className="relative bg-gray-100 row-span-3 w-full h-full">
+                    <Image
+                      src={imageUrls[0]}
+                      alt=""
+                      fill
+                      className="object-cover"
+                      sizes="(max-width: 600px) 300px, 300px"
+                    />
+                  </div>
+                  {imageUrls.slice(1, 4).map((url, index) => (
+                    <div key={`img-${index + 1}`} className="relative bg-gray-100 w-full h-full">
+                      <Image
+                        src={url}
+                        alt=""
+                        fill
+                        className="object-cover"
+                        sizes="(max-width: 600px) 250px, 300px"
+                      />
+                    </div>
+                  ))}
+                </div>
+              )
+            }
+            
+            // Five or more images: large on left (full height), 3 stacked on right (each 1/3 height, last shows +N overlay)
+            return (
+              <div className="grid grid-cols-2 gap-0.5 w-full" style={{ ...containerStyle, gridTemplateRows: '1fr 1fr 1fr' }}>
+                <div className="relative bg-gray-100 row-span-3 w-full h-full">
+                  <Image
+                    src={imageUrls[0]}
+                    alt=""
+                    fill
+                    className="object-cover"
+                    sizes="(max-width: 600px) 300px, 300px"
+                  />
+                </div>
+                {imageUrls.slice(1, 4).map((url, index) => {
+                  const isLast = index === 2 && totalImages > 4
+                  const remainingCount = totalImages - 4
+                  
+                  return (
+                    <div key={`img-${index + 1}`} className="relative bg-gray-100 w-full h-full">
+                      <Image
+                        src={url}
+                        alt=""
+                        fill
+                        className="object-cover"
+                        sizes="(max-width: 600px) 250px, 300px"
+                      />
+                      {isLast && (
+                        <div className="absolute inset-0 bg-black/60 flex items-center justify-center">
+                          <span className="text-white text-2xl font-semibold">
+                            +{remainingCount}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  )
+                })}
+              </div>
+            )
+          })()}
           {/* PDFs */}
           {hasPdfs && pdfUrls.map((url, index) => {
             // Extract filename from URL
