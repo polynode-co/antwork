@@ -27,8 +27,8 @@ export function FacebookPreview({ post, account, mediaTypes, theme = 'light' }: 
   const isDark = theme === 'dark'
 
   return (
-    <div className={`${isDark ? 'bg-black border-gray-700' : 'bg-white border-gray-300'} border rounded-lg`}>
-      <div className="p-4">
+    <div className={`${isDark ? 'bg-black border-gray-700' : 'bg-white border-gray-300'} border rounded-lg flex flex-col h-full`}>
+      <div className="p-4 flex-shrink-0">
           <div className="flex gap-3 mb-3">
             <Avatar className="w-10 h-10">
               <AvatarImage src={userAvatar} />
@@ -49,7 +49,7 @@ export function FacebookPreview({ post, account, mediaTypes, theme = 'light' }: 
 
       {/* Videos */}
       {hasVideos && (
-        <div className={`border-t ${isDark ? 'border-gray-700' : 'border-gray-200'}`}>
+        <div className={`border-t flex-shrink-0 ${isDark ? 'border-gray-700' : 'border-gray-200'}`}>
           {videoUrls.map((url, index) => {
             const videoUrl = videoSignedUrls.get(url) || url
             const isLoading = videoLoadingStates.get(url) ?? false
@@ -76,7 +76,7 @@ export function FacebookPreview({ post, account, mediaTypes, theme = 'light' }: 
 
       {/* Images */}
       {hasImages && (
-        <div className={`border-t ${isDark ? 'border-gray-700' : 'border-gray-200'}`}>
+        <div className={`border-t flex-shrink-0 ${isDark ? 'border-gray-700' : 'border-gray-200'}`}>
           {imageUrls.map((url, index) => (
             <div key={index} className="relative bg-black aspect-video">
               <Image
@@ -91,7 +91,7 @@ export function FacebookPreview({ post, account, mediaTypes, theme = 'light' }: 
         </div>
       )}
 
-      <div className={`p-2 border-t ${isDark ? 'border-gray-700 bg-black' : 'border-gray-200'}`}>
+      <div className={`p-2 border-t flex-shrink-0 ${isDark ? 'border-gray-700 bg-black' : 'border-gray-200'}`}>
         <div className="flex items-center justify-around">
           <button className={`flex items-center gap-2 py-2 px-4 rounded transition-colors ${isDark ? 'hover:bg-gray-800 text-gray-300' : 'hover:bg-gray-100 text-gray-600'}`}>
             <span className="text-sm font-medium">👍 Like</span>

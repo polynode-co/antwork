@@ -219,9 +219,9 @@ export function LinkedInPreview({ post, account, mediaTypes, theme = 'light' }: 
   const isDark = theme === 'dark'
   
   return (
-    <div className={`${isDark ? 'bg-black border-gray-700' : 'bg-white border-gray-300'} border rounded-lg overflow-hidden`}>
+    <div className={`${isDark ? 'bg-black border-gray-700' : 'bg-white border-gray-300'} border rounded-lg overflow-hidden flex flex-col h-full`}>
       {/* Header */}
-      <div className={`p-4 pb-3 ${isDark ? 'bg-black' : ''}`}>
+      <div className={`p-4 pb-3 flex-shrink-0 ${isDark ? 'bg-black' : ''}`}>
         <div className="flex gap-3 mb-3">
           <Avatar className="w-12 h-12 flex-shrink-0">
             <AvatarImage src={userAvatar} />
@@ -345,7 +345,7 @@ export function LinkedInPreview({ post, account, mediaTypes, theme = 'light' }: 
 
       {/* Media */}
       {hasMedia && (
-        <div className={`border-t ${isDark ? 'border-gray-700' : 'border-gray-200'}`}>
+        <div className={`border-t flex-shrink-0 ${isDark ? 'border-gray-700' : 'border-gray-200'}`}>
           {/* Videos */}
           {hasVideos && videoUrls.map((url, index) => {
             // Use signed URL if available, otherwise use original URL
@@ -522,9 +522,9 @@ export function LinkedInPreview({ post, account, mediaTypes, theme = 'light' }: 
       )}
 
       {/* Action Buttons */}
-      <div className={`flex items-center border-t px-4 py-2 ${isDark ? 'border-gray-700 bg-black' : 'border-gray-200'}`}>
+      <div className={`flex items-center justify-center border-t px-4 py-3 flex-shrink-0 ${isDark ? 'border-gray-700 bg-black' : 'border-gray-200'}`}>
         {/* Profile picture with dropdown */}
-        <button className={`flex items-center gap-1 mr-4 flex-shrink-0 rounded-lg px-1.5 py-1 transition-colors ${isDark ? 'hover:bg-gray-800' : 'hover:bg-black/5'}`}>
+        <button className={`flex items-center justify-center gap-1 mr-4 flex-shrink-0 rounded-lg px-1.5 py-1 transition-colors ${isDark ? 'hover:bg-gray-800' : 'hover:bg-black/5'}`}>
           <Avatar className="w-8 h-8">
             <AvatarImage src={userAvatar} />
             <AvatarFallback className="bg-[#0A66C2] text-white text-xs">
@@ -535,7 +535,7 @@ export function LinkedInPreview({ post, account, mediaTypes, theme = 'light' }: 
         </button>
         
         {/* Action buttons */}
-        <div className="flex items-center flex-1">
+        <div className="flex items-center justify-center flex-1">
           <button className={`flex-1 flex items-center justify-center gap-2 py-2 rounded transition-colors ${isDark ? 'hover:bg-gray-800 text-gray-300' : 'hover:bg-black/5 text-gray-700'}`}>
             <ThumbsUp className={`h-5 w-5 ${isDark ? 'text-gray-300' : 'text-gray-700'}`} />
             <span className={`text-sm font-medium ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Like</span>

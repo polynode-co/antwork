@@ -72,18 +72,18 @@ function VideoPlayer({ videoUrl, isLoading }: VideoPlayerProps) {
 
   if (isLoading) {
     return (
-      <div className="relative bg-black aspect-video w-full flex items-center justify-center">
+      <div className="relative bg-black w-full h-full flex items-center justify-center">
         <div className="text-sm text-gray-400">Loading video...</div>
       </div>
     )
   }
 
   return (
-    <div className="relative bg-black aspect-video w-full group">
+    <div className="relative bg-black w-full h-full group">
       <video
         ref={videoRef}
         src={videoUrl}
-        className="w-full h-full object-contain"
+        className="w-full h-full object-cover"
         preload="metadata"
         playsInline
         muted
@@ -206,26 +206,28 @@ export function YouTubePreview({ post, account, mediaTypes, theme = 'light' }: Y
   const timeAgo = '14 min ago'
 
   return (
-    <div className={`${isDark ? 'bg-black border-gray-700' : 'bg-white border-gray-300'} border-x border-b rounded-lg overflow-hidden`}>
+    <div className={`${isDark ? 'bg-black border-gray-700' : 'bg-white border-gray-300'} border rounded-lg overflow-hidden flex flex-col h-full`}>
       {/* Video Player - starts from top border */}
       {hasVideo && (
-        <VideoPlayer 
-          videoUrl={videoUrl}
-          isLoading={isLoading}
-        />
+        <div className="flex-1 min-h-0">
+          <VideoPlayer 
+            videoUrl={videoUrl}
+            isLoading={isLoading}
+          />
+        </div>
       )}
 
       {/* Content below video */}
-      <div className={`px-4 py-3 ${isDark ? 'bg-black' : 'bg-white'}`}>
+      <div className={`px-4 py-3 pb-4 flex-shrink-0 flex flex-col ${isDark ? 'bg-black' : 'bg-white'}`}>
         {/* Title */}
         {displayContent && (
-          <h3 className={`text-lg font-semibold mb-2 ${isDark ? 'text-white' : 'text-black'}`}>
+          <h3 className={`text-lg font-semibold mb-1.5 ${isDark ? 'text-white' : 'text-black'}`}>
             {displayContent}
           </h3>
         )}
 
         {/* Metadata row */}
-        <div className={`flex items-center gap-2 text-sm mb-3 ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
+        <div className={`flex items-center gap-2 text-sm mb-2 ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
           <span>No views</span>
           <span>·</span>
           <span>{timeAgo}</span>
@@ -249,7 +251,7 @@ export function YouTubePreview({ post, account, mediaTypes, theme = 'light' }: Y
         </div>
 
         {/* Action buttons */}
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-4 pt-2">
           <button className={`flex items-center gap-2 ${isDark ? 'text-white hover:text-gray-300' : 'text-gray-700 hover:text-gray-900'}`}>
             <ThumbsUp className="w-5 h-5" />
             <span className="text-sm">0</span>
