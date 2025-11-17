@@ -259,61 +259,64 @@ export default function PostDetailPage() {
   const isPastDate = post.scheduledFor <= new Date()
 
   return (
-    <div className="container mx-auto px-4 py-8 max-w-5xl">
-      {/* Header */}
-      <div className="mb-6">
-        <Button
-          variant="ghost"
-          onClick={() => router.push(`/workspace/${workspaceId}/posts`)}
-          className="mb-4 text-palette-navy hover:text-palette-navy/80"
-        >
-          <ArrowLeft className="h-4 w-4 mr-2" />
-          Back to Posts
-        </Button>
-        
-        <div className="flex items-center justify-between mb-4">
-          <div className="flex items-center gap-3">
-            {getStatusIcon(post.status)}
-            <Badge 
-              variant="outline" 
-              className={`text-sm px-3 py-1 ${getStatusColor(post.status as PostStatus)}`}
-            >
-              {post.status.charAt(0).toUpperCase() + post.status.slice(1)}
-            </Badge>
-            {isPastDate && post.status === 'scheduled' && (
-              <Badge variant="outline" className="text-sm px-3 py-1 bg-amber-50 text-amber-700 border-amber-200">
-                Past Due
-              </Badge>
-            )}
-            <h1 className="text-3xl font-bold text-palette-navy">Post Details</h1>
-          </div>
+    <div className="min-h-screen bg-palette-cream">
+      <div className="container mx-auto px-4 py-8 max-w-5xl">
+        {/* Header */}
+        <div className="mb-6">
+          <Button
+            variant="ghost"
+            onClick={() => router.push(`/workspace/${workspaceId}/posts`)}
+            className="mb-4 text-palette-navy hover:text-palette-navy/80"
+          >
+            <ArrowLeft className="h-4 w-4 mr-2" />
+            Back to Posts
+          </Button>
           
-          <div className="flex items-center gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setSelectedPost(post)}
-              className="border-2 border-gray-300 hover:border-palette-navy hover:bg-gray-50 text-palette-navy font-medium"
-            >
-              <Edit className="h-4 w-4 mr-2" />
-              Edit
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={handleDeleteClick}
-              disabled={isDeleting}
-              className="border-2 border-red-200 hover:border-red-300 hover:bg-red-50 text-red-600 font-medium"
-            >
-              <Trash2 className="h-4 w-4 mr-2" />
-              Delete
-            </Button>
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-4">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+              <div className="flex items-center gap-2">
+                {getStatusIcon(post.status)}
+                <Badge 
+                  variant="outline" 
+                  className={`text-sm px-3 py-1 ${getStatusColor(post.status as PostStatus)}`}
+                >
+                  {post.status.charAt(0).toUpperCase() + post.status.slice(1)}
+                </Badge>
+                {isPastDate && post.status === 'scheduled' && (
+                  <Badge variant="outline" className="text-sm px-3 py-1 bg-amber-50 text-amber-700 border-amber-200">
+                    Past Due
+                  </Badge>
+                )}
+              </div>
+              <h1 className="text-2xl md:text-3xl font-bold text-palette-navy">Post Details</h1>
+            </div>
+            
+            <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setSelectedPost(post)}
+                className="border-2 border-gray-300 hover:border-palette-navy hover:bg-gray-50 text-palette-navy font-medium"
+              >
+                <Edit className="h-4 w-4 mr-2" />
+                Edit
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleDeleteClick}
+                disabled={isDeleting}
+                className="border-2 border-red-200 hover:border-red-300 hover:bg-red-50 text-red-600 font-medium"
+              >
+                <Trash2 className="h-4 w-4 mr-2" />
+                Delete
+              </Button>
+            </div>
           </div>
-        </div>
 
-        {/* All Metadata Chips on Same Row */}
-        <TooltipProvider delayDuration={300}>
-          <div className="flex items-center gap-3 flex-wrap mb-6">
+          {/* All Metadata Chips */}
+          <TooltipProvider delayDuration={300}>
+            <div className="flex items-center gap-2 md:gap-3 flex-wrap mb-6">
             {/* Campaign Chip - Outer Left */}
             {campaign && (
               <button
@@ -397,11 +400,11 @@ export default function PostDetailPage() {
               </TooltipContent>
             </Tooltip>
           </div>
-        </TooltipProvider>
-      </div>
+          </TooltipProvider>
+        </div>
 
-      {/* Main Content */}
-      <div className="space-y-6">
+        {/* Main Content */}
+        <div className="space-y-6">
 
         {/* Publishing Platforms - Social Accounts */}
         <div>
@@ -517,13 +520,6 @@ export default function PostDetailPage() {
                               )}
                             </div>
                             <p className="text-xs text-red-600 mb-2 break-words">{errorDetails.errorMessage}</p>
-                            <div className="flex items-start gap-2 bg-blue-50 rounded p-2 border border-blue-200">
-                              <FileText className="h-3 w-3 text-blue-600 flex-shrink-0 mt-0.5" />
-                              <div className="flex-1 min-w-0">
-                                <span className="text-xs font-semibold text-blue-700 block mb-1">What you can do:</span>
-                                <p className="text-xs text-gray-700">{errorDetails.actionableAdvice}</p>
-                              </div>
-                            </div>
                           </div>
                         )
                       }
@@ -603,29 +599,49 @@ export default function PostDetailPage() {
             </CardHeader>
             <CardContent>
               <div className="grid grid-cols-2 gap-4">
-                {post.content.mediaUrls.map((url, index) => (
-                  <div 
-                    key={url}
-                    className="relative aspect-video bg-gray-100 rounded-lg overflow-hidden border-2 border-gray-200 hover:border-palette-gold/50 transition-colors group"
-                  >
-                    <Image
-                      src={url}
-                      alt={`Media ${index + 1}`}
-                      fill
-                      className="object-cover"
-                    />
-                    <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors flex items-center justify-center">
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        className="opacity-0 group-hover:opacity-100 transition-opacity"
-                        onClick={() => window.open(url, '_blank')}
-                      >
-                        View Full Size
-                      </Button>
+                {post.content.mediaUrls.map((url, index) => {
+                  // Determine media type from URL
+                  const urlLower = url.toLowerCase()
+                  const isVideo = /\.(mp4|mov|avi|wmv|flv|webm|mkv|m4v|3gp)$/i.test(urlLower)
+                  const isImage = /\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i.test(urlLower)
+                  
+                  return (
+                    <div 
+                      key={url}
+                      className="relative aspect-video bg-gray-100 rounded-lg overflow-hidden border-2 border-gray-200 hover:border-palette-gold/50 transition-colors group"
+                    >
+                      {isVideo ? (
+                        <video
+                          src={url}
+                          controls
+                          className="w-full h-full object-cover"
+                          preload="metadata"
+                        />
+                      ) : isImage ? (
+                        <Image
+                          src={url}
+                          alt={`Media ${index + 1}`}
+                          fill
+                          className="object-cover"
+                        />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center text-gray-400">
+                          <FileText className="w-8 h-8" />
+                        </div>
+                      )}
+                      <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors flex items-center justify-center">
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          className="opacity-0 group-hover:opacity-100 transition-opacity"
+                          onClick={() => window.open(url, '_blank')}
+                        >
+                          View Full Size
+                        </Button>
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  )
+                })}
               </div>
             </CardContent>
           </Card>
@@ -649,30 +665,31 @@ export default function PostDetailPage() {
             </Card>
           </>
         )}
-      </div>
+        </div>
 
-      {/* Edit Dialog */}
-      {selectedPost && (
-        <PostPreviewDialog
-          post={selectedPost}
-          campaign={campaign || undefined}
-          open={!!selectedPost}
-          onOpenChange={(open) => !open && setSelectedPost(null)}
-          onUpdate={handleUpdate}
-          onDelete={handleDeleteClick}
+        {/* Edit Dialog */}
+        {selectedPost && (
+          <PostPreviewDialog
+            post={selectedPost}
+            campaign={campaign || undefined}
+            open={!!selectedPost}
+            onOpenChange={(open) => !open && setSelectedPost(null)}
+            onUpdate={handleUpdate}
+            onDelete={handleDeleteClick}
+          />
+        )}
+
+        {/* Delete Confirmation Dialog */}
+        <DeletePostConfirmationDialog
+          open={showDeleteConfirmation}
+          onOpenChange={setShowDeleteConfirmation}
+          onConfirm={async () => {
+            await handleDeleteConfirm()
+            setShowDeleteConfirmation(false)
+          }}
+          isDeleting={isDeleting}
         />
-      )}
-
-      {/* Delete Confirmation Dialog */}
-      <DeletePostConfirmationDialog
-        open={showDeleteConfirmation}
-        onOpenChange={setShowDeleteConfirmation}
-        onConfirm={async () => {
-          await handleDeleteConfirm()
-          setShowDeleteConfirmation(false)
-        }}
-        isDeleting={isDeleting}
-      />
+      </div>
     </div>
   )
 }

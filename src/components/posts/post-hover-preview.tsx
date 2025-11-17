@@ -4,7 +4,7 @@ import React, { useState, useRef, useEffect } from 'react'
 import { ScheduledPost, SocialAccount } from '@/types/database'
 import { renderBoldText } from '@/lib/utils'
 import Image from 'next/image'
-import { Calendar, Clock, Target, ExternalLink } from 'lucide-react'
+import { Calendar, Clock, Target, ExternalLink, FileText } from 'lucide-react'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
 import { useRouter } from 'next/navigation'
 import { useWorkspace } from '@/contexts/workspace-context'
@@ -261,17 +261,37 @@ export function PostHoverPreview({ post, campaignName, className = '' }: PostHov
                 <div className={`mt-2 rounded-lg overflow-hidden border border-gray-200 ${
                   post.content.mediaUrls!.length === 1 ? '' : 'grid grid-cols-2 gap-0.5'
                 }`}>
-                  {post.content.mediaUrls!.slice(0, 4).map((url, index) => (
-                    <div key={index} className="relative bg-gray-100 aspect-square">
-                      <Image
-                        src={url}
-                        alt={`Post media ${index + 1}`}
-                        fill
-                        className="object-cover"
-                        sizes="(max-width: 320px) 160px, 160px"
-                      />
-                    </div>
-                  ))}
+                  {post.content.mediaUrls!.slice(0, 4).map((url, index) => {
+                    // Determine media type from URL
+                    const urlLower = url.toLowerCase()
+                    const isVideo = /\.(mp4|mov|avi|wmv|flv|webm|mkv|m4v|3gp)$/i.test(urlLower)
+                    const isImage = /\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i.test(urlLower)
+                    
+                    return (
+                      <div key={index} className="relative bg-gray-100 aspect-square">
+                        {isVideo ? (
+                          <video
+                            src={url}
+                            controls
+                            className="w-full h-full object-cover"
+                            preload="metadata"
+                          />
+                        ) : isImage ? (
+                          <Image
+                            src={url}
+                            alt={`Post media ${index + 1}`}
+                            fill
+                            className="object-cover"
+                            sizes="(max-width: 320px) 160px, 160px"
+                          />
+                        ) : (
+                          <div className="w-full h-full flex items-center justify-center text-gray-400">
+                            <FileText className="w-6 h-6" />
+                          </div>
+                        )}
+                      </div>
+                    )
+                  })}
                 </div>
               )}
             </div>
@@ -505,17 +525,37 @@ export function PostHoverPreviewWrapper({
                 <div className={`mt-2 rounded-lg overflow-hidden border border-gray-200 ${
                   post.content.mediaUrls!.length === 1 ? '' : 'grid grid-cols-2 gap-0.5'
                 }`}>
-                  {post.content.mediaUrls!.slice(0, 4).map((url, index) => (
-                    <div key={index} className="relative bg-gray-100 aspect-square">
-                      <Image
-                        src={url}
-                        alt={`Post media ${index + 1}`}
-                        fill
-                        className="object-cover"
-                        sizes="(max-width: 320px) 160px, 160px"
-                      />
-                    </div>
-                  ))}
+                  {post.content.mediaUrls!.slice(0, 4).map((url, index) => {
+                    // Determine media type from URL
+                    const urlLower = url.toLowerCase()
+                    const isVideo = /\.(mp4|mov|avi|wmv|flv|webm|mkv|m4v|3gp)$/i.test(urlLower)
+                    const isImage = /\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i.test(urlLower)
+                    
+                    return (
+                      <div key={index} className="relative bg-gray-100 aspect-square">
+                        {isVideo ? (
+                          <video
+                            src={url}
+                            controls
+                            className="w-full h-full object-cover"
+                            preload="metadata"
+                          />
+                        ) : isImage ? (
+                          <Image
+                            src={url}
+                            alt={`Post media ${index + 1}`}
+                            fill
+                            className="object-cover"
+                            sizes="(max-width: 320px) 160px, 160px"
+                          />
+                        ) : (
+                          <div className="w-full h-full flex items-center justify-center text-gray-400">
+                            <FileText className="w-6 h-6" />
+                          </div>
+                        )}
+                      </div>
+                    )
+                  })}
                 </div>
               )}
             </div>

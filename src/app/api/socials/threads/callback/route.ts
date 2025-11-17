@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getAdminDb } from '@/lib/firebase-admin';
+import { getAdminDb, admin } from '@/lib/firebase-admin';
 
 export const dynamic = 'force-dynamic';
 
@@ -30,7 +30,7 @@ interface ThreadsAccountDoc {
   isActive: boolean;
   connectedAt: Date;
   lastSyncAt: Date;
-  expiresAt?: Date;
+  expiresAt?: admin.firestore.Timestamp; // Firestore Timestamp for proper storage
   profileImageUrl?: string;
 }
 
@@ -156,7 +156,19 @@ async function exchangeCodeForToken(code: string): Promise<ThreadsTokenResponse>
     throw new Error(`Token exchange failed: ${response.statusText}`);
   }
 
-  return await response.json();
+  const tokenData = await response.json();
+  
+  // Log what we received for debugging
+  console.log('Threads token response:', {
+    hasAccessToken: !!tokenData.access_token,
+    expires_in: tokenData.expires_in,
+    expires_in_seconds: tokenData.expires_in,
+    expires_in_days: tokenData.expires_in ? (tokenData.expires_in / 86400).toFixed(2) : 'not provided',
+    expires_in_hours: tokenData.expires_in ? (tokenData.expires_in / 3600).toFixed(2) : 'not provided',
+    user_id: tokenData.user_id
+  });
+  
+  return tokenData;
 }
 
 /**
@@ -206,8 +218,17 @@ async function saveThreadsAccount(
   };
 
   // Add optional fields only if they exist
+  // Convert expiresAt to Firestore Timestamp (required for Firestore storage)
   if (tokenResponse.expires_in) {
-    threadsAccount.expiresAt = new Date(Date.now() + tokenResponse.expires_in * 1000);
+    threadsAccount.expiresAt = admin.firestore.Timestamp.fromDate(new Date(Date.now() + tokenResponse.expires_in * 1000));
+    const expiresInDays = (tokenResponse.expires_in / 86400).toFixed(2);
+    console.log(`Threads token expires in ${tokenResponse.expires_in} seconds (${expiresInDays} days)`);
+  } else {
+    // Threads API doesn't always return expires_in, but tokens are typically long-lived (60 days)
+    // Set a default expiration of 60 days to track expiration
+    const defaultExpirationDays = 60;
+    threadsAccount.expiresAt = admin.firestore.Timestamp.fromDate(new Date(Date.now() + defaultExpirationDays * 24 * 60 * 60 * 1000));
+    console.warn(`Threads API did not return expires_in, using default expiration of ${defaultExpirationDays} days`);
   }
 
   if (profile.threads_profile_picture_url) {
@@ -233,7 +254,7 @@ async function saveThreadsAccount(
     const existingDoc = existingQuery.docs[0];
     await existingDoc.ref.update({
       ...threadsAccount,
-      connectedAt: existingDoc.data().connectedAt, // Preserve original connection date
+      connectedAt: admin.firestore.Timestamp.fromDate(new Date()), // Update to current date on reconnection
     });
   }
 

@@ -1,0 +1,587 @@
+/**
+ * Platform Media Specifications
+ * 
+ * This file contains comprehensive specifications for media uploads across all supported platforms.
+ * Use these specifications to validate media before upload and ensure compliance with platform requirements.
+ */
+
+export type MediaType = 'image' | 'video' | 'document' | 'gif';
+
+export interface MediaSpec {
+  /** Supported file extensions */
+  extensions: string[];
+  /** Supported MIME types */
+  mimeTypes: string[];
+  /** Maximum file size in bytes */
+  maxSizeBytes: number;
+  /** Maximum file size in human-readable format */
+  maxSizeHuman: string;
+  /** Maximum resolution (width x height) */
+  maxResolution?: { width: number; height: number };
+  /** Recommended aspect ratios */
+  aspectRatios?: string[];
+  /** Maximum duration in seconds (for videos) */
+  maxDurationSeconds?: number;
+  /** Maximum number of media items per post */
+  maxItemsPerPost: number;
+  /** Can mix with other media types */
+  canMixWith: MediaType[];
+  /** Is media required for this platform */
+  required: boolean;
+}
+
+export interface PlatformMediaSpecs {
+  /** Platform identifier */
+  platform: string;
+  /** Display name */
+  displayName: string;
+  /** Media type specifications */
+  mediaTypes: {
+    image?: MediaSpec;
+    video?: MediaSpec;
+    document?: MediaSpec;
+    gif?: MediaSpec;
+  };
+  /** Can mix images and videos in the same post */
+  canMixImageAndVideo: boolean;
+  /** Can mix documents with images/videos */
+  canMixDocumentWithMedia: boolean;
+  /** Maximum total media items per post */
+  maxTotalItems: number;
+}
+
+/**
+ * Platform Media Specifications
+ * Based on official API documentation and current platform limits (2024)
+ */
+export const PLATFORM_SPECS: Record<string, PlatformMediaSpecs> = {
+  x: {
+    platform: 'x',
+    displayName: 'X (Twitter)',
+    mediaTypes: {
+      image: {
+        extensions: ['.jpg', '.jpeg', '.png'],
+        mimeTypes: ['image/jpeg', 'image/png'],
+        maxSizeBytes: 5 * 1024 * 1024, // 5 MB
+        maxSizeHuman: '5 MB',
+        maxResolution: { width: 1600, height: 900 },
+        aspectRatios: ['16:9'],
+        maxItemsPerPost: 4,
+        canMixWith: [],
+        required: false,
+      },
+      gif: {
+        extensions: ['.gif'],
+        mimeTypes: ['image/gif'],
+        maxSizeBytes: 15 * 1024 * 1024, // 15 MB
+        maxSizeHuman: '15 MB',
+        maxResolution: { width: 1600, height: 900 },
+        aspectRatios: ['16:9'],
+        maxItemsPerPost: 1,
+        canMixWith: [],
+        required: false,
+      },
+      video: {
+        extensions: ['.mp4', '.mov'],
+        mimeTypes: ['video/mp4', 'video/quicktime'],
+        maxSizeBytes: 512 * 1024 * 1024, // 512 MB
+        maxSizeHuman: '512 MB',
+        maxResolution: { width: 1280, height: 720 },
+        aspectRatios: ['16:9'],
+        maxDurationSeconds: 140, // 2 min 20 sec
+        maxItemsPerPost: 1,
+        canMixWith: [],
+        required: false,
+      },
+    },
+    canMixImageAndVideo: false,
+    canMixDocumentWithMedia: false,
+    maxTotalItems: 4,
+  },
+
+  linkedin: {
+    platform: 'linkedin',
+    displayName: 'LinkedIn',
+    mediaTypes: {
+      image: {
+        extensions: ['.jpg', '.jpeg', '.png', '.gif'],
+        mimeTypes: ['image/jpeg', 'image/png', 'image/gif'],
+        maxSizeBytes: 5 * 1024 * 1024, // 5 MB
+        maxSizeHuman: '5 MB',
+        maxResolution: { width: 1920, height: 1080 },
+        maxItemsPerPost: 9,
+        canMixWith: ['document'],
+        required: false,
+      },
+      video: {
+        extensions: ['.mp4'],
+        mimeTypes: ['video/mp4'],
+        maxSizeBytes: 5 * 1024 * 1024 * 1024, // 5 GB
+        maxSizeHuman: '5 GB',
+        maxResolution: { width: 1920, height: 1080 },
+        maxDurationSeconds: 600, // 10 minutes
+        maxItemsPerPost: 1,
+        canMixWith: [],
+        required: false,
+      },
+      document: {
+        extensions: ['.pdf'],
+        mimeTypes: ['application/pdf'],
+        maxSizeBytes: 100 * 1024 * 1024, // 100 MB
+        maxSizeHuman: '100 MB',
+        maxItemsPerPost: 1,
+        canMixWith: ['image'],
+        required: false,
+      },
+    },
+    canMixImageAndVideo: false, // Cannot mix images and videos
+    canMixDocumentWithMedia: true, // Can mix documents with images
+    maxTotalItems: 9,
+  },
+
+  facebook: {
+    platform: 'facebook',
+    displayName: 'Facebook',
+    mediaTypes: {
+      image: {
+        extensions: ['.jpg', '.jpeg', '.png', '.gif', '.webp', '.bmp'],
+        mimeTypes: ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/bmp'],
+        maxSizeBytes: 10 * 1024 * 1024, // 10 MB
+        maxSizeHuman: '10 MB',
+        maxResolution: { width: 1200, height: 630 },
+        maxItemsPerPost: 10,
+        canMixWith: [],
+        required: false,
+      },
+      video: {
+        extensions: ['.mp4', '.mov', '.avi', '.wmv', '.flv', '.webm', '.mkv', '.m4v', '.3gp'],
+        mimeTypes: ['video/mp4', 'video/quicktime', 'video/x-msvideo', 'video/x-ms-wmv', 'video/x-flv', 'video/webm', 'video/x-matroska', 'video/mp4', 'video/3gpp'],
+        maxSizeBytes: 1024 * 1024 * 1024, // 1 GB
+        maxSizeHuman: '1 GB',
+        maxDurationSeconds: 1200, // 20 minutes
+        maxItemsPerPost: 1,
+        canMixWith: [],
+        required: false,
+      },
+    },
+    canMixImageAndVideo: false, // Facebook prioritizes video over image
+    canMixDocumentWithMedia: false,
+    maxTotalItems: 10,
+  },
+
+  instagram: {
+    platform: 'instagram',
+    displayName: 'Instagram',
+    mediaTypes: {
+      image: {
+        extensions: ['.jpg', '.jpeg', '.png'],
+        mimeTypes: ['image/jpeg', 'image/png'],
+        maxSizeBytes: 8 * 1024 * 1024, // 8 MB
+        maxSizeHuman: '8 MB',
+        maxResolution: { width: 1080, height: 1080 },
+        aspectRatios: ['1:1', '4:5', '1.91:1'],
+        maxItemsPerPost: 10, // Carousel
+        canMixWith: ['video'],
+        required: true, // Instagram requires media
+      },
+      video: {
+        extensions: ['.mp4'],
+        mimeTypes: ['video/mp4'],
+        maxSizeBytes: 1024 * 1024 * 1024, // 1 GB
+        maxSizeHuman: '1 GB',
+        maxResolution: { width: 1080, height: 1920 },
+        aspectRatios: ['9:16', '1:1', '4:5'],
+        maxDurationSeconds: 900, // 15 minutes
+        maxItemsPerPost: 10, // Carousel
+        canMixWith: ['image'],
+        required: true, // Instagram requires media
+      },
+    },
+    canMixImageAndVideo: true, // Can mix in carousel
+    canMixDocumentWithMedia: false,
+    maxTotalItems: 10,
+  },
+
+  threads: {
+    platform: 'threads',
+    displayName: 'Threads',
+    mediaTypes: {
+      image: {
+        extensions: ['.jpg', '.jpeg', '.png'],
+        mimeTypes: ['image/jpeg', 'image/png'],
+        maxSizeBytes: 8 * 1024 * 1024, // 8 MB
+        maxSizeHuman: '8 MB',
+        maxResolution: { width: 1080, height: 1080 },
+        aspectRatios: ['1:1', '4:5', '1.91:1'],
+        maxItemsPerPost: 20, // Carousel
+        canMixWith: ['video'],
+        required: false,
+      },
+      video: {
+        extensions: ['.mp4'],
+        mimeTypes: ['video/mp4'],
+        maxSizeBytes: 1024 * 1024 * 1024, // 1 GB
+        maxSizeHuman: '1 GB',
+        maxResolution: { width: 1080, height: 1920 },
+        aspectRatios: ['9:16', '1:1', '4:5'],
+        maxDurationSeconds: 300, // 5 minutes
+        maxItemsPerPost: 20, // Carousel
+        canMixWith: ['image'],
+        required: false,
+      },
+    },
+    canMixImageAndVideo: true, // Can mix in carousel
+    canMixDocumentWithMedia: false,
+    maxTotalItems: 20,
+  },
+
+  youtube: {
+    platform: 'youtube',
+    displayName: 'YouTube',
+    mediaTypes: {
+      video: {
+        extensions: ['.mp4', '.mov', '.avi', '.wmv', '.flv', '.webm', '.mkv', '.m4v', '.3gp'],
+        mimeTypes: ['video/mp4', 'video/quicktime', 'video/x-msvideo', 'video/x-ms-wmv', 'video/x-flv', 'video/webm', 'video/x-matroska', 'video/mp4', 'video/3gpp'],
+        maxSizeBytes: 32 * 1024 * 1024 * 1024, // 32 GB
+        maxSizeHuman: '32 GB',
+        maxResolution: { width: 7680, height: 4320 }, // 8K
+        aspectRatios: ['16:9'],
+        maxDurationSeconds: 43200, // 12 hours
+        maxItemsPerPost: 1,
+        canMixWith: [],
+        required: true, // YouTube requires video
+      },
+    },
+    canMixImageAndVideo: false,
+    canMixDocumentWithMedia: false,
+    maxTotalItems: 1,
+  },
+
+  tiktok: {
+    platform: 'tiktok',
+    displayName: 'TikTok',
+    mediaTypes: {
+      video: {
+        extensions: ['.mp4', '.mov'],
+        mimeTypes: ['video/mp4', 'video/quicktime'],
+        maxSizeBytes: 4 * 1024 * 1024 * 1024, // 4 GB
+        maxSizeHuman: '4 GB',
+        maxResolution: { width: 1080, height: 1920 },
+        aspectRatios: ['9:16'],
+        maxDurationSeconds: 180, // 3 minutes
+        maxItemsPerPost: 1,
+        canMixWith: [],
+        required: true, // TikTok requires video
+      },
+    },
+    canMixImageAndVideo: false,
+    canMixDocumentWithMedia: false,
+    maxTotalItems: 1,
+  },
+
+  pinterest: {
+    platform: 'pinterest',
+    displayName: 'Pinterest',
+    mediaTypes: {
+      image: {
+        extensions: ['.jpg', '.jpeg', '.png'],
+        mimeTypes: ['image/jpeg', 'image/png'],
+        maxSizeBytes: 32 * 1024 * 1024, // 32 MB
+        maxSizeHuman: '32 MB',
+        maxResolution: { width: 1000, height: 1500 },
+        aspectRatios: ['2:3'],
+        maxItemsPerPost: 1,
+        canMixWith: [],
+        required: true, // Pinterest requires image or video
+      },
+      video: {
+        extensions: ['.mp4', '.mov'],
+        mimeTypes: ['video/mp4', 'video/quicktime'],
+        maxSizeBytes: 2 * 1024 * 1024 * 1024, // 2 GB
+        maxSizeHuman: '2 GB',
+        maxResolution: { width: 1080, height: 1920 },
+        aspectRatios: ['9:16'],
+        maxDurationSeconds: 900, // 15 minutes
+        maxItemsPerPost: 1,
+        canMixWith: [],
+        required: true, // Pinterest requires image or video
+      },
+    },
+    canMixImageAndVideo: false,
+    canMixDocumentWithMedia: false,
+    maxTotalItems: 1,
+  },
+
+  reddit: {
+    platform: 'reddit',
+    displayName: 'Reddit',
+    mediaTypes: {
+      image: {
+        extensions: ['.jpg', '.jpeg', '.png', '.gif'],
+        mimeTypes: ['image/jpeg', 'image/png', 'image/gif'],
+        maxSizeBytes: 20 * 1024 * 1024, // 20 MB
+        maxSizeHuman: '20 MB',
+        maxItemsPerPost: 1,
+        canMixWith: [],
+        required: false,
+      },
+      video: {
+        extensions: ['.mp4', '.mov'],
+        mimeTypes: ['video/mp4', 'video/quicktime'],
+        maxSizeBytes: 1 * 1024 * 1024 * 1024, // 1 GB
+        maxSizeHuman: '1 GB',
+        maxDurationSeconds: 600, // 10 minutes
+        maxItemsPerPost: 1,
+        canMixWith: [],
+        required: false,
+      },
+    },
+    canMixImageAndVideo: false,
+    canMixDocumentWithMedia: false,
+    maxTotalItems: 1,
+  },
+
+  discord: {
+    platform: 'discord',
+    displayName: 'Discord',
+    mediaTypes: {
+      image: {
+        extensions: ['.jpg', '.jpeg', '.png', '.gif', '.webp'],
+        mimeTypes: ['image/jpeg', 'image/png', 'image/gif', 'image/webp'],
+        maxSizeBytes: 8 * 1024 * 1024, // 8 MB (free) or 25 MB (Nitro)
+        maxSizeHuman: '8 MB',
+        maxItemsPerPost: 10,
+        canMixWith: [],
+        required: false,
+      },
+      video: {
+        extensions: ['.mp4', '.webm'],
+        mimeTypes: ['video/mp4', 'video/webm'],
+        maxSizeBytes: 25 * 1024 * 1024, // 25 MB (free) or 500 MB (Nitro)
+        maxSizeHuman: '25 MB',
+        maxItemsPerPost: 1,
+        canMixWith: [],
+        required: false,
+      },
+    },
+    canMixImageAndVideo: false,
+    canMixDocumentWithMedia: false,
+    maxTotalItems: 10,
+  },
+};
+
+/**
+ * Get platform specifications
+ */
+export function getPlatformSpecs(platform: string): PlatformMediaSpecs | undefined {
+  return PLATFORM_SPECS[platform.toLowerCase()];
+}
+
+/**
+ * Check if a file type is supported for a platform
+ */
+export function isMediaTypeSupported(
+  platform: string,
+  mediaType: MediaType,
+  fileExtension?: string,
+  mimeType?: string
+): boolean {
+  const specs = getPlatformSpecs(platform);
+  if (!specs) return false;
+
+  const typeSpec = specs.mediaTypes[mediaType];
+  if (!typeSpec) return false;
+
+  if (fileExtension) {
+    const normalizedExt = fileExtension.toLowerCase();
+    if (!typeSpec.extensions.some(ext => normalizedExt === ext.toLowerCase())) {
+      return false;
+    }
+  }
+
+  if (mimeType) {
+    if (!typeSpec.mimeTypes.some(mt => mimeType.toLowerCase().includes(mt.toLowerCase()))) {
+      return false;
+    }
+  }
+
+  return true;
+}
+
+/**
+ * Check if file size is within limits
+ */
+export function isFileSizeValid(platform: string, mediaType: MediaType, fileSizeBytes: number): boolean {
+  const specs = getPlatformSpecs(platform);
+  if (!specs) return false;
+
+  const typeSpec = specs.mediaTypes[mediaType];
+  if (!typeSpec) return false;
+
+  return fileSizeBytes <= typeSpec.maxSizeBytes;
+}
+
+/**
+ * Check if media count is within limits
+ */
+export function isMediaCountValid(platform: string, mediaType: MediaType, count: number): boolean {
+  const specs = getPlatformSpecs(platform);
+  if (!specs) return false;
+
+  const typeSpec = specs.mediaTypes[mediaType];
+  if (!typeSpec) return false;
+
+  return count <= typeSpec.maxItemsPerPost;
+}
+
+/**
+ * Check if mixing media types is allowed
+ */
+export function canMixMediaTypes(
+  platform: string,
+  mediaType1: MediaType,
+  mediaType2: MediaType
+): boolean {
+  const specs = getPlatformSpecs(platform);
+  if (!specs) return false;
+
+  // Same type can always be mixed (up to max count)
+  if (mediaType1 === mediaType2) return true;
+
+  // Check platform-specific mixing rules
+  if (mediaType1 === 'image' && mediaType2 === 'video') {
+    return specs.canMixImageAndVideo;
+  }
+  if (mediaType1 === 'video' && mediaType2 === 'image') {
+    return specs.canMixImageAndVideo;
+  }
+
+  // Check if types can mix according to their specs
+  const typeSpec1 = specs.mediaTypes[mediaType1];
+  const typeSpec2 = specs.mediaTypes[mediaType2];
+
+  if (typeSpec1 && typeSpec1.canMixWith.includes(mediaType2)) return true;
+  if (typeSpec2 && typeSpec2.canMixWith.includes(mediaType1)) return true;
+
+  return false;
+}
+
+/**
+ * Check if media is required for a platform
+ */
+export function isMediaRequired(platform: string, mediaType?: MediaType): boolean {
+  const specs = getPlatformSpecs(platform);
+  if (!specs) return false;
+
+  if (mediaType) {
+    const typeSpec = specs.mediaTypes[mediaType];
+    return typeSpec?.required || false;
+  }
+
+  // Check if any media type is required
+  return Object.values(specs.mediaTypes).some(spec => spec?.required);
+}
+
+/**
+ * Get all required media types for a platform
+ */
+export function getRequiredMediaTypes(platform: string): MediaType[] {
+  const specs = getPlatformSpecs(platform);
+  if (!specs) return [];
+
+  return Object.entries(specs.mediaTypes)
+    .filter(([, spec]) => spec?.required)
+    .map(([type]) => type as MediaType);
+}
+
+/**
+ * Validate media file for a platform
+ */
+export interface MediaValidationResult {
+  valid: boolean;
+  errors: string[];
+  warnings: string[];
+}
+
+export function validateMediaForPlatform(
+  platform: string,
+  file: File,
+  existingMedia: Array<{ type: MediaType }> = []
+): MediaValidationResult {
+  const errors: string[] = [];
+  const warnings: string[] = [];
+
+  // Determine media type from file
+  let mediaType: MediaType = 'image';
+  if (file.type.startsWith('video/')) {
+    mediaType = 'video';
+  } else if (file.type === 'application/pdf') {
+    mediaType = 'document';
+  } else if (file.type === 'image/gif') {
+    mediaType = 'gif';
+  }
+
+  const specs = getPlatformSpecs(platform);
+  if (!specs) {
+    return {
+      valid: false,
+      errors: [`Platform "${platform}" is not supported`],
+      warnings: [],
+    };
+  }
+
+  // Check if media type is supported
+  const fileExtension = '.' + file.name.split('.').pop()?.toLowerCase();
+  if (!isMediaTypeSupported(platform, mediaType, fileExtension, file.type)) {
+    errors.push(`${specs.displayName} does not support ${mediaType} files`);
+  }
+
+  // Check file size
+  if (!isFileSizeValid(platform, mediaType, file.size)) {
+    const typeSpec = specs.mediaTypes[mediaType];
+    errors.push(
+      `File size (${(file.size / 1024 / 1024).toFixed(2)} MB) exceeds ${specs.displayName} limit of ${typeSpec?.maxSizeHuman || 'unknown'}`
+    );
+  }
+
+  // Check if mixing is allowed
+  if (existingMedia.length > 0) {
+    const existingTypes = existingMedia.map(m => m.type);
+    const hasConflict = existingTypes.some(existingType => {
+      if (existingType === mediaType) return false;
+      return !canMixMediaTypes(platform, existingType, mediaType);
+    });
+
+    if (hasConflict) {
+      errors.push(
+        `${specs.displayName} does not allow mixing ${existingTypes.join(' and ')} with ${mediaType}`
+      );
+    }
+  }
+
+  // Check media count
+  const currentCount = existingMedia.filter(m => m.type === mediaType).length;
+  if (!isMediaCountValid(platform, mediaType, currentCount + 1)) {
+    const typeSpec = specs.mediaTypes[mediaType];
+    errors.push(
+      `Maximum ${typeSpec?.maxItemsPerPost || 0} ${mediaType} file(s) allowed per ${specs.displayName} post`
+    );
+  }
+
+  return {
+    valid: errors.length === 0,
+    errors,
+    warnings,
+  };
+}
+
+/**
+ * Get human-readable file size
+ */
+export function formatFileSize(bytes: number): string {
+  if (bytes < 1024) return bytes + ' B';
+  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(2) + ' KB';
+  if (bytes < 1024 * 1024 * 1024) return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+  return (bytes / (1024 * 1024 * 1024)).toFixed(2) + ' GB';
+}
+

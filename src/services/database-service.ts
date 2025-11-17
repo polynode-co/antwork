@@ -150,19 +150,9 @@ export class DatabaseService {
 
   // Campaigns operations
   static async createCampaign(userId: string, data: CreateCampaignData): Promise<string> {
-    const now = new Date()
-    
-    // Determine campaign status based on dates
-    let status: 'draft' | 'active' | 'paused' | 'completed' = 'draft'
-    if (data.startDate && data.endDate) {
-      if (now < data.startDate) {
-        status = 'draft' // Campaign hasn't started yet
-      } else if (now >= data.startDate && now <= data.endDate) {
-        status = 'active' // Campaign is currently running
-      } else if (now > data.endDate) {
-        status = 'completed' // Campaign has ended
-      }
-    }
+    // New campaigns always start in 'planning' status
+    // Status will be updated to 'in_review' when plan is approved and posts are generated
+    const status: 'planning' | 'in_review' | 'scheduled' | 'running' | 'published' | 'paused' = 'planning'
 
     const campaignData = removeUndefined({
       name: data.name,
@@ -222,14 +212,28 @@ export class DatabaseService {
     for (const campaign of campaigns) {
       if (!campaign.startDate || !campaign.endDate) continue
 
-      let newStatus: 'draft' | 'active' | 'paused' | 'completed' = campaign.status
+      // Don't update workflow states (in_review) or manually paused campaigns
+      // 'scheduled' campaigns should transition to 'running' when start date arrives
+      if (campaign.status === 'in_review' || campaign.status === 'paused') {
+        continue
+      }
+
+      let newStatus: Campaign['status'] = campaign.status
       
       if (now < campaign.startDate) {
-        newStatus = 'draft' // Campaign hasn't started yet
+        // Don't reset 'scheduled' to 'planning' - scheduled is a workflow state
+        // Only set to 'planning' if it's already 'planning'
+        if (campaign.status === 'planning') {
+          newStatus = 'planning' // Campaign hasn't started yet
+        }
+        // Keep 'scheduled' as-is until start date arrives
       } else if (now >= campaign.startDate && now <= campaign.endDate) {
-        newStatus = 'active' // Campaign is currently running
+        // Transition 'scheduled' to 'running' when start date arrives
+        if (campaign.status === 'scheduled' || campaign.status === 'planning') {
+          newStatus = 'running' // Campaign is currently running
+        }
       } else if (now > campaign.endDate) {
-        newStatus = 'completed' // Campaign has ended
+        newStatus = 'published' // Campaign has ended
       }
 
       // Only update if status has changed
@@ -425,7 +429,7 @@ export class DatabaseService {
     );
     const campaignsSnapshot = await getDocs(campaignsQuery);
     
-    // Delete all posts for each campaign
+    // Delete all posts and campaign plans for each campaign
     for (const campaignDoc of campaignsSnapshot.docs) {
       const campaignId = campaignDoc.id;
       
@@ -441,6 +445,16 @@ export class DatabaseService {
         await deleteDoc(doc(db, 'posts', postDoc.id));
       }
       
+      // Delete the campaign plan if it exists
+      try {
+        const planDoc = await firestoreGetDoc(doc(db, 'campaign_plans', campaignId));
+        if (planDoc.exists()) {
+          await deleteDoc(doc(db, 'campaign_plans', campaignId));
+        }
+      } catch (planError) {
+        console.error(`Error deleting campaign plan ${campaignId}:`, planError);
+      }
+      
       // Delete the campaign
       await deleteDoc(doc(db, 'campaigns', campaignId));
     }
@@ -452,6 +466,17 @@ export class DatabaseService {
 
 
   static async deleteCampaign(campaignId: string): Promise<void> {
+    // Delete the campaign plan if it exists
+    try {
+      const planDoc = await firestoreGetDoc(doc(db, 'campaign_plans', campaignId));
+      if (planDoc.exists()) {
+        await deleteDoc(doc(db, 'campaign_plans', campaignId));
+      }
+    } catch (planError) {
+      console.error(`Error deleting campaign plan ${campaignId}:`, planError);
+    }
+    
+    // Delete the campaign itself
     const docRef = doc(db, 'campaigns', campaignId);
     await deleteDoc(docRef);
   }

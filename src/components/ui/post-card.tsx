@@ -3,7 +3,6 @@
 import React from 'react';
 import Image from 'next/image';
 import { ScheduledPost } from '@/types/database';
-import { renderBoldText } from '@/lib/utils';
 
 interface PostCardProps {
   post: ScheduledPost;
@@ -69,7 +68,7 @@ export function PostCard({ post, onClick, className = '' }: PostCardProps) {
         </div>
       </div>
       
-      <div className="text-sm">{renderBoldText(post.content.text)}</div>
+      <div className="text-sm">{post.content.text}</div>
       
       {/* Display hashtags */}
       {post.content.hashtags && post.content.hashtags.length > 0 && (

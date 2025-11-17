@@ -346,11 +346,14 @@ function AuthForm() {
 }
 
 function AuthPageContent() {
-  const { user, userProfile } = useAuth();
+  const { user, userProfile, loading } = useAuth();
   const router = useRouter();
   const searchParams = useSearchParams();
 
   useEffect(() => {
+    // Wait for auth to finish loading before redirecting
+    if (loading) return;
+    
     if (user) {
       // Check if there's a return URL from the search params
       const returnUrl = searchParams.get('returnUrl');
@@ -360,19 +363,22 @@ function AuthPageContent() {
         const decodedUrl = decodeURIComponent(returnUrl);
         router.push(decodedUrl);
       } else {
-                // DEVELOPMENT MODE: Skip subscription checks
-        if (!userProfile?.firstName) {
+        // Check if onboarding is completed
+        // Onboarding is considered complete when paymentMethodCollected is true
+        // (This is consistent with OnboardingGuard and PaymentGuard)
+        if (!userProfile?.paymentMethodCollected) {
           // User hasn't completed onboarding, redirect there
           router.push('/onboarding');
-            } else {
+        } else {
           // User has completed onboarding, go to home (no subscription check in dev)
-              router.push('/home');
-            }
+          router.push('/home');
+        }
       }
     }
-  }, [user, userProfile, router, searchParams]);
+  }, [user, userProfile, loading, router, searchParams]);
 
-  if (user) {
+  // Show loading while auth is initializing or redirecting
+  if (loading || user) {
     return <BrandedLoading message="Redirecting..." />;
   }
 
@@ -381,17 +387,7 @@ function AuthPageContent() {
 
 export default function AuthPage() {
   return (
-    <Suspense fallback={
-      <div className="min-h-screen bg-palette-cream flex items-center justify-center">
-        <div className="text-center space-y-6">
-          <Image src="/logo.svg" alt="antwork" width={80} height={80} className="h-20 w-auto mx-auto opacity-90" />
-          <div className="space-y-3">
-            <div className="w-10 h-10 border-3 border-palette-gold border-t-transparent rounded-full animate-spin mx-auto"></div>
-            <p className="text-palette-navy font-medium">Loading...</p>
-          </div>
-        </div>
-      </div>
-    }>
+    <Suspense fallback={<BrandedLoading />}>
       <AuthPageContent />
     </Suspense>
   );

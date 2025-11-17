@@ -60,25 +60,25 @@ export async function POST(
     let tasksCancelled = 0;
     const errors: string[] = [];
 
-      // Delete each post and cancel associated Cloud Tasks
-      for (const postDoc of postsQuery.docs) {
-        try {
-          const postData = postDoc.data();
-          // Cancel Cloud Tasks if they exist (handle both old single task and new multiple tasks)
-          const cloudTaskNames = postData?.cloudTaskNames;
-          const legacyCloudTaskName = postData?.cloudTaskName;
-          
-          if (cloudTaskNames) {
-            // New format: multiple tasks per platform
-            const cancelledCount = await CloudTasksService.cancelScheduledPostTasks(cloudTaskNames);
-            tasksCancelled += cancelledCount;
-          } else if (legacyCloudTaskName) {
-            // Legacy format: single task
-            const cancelled = await CloudTasksService.cancelScheduledPost(legacyCloudTaskName);
-            if (cancelled) {
-              tasksCancelled++;
-            }
+    // Delete each post and cancel associated Cloud Tasks
+    for (const postDoc of postsQuery.docs) {
+      try {
+        const postData = postDoc.data();
+        // Cancel Cloud Tasks if they exist (handle both old single task and new multiple tasks)
+        const cloudTaskNames = postData?.cloudTaskNames;
+        const legacyCloudTaskName = postData?.cloudTaskName;
+        
+        if (cloudTaskNames) {
+          // New format: multiple tasks per platform
+          const cancelledCount = await CloudTasksService.cancelScheduledPostTasks(cloudTaskNames);
+          tasksCancelled += cancelledCount;
+        } else if (legacyCloudTaskName) {
+          // Legacy format: single task
+          const cancelled = await CloudTasksService.cancelScheduledPost(legacyCloudTaskName);
+          if (cancelled) {
+            tasksCancelled++;
           }
+        }
 
         // Delete the post
         await postDoc.ref.delete();
@@ -87,6 +87,17 @@ export async function POST(
         console.error(`Error deleting post ${postDoc.id}:`, postError);
         errors.push(`Failed to delete post ${postDoc.id}`);
       }
+    }
+
+    // Delete the campaign plan if it exists
+    try {
+      const planDoc = await adminDb.collection('campaign_plans').doc(campaignId).get();
+      if (planDoc.exists) {
+        await planDoc.ref.delete();
+      }
+    } catch (planError) {
+      console.error(`Error deleting campaign plan ${campaignId}:`, planError);
+      errors.push(`Failed to delete campaign plan`);
     }
 
     // Delete the campaign itself

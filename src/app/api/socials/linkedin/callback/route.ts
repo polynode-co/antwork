@@ -212,8 +212,11 @@ export async function GET(request: NextRequest) {
           orgAccountData.refreshToken = refreshToken;
         }
         if (!existingOrgAccounts.empty) {
-          // Update existing org account
-          await adminDb.collection('social_accounts').doc(existingOrgAccounts.docs[0].id).update(orgAccountData);
+          // Update existing org account (reconnection - update connectedAt)
+          await adminDb.collection('social_accounts').doc(existingOrgAccounts.docs[0].id).update({
+            ...orgAccountData,
+            connectedAt: admin.firestore.FieldValue.serverTimestamp(),
+          });
         } else {
           // Create new org account
           await adminDb.collection('social_accounts').add({
@@ -259,7 +262,10 @@ export async function GET(request: NextRequest) {
         updateData.refreshToken = refresh_token; // TODO: Encrypt in production
       }
       
-      await adminDb.collection('social_accounts').doc(existingDoc.id).update(updateData);
+      await adminDb.collection('social_accounts').doc(existingDoc.id).update({
+        ...updateData,
+        connectedAt: admin.firestore.FieldValue.serverTimestamp(), // Update to current date on reconnection
+      });
       
       // Also update/create organization accounts
       await syncOrganizationAccounts(userId, workspaceId, organizations, access_token, refresh_token, expiresAt);

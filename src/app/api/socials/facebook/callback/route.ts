@@ -85,10 +85,37 @@ export async function GET(request: NextRequest) {
       throw new Error('Failed to fetch Facebook pages. Please ensure you have pages to manage.');
     }
 
-    // Calculate expiration time
-    const expiresAt = expires_in 
-      ? new Date(Date.now() + expires_in * 1000)
-      : new Date(Date.now() + 60 * 24 * 60 * 60 * 1000); // Default 60 days
+    // Exchange short-lived token for long-lived token (60 days)
+    // Facebook provides long-lived tokens that last 60 days
+    // Reference: https://developers.facebook.com/docs/facebook-login/guides/access-tokens/get-long-lived
+    let longLivedToken = access_token;
+    let longLivedExpiresIn = expires_in || 5184000; // Default to 60 days (5184000 seconds)
+    
+    try {
+      const longLivedTokenResponse = await fetch(
+        `https://graph.facebook.com/v18.0/oauth/access_token?grant_type=fb_exchange_token&client_id=${clientId}&client_secret=${clientSecret}&fb_exchange_token=${access_token}`,
+        {
+          method: 'GET',
+        }
+      );
+
+      if (longLivedTokenResponse.ok) {
+        const longLivedTokenData = await longLivedTokenResponse.json();
+        if (longLivedTokenData.access_token) {
+          longLivedToken = longLivedTokenData.access_token;
+          longLivedExpiresIn = longLivedTokenData.expires_in || 5184000; // 60 days
+          console.log(`Successfully exchanged for long-lived Facebook token, expires in ${longLivedExpiresIn} seconds (${(longLivedExpiresIn / 86400).toFixed(1)} days)`);
+        }
+      } else {
+        const errorText = await longLivedTokenResponse.text();
+        console.warn(`Failed to exchange for long-lived Facebook token (${longLivedTokenResponse.status}): ${errorText}. Using short-lived token.`);
+      }
+    } catch (error) {
+      console.warn('Error exchanging for long-lived Facebook token:', error);
+    }
+
+    // Calculate expiration time (use long-lived token expiration)
+    const expiresAt = new Date(Date.now() + longLivedExpiresIn * 1000);
 
     // Check if user has any pages to manage
     if (pages.length === 0) {
@@ -118,8 +145,8 @@ export async function GET(request: NextRequest) {
         lastSyncAt: admin.firestore.FieldValue.serverTimestamp(),
         accessToken: page.access_token, // TODO: Encrypt in production
         expiresAt,
-        // Store the main user access token for future API calls
-        mainAccessToken: access_token, // TODO: Encrypt in production
+        // Store the main user access token (long-lived) for future API calls and token refresh
+        mainAccessToken: longLivedToken, // TODO: Encrypt in production
       };
       
       // Only add profileImageUrl if it exists
@@ -132,9 +159,12 @@ export async function GET(request: NextRequest) {
       }
 
       if (!existingPageQuery.empty) {
-        // Update existing page account
+        // Update existing page account (reconnection - update connectedAt)
         const existingPage = existingPageQuery.docs[0];
-        await existingPage.ref.update(pageAccountData);
+        await existingPage.ref.update({
+          ...pageAccountData,
+          connectedAt: admin.firestore.FieldValue.serverTimestamp(),
+        });
       } else {
         // Check social account limit before creating new account
         try {

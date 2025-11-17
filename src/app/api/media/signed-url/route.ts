@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { initializeAdmin, admin } from '@/lib/firebase-admin';
+import { initializeAdmin, admin, canSignUrls } from '@/lib/firebase-admin';
 
 /**
  * Generate signed URLs for Firebase Storage videos
@@ -53,20 +53,72 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    // Generate signed URL with CORS-friendly settings
-    // Expires in 1 hour
-    const [signedUrl] = await file.getSignedUrl({
-      action: 'read',
-      expires: Date.now() + 3600000, // 1 hour
-      version: 'v4',
-    });
+    // Check if we can sign URLs (requires service account credentials)
+    // In local dev without credentials, skip signing and use original URL
+    if (canSignUrls()) {
+      try {
+        const [signedUrl] = await file.getSignedUrl({
+          action: 'read',
+          expires: Date.now() + 3600000, // 1 hour
+          version: 'v4',
+        });
 
-    return NextResponse.json({ 
-      signedUrl,
-      expiresIn: 3600 // seconds
-    });
+        return NextResponse.json({ 
+          signedUrl,
+          expiresIn: 3600 // seconds
+        });
+      } catch (signError: unknown) {
+        // If signing fails unexpectedly (not credential-related), log it
+        const errorMessage = signError instanceof Error ? signError.message : String(signError);
+        if (!errorMessage.includes('client_email') && 
+            !errorMessage.includes('Cannot sign data')) {
+          console.error('Unexpected error generating signed URL:', signError);
+          throw signError;
+        }
+        // Fall through to use fallback options
+      }
+    }
+    
+    // Fallback: try to make file public, or use original URL
+    try {
+      // Try to make file public as fallback
+      await file.makePublic();
+      const publicUrl = `https://storage.googleapis.com/${bucket.name}/${encodeURIComponent(path)}`;
+      
+      return NextResponse.json({ 
+        signedUrl: publicUrl,
+        expiresIn: 3600,
+        isPublicUrl: true // Indicate this is a public URL, not a signed URL
+      });
+    } catch (publicError: unknown) {
+      // Check if it's a uniform bucket-level access error
+      const errorMessage = publicError instanceof Error ? publicError.message : String(publicError);
+      if (errorMessage.includes('uniform bucket-level access')) {
+        console.warn('Cannot make file public (uniform bucket-level access enabled). Using original URL.');
+      }
+      // Last resort: return original URL (may work if file has public read access)
+      return NextResponse.json({ 
+        signedUrl: mediaUrl,
+        expiresIn: 3600,
+        isOriginalUrl: true // Indicate this is the original URL
+      });
+    }
   } catch (error) {
     console.error('Error generating signed URL:', error);
+    
+    // Final fallback: return original URL
+    const { searchParams } = new URL(request.url);
+    const mediaUrl = searchParams.get('url');
+    
+    if (mediaUrl) {
+      return NextResponse.json({ 
+        signedUrl: mediaUrl,
+        expiresIn: 3600,
+        isOriginalUrl: true,
+        error: 'Using original URL as fallback'
+      });
+    }
+    
     return NextResponse.json(
       { error: 'Failed to generate signed URL' },
       { status: 500 }

@@ -8,6 +8,7 @@ import { collection, query, where, getDocs } from 'firebase/firestore'
 import { ConnectedSocialAccount } from '@/components/socials/connected-social-account'
 import type { SocialAccount } from '@/types/database'
 import type { MediaFile } from '@/components/ui/media-upload'
+import { getRequiredMediaTypes, getPlatformSpecs } from '@/lib/platform-media-specs'
 
 interface PlatformSelectorProps {
   selectedPlatforms: string[]
@@ -91,21 +92,9 @@ export function PlatformSelector({
     fetchSocialAccounts()
   }, [currentWorkspace?.id, user?.uid, currentWorkspace?.settings?.selectedSocialAccounts])
 
-  // Check which platforms should be disabled based on media requirements
-  const hasVideoFiles = mediaFiles.some(file => {
-    if (file.type === 'video') return true
-    if (file.file.type?.startsWith('video/')) return true
-    const fileName = file.file.name || file.preview || ''
-    return /\.(mp4|mov|avi|wmv|flv|webm|mkv)$/i.test(fileName)
-  })
-
-  const hasImageFiles = mediaFiles.some(file => {
-    if (file.type === 'image') return true
-    if (file.file.type?.startsWith('image/')) return true
-    const fileName = file.file.name || file.preview || ''
-    return /\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i.test(fileName)
-  })
-
+  // Check which platforms should be disabled based on media requirements using platform specs
+  const hasVideoFiles = mediaFiles.some(file => file.type === 'video')
+  const hasImageFiles = mediaFiles.some(file => file.type === 'image')
   const hasImageOrVideoFiles = hasImageFiles || hasVideoFiles
 
   const isPlatformDisabled = (platform: string): { disabled: boolean; reason?: string } => {
@@ -117,22 +106,24 @@ export function PlatformSelector({
       }
     }
 
-    // YouTube and TikTok require video
-    if (platform === 'youtube' || platform === 'tiktok') {
-      if (!hasVideoFiles) {
-        return {
-          disabled: true,
-          reason: `${platform === 'youtube' ? 'YouTube' : 'TikTok'} requires at least one video file`
-        }
-      }
-    }
+    // Check platform-specific media requirements using specs
+    const platformLower = platform.toLowerCase()
+    const requiredTypes = getRequiredMediaTypes(platformLower)
     
-    // Pinterest and Instagram require image or video
-    if (platform === 'pinterest' || platform === 'instagram') {
-      if (!hasImageOrVideoFiles) {
+    if (requiredTypes.length > 0) {
+      const hasRequiredMedia = requiredTypes.some(type => {
+        if (type === 'video') return hasVideoFiles
+        if (type === 'image') return hasImageOrVideoFiles
+        return false
+      })
+      
+      if (!hasRequiredMedia) {
+        const specs = getPlatformSpecs(platformLower)
+        const platformName = specs?.displayName || platform
+        const mediaTypeNames = requiredTypes.map(t => t === 'video' ? 'video' : 'image or video').join(' or ')
         return {
           disabled: true,
-          reason: `${platform === 'pinterest' ? 'Pinterest' : 'Instagram'} requires at least one image or video`
+          reason: `${platformName} requires at least one ${mediaTypeNames}`
         }
       }
     }
@@ -172,17 +163,20 @@ export function PlatformSelector({
 
   const accountSize = mode === 'compact' ? 'sm' : size
 
-  // Use more columns when size is small for better space utilization
-  const gridCols = mode === 'compact' 
-    ? 'grid-cols-2 sm:grid-cols-3' 
-    : size === 'sm'
-    ? 'grid-cols-6 sm:grid-cols-7 lg:grid-cols-8'
-    : 'grid-cols-5'
+  // Use flex with nowrap for small size in detailed mode to fit all accounts in a single row
+  // Otherwise use grid layout
+  const useFlexRow = size === 'sm' && mode === 'detailed'
   
-  const gridGap = size === 'sm' ? 'gap-2' : 'gap-4 sm:gap-6'
+  const containerClass = useFlexRow
+    ? 'flex flex-nowrap gap-4 overflow-x-auto pb-2'
+    : mode === 'compact'
+    ? 'grid grid-cols-2 sm:grid-cols-3 gap-4 sm:gap-6'
+    : size === 'sm'
+    ? 'grid grid-cols-6 sm:grid-cols-7 lg:grid-cols-8 gap-2'
+    : 'grid grid-cols-5 gap-4 sm:gap-6'
 
   return (
-    <div className={`grid ${gridCols} ${gridGap}`}>
+    <div className={containerClass}>
       {socialAccounts.map((account) => {
         const isSelected = selectedPlatforms.includes(account.id)
         const { disabled, reason } = isPlatformDisabled(account.platform)

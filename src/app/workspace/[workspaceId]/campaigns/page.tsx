@@ -3,11 +3,10 @@
 import React from 'react'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useParams, useRouter } from 'next/navigation'
-import { Plus, Megaphone, CalendarDays, Repeat, FileText, ChevronDown, ChevronUp, PlayCircle, Clock, CheckCircle2, AlertCircle } from 'lucide-react'
+import { Plus, Megaphone, CalendarDays, Repeat, FileText, ChevronDown, ChevronUp, PlayCircle, Clock, CheckCircle2, AlertCircle, Lightbulb, Eye } from 'lucide-react'
 import Image from 'next/image'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
-import { CreateCampaignModal } from '@/components/forms/campaigns/create-campaign-modal'
 import { toast } from 'sonner'
 import { useAuth } from '@/components/auth/auth-context'
 import {
@@ -29,6 +28,7 @@ import { PostsTable } from '@/components/posts/posts-table'
 import { FiltersSearch } from '@/components/ui/filters-search'
 import { ScheduledPost } from '@/types/database'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
+import { getCampaignStatus } from '@/lib/campaign-status'
 
 
 export default function CampaignsPage() {
@@ -38,12 +38,8 @@ export default function CampaignsPage() {
   const router = useRouter()
   const params = useParams()
   const workspaceId = params.workspaceId as string
-  const [updateDialogOpen, setUpdateDialogOpen] = React.useState(false)
-  const [selectedCampaign, setSelectedCampaign] = React.useState<Campaign | null>(null)
   const [deletingCampaign, setDeletingCampaign] = React.useState<{ id: string; name: string } | null>(null)
   
-  // Modal state
-  const [createModalOpen, setCreateModalOpen] = React.useState(false)
   
   // Track which campaigns have expanded upcoming posts
   const [expandedCampaigns, setExpandedCampaigns] = React.useState<Set<string>>(new Set())
@@ -60,18 +56,22 @@ export default function CampaignsPage() {
   
   // Grouping state
   const [collapsedGroups, setCollapsedGroups] = React.useState<{
+    planning: boolean
+    inReview: boolean
     scheduled: boolean
     running: boolean
-    finished: boolean
+    published: boolean
     paused: boolean
   }>({
+    planning: false,
+    inReview: false,
     scheduled: false,
     running: false,
-    finished: false,
+    published: false,
     paused: false
   })
 
-  const toggleGroup = (group: 'scheduled' | 'running' | 'finished' | 'paused') => {
+  const toggleGroup = (group: 'planning' | 'inReview' | 'scheduled' | 'running' | 'published' | 'paused') => {
     setCollapsedGroups(prev => ({
       ...prev,
       [group]: !prev[group]
@@ -97,11 +97,11 @@ export default function CampaignsPage() {
   }
 
   // Get all posts for a campaign
-  const getCampaignPosts = (campaignId: string) => {
+  const getCampaignPosts = React.useCallback((campaignId: string) => {
     return scheduledPosts
       .filter(post => post.campaignId === campaignId)
       .sort((a, b) => b.scheduledFor.getTime() - a.scheduledFor.getTime())
-  }
+  }, [scheduledPosts])
 
   // Group posts by status
   const getGroupedCampaignPosts = (campaignId: string) => {
@@ -217,41 +217,6 @@ export default function CampaignsPage() {
 
   // Get workspace-specific campaigns
   const workspaceCampaigns = campaigns.filter(c => c.workspaceId === workspaceId)
-  
-  // Calculate campaign status based on dates
-  const getCampaignStatus = (campaign: Campaign): { status: string; label: string; color: string } => {
-    const now = new Date()
-    
-    // If campaign is manually paused, show paused
-    if (campaign.status === 'paused') {
-      return { status: 'paused', label: 'Paused', color: 'bg-gray-100 text-gray-700' }
-    }
-    
-    // Calculate based on dates if available
-    if (campaign.startDate && campaign.endDate) {
-      const startDate = new Date(campaign.startDate)
-      const endDate = new Date(campaign.endDate)
-      
-      if (now < startDate) {
-        return { status: 'scheduled', label: 'Scheduled', color: 'bg-blue-100 text-blue-700' }
-      } else if (now >= startDate && now <= endDate) {
-        return { status: 'running', label: 'Running', color: 'bg-orange-100 text-orange-700' }
-      } else if (now > endDate) {
-        return { status: 'finished', label: 'Finished', color: 'bg-green-100 text-green-700' }
-      }
-    }
-    
-    // Fallback to stored status with better labels
-    const statusMap: Record<string, { label: string; color: string }> = {
-      'draft': { label: 'Scheduled', color: 'bg-blue-100 text-blue-700' },
-      'active': { label: 'Running', color: 'bg-orange-100 text-orange-700' },
-      'completed': { label: 'Finished', color: 'bg-green-100 text-green-700' },
-      'paused': { label: 'Paused', color: 'bg-gray-100 text-gray-700' }
-    }
-    
-    const mapped = statusMap[campaign.status] || { label: 'Draft', color: 'bg-gray-100 text-gray-700' }
-    return { status: campaign.status, label: mapped.label, color: mapped.color }
-  }
 
   // Filter campaigns
   const getFilteredCampaigns = () => {
@@ -313,25 +278,33 @@ export default function CampaignsPage() {
   // Group campaigns by status
   const groupedCampaigns = React.useMemo(() => {
     const groups: {
+      planning: Campaign[]
+      inReview: Campaign[]
       scheduled: Campaign[]
       running: Campaign[]
-      finished: Campaign[]
+      published: Campaign[]
       paused: Campaign[]
     } = {
+      planning: [],
+      inReview: [],
       scheduled: [],
       running: [],
-      finished: [],
+      published: [],
       paused: []
     }
 
     filteredCampaigns.forEach(campaign => {
       const status = getCampaignStatus(campaign)
-      if (status.status === 'scheduled') {
+      if (status.status === 'planning') {
+        groups.planning.push(campaign)
+      } else if (status.status === 'in_review') {
+        groups.inReview.push(campaign)
+      } else if (status.status === 'scheduled') {
         groups.scheduled.push(campaign)
       } else if (status.status === 'running') {
         groups.running.push(campaign)
-      } else if (status.status === 'finished') {
-        groups.finished.push(campaign)
+      } else if (status.status === 'published') {
+        groups.published.push(campaign)
       } else if (status.status === 'paused') {
         groups.paused.push(campaign)
       }
@@ -367,17 +340,14 @@ export default function CampaignsPage() {
   // Calculate stats for scorecards
   const campaignStats = {
     total: workspaceCampaigns.length,
+    planning: workspaceCampaigns.filter(c => getCampaignStatus(c).status === 'planning').length,
+    inReview: workspaceCampaigns.filter(c => getCampaignStatus(c).status === 'in_review').length,
     running: workspaceCampaigns.filter(c => getCampaignStatus(c).status === 'running').length,
     scheduled: workspaceCampaigns.filter(c => getCampaignStatus(c).status === 'scheduled').length,
-    finished: workspaceCampaigns.filter(c => getCampaignStatus(c).status === 'finished').length,
+    published: workspaceCampaigns.filter(c => getCampaignStatus(c).status === 'published').length,
     totalPosts: workspaceCampaigns.reduce((sum, c) => sum + getCampaignPostsCount(c.id), 0),
   }
 
-  const handleCampaignUpdated = async () => {
-    await refreshData()
-    setUpdateDialogOpen(false)
-    setSelectedCampaign(null)
-  }
 
   const handleDeleteCampaign = async () => {
     if (!deletingCampaign || !user?.uid) return
@@ -432,12 +402,11 @@ export default function CampaignsPage() {
           icon={Megaphone}
           action={
           <Button
-            onClick={() => setCreateModalOpen(true)}
+            onClick={() => router.push(`/workspace/${workspaceId}/campaigns/create`)}
             className="bg-palette-gold hover:bg-palette-gold/90 text-palette-navy font-semibold text-sm sm:text-base w-full sm:w-auto"
           >
             <Plus className="h-4 w-4 mr-2" />
-            <span className="hidden sm:inline">Create Campaign</span>
-            <span className="sm:hidden">Create</span>
+            <span>Create Campaign</span>
           </Button>
           }
         />
@@ -448,14 +417,14 @@ export default function CampaignsPage() {
             <Card className="border-gray-300 bg-white">
               <CardContent className="pt-6">
                 <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 bg-palette-cream rounded-lg flex items-center justify-center">
-                    <Megaphone className="h-6 w-6 text-palette-navy" />
+                  <div className="w-12 h-12 bg-yellow-50 rounded-lg flex items-center justify-center">
+                    <Lightbulb className="h-6 w-6 text-yellow-600" />
                   </div>
                   <div>
                     <p className="text-2xl font-bold text-palette-navy">
-                      {campaignStats.total}
+                      {campaignStats.planning}
                     </p>
-                    <p className="text-sm text-gray-500">Total</p>
+                    <p className="text-sm text-gray-500">Planning</p>
                   </div>
                 </div>
               </CardContent>
@@ -464,14 +433,14 @@ export default function CampaignsPage() {
             <Card className="border-gray-300 bg-white">
               <CardContent className="pt-6">
                 <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 bg-orange-50 rounded-lg flex items-center justify-center">
-                    <PlayCircle className="h-6 w-6 text-orange-600" />
+                  <div className="w-12 h-12 bg-purple-50 rounded-lg flex items-center justify-center">
+                    <Eye className="h-6 w-6 text-purple-600" />
                   </div>
                   <div>
                     <p className="text-2xl font-bold text-palette-navy">
-                      {campaignStats.running}
+                      {campaignStats.inReview}
                     </p>
-                    <p className="text-sm text-gray-500">Running</p>
+                    <p className="text-sm text-gray-500">In Review</p>
                   </div>
                 </div>
               </CardContent>
@@ -496,30 +465,30 @@ export default function CampaignsPage() {
             <Card className="border-gray-300 bg-white">
               <CardContent className="pt-6">
                 <div className="flex items-center gap-3">
+                  <div className="w-12 h-12 bg-orange-50 rounded-lg flex items-center justify-center">
+                    <PlayCircle className="h-6 w-6 text-orange-600" />
+                  </div>
+                  <div>
+                    <p className="text-2xl font-bold text-palette-navy">
+                      {campaignStats.running}
+                    </p>
+                    <p className="text-sm text-gray-500">Running</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+            
+            <Card className="border-gray-300 bg-white">
+              <CardContent className="pt-6">
+                <div className="flex items-center gap-3">
                   <div className="w-12 h-12 bg-green-50 rounded-lg flex items-center justify-center">
                     <CheckCircle2 className="h-6 w-6 text-green-600" />
                   </div>
                   <div>
                     <p className="text-2xl font-bold text-palette-navy">
-                      {campaignStats.finished}
+                      {campaignStats.published}
                     </p>
-                    <p className="text-sm text-gray-500">Finished</p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card className="border-gray-300 bg-white">
-              <CardContent className="pt-6">
-                <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 bg-purple-50 rounded-lg flex items-center justify-center">
-                    <FileText className="h-6 w-6 text-purple-600" />
-                  </div>
-                  <div>
-                    <p className="text-2xl font-bold text-palette-navy">
-                      {campaignStats.totalPosts}
-                    </p>
-                    <p className="text-sm text-gray-500">Total Posts</p>
+                    <p className="text-sm text-gray-500">Published</p>
                   </div>
                 </div>
               </CardContent>
@@ -537,7 +506,9 @@ export default function CampaignsPage() {
                 options: [
                   { value: 'scheduled', label: 'Scheduled' },
                   { value: 'running', label: 'Running' },
-                  { value: 'finished', label: 'Finished' },
+                  { value: 'planning', label: 'Planning' },
+                  { value: 'in_review', label: 'In Review' },
+                  { value: 'published', label: 'Published' },
                   { value: 'paused', label: 'Paused' },
                 ],
                 selected: statusFilter,
@@ -589,7 +560,7 @@ export default function CampaignsPage() {
             description="Create your first campaign to organize and schedule your social media posts"
             action={{
               label: 'Create Campaign',
-              onClick: () => setCreateModalOpen(true),
+              onClick: () => router.push(`/workspace/${workspaceId}/campaigns/create`),
               icon: Plus,
             }}
           />
@@ -604,12 +575,570 @@ export default function CampaignsPage() {
                   : "Create your first campaign to organize and schedule your social media posts"}
                 action={searchQuery || statusFilter.length > 0 || platformFilter.length > 0 ? undefined : {
                   label: 'Create Campaign',
-                  onClick: () => setCreateModalOpen(true),
                   icon: Plus,
+                  onClick: () => router.push(`/workspace/${workspaceId}/campaigns/create`),
                 }}
               />
             ) : (
               <div className="space-y-8">
+                {/* Planning Campaigns */}
+                {groupedCampaigns.planning.length > 0 && (
+                  <div>
+                    <button
+                      onClick={() => toggleGroup('planning')}
+                      className="mb-4 flex items-center gap-2 w-full text-left hover:opacity-80 transition-opacity"
+                    >
+                      <Lightbulb className="h-5 w-5 text-yellow-600" />
+                      <h2 className="text-lg font-semibold text-palette-navy flex-1">
+                        Planning ({groupedCampaigns.planning.length})
+                      </h2>
+                      {collapsedGroups.planning ? (
+                        <ChevronDown className="h-5 w-5 text-palette-navy/60" />
+                      ) : (
+                        <ChevronUp className="h-5 w-5 text-palette-navy/60" />
+                      )}
+                    </button>
+                    {!collapsedGroups.planning && (
+                      <div className="space-y-6">
+                        {groupedCampaigns.planning.map((campaign) => {
+                          const postsCount = getCampaignPostsCount(campaign.id)
+                          const isExpanded = expandedCampaigns.has(campaign.id)
+                          const campaignStatus = getCampaignStatus(campaign)
+                          const uniquePlatforms = getUniquePlatforms(campaign.id)
+              
+                          return (
+                            <Card 
+                              key={campaign.id} 
+                              className="border-gray-300 bg-white hover:shadow-lg hover:-translate-y-1 cursor-pointer transition-all duration-200 group overflow-hidden relative"
+                              onClick={(e) => {
+                                if ((e.target as HTMLElement).closest('button')) return
+                                if ((e.target as HTMLElement).closest('a')) return
+                                if ((e.target as HTMLElement).tagName === 'H3') return
+                                toggleCampaignPosts(campaign.id)
+                              }}
+                            >
+                              <CardContent className="py-3 px-3 sm:px-4">
+                                <div className="flex flex-wrap items-center gap-2 sm:gap-3 w-full">
+                                  <div className="relative flex-shrink-0">
+                                    <div className="w-8 h-8 sm:w-10 sm:h-10 bg-gradient-to-br from-palette-gold/20 via-blue-400/20 to-purple-400/20 rounded-lg flex items-center justify-center border border-gray-200">
+                                      <Megaphone className="h-4 w-4 sm:h-5 sm:w-5 text-palette-navy" />
+                                    </div>
+                                  </div>
+                                  <h3 
+                                    onClick={(e) => {
+                                      e.stopPropagation()
+                                      router.push(`/workspace/${workspaceId}/campaigns/${campaign.id}`)
+                                    }}
+                                    className="text-sm sm:text-base font-bold inline-block text-gray-900 hover:text-blue-600 hover:underline cursor-pointer transition-all whitespace-nowrap flex-shrink-0 min-w-fit"
+                                    title={`View ${campaign.name} details`}
+                                  >
+                                    {campaign.name}
+                                  </h3>
+                                  <div className="flex items-center gap-2 sm:gap-3 flex-wrap ml-auto">
+                                    <div className={`px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full text-xs font-medium shrink-0 ${campaignStatus.color}`}>
+                                      {campaignStatus.label}
+                                    </div>
+                                    <div className="flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full bg-blue-50 text-xs text-gray-700 shrink-0 hidden md:flex">
+                                      <CalendarDays className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-blue-600" />
+                                      <span className="whitespace-nowrap">
+                                        {campaign.startDate ? new Date(campaign.startDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : 'No start'} - 
+                                        {campaign.endDate ? new Date(campaign.endDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : 'No end'}
+                                      </span>
+                                    </div>
+                                    <div className="flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full bg-green-50 text-xs text-gray-700 shrink-0 hidden lg:flex">
+                                      <Repeat className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-green-600" />
+                                      <span className="whitespace-nowrap">{campaign.postFrequency?.replace('-', ' ') || 'N/A'}</span>
+                                    </div>
+                                    {postsCount > 0 && (
+                                      <div className="flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full bg-blue-50 text-xs text-gray-700 shrink-0">
+                                        <FileText className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-blue-600" />
+                                        <span>{postsCount}</span>
+                                      </div>
+                                    )}
+                                    {uniquePlatforms.length > 0 && (
+                                      <div className="flex items-center gap-4 shrink-0">
+                                        {uniquePlatforms.map((platform) => {
+                                          const logoPath = getPlatformLogo(platform)
+                                          return (
+                                            <div
+                                              key={platform}
+                                              className="flex items-center justify-center"
+                                              title={platform.charAt(0).toUpperCase() + platform.slice(1)}
+                                            >
+                                              {logoPath ? (
+                                                <Image
+                                                  src={logoPath}
+                                                  alt={platform}
+                                                  width={18}
+                                                  height={18}
+                                                  className="object-contain"
+                                                />
+                                              ) : (
+                                                <span className="text-[10px] font-semibold text-gray-600">
+                                                  {platform.charAt(0).toUpperCase()}
+                                                </span>
+                                              )}
+                                            </div>
+                                          )
+                                        })}
+                                      </div>
+                                    )}
+                                  </div>
+                                </div>
+                                {isExpanded && (
+                                  <div className="mt-3 pt-3 border-t border-gray-200">
+                                    {(() => {
+                                      const groupedPosts = getGroupedCampaignPosts(campaign.id)
+                                      const totalPosts = groupedPosts.scheduled.length + groupedPosts.published.length + groupedPosts.draft.length + groupedPosts.failed.length
+                                      const campaignPostGroups = collapsedPostGroups[campaign.id] || {
+                                        scheduled: false,
+                                        published: false,
+                                        draft: false,
+                                        failed: false
+                                      }
+
+                                      if (totalPosts === 0) {
+                                        return (
+                                          <div className="text-center py-8 text-sm text-gray-500">
+                                            No posts for this campaign yet
+                                          </div>
+                                        )
+                                      }
+
+                                      return (
+                                        <div className="space-y-6">
+                                          {/* Scheduled Posts */}
+                                          {groupedPosts.scheduled.length > 0 && (
+                                            <div>
+                                              <button
+                                                onClick={(e) => {
+                                                  e.stopPropagation()
+                                                  togglePostGroup(campaign.id, 'scheduled')
+                                                }}
+                                                className="mb-3 flex items-center gap-2 w-full text-left hover:opacity-80 transition-opacity"
+                                              >
+                                                <Clock className="h-4 w-4 text-blue-600" />
+                                                <h3 className="text-sm font-semibold text-palette-navy flex-1">
+                                                  Scheduled ({groupedPosts.scheduled.length})
+                                                </h3>
+                                                {campaignPostGroups.scheduled ? (
+                                                  <ChevronDown className="h-4 w-4 text-palette-navy/60" />
+                                                ) : (
+                                                  <ChevronUp className="h-4 w-4 text-palette-navy/60" />
+                                                )}
+                                              </button>
+                                              {!campaignPostGroups.scheduled && (
+                                                <PostsTable
+                                                  posts={groupedPosts.scheduled}
+                                                  campaigns={[campaign]}
+                                                  socialAccounts={socialAccounts}
+                                                  onPostClick={(post) => {
+                                                    setSelectedPost(post)
+                                                  }}
+                                                  showCheckboxes={false}
+                                                  showActions={false}
+                                                />
+                                              )}
+                                            </div>
+                                          )}
+
+                                          {/* Published Posts */}
+                                          {groupedPosts.published.length > 0 && (
+                                            <div>
+                                              <button
+                                                onClick={(e) => {
+                                                  e.stopPropagation()
+                                                  togglePostGroup(campaign.id, 'published')
+                                                }}
+                                                className="mb-3 flex items-center gap-2 w-full text-left hover:opacity-80 transition-opacity"
+                                              >
+                                                <CheckCircle2 className="h-4 w-4 text-green-600" />
+                                                <h3 className="text-sm font-semibold text-palette-navy flex-1">
+                                                  Published ({groupedPosts.published.length})
+                                                </h3>
+                                                {campaignPostGroups.published ? (
+                                                  <ChevronDown className="h-4 w-4 text-palette-navy/60" />
+                                                ) : (
+                                                  <ChevronUp className="h-4 w-4 text-palette-navy/60" />
+                                                )}
+                                              </button>
+                                              {!campaignPostGroups.published && (
+                                                <PostsTable
+                                                  posts={groupedPosts.published}
+                                                  campaigns={[campaign]}
+                                                  socialAccounts={socialAccounts}
+                                                  onPostClick={(post) => {
+                                                    setSelectedPost(post)
+                                                  }}
+                                                  showCheckboxes={false}
+                                                  showActions={false}
+                                                />
+                                              )}
+                                            </div>
+                                          )}
+
+                                          {/* Draft Posts */}
+                                          {groupedPosts.draft.length > 0 && (
+                                            <div>
+                                              <button
+                                                onClick={(e) => {
+                                                  e.stopPropagation()
+                                                  togglePostGroup(campaign.id, 'draft')
+                                                }}
+                                                className="mb-3 flex items-center gap-2 w-full text-left hover:opacity-80 transition-opacity"
+                                              >
+                                                <FileText className="h-4 w-4 text-gray-600" />
+                                                <h3 className="text-sm font-semibold text-palette-navy flex-1">
+                                                  Drafts ({groupedPosts.draft.length})
+                                                </h3>
+                                                {campaignPostGroups.draft ? (
+                                                  <ChevronDown className="h-4 w-4 text-palette-navy/60" />
+                                                ) : (
+                                                  <ChevronUp className="h-4 w-4 text-palette-navy/60" />
+                                                )}
+                                              </button>
+                                              {!campaignPostGroups.draft && (
+                                                <PostsTable
+                                                  posts={groupedPosts.draft}
+                                                  campaigns={[campaign]}
+                                                  socialAccounts={socialAccounts}
+                                                  onPostClick={(post) => {
+                                                    setSelectedPost(post)
+                                                  }}
+                                                  showCheckboxes={false}
+                                                  showActions={false}
+                                                />
+                                              )}
+                                            </div>
+                                          )}
+
+                                          {/* Failed Posts */}
+                                          {groupedPosts.failed.length > 0 && (
+                                            <div>
+                                              <button
+                                                onClick={(e) => {
+                                                  e.stopPropagation()
+                                                  togglePostGroup(campaign.id, 'failed')
+                                                }}
+                                                className="mb-3 flex items-center gap-2 w-full text-left hover:opacity-80 transition-opacity"
+                                              >
+                                                <AlertCircle className="h-4 w-4 text-red-600" />
+                                                <h3 className="text-sm font-semibold text-palette-navy flex-1">
+                                                  Failed ({groupedPosts.failed.length})
+                                                </h3>
+                                                {campaignPostGroups.failed ? (
+                                                  <ChevronDown className="h-4 w-4 text-palette-navy/60" />
+                                                ) : (
+                                                  <ChevronUp className="h-4 w-4 text-palette-navy/60" />
+                                                )}
+                                              </button>
+                                              {!campaignPostGroups.failed && (
+                                                <PostsTable
+                                                  posts={groupedPosts.failed}
+                                                  campaigns={[campaign]}
+                                                  socialAccounts={socialAccounts}
+                                                  onPostClick={(post) => {
+                                                    setSelectedPost(post)
+                                                  }}
+                                                  showCheckboxes={false}
+                                                  showActions={false}
+                                                />
+                                              )}
+                                            </div>
+                                          )}
+                                        </div>
+                                      )
+                                    })()}
+                                  </div>
+                                )}
+                              </CardContent>
+                            </Card>
+                          )
+                        })}
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* In Review Campaigns */}
+                {groupedCampaigns.inReview.length > 0 && (
+                  <div>
+                    <button
+                      onClick={() => toggleGroup('inReview')}
+                      className="mb-4 flex items-center gap-2 w-full text-left hover:opacity-80 transition-opacity"
+                    >
+                      <Eye className="h-5 w-5 text-purple-600" />
+                      <h2 className="text-lg font-semibold text-palette-navy flex-1">
+                        In Review ({groupedCampaigns.inReview.length})
+                      </h2>
+                      {collapsedGroups.inReview ? (
+                        <ChevronDown className="h-5 w-5 text-palette-navy/60" />
+                      ) : (
+                        <ChevronUp className="h-5 w-5 text-palette-navy/60" />
+                      )}
+                    </button>
+                    {!collapsedGroups.inReview && (
+                      <div className="space-y-6">
+                        {groupedCampaigns.inReview.map((campaign) => {
+                          const postsCount = getCampaignPostsCount(campaign.id)
+                          const isExpanded = expandedCampaigns.has(campaign.id)
+                          const campaignStatus = getCampaignStatus(campaign)
+                          const uniquePlatforms = getUniquePlatforms(campaign.id)
+              
+                          return (
+                            <Card 
+                              key={campaign.id} 
+                              className="border-gray-300 bg-white hover:shadow-lg hover:-translate-y-1 cursor-pointer transition-all duration-200 group overflow-hidden relative"
+                              onClick={(e) => {
+                                if ((e.target as HTMLElement).closest('button')) return
+                                if ((e.target as HTMLElement).closest('a')) return
+                                if ((e.target as HTMLElement).tagName === 'H3') return
+                                toggleCampaignPosts(campaign.id)
+                              }}
+                            >
+                              <CardContent className="py-3 px-3 sm:px-4">
+                                <div className="flex flex-wrap items-center gap-2 sm:gap-3 w-full">
+                                  <div className="relative flex-shrink-0">
+                                    <div className="w-8 h-8 sm:w-10 sm:h-10 bg-gradient-to-br from-palette-gold/20 via-blue-400/20 to-purple-400/20 rounded-lg flex items-center justify-center border border-gray-200">
+                                      <Megaphone className="h-4 w-4 sm:h-5 sm:w-5 text-palette-navy" />
+                                    </div>
+                                  </div>
+                                  <h3 
+                                    onClick={(e) => {
+                                      e.stopPropagation()
+                                      router.push(`/workspace/${workspaceId}/campaigns/${campaign.id}`)
+                                    }}
+                                    className="text-sm sm:text-base font-bold inline-block text-gray-900 hover:text-blue-600 hover:underline cursor-pointer transition-all whitespace-nowrap flex-shrink-0 min-w-fit"
+                                    title={`View ${campaign.name} details`}
+                                  >
+                                    {campaign.name}
+                                  </h3>
+                                  <div className="flex items-center gap-2 sm:gap-3 flex-wrap ml-auto">
+                                    <div className={`px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full text-xs font-medium shrink-0 ${campaignStatus.color}`}>
+                                      {campaignStatus.label}
+                                    </div>
+                                    <div className="flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full bg-blue-50 text-xs text-gray-700 shrink-0 hidden md:flex">
+                                      <CalendarDays className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-blue-600" />
+                                      <span className="whitespace-nowrap">
+                                        {campaign.startDate ? new Date(campaign.startDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : 'No start'} - 
+                                        {campaign.endDate ? new Date(campaign.endDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : 'No end'}
+                                      </span>
+                                    </div>
+                                    <div className="flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full bg-green-50 text-xs text-gray-700 shrink-0 hidden lg:flex">
+                                      <Repeat className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-green-600" />
+                                      <span className="whitespace-nowrap">{campaign.postFrequency?.replace('-', ' ') || 'N/A'}</span>
+                                    </div>
+                                    {postsCount > 0 && (
+                                      <div className="flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full bg-blue-50 text-xs text-gray-700 shrink-0">
+                                        <FileText className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-blue-600" />
+                                        <span>{postsCount}</span>
+                                      </div>
+                                    )}
+                                    {uniquePlatforms.length > 0 && (
+                                      <div className="flex items-center gap-4 shrink-0">
+                                        {uniquePlatforms.map((platform) => {
+                                          const logoPath = getPlatformLogo(platform)
+                                          return (
+                                            <div
+                                              key={platform}
+                                              className="flex items-center justify-center"
+                                              title={platform.charAt(0).toUpperCase() + platform.slice(1)}
+                                            >
+                                              {logoPath ? (
+                                                <Image
+                                                  src={logoPath}
+                                                  alt={platform}
+                                                  width={18}
+                                                  height={18}
+                                                  className="object-contain"
+                                                />
+                                              ) : (
+                                                <span className="text-[10px] font-semibold text-gray-600">
+                                                  {platform.charAt(0).toUpperCase()}
+                                                </span>
+                                              )}
+                                            </div>
+                                          )
+                                        })}
+                                      </div>
+                                    )}
+                                  </div>
+                                </div>
+                                {isExpanded && (
+                                  <div className="mt-3 pt-3 border-t border-gray-200">
+                                    {(() => {
+                                      const groupedPosts = getGroupedCampaignPosts(campaign.id)
+                                      const totalPosts = groupedPosts.scheduled.length + groupedPosts.published.length + groupedPosts.draft.length + groupedPosts.failed.length
+                                      const campaignPostGroups = collapsedPostGroups[campaign.id] || {
+                                        scheduled: false,
+                                        published: false,
+                                        draft: false,
+                                        failed: false
+                                      }
+
+                                      if (totalPosts === 0) {
+                                        return (
+                                          <div className="text-center py-8 text-sm text-gray-500">
+                                            No posts for this campaign yet
+                                          </div>
+                                        )
+                                      }
+
+                                      return (
+                                        <div className="space-y-6">
+                                          {/* Scheduled Posts */}
+                                          {groupedPosts.scheduled.length > 0 && (
+                                            <div>
+                                              <button
+                                                onClick={(e) => {
+                                                  e.stopPropagation()
+                                                  togglePostGroup(campaign.id, 'scheduled')
+                                                }}
+                                                className="mb-3 flex items-center gap-2 w-full text-left hover:opacity-80 transition-opacity"
+                                              >
+                                                <Clock className="h-4 w-4 text-blue-600" />
+                                                <h3 className="text-sm font-semibold text-palette-navy flex-1">
+                                                  Scheduled ({groupedPosts.scheduled.length})
+                                                </h3>
+                                                {campaignPostGroups.scheduled ? (
+                                                  <ChevronDown className="h-4 w-4 text-palette-navy/60" />
+                                                ) : (
+                                                  <ChevronUp className="h-4 w-4 text-palette-navy/60" />
+                                                )}
+                                              </button>
+                                              {!campaignPostGroups.scheduled && (
+                                                <PostsTable
+                                                  posts={groupedPosts.scheduled}
+                                                  campaigns={[campaign]}
+                                                  socialAccounts={socialAccounts}
+                                                  onPostClick={(post) => {
+                                                    setSelectedPost(post)
+                                                  }}
+                                                  showCheckboxes={false}
+                                                  showActions={false}
+                                                />
+                                              )}
+                                            </div>
+                                          )}
+
+                                          {/* Published Posts */}
+                                          {groupedPosts.published.length > 0 && (
+                                            <div>
+                                              <button
+                                                onClick={(e) => {
+                                                  e.stopPropagation()
+                                                  togglePostGroup(campaign.id, 'published')
+                                                }}
+                                                className="mb-3 flex items-center gap-2 w-full text-left hover:opacity-80 transition-opacity"
+                                              >
+                                                <CheckCircle2 className="h-4 w-4 text-green-600" />
+                                                <h3 className="text-sm font-semibold text-palette-navy flex-1">
+                                                  Published ({groupedPosts.published.length})
+                                                </h3>
+                                                {campaignPostGroups.published ? (
+                                                  <ChevronDown className="h-4 w-4 text-palette-navy/60" />
+                                                ) : (
+                                                  <ChevronUp className="h-4 w-4 text-palette-navy/60" />
+                                                )}
+                                              </button>
+                                              {!campaignPostGroups.published && (
+                                                <PostsTable
+                                                  posts={groupedPosts.published}
+                                                  campaigns={[campaign]}
+                                                  socialAccounts={socialAccounts}
+                                                  onPostClick={(post) => {
+                                                    setSelectedPost(post)
+                                                  }}
+                                                  showCheckboxes={false}
+                                                  showActions={false}
+                                                />
+                                              )}
+                                            </div>
+                                          )}
+
+                                          {/* Draft Posts */}
+                                          {groupedPosts.draft.length > 0 && (
+                                            <div>
+                                              <button
+                                                onClick={(e) => {
+                                                  e.stopPropagation()
+                                                  togglePostGroup(campaign.id, 'draft')
+                                                }}
+                                                className="mb-3 flex items-center gap-2 w-full text-left hover:opacity-80 transition-opacity"
+                                              >
+                                                <FileText className="h-4 w-4 text-gray-600" />
+                                                <h3 className="text-sm font-semibold text-palette-navy flex-1">
+                                                  Drafts ({groupedPosts.draft.length})
+                                                </h3>
+                                                {campaignPostGroups.draft ? (
+                                                  <ChevronDown className="h-4 w-4 text-palette-navy/60" />
+                                                ) : (
+                                                  <ChevronUp className="h-4 w-4 text-palette-navy/60" />
+                                                )}
+                                              </button>
+                                              {!campaignPostGroups.draft && (
+                                                <PostsTable
+                                                  posts={groupedPosts.draft}
+                                                  campaigns={[campaign]}
+                                                  socialAccounts={socialAccounts}
+                                                  onPostClick={(post) => {
+                                                    setSelectedPost(post)
+                                                  }}
+                                                  showCheckboxes={false}
+                                                  showActions={false}
+                                                />
+                                              )}
+                                            </div>
+                                          )}
+
+                                          {/* Failed Posts */}
+                                          {groupedPosts.failed.length > 0 && (
+                                            <div>
+                                              <button
+                                                onClick={(e) => {
+                                                  e.stopPropagation()
+                                                  togglePostGroup(campaign.id, 'failed')
+                                                }}
+                                                className="mb-3 flex items-center gap-2 w-full text-left hover:opacity-80 transition-opacity"
+                                              >
+                                                <AlertCircle className="h-4 w-4 text-red-600" />
+                                                <h3 className="text-sm font-semibold text-palette-navy flex-1">
+                                                  Failed ({groupedPosts.failed.length})
+                                                </h3>
+                                                {campaignPostGroups.failed ? (
+                                                  <ChevronDown className="h-4 w-4 text-palette-navy/60" />
+                                                ) : (
+                                                  <ChevronUp className="h-4 w-4 text-palette-navy/60" />
+                                                )}
+                                              </button>
+                                              {!campaignPostGroups.failed && (
+                                                <PostsTable
+                                                  posts={groupedPosts.failed}
+                                                  campaigns={[campaign]}
+                                                  socialAccounts={socialAccounts}
+                                                  onPostClick={(post) => {
+                                                    setSelectedPost(post)
+                                                  }}
+                                                  showCheckboxes={false}
+                                                  showActions={false}
+                                                />
+                                              )}
+                                            </div>
+                                          )}
+                                        </div>
+                                      )
+                                    })()}
+                                  </div>
+                                )}
+                              </CardContent>
+                            </Card>
+                          )
+                        })}
+                      </div>
+                    )}
+                  </div>
+                )}
+
                 {/* Scheduled Campaigns */}
                 {groupedCampaigns.scheduled.length > 0 && (
                   <div>
@@ -632,7 +1161,7 @@ export default function CampaignsPage() {
                         {groupedCampaigns.scheduled.map((campaign) => {
               const postsCount = getCampaignPostsCount(campaign.id)
               const isExpanded = expandedCampaigns.has(campaign.id)
-              const campaignStatus = getCampaignStatus(campaign)
+                          const campaignStatus = getCampaignStatus(campaign)
                           const uniquePlatforms = getUniquePlatforms(campaign.id)
               
               return (
@@ -1169,25 +1698,25 @@ export default function CampaignsPage() {
                 )}
 
                 {/* Finished Campaigns */}
-                {groupedCampaigns.finished.length > 0 && (
+                {groupedCampaigns.published.length > 0 && (
                   <div>
                           <button
-                      onClick={() => toggleGroup('finished')}
+                      onClick={() => toggleGroup('published')}
                       className="mb-4 flex items-center gap-2 w-full text-left hover:opacity-80 transition-opacity"
                     >
-                      <CheckCircle2 className="h-5 w-5 text-green-600" />
+                      <CheckCircle2 className="h-5 w-5 text-purple-600" />
                       <h2 className="text-lg font-semibold text-palette-navy flex-1">
-                        Finished ({groupedCampaigns.finished.length})
+                        Published ({groupedCampaigns.published.length})
                       </h2>
-                      {collapsedGroups.finished ? (
+                      {collapsedGroups.published ? (
                         <ChevronDown className="h-5 w-5 text-palette-navy/60" />
                       ) : (
                         <ChevronUp className="h-5 w-5 text-palette-navy/60" />
                       )}
                     </button>
-                    {!collapsedGroups.finished && (
+                    {!collapsedGroups.published && (
                       <div className="space-y-6">
-                        {groupedCampaigns.finished.map((campaign) => {
+                        {groupedCampaigns.published.map((campaign) => {
                           const postsCount = getCampaignPostsCount(campaign.id)
                           const isExpanded = expandedCampaigns.has(campaign.id)
                           const campaignStatus = getCampaignStatus(campaign)
@@ -1451,22 +1980,6 @@ export default function CampaignsPage() {
         )}
       </div>
 
-      {/* Update Campaign Dialog */}
-      {selectedCampaign && (
-        <CreateCampaignModal
-          open={updateDialogOpen}
-          onOpenChange={(open) => {
-            setUpdateDialogOpen(open)
-            if (!open) {
-              setSelectedCampaign(null)
-            }
-          }}
-          workspaceId={workspaceId}
-          campaign={selectedCampaign}
-          onSuccess={handleCampaignUpdated}
-        />
-      )}
-
       {/* Delete Campaign Confirmation Dialog */}
       <AlertDialog open={!!deletingCampaign} onOpenChange={(open) => !open && setDeletingCampaign(null)}>
         <AlertDialogContent className="bg-white border-gray-200">
@@ -1490,12 +2003,6 @@ export default function CampaignsPage() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-      {/* Create Campaign Modal */}
-      <CreateCampaignModal
-        open={createModalOpen}
-        onOpenChange={setCreateModalOpen}
-        workspaceId={workspaceId}
-      />
       
       {/* Post Preview Dialog */}
       {selectedPost && (

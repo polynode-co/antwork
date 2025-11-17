@@ -21,7 +21,12 @@ import {
   XCircle,
   FileText,
   ChevronLeft,
-  ChevronRight
+  ChevronRight,
+  Layout,
+  Palette,
+  Target,
+  MessageSquare,
+  Ruler
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -36,6 +41,10 @@ import { PostHoverPreviewWrapper } from '@/components/posts/post-hover-preview'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { MultiPlatformPreview } from '@/components/posts/multi-platform-preview'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { FixedActionButton } from '@/components/ui/fixed-action-button'
+import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
+import { XPreview, LinkedInPreview, FacebookPreview, ThreadsPreview, RedditPreview, GenericPreview } from '@/components/posts/platform-previews'
+import { PreviewWithHeader } from '@/components/posts/platform-previews/preview-with-header'
 
 // Small monthly calendar showing expected publish dates
 function ScheduleOverviewCalendar({ posts, campaigns, campaignId, className = '', onOpenPost }: { posts: ScheduledPost[]; campaigns: Campaign[]; campaignId: string; className?: string; onOpenPost: (post: ScheduledPost) => void }) {
@@ -197,8 +206,9 @@ export default function CampaignReviewPage() {
   const workspaceId = params.workspaceId as string
   const campaignId = params.campaignId as string
   
-  const { campaigns, scheduledPosts, refreshPosts, currentWorkspace } = useWorkspace()
+  const { campaigns, scheduledPosts, refreshPosts, refreshData, currentWorkspace } = useWorkspace()
   const { user } = useAuth()
+  const { socialAccounts } = useSocialAccounts()
   
   const [selectedPosts, setSelectedPosts] = React.useState<Set<string>>(new Set())
   // Track review decisions: 'approve', 'draft', or 'discard'
@@ -217,13 +227,122 @@ export default function CampaignReviewPage() {
   const [editingDateTime, setEditingDateTime] = React.useState<{ postId: string; field: 'date' | 'time' } | null>(null)
   const [editDateTimeDate, setEditDateTimeDate] = React.useState('')
   const [editDateTimeTime, setEditDateTimeTime] = React.useState('')
+  const [plan, setPlan] = React.useState<{
+    posts?: Array<{
+      scheduledFor: string;
+      suggestedTime?: string;
+      postStructure?: string | string[];
+      theme?: string | string[];
+      primaryPurpose?: string | string[];
+      toneOfVoice?: string | string[];
+      length?: string;
+    }>;
+  } | null>(null)
+  
+  // Preview mode state
+  const [previewMode, setPreviewMode] = React.useState(false) // true = Preview All, false = Review All
+  const [collapsedPosts, setCollapsedPosts] = React.useState<Set<string>>(new Set()) // Posts with collapsed edit box
   
   const campaign = campaigns.find(c => c.id === campaignId)
   
-  // Check if review has already been completed - redirect if so
+  // Fetch plan to get post specifications
+  React.useEffect(() => {
+    const fetchPlan = async () => {
+      try {
+        const response = await fetch(`/api/campaigns/${campaignId}/plan`)
+        if (response.ok) {
+          const data = await response.json()
+          setPlan(data.plan)
+        }
+      } catch (error) {
+        console.error('Error fetching plan:', error)
+      }
+    }
+    
+    if (campaignId) {
+      fetchPlan()
+    }
+  }, [campaignId])
+  
+  // Helper function to get account for a platform
+  const getAccountForPlatform = (platform: string) => {
+    return socialAccounts.find(account => account.platform === platform && account.isActive)
+  }
+
+  // Helper function to render platform preview
+  const renderPlatformPreview = (post: ScheduledPost, platform: string, theme: 'light' | 'dark' = 'light') => {
+    const account = getAccountForPlatform(platform)
+    if (!account) {
+      return (
+        <div className="text-sm text-gray-500 p-4 bg-gray-50 rounded-lg border border-gray-200">
+          No active account found for {platform}
+        </div>
+      )
+    }
+
+    switch (platform) {
+      case 'x':
+        return <XPreview post={post} account={account} theme={theme} />
+      case 'linkedin':
+        return <LinkedInPreview post={post} account={account} theme={theme} />
+      case 'facebook':
+        return <FacebookPreview post={post} account={account} theme={theme} />
+      case 'threads':
+        return <ThreadsPreview post={post} account={account} theme={theme} />
+      case 'reddit':
+        return <RedditPreview post={post} account={account} theme={theme} />
+      default:
+        return <GenericPreview post={post} account={account} theme={theme} />
+    }
+  }
+
+  // Helper function to toggle post collapse
+  const togglePostCollapse = (postId: string) => {
+    const newCollapsed = new Set(collapsedPosts)
+    if (newCollapsed.has(postId)) {
+      newCollapsed.delete(postId)
+    } else {
+      newCollapsed.add(postId)
+    }
+    setCollapsedPosts(newCollapsed)
+  }
+
+  // Helper function to match a post to a plan entry
+  const getPostPlanDetails = (post: ScheduledPost) => {
+    if (!plan || !plan.posts) return null
+    
+    // Match by scheduled date/time (within 1 hour tolerance)
+    const postDate = new Date(post.scheduledFor)
+    const postTime = postDate.getHours() * 60 + postDate.getMinutes()
+    
+    const matchedPlanPost = plan.posts.find((planPost: {
+      scheduledFor: string;
+      suggestedTime?: string;
+      postStructure?: string | string[];
+      theme?: string | string[];
+      primaryPurpose?: string | string[];
+      toneOfVoice?: string | string[];
+      length?: string;
+    }) => {
+      const planDate = new Date(planPost.scheduledFor)
+      if (planPost.suggestedTime) {
+        const [hours, minutes] = planPost.suggestedTime.split(':')
+        planDate.setHours(parseInt(hours || '9'), parseInt(minutes || '0'), 0, 0)
+      }
+      const planTime = planDate.getHours() * 60 + planDate.getMinutes()
+      
+      // Match if same date and time is within 1 hour
+      const sameDate = planDate.toDateString() === postDate.toDateString()
+      const timeDiff = Math.abs(planTime - postTime)
+      return sameDate && timeDiff <= 60
+    })
+    
+    return matchedPlanPost
+  }
+  
+  // Check if review has already been completed - redirect if so (without toast)
   React.useEffect(() => {
     if (campaign && campaign.reviewCompletedAt) {
-      toast.info('Review for this campaign has already been completed')
       router.push(`/workspace/${workspaceId}/campaigns/${campaignId}`)
     }
   }, [campaign, campaignId, workspaceId, router])
@@ -486,11 +605,14 @@ export default function CampaignReviewPage() {
         // Reset the initial load flag so new decisions can be loaded if needed
         hasLoadedInitialDecisions.current = false
         
-        // Refresh posts to show updated status
+        // Refresh posts and campaigns to show updated status
         await refreshPosts()
+        await refreshData()
         
-        // Show success message and redirect to campaign page
+        // Show success message
         toast.success(data.message || 'Review completed successfully')
+        
+        // Redirect to campaign overview page
         router.push(`/workspace/${workspaceId}/campaigns/${campaignId}`)
       } else {
         toast.error(data.error || 'Failed to finish review')
@@ -690,20 +812,44 @@ export default function CampaignReviewPage() {
 
         {/* Action Buttons */}
         <div className="mb-6 flex items-center justify-between gap-4 flex-wrap">
-          <Button
-            variant="outline"
-            onClick={handleSelectAll}
-            className={`border-2 transition-all ${
-              selectedPosts.size === draftPosts.length && draftPosts.length > 0
-                ? 'bg-palette-gold border-palette-gold text-palette-navy hover:bg-palette-gold/90'
-                : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50'
-            }`}
-          >
-            <CheckCheck className={`h-4 w-4 mr-2 ${selectedPosts.size === draftPosts.length && draftPosts.length > 0 ? 'text-palette-navy' : 'text-gray-600'}`} />
-            {selectedPosts.size > 0 
-              ? `${selectedPosts.size} selected` 
-              : 'Select All'}
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              onClick={handleSelectAll}
+              className={`border-2 transition-all ${
+                selectedPosts.size === draftPosts.length && draftPosts.length > 0
+                  ? 'bg-palette-gold border-palette-gold text-palette-navy hover:bg-palette-gold/90'
+                  : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50'
+              }`}
+            >
+              <CheckCheck className={`h-4 w-4 mr-2 ${selectedPosts.size === draftPosts.length && draftPosts.length > 0 ? 'text-palette-navy' : 'text-gray-600'}`} />
+              {selectedPosts.size > 0 
+                ? `${selectedPosts.size} selected` 
+                : 'Select All'}
+            </Button>
+            
+            <Button
+              variant="outline"
+              onClick={() => setPreviewMode(!previewMode)}
+              className={`border-2 transition-all ${
+                previewMode
+                  ? 'bg-blue-50 border-blue-300 text-blue-700 hover:bg-blue-100'
+                  : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50'
+              }`}
+            >
+              {previewMode ? (
+                <>
+                  <FileText className="h-4 w-4 mr-2" />
+                  Review All
+                </>
+              ) : (
+                <>
+                  <Eye className="h-4 w-4 mr-2" />
+                  Preview All
+                </>
+              )}
+            </Button>
+          </div>
           
           <div className="flex gap-2 flex-wrap">
             {selectedPosts.size > 0 && (
@@ -742,10 +888,48 @@ export default function CampaignReviewPage() {
             const isMarkedForApproval = isPostMarkedForApproval(post.id)
             const isMarkedAsDraft = isPostMarkedAsDraft(post.id)
             const isMarkedForDiscard = isPostMarkedForDiscard(post.id)
+            const isCollapsed = collapsedPosts.has(post.id)
+            const showPreview = previewMode || isCollapsed
             
             // Only show draft posts that don't have a decision yet
             if (post.status === 'scheduled') {
               return null
+            }
+            
+            // When collapsed or in preview mode, show just the previews without card wrapper
+            if ((isCollapsed && !previewMode) || previewMode) {
+              return (
+                <div key={post.id} className="relative">
+                  {/* Expand Button - Show when collapsed (but not in preview mode) */}
+                  {isCollapsed && !previewMode && (
+                    <div className="absolute right-0 top-1/2 -translate-y-1/2 translate-x-1/2 z-20">
+                      <Button
+                        variant="outline"
+                        size="icon"
+                        onClick={() => togglePostCollapse(post.id)}
+                        className="h-10 w-10 rounded-full bg-white border-gray-300 shadow-lg hover:bg-gray-50 transition-all hover:scale-110"
+                        aria-label="Expand edit box"
+                      >
+                        <ChevronLeft className="h-5 w-5 text-gray-700" />
+                      </Button>
+                    </div>
+                  )}
+                  
+                  {/* Show previews in 2-column grid */}
+                  <div className="grid grid-cols-2 gap-6">
+                    {post.platforms.map((platform) => {
+                      const account = getAccountForPlatform(platform)
+                      if (!account) return null
+                      
+                      return (
+                        <PreviewWithHeader key={platform} account={account}>
+                          {(theme) => renderPlatformPreview(post, platform, theme)}
+                        </PreviewWithHeader>
+                      )
+                    })}
+                  </div>
+                </div>
+              )
             }
             
             return (
@@ -761,6 +945,21 @@ export default function CampaignReviewPage() {
                     : 'bg-white'
                 }`}
               >
+                {/* Collapse Button - Positioned on right border in the middle */}
+                {!showPreview && (
+                  <div className="absolute right-0 top-1/2 -translate-y-1/2 translate-x-1/2 z-20">
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      onClick={() => togglePostCollapse(post.id)}
+                      className="h-10 w-10 rounded-full bg-white border-gray-300 shadow-lg hover:bg-gray-50 transition-all hover:scale-110"
+                      aria-label="Collapse edit box"
+                    >
+                      <ChevronRight className="h-5 w-5 text-gray-700" />
+                    </Button>
+                  </div>
+                )}
+                
                 {isSelected && (
                   <div className="absolute -top-2 -right-2 w-6 h-6 bg-palette-gold rounded-full border-2 border-white shadow-md flex items-center justify-center z-10">
                     <CheckCheck className="h-4 w-4 text-palette-navy" />
@@ -791,6 +990,8 @@ export default function CampaignReviewPage() {
                     
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between mb-3">
+                        <div className="flex items-center gap-2">
+                        </div>
                         <div className="flex items-center gap-2">
                           {/* Date chip or input */}
                           {editingDateTime && editingDateTime.postId === post.id && editingDateTime.field === 'date' ? (
@@ -909,7 +1110,12 @@ export default function CampaignReviewPage() {
                                   <Button
                                     size="icon"
                                     variant="outline"
-                                    onClick={() => setPreviewPost(post)}
+                                    onClick={() => {
+                                      // Collapse the card and show preview
+                                      if (!isCollapsed) {
+                                        togglePostCollapse(post.id)
+                                      }
+                                    }}
                                     className="border-gray-300 bg-white hover:bg-gray-50 h-9 w-9"
                                   >
                                     <Eye className="h-5 w-5" />
@@ -981,100 +1187,209 @@ export default function CampaignReviewPage() {
                         </div>
                       </div>
                       
-                      {editingPost?.id === post.id ? (
-                        <>
-                          <Textarea
-                            id={`content-${post.id}`}
-                            value={editContent}
-                            onChange={(e) => setEditContent(e.target.value)}
-                            className="mb-3 text-palette-navy whitespace-pre-wrap resize-none border-0 bg-transparent p-0 focus:ring-0 focus-visible:ring-0 focus-visible:ring-offset-0"
-                            rows={Math.max(6, Math.ceil(editContent.split('\n').length * 1.5))}
-                            style={{ 
-                              fontFamily: 'inherit',
-                              fontSize: 'inherit',
-                              lineHeight: 'inherit',
-                              boxShadow: 'none',
-                              overflow: 'hidden'
-                            }}
-                            ref={(el) => {
-                              if (el) {
-                                // Set initial height to match content after render
-                                requestAnimationFrame(() => {
-                                  el.style.height = 'auto'
-                                  el.style.height = `${el.scrollHeight}px`
-                                })
-                              }
-                            }}
-                            onInput={(e) => {
-                              const target = e.target as HTMLTextAreaElement
-                              target.style.height = 'auto'
-                              target.style.height = `${target.scrollHeight}px`
-                            }}
-                            autoFocus
-                          />
-                          <div className="flex items-center gap-2">
-                            {post.platforms.map((platform) => {
-                              const config = platformConfig[platform]
-                              if (!config) return null
-                              const Icon = config.icon
-                              return (
-                                <div
-                                  key={platform}
-                                  className={`w-7 h-7 rounded-md flex items-center justify-center ${config.bgColor} ${config.color}`}
-                                  title={config.name}
-                                >
-                                  <Icon className="h-4 w-4" />
-                                </div>
-                              )
-                            })}
+                      {/* Plan Specifications Labels - Below Date/Time */}
+                      {(() => {
+                        const planDetails = getPostPlanDetails(post)
+                        if (!planDetails) return null
+                        
+                        return (
+                          <div className="flex flex-wrap gap-1.5 mb-3">
+                            {/* Purpose */}
+                            {planDetails.primaryPurpose && (
+                              <TooltipProvider delayDuration={200}>
+                                <Tooltip>
+                                  <TooltipTrigger asChild>
+                                    <span className="px-2 py-1 bg-blue-50 text-blue-700 rounded text-xs font-medium border border-blue-200 flex items-center gap-1.5 hover:bg-blue-100 hover:border-blue-300 transition-colors cursor-default">
+                                      <Target className="h-3 w-3" />
+                                      {Array.isArray(planDetails.primaryPurpose) ? planDetails.primaryPurpose[0] : planDetails.primaryPurpose}
+                                    </span>
+                                  </TooltipTrigger>
+                                  <TooltipContent className="bg-gray-800 text-white">
+                                    <p>Primary Purpose: The main goal this post aims to achieve</p>
+                                  </TooltipContent>
+                                </Tooltip>
+                              </TooltipProvider>
+                            )}
+                            {/* Structure */}
+                            {planDetails.postStructure && (
+                              <TooltipProvider delayDuration={200}>
+                                <Tooltip>
+                                  <TooltipTrigger asChild>
+                                    <span className="px-2 py-1 bg-purple-50 text-purple-700 rounded text-xs font-medium border border-purple-200 flex items-center gap-1.5 hover:bg-purple-100 hover:border-purple-300 transition-colors cursor-default">
+                                      <Layout className="h-3 w-3" />
+                                      {Array.isArray(planDetails.postStructure) ? planDetails.postStructure[0] : planDetails.postStructure}
+                                    </span>
+                                  </TooltipTrigger>
+                                  <TooltipContent className="bg-gray-800 text-white">
+                                    <p>Post Structure: The format and flow of the post content</p>
+                                  </TooltipContent>
+                                </Tooltip>
+                              </TooltipProvider>
+                            )}
+                            {/* Theme */}
+                            {planDetails.theme && (
+                              <TooltipProvider delayDuration={200}>
+                                <Tooltip>
+                                  <TooltipTrigger asChild>
+                                    <span className="px-2 py-1 bg-green-50 text-green-700 rounded text-xs font-medium border border-green-200 flex items-center gap-1.5 hover:bg-green-100 hover:border-green-300 transition-colors cursor-default">
+                                      <Palette className="h-3 w-3" />
+                                      {Array.isArray(planDetails.theme) ? planDetails.theme[0] : planDetails.theme}
+                                    </span>
+                                  </TooltipTrigger>
+                                  <TooltipContent className="bg-gray-800 text-white">
+                                    <p>Theme: The main topic or subject of the post</p>
+                                  </TooltipContent>
+                                </Tooltip>
+                              </TooltipProvider>
+                            )}
+                            {/* Length */}
+                            {planDetails.length && (
+                              <TooltipProvider delayDuration={200}>
+                                <Tooltip>
+                                  <TooltipTrigger asChild>
+                                    <span className="px-2 py-1 bg-indigo-50 text-indigo-700 rounded text-xs font-medium border border-indigo-200 flex items-center gap-1.5 hover:bg-indigo-100 hover:border-indigo-300 transition-colors cursor-default">
+                                      <Ruler className="h-3 w-3" />
+                                      {planDetails.length}
+                                    </span>
+                                  </TooltipTrigger>
+                                  <TooltipContent className="bg-gray-800 text-white">
+                                    <p>Length: The expected word count or paragraph length</p>
+                                  </TooltipContent>
+                                </Tooltip>
+                              </TooltipProvider>
+                            )}
+                            {/* Tone */}
+                            {planDetails.toneOfVoice && (
+                              <TooltipProvider delayDuration={200}>
+                                <Tooltip>
+                                  <TooltipTrigger asChild>
+                                    <span className="px-2 py-1 bg-orange-50 text-orange-700 rounded text-xs font-medium border border-orange-200 flex items-center gap-1.5 hover:bg-orange-100 hover:border-orange-300 transition-colors cursor-default">
+                                      <MessageSquare className="h-3 w-3" />
+                                      {Array.isArray(planDetails.toneOfVoice) ? planDetails.toneOfVoice[0] : planDetails.toneOfVoice}
+                                    </span>
+                                  </TooltipTrigger>
+                                  <TooltipContent className="bg-gray-800 text-white">
+                                    <p>Tone of Voice: The style and personality of the communication</p>
+                                  </TooltipContent>
+                                </Tooltip>
+                              </TooltipProvider>
+                            )}
                           </div>
-                          <div className="flex gap-2 mt-3 pt-3 border-t border-gray-200">
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={() => setEditingPost(null)}
-                              className="border-gray-300 bg-white hover:bg-gray-50"
-                            >
-                              Cancel
-                            </Button>
-                            <Button
-                              size="sm"
-                              onClick={handleSaveEdit}
-                              disabled={isSavingEdit}
-                              className="bg-palette-gold hover:bg-palette-gold/90 text-palette-navy"
-                            >
-                              {isSavingEdit ? (
-                                <>
-                                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                                  Saving...
-                                </>
-                              ) : (
-                                'Save Changes'
-                              )}
-                            </Button>
-                          </div>
-                        </>
+                        )
+                      })()}
+                      
+                      {/* Show previews when in preview mode */}
+                      {previewMode ? (
+                        <div className="space-y-4">
+                          {post.platforms.map((platform) => {
+                            const account = getAccountForPlatform(platform)
+                            if (!account) return null
+                            
+                            return (
+                              <PreviewWithHeader key={platform} account={account}>
+                                {(theme) => renderPlatformPreview(post, platform, theme)}
+                              </PreviewWithHeader>
+                            )
+                          })}
+                        </div>
                       ) : (
                         <>
-                          <p className="mb-3 text-palette-navy whitespace-pre-wrap">
-                            {renderBoldText(post.content.text)}
-                          </p>
-                          <div className="flex items-center gap-2">
-                            {post.platforms.map((platform) => {
-                              const config = platformConfig[platform]
-                              if (!config) return null
-                              const Icon = config.icon
-                              return (
-                                <div
-                                  key={platform}
-                                  className={`w-7 h-7 rounded-md flex items-center justify-center ${config.bgColor} ${config.color}`}
-                                  title={config.name}
+                          {editingPost?.id === post.id ? (
+                            <>
+                              <Textarea
+                                id={`content-${post.id}`}
+                                value={editContent}
+                                onChange={(e) => setEditContent(e.target.value)}
+                                className="mb-3 text-palette-navy whitespace-pre-wrap resize-none border-0 bg-transparent p-0 focus:ring-0 focus-visible:ring-0 focus-visible:ring-offset-0"
+                                rows={Math.max(6, Math.ceil(editContent.split('\n').length * 1.5))}
+                                style={{ 
+                                  fontFamily: 'inherit',
+                                  fontSize: 'inherit',
+                                  lineHeight: 'inherit',
+                                  boxShadow: 'none',
+                                  overflow: 'hidden'
+                                }}
+                                ref={(el) => {
+                                  if (el) {
+                                    // Set initial height to match content after render
+                                    requestAnimationFrame(() => {
+                                      el.style.height = 'auto'
+                                      el.style.height = `${el.scrollHeight}px`
+                                    })
+                                  }
+                                }}
+                                onInput={(e) => {
+                                  const target = e.target as HTMLTextAreaElement
+                                  target.style.height = 'auto'
+                                  target.style.height = `${target.scrollHeight}px`
+                                }}
+                                autoFocus
+                              />
+                              <div className="flex items-center gap-2">
+                                {post.platforms.map((platform) => {
+                                  const config = platformConfig[platform]
+                                  if (!config) return null
+                                  const Icon = config.icon
+                                  return (
+                                    <div
+                                      key={platform}
+                                      className={`w-7 h-7 rounded-md flex items-center justify-center ${config.bgColor} ${config.color}`}
+                                      title={config.name}
+                                    >
+                                      <Icon className="h-4 w-4" />
+                                    </div>
+                                  )
+                                })}
+                              </div>
+                              <div className="flex gap-2 mt-3 pt-3 border-t border-gray-200">
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => setEditingPost(null)}
+                                  className="border-gray-300 bg-white hover:bg-gray-50"
                                 >
-                                  <Icon className="h-4 w-4" />
-                                </div>
-                              )
-                            })}
-                          </div>
+                                  Cancel
+                                </Button>
+                                <Button
+                                  size="sm"
+                                  onClick={handleSaveEdit}
+                                  disabled={isSavingEdit}
+                                  className="bg-palette-gold hover:bg-palette-gold/90 text-palette-navy"
+                                >
+                                  {isSavingEdit ? (
+                                    <>
+                                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                                      Saving...
+                                    </>
+                                  ) : (
+                                    'Save Changes'
+                                  )}
+                                </Button>
+                              </div>
+                            </>
+                          ) : (
+                            <>
+                              <p className="mb-3 text-palette-navy whitespace-pre-wrap">
+                                {renderBoldText(post.content.text)}
+                              </p>
+                              <div className="flex items-center gap-2">
+                                {post.platforms.map((platform) => {
+                                  const config = platformConfig[platform]
+                                  if (!config) return null
+                                  const Icon = config.icon
+                                  return (
+                                    <div
+                                      key={platform}
+                                      className={`w-7 h-7 rounded-md flex items-center justify-center ${config.bgColor} ${config.color}`}
+                                      title={config.name}
+                                    >
+                                      <Icon className="h-4 w-4" />
+                                    </div>
+                                  )
+                                })}
+                              </div>
+                            </>
+                          )}
                         </>
                       )}
                     </div>
@@ -1136,27 +1451,16 @@ export default function CampaignReviewPage() {
 
       {/* Fixed Finish Review Button - Bottom Right */}
       {allPostsResolved && draftPosts.length > 0 && (
-        <div className="fixed bottom-6 right-6 z-50">
-          <Button
-            onClick={handleFinishReview}
-            disabled={isFinishingReview}
-            className="bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 text-white font-semibold shadow-2xl hover:shadow-3xl transition-all duration-200 px-6 py-6 text-lg rounded-full h-auto"
-            size="lg"
-            title="Finish review and process all decisions"
-          >
-            {isFinishingReview ? (
-              <>
-                <Loader2 className="h-6 w-6 mr-3 animate-spin" />
-                Processing...
-              </>
-            ) : (
-              <>
-                <CheckCheck className="h-6 w-6 mr-3" />
-                Finish Review ({pendingDecisionsCount} decision{pendingDecisionsCount === 1 ? '' : 's'})
-              </>
-            )}
-          </Button>
-        </div>
+        <FixedActionButton
+          onClick={handleFinishReview}
+          disabled={isFinishingReview}
+          loading={isFinishingReview}
+          icon={<CheckCheck className="h-6 w-6" />}
+          title="Finish review and process all decisions"
+          className="bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 text-white"
+        >
+          {isFinishingReview ? 'Processing...' : `Finish Review (${pendingDecisionsCount} decision${pendingDecisionsCount === 1 ? '' : 's'})`}
+        </FixedActionButton>
       )}
     </div>
   )

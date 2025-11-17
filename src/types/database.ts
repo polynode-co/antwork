@@ -96,6 +96,7 @@ export interface ContentGuidelines {
   formats?: string[]; // e.g., ['Image', 'Video', 'Carousel', 'Story', 'Reel']
   length?: string; // e.g., 'Short', 'Medium', 'Long'
   postingFrequency?: string; // e.g., 'Daily', 'Weekly', 'Bi-weekly'
+  includeHashtags?: string; // e.g., 'always', 'sometimes', 'never'
   contentPurpose?: string[]; // e.g., ['Educate', 'Entertain', 'Inspire', 'Promote']
   postStructure?: string[]; // e.g., ['Hook', 'Body', 'CTA']
 }
@@ -208,7 +209,7 @@ export interface Campaign {
   postFrequency: 'daily' | 'weekly' | 'bi-weekly' | 'monthly' | 'custom'; // How often to post
   createdAt: Date;
   updatedAt: Date;
-  status: 'draft' | 'active' | 'paused' | 'completed';
+  status: 'planning' | 'in_review' | 'scheduled' | 'running' | 'published' | 'paused';
   reviewCompletedAt?: Date; // Timestamp when campaign review was completed (prevents returning to review page)
   settings: {
     targetAudience?: string;
@@ -219,6 +220,24 @@ export interface Campaign {
       days: string[]; // ['monday', 'tuesday', etc.]
       times: string[]; // ['09:00', '18:00']
     };
+    // Content Guidelines fields
+    keyMessages?: string;
+    doNotMention?: string;
+    toneOfVoice?: string[];
+    contentPurpose?: string[];
+    postStructure?: string[];
+    contentFormats?: string[];
+    contentLength?: string;
+    postingFrequency?: string;
+    includeHashtags?: string;
+    // Demographics fields
+    ageRange?: string[];
+    gender?: string;
+    location?: string[];
+    incomeLevel?: string;
+    businessType?: string;
+    // Platform settings
+    platforms?: string[];
   };
 }
 
@@ -244,6 +263,11 @@ export interface ScheduledPost {
   updatedBy: string; // User ID who last updated this post
   publishedAt?: Date;
   errorMessage?: string;
+  // Planning labels from campaign plan
+  primaryPurpose?: string; // e.g., "Attract more leads", "Educate", etc.
+  postStructure?: string; // e.g., "Hook → Value → CTA"
+  theme?: string; // e.g., "Product Education"
+  toneOfVoice?: string; // e.g., "Professional"
   // Per-platform publishing status
   platformStatus?: {
     x?: 'success' | 'failed' | PlatformError | PlatformSuccess;

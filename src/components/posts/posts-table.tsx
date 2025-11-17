@@ -12,7 +12,11 @@ import {
   Trash2,
   FileText,
   Image as ImageIcon,
-  Hash
+  Hash,
+  Target,
+  Layout,
+  Palette,
+  MessageSquare
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -286,6 +290,35 @@ export function PostsTable({
                             </Badge>
                           )}
                         </div>
+                        {/* Planning Labels */}
+                        {(post.primaryPurpose || post.postStructure || post.theme || post.toneOfVoice) && (
+                          <div className="flex flex-wrap gap-1.5 mb-3">
+                            {post.primaryPurpose && (
+                              <span className="px-2 py-1 bg-blue-50 text-blue-700 rounded text-xs font-medium border border-blue-200 flex items-center gap-1.5">
+                                <Target className="h-3 w-3" />
+                                {post.primaryPurpose}
+                              </span>
+                            )}
+                            {post.postStructure && (
+                              <span className="px-2 py-1 bg-purple-50 text-purple-700 rounded text-xs font-medium border border-purple-200 flex items-center gap-1.5">
+                                <Layout className="h-3 w-3" />
+                                {post.postStructure}
+                              </span>
+                            )}
+                            {post.theme && (
+                              <span className="px-2 py-1 bg-green-50 text-green-700 rounded text-xs font-medium border border-green-200 flex items-center gap-1.5">
+                                <Palette className="h-3 w-3" />
+                                {post.theme}
+                              </span>
+                            )}
+                            {post.toneOfVoice && (
+                              <span className="px-2 py-1 bg-orange-50 text-orange-700 rounded text-xs font-medium border border-orange-200 flex items-center gap-1.5">
+                                <MessageSquare className="h-3 w-3" />
+                                {post.toneOfVoice}
+                              </span>
+                            )}
+                          </div>
+                        )}
                         <p className={`mb-3 text-base leading-relaxed line-clamp-3 ${getPostStatusTextColor(post)}`}>
                           {renderBoldText(post.content.text)}
                         </p>

@@ -414,11 +414,7 @@ export default function MediaPage() {
   }
 
   if (!currentWorkspace) {
-    return (
-      <div className="flex items-center justify-center h-full">
-        <BrandedLoading />
-      </div>
-    )
+    return <BrandedLoading variant="inline" />
   }
 
   return (
@@ -546,9 +542,7 @@ export default function MediaPage() {
 
         {/* Media Grid */}
         {loading ? (
-          <div className="flex items-center justify-center py-12">
-            <BrandedLoading />
-          </div>
+          <BrandedLoading variant="inline" message="Loading media..." />
         ) : filteredMedia.length > 0 ? (
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
             {filteredMedia.map((file) => {
@@ -584,6 +578,31 @@ export default function MediaPage() {
                               target.style.display = 'none';
                             }}
                           />
+                        );
+                      })()
+                    ) : file.type === 'video' ? (
+                      (() => {
+                        // Check if it's a Firebase Storage URL
+                        const isFirebaseStorage = file.url.includes('firebasestorage.googleapis.com');
+                        const videoUrl = isFirebaseStorage 
+                          ? `/api/image/proxy?url=${encodeURIComponent(file.url)}`
+                          : file.url;
+                        return (
+                          <video
+                            src={videoUrl}
+                            className="w-full h-full object-cover"
+                            preload="metadata"
+                            muted
+                            playsInline
+                            onError={(e) => {
+                              // Fallback if video fails to load
+                              const target = e.target as HTMLVideoElement;
+                              target.style.display = 'none';
+                            }}
+                          >
+                            <source src={videoUrl} type="video/mp4" />
+                            Your browser does not support the video tag.
+                          </video>
                         );
                       })()
                     ) : (
@@ -806,11 +825,27 @@ export default function MediaPage() {
                     })()}
                   </div>
                 ) : selectedMedia.type === 'video' ? (
-                  <video 
-                    src={selectedMedia.url} 
-                    controls
-                    className="max-w-full max-h-full"
-                  />
+                  (() => {
+                    // Check if it's a Firebase Storage URL
+                    const isFirebaseStorage = selectedMedia.url.includes('firebasestorage.googleapis.com');
+                    const videoUrl = isFirebaseStorage 
+                      ? `/api/image/proxy?url=${encodeURIComponent(selectedMedia.url)}`
+                      : selectedMedia.url;
+                    return (
+                      <video 
+                        src={videoUrl} 
+                        controls
+                        className="max-w-full max-h-full"
+                        preload="metadata"
+                        onError={(e) => {
+                          console.error('Video load error:', e);
+                        }}
+                      >
+                        <source src={videoUrl} type="video/mp4" />
+                        Your browser does not support the video tag.
+                      </video>
+                    );
+                  })()
                 ) : (
                   <File className="w-24 h-24 text-gray-400" />
                 )}

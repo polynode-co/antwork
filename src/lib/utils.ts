@@ -7,41 +7,66 @@ export function cn(...inputs: ClassValue[]) {
 }
 
 /**
- * Renders text with markdown-style bold formatting (*text* becomes bold)
+ * Renders text with markdown-style bold formatting (**text** or *text* becomes bold)
+ * and URLs styled in blue (text-blue-600)
  * @param text - The text to render
- * @returns React elements with bold formatting applied
+ * @returns React elements with bold formatting and blue links applied
  */
 export function renderBoldText(text: string): React.ReactNode {
   if (!text) return text
   
-  // Split text by *text* pattern, capturing the content
   const parts: React.ReactNode[] = []
-  const regex = /\*([^*]+)\*/g
   let lastIndex = 0
-  let match
   let key = 0
+  
+  // Combine both patterns - prioritize bold, then URLs
+  // Matches: **text**, *text*, or https?://...
+  const combinedRegex = /\*\*([^*]+)\*\*|\*([^*]+)\*|(https?:\/\/[^\s]+)/g
+  let match
 
-  while ((match = regex.exec(text)) !== null) {
-    // Add text before the bold section
+  while ((match = combinedRegex.exec(text)) !== null) {
+    // Add text before the match
     if (match.index > lastIndex) {
-      parts.push(
-        React.createElement(React.Fragment, { key: `text-${key++}` }, text.substring(lastIndex, match.index))
-      )
+      const beforeText = text.substring(lastIndex, match.index)
+      if (beforeText) {
+        parts.push(
+          React.createElement(React.Fragment, { key: `text-${key++}` }, beforeText)
+        )
+      }
     }
     
-    // Add the bold section
-    parts.push(
-      React.createElement('strong', { key: `bold-${key++}` }, match[1])
-    )
+    // match[1] is for **text**, match[2] is for *text*, match[3] is for URL
+    if (match[1] || match[2]) {
+      // Bold text
+      const boldContent = match[1] || match[2]
+      parts.push(
+        React.createElement('strong', { key: `bold-${key++}` }, boldContent)
+      )
+    } else if (match[3]) {
+      // URL - style in blue
+      const url = match[3]
+      parts.push(
+        React.createElement('span', 
+          { 
+            key: `link-${key++}`, 
+            className: 'text-blue-600 hover:text-blue-700 underline'
+          }, 
+          url
+        )
+      )
+    }
     
     lastIndex = match.index + match[0].length
   }
 
   // Add remaining text after the last match
   if (lastIndex < text.length) {
-    parts.push(
-      React.createElement(React.Fragment, { key: `text-${key++}` }, text.substring(lastIndex))
-    )
+    const remainingText = text.substring(lastIndex)
+    if (remainingText) {
+      parts.push(
+        React.createElement(React.Fragment, { key: `text-${key++}` }, remainingText)
+      )
+    }
   }
 
   // If no matches found, return original text

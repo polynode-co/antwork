@@ -140,9 +140,14 @@ export async function GET(request: NextRequest) {
       .limit(1)
       .get();
 
+    // TikTok access tokens expire in 24 hours (86400 seconds) - this is fixed by TikTok API
+    // Refresh tokens last 1 year - we'll use those for automatic refresh
+    // Store the actual expiration time from TikTok
     const expiresAt = expires_in
       ? admin.firestore.Timestamp.fromDate(new Date(Date.now() + expires_in * 1000))
-      : null;
+      : admin.firestore.Timestamp.fromDate(new Date(Date.now() + 24 * 60 * 60 * 1000)); // Default to 24 hours if not provided
+    
+    console.log(`TikTok token info: access token expires in ${expires_in || 86400} seconds (${((expires_in || 86400) / 3600).toFixed(1)} hours). Refresh token valid for 1 year.`);
 
     const accountData: Record<string, unknown> = {
       workspaceId: workspaceId,
@@ -153,22 +158,26 @@ export async function GET(request: NextRequest) {
       isActive: true,
       lastSyncAt: admin.firestore.FieldValue.serverTimestamp(),
       accessToken: access_token,
+      expiresAt: expiresAt, // Always set expiration
     };
 
+    // Always store refresh token if provided (TikTok provides refresh tokens that last 1 year)
     if (refresh_token) {
       accountData.refreshToken = refresh_token;
-    }
-
-    if (expiresAt) {
-      accountData.expiresAt = expiresAt;
+      console.log('✓ TikTok refresh token stored (valid for 1 year)');
+    } else {
+      console.warn('⚠️ TikTok did not provide a refresh token - user will need to reconnect in 24 hours');
     }
 
     let accountDocId: string;
 
     if (!existingAccounts.empty) {
-      // Update existing account
+      // Update existing account (reconnection - update connectedAt)
       accountDocId = existingAccounts.docs[0].id;
-      await adminDb.collection('social_accounts').doc(accountDocId).update(accountData);
+      await adminDb.collection('social_accounts').doc(accountDocId).update({
+        ...accountData,
+        connectedAt: admin.firestore.FieldValue.serverTimestamp(),
+      });
     } else {
       // Check social account limit before creating new account
       try {

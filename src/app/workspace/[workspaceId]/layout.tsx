@@ -47,20 +47,12 @@ export default function WorkspaceLayout({ children }: { children: React.ReactNod
 
   // Show loading while setting up
   if (!mounted || authLoading || workspaceLoading) {
-    return (
-      <div className="flex items-center justify-center h-screen w-screen bg-palette-cream">
-        <BrandedLoading />
-      </div>
-    )
+    return <BrandedLoading />
   }
 
   // Show loading if workspace not found yet
   if (!workspace) {
-    return (
-      <div className="flex items-center justify-center h-screen w-screen bg-palette-cream">
-        <BrandedLoading />
-      </div>
-    )
+    return <BrandedLoading />
   }
 
   // Check if current route is calendar page

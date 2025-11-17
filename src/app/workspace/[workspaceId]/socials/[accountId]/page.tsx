@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useWorkspace } from '@/contexts/workspace-context';
 import { useAuth } from '@/components/auth/auth-context';
+import { useIsMobile } from '@/hooks/use-mobile';
 import { ArrowLeft, Calendar, Clock, CheckCircle2, AlertCircle, FileText, User, Globe, ChevronDown, ChevronUp } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -14,6 +15,8 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { toast } from 'sonner';
 import type { SocialAccount, ScheduledPost } from '@/types/database';
 import { PostsTable } from '@/components/posts/posts-table';
+import { PostPreviewDialog } from '@/components/posts/post-preview-dialog';
+import { DeletePostConfirmationDialog } from '@/components/posts/delete-post-confirmation-dialog';
 import Image from 'next/image';
 
 interface AccountStats {
@@ -30,6 +33,7 @@ export default function SocialAccountPage() {
   const router = useRouter();
   const { currentWorkspace } = useWorkspace();
   const { user } = useAuth();
+  const isMobile = useIsMobile();
   
   const workspaceId = params.workspaceId as string;
   const accountId = params.accountId as string;
@@ -38,6 +42,10 @@ export default function SocialAccountPage() {
   const [posts, setPosts] = useState<ScheduledPost[]>([]);
   const [stats, setStats] = useState<AccountStats | null>(null);
   const [loading, setLoading] = useState(true);
+  const [selectedPost, setSelectedPost] = useState<ScheduledPost | null>(null);
+  const [postToDelete, setPostToDelete] = useState<ScheduledPost | null>(null);
+  const [showDeleteConfirmation, setShowDeleteConfirmation] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
   const [collapsedGroups, setCollapsedGroups] = useState<{
     scheduled: boolean;
     published: boolean;
@@ -165,7 +173,77 @@ export default function SocialAccountPage() {
   };
 
   const handlePostClick = (post: ScheduledPost) => {
-    router.push(`/workspace/${workspaceId}/posts/${post.id}`);
+    // On mobile, navigate to post detail page; on desktop, show preview dialog
+    if (isMobile) {
+      router.push(`/workspace/${workspaceId}/posts/${post.id}`);
+    } else {
+      setSelectedPost(post);
+    }
+  };
+
+  const handleDeletePost = (post: ScheduledPost) => {
+    setPostToDelete(post);
+    setShowDeleteConfirmation(true);
+  };
+
+  const handleDeleteConfirm = async () => {
+    if (!postToDelete || !user?.uid) return;
+
+    setIsDeleting(true);
+    try {
+      const response = await fetch('/api/posts/delete', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ postId: postToDelete.id, userId: user.uid })
+      });
+      
+      if (response.ok) {
+        // Refresh posts
+        const refreshResponse = await fetch(
+          `/api/socials/${accountId}?workspaceId=${workspaceId}&userId=${user.uid}`
+        );
+        if (refreshResponse.ok) {
+          const data = await refreshResponse.json();
+          const postsData = data.posts.map((post: Record<string, unknown>) => ({
+            ...post,
+            scheduledFor: post.scheduledFor 
+              ? (post.scheduledFor instanceof Date 
+                  ? post.scheduledFor 
+                  : new Date(post.scheduledFor as string))
+              : new Date(),
+            createdAt: post.createdAt 
+              ? (post.createdAt instanceof Date 
+                  ? post.createdAt 
+                  : new Date(post.createdAt as string))
+              : new Date(),
+            updatedAt: post.updatedAt 
+              ? (post.updatedAt instanceof Date 
+                  ? post.updatedAt 
+                  : new Date(post.updatedAt as string))
+              : new Date(),
+            publishedAt: post.publishedAt 
+              ? (post.publishedAt instanceof Date 
+                  ? post.publishedAt 
+                  : new Date(post.publishedAt as string))
+              : null,
+          })) as ScheduledPost[];
+          setPosts(postsData);
+          setStats(data.stats);
+        }
+        toast.success('Post deleted successfully');
+        setSelectedPost(null);
+      } else {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Failed to delete post');
+      }
+    } catch (error) {
+      console.error('Error deleting post:', error);
+      toast.error(error instanceof Error ? error.message : 'Failed to delete post');
+    } finally {
+      setIsDeleting(false);
+      setShowDeleteConfirmation(false);
+      setPostToDelete(null);
+    }
   };
 
   const getAccountTypeDisplay = (type?: string) => {
@@ -226,11 +304,7 @@ export default function SocialAccountPage() {
   }, [posts]);
 
   if (loading) {
-    return (
-      <div className="flex items-center justify-center h-screen w-full bg-palette-cream">
-        <BrandedLoading />
-      </div>
-    );
+    return <BrandedLoading />;
   }
 
   if (!account) {
@@ -549,6 +623,66 @@ export default function SocialAccountPage() {
         )}
 
       </div>
+
+      {/* Post Preview Dialog */}
+      {selectedPost && (
+        <PostPreviewDialog
+          post={selectedPost}
+          campaign={undefined}
+          open={!!selectedPost}
+          onOpenChange={(open) => !open && setSelectedPost(null)}
+          onUpdate={async () => {
+            // Refresh posts after update
+            if (user?.uid) {
+              const refreshResponse = await fetch(
+                `/api/socials/${accountId}?workspaceId=${workspaceId}&userId=${user.uid}`
+              );
+              if (refreshResponse.ok) {
+                const data = await refreshResponse.json();
+                const postsData = data.posts.map((post: Record<string, unknown>) => ({
+                  ...post,
+                  scheduledFor: post.scheduledFor 
+                    ? (post.scheduledFor instanceof Date 
+                        ? post.scheduledFor 
+                        : new Date(post.scheduledFor as string))
+                    : new Date(),
+                  createdAt: post.createdAt 
+                    ? (post.createdAt instanceof Date 
+                        ? post.createdAt 
+                        : new Date(post.createdAt as string))
+                    : new Date(),
+                  updatedAt: post.updatedAt 
+                    ? (post.updatedAt instanceof Date 
+                        ? post.updatedAt 
+                        : new Date(post.updatedAt as string))
+                    : new Date(),
+                  publishedAt: post.publishedAt 
+                    ? (post.publishedAt instanceof Date 
+                        ? post.publishedAt 
+                        : new Date(post.publishedAt as string))
+                    : null,
+                })) as ScheduledPost[];
+                setPosts(postsData);
+                setStats(data.stats);
+              }
+            }
+          }}
+          onDelete={() => handleDeletePost(selectedPost)}
+        />
+      )}
+
+      {/* Delete Confirmation Dialog */}
+      <DeletePostConfirmationDialog
+        open={showDeleteConfirmation}
+        onOpenChange={(open) => {
+          setShowDeleteConfirmation(open);
+          if (!open) {
+            setPostToDelete(null);
+          }
+        }}
+        onConfirm={handleDeleteConfirm}
+        isDeleting={isDeleting}
+      />
     </div>
   );
 }

@@ -1566,9 +1566,7 @@ export default function OnboardingPage() {
 
                 {/* Connected Accounts */}
                 {loadingAccounts ? (
-                  <div className="flex items-center justify-center py-8">
-                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-palette-navy"></div>
-                  </div>
+                  <BrandedLoading variant="inline" message="Loading accounts..." size="sm" />
                 ) : connectedAccounts.length > 0 ? (
                   <div>
                     <h3 className="text-base md:text-lg font-semibold text-palette-navy mb-3 md:mb-4">Connected Accounts</h3>
@@ -1765,30 +1763,11 @@ export default function OnboardingPage() {
 
             {/* Brand Extraction Loading - Full Screen */}
             {showExtractionLoading && (
-              <div className="fixed inset-0 z-[9999] bg-palette-cream flex items-center justify-center backdrop-blur-sm">
-                <div className="text-center space-y-6">
-                  <div className="relative">
-                    <Image 
-                      src="/logo.svg" 
-                      alt="Antwork Logo" 
-                      width={64} 
-                      height={64}
-                      className="object-contain opacity-90 mx-auto"
-                    />
-                  </div>
-                  <div className="flex flex-col items-center space-y-4">
-                    <div className="w-12 h-12 border-4 border-palette-gold border-t-transparent rounded-full animate-spin"></div>
-                    <div className="space-y-2">
-                      <h2 className="text-2xl font-bold text-palette-navy">
-                        Extracting Brand Information
-                      </h2>
-                      <p className="text-palette-navy font-medium text-base text-center max-w-md mx-auto">
-                        We&apos;re analyzing your website and extracting brand information. This may take a moment...
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              </div>
+              <BrandedLoading 
+                variant="overlay" 
+                message="We're analyzing your website and extracting brand information. This may take a moment..."
+                size="md"
+              />
             )}
 
           </div>

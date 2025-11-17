@@ -34,6 +34,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { PlatformSelector } from '@/components/forms/shared/platform-selector'
 import { Clock } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import {
+  getPlatformSpecs,
+  validateMediaForPlatform,
+  getRequiredMediaTypes,
+  type MediaType,
+} from '@/lib/platform-media-specs'
 
 interface SimpleComposeFormProps {
   campaigns: Campaign[]
@@ -134,38 +140,30 @@ export function SimpleComposeForm({
       return
     }
 
-    // Check media types
-    const hasVideoFiles = mediaFiles.some(file => {
-      if (file.type === 'video') return true
-      if (file.file.type?.startsWith('video/')) return true
-      const fileName = file.file.name || file.preview || ''
-      return /\.(mp4|mov|avi|wmv|flv|webm|mkv)$/i.test(fileName)
-    })
+    // Check media types using platform specs
+    const hasVideoFiles = mediaFiles.some(file => file.type === 'video')
+    const hasImageFiles = mediaFiles.some(file => file.type === 'image')
 
-    const hasImageFiles = mediaFiles.some(file => {
-      if (file.type === 'image') return true
-      if (file.file.type?.startsWith('image/')) return true
-      const fileName = file.file.name || file.preview || ''
-      return /\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i.test(fileName)
-    })
-
-    const hasImageOrVideoFiles = hasImageFiles || hasVideoFiles
-
-    // Find platforms that should be deselected
+    // Find platforms that should be deselected based on required media
     const platformsToDeselect: string[] = []
     
     selectedPlatforms.forEach(accountId => {
       const account = socialAccounts.find(acc => acc.id === accountId)
       if (!account) return
 
-      // YouTube and TikTok require video
-      if ((account.platform === 'youtube' || account.platform === 'tiktok') && !hasVideoFiles) {
-        platformsToDeselect.push(accountId)
-      }
+      const platform = account.platform.toLowerCase()
+      const requiredTypes = getRequiredMediaTypes(platform)
       
-      // Pinterest and Instagram require image or video
-      if ((account.platform === 'pinterest' || account.platform === 'instagram') && !hasImageOrVideoFiles) {
-        platformsToDeselect.push(accountId)
+      if (requiredTypes.length > 0) {
+        const hasRequiredMedia = requiredTypes.some(type => {
+          if (type === 'video') return hasVideoFiles
+          if (type === 'image') return hasImageFiles
+          return false
+        })
+        
+        if (!hasRequiredMedia) {
+          platformsToDeselect.push(accountId)
+        }
       }
     })
 
@@ -339,57 +337,41 @@ export function SimpleComposeForm({
       }
     }
 
-    // Validate media requirements before proceeding
-    const hasVideoFiles = mediaFiles.some(file => {
-      // First check the MediaFile type property (most reliable)
-      if (file.type === 'video') {
-        return true
-      }
-      // Fallback: Check file MIME type
-      if (file.file.type?.startsWith('video/')) {
-        return true
-      }
-      // Fallback: Check file extension or URL
-      const fileName = file.file.name || file.preview || ''
-      return /\.(mp4|mov|avi|wmv|flv|webm|mkv)$/i.test(fileName)
-    })
+    // Validate media requirements using platform specs
+    const hasVideoFiles = mediaFiles.some(file => file.type === 'video')
+    const hasImageFiles = mediaFiles.some(file => file.type === 'image')
+    const hasImageOrVideoFiles = hasImageFiles || hasVideoFiles
 
-    const hasImageFiles = mediaFiles.some(file => {
-      // First check the MediaFile type property (most reliable)
-      if (file.type === 'image') {
-        return true
-      }
-      // Fallback: Check file MIME type
-      if (file.file.type?.startsWith('image/')) {
-        return true
-      }
-      // Fallback: Check file extension or URL
-      const fileName = file.file.name || file.preview || ''
-      return /\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i.test(fileName)
-    })
+    // Validate required media for each selected platform
+    const platformsMissingMedia: string[] = []
+    for (const accountId of currentPlatforms) {
+      const account = socialAccounts.find(acc => acc.id === accountId)
+      if (!account) continue
 
-    // Check if YouTube or TikTok is selected - require video
-    if (selectedPlatformNames.has('youtube') || selectedPlatformNames.has('tiktok')) {
-      if (!hasVideoFiles) {
-        const platforms = []
-        if (selectedPlatformNames.has('youtube')) platforms.push('YouTube')
-        if (selectedPlatformNames.has('tiktok')) platforms.push('TikTok')
-        toast.error(`${platforms.join(' and ')} require${platforms.length === 1 ? 's' : ''} at least one video file. Please add a video to your post.`)
-        setIsSubmitting(false)
-        return
+      const platform = account.platform.toLowerCase()
+      const requiredTypes = getRequiredMediaTypes(platform)
+      
+      if (requiredTypes.length > 0) {
+        const hasRequiredMedia = requiredTypes.some(type => {
+          if (type === 'video') return hasVideoFiles
+          if (type === 'image') return hasImageOrVideoFiles
+          return false
+        })
+        
+        if (!hasRequiredMedia) {
+          const specs = getPlatformSpecs(platform)
+          const platformName = specs?.displayName || platform
+          platformsMissingMedia.push(platformName)
+        }
       }
     }
 
-    // Check if Pinterest or Instagram is selected - require image or video
-    if (selectedPlatformNames.has('pinterest') || selectedPlatformNames.has('instagram')) {
-      if (!hasImageFiles && !hasVideoFiles) {
-        const platforms = []
-        if (selectedPlatformNames.has('pinterest')) platforms.push('Pinterest')
-        if (selectedPlatformNames.has('instagram')) platforms.push('Instagram')
-        toast.error(`${platforms.join(' and ')} require${platforms.length === 1 ? 's' : ''} at least one image or video. Please add media to your post.`)
-        setIsSubmitting(false)
-        return
-      }
+    if (platformsMissingMedia.length > 0) {
+      const requiredTypes = getRequiredMediaTypes(platformsMissingMedia[0].toLowerCase())
+      const mediaTypeNames = requiredTypes.map(t => t === 'video' ? 'video' : 'image or video').join(' or ')
+      toast.error(`${platformsMissingMedia.join(' and ')} require${platformsMissingMedia.length === 1 ? 's' : ''} at least one ${mediaTypeNames}. Please add media to your post.`)
+      setIsSubmitting(false)
+      return
     }
 
     // Use selected campaign or first campaign as default, but allow posts without campaigns
@@ -920,31 +902,119 @@ export function SimpleComposeForm({
                 // Trigger media upload
                 const input = document.createElement('input')
                 input.type = 'file'
-                // Allow PDFs only if LinkedIn is selected
-                const hasLinkedIn = selectedPlatforms.some(accountId => {
-                  const account = socialAccounts.find(acc => acc.id === accountId)
-                  return account?.platform?.toLowerCase() === 'linkedin'
-                })
-                input.accept = hasLinkedIn ? 'image/*,video/*,application/pdf' : 'image/*,video/*'
                 input.multiple = true
+
+                // Determine accepted file types based on selected platforms
+                const selectedPlatformNames = new Set<string>()
+                selectedPlatforms.forEach(accountId => {
+                  const account = socialAccounts.find(acc => acc.id === accountId)
+                  if (account?.platform) {
+                    selectedPlatformNames.add(account.platform.toLowerCase())
+                  }
+                })
+
+                // Build accept string based on platform specs
+                const acceptTypes = new Set<string>()
+                selectedPlatformNames.forEach(platform => {
+                  const specs = getPlatformSpecs(platform)
+                  if (specs) {
+                    Object.values(specs.mediaTypes).forEach(typeSpec => {
+                      if (typeSpec) {
+                        typeSpec.mimeTypes.forEach(mime => acceptTypes.add(mime))
+                      }
+                    })
+                  }
+                })
+
+                // If no platforms selected, allow common types
+                if (acceptTypes.size === 0) {
+                  input.accept = 'image/*,video/*'
+                } else {
+                  input.accept = Array.from(acceptTypes).join(',')
+                }
+
                 input.onchange = (e) => {
                   const files = (e.target as HTMLInputElement).files
-                  if (files) {
-                    const newMediaFiles: MediaFile[] = Array.from(files).map(file => {
-                      let type: 'image' | 'video' | 'pdf' | 'other' = 'other'
-                      if (file.type.startsWith('image/')) {
-                        type = 'image'
-                      } else if (file.type.startsWith('video/')) {
-                        type = 'video'
-                      } else if (file.type === 'application/pdf') {
-                        type = 'pdf'
+                  if (!files || files.length === 0) return
+
+                  const newMediaFiles: MediaFile[] = []
+                  const validationErrors: string[] = []
+
+                  // Process each file
+                  Array.from(files).forEach(file => {
+                    // Reject SVG files
+                    if (file.type === 'image/svg+xml' || file.name.toLowerCase().endsWith('.svg')) {
+                      validationErrors.push(`${file.name}: SVG files are not allowed`)
+                      return
+                    }
+
+                    // Determine media type
+                    let type: 'image' | 'video' | 'pdf' | 'other' = 'other'
+                    if (file.type.startsWith('image/')) {
+                      type = 'image'
+                    } else if (file.type.startsWith('video/')) {
+                      type = 'video'
+                    } else if (file.type === 'application/pdf') {
+                      type = 'pdf'
+                    }
+
+                    // Validate against all selected platforms
+                    let isValidForAtLeastOnePlatform = false
+                    const platformErrors: string[] = []
+
+                    selectedPlatformNames.forEach(platform => {
+                      const existingMedia = mediaFiles.map(f => ({
+                        type: (f.type === 'pdf' ? 'document' : f.type) as MediaType
+                      }))
+                      
+                      const validation = validateMediaForPlatform(
+                        platform,
+                        file,
+                        existingMedia
+                      )
+
+                      if (validation.valid) {
+                        isValidForAtLeastOnePlatform = true
+                      } else {
+                        const specs = getPlatformSpecs(platform)
+                        const platformName = specs?.displayName || platform
+                        platformErrors.push(`${platformName}: ${validation.errors.join(', ')}`)
                       }
-                      return {
+                    })
+
+                    if (!isValidForAtLeastOnePlatform && selectedPlatformNames.size > 0) {
+                      validationErrors.push(`${file.name}: ${platformErrors.join('; ')}`)
+                    } else {
+                      newMediaFiles.push({
                         file,
                         preview: URL.createObjectURL(file),
                         type
+                      })
+                    }
+                  })
+
+                  // Show errors if any
+                  if (validationErrors.length > 0) {
+                    validationErrors.forEach(error => toast.error(error))
+                  }
+
+                  // Check for mixing violations across platforms
+                  if (newMediaFiles.length > 0) {
+                    const allMediaFiles = [...mediaFiles, ...newMediaFiles]
+                    const hasImages = allMediaFiles.some(f => f.type === 'image')
+                    const hasVideos = allMediaFiles.some(f => f.type === 'video')
+
+                    // Check each platform for mixing violations
+                    selectedPlatformNames.forEach(platform => {
+                      const specs = getPlatformSpecs(platform)
+                      if (specs && hasImages && hasVideos && !specs.canMixImageAndVideo) {
+                        toast.error(`${specs.displayName} does not allow mixing images and videos in the same post.`)
+                        return
                       }
                     })
+                  }
+
+                  if (newMediaFiles.length > 0) {
                     setMediaFiles([...mediaFiles, ...newMediaFiles])
                   }
                 }

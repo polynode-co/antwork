@@ -4,6 +4,7 @@ import React from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useAuth } from '@/components/auth/auth-context'
+import { useIsMobile } from '@/hooks/use-mobile'
 import { 
   FileText,
   Clock,
@@ -34,6 +35,7 @@ export default function PostsPage() {
   const { campaigns, scheduledPosts, refreshPosts, currentWorkspace } = useWorkspace()
   const { user } = useAuth()
   const { socialAccounts } = useSocialAccounts()
+  const isMobile = useIsMobile()
   
   // State management
   const [searchQuery, setSearchQuery] = React.useState('')
@@ -221,7 +223,12 @@ export default function PostsPage() {
 
 
   const handlePostClick = (post: ScheduledPost) => {
-    setSelectedPost(post)
+    // On mobile, navigate to post detail page; on desktop, show preview dialog
+    if (isMobile) {
+      router.push(`/workspace/${workspaceId}/posts/${post.id}`)
+    } else {
+      setSelectedPost(post)
+    }
   }
 
   const handleEditPost = (post: ScheduledPost) => {
@@ -270,11 +277,7 @@ export default function PostsPage() {
   }
 
   if (!currentWorkspace) {
-    return (
-      <div className="flex items-center justify-center h-full">
-        <BrandedLoading />
-      </div>
-    )
+    return <BrandedLoading variant="inline" />
   }
 
   return (

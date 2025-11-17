@@ -2,7 +2,7 @@
 
 import React from 'react'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
-import { MessageCircle, Repeat2, Heart, BarChart3, Share } from 'lucide-react'
+import { MessageCircle, Repeat2, Heart, BarChart3, Share, FileText } from 'lucide-react'
 import Image from 'next/image'
 import { ScheduledPost } from '@/types/database'
 import { renderBoldText } from '@/lib/utils'
@@ -46,17 +46,37 @@ export function MultiPlatformPreview({
             <div className={`mt-3 rounded-2xl overflow-hidden border border-gray-200 ${
               mediaUrls.length === 1 ? '' : 'grid grid-cols-2 gap-0.5'
             }`}>
-              {mediaUrls.slice(0, 4).map((url, index) => (
-                <div key={index} className="relative bg-gray-100 aspect-video">
-                  <Image
-                    src={url}
-                    alt={`Media ${index + 1}`}
-                    fill
-                    className="object-cover"
-                    sizes="(max-width: 600px) 300px, 300px"
-                  />
-                </div>
-              ))}
+              {mediaUrls.slice(0, 4).map((url, index) => {
+                // Determine media type from URL
+                const urlLower = url.toLowerCase()
+                const isVideo = /\.(mp4|mov|avi|wmv|flv|webm|mkv|m4v|3gp)$/i.test(urlLower)
+                const isImage = /\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i.test(urlLower)
+                
+                return (
+                  <div key={index} className="relative bg-gray-100 aspect-video">
+                    {isVideo ? (
+                      <video
+                        src={url}
+                        controls
+                        className="w-full h-full object-cover"
+                        preload="metadata"
+                      />
+                    ) : isImage ? (
+                      <Image
+                        src={url}
+                        alt={`Media ${index + 1}`}
+                        fill
+                        className="object-cover"
+                        sizes="(max-width: 600px) 300px, 300px"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center text-gray-400">
+                        <FileText className="w-8 h-8" />
+                      </div>
+                    )}
+                  </div>
+                )
+              })}
             </div>
           )}
 
@@ -299,15 +319,6 @@ export function MultiPlatformPreview({
     </div>
   )
 }
-
-
-
-
-
-
-
-
-
 
 
 

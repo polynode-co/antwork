@@ -4,6 +4,7 @@ import React, { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/components/auth/auth-context';
 import { toast } from 'sonner';
+import { BrandedLoading } from '@/components/ui/branded-loading';
 
 export default function BillingPage() {
   const router = useRouter();
@@ -65,13 +66,6 @@ export default function BillingPage() {
   }, [user, router]);
 
   // Show loading while redirecting
-  return (
-    <div className="min-h-screen bg-palette-cream flex items-center justify-center">
-      <div className="text-center">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-palette-gold mx-auto mb-4"></div>
-        <p className="text-palette-navy">Redirecting...</p>
-      </div>
-    </div>
-  );
+  return <BrandedLoading message="Redirecting..." />;
 }
 

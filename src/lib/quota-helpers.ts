@@ -49,7 +49,12 @@ export async function checkSocialAccountLimit(userId: string): Promise<void> {
   const userDoc = await adminDb.collection('users').doc(userId).get();
   const userData = userDoc.data();
   const plan = (userData?.plan as PlanType) || 'starter'; // Default to starter plan
-  const onboardingCompleted = userData?.onboardingCompleted || false;
+  
+  // Note: When in trial, use the actual plan they're trialing (e.g., 'growth' for Growth trial)
+  // The plan field in the user document should already be set correctly by the webhook
+  
+  const onboardingCompleted =
+    Boolean(userData?.onboardingCompleted) || Boolean(userData?.paymentMethodCollected);
   
   // During onboarding (before plan selection), allow up to 5 social accounts
   // This matches the "starter" plan limit and allows users to connect accounts before choosing a plan
@@ -71,7 +76,7 @@ export async function checkSocialAccountLimit(userId: string): Promise<void> {
     return;
   }
   
-  // After onboarding, enforce plan limits
+  // After onboarding, enforce plan limits based on the user's actual plan
   const accountsSnapshot = await adminDb
     .collection('social_accounts')
     .where('ownerId', '==', userId)
@@ -108,6 +113,9 @@ export async function checkWorkspaceLimit(userId: string): Promise<void> {
   const userData = userDoc.data();
   const plan = (userData?.plan as PlanType) || 'starter'; // Default to starter plan
 
+  // Note: When in trial, use the actual plan they're trialing (e.g., 'growth' for Growth trial)
+  // The plan field in the user document should already be set correctly by the webhook
+
   const limit = PLAN_LIMITS.workspaces[plan];
 
   if (currentCount >= limit) {
@@ -129,9 +137,12 @@ export async function checkScheduledPostLimit(userId: string): Promise<void> {
   const userData = userDoc.data();
   const plan = (userData?.plan as PlanType) || 'starter'; // Default to starter plan
 
+  // Note: When in trial, use the actual plan they're trialing (e.g., 'growth' for Growth trial)
+  // The plan field in the user document should already be set correctly by the webhook
+
   const limit = PLAN_LIMITS.scheduledPosts[plan];
 
-  // Unlimited for business and agency
+  // Unlimited for business and agency plans
   if (limit === null) {
     return;
   }
@@ -163,6 +174,10 @@ export async function checkAICredits(userId: string, requiredCredits: number): P
   const userDoc = await adminDb.collection('users').doc(userId).get();
   const userData = userDoc.data();
   const plan = (userData?.plan as PlanType) || 'starter'; // Default to starter plan
+  
+  // Note: When in trial, use the actual plan they're trialing (e.g., 'growth' for Growth trial)
+  // The plan field in the user document should already be set correctly by the webhook
+  
   const creditsUsed = (userData?.aiCreditsUsed as number) || 0;
 
   const totalCredits = PLAN_LIMITS.aiCredits[plan];

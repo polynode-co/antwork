@@ -4,7 +4,8 @@ import React from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useAuth } from '@/components/auth/auth-context'
-import { ArrowLeft, Calendar, CalendarDays, Repeat, Edit, FileText, Clock, CheckCircle2, AlertCircle, ChevronDown, ChevronUp, Target } from 'lucide-react'
+import { useIsMobile } from '@/hooks/use-mobile'
+import { ArrowLeft, Calendar, CalendarDays, Repeat, FileText, Clock, CheckCircle2, AlertCircle, ChevronDown, ChevronUp, Target, Sparkles, Edit, Trash2, MoreVertical } from 'lucide-react'
 import Image from 'next/image'
 import { FiltersSearch } from '@/components/ui/filters-search'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
@@ -12,49 +13,30 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
-import { CreateCampaignModal } from '@/components/forms/campaigns/create-campaign-modal'
 import { PostPreviewDialog } from '@/components/posts/post-preview-dialog'
 import { PostsTable } from '@/components/posts/posts-table'
 import { BrandedLoading } from '@/components/ui/branded-loading'
 import { EmptyState } from '@/components/ui/empty-state'
-import { ScheduledPost, Campaign } from '@/types/database'
+import { ScheduledPost } from '@/types/database'
 import { POST_STATUS_COLORS } from '@/lib/status-constants'
 import { DeletePostConfirmationDialog } from '@/components/posts/delete-post-confirmation-dialog'
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 
-// Calculate campaign status based on dates
-const getCampaignStatus = (campaign: Campaign): { status: string; label: string; color: string } => {
-  const now = new Date()
-  
-  // If campaign is manually paused, show paused
-  if (campaign.status === 'paused') {
-    return { status: 'paused', label: 'Paused', color: 'bg-gray-100 text-gray-700' }
-  }
-  
-  // Calculate based on dates if available
-  if (campaign.startDate && campaign.endDate) {
-    const startDate = new Date(campaign.startDate)
-    const endDate = new Date(campaign.endDate)
-    
-    if (now < startDate) {
-      return { status: 'scheduled', label: 'Scheduled', color: 'bg-blue-100 text-blue-700' }
-    } else if (now >= startDate && now <= endDate) {
-      return { status: 'running', label: 'Running', color: 'bg-green-100 text-green-700' }
-    } else if (now > endDate) {
-      return { status: 'finished', label: 'Finished', color: 'bg-gray-100 text-gray-700' }
-    }
-  }
-  
-  // Fallback to stored status with better labels
-  const statusMap: Record<string, { label: string; color: string }> = {
-    'draft': { label: 'Scheduled', color: 'bg-blue-100 text-blue-700' },
-    'active': { label: 'Running', color: 'bg-green-100 text-green-700' },
-    'completed': { label: 'Finished', color: 'bg-gray-100 text-gray-700' },
-    'paused': { label: 'Paused', color: 'bg-gray-100 text-gray-700' }
-  }
-  
-  const mapped = statusMap[campaign.status] || { label: 'Draft', color: 'bg-gray-100 text-gray-700' }
-  return { status: campaign.status, label: mapped.label, color: mapped.color }
-}
+import { getCampaignStatus } from '@/lib/campaign-status'
 
 export default function CampaignDetailsPage() {
   const params = useParams()
@@ -62,10 +44,19 @@ export default function CampaignDetailsPage() {
   const workspaceId = params.workspaceId as string
   const campaignId = params.campaignId as string
   
-  const { campaigns, scheduledPosts, refreshPosts, currentWorkspace } = useWorkspace()
+  const { campaigns, scheduledPosts, refreshPosts, refreshData, currentWorkspace, loading: workspaceLoading, campaignsLoading } = useWorkspace()
+  
+  // Refresh data when component mounts or campaignId changes (only once per campaignId)
+  React.useEffect(() => {
+    if (campaignId && currentWorkspace) {
+      refreshPosts()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [campaignId, currentWorkspace?.id])
+  
   const { user } = useAuth()
   const { socialAccounts } = useSocialAccounts()
-  const [updateDialogOpen, setUpdateDialogOpen] = React.useState(false)
+  const isMobile = useIsMobile()
   const [selectedPost, setSelectedPost] = React.useState<ScheduledPost | null>(null)
   const [postToDelete, setPostToDelete] = React.useState<ScheduledPost | null>(null)
   const [showDeleteConfirmation, setShowDeleteConfirmation] = React.useState(false)
@@ -87,8 +78,19 @@ export default function CampaignDetailsPage() {
     failed: false
   })
   
+  const [showDeleteCampaignDialog, setShowDeleteCampaignDialog] = React.useState(false)
+  const [isDeletingCampaign, setIsDeletingCampaign] = React.useState(false)
+  
   const campaign = campaigns.find(c => c.id === campaignId)
   const campaignPosts = scheduledPosts.filter(post => post.campaignId === campaignId)
+  
+  // Handle redirect if campaign not found (after campaigns have loaded)
+  React.useEffect(() => {
+    if (!workspaceLoading && !campaignsLoading && campaigns.length > 0 && !campaign) {
+      router.push(`/workspace/${workspaceId}/campaigns`)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [workspaceLoading, campaignsLoading, campaigns.length, campaign, router, workspaceId])
   
   const toggleGroup = (group: 'scheduled' | 'published' | 'draft' | 'failed') => {
     setCollapsedGroups(prev => ({
@@ -99,7 +101,6 @@ export default function CampaignDetailsPage() {
   
   // Reset local state when workspace changes
   React.useEffect(() => {
-    setUpdateDialogOpen(false)
     setSelectedPost(null)
     setSearchQuery('')
     setStatusFilter([])
@@ -257,7 +258,26 @@ export default function CampaignDetailsPage() {
     return Array.from(platformSet)
   }, [campaignPosts, socialAccounts])
 
-  if (!campaign || !currentWorkspace) {
+  // Show loading while workspace or campaigns are loading
+  if (workspaceLoading || campaignsLoading || !currentWorkspace) {
+    return (
+      <div className="flex items-center justify-center h-full">
+        <BrandedLoading />
+      </div>
+    )
+  }
+
+  // If campaigns have loaded but this campaign doesn't exist, show redirect message
+  if (!workspaceLoading && !campaignsLoading && campaigns.length > 0 && !campaign) {
+    return (
+      <div className="flex items-center justify-center h-full">
+        <BrandedLoading message="Campaign not found, redirecting..." />
+      </div>
+    )
+  }
+
+  // If no campaign found and we're still waiting for campaigns to load, show loading
+  if (!campaign) {
     return (
       <div className="flex items-center justify-center h-full">
         <BrandedLoading />
@@ -266,7 +286,12 @@ export default function CampaignDetailsPage() {
   }
 
   const handlePostClick = (post: ScheduledPost) => {
-    setSelectedPost(post)
+    // On mobile, navigate to post detail page; on desktop, show preview dialog
+    if (isMobile) {
+      router.push(`/workspace/${workspaceId}/posts/${post.id}`)
+    } else {
+      setSelectedPost(post)
+    }
   }
 
   const handleEditPost = (post: ScheduledPost) => {
@@ -304,7 +329,52 @@ export default function CampaignDetailsPage() {
     }
   }
 
-  const campaignStatus = getCampaignStatus(campaign)
+  const campaignStatus = campaign ? getCampaignStatus(campaign) : { status: 'planning', label: 'Planning', color: 'bg-yellow-100 text-yellow-700' }
+
+  const handleDeleteCampaign = async () => {
+    if (!campaign || !user?.uid) return
+
+    try {
+      setIsDeletingCampaign(true)
+      
+      const response = await fetch(`/api/campaigns/${campaignId}/delete`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          userId: user.uid,
+        }),
+      })
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({ error: 'Unknown error' }))
+        throw new Error(errorData.error || 'Failed to delete campaign')
+      }
+
+      const result = await response.json()
+      
+      await refreshData()
+      
+      const successMessage = result.postsDeleted > 0 
+        ? `Campaign and ${result.postsDeleted} associated posts deleted successfully!`
+        : 'Campaign deleted successfully!'
+      toast.success(successMessage)
+      
+      // Redirect to campaigns list
+      router.push(`/workspace/${workspaceId}/campaigns`)
+    } catch (error) {
+      console.error('Error deleting campaign:', error)
+      toast.error(error instanceof Error ? error.message : 'Failed to delete campaign')
+    } finally {
+      setIsDeletingCampaign(false)
+      setShowDeleteCampaignDialog(false)
+    }
+  }
+
+  const handleEditCampaign = () => {
+    router.push(`/workspace/${workspaceId}/campaigns/${campaignId}/edit`)
+  }
 
   // Get platform logo path
   const getPlatformLogo = (platform: string): string | null => {
@@ -339,15 +409,17 @@ export default function CampaignDetailsPage() {
       <div className="max-w-7xl mx-auto p-6 md:p-8">
         {/* Header with Back Button */}
         <div className="mb-8">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => router.push(`/workspace/${workspaceId}/campaigns`)}
-            className="mb-4 text-palette-navy hover:bg-palette-gold/10"
-          >
-            <ArrowLeft className="h-4 w-4 mr-2" />
-            Back to Campaigns
-          </Button>
+          <div className="flex items-center gap-2 mb-4">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => router.push(`/workspace/${workspaceId}/campaigns`)}
+              className="text-palette-navy hover:bg-palette-gold/10"
+            >
+              <ArrowLeft className="h-4 w-4 mr-2" />
+              Back to Campaigns
+            </Button>
+          </div>
 
           <div className="flex items-start justify-between">
             <div className="flex-1">
@@ -392,14 +464,57 @@ export default function CampaignDetailsPage() {
                 </div>
               )}
             </div>
-            <Button
-              variant="outline"
-              onClick={() => setUpdateDialogOpen(true)}
-              className="border-gray-300 bg-white hover:bg-black/5"
-            >
-              <Edit className="h-4 w-4 mr-2" />
-              Edit Campaign
-            </Button>
+            <div className="flex items-center gap-2">
+              {campaignStatus.status === 'planning' && (
+                <Button
+                  onClick={() => {
+                    router.push(`/workspace/${workspaceId}/campaigns/${campaignId}/plan`)
+                  }}
+                  className="bg-palette-gold hover:bg-palette-gold/90 text-palette-navy font-semibold"
+                >
+                  <Sparkles className="h-4 w-4 mr-2" />
+                  View Campaign Plan
+                </Button>
+              )}
+              {campaignStatus.status === 'in_review' && (
+                <Button
+                  onClick={() => {
+                    router.push(`/workspace/${workspaceId}/campaigns/${campaignId}/review`)
+                  }}
+                  className="bg-palette-gold hover:bg-palette-gold/90 text-palette-navy font-semibold"
+                >
+                  <Sparkles className="h-4 w-4 mr-2" />
+                  View Campaign Review
+                </Button>
+              )}
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    variant="outline"
+                    size="icon"
+                    className="border-gray-300 bg-white hover:bg-gray-50"
+                  >
+                    <MoreVertical className="h-4 w-4" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="bg-white border-gray-300">
+                  <DropdownMenuItem
+                    onClick={handleEditCampaign}
+                    className="cursor-pointer"
+                  >
+                    <Edit className="h-4 w-4 mr-2" />
+                    Edit Campaign
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onClick={() => setShowDeleteCampaignDialog(true)}
+                    className="cursor-pointer text-red-600 focus:text-red-600"
+                  >
+                    <Trash2 className="h-4 w-4 mr-2" />
+                    Delete Campaign
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
           </div>
         </div>
 
@@ -551,62 +666,91 @@ export default function CampaignDetailsPage() {
         </Card>
 
         {/* Filters and Actions */}
-        <div className="mb-6 space-y-4">
-          <FiltersSearch
-            searchPlaceholder="Search posts by content..."
-            searchValue={searchQuery}
-            onSearchChange={setSearchQuery}
-            statusFilter={{
-              options: [
-                { value: 'scheduled', label: 'Scheduled' },
-                { value: 'draft', label: 'Draft' },
-                { value: 'published', label: 'Published' },
-                { value: 'failed', label: 'Failed' },
-              ],
-              selected: statusFilter,
-              onSelectionChange: setStatusFilter,
-            }}
-            platformFilter={{
-              options: [
-                { value: 'x', label: 'X (Twitter)' },
-                { value: 'linkedin', label: 'LinkedIn' },
-                { value: 'facebook', label: 'Facebook' },
-                { value: 'threads', label: 'Threads' },
-                { value: 'youtube', label: 'YouTube' },
-                { value: 'instagram', label: 'Instagram' },
-                { value: 'reddit', label: 'Reddit' },
-                { value: 'tiktok', label: 'TikTok' },
-                { value: 'pinterest', label: 'Pinterest' },
-                { value: 'discord', label: 'Discord' },
-              ],
-              selected: platformFilter,
-              onSelectionChange: setPlatformFilter,
-            }}
-            sortOptions={[
-              { value: 'date-desc', label: 'Date (Newest)' },
-              { value: 'date-asc', label: 'Date (Oldest)' },
-              { value: 'status-asc', label: 'Status (A-Z)' },
-              { value: 'status-desc', label: 'Status (Z-A)' },
-            ]}
-            sortValue={`${sortBy}-${sortOrder}`}
-            onSortChange={(value) => {
-              const [field, order] = value.split('-')
-              setSortBy(field as 'date' | 'status')
-              setSortOrder(order as 'asc' | 'desc')
-            }}
-            onClearFilters={() => {
-              setSearchQuery('')
-              setStatusFilter([])
-              setPlatformFilter([])
-              setSortBy('date')
-              setSortOrder('desc')
-            }}
-            className="mb-4"
-          />
-        </div>
+        {filteredPosts.length > 0 && (
+          <div className="mb-6 space-y-4">
+            <FiltersSearch
+              searchPlaceholder="Search posts by content..."
+              searchValue={searchQuery}
+              onSearchChange={setSearchQuery}
+              statusFilter={{
+                options: [
+                  { value: 'scheduled', label: 'Scheduled' },
+                  { value: 'draft', label: 'Draft' },
+                  { value: 'published', label: 'Published' },
+                  { value: 'failed', label: 'Failed' },
+                ],
+                selected: statusFilter,
+                onSelectionChange: setStatusFilter,
+              }}
+              platformFilter={{
+                options: [
+                  { value: 'x', label: 'X (Twitter)' },
+                  { value: 'linkedin', label: 'LinkedIn' },
+                  { value: 'facebook', label: 'Facebook' },
+                  { value: 'threads', label: 'Threads' },
+                  { value: 'youtube', label: 'YouTube' },
+                  { value: 'instagram', label: 'Instagram' },
+                  { value: 'reddit', label: 'Reddit' },
+                  { value: 'tiktok', label: 'TikTok' },
+                  { value: 'pinterest', label: 'Pinterest' },
+                  { value: 'discord', label: 'Discord' },
+                ],
+                selected: platformFilter,
+                onSelectionChange: setPlatformFilter,
+              }}
+              sortOptions={[
+                { value: 'date-desc', label: 'Date (Newest)' },
+                { value: 'date-asc', label: 'Date (Oldest)' },
+                { value: 'status-asc', label: 'Status (A-Z)' },
+                { value: 'status-desc', label: 'Status (Z-A)' },
+              ]}
+              sortValue={`${sortBy}-${sortOrder}`}
+              onSortChange={(value) => {
+                const [field, order] = value.split('-')
+                setSortBy(field as 'date' | 'status')
+                setSortOrder(order as 'asc' | 'desc')
+              }}
+              onClearFilters={() => {
+                setSearchQuery('')
+                setStatusFilter([])
+                setPlatformFilter([])
+                setSortBy('date')
+                setSortOrder('desc')
+              }}
+              className="mb-4"
+            />
+          </div>
+        )}
 
         {/* Filtered Posts */}
-        {filteredPosts.length > 0 ? (
+        {filteredPosts.length === 0 ? (
+          <EmptyState
+            icon={FileText}
+            title="No posts yet"
+            description={
+              campaignStatus.status === 'in_review' 
+                ? "Review and approve your generated posts" 
+                : campaignStatus.status === 'planning'
+                ? "View your campaign plan to manage posts"
+                : "Schedule your first post for this campaign to get started"
+            }
+            action={
+              campaignStatus.status === 'in_review' || campaignStatus.status === 'planning'
+                ? {
+                    label: campaignStatus.status === 'in_review' ? 'View Campaign Review' : 'View Campaign Plan',
+                    onClick: () => {
+                      if (campaignStatus.status === 'in_review') {
+                        router.push(`/workspace/${workspaceId}/campaigns/${campaignId}/review`)
+                      } else {
+                        router.push(`/workspace/${workspaceId}/campaigns/${campaignId}/plan`)
+                      }
+                    },
+                    icon: Sparkles,
+                  }
+                : undefined
+            }
+          />
+        ) : (
           <div className="space-y-8">
             {/* Scheduled Posts */}
             {groupedPosts.scheduled.length > 0 && (
@@ -724,43 +868,9 @@ export default function CampaignDetailsPage() {
               </div>
             )}
           </div>
-        ) : (
-          <EmptyState
-            icon={FileText}
-            title={
-              searchQuery.trim().length > 0 || statusFilter.length > 0 || platformFilter.length > 0
-                ? 'No posts match your filters'
-                : 'No posts yet'
-            }
-            description={
-              searchQuery.trim().length > 0 || statusFilter.length > 0 || platformFilter.length > 0
-                ? 'Try adjusting your filters or search terms to find what you\'re looking for'
-                : 'Schedule your first post for this campaign to get started'
-            }
-            action={
-              searchQuery.trim().length === 0 && statusFilter.length === 0 && platformFilter.length === 0
-                ? {
-                label: 'Schedule First Post',
-                onClick: () => router.push(`/workspace/${workspaceId}/compose`),
-                icon: Calendar,
-                  }
-                : undefined
-            }
-          />
         )}
 
       </div>
-
-      {/* Update Campaign Dialog */}
-      <CreateCampaignModal
-        open={updateDialogOpen}
-        onOpenChange={setUpdateDialogOpen}
-        workspaceId={workspaceId}
-        campaign={campaign}
-        onSuccess={() => {
-          setUpdateDialogOpen(false)
-        }}
-      />
 
       {/* Post Preview Dialog */}
       {selectedPost && (
@@ -794,6 +904,36 @@ export default function CampaignDetailsPage() {
         }}
         isDeleting={isDeleting}
       />
+
+      {/* Delete Campaign Confirmation Dialog */}
+      <AlertDialog open={showDeleteCampaignDialog} onOpenChange={setShowDeleteCampaignDialog}>
+        <AlertDialogContent className="bg-white border border-gray-300">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2 text-lg font-semibold text-palette-navy">
+              <Trash2 className="h-5 w-5 text-red-600" />
+              Delete Campaign
+            </AlertDialogTitle>
+            <AlertDialogDescription className="text-sm text-gray-600 pt-2">
+              Are you sure you want to delete &quot;{campaign?.name}&quot;? This will also delete all associated posts. This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel 
+              disabled={isDeletingCampaign}
+              className="border-gray-300 hover:bg-gray-50"
+            >
+              Cancel
+            </AlertDialogCancel>
+            <Button
+              onClick={handleDeleteCampaign}
+              disabled={isDeletingCampaign}
+              className="bg-red-600 text-white hover:bg-red-700 focus:ring-red-600"
+            >
+              {isDeletingCampaign ? 'Deleting...' : 'Delete Campaign'}
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }

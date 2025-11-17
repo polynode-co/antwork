@@ -468,4 +468,18 @@ html {
   .scrollbar-hide::-webkit-scrollbar {
     display: none; /* Chrome, Safari, Opera */
   }
+
+  /* Hide date/time picker icons */
+  .hide-picker::-webkit-calendar-picker-indicator { 
+    display: none; 
+  }
+  .hide-picker::-webkit-inner-spin-button { 
+    display: none; 
+  }
+  .hide-picker::-webkit-clear-button { 
+    display: none; 
+  }
+  .hide-picker { 
+    -moz-appearance: textfield; 
+  }
 }

@@ -22,7 +22,7 @@ interface WorkspaceContextType {
 const WorkspaceContext = createContext<WorkspaceContextType | undefined>(undefined);
 
 export function WorkspaceProvider({ children }: { children: ReactNode }) {
-  const { user } = useAuth();
+  const { user, updateUserProfile } = useAuth();
   const [currentWorkspace, setCurrentWorkspaceState] = useState<Workspace | null>(null);
   const [currentCampaign, setCurrentCampaignState] = useState<Campaign | null>(null);
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
@@ -105,6 +105,14 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     
     if (workspace && user?.uid) {
       try {
+        // Save the last workspace ID to user profile for redirect after sign-in
+        try {
+          await updateUserProfile({ lastWorkspaceId: workspace.id });
+        } catch (profileError) {
+          // Don't block workspace switching if profile update fails
+          console.error('Error updating last workspace ID:', profileError);
+        }
+
         setCampaignsLoading(true);
         const workspaceCampaigns = await DatabaseService.getCampaignsByWorkspace(workspace.id, user.uid);
         setCampaigns(workspaceCampaigns);
@@ -125,7 +133,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         setCampaignsLoading(false);
       }
     }
-  }, [user?.uid]);
+  }, [user?.uid, updateUserProfile]);
 
   const setCurrentCampaign = useCallback(async (campaign: Campaign | null) => {
     setCurrentCampaignState(campaign);
