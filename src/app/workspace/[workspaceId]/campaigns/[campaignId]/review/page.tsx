@@ -43,7 +43,7 @@ import { MultiPlatformPreview } from '@/components/posts/multi-platform-preview'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { FixedActionButton } from '@/components/ui/fixed-action-button'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
-import { XPreview, LinkedInPreview, FacebookPreview, ThreadsPreview, RedditPreview, GenericPreview } from '@/components/posts/platform-previews'
+import { XPreview, LinkedInPreview, FacebookPreview, ThreadsPreview, RedditPreview, GenericPreview, InstagramPreview, YouTubePreview } from '@/components/posts/platform-previews'
 import { PreviewWithHeader } from '@/components/posts/platform-previews/preview-with-header'
 
 // Small monthly calendar showing expected publish dates
@@ -291,6 +291,10 @@ export default function CampaignReviewPage() {
         return <ThreadsPreview post={post} account={account} theme={theme} />
       case 'reddit':
         return <RedditPreview post={post} account={account} theme={theme} />
+      case 'instagram':
+        return <InstagramPreview post={post} account={account} theme={theme} />
+      case 'youtube':
+        return <YouTubePreview post={post} account={account} theme={theme} />
       default:
         return <GenericPreview post={post} account={account} theme={theme} />
     }

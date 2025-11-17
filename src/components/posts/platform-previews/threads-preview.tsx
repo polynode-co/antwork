@@ -63,7 +63,7 @@ function VideoThumbnail({ url, videoUrl, isVideo, isLoading, isSingleItem }: Vid
   }
 
   const containerClass = isSingleItem
-    ? "relative w-full max-w-[500px] rounded-lg overflow-hidden bg-gray-800"
+    ? "relative w-full max-w-[500px] rounded-lg overflow-hidden bg-black"
     : "relative flex-shrink-0 w-[200px] h-[200px] rounded-lg overflow-hidden bg-gray-800"
 
   if (isVideo) {
@@ -211,10 +211,11 @@ export function ThreadsPreview({ post, account, mediaTypes, theme = 'light' }: T
   }, [lastUrl, hasMedia])
 
   return (
-    <div className={`${isDark ? 'bg-[#1a1a1a] border-gray-700' : 'bg-white border-gray-300'} border rounded-lg p-4`}>
-      <div className="flex items-start gap-3">
-        {/* Avatar */}
-        <Avatar className="w-10 h-10 flex-shrink-0">
+    <div className={`${isDark ? 'bg-black border-gray-700' : 'bg-white border-gray-300'} border rounded-lg overflow-hidden`}>
+      <div className={`px-4 py-3 ${isDark ? 'bg-black' : 'bg-white'}`}>
+        <div className="flex items-start gap-3">
+          {/* Avatar */}
+          <Avatar className="w-10 h-10 flex-shrink-0">
           <AvatarImage src={userAvatar} />
           <AvatarFallback className="bg-gray-600 text-white">
             {userName.charAt(0).toUpperCase()}
@@ -226,7 +227,7 @@ export function ThreadsPreview({ post, account, mediaTypes, theme = 'light' }: T
           {/* Username row */}
           <div className="flex items-center justify-between mb-1">
             <div className="flex items-center gap-2">
-              <span className={`font-bold text-base ${isDark ? 'text-white' : 'text-gray-900'}`}>{userName}</span>
+              <span className={`font-bold text-sm ${isDark ? 'text-white' : 'text-gray-900'}`}>{userName}</span>
               <span className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>1m</span>
             </div>
             <button className={isDark ? 'text-gray-400 hover:text-gray-300' : 'text-gray-500 hover:text-gray-700'}>
@@ -355,7 +356,7 @@ export function ThreadsPreview({ post, account, mediaTypes, theme = 'light' }: T
           )}
 
           {/* Interaction icons */}
-          <div className={`flex items-center gap-6 ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>
+          <div className={`flex items-center gap-4 ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>
             <button className={isDark ? 'hover:text-white transition-colors' : 'hover:text-gray-700 transition-colors'}>
               <Heart className="w-5 h-5 stroke-2" />
             </button>
@@ -369,6 +370,7 @@ export function ThreadsPreview({ post, account, mediaTypes, theme = 'light' }: T
               <Send className="w-5 h-5 stroke-2" />
             </button>
           </div>
+        </div>
         </div>
       </div>
     </div>

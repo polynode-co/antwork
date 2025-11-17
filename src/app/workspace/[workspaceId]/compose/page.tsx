@@ -14,7 +14,9 @@ import {
   FacebookPreview,
   ThreadsPreview,
   GenericPreview,
-  RedditPreview
+  RedditPreview,
+  InstagramPreview,
+  YouTubePreview
 } from '@/components/posts/platform-previews'
 import { DatabaseService } from '@/services/database-service'
 import { StorageService } from '@/services/storage-service'
@@ -337,6 +339,10 @@ export default function ComposePage() {
         return <ThreadsPreview post={previewPost} account={account} mediaTypes={mediaTypesMap} theme={theme} />
       case 'reddit':
         return <RedditPreview post={previewPost} account={account} mediaTypes={mediaTypesMap} theme={theme} />
+      case 'instagram':
+        return <InstagramPreview post={previewPost} account={account} mediaTypes={mediaTypesMap} theme={theme} />
+      case 'youtube':
+        return <YouTubePreview post={previewPost} account={account} mediaTypes={mediaTypesMap} theme={theme} />
       default:
         return <GenericPreview post={previewPost} account={account} mediaTypes={mediaTypesMap} theme={theme} />
     }

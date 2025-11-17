@@ -1467,13 +1467,13 @@ function isXTokenExpired(account: SocialAccount): boolean {
     if (account.lastSyncAt instanceof Date) {
       lastSync = account.lastSyncAt;
     } else if (account.lastSyncAt && typeof account.lastSyncAt === 'object' && 'toDate' in account.lastSyncAt) {
-      // Firestore Timestamp
+    // Firestore Timestamp
       lastSync = (account.lastSyncAt as { toDate: () => Date }).toDate();
-    } else {
+  } else {
       // Unknown type, assume needs refresh if we have refresh token
-      return true;
-    }
-    
+    return true;
+  }
+  
     // Refresh if token is older than 90 minutes (1.5 hours)
     // X access tokens expire in 2 hours, so this gives us a 30-minute buffer
     const ninetyMinutesAgo = new Date(Date.now() - 90 * 60 * 1000);
@@ -2713,17 +2713,18 @@ export async function publishToInstagram(account: SocialAccount, post: Scheduled
   const postText = post.content?.text?.trim() || '';
   const instagramAccountId = account.accountId;
 
-  // Instagram supports photo and video posts
-  // For photo posts: image_url is required
-  // For video posts: media_type=VIDEO and video_url is required
+  // Instagram supports photo posts, video posts, and carousel posts (multiple images)
+  // For carousel posts: create individual containers for each image, then a carousel container
+  // For single image/video: create a single container
 
-  let mediaType = 'IMAGE';
-  let imageUrl: string | null = null;
-  let videoUrl: string | null = null;
+  interface MediaItem {
+    url: string;
+    type: 'image' | 'video';
+  }
+  const mediaItems: MediaItem[] = [];
 
-  // Check if we have media files
+  // Process all media files
   if (post.content?.mediaUrls && post.content.mediaUrls.length > 0) {
-    // Find the first media file
     for (const mediaUrl of post.content.mediaUrls) {
       try {
         // Extract the path from the Firebase Storage URL
@@ -2738,7 +2739,6 @@ export async function publishToInstagram(account: SocialAccount, post: Scheduled
         // Check if this is a video file
         const isVideo = /\.(mp4|mov|avi|wmv|flv|webm|mkv)$/i.test(path);
         
-        if (isVideo) {
           const bucket = admin.storage().bucket();
           const file = bucket.file(path);
           
@@ -2748,58 +2748,7 @@ export async function publishToInstagram(account: SocialAccount, post: Scheduled
             continue;
           }
 
-          // Try to get signed URL first (if credentials are available)
-          if (canSignUrls()) {
-            try {
-              const [signedUrl] = await file.getSignedUrl({
-                action: 'read',
-                expires: Date.now() + 3600000, // 1 hour
-              });
-              videoUrl = signedUrl;
-            } catch (signError: unknown) {
-              // Only log if it's not a credential error
-              const error = signError as Error;
-              if (!error?.message?.includes('client_email') && 
-                  !error?.message?.includes('Cannot sign data')) {
-                console.warn(`Could not generate signed URL for video: ${signError}`);
-              }
-              // Fall through to try making file public
-            }
-          }
-          
-          // If we don't have a signed URL, try making the file public
-          if (!videoUrl) {
-            try {
-              await file.makePublic();
-              // Get public URL
-              videoUrl = `https://storage.googleapis.com/${bucket.name}/${encodeURIComponent(path)}`;
-              console.log('Made video file public, using public URL');
-            } catch (publicError: unknown) {
-              // Check if it's a uniform bucket-level access error
-              const errorMessage = publicError instanceof Error ? publicError.message : String(publicError);
-              if (errorMessage.includes('uniform bucket-level access')) {
-                console.warn('Cannot make file public (uniform bucket-level access enabled). Using original URL.');
-                // Use original URL - it may work if the file has public read access or valid tokens
-                videoUrl = mediaUrl;
-              } else {
-                console.error(`Could not make video file public: ${publicError}`);
-                // Last resort: use original URL (might work if token is valid)
-                videoUrl = mediaUrl;
-              }
-            }
-          }
-          
-          mediaType = 'VIDEO';
-          break;
-        } else {
-          const bucket = admin.storage().bucket();
-          const file = bucket.file(path);
-          
-          const [exists] = await file.exists();
-          if (!exists) {
-            console.warn(`File not found in storage: ${path}`);
-            continue;
-          }
+        let publicUrl: string | null = null;
 
           // Try to get signed URL first (if credentials are available)
           if (canSignUrls()) {
@@ -2808,77 +2757,58 @@ export async function publishToInstagram(account: SocialAccount, post: Scheduled
                 action: 'read',
                 expires: Date.now() + 3600000, // 1 hour
               });
-              imageUrl = signedUrl;
+            publicUrl = signedUrl;
             } catch (signError: unknown) {
               // Only log if it's not a credential error
-              const error = signError as Error;
-              if (!error?.message?.includes('client_email') && 
-                  !error?.message?.includes('Cannot sign data')) {
-                console.warn(`Could not generate signed URL for image: ${signError}`);
+            const errorMessage = signError instanceof Error ? signError.message : String(signError);
+            if (!errorMessage.includes('client_email') && 
+                !errorMessage.includes('Cannot sign data')) {
+              console.warn(`Could not generate signed URL for ${isVideo ? 'video' : 'image'}: ${signError}`);
               }
               // Fall through to try making file public
             }
           }
           
           // If we don't have a signed URL, try making the file public
-          if (!imageUrl) {
+        if (!publicUrl) {
             try {
               await file.makePublic();
-              // Get public URL
-              imageUrl = `https://storage.googleapis.com/${bucket.name}/${encodeURIComponent(path)}`;
-              console.log('Made image file public, using public URL');
-            } catch (publicError: unknown) {
+            publicUrl = `https://storage.googleapis.com/${bucket.name}/${encodeURIComponent(path)}`;
+            console.log(`Made ${isVideo ? 'video' : 'image'} file public, using public URL`);
+          } catch (publicError: unknown) {
               // Check if it's a uniform bucket-level access error
-              const errorMessage = publicError instanceof Error ? publicError.message : String(publicError);
-              if (errorMessage.includes('uniform bucket-level access')) {
+            const errorMessage = publicError instanceof Error ? publicError.message : String(publicError);
+            if (errorMessage.includes('uniform bucket-level access')) {
                 console.warn('Cannot make file public (uniform bucket-level access enabled). Using original URL.');
                 // Use original URL - it may work if the file has public read access or valid tokens
-                imageUrl = mediaUrl;
+              publicUrl = mediaUrl;
               } else {
-                console.error(`Could not make image file public: ${publicError}`);
+              console.error(`Could not make ${isVideo ? 'video' : 'image'} file public: ${publicError}`);
                 // Last resort: use original URL (might work if token is valid)
-                imageUrl = mediaUrl;
-              }
+              publicUrl = mediaUrl;
             }
           }
-          
-          mediaType = 'IMAGE';
-          break; // Use first image
+        }
+
+        if (publicUrl) {
+          mediaItems.push({
+            url: publicUrl,
+            type: isVideo ? 'video' : 'image'
+          });
         }
       } catch (error) {
         console.error(`Error processing media file ${mediaUrl}:`, error);
-        continue;
+            continue;
       }
     }
   }
 
-  // Instagram requires at least one image for IMAGE posts
-  if (mediaType === 'IMAGE' && !imageUrl) {
-    throw new Error('Instagram requires at least one image for photo posts. Please add an image to your post.');
+  // Instagram requires at least one media item
+  if (mediaItems.length === 0) {
+    throw new Error('Instagram requires at least one image or video. Please add media to your post.');
   }
 
-  // Instagram requires a video URL for VIDEO posts
-  if (mediaType === 'VIDEO' && !videoUrl) {
-    throw new Error('Instagram video posts require a video URL. Please check your media file.');
-  }
-
-  // Step 1: Create a media container
-  const containerPayload: Record<string, string> = {
-    access_token: account.accessToken,
-  };
-
-  if (mediaType === 'IMAGE') {
-    containerPayload.image_url = imageUrl!;
-    if (postText) {
-      containerPayload.caption = postText;
-    }
-  } else {
-    containerPayload.media_type = 'VIDEO';
-    containerPayload.video_url = videoUrl!;
-    if (postText) {
-      containerPayload.caption = postText;
-    }
-  }
+  const hasVideo = mediaItems.some(m => m.type === 'video');
 
   // Determine which API endpoint to use based on login type
   // Business Login for Instagram uses graph.instagram.com
@@ -2886,9 +2816,222 @@ export async function publishToInstagram(account: SocialAccount, post: Scheduled
   // Reference: https://developers.facebook.com/docs/instagram-platform/content-publishing/
   const isBusinessLogin = account.loginType === 'instagram_business_login';
   const apiHost = isBusinessLogin ? 'https://graph.instagram.com' : 'https://graph.facebook.com';
+
+  let creationId: string;
+  const isCarousel = mediaItems.length > 1; // Carousels support mixed images and videos
+
+  // Helper function to handle container creation errors
+  const handleContainerError = async (response: Response, errorText: string) => {
+    // Check for expired token error
+    if (response.status === 400 && 
+        (errorText.includes('Session has expired') || 
+         errorText.includes('access token') && errorText.includes('expired'))) {
+      // Mark account as needing reconnection
+      const accountRef = adminDb.collection('social_accounts').doc(account.id);
+      await accountRef.update({
+        isActive: false,
+        accessToken: admin.firestore.FieldValue.delete(),
+        expiresAt: admin.firestore.FieldValue.delete(),
+      });
+      
+      throw new Error(`Instagram access token has expired. Please reconnect your Instagram account in Settings > Social Connections.`);
+    }
+    
+    if (response.status === 401 || response.status === 403) {
+      const errorTextLower = errorText.toLowerCase();
+      // Check for expired token error (if not already caught above)
+      if (errorTextLower.includes('token') && (errorTextLower.includes('expired') || errorTextLower.includes('invalid') || errorTextLower.includes('session'))) {
+        // Mark account as needing reconnection
+        const accountRef = adminDb.collection('social_accounts').doc(account.id);
+        await accountRef.update({
+          isActive: false,
+          accessToken: admin.firestore.FieldValue.delete(),
+          expiresAt: admin.firestore.FieldValue.delete(),
+        });
+        
+        throw new Error('Instagram access token has expired. Please reconnect your Instagram account in Settings > Social Connections.');
+      }
+      throw new Error(`Instagram API auth error (${response.status}): token may be expired or missing permissions. ${errorText}`);
+    }
+    throw new Error(`Instagram API error (${response.status}): ${errorText}`);
+  };
+
+  // Helper function to wait for container to be ready
+  const waitForContainerReady = async (containerId: string, isVideo: boolean): Promise<void> => {
+    const maxWaitTime = isVideo ? 300000 : 120000; // 5 minutes for video, 2 minutes for image
+    const pollInterval = 5000; // Check every 5 seconds
+    const startTime = Date.now();
+    let containerStatus = 'IN_PROGRESS';
+    let statusCheckCount = 0;
+
+    while (containerStatus !== 'FINISHED' && containerStatus !== 'PUBLISHED' && (Date.now() - startTime) < maxWaitTime) {
+      await new Promise(resolve => setTimeout(resolve, pollInterval));
+      statusCheckCount++;
+
+      try {
+        const statusResponse = await fetch(
+          `${apiHost}/v18.0/${containerId}?fields=status_code,status&access_token=${account.accessToken}`
+        );
+
+        if (statusResponse.ok) {
+          const statusData = await statusResponse.json();
+          containerStatus = statusData.status_code || statusData.status || 'IN_PROGRESS';
+          
+          if (statusCheckCount % 6 === 0) { // Log every 30 seconds
+            console.log(`Container ${containerId} status check ${statusCheckCount}: ${containerStatus} (${Math.floor((Date.now() - startTime) / 1000)}s elapsed)`);
+          }
+
+          if (containerStatus === 'FINISHED' || containerStatus === 'PUBLISHED') {
+            console.log(`✓ Container ${containerId} is ready after ${Math.floor((Date.now() - startTime) / 1000)}s`);
+            return;
+          }
+
+          if (containerStatus === 'ERROR') {
+            throw new Error(`Instagram container ${containerId} processing failed. The media may be invalid or corrupted.`);
+          }
+        }
+      } catch (statusError) {
+        // Continue polling on error
+        if (statusCheckCount % 6 === 0) {
+          const errorMsg = statusError instanceof Error ? statusError.message : String(statusError);
+          console.warn(`Status check error for ${containerId}: ${errorMsg}, continuing to poll...`);
+        }
+      }
+    }
+
+    if (containerStatus !== 'FINISHED' && containerStatus !== 'PUBLISHED') {
+      console.warn(`Container ${containerId} not ready after ${Math.floor((Date.now() - startTime) / 1000)}s (status: ${containerStatus}), continuing anyway...`);
+    }
+  };
+
+  if (isCarousel) {
+    // Step 1a: Create individual carousel item containers
+    const imageCount = mediaItems.filter(m => m.type === 'image').length;
+    const videoCount = mediaItems.filter(m => m.type === 'video').length;
+    console.log(`Creating Instagram carousel with ${mediaItems.length} items (${imageCount} images, ${videoCount} videos)...`);
+    const carouselItemIds: string[] = [];
+
+    for (let i = 0; i < mediaItems.length; i++) {
+      const mediaItem = mediaItems[i];
+      const itemPayload: Record<string, string> = {
+        access_token: account.accessToken,
+        is_carousel_item: 'true',
+      };
+
+      if (mediaItem.type === 'video') {
+        // For videos in carousel, use REELS media type
+        itemPayload.media_type = 'REELS';
+        itemPayload.video_url = mediaItem.url;
+      } else {
+        // For images in carousel
+        itemPayload.image_url = mediaItem.url;
+      }
+
+      const itemResponse = await fetch(
+        `${apiHost}/v18.0/${instagramAccountId}/media`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(itemPayload),
+        }
+      );
+
+      if (!itemResponse.ok) {
+        const errorText = await itemResponse.text();
+        console.error(`Error creating carousel item container ${i + 1}:`, {
+          status: itemResponse.status,
+          statusText: itemResponse.statusText,
+          error: errorText,
+          accountName: account.accountName
+        });
+        await handleContainerError(itemResponse, errorText);
+      }
+
+      const itemData = await itemResponse.json();
+      const itemId = itemData.id;
+      if (!itemId) {
+        throw new Error(`Failed to get container ID for carousel item ${i + 1}`);
+      }
+
+      carouselItemIds.push(itemId);
+      console.log(`Created carousel item ${carouselItemIds.length}/${mediaItems.length} (${mediaItem.type}): ${itemId}`);
+
+      // Wait for container to be ready before creating next one
+      // Videos take longer to process
+      await waitForContainerReady(itemId, mediaItem.type === 'video');
+      
+      // Additional small wait between items
+      if (i < mediaItems.length - 1) {
+        await new Promise(resolve => setTimeout(resolve, 2000)); // 2 seconds between items
+      }
+    }
+
+    // Step 1b: Create carousel container
+    const carouselPayload: Record<string, string> = {
+    access_token: account.accessToken,
+      media_type: 'CAROUSEL',
+      children: carouselItemIds.join(','),
+  };
+
+    if (postText) {
+      carouselPayload.caption = postText;
+    }
+
+    console.log('Creating Instagram carousel container with children:', carouselItemIds);
+
+    const carouselResponse = await fetch(
+      `${apiHost}/v18.0/${instagramAccountId}/media`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(carouselPayload),
+      }
+    );
+
+    if (!carouselResponse.ok) {
+      const errorText = await carouselResponse.text();
+      console.error('Instagram carousel container creation error:', {
+        status: carouselResponse.status,
+        statusText: carouselResponse.statusText,
+        error: errorText,
+        accountName: account.accountName
+      });
+      await handleContainerError(carouselResponse, errorText);
+    }
+
+    const carouselData = await carouselResponse.json();
+    creationId = carouselData.id;
+
+    if (!creationId) {
+      throw new Error('Failed to get carousel container ID from Instagram API');
+    }
+
+    console.log('Instagram carousel container created:', creationId);
+  } else {
+    // Single media item - create a single container
+    const mediaItem = mediaItems[0];
+    const containerPayload: Record<string, string> = {
+      access_token: account.accessToken,
+    };
+
+    if (mediaItem.type === 'video') {
+      // Use REELS for single videos (VIDEO type is obsolete)
+      containerPayload.media_type = 'REELS';
+      containerPayload.video_url = mediaItem.url;
+    } else {
+      containerPayload.image_url = mediaItem.url;
+    }
+
+    if (postText) {
+      containerPayload.caption = postText;
+    }
   
   console.log('Creating Instagram media container...', {
-    mediaType,
+      mediaType: mediaItem.type === 'video' ? 'REELS' : 'IMAGE',
     hasCaption: !!postText,
     accountId: instagramAccountId,
     loginType: isBusinessLogin ? 'Business Login for Instagram' : 'Facebook Login for Business',
@@ -2914,51 +3057,25 @@ export async function publishToInstagram(account: SocialAccount, post: Scheduled
       error: errorText,
       accountName: account.accountName
     });
-    
-    // Check for expired token error
-    if (containerResponse.status === 400 && 
-        (errorText.includes('Session has expired') || 
-         errorText.includes('access token') && errorText.includes('expired'))) {
-      // Mark account as needing reconnection
-      const accountRef = adminDb.collection('social_accounts').doc(account.id);
-      await accountRef.update({
-        isActive: false,
-        accessToken: admin.firestore.FieldValue.delete(),
-        expiresAt: admin.firestore.FieldValue.delete(),
-      });
-      
-      throw new Error(`Instagram access token has expired. Please reconnect your Instagram account in Settings > Social Connections.`);
+      await handleContainerError(containerResponse, errorText);
     }
-    
-    if (containerResponse.status === 401 || containerResponse.status === 403) {
-      const errorTextLower = errorText.toLowerCase();
-      // Check for expired token error (if not already caught above)
-      if (errorTextLower.includes('token') && (errorTextLower.includes('expired') || errorTextLower.includes('invalid') || errorTextLower.includes('session'))) {
-        // Mark account as needing reconnection
-        const accountRef = adminDb.collection('social_accounts').doc(account.id);
-        await accountRef.update({
-          isActive: false,
-          accessToken: admin.firestore.FieldValue.delete(),
-          expiresAt: admin.firestore.FieldValue.delete(),
-        });
-        
-        throw new Error('Instagram access token has expired. Please reconnect your Instagram account in Settings > Social Connections.');
-      }
-      throw new Error(`Instagram API auth error (${containerResponse.status}): token may be expired or missing permissions. ${errorText}`);
+
+    const containerData = await containerResponse.json();
+    creationId = containerData.id;
+
+    if (!creationId) {
+      throw new Error('Failed to get container ID from Instagram API');
     }
-    throw new Error(`Instagram API error (${containerResponse.status}): ${errorText}`);
+
+    console.log('Instagram container created:', creationId);
   }
 
-  const containerData = await containerResponse.json();
-  const creationId = containerData.id;
+  // Step 2: Wait for container to be ready before publishing
+  // For carousels, we already waited for each item, but need to wait for the carousel container itself
+  // For single items, wait for the container to be ready
+  await waitForContainerReady(creationId, hasVideo);
 
-  if (!creationId) {
-    throw new Error('Failed to get container ID from Instagram API');
-  }
-
-  console.log('Instagram container created:', creationId);
-
-  // Step 2: Publish the container
+  // Step 3: Publish the container
   const publishPayload = {
     creation_id: creationId,
     access_token: account.accessToken,
@@ -2984,8 +3101,71 @@ export async function publishToInstagram(account: SocialAccount, post: Scheduled
       statusText: publishResponse.statusText,
       error: errorText,
       accountName: account.accountName,
-      creationId
+      creationId,
+      isCarousel
     });
+    
+    // Check for "Media ID is not available" error (code 9007) - this is transient
+    if (publishResponse.status === 400) {
+      try {
+        const errorData = JSON.parse(errorText);
+        const errorObj = errorData.error || {};
+        if (errorObj.code === 9007 || errorObj.error_subcode === 2207027) {
+          // This is a transient error - media isn't ready yet
+          // Wait a bit more and retry once
+          console.log('Media not ready yet, waiting 30 seconds and retrying...');
+          await new Promise(resolve => setTimeout(resolve, 30000));
+          
+          const retryResponse = await fetch(
+            `${apiHost}/v18.0/${instagramAccountId}/media_publish`,
+            {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+              },
+              body: JSON.stringify(publishPayload),
+            }
+          );
+
+          if (retryResponse.ok) {
+            const retryData = await retryResponse.json();
+            const postId = retryData.id;
+            
+            // Fetch the permalink from Instagram API (contains the correct shortcode)
+            let publishedUrl: string | undefined;
+            if (postId) {
+              try {
+                const permalinkResponse = await fetch(
+                  `${apiHost}/v18.0/${postId}?fields=permalink&access_token=${account.accessToken}`
+                );
+                
+                if (permalinkResponse.ok) {
+                  const permalinkData = await permalinkResponse.json();
+                  publishedUrl = permalinkData.permalink;
+                  console.log(`✓ Fetched Instagram permalink after retry: ${publishedUrl}`);
+                } else {
+                  console.warn(`Failed to fetch Instagram permalink for post ${postId} after retry, using constructed URL`);
+                  // Fallback to constructed URL
+                  publishedUrl = constructPlatformUrl('instagram', postId, account);
+                }
+              } catch (permalinkError) {
+                console.warn(`Error fetching Instagram permalink after retry: ${permalinkError}, using constructed URL`);
+                // Fallback to constructed URL
+                publishedUrl = constructPlatformUrl('instagram', postId, account);
+              }
+            }
+            
+            console.log(`✓ Successfully published to Instagram account after retry: ${account.accountName}, post ID: ${postId || ''}`);
+            return postId ? { postId, publishedUrl } : undefined;
+          } else {
+            const retryErrorText = await retryResponse.text();
+            throw new Error(`Instagram publish error after retry (${retryResponse.status}): ${retryErrorText}`);
+          }
+        }
+      } catch {
+        // If we can't parse the error, continue with normal error handling
+      }
+    }
     
     // Check for expired token error
     if (publishResponse.status === 400 || publishResponse.status === 401 || publishResponse.status === 403) {
@@ -3010,7 +3190,30 @@ export async function publishToInstagram(account: SocialAccount, post: Scheduled
 
   const publishData = await publishResponse.json();
   const postId = publishData.id;
-  const publishedUrl = postId ? constructPlatformUrl('instagram', postId, account) : undefined;
+  
+  // Fetch the permalink from Instagram API (contains the correct shortcode)
+  let publishedUrl: string | undefined;
+  if (postId) {
+    try {
+      const permalinkResponse = await fetch(
+        `${apiHost}/v18.0/${postId}?fields=permalink&access_token=${account.accessToken}`
+      );
+      
+      if (permalinkResponse.ok) {
+        const permalinkData = await permalinkResponse.json();
+        publishedUrl = permalinkData.permalink;
+        console.log(`✓ Fetched Instagram permalink: ${publishedUrl}`);
+      } else {
+        console.warn(`Failed to fetch Instagram permalink for post ${postId}, using constructed URL`);
+        // Fallback to constructed URL
+        publishedUrl = constructPlatformUrl('instagram', postId, account);
+      }
+    } catch (permalinkError) {
+      console.warn(`Error fetching Instagram permalink: ${permalinkError}, using constructed URL`);
+      // Fallback to constructed URL
+      publishedUrl = constructPlatformUrl('instagram', postId, account);
+    }
+  }
   
   console.log(`✓ Successfully published to Instagram account: ${account.accountName}, post ID: ${postId || ''}`);
   
