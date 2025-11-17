@@ -94,9 +94,16 @@ export async function GET(request: NextRequest) {
       .limit(1)
       .get()
 
-    const expiresAt = tokenData.expires_in 
-      ? admin.firestore.Timestamp.fromDate(new Date(Date.now() + tokenData.expires_in * 1000))
-      : null
+    // X access tokens expire in 2 hours, but refresh tokens don't expire
+    // Since we have auto-refresh, set expiresAt to a long time (1 year) for tracking
+    // The actual access token will be refreshed automatically before it expires
+    const expiresAt = tokenData.refresh_token
+      ? admin.firestore.Timestamp.fromDate(new Date(Date.now() + 365 * 24 * 60 * 60 * 1000)) // 1 year
+      : (tokenData.expires_in 
+          ? admin.firestore.Timestamp.fromDate(new Date(Date.now() + tokenData.expires_in * 1000))
+          : null)
+
+    console.log(`X token info: access token expires in ${tokenData.expires_in || 7200} seconds (${((tokenData.expires_in || 7200) / 3600).toFixed(1)} hours). Refresh token valid indefinitely - auto-refresh enabled.`);
 
     const payload: Record<string, unknown> = {
       workspaceId: workspaceId,
@@ -133,9 +140,12 @@ export async function GET(request: NextRequest) {
 
     let accountId: string;
     if (!existingQuery.empty) {
-      // Update existing account
+      // Update existing account (reconnection - update connectedAt)
       accountId = existingQuery.docs[0].id;
-      await accountsRef.doc(accountId).update(payload)
+      await accountsRef.doc(accountId).update({
+        ...payload,
+        connectedAt: admin.firestore.FieldValue.serverTimestamp(),
+      })
     } else {
       // Check social account limit before creating new account
       try {

@@ -96,6 +96,15 @@ export async function GET(request: NextRequest) {
       );
     }
 
+    // Log token response for debugging
+    console.log('Pinterest token response:', {
+      hasAccessToken: !!access_token,
+      hasRefreshToken: !!refresh_token,
+      expires_in: expires_in,
+      expires_in_hours: expires_in ? (expires_in / 3600).toFixed(2) : 'not provided',
+      expires_in_days: expires_in ? (expires_in / 86400).toFixed(2) : 'not provided',
+    });
+
     // Get Pinterest user information
     // Docs: https://developers.pinterest.com/docs/api/v5/#operation/user_account/get
     const userResponse = await fetch(
@@ -158,9 +167,31 @@ export async function GET(request: NextRequest) {
       .limit(1)
       .get();
 
-    const expiresAt = expires_in
-      ? admin.firestore.Timestamp.fromDate(new Date(Date.now() + expires_in * 1000))
-      : null;
+    // Pinterest tokens are designed to be permanent, but the API may return expires_in
+    // If expires_in is 0, negative, or very small (< 1 hour), treat as permanent/long-lived
+    // If expires_in is not provided, set to 1 year (Pinterest tokens don't expire by default)
+    // If expires_in is valid and reasonable, use it
+    // Calculate expiresAt right before storing to ensure accurate timing
+    const now = Date.now();
+    let expiresAt: admin.firestore.Timestamp;
+    
+    if (expires_in && expires_in > 3600) {
+      // Valid expiration time (more than 1 hour)
+      const expirationDate = new Date(now + expires_in * 1000);
+      expiresAt = admin.firestore.Timestamp.fromDate(expirationDate);
+      console.log(`Pinterest token expires in ${expires_in} seconds (${(expires_in / 86400).toFixed(1)} days)`);
+      console.log(`Calculated expiresAt: ${expirationDate.toISOString()}, current time: ${new Date(now).toISOString()}`);
+    } else {
+      // Pinterest tokens are permanent by design - set to 1 year to track but they won't actually expire
+      // Refresh tokens last indefinitely, so we can always refresh
+      const oneYearFromNow = now + 365 * 24 * 60 * 60 * 1000;
+      expiresAt = admin.firestore.Timestamp.fromDate(new Date(oneYearFromNow));
+      if (expires_in !== undefined) {
+        console.log(`Pinterest returned expires_in=${expires_in} (${expires_in < 3600 ? 'very short' : 'invalid'}), treating as permanent token (1 year expiration set for tracking)`);
+      } else {
+        console.log('Pinterest did not return expires_in, treating as permanent token (1 year expiration set for tracking)');
+      }
+    }
 
     const accountData: Record<string, unknown> = {
       workspaceId: workspaceId,
@@ -171,14 +202,15 @@ export async function GET(request: NextRequest) {
       isActive: true,
       lastSyncAt: admin.firestore.FieldValue.serverTimestamp(),
       accessToken: access_token,
+      expiresAt: expiresAt, // Always set expiration
     };
 
+    // Always store refresh token if provided (Pinterest provides refresh tokens for token renewal)
     if (refresh_token) {
       accountData.refreshToken = refresh_token;
-    }
-
-    if (expiresAt) {
-      accountData.expiresAt = expiresAt;
+      console.log('✓ Pinterest refresh token stored');
+    } else {
+      console.warn('⚠️ Pinterest did not provide a refresh token');
     }
 
     // Store the default board ID in accountId (or we could add a boardId field later)
@@ -188,9 +220,33 @@ export async function GET(request: NextRequest) {
     let accountDocId: string;
 
     if (!existingAccounts.empty) {
-      // Update existing account
+      // Update existing account (reconnection - update connectedAt)
       accountDocId = existingAccounts.docs[0].id;
-      await adminDb.collection('social_accounts').doc(accountDocId).update(accountData);
+      
+      // Explicitly set expiresAt to ensure it's not overwritten
+      const updatePayload = {
+        ...accountData,
+        expiresAt: expiresAt, // Explicitly set to ensure correct value
+        connectedAt: admin.firestore.FieldValue.serverTimestamp(),
+      };
+      
+      await adminDb.collection('social_accounts').doc(accountDocId).update(updatePayload);
+      
+      // Verify what was actually stored by reading it back
+      const verifyDoc = await adminDb.collection('social_accounts').doc(accountDocId).get();
+      const verifyData = verifyDoc.data();
+      if (verifyData?.expiresAt && verifyData?.connectedAt) {
+        const storedExpiresAt = verifyData.expiresAt as admin.firestore.Timestamp;
+        const storedConnectedAt = verifyData.connectedAt as admin.firestore.Timestamp;
+        const daysDifference = (storedExpiresAt.toMillis() - storedConnectedAt.toMillis()) / (1000 * 60 * 60 * 24);
+        console.log(`✓ Updated Pinterest account ${accountDocId} - expiresAt: ${storedExpiresAt.toDate().toISOString()}, connectedAt: ${storedConnectedAt.toDate().toISOString()}, difference: ${daysDifference.toFixed(2)} days`);
+        
+        if (Math.abs(daysDifference - 30) > 0.1) {
+          console.warn(`⚠️ Warning: expiresAt is not ~30 days after connectedAt. Expected ~30 days, got ${daysDifference.toFixed(2)} days`);
+        }
+      } else {
+        console.error(`✗ Verification failed - expiresAt or connectedAt not found in stored document`);
+      }
     } else {
       // Check social account limit before creating new account
       try {
@@ -204,6 +260,7 @@ export async function GET(request: NextRequest) {
       }
 
       // Create new account
+      console.log(`Creating new Pinterest account, expiresAt will be: ${expiresAt.toDate().toISOString()}`);
       const newAccountRef = await adminDb.collection('social_accounts').add({
         workspaceId: workspaceId,
         ownerId: userId,
@@ -213,6 +270,7 @@ export async function GET(request: NextRequest) {
         ...accountData,
       });
       accountDocId = newAccountRef.id;
+      console.log(`✓ Created Pinterest account ${accountDocId} with expiresAt: ${expiresAt.toDate().toISOString()}`);
     }
 
     // Update workspace settings to mark Pinterest as connected and auto-select the account

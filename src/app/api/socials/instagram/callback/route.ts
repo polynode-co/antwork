@@ -119,11 +119,37 @@ export async function GET(request: NextRequest) {
       throw new Error('No access token received');
     }
     
-    // Business Login tokens are short-lived (1 hour), we'll exchange for long-lived later
-    // For now, set expires_in to 3600 seconds (1 hour)
-    const expires_in = 3600;
+    console.log('Short-lived access token received, exchanging for long-lived token...');
+    
+    // Exchange short-lived token (1 hour) for long-lived token (60 days)
+    // Reference: https://developers.facebook.com/docs/instagram-platform/instagram-api-with-instagram-login/business-login#step-3---exchange-for-a-long-lived-token
+    const longLivedTokenResponse = await fetch(
+      `https://graph.instagram.com/access_token?grant_type=ig_exchange_token&client_secret=${clientSecret}&access_token=${access_token}`,
+      {
+        method: 'GET',
+      }
+    );
 
-    console.log('Access token received, fetching Instagram account...');
+    let longLivedToken = access_token;
+    let expires_in = 3600; // Default to 1 hour if exchange fails
+    
+    if (longLivedTokenResponse.ok) {
+      const longLivedTokenData = await longLivedTokenResponse.json();
+      
+      if (longLivedTokenData.access_token) {
+        longLivedToken = longLivedTokenData.access_token;
+        expires_in = longLivedTokenData.expires_in || 5184000; // Default to 60 days (5184000 seconds) if not provided
+        console.log(`Successfully exchanged for long-lived token, expires in ${expires_in} seconds (${(expires_in / 86400).toFixed(1)} days)`);
+      } else {
+        console.warn('Long-lived token exchange response missing access_token, using short-lived token');
+      }
+    } else {
+      const errorText = await longLivedTokenResponse.text();
+      console.warn(`Failed to exchange for long-lived token (${longLivedTokenResponse.status}): ${errorText}. Using short-lived token.`);
+      // Continue with short-lived token - it will work for 1 hour
+    }
+
+    console.log('Fetching Instagram account...');
 
     // Calculate expiration time
     const expiresAt = expires_in 
@@ -138,8 +164,9 @@ export async function GET(request: NextRequest) {
     // Use graph.instagram.com for Instagram API calls with Business Login tokens
     // Reference: https://developers.facebook.com/docs/instagram-platform/instagram-api-with-instagram-login/get-started#get-the-app-user-id---username
     // Note: For Business Login, we use 'user_id' field, not 'id'
+    // Use the long-lived token for API calls
     const instagramAccountResponse = await fetch(
-      `https://graph.instagram.com/v18.0/me?fields=user_id,username,account_type,profile_picture_url&access_token=${access_token}`
+      `https://graph.instagram.com/v18.0/me?fields=user_id,username,account_type,profile_picture_url&access_token=${longLivedToken}`
     );
 
     if (!instagramAccountResponse.ok) {
@@ -217,14 +244,14 @@ export async function GET(request: NextRequest) {
         accountType: instagramAccount.account_type?.toLowerCase() || 'business',
         isActive: true,
         lastSyncAt: admin.firestore.FieldValue.serverTimestamp(),
-        accessToken: access_token, // Store Instagram User access token (not Page token)
+        accessToken: longLivedToken, // Store long-lived Instagram User access token (60 days)
         expiresAt,
         // For Business Login for Instagram, we don't need Facebook Page association
         // Store empty values or omit these fields
         facebookPageId: instagramAccount.pageId || '',
         facebookPageName: instagramAccount.pageName || '',
         // Note: mainAccessToken is the same as accessToken for Business Login
-        mainAccessToken: access_token,
+        mainAccessToken: longLivedToken,
         // Add flag to indicate this uses Business Login (graph.instagram.com)
         loginType: 'instagram_business_login',
       };
@@ -235,9 +262,12 @@ export async function GET(request: NextRequest) {
       }
 
       if (!existingQuery.empty) {
-        // Update existing account
+        // Update existing account (reconnection - update connectedAt)
         const accountId = existingQuery.docs[0].id;
-        await adminDb.collection('social_accounts').doc(accountId).update(accountData);
+        await adminDb.collection('social_accounts').doc(accountId).update({
+          ...accountData,
+          connectedAt: admin.firestore.FieldValue.serverTimestamp(),
+        });
       } else {
         // Check social account limit before creating new account
         try {

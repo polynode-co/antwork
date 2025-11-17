@@ -281,9 +281,10 @@ async function refreshXToken(account: SocialAccount): Promise<string> {
   // Update account in Firestore with new tokens
   // IMPORTANT: X API may rotate refresh tokens, so always save the new refresh_token if provided
   const accountRef = adminDb.collection('social_accounts').doc(account.id);
-  const updateData: Partial<SocialAccount> = {
+  const updateData: Record<string, unknown> = {
     accessToken: tokenData.access_token,
     isActive: true, // Ensure account is marked as active after successful refresh
+    lastSyncAt: admin.firestore.FieldValue.serverTimestamp(), // Update lastSyncAt to track when token was refreshed
   };
 
   // Always update refresh token if provided (X may rotate it)
@@ -295,14 +296,27 @@ async function refreshXToken(account: SocialAccount): Promise<string> {
     console.log(`ℹ️ X API did not return new refresh token, keeping existing one for account: ${account.accountName}`);
   }
 
-  if (tokenData.expires_in) {
-    const expiresAt = new Date();
-    expiresAt.setSeconds(expiresAt.getSeconds() + tokenData.expires_in);
+  // X access tokens expire in 2 hours, but refresh tokens don't expire
+  // Since we have auto-refresh, set expiresAt to a long time (1 year) for tracking
+  // The actual access token will be refreshed automatically before it expires
+  if (account.refreshToken || tokenData.refresh_token) {
+    // We have a refresh token, so set long expiration (1 year) since we can always refresh
+    const expiresAt = admin.firestore.Timestamp.fromDate(
+      new Date(Date.now() + 365 * 24 * 60 * 60 * 1000)
+    );
     updateData.expiresAt = expiresAt;
+    console.log(`X access token refreshed (expires in ${tokenData.expires_in || 7200} seconds / ${((tokenData.expires_in || 7200) / 3600).toFixed(1)} hours). Refresh token valid indefinitely - expiresAt set to 1 year for tracking.`);
+  } else if (tokenData.expires_in) {
+    // No refresh token, use actual expiration
+    const expiresAt = admin.firestore.Timestamp.fromDate(
+      new Date(Date.now() + tokenData.expires_in * 1000)
+    );
+    updateData.expiresAt = expiresAt;
+    console.log(`⚠️ X token refreshed but no refresh token available. Token expires in ${tokenData.expires_in} seconds (${(tokenData.expires_in / 3600).toFixed(1)} hours).`);
   }
 
   await accountRef.update(updateData);
-  console.log(`✓ Refreshed X token for account: ${account.accountName} (expires in ${tokenData.expires_in || 'unknown'} seconds)`);
+  console.log(`✓ Refreshed X token for account: ${account.accountName}`);
 
   // Update the account object with new token for immediate use
   account.accessToken = tokenData.access_token;
@@ -367,18 +381,32 @@ async function refreshRedditToken(account: SocialAccount): Promise<string> {
 
   // Update account in Firestore with new tokens
   const accountRef = adminDb.collection('social_accounts').doc(account.id);
-  const updateData: Partial<SocialAccount> = {
+  const updateData: Record<string, unknown> = {
     accessToken: tokenData.access_token,
+    lastSyncAt: admin.firestore.FieldValue.serverTimestamp(), // Update lastSyncAt to track when token was refreshed
   };
 
   if (tokenData.refresh_token) {
     updateData.refreshToken = tokenData.refresh_token;
   }
 
-  if (tokenData.expires_in) {
-    const expiresAt = new Date();
-    expiresAt.setSeconds(expiresAt.getSeconds() + tokenData.expires_in);
+  // Reddit access tokens expire in 1 day (24 hours), but refresh tokens don't expire
+  // Since we have auto-refresh, set expiresAt to a long time (1 year) for tracking
+  // The actual access token will be refreshed automatically before it expires
+  if (account.refreshToken || tokenData.refresh_token) {
+    // We have a refresh token, so set long expiration (1 year) since we can always refresh
+    const expiresAt = admin.firestore.Timestamp.fromDate(
+      new Date(Date.now() + 365 * 24 * 60 * 60 * 1000)
+    );
     updateData.expiresAt = expiresAt;
+    console.log(`Reddit access token refreshed (expires in ${tokenData.expires_in || 86400} seconds / ${((tokenData.expires_in || 86400) / 3600).toFixed(1)} hours). Refresh token valid indefinitely - expiresAt set to 1 year for tracking.`);
+  } else if (tokenData.expires_in) {
+    // No refresh token, use actual expiration
+    const expiresAt = admin.firestore.Timestamp.fromDate(
+      new Date(Date.now() + tokenData.expires_in * 1000)
+    );
+    updateData.expiresAt = expiresAt;
+    console.log(`⚠️ Reddit token refreshed but no refresh token available. Token expires in ${tokenData.expires_in} seconds (${(tokenData.expires_in / 3600).toFixed(1)} hours).`);
   }
 
   await accountRef.update(updateData);
@@ -399,9 +427,524 @@ async function refreshRedditToken(account: SocialAccount): Promise<string> {
 }
 
 /**
+ * Refresh Discord access token using refresh token
+ * Updates the account object with the new token
+ */
+async function refreshDiscordToken(account: SocialAccount): Promise<string> {
+  if (!account.refreshToken) {
+    throw new Error('No refresh token available for Discord account. Please reconnect your account.');
+  }
+
+  const clientId = process.env.DISCORD_CLIENT_ID;
+  const clientSecret = process.env.DISCORD_CLIENT_SECRET;
+  const redirectUri = `${process.env.NEXT_PUBLIC_APP_URL}/api/socials/discord/callback`;
+
+  if (!clientId || !clientSecret) {
+    throw new Error('Discord client configuration missing');
+  }
+
+  const tokenResp = await fetch('https://discord.com/api/oauth2/token', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/x-www-form-urlencoded',
+    },
+    body: new URLSearchParams({
+      client_id: clientId,
+      client_secret: clientSecret,
+      grant_type: 'refresh_token',
+      refresh_token: account.refreshToken,
+      redirect_uri: redirectUri,
+    }),
+  });
+
+  if (!tokenResp.ok) {
+    const errorText = await tokenResp.text();
+    console.error('Discord token refresh failed:', errorText);
+    throw new Error(`Failed to refresh Discord token: ${errorText}`);
+  }
+
+  const tokenData = await tokenResp.json() as {
+    access_token: string
+    refresh_token?: string
+    expires_in?: number
+    scope?: string
+    token_type: 'bearer'
+  };
+
+  // Update account in Firestore with new tokens
+  const accountRef = adminDb.collection('social_accounts').doc(account.id);
+  const updateData: Partial<SocialAccount> = {
+    accessToken: tokenData.access_token,
+    isActive: true,
+  };
+
+  if (tokenData.refresh_token) {
+    updateData.refreshToken = tokenData.refresh_token;
+  }
+
+  if (tokenData.expires_in) {
+    const expiresAt = new Date();
+    expiresAt.setSeconds(expiresAt.getSeconds() + tokenData.expires_in);
+    updateData.expiresAt = expiresAt;
+  } else {
+    // Discord tokens can be permanent, set to 1 year if no expiration
+    const expiresAt = new Date();
+    expiresAt.setFullYear(expiresAt.getFullYear() + 1);
+    updateData.expiresAt = expiresAt;
+  }
+
+  await accountRef.update(updateData);
+  console.log(`✓ Refreshed Discord token for account: ${account.accountName}`);
+
+  // Update the account object with new token for immediate use
+  account.accessToken = tokenData.access_token;
+  if (tokenData.refresh_token) {
+    account.refreshToken = tokenData.refresh_token;
+  }
+  if (tokenData.expires_in) {
+    const expiresAt = new Date();
+    expiresAt.setSeconds(expiresAt.getSeconds() + tokenData.expires_in);
+    account.expiresAt = expiresAt;
+  } else {
+    const expiresAt = new Date();
+    expiresAt.setFullYear(expiresAt.getFullYear() + 1);
+    account.expiresAt = expiresAt;
+  }
+  account.isActive = true;
+
+  return tokenData.access_token;
+}
+
+/**
+ * Refresh LinkedIn access token using refresh token
+ * Updates the account object with the new token
+ */
+async function refreshLinkedInToken(account: SocialAccount): Promise<string> {
+  if (!account.refreshToken) {
+    throw new Error('No refresh token available for LinkedIn account. Please reconnect your account.');
+  }
+
+  const clientId = process.env.LINKEDIN_CLIENT_ID;
+  const clientSecret = process.env.LINKEDIN_CLIENT_SECRET;
+  const redirectUri = `${process.env.NEXT_PUBLIC_APP_URL}/api/socials/linkedin/callback`;
+
+  if (!clientId || !clientSecret) {
+    throw new Error('LinkedIn client configuration missing');
+  }
+
+  const tokenResp = await fetch('https://www.linkedin.com/oauth/v2/accessToken', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/x-www-form-urlencoded',
+    },
+    body: new URLSearchParams({
+      grant_type: 'refresh_token',
+      refresh_token: account.refreshToken,
+      client_id: clientId,
+      client_secret: clientSecret,
+      redirect_uri: redirectUri,
+    }),
+  });
+
+  if (!tokenResp.ok) {
+    const errorText = await tokenResp.text();
+    console.error('LinkedIn token refresh failed:', errorText);
+    throw new Error(`Failed to refresh LinkedIn token: ${errorText}`);
+  }
+
+  const tokenData = await tokenResp.json() as {
+    access_token: string
+    refresh_token?: string
+    expires_in?: number
+    scope?: string
+    token_type: 'bearer'
+  };
+
+  // Update account in Firestore with new tokens
+  const accountRef = adminDb.collection('social_accounts').doc(account.id);
+  const updateData: Partial<SocialAccount> = {
+    accessToken: tokenData.access_token,
+    isActive: true,
+  };
+
+  if (tokenData.refresh_token) {
+    updateData.refreshToken = tokenData.refresh_token;
+  }
+
+  if (tokenData.expires_in) {
+    const expiresAt = new Date();
+    expiresAt.setSeconds(expiresAt.getSeconds() + tokenData.expires_in);
+    updateData.expiresAt = expiresAt;
+  }
+
+  await accountRef.update(updateData);
+  console.log(`✓ Refreshed LinkedIn token for account: ${account.accountName}`);
+
+  // Update the account object with new token for immediate use
+  account.accessToken = tokenData.access_token;
+  if (tokenData.refresh_token) {
+    account.refreshToken = tokenData.refresh_token;
+  }
+  if (tokenData.expires_in) {
+    const expiresAt = new Date();
+    expiresAt.setSeconds(expiresAt.getSeconds() + tokenData.expires_in);
+    account.expiresAt = expiresAt;
+  }
+  account.isActive = true;
+
+  return tokenData.access_token;
+}
+
+/**
+ * Refresh YouTube access token using refresh token
+ * Updates the account object with the new token
+ */
+async function refreshYouTubeToken(account: SocialAccount): Promise<string> {
+  if (!account.refreshToken) {
+    throw new Error('No refresh token available for YouTube account. Please reconnect your account.');
+  }
+
+  const clientId = process.env.YOUTUBE_CLIENT_ID;
+  const clientSecret = process.env.YOUTUBE_CLIENT_SECRET;
+
+  if (!clientId || !clientSecret) {
+    throw new Error('YouTube client configuration missing');
+  }
+
+  const tokenResp = await fetch('https://oauth2.googleapis.com/token', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/x-www-form-urlencoded',
+    },
+    body: new URLSearchParams({
+      client_id: clientId,
+      client_secret: clientSecret,
+      grant_type: 'refresh_token',
+      refresh_token: account.refreshToken,
+    }),
+  });
+
+  if (!tokenResp.ok) {
+    const errorText = await tokenResp.text();
+    console.error('YouTube token refresh failed:', errorText);
+    throw new Error(`Failed to refresh YouTube token: ${errorText}`);
+  }
+
+  const tokenData = await tokenResp.json() as {
+    access_token: string
+    refresh_token?: string
+    expires_in?: number
+    scope?: string
+    token_type: 'bearer'
+  };
+
+  // Update account in Firestore with new tokens
+  const accountRef = adminDb.collection('social_accounts').doc(account.id);
+  const updateData: Record<string, unknown> = {
+    accessToken: tokenData.access_token,
+    isActive: true,
+    lastSyncAt: admin.firestore.FieldValue.serverTimestamp(), // Update lastSyncAt to track when token was refreshed
+  };
+
+  // YouTube may not return a new refresh token, keep existing one if not provided
+  if (tokenData.refresh_token) {
+    updateData.refreshToken = tokenData.refresh_token;
+  }
+
+  // YouTube access tokens expire in 1 hour, but refresh tokens don't expire
+  // Since we have auto-refresh, set expiresAt to a long time (1 year) for tracking
+  // The actual access token will be refreshed automatically before it expires
+  if (account.refreshToken || tokenData.refresh_token) {
+    // We have a refresh token, so set long expiration (1 year) since we can always refresh
+    const expiresAt = admin.firestore.Timestamp.fromDate(
+      new Date(Date.now() + 365 * 24 * 60 * 60 * 1000)
+    );
+    updateData.expiresAt = expiresAt;
+    console.log(`YouTube access token refreshed (expires in ${tokenData.expires_in || 3600} seconds / ${((tokenData.expires_in || 3600) / 3600).toFixed(1)} hours). Refresh token valid indefinitely - expiresAt set to 1 year for tracking.`);
+  } else if (tokenData.expires_in) {
+    // No refresh token, use actual expiration
+    const expiresAt = admin.firestore.Timestamp.fromDate(
+      new Date(Date.now() + tokenData.expires_in * 1000)
+    );
+    updateData.expiresAt = expiresAt;
+    console.log(`⚠️ YouTube token refreshed but no refresh token available. Token expires in ${tokenData.expires_in} seconds (${(tokenData.expires_in / 3600).toFixed(1)} hours).`);
+  }
+
+  await accountRef.update(updateData);
+  console.log(`✓ Refreshed YouTube token for account: ${account.accountName}`);
+
+  // Update the account object with new token for immediate use
+  account.accessToken = tokenData.access_token;
+  if (tokenData.refresh_token) {
+    account.refreshToken = tokenData.refresh_token;
+  }
+  if (tokenData.expires_in) {
+    const expiresAt = new Date();
+    expiresAt.setSeconds(expiresAt.getSeconds() + tokenData.expires_in);
+    account.expiresAt = expiresAt;
+  }
+  account.isActive = true;
+
+  return tokenData.access_token;
+}
+
+/**
+ * Refresh Pinterest access token using refresh token
+ * Updates the account object with the new token
+ */
+async function refreshPinterestToken(account: SocialAccount): Promise<string> {
+  if (!account.refreshToken) {
+    throw new Error('No refresh token available for Pinterest account. Please reconnect your account.');
+  }
+
+  const clientId = process.env.PINTEREST_CLIENT_ID;
+  const clientSecret = process.env.PINTEREST_CLIENT_SECRET;
+
+  if (!clientId || !clientSecret) {
+    throw new Error('Pinterest client configuration missing');
+  }
+
+  const basicAuth = Buffer.from(`${clientId}:${clientSecret}`).toString('base64');
+
+  const tokenResp = await fetch('https://api.pinterest.com/v5/oauth/token', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/x-www-form-urlencoded',
+      'Authorization': `Basic ${basicAuth}`,
+    },
+    body: new URLSearchParams({
+      grant_type: 'refresh_token',
+      refresh_token: account.refreshToken,
+    }),
+  });
+
+  if (!tokenResp.ok) {
+    const errorText = await tokenResp.text();
+    console.error('Pinterest token refresh failed:', errorText);
+    throw new Error(`Failed to refresh Pinterest token: ${errorText}`);
+  }
+
+  const tokenData = await tokenResp.json() as {
+    access_token: string
+    refresh_token?: string
+    expires_in?: number
+    scope?: string
+    token_type: 'bearer'
+  };
+
+  // Update account in Firestore with new tokens
+  const accountRef = adminDb.collection('social_accounts').doc(account.id);
+  const updateData: Record<string, unknown> = {
+    accessToken: tokenData.access_token,
+    isActive: true,
+  };
+
+  if (tokenData.refresh_token) {
+    updateData.refreshToken = tokenData.refresh_token;
+  }
+
+  if (tokenData.expires_in) {
+    // Convert expires_in (seconds) to Firestore Timestamp
+    const expiresAt = admin.firestore.Timestamp.fromDate(
+      new Date(Date.now() + tokenData.expires_in * 1000)
+    );
+    updateData.expiresAt = expiresAt;
+    console.log(`Pinterest token expires in ${tokenData.expires_in} seconds (${(tokenData.expires_in / 86400).toFixed(1)} days)`);
+  }
+
+  await accountRef.update(updateData);
+  console.log(`✓ Refreshed Pinterest token for account: ${account.accountName}`);
+
+  // Update the account object with new token for immediate use
+  account.accessToken = tokenData.access_token;
+  if (tokenData.refresh_token) {
+    account.refreshToken = tokenData.refresh_token;
+  }
+  if (tokenData.expires_in) {
+    // Convert expires_in (seconds) to Date for the account object
+    const expiresAt = new Date(Date.now() + tokenData.expires_in * 1000);
+    account.expiresAt = expiresAt;
+  }
+  account.isActive = true;
+
+  return tokenData.access_token;
+}
+
+/**
+ * Refresh TikTok access token using refresh token
+ * Updates the account object with the new token
+ */
+async function refreshTikTokToken(account: SocialAccount): Promise<string> {
+  if (!account.refreshToken) {
+    throw new Error('No refresh token available for TikTok account. Please reconnect your account.');
+  }
+
+  const clientId = process.env.TIKTOK_CLIENT_ID;
+  const clientSecret = process.env.TIKTOK_CLIENT_SECRET;
+  const redirectUri = `${process.env.NEXT_PUBLIC_APP_URL}/api/socials/tiktok/callback`;
+
+  if (!clientId || !clientSecret) {
+    throw new Error('TikTok client configuration missing');
+  }
+
+  const tokenResp = await fetch('https://open.tiktokapis.com/v2/oauth/token/', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/x-www-form-urlencoded',
+    },
+    body: new URLSearchParams({
+      client_key: clientId,
+      client_secret: clientSecret,
+      grant_type: 'refresh_token',
+      refresh_token: account.refreshToken,
+      redirect_uri: redirectUri,
+    }),
+  });
+
+  if (!tokenResp.ok) {
+    const errorText = await tokenResp.text();
+    console.error('TikTok token refresh failed:', errorText);
+    throw new Error(`Failed to refresh TikTok token: ${errorText}`);
+  }
+
+  const tokenData = await tokenResp.json();
+  const access_token = tokenData.data?.access_token || tokenData.access_token;
+  const refresh_token = tokenData.data?.refresh_token || tokenData.refresh_token;
+  const expires_in = tokenData.data?.expires_in || tokenData.expires_in;
+
+  if (!access_token) {
+    throw new Error('TikTok token refresh response missing access_token');
+  }
+
+  // Update account in Firestore with new tokens
+  const accountRef = adminDb.collection('social_accounts').doc(account.id);
+  const updateData: Partial<SocialAccount> = {
+    accessToken: access_token,
+    isActive: true,
+  };
+
+  if (refresh_token) {
+    updateData.refreshToken = refresh_token;
+  }
+
+  if (expires_in) {
+    const expiresAt = new Date();
+    expiresAt.setSeconds(expiresAt.getSeconds() + expires_in);
+    updateData.expiresAt = expiresAt;
+  }
+
+  await accountRef.update(updateData);
+  console.log(`✓ Refreshed TikTok token for account: ${account.accountName}`);
+
+  // Update the account object with new token for immediate use
+  account.accessToken = access_token;
+  if (refresh_token) {
+    account.refreshToken = refresh_token;
+  }
+  if (expires_in) {
+    const expiresAt = new Date();
+    expiresAt.setSeconds(expiresAt.getSeconds() + expires_in);
+    account.expiresAt = expiresAt;
+  }
+  account.isActive = true;
+
+  return access_token;
+}
+
+/**
+ * Helper function to check if a token is expired or about to expire
+ * Returns true if token needs refresh (within buffer time)
+ * For TikTok, uses a longer buffer (1 hour) since tokens expire in 24 hours
+ */
+function isTokenExpired(account: SocialAccount, bufferMinutes: number = 5): boolean {
+  if (!account.expiresAt) {
+    // No expiration date - if we have refresh token, assume we can refresh
+    return !!account.refreshToken;
+  }
+  
+  // Handle both Date and Firestore Timestamp types
+  let expiresAt: Date;
+  if (account.expiresAt instanceof Date) {
+    expiresAt = account.expiresAt;
+  } else if (account.expiresAt && typeof account.expiresAt === 'object' && 'toDate' in account.expiresAt) {
+    // Firestore Timestamp
+    expiresAt = (account.expiresAt as { toDate: () => Date }).toDate();
+  } else {
+    // Unknown type, assume expired if we have refresh token
+    return !!account.refreshToken;
+  }
+  
+  // For TikTok, use 1 hour buffer since access tokens expire in 24 hours
+  // This ensures we refresh proactively before expiration
+  const effectiveBuffer = account.platform === 'tiktok' ? 60 : bufferMinutes;
+  
+  // Refresh if token expires within buffer time
+  const bufferTime = new Date(Date.now() + effectiveBuffer * 60 * 1000);
+  return expiresAt <= bufferTime;
+}
+
+/**
+ * Proactively refresh token if expired or about to expire
+ * Returns the access token (refreshed or original)
+ * For TikTok, refreshes proactively 1 hour before expiration (tokens expire in 24 hours)
+ */
+async function ensureValidToken(account: SocialAccount, platform: string): Promise<string> {
+  if (!account.accessToken) {
+    throw new Error(`No access token found for ${platform} account: ${account.accountName}`);
+  }
+
+  // Check if token needs refresh (uses platform-specific buffer time)
+  if (!isTokenExpired(account, 5)) {
+    return account.accessToken;
+  }
+
+  // Token is expired or about to expire, try to refresh
+  if (!account.refreshToken) {
+    throw new Error(`No refresh token available for ${platform} account. Please reconnect your account.`);
+  }
+
+  console.log(`Refreshing ${platform} token for account ${account.accountName}...`);
+
+  try {
+    switch (platform.toLowerCase()) {
+      case 'discord':
+        return await refreshDiscordToken(account);
+      case 'linkedin':
+        return await refreshLinkedInToken(account);
+      case 'youtube':
+        return await refreshYouTubeToken(account);
+      case 'pinterest':
+        return await refreshPinterestToken(account);
+      case 'tiktok':
+        return await refreshTikTokToken(account);
+      case 'x':
+      case 'twitter':
+        return await refreshXToken(account);
+      case 'reddit':
+        return await refreshRedditToken(account);
+      case 'instagram':
+        return await refreshInstagramToken(account);
+      default:
+        console.warn(`No refresh function available for platform: ${platform}`);
+        return account.accessToken;
+    }
+  } catch (error) {
+    console.error(`Failed to refresh ${platform} token:`, error);
+    // Return original token - let the API call fail and handle error there
+    return account.accessToken;
+  }
+}
+
+/**
  * Publish to LinkedIn
  */
 export async function publishToLinkedIn(account: SocialAccount, post: ScheduledPost): Promise<{ postId?: string; publishedUrl?: string } | undefined> {
+  // Proactively refresh token if expired or about to expire
+  try {
+    await ensureValidToken(account, 'linkedin');
+  } catch (error) {
+    console.warn('LinkedIn token refresh failed, will attempt publish with current token:', error);
+  }
   // LinkedIn accountId might already be a URN (from OpenID Connect) or just an ID
   // Handle both cases: if it's already a URN, use it directly; otherwise construct it
   let author: string;
@@ -496,6 +1039,23 @@ export async function publishToLinkedIn(account: SocialAccount, post: ScheduledP
         if (!registerResponse.ok) {
           const errorText = await registerResponse.text();
           const fileType = isPdf ? 'PDF' : isVideo ? 'video' : 'image';
+          
+          // Check for expired token error
+          if (registerResponse.status === 401 || registerResponse.status === 403) {
+            const errorTextLower = errorText.toLowerCase();
+            if (errorTextLower.includes('token') && (errorTextLower.includes('expired') || errorTextLower.includes('invalid'))) {
+              // Mark account as needing reconnection
+              const accountRef = adminDb.collection('social_accounts').doc(account.id);
+              await accountRef.update({
+                isActive: false,
+                accessToken: admin.firestore.FieldValue.delete(),
+                expiresAt: admin.firestore.FieldValue.delete(),
+              });
+              
+              throw new Error('LinkedIn access token has expired. Please reconnect your LinkedIn account in Settings > Social Connections.');
+            }
+          }
+          
           console.error(`LinkedIn asset registration error for ${fileType}:`, errorText);
           continue;
         }
@@ -677,6 +1237,51 @@ export async function publishToLinkedIn(account: SocialAccount, post: ScheduledP
       accountType: account.accountType
     });
     
+    // Check for expired token error - try refresh first
+    if (response.status === 401 || response.status === 403) {
+      const errorTextLower = errorText.toLowerCase();
+      if (errorTextLower.includes('token') && (errorTextLower.includes('expired') || errorTextLower.includes('invalid'))) {
+        // Try to refresh token before marking as needing reconnection
+        if (account.refreshToken) {
+          try {
+            console.log('LinkedIn token expired, attempting refresh...');
+            await refreshLinkedInToken(account);
+            // Retry the request with new token
+            const retryResponse = await fetch('https://api.linkedin.com/v2/ugcPosts', {
+              method: 'POST',
+              headers: {
+                'Authorization': `Bearer ${account.accessToken}`,
+                'Content-Type': 'application/json',
+                'X-Restli-Protocol-Version': '2.0.0',
+                'LinkedIn-Version': '202401'
+              },
+              body: JSON.stringify(shareData)
+            });
+            if (retryResponse.ok) {
+              const retryData = await retryResponse.json();
+              const retryPostId = retryData.id;
+              const retryPublishedUrl = retryPostId ? constructPlatformUrl('linkedin', retryPostId, account) : undefined;
+              console.log(`Published to LinkedIn account: ${account.accountName} (after token refresh)`, {
+                postId: retryPostId || 'unknown'
+              });
+              return retryPostId ? { postId: retryPostId, publishedUrl: retryPublishedUrl } : undefined;
+            }
+          } catch (refreshError) {
+            console.error('LinkedIn token refresh failed:', refreshError);
+          }
+        }
+        // If refresh failed or no refresh token, mark as needing reconnection
+        const accountRef = adminDb.collection('social_accounts').doc(account.id);
+        await accountRef.update({
+          isActive: false,
+          accessToken: admin.firestore.FieldValue.delete(),
+          expiresAt: admin.firestore.FieldValue.delete(),
+        });
+        
+        throw new Error('LinkedIn access token has expired. Please reconnect your LinkedIn account in Settings > Social Connections.');
+      }
+    }
+    
     throw new Error(errorMessage);
   }
 
@@ -727,13 +1332,15 @@ function isThreadsTokenExpired(account: SocialAccount): boolean {
 }
 
 /**
- * Check if X access token is expired or about to expire (within 5 minutes)
+ * Check if Instagram access token is expired or about to expire (within 7 days)
+ * Instagram tokens can be refreshed if they're at least 24 hours old but not expired
  * Returns true if token needs refresh
  */
-function isXTokenExpired(account: SocialAccount): boolean {
+function isInstagramTokenExpired(account: SocialAccount): boolean {
   if (!account.expiresAt) {
-    // No expiration date means token might be expired, check if we have a refresh token
-    return !!account.refreshToken; // If we have refresh token, try to refresh
+    // No expiration date - assume valid but log warning
+    console.warn(`Instagram account ${account.accountName} has no expiration date set`);
+    return false;
   }
   
   // Handle both Date and Firestore Timestamp types
@@ -744,13 +1351,137 @@ function isXTokenExpired(account: SocialAccount): boolean {
     // Firestore Timestamp
     expiresAt = (account.expiresAt as { toDate: () => Date }).toDate();
   } else {
-    // Unknown type, assume expired
-    return true;
+    // Unknown type, assume valid
+    return false;
   }
   
-  // Refresh if token expires within 5 minutes
-  const fiveMinutesFromNow = new Date(Date.now() + 5 * 60 * 1000);
-  return expiresAt <= fiveMinutesFromNow;
+  // Refresh if token expires within 7 days (to ensure we refresh before it expires)
+  // Instagram requires token to be at least 24 hours old to refresh
+  const sevenDaysFromNow = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+  const isExpired = expiresAt <= sevenDaysFromNow;
+  
+  if (isExpired) {
+    const daysUntilExpiry = Math.ceil((expiresAt.getTime() - Date.now()) / (24 * 60 * 60 * 1000));
+    console.warn(`Instagram token for ${account.accountName} is expired or expiring soon (${daysUntilExpiry} days)`);
+  }
+  
+  return isExpired;
+}
+
+/**
+ * Refresh Instagram long-lived access token
+ * Instagram tokens can be refreshed if they're at least 24 hours old but not expired
+ * Refreshing gives another 60 days
+ * Reference: https://developers.facebook.com/docs/instagram-platform/instagram-api-with-instagram-login/business-login#step-4---refresh-a-long-lived-token
+ */
+async function refreshInstagramToken(account: SocialAccount): Promise<string> {
+  if (!account.accessToken) {
+    throw new Error('No access token available for Instagram account. Please reconnect your account.');
+  }
+
+  const clientSecret = process.env.INSTAGRAM_CLIENT_SECRET || process.env.FACEBOOK_CLIENT_SECRET;
+  if (!clientSecret) {
+    throw new Error('Instagram client secret not configured');
+  }
+
+  // Refresh the long-lived token
+  // Endpoint: GET /access_token?grant_type=ig_refresh_token&access_token={long-lived-token}
+  const refreshResponse = await fetch(
+    `https://graph.instagram.com/refresh_access_token?grant_type=ig_refresh_token&access_token=${account.accessToken}`,
+    {
+      method: 'GET',
+    }
+  );
+
+  if (!refreshResponse.ok) {
+    const errorText = await refreshResponse.text();
+    console.error('Instagram token refresh failed:', errorText);
+    
+    // If refresh fails, token might be expired (can't refresh expired tokens)
+    if (refreshResponse.status === 400 || refreshResponse.status === 401) {
+      const errorTextLower = errorText.toLowerCase();
+      if (errorTextLower.includes('token') && (errorTextLower.includes('expired') || errorTextLower.includes('invalid'))) {
+        // Mark account as needing reconnection
+        const accountRef = adminDb.collection('social_accounts').doc(account.id);
+        await accountRef.update({
+          isActive: false,
+          accessToken: admin.firestore.FieldValue.delete(),
+          expiresAt: admin.firestore.FieldValue.delete(),
+        });
+        
+        throw new Error('Instagram access token has expired and cannot be refreshed. Please reconnect your Instagram account in Settings > Social Connections.');
+      }
+    }
+    
+    throw new Error(`Failed to refresh Instagram token: ${errorText}`);
+  }
+
+  const tokenData = await refreshResponse.json() as {
+    access_token: string;
+    token_type: string;
+    expires_in: number;
+  };
+
+  if (!tokenData.access_token) {
+    throw new Error('Instagram token refresh response missing access_token');
+  }
+
+  // Calculate new expiration time (60 days from now)
+  const expiresAt = new Date(Date.now() + (tokenData.expires_in || 5184000) * 1000);
+
+  // Update account in Firestore with new token
+  const accountRef = adminDb.collection('social_accounts').doc(account.id);
+  await accountRef.update({
+    accessToken: tokenData.access_token,
+    expiresAt,
+    isActive: true,
+    lastSyncAt: admin.firestore.FieldValue.serverTimestamp(),
+  });
+
+  console.log(`✓ Refreshed Instagram token for account: ${account.accountName} (expires in ${tokenData.expires_in || 5184000} seconds / ${((tokenData.expires_in || 5184000) / 86400).toFixed(1)} days)`);
+
+  // Update the account object with new token for immediate use
+  account.accessToken = tokenData.access_token;
+  account.expiresAt = expiresAt;
+  account.isActive = true;
+
+  return tokenData.access_token;
+}
+
+/**
+ * Check if X access token needs refresh
+ * X access tokens expire in 2 hours, but refresh tokens don't expire
+ * Since we set expiresAt to 1 year (for tracking), we check lastSyncAt instead
+ * Refresh proactively if token is older than 1.5 hours (90 minutes)
+ */
+function isXTokenExpired(account: SocialAccount): boolean {
+  // If no refresh token, can't refresh - return false to let API call fail naturally
+  if (!account.refreshToken) {
+    return false;
+  }
+
+  // Check lastSyncAt to determine if access token needs refresh
+  // X access tokens expire in 2 hours, so refresh if older than 1.5 hours (90 minutes)
+  if (account.lastSyncAt) {
+    let lastSync: Date;
+    if (account.lastSyncAt instanceof Date) {
+      lastSync = account.lastSyncAt;
+    } else if (account.lastSyncAt && typeof account.lastSyncAt === 'object' && 'toDate' in account.lastSyncAt) {
+      // Firestore Timestamp
+      lastSync = (account.lastSyncAt as { toDate: () => Date }).toDate();
+    } else {
+      // Unknown type, assume needs refresh if we have refresh token
+      return true;
+    }
+    
+    // Refresh if token is older than 90 minutes (1.5 hours)
+    // X access tokens expire in 2 hours, so this gives us a 30-minute buffer
+    const ninetyMinutesAgo = new Date(Date.now() - 90 * 60 * 1000);
+    return lastSync <= ninetyMinutesAgo;
+  }
+  
+  // No lastSyncAt means we don't know when token was issued, refresh to be safe
+  return true;
 }
 
 /**
@@ -1013,11 +1744,60 @@ export async function publishToX(account: SocialAccount, post: ScheduledPost): P
 }
 
 /**
+ * Check if YouTube access token needs refresh
+ * YouTube access tokens expire in 1 hour, but refresh tokens don't expire
+ * Since we set expiresAt to 1 year (for tracking), we check lastSyncAt instead
+ * Refresh proactively if token is older than 45 minutes (to give 15-minute buffer)
+ */
+function isYouTubeTokenExpired(account: SocialAccount): boolean {
+  // If no refresh token, can't refresh - return false to let API call fail naturally
+  if (!account.refreshToken) {
+    return false;
+  }
+
+  // Check lastSyncAt to determine if access token needs refresh
+  // YouTube access tokens expire in 1 hour, so refresh if older than 45 minutes
+  if (account.lastSyncAt) {
+    let lastSync: Date;
+    if (account.lastSyncAt instanceof Date) {
+      lastSync = account.lastSyncAt;
+    } else if (account.lastSyncAt && typeof account.lastSyncAt === 'object' && 'toDate' in account.lastSyncAt) {
+      // Firestore Timestamp
+      lastSync = (account.lastSyncAt as { toDate: () => Date }).toDate();
+    } else {
+      // Unknown type, assume needs refresh if we have refresh token
+      return true;
+    }
+    
+    // Refresh if token is older than 45 minutes
+    // YouTube access tokens expire in 1 hour, so this gives us a 15-minute buffer
+    const fortyFiveMinutesAgo = new Date(Date.now() - 45 * 60 * 1000);
+    return lastSync <= fortyFiveMinutesAgo;
+  }
+  
+  // No lastSyncAt means we don't know when token was issued, refresh to be safe
+  return true;
+}
+
+/**
  * Publish to YouTube
  * YouTube primarily supports video uploads, so we'll upload the first video from mediaUrls
  * If no video is provided, we'll throw an error explaining that YouTube requires video content
  */
 export async function publishToYouTube(account: SocialAccount, post: ScheduledPost): Promise<{ postId?: string; publishedUrl?: string } | undefined> {
+  // Proactively refresh token if expired or about to expire
+  if (isYouTubeTokenExpired(account) && account.refreshToken) {
+    console.log(`YouTube access token expired or expiring soon for account ${account.accountName}, refreshing...`);
+    try {
+      await refreshYouTubeToken(account);
+      console.log(`✓ Proactively refreshed YouTube token for account ${account.accountName}`);
+    } catch (refreshError) {
+      // If proactive refresh fails, we'll still try to publish and let the 401 handler deal with it
+      // This prevents issues if the refresh fails but the token is still valid
+      console.warn(`Proactive YouTube token refresh failed, will attempt publish with current token:`, refreshError);
+    }
+  }
+
   console.log('Publishing to YouTube:', {
     accountName: account.accountName,
     accountId: account.accountId,
@@ -1142,9 +1922,68 @@ export async function publishToYouTube(account: SocialAccount, post: ScheduledPo
       error: errorText,
     });
 
-    // Try to refresh token if expired
-    if (initiateResponse.status === 401 && account.refreshToken) {
-      throw new Error('YouTube access token expired. Please reconnect your YouTube account.');
+    // Check for expired token error - try refresh first
+    if (initiateResponse.status === 401 || initiateResponse.status === 403) {
+      const errorTextLower = errorText.toLowerCase();
+      if (errorTextLower.includes('token') && (errorTextLower.includes('expired') || errorTextLower.includes('invalid'))) {
+        // Try to refresh token before marking as needing reconnection
+        if (account.refreshToken) {
+          try {
+            console.log('YouTube token expired, attempting refresh...');
+            await refreshYouTubeToken(account);
+            // Retry the request with new token
+            const retryResponse = await fetch(
+              `https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status`,
+              {
+                method: 'POST',
+                headers: {
+                  'Authorization': `Bearer ${account.accessToken}`,
+                  'Content-Type': 'application/json',
+                  'X-Upload-Content-Type': videoContentType,
+                  'X-Upload-Content-Length': fileBuffer.length.toString(),
+                },
+                body: JSON.stringify(videoMetadata),
+              }
+            );
+            if (retryResponse.ok) {
+              const retryUploadUrl = retryResponse.headers.get('Location');
+              if (retryUploadUrl) {
+                // Continue with upload using retryUploadUrl
+                const arrayBuffer = fileBuffer.buffer.slice(
+                  fileBuffer.byteOffset,
+                  fileBuffer.byteOffset + fileBuffer.byteLength
+                ) as ArrayBuffer;
+                const uploadResponse = await fetch(retryUploadUrl, {
+                  method: 'PUT',
+                  headers: {
+                    'Content-Type': videoContentType,
+                    'Content-Length': fileBuffer.length.toString(),
+                  },
+                  body: arrayBuffer,
+                });
+                if (uploadResponse.ok) {
+                  const uploadResult = await uploadResponse.json();
+                  const videoId = uploadResult.id;
+                  const publishedUrl = videoId ? constructPlatformUrl('youtube', videoId, account) : undefined;
+                  console.log(`✓ Successfully published to YouTube channel: ${account.accountName} (after token refresh), video ID: ${videoId}`);
+                  return videoId ? { postId: videoId, publishedUrl } : undefined;
+                }
+              }
+            }
+          } catch (refreshError) {
+            console.error('YouTube token refresh failed:', refreshError);
+          }
+        }
+        // If refresh failed or no refresh token, mark as needing reconnection
+        const accountRef = adminDb.collection('social_accounts').doc(account.id);
+        await accountRef.update({
+          isActive: false,
+          accessToken: admin.firestore.FieldValue.delete(),
+          expiresAt: admin.firestore.FieldValue.delete(),
+        });
+        
+        throw new Error('YouTube access token has expired. Please reconnect your YouTube account in Settings > Social Connections.');
+      }
     }
 
     throw new Error(`YouTube API error (${initiateResponse.status}): ${errorText}`);
@@ -1276,7 +2115,12 @@ export async function publishToThreads(account: SocialAccount, post: ScheduledPo
           await file.makePublic();
           mediaUrlToUse = `https://storage.googleapis.com/${bucket.name}/${encodeURIComponent(path)}`;
           console.log(`Made ${isVideo ? 'video' : 'image'} file public: ${mediaUrlToUse}`);
-        } catch {
+        } catch (publicError: unknown) {
+          // Check if it's a uniform bucket-level access error
+          const errorMessage = publicError instanceof Error ? publicError.message : String(publicError);
+          if (errorMessage.includes('uniform bucket-level access')) {
+            console.warn(`Cannot make ${isVideo ? 'video' : 'image'} file public (uniform bucket-level access enabled).`);
+          }
           // Try signed URL if credentials are available
           if (canSignUrls()) {
             try {
@@ -1288,9 +2132,9 @@ export async function publishToThreads(account: SocialAccount, post: ScheduledPo
               console.warn(`Using signed URL for ${isVideo ? 'video' : 'image'} (public URL failed)`);
             } catch (signError: unknown) {
               // Only log if it's not a credential error
-              const error = signError as Error;
-              if (!error?.message?.includes('client_email') && 
-                  !error?.message?.includes('Cannot sign data')) {
+              const errorMessage = signError instanceof Error ? signError.message : String(signError);
+              if (!errorMessage.includes('client_email') && 
+                  !errorMessage.includes('Cannot sign data')) {
                 console.warn(`Signed URL generation failed: ${signError}`);
               }
               // Fall through to use original URL
@@ -1803,6 +2647,19 @@ export async function publishToFacebook(account: SocialAccount, post: ScheduledP
     });
     
     if (response.status === 401 || response.status === 403) {
+      const errorTextLower = errorText.toLowerCase();
+      // Check for expired token error
+      if (errorTextLower.includes('token') && (errorTextLower.includes('expired') || errorTextLower.includes('invalid') || errorTextLower.includes('session'))) {
+        // Mark account as needing reconnection
+        const accountRef = adminDb.collection('social_accounts').doc(account.id);
+        await accountRef.update({
+          isActive: false,
+          accessToken: admin.firestore.FieldValue.delete(),
+          expiresAt: admin.firestore.FieldValue.delete(),
+        });
+        
+        throw new Error('Facebook access token has expired. Please reconnect your Facebook account in Settings > Social Connections.');
+      }
       throw new Error(`Facebook API auth error (${response.status}): token may be expired or missing permissions. ${errorText}`);
     }
     throw new Error(`Facebook API error (${response.status}): ${errorText}`);
@@ -1833,6 +2690,24 @@ export async function publishToInstagram(account: SocialAccount, post: Scheduled
   if (!account.accessToken) {
     console.error('No access token for Instagram account:', account.accountName);
     throw new Error(`No Instagram access token found for account: ${account.accountName}`);
+  }
+
+  // Check if token is expired or about to expire, and refresh if needed
+  // Instagram tokens can be refreshed if they're at least 24 hours old but not expired
+  if (isInstagramTokenExpired(account)) {
+    try {
+      console.log(`Instagram token for ${account.accountName} is expiring soon, refreshing...`);
+      await refreshInstagramToken(account);
+      console.log(`✓ Successfully refreshed Instagram token for ${account.accountName}`);
+    } catch (refreshError) {
+      // If refresh fails, check if it's because token is expired (can't refresh expired tokens)
+      const errorMessage = refreshError instanceof Error ? refreshError.message : String(refreshError);
+      if (errorMessage.includes('expired') || errorMessage.includes('cannot be refreshed')) {
+        throw refreshError; // Re-throw - user needs to reconnect
+      }
+      // For other refresh errors, log warning but continue (might still work)
+      console.warn(`Failed to refresh Instagram token, but continuing with existing token: ${errorMessage}`);
+    }
   }
 
   const postText = post.content?.text?.trim() || '';
@@ -1899,10 +2774,18 @@ export async function publishToInstagram(account: SocialAccount, post: Scheduled
               // Get public URL
               videoUrl = `https://storage.googleapis.com/${bucket.name}/${encodeURIComponent(path)}`;
               console.log('Made video file public, using public URL');
-            } catch (publicError) {
-              console.error(`Could not make video file public: ${publicError}`);
-              // Last resort: use original URL (might work if token is valid)
-              videoUrl = mediaUrl;
+            } catch (publicError: unknown) {
+              // Check if it's a uniform bucket-level access error
+              const errorMessage = publicError instanceof Error ? publicError.message : String(publicError);
+              if (errorMessage.includes('uniform bucket-level access')) {
+                console.warn('Cannot make file public (uniform bucket-level access enabled). Using original URL.');
+                // Use original URL - it may work if the file has public read access or valid tokens
+                videoUrl = mediaUrl;
+              } else {
+                console.error(`Could not make video file public: ${publicError}`);
+                // Last resort: use original URL (might work if token is valid)
+                videoUrl = mediaUrl;
+              }
             }
           }
           
@@ -1944,10 +2827,18 @@ export async function publishToInstagram(account: SocialAccount, post: Scheduled
               // Get public URL
               imageUrl = `https://storage.googleapis.com/${bucket.name}/${encodeURIComponent(path)}`;
               console.log('Made image file public, using public URL');
-            } catch (publicError) {
-              console.error(`Could not make image file public: ${publicError}`);
-              // Last resort: use original URL (might work if token is valid)
-              imageUrl = mediaUrl;
+            } catch (publicError: unknown) {
+              // Check if it's a uniform bucket-level access error
+              const errorMessage = publicError instanceof Error ? publicError.message : String(publicError);
+              if (errorMessage.includes('uniform bucket-level access')) {
+                console.warn('Cannot make file public (uniform bucket-level access enabled). Using original URL.');
+                // Use original URL - it may work if the file has public read access or valid tokens
+                imageUrl = mediaUrl;
+              } else {
+                console.error(`Could not make image file public: ${publicError}`);
+                // Last resort: use original URL (might work if token is valid)
+                imageUrl = mediaUrl;
+              }
             }
           }
           
@@ -2024,7 +2915,35 @@ export async function publishToInstagram(account: SocialAccount, post: Scheduled
       accountName: account.accountName
     });
     
+    // Check for expired token error
+    if (containerResponse.status === 400 && 
+        (errorText.includes('Session has expired') || 
+         errorText.includes('access token') && errorText.includes('expired'))) {
+      // Mark account as needing reconnection
+      const accountRef = adminDb.collection('social_accounts').doc(account.id);
+      await accountRef.update({
+        isActive: false,
+        accessToken: admin.firestore.FieldValue.delete(),
+        expiresAt: admin.firestore.FieldValue.delete(),
+      });
+      
+      throw new Error(`Instagram access token has expired. Please reconnect your Instagram account in Settings > Social Connections.`);
+    }
+    
     if (containerResponse.status === 401 || containerResponse.status === 403) {
+      const errorTextLower = errorText.toLowerCase();
+      // Check for expired token error (if not already caught above)
+      if (errorTextLower.includes('token') && (errorTextLower.includes('expired') || errorTextLower.includes('invalid') || errorTextLower.includes('session'))) {
+        // Mark account as needing reconnection
+        const accountRef = adminDb.collection('social_accounts').doc(account.id);
+        await accountRef.update({
+          isActive: false,
+          accessToken: admin.firestore.FieldValue.delete(),
+          expiresAt: admin.firestore.FieldValue.delete(),
+        });
+        
+        throw new Error('Instagram access token has expired. Please reconnect your Instagram account in Settings > Social Connections.');
+      }
       throw new Error(`Instagram API auth error (${containerResponse.status}): token may be expired or missing permissions. ${errorText}`);
     }
     throw new Error(`Instagram API error (${containerResponse.status}): ${errorText}`);
@@ -2067,6 +2986,25 @@ export async function publishToInstagram(account: SocialAccount, post: Scheduled
       accountName: account.accountName,
       creationId
     });
+    
+    // Check for expired token error
+    if (publishResponse.status === 400 || publishResponse.status === 401 || publishResponse.status === 403) {
+      const errorTextLower = errorText.toLowerCase();
+      if (errorTextLower.includes('session has expired') || 
+          (errorTextLower.includes('access token') && errorTextLower.includes('expired')) ||
+          errorTextLower.includes('token') && errorTextLower.includes('invalid')) {
+        // Mark account as needing reconnection
+        const accountRef = adminDb.collection('social_accounts').doc(account.id);
+        await accountRef.update({
+          isActive: false,
+          accessToken: admin.firestore.FieldValue.delete(),
+          expiresAt: admin.firestore.FieldValue.delete(),
+        });
+        
+        throw new Error('Instagram access token has expired. Please reconnect your Instagram account in Settings > Social Connections.');
+      }
+    }
+    
     throw new Error(`Instagram publish error (${publishResponse.status}): ${errorText}`);
   }
 
@@ -2080,12 +3018,61 @@ export async function publishToInstagram(account: SocialAccount, post: Scheduled
 }
 
 /**
+ * Check if Reddit access token needs refresh
+ * Reddit access tokens expire in 1 day (24 hours), but refresh tokens don't expire
+ * Since we set expiresAt to 1 year (for tracking), we check lastSyncAt instead
+ * Refresh proactively if token is older than 20 hours (to give 4-hour buffer)
+ */
+function isRedditTokenExpired(account: SocialAccount): boolean {
+  // If no refresh token, can't refresh - return false to let API call fail naturally
+  if (!account.refreshToken) {
+    return false;
+  }
+
+  // Check lastSyncAt to determine if access token needs refresh
+  // Reddit access tokens expire in 24 hours, so refresh if older than 20 hours
+  if (account.lastSyncAt) {
+    let lastSync: Date;
+    if (account.lastSyncAt instanceof Date) {
+      lastSync = account.lastSyncAt;
+    } else if (account.lastSyncAt && typeof account.lastSyncAt === 'object' && 'toDate' in account.lastSyncAt) {
+      // Firestore Timestamp
+      lastSync = (account.lastSyncAt as { toDate: () => Date }).toDate();
+    } else {
+      // Unknown type, assume needs refresh if we have refresh token
+      return true;
+    }
+    
+    // Refresh if token is older than 20 hours
+    // Reddit access tokens expire in 24 hours, so this gives us a 4-hour buffer
+    const twentyHoursAgo = new Date(Date.now() - 20 * 60 * 60 * 1000);
+    return lastSync <= twentyHoursAgo;
+  }
+  
+  // No lastSyncAt means we don't know when token was issued, refresh to be safe
+  return true;
+}
+
+/**
  * Publish to Reddit
  * Reddit API allows posting to subreddits. We'll post as a text post.
  * Note: Reddit requires the subreddit to be specified. For now, we'll use the user's profile
  * or allow it to be configured later via post content metadata.
  */
 export async function publishToReddit(account: SocialAccount, post: ScheduledPost): Promise<{ postId?: string; publishedUrl?: string } | undefined> {
+  // Proactively refresh token if expired or about to expire
+  if (isRedditTokenExpired(account) && account.refreshToken) {
+    console.log(`Reddit access token expired or expiring soon for account ${account.accountName}, refreshing...`);
+    try {
+      await refreshRedditToken(account);
+      console.log(`✓ Proactively refreshed Reddit token for account ${account.accountName}`);
+    } catch (refreshError) {
+      // If proactive refresh fails, we'll still try to publish and let the 401 handler deal with it
+      // This prevents issues if the refresh fails but the token is still valid
+      console.warn(`Proactive Reddit token refresh failed, will attempt publish with current token:`, refreshError);
+    }
+  }
+
   console.log('Publishing to Reddit:', {
     accountName: account.accountName,
     accountId: account.accountId,
@@ -2217,8 +3204,14 @@ export async function publishToReddit(account: SocialAccount, post: ScheduledPos
           await file.makePublic();
           videoUrl = `https://storage.googleapis.com/${bucket.name}/${encodeURIComponent(videoData.path)}`;
           console.log('Made Reddit video public, using public URL');
-        } catch (error) {
-          console.error('Error creating public video URL for Reddit:', error);
+        } catch (error: unknown) {
+          // Check if it's a uniform bucket-level access error
+          const errorMessage = error instanceof Error ? error.message : String(error);
+          if (errorMessage.includes('uniform bucket-level access')) {
+            console.warn('Cannot make Reddit video public (uniform bucket-level access enabled). Video upload may fail.');
+          } else {
+            console.error('Error creating public video URL for Reddit:', error);
+          }
           hasVideo = false;
         }
       }
@@ -2286,8 +3279,14 @@ export async function publishToReddit(account: SocialAccount, post: ScheduledPos
           await file.makePublic();
           imageUrl = `https://storage.googleapis.com/${bucket.name}/${encodeURIComponent(imageData.path)}`;
           console.log('Made Reddit image public, using public URL');
-        } catch (error) {
-          console.error('Error creating public image URL for Reddit:', error);
+        } catch (error: unknown) {
+          // Check if it's a uniform bucket-level access error
+          const errorMessage = error instanceof Error ? error.message : String(error);
+          if (errorMessage.includes('uniform bucket-level access')) {
+            console.warn('Cannot make Reddit image public (uniform bucket-level access enabled). Image upload may fail.');
+          } else {
+            console.error('Error creating public image URL for Reddit:', error);
+          }
           hasImage = false;
         }
       }
@@ -2348,6 +3347,19 @@ export async function publishToReddit(account: SocialAccount, post: ScheduledPos
       }
       
       if (response.status === 401 || response.status === 403) {
+        const errorTextLower = errorText.toLowerCase();
+        // Check for expired token error (after refresh attempt failed)
+        if (errorTextLower.includes('token') && (errorTextLower.includes('expired') || errorTextLower.includes('invalid'))) {
+          // Mark account as needing reconnection
+          const accountRef = adminDb.collection('social_accounts').doc(account.id);
+          await accountRef.update({
+            isActive: false,
+            accessToken: admin.firestore.FieldValue.delete(),
+            expiresAt: admin.firestore.FieldValue.delete(),
+          });
+          
+          throw new Error('Reddit access token has expired. Please reconnect your Reddit account in Settings > Social Connections.');
+        }
         throw new Error(`Reddit API auth error (${response.status}): token may be expired or missing permissions. ${errorText}`);
       }
       throw new Error(`Reddit API error (${response.status}): ${errorText}`);
@@ -2375,6 +3387,13 @@ export async function publishToReddit(account: SocialAccount, post: ScheduledPos
  * Docs: https://developers.tiktok.com/doc/content-posting-api-overview/
  */
 export async function publishToTikTok(account: SocialAccount, post: ScheduledPost): Promise<{ postId?: string; publishedUrl?: string } | undefined> {
+  // Proactively refresh token if expired or about to expire
+  try {
+    await ensureValidToken(account, 'tiktok');
+  } catch (error) {
+    console.warn('TikTok token refresh failed, will attempt publish with current token:', error);
+  }
+
   console.log('Publishing to TikTok:', {
     accountName: account.accountName,
     accountId: account.accountId,
@@ -2495,9 +3514,35 @@ export async function publishToTikTok(account: SocialAccount, post: ScheduledPos
       error: errorText,
     });
 
-    // Try to refresh token if expired
-    if (initUploadResponse.status === 401 && account.refreshToken) {
-      throw new Error('TikTok access token expired. Please reconnect your TikTok account.');
+    // Check for expired token error
+    if (initUploadResponse.status === 401 || initUploadResponse.status === 403) {
+      const errorTextLower = errorText.toLowerCase();
+      if (errorTextLower.includes('token') && (errorTextLower.includes('expired') || errorTextLower.includes('invalid'))) {
+        // Try to refresh token before marking as needing reconnection
+        if (account.refreshToken) {
+          try {
+            console.log('TikTok token expired, attempting refresh...');
+            await refreshTikTokToken(account);
+            // Retry the request with new token - would need to reconstruct the request
+            // For now, throw error to retry at higher level
+            throw new Error('TikTok token was refreshed, please retry the request');
+          } catch (refreshError) {
+            if (refreshError instanceof Error && refreshError.message.includes('refreshed')) {
+              throw refreshError; // Re-throw to allow retry
+            }
+            console.error('TikTok token refresh failed:', refreshError);
+          }
+        }
+        // If refresh failed or no refresh token, mark as needing reconnection
+        const accountRef = adminDb.collection('social_accounts').doc(account.id);
+        await accountRef.update({
+          isActive: false,
+          accessToken: admin.firestore.FieldValue.delete(),
+          expiresAt: admin.firestore.FieldValue.delete(),
+        });
+        
+        throw new Error('TikTok access token has expired. Please reconnect your TikTok account in Settings > Social Connections.');
+      }
     }
 
     throw new Error(`TikTok API error (${initUploadResponse.status}): ${errorText}`);
@@ -2599,6 +3644,13 @@ export async function publishToTikTok(account: SocialAccount, post: ScheduledPos
  * Note: Pinterest requires an image URL and a board ID
  */
 export async function publishToPinterest(account: SocialAccount, post: ScheduledPost): Promise<{ postId?: string; publishedUrl?: string } | undefined> {
+  // Proactively refresh token if expired or about to expire
+  try {
+    await ensureValidToken(account, 'pinterest');
+  } catch (error) {
+    console.warn('Pinterest token refresh failed, will attempt publish with current token:', error);
+  }
+
   console.log('Publishing to Pinterest:', {
     accountName: account.accountName,
     accountId: account.accountId,
@@ -2675,10 +3727,18 @@ export async function publishToPinterest(account: SocialAccount, post: Scheduled
           // Get public URL
           imageUrl = `https://storage.googleapis.com/${bucket.name}/${encodeURIComponent(path)}`;
           console.log('Made Pinterest image file public, using public URL');
-        } catch (publicError) {
-          console.error(`Could not make Pinterest image file public: ${publicError}`);
-          // Last resort: use original URL (might work if token is valid)
-          imageUrl = mediaUrl;
+        } catch (publicError: unknown) {
+          // Check if it's a uniform bucket-level access error
+          const errorMessage = publicError instanceof Error ? publicError.message : String(publicError);
+          if (errorMessage.includes('uniform bucket-level access')) {
+            console.warn('Cannot make Pinterest image file public (uniform bucket-level access enabled). Using original URL.');
+            // Use original URL - it may work if the file has public read access or valid tokens
+            imageUrl = mediaUrl;
+          } else {
+            console.error(`Could not make Pinterest image file public: ${publicError}`);
+            // Last resort: use original URL (might work if token is valid)
+            imageUrl = mediaUrl;
+          }
         }
       }
       
@@ -2774,6 +3834,44 @@ export async function publishToPinterest(account: SocialAccount, post: Scheduled
     });
     
     if (response.status === 401 || response.status === 403) {
+      const errorTextLower = errorText.toLowerCase();
+      // Check for expired token error - try refresh first
+      if (errorTextLower.includes('token') && (errorTextLower.includes('expired') || errorTextLower.includes('invalid'))) {
+        // Try to refresh token before marking as needing reconnection
+        if (account.refreshToken) {
+          try {
+            console.log('Pinterest token expired, attempting refresh...');
+            await refreshPinterestToken(account);
+            // Retry the request with new token
+            const retryResponse = await fetch('https://api.pinterest.com/v5/pins', {
+              method: 'POST',
+              headers: {
+                'Authorization': `Bearer ${account.accessToken}`,
+                'Content-Type': 'application/json',
+              },
+              body: JSON.stringify(pinData),
+            });
+            if (retryResponse.ok) {
+              const retryData = await retryResponse.json();
+              const retryPinId = retryData?.id || '';
+              const retryPublishedUrl = retryPinId ? constructPlatformUrl('pinterest', retryPinId, account) : undefined;
+              console.log(`✓ Successfully published to Pinterest board: ${account.accountName} (after token refresh), pin ID: ${retryPinId}`);
+              return retryPinId ? { postId: retryPinId, publishedUrl: retryPublishedUrl } : undefined;
+            }
+          } catch (refreshError) {
+            console.error('Pinterest token refresh failed:', refreshError);
+          }
+        }
+        // If refresh failed or no refresh token, mark as needing reconnection
+        const accountRef = adminDb.collection('social_accounts').doc(account.id);
+        await accountRef.update({
+          isActive: false,
+          accessToken: admin.firestore.FieldValue.delete(),
+          expiresAt: admin.firestore.FieldValue.delete(),
+        });
+        
+        throw new Error('Pinterest access token has expired. Please reconnect your Pinterest account in Settings > Social Connections.');
+      }
       throw new Error(`Pinterest API auth error (${response.status}): token may be expired or missing permissions. ${errorText}`);
     }
     throw new Error(`Pinterest API error (${response.status}): ${errorText}`);
@@ -2798,6 +3896,13 @@ export async function publishToPinterest(account: SocialAccount, post: Scheduled
  * but this requires bot permissions and the bot to be in the server.
  */
 export async function publishToDiscord(account: SocialAccount, post: ScheduledPost): Promise<{ postId?: string; publishedUrl?: string } | undefined> {
+  // Proactively refresh token if expired or about to expire
+  try {
+    await ensureValidToken(account, 'discord');
+  } catch (error) {
+    console.warn('Discord token refresh failed, will attempt publish with current token:', error);
+  }
+
   console.log('Publishing to Discord:', {
     accountName: account.accountName,
     accountId: account.accountId,

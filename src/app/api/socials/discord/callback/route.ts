@@ -105,9 +105,11 @@ export async function GET(request: NextRequest) {
       .limit(1)
       .get()
 
+    // Discord tokens don't expire by default, but set a long expiration (1 year) if expires_in is provided
+    // If no expiration is provided, assume permanent token
     const expiresAt = tokenData.expires_in 
       ? admin.firestore.Timestamp.fromDate(new Date(Date.now() + tokenData.expires_in * 1000))
-      : null
+      : admin.firestore.Timestamp.fromDate(new Date(Date.now() + 365 * 24 * 60 * 60 * 1000)) // Default to 1 year if not specified
 
     // Discord username format: username#discriminator (if discriminator is not 0) or username (if discriminator is 0)
     const displayName = me.global_name || me.username
@@ -122,9 +124,12 @@ export async function GET(request: NextRequest) {
       isActive: true,
       lastSyncAt: admin.firestore.FieldValue.serverTimestamp(),
       accessToken: tokenData.access_token,
+      expiresAt: expiresAt,
     }
-    if (tokenData.refresh_token) payload.refreshToken = tokenData.refresh_token
-    if (expiresAt) payload.expiresAt = expiresAt
+    // Always store refresh token if provided (Discord provides refresh tokens for OAuth2)
+    if (tokenData.refresh_token) {
+      payload.refreshToken = tokenData.refresh_token
+    }
     // Add profile image URL if available
     // Discord avatar format: https://cdn.discordapp.com/avatars/{user_id}/{avatar_hash}.png
     if (me.avatar) {
@@ -138,9 +143,12 @@ export async function GET(request: NextRequest) {
 
     let accountId: string;
     if (!existingQuery.empty) {
-      // Update existing account
+      // Update existing account (reconnection - update connectedAt)
       accountId = existingQuery.docs[0].id;
-      await accountsRef.doc(accountId).update(payload)
+      await accountsRef.doc(accountId).update({
+        ...payload,
+        connectedAt: admin.firestore.FieldValue.serverTimestamp(),
+      })
     } else {
       // Check social account limit before creating new account
       try {

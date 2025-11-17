@@ -48,6 +48,12 @@ export function MediaUpload({
         return;
       }
 
+      // Reject SVG files
+      if (file.type === 'image/svg+xml' || file.name.toLowerCase().endsWith('.svg')) {
+        errors.push(`${file.name}: SVG files are not allowed`);
+        return;
+      }
+
       // Check file size
       if (file.size > maxFileSize * 1024 * 1024) {
         errors.push(`${file.name} is too large (max ${maxFileSize}MB)`);

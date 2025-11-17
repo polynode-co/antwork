@@ -115,9 +115,16 @@ export async function GET(request: NextRequest) {
       .limit(1)
       .get();
 
-    const expiresAt = expires_in
-      ? admin.firestore.Timestamp.fromDate(new Date(Date.now() + expires_in * 1000))
-      : null;
+    // YouTube access tokens expire in 1 hour, but refresh tokens don't expire
+    // Since we have auto-refresh, set expiresAt to a long time (1 year) for tracking
+    // The actual access token will be refreshed automatically before it expires
+    const expiresAt = refresh_token
+      ? admin.firestore.Timestamp.fromDate(new Date(Date.now() + 365 * 24 * 60 * 60 * 1000)) // 1 year
+      : (expires_in 
+          ? admin.firestore.Timestamp.fromDate(new Date(Date.now() + expires_in * 1000))
+          : null);
+
+    console.log(`YouTube token info: access token expires in ${expires_in || 3600} seconds (${((expires_in || 3600) / 3600).toFixed(1)} hours). Refresh token valid indefinitely - auto-refresh enabled.`);
 
     const accountData: Record<string, unknown> = {
       workspaceId: workspaceId,
@@ -138,9 +145,12 @@ export async function GET(request: NextRequest) {
     let accountDocId: string;
 
     if (!existingAccounts.empty) {
-      // Update existing account
+      // Update existing account (reconnection - update connectedAt)
       accountDocId = existingAccounts.docs[0].id;
-      await adminDb.collection('social_accounts').doc(accountDocId).update(accountData);
+      await adminDb.collection('social_accounts').doc(accountDocId).update({
+        ...accountData,
+        connectedAt: admin.firestore.FieldValue.serverTimestamp(),
+      });
     } else {
       // Check social account limit before creating new account
       try {

@@ -942,6 +942,12 @@ export function SimpleComposeForm({
 
                   // Process each file
                   Array.from(files).forEach(file => {
+                    // Reject SVG files
+                    if (file.type === 'image/svg+xml' || file.name.toLowerCase().endsWith('.svg')) {
+                      validationErrors.push(`${file.name}: SVG files are not allowed`)
+                      return
+                    }
+
                     // Determine media type
                     let type: 'image' | 'video' | 'pdf' | 'other' = 'other'
                     if (file.type.startsWith('image/')) {

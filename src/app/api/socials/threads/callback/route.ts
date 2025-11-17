@@ -254,7 +254,7 @@ async function saveThreadsAccount(
     const existingDoc = existingQuery.docs[0];
     await existingDoc.ref.update({
       ...threadsAccount,
-      connectedAt: existingDoc.data().connectedAt, // Preserve original connection date
+      connectedAt: admin.firestore.Timestamp.fromDate(new Date()), // Update to current date on reconnection
     });
   }
 

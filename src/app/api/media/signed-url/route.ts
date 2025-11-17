@@ -69,9 +69,9 @@ export async function GET(request: NextRequest) {
         });
       } catch (signError: unknown) {
         // If signing fails unexpectedly (not credential-related), log it
-        const error = signError as Error;
-        if (!error?.message?.includes('client_email') && 
-            !error?.message?.includes('Cannot sign data')) {
+        const errorMessage = signError instanceof Error ? signError.message : String(signError);
+        if (!errorMessage.includes('client_email') && 
+            !errorMessage.includes('Cannot sign data')) {
           console.error('Unexpected error generating signed URL:', signError);
           throw signError;
         }
@@ -90,7 +90,12 @@ export async function GET(request: NextRequest) {
         expiresIn: 3600,
         isPublicUrl: true // Indicate this is a public URL, not a signed URL
       });
-    } catch {
+    } catch (publicError: unknown) {
+      // Check if it's a uniform bucket-level access error
+      const errorMessage = publicError instanceof Error ? publicError.message : String(publicError);
+      if (errorMessage.includes('uniform bucket-level access')) {
+        console.warn('Cannot make file public (uniform bucket-level access enabled). Using original URL.');
+      }
       // Last resort: return original URL (may work if file has public read access)
       return NextResponse.json({ 
         signedUrl: mediaUrl,
