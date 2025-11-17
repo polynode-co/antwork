@@ -4,10 +4,10 @@ import React, { useState, useEffect } from 'react'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import Image from 'next/image'
 import { ScheduledPost, SocialAccount } from '@/types/database'
-import { renderBoldText } from '@/lib/utils'
 import { ThumbsUp, MessageCircle, Repeat2, Send, Globe, MoreHorizontal, ChevronDown, File, Loader2 } from 'lucide-react'
 import { useAuth } from '@/components/auth/auth-context'
 import { useVideoHandling } from './use-video-handling'
+import { renderTextWithLinks } from './render-text-with-links'
 
 interface LinkMetadata {
   title?: string
@@ -53,6 +53,69 @@ interface LinkedInPreviewPropsExtended extends LinkedInPreviewProps {
   theme?: 'light' | 'dark'
 }
 
+// Separate component for video player to handle state properly
+function VideoPlayer({ videoUrl, isLoading, index }: { videoUrl: string; isLoading: boolean; index: number }) {
+  const [hasError, setHasError] = useState(false)
+  const [retryKey, setRetryKey] = useState(0)
+  
+  return (
+    <div className="relative bg-gray-100 aspect-video w-full min-h-0">
+      {isLoading ? (
+        <div className="absolute inset-0 flex items-center justify-center">
+          <div className="text-sm text-gray-500">Loading video...</div>
+        </div>
+      ) : hasError ? (
+        <div className="absolute inset-0 flex flex-col items-center justify-center bg-gray-200">
+          <div className="text-sm text-gray-500 mb-2">Video failed to load</div>
+          <button
+            onClick={() => {
+              setHasError(false)
+              setRetryKey(prev => prev + 1)
+            }}
+            className="text-xs text-blue-600 hover:text-blue-700 underline"
+          >
+            Retry
+          </button>
+        </div>
+      ) : (
+        <video
+          key={`video-element-${index}-${videoUrl}-${retryKey}`}
+          src={videoUrl}
+          controls
+          className="w-full h-full object-cover"
+          preload="metadata"
+          playsInline
+          style={{ display: 'block' }}
+          onError={(e) => {
+            console.error('Video load error:', e, videoUrl)
+            const target = e.target as HTMLVideoElement
+            console.error('Video error details:', {
+              error: target.error,
+              networkState: target.networkState,
+              readyState: target.readyState,
+              src: videoUrl,
+              code: target.error?.code,
+              message: target.error?.message
+            })
+            setHasError(true)
+          }}
+          onLoadStart={() => {
+            console.log('Video loading started:', videoUrl)
+            setHasError(false)
+          }}
+          onCanPlay={() => {
+            console.log('Video can play:', videoUrl)
+            setHasError(false)
+          }}
+          onLoadedData={() => {
+            console.log('Video data loaded:', videoUrl)
+          }}
+        />
+      )}
+    </div>
+  )
+}
+
 export function LinkedInPreview({ post, account, mediaTypes, theme = 'light' }: LinkedInPreviewPropsExtended) {
   const { userProfile } = useAuth()
   const displayContent = post.content?.text || ''
@@ -67,6 +130,21 @@ export function LinkedInPreview({ post, account, mediaTypes, theme = 'light' }: 
   const hasVideos = videoUrls.length > 0
   // Don't show images section if we have videos to prevent any duplicates
   const hasImages = imageUrls.length > 0 && videoUrls.length === 0
+  
+  // Debug logging
+  useEffect(() => {
+    if (hasMedia) {
+      console.log('LinkedIn Preview - Media Detection:', {
+        totalMediaUrls: mediaUrls.length,
+        videoUrls: videoUrls.length,
+        imageUrls: imageUrls.length,
+        pdfUrls: pdfUrls.length,
+        mediaTypes: mediaTypes ? Array.from(mediaTypes.entries()) : 'none',
+        videoUrlsList: videoUrls,
+        videoSignedUrls: Array.from(videoSignedUrls.entries())
+      })
+    }
+  }, [hasMedia, mediaUrls.length, videoUrls.length, imageUrls.length, pdfUrls.length, mediaTypes, videoUrls, videoSignedUrls])
   
   // Construct LinkedIn headline from user profile
   const getProfileHeadline = (): string => {
@@ -180,7 +258,7 @@ export function LinkedInPreview({ post, account, mediaTypes, theme = 'light' }: 
         {/* Post Content */}
         {contentWithoutUrls && (
           <p className={`text-[14px] leading-[1.4] whitespace-pre-wrap break-words mb-3 ${isDark ? 'text-white' : 'text-[#000000E6]'}`}>
-            {renderBoldText(contentWithoutUrls)}
+            {renderTextWithLinks(contentWithoutUrls, isDark)}
           </p>
         )}
 
@@ -275,24 +353,12 @@ export function LinkedInPreview({ post, account, mediaTypes, theme = 'light' }: 
             const isLoading = videoLoadingStates.get(url) ?? false
             
             return (
-              <div key={`video-${index}`} className="relative bg-gray-100 aspect-video w-full">
-                {isLoading ? (
-                  <div className="w-full h-full flex items-center justify-center">
-                    <div className="text-sm text-gray-500">Loading video...</div>
-                  </div>
-                ) : (
-                  <video
-                    src={videoUrl}
-                    controls
-                    className="w-full h-full object-cover"
-                    preload="metadata"
-                    playsInline
-                    onError={(e) => {
-                      console.error('Video load error:', e, videoUrl)
-                    }}
-                  />
-                )}
-              </div>
+              <VideoPlayer
+                key={`video-${index}-${url}`}
+                videoUrl={videoUrl}
+                isLoading={isLoading}
+                index={index}
+              />
             )
           })}
           {/* Images - Grouped layout with consistent height */}

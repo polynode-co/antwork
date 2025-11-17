@@ -54,6 +54,31 @@ export async function verifyIdToken(token: string) {
   return await admin.auth().verifyIdToken(token);
 }
 
+/**
+ * Check if we have credentials that support URL signing
+ * In local dev without service account credentials, this will return false
+ * 
+ * URL signing requires a service account key with client_email.
+ * In production (Cloud Run), Application Default Credentials work.
+ * In local dev, we need GOOGLE_APPLICATION_CREDENTIALS pointing to a service account key.
+ */
+export function canSignUrls(): boolean {
+  // In production, assume we have proper credentials (Cloud Run provides ADC)
+  if (process.env.NODE_ENV === 'production') {
+    return true;
+  }
+  
+  // In local dev, check if we have a service account key file
+  // This is the most reliable indicator that we can sign URLs
+  if (process.env.GOOGLE_APPLICATION_CREDENTIALS) {
+    return true;
+  }
+  
+  // If neither condition is met, we likely can't sign URLs
+  // (local dev without service account credentials)
+  return false;
+}
+
 // Export convenience instances
 export const adminAuth = getAdminAuth();
 export const adminDb = getAdminDb();

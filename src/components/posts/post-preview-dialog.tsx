@@ -47,6 +47,7 @@ import {
   GenericPreview,
   RedditPreview
 } from '@/components/posts/platform-previews'
+import { PreviewWithHeader } from '@/components/posts/platform-previews/preview-with-header'
 import { SocialAccount } from '@/types/database'
 import { DeletePostConfirmationDialog } from './delete-post-confirmation-dialog'
 
@@ -730,15 +731,12 @@ export function PostPreviewDialog({
 
           {/* Post Content */}
           <div>
-            <div className="flex items-center gap-2 mb-4">
-              <FileText className="h-5 w-5 text-palette-navy" />
-              <p className="text-sm font-medium text-gray-700">Post Content</p>
-              {!isEditMode && selectedPlatformForPreview && (
-                <span className="text-xs text-gray-500">
-                  ({getPlatformDisplayName(selectedPlatformForPreview)} Preview)
-                </span>
-              )}
-            </div>
+            {isEditMode && (
+              <div className="flex items-center gap-2 mb-4">
+                <FileText className="h-5 w-5 text-palette-navy" />
+                <p className="text-sm font-medium text-gray-700">Post Content</p>
+              </div>
+            )}
             {isEditMode ? (
               <Textarea
                 value={editContent}
@@ -785,21 +783,66 @@ export function PostPreviewDialog({
                 )
               }
 
-              // Render platform-specific preview
-              switch (selectedPlatformForPreview) {
-                case 'x':
-                  return <XPreview post={currentPost} account={account} />
-                case 'linkedin':
-                  return <LinkedInPreview post={currentPost} account={account} />
-                case 'facebook':
-                  return <FacebookPreview post={currentPost} account={account} />
-                case 'threads':
-                  return <ThreadsPreview post={currentPost} account={account} />
-                case 'reddit':
-                  return <RedditPreview post={currentPost} account={account} />
-                default:
-                  return <GenericPreview post={currentPost} account={account} />
+              // Create media types mapping for preview
+              const mediaTypesMap = new Map<string, 'image' | 'video' | 'pdf' | 'other'>()
+              if (currentPost.content?.mediaUrls) {
+                currentPost.content.mediaUrls.forEach(url => {
+                  // Determine media type from URL/file extension
+                  // Extract path from Firebase Storage URL if needed
+                  // Firebase Storage URLs have format: .../o/path%2Fto%2Ffile.mp4?alt=media&token=...
+                  const pathMatch = url.match(/\/o\/(.+?)(\?|$)/)
+                  const path = pathMatch ? decodeURIComponent(pathMatch[1]) : url
+                  
+                  let mediaType: 'image' | 'video' | 'pdf' | 'other' = 'other'
+                  
+                  // Check the decoded path first (more reliable for Firebase Storage URLs)
+                  if (/\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i.test(path)) {
+                    mediaType = 'image'
+                  } else if (/\.(mp4|mov|avi|wmv|flv|webm|mkv|m4v|3gp)$/i.test(path)) {
+                    mediaType = 'video'
+                  } else if (/\.pdf$/i.test(path)) {
+                    mediaType = 'pdf'
+                  } else {
+                    // Fallback: check original URL in case path extraction fails
+                    const urlLower = url.toLowerCase()
+                    if (/\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i.test(urlLower)) {
+                      mediaType = 'image'
+                    } else if (/\.(mp4|mov|avi|wmv|flv|webm|mkv|m4v|3gp)$/i.test(urlLower)) {
+                      mediaType = 'video'
+                    } else if (/\.pdf$/i.test(urlLower)) {
+                      mediaType = 'pdf'
+                    }
+                  }
+                  
+                  mediaTypesMap.set(url, mediaType)
+                })
               }
+
+              // Render platform-specific preview with PreviewWithHeader for theme toggle and consistent sizing
+              const renderPlatformPreview = (theme: 'light' | 'dark') => {
+                switch (selectedPlatformForPreview) {
+                  case 'x':
+                    return <XPreview post={currentPost} account={account} mediaTypes={mediaTypesMap} theme={theme} />
+                  case 'linkedin':
+                    return <LinkedInPreview post={currentPost} account={account} mediaTypes={mediaTypesMap} theme={theme} />
+                  case 'facebook':
+                    return <FacebookPreview post={currentPost} account={account} mediaTypes={mediaTypesMap} theme={theme} />
+                  case 'threads':
+                    return <ThreadsPreview post={currentPost} account={account} mediaTypes={mediaTypesMap} theme={theme} />
+                  case 'reddit':
+                    return <RedditPreview post={currentPost} account={account} mediaTypes={mediaTypesMap} theme={theme} />
+                  default:
+                    return <GenericPreview post={currentPost} account={account} mediaTypes={mediaTypesMap} theme={theme} />
+                }
+              }
+
+              return (
+                <div className="max-w-[500px]">
+                  <PreviewWithHeader account={account}>
+                    {(theme) => renderPlatformPreview(theme)}
+                  </PreviewWithHeader>
+                </div>
+              )
             })()}
           </div>
 
@@ -954,13 +997,6 @@ export function PostPreviewDialog({
                                       )}
                                     </div>
                                     <p className="text-xs text-red-600 break-words">{errorDetails.errorMessage}</p>
-                                  </div>
-                                </div>
-                                <div className="flex items-start gap-2 bg-white rounded p-2 border border-red-200">
-                                  <FileText className="h-4 w-4 text-blue-600 flex-shrink-0 mt-0.5" />
-                                  <div className="flex-1 min-w-0">
-                                    <span className="text-xs font-semibold text-blue-700 block mb-1">What you can do:</span>
-                                    <p className="text-xs text-gray-700">{errorDetails.actionableAdvice}</p>
                                   </div>
                                 </div>
                               </div>

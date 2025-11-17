@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { initializeAdmin, admin } from '@/lib/firebase-admin';
+import { initializeAdmin, admin, canSignUrls } from '@/lib/firebase-admin';
 
 export const dynamic = 'force-dynamic';
 
 /**
- * Proxy endpoint for Firebase Storage images
- * Generates signed URLs for Firebase Storage images to avoid authentication issues
+ * Proxy endpoint for Firebase Storage media (images and videos)
+ * Generates signed URLs or proxies content for Firebase Storage media to avoid authentication issues
  * Usage: /api/image/proxy?url=https://firebasestorage.googleapis.com/...
  */
 export async function GET(request: NextRequest) {
@@ -48,49 +48,95 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    // Try to generate signed URL with CORS-friendly settings
-    // Expires in 1 hour
-    try {
-      const [signedUrl] = await file.getSignedUrl({
-        action: 'read',
-        expires: Date.now() + 3600000, // 1 hour
-        version: 'v4',
-      });
-
-      // Redirect to the signed URL instead of proxying the file
-      // This avoids authentication issues and reduces server load
-      return NextResponse.redirect(signedUrl, {
-        status: 302,
-        headers: {
-          'Cache-Control': 'public, max-age=3600, s-maxage=3600', // Cache for 1 hour
-        },
-      });
-    } catch (signedUrlError) {
-      // If signed URL generation fails (e.g., auth issues), fall back to original URL
-      console.warn('Failed to generate signed URL, using original URL:', signedUrlError);
-      const { searchParams } = new URL(request.url);
-      const originalUrl = searchParams.get('url');
-      
-      if (originalUrl) {
-        // Return redirect to original URL as fallback
-        // This allows images to load if they have public read access or valid tokens
-        return NextResponse.redirect(originalUrl, {
-          status: 302,
+    // Check if we can sign URLs (requires service account credentials)
+    // In local dev without credentials, skip signing and use original URL
+    if (canSignUrls()) {
+      try {
+        const [signedUrl] = await file.getSignedUrl({
+          action: 'read',
+          expires: Date.now() + 3600000, // 1 hour
+          version: 'v4',
         });
+
+        // Redirect to the signed URL instead of proxying the file
+        // This avoids authentication issues and reduces server load
+        return NextResponse.redirect(signedUrl, {
+          status: 302,
+          headers: {
+            'Cache-Control': 'public, max-age=3600, s-maxage=3600', // Cache for 1 hour
+          },
+        });
+      } catch (signedUrlError: unknown) {
+        // If signed URL generation fails unexpectedly, log and fall back
+        const error = signedUrlError as Error;
+        if (!error?.message?.includes('client_email') && 
+            !error?.message?.includes('Cannot sign data')) {
+          console.error('Unexpected error generating signed URL:', signedUrlError);
+        }
+        // Fall through to use original URL
+      }
+    }
+    
+    // Fallback: proxy the image content directly
+    // This is the default behavior in local dev without service account credentials
+    // We fetch the file content and serve it to avoid CORS issues
+    try {
+      const [fileBuffer] = await file.download();
+      
+      // Determine content type from metadata or file extension
+      const [metadata] = await file.getMetadata();
+      let contentType = metadata.contentType;
+      
+      // Fallback: detect content type from file extension if metadata doesn't have it
+      if (!contentType) {
+        const ext = path.split('.').pop()?.toLowerCase();
+        const mimeTypes: Record<string, string> = {
+          'jpg': 'image/jpeg',
+          'jpeg': 'image/jpeg',
+          'png': 'image/png',
+          'gif': 'image/gif',
+          'webp': 'image/webp',
+          'svg': 'image/svg+xml',
+          'mp4': 'video/mp4',
+          'mov': 'video/quicktime',
+          'avi': 'video/x-msvideo',
+          'webm': 'video/webm',
+          'mkv': 'video/x-matroska',
+        };
+        contentType = mimeTypes[ext || ''] || 'application/octet-stream';
       }
       
-      throw signedUrlError; // Re-throw if we can't fall back
+      return new NextResponse(Uint8Array.from(fileBuffer), {
+        status: 200,
+        headers: {
+          'Content-Type': contentType,
+          'Cache-Control': 'public, max-age=3600, s-maxage=3600', // Cache for 1 hour
+          'Access-Control-Allow-Origin': '*', // Allow CORS
+        },
+      });
+    } catch (downloadError) {
+      console.error('Error downloading file:', downloadError);
+      // Last resort: redirect to original URL
+      if (imageUrl) {
+        return NextResponse.redirect(imageUrl, {
+          status: 302,
+          headers: {
+            'Cache-Control': 'public, max-age=3600, s-maxage=3600',
+          },
+        });
+      }
+      throw downloadError;
     }
   } catch (error) {
     console.error('Error proxying image:', error);
     
     // Final fallback: try to return the original URL
-    const { searchParams } = new URL(request.url);
-    const imageUrl = searchParams.get('url');
+    const { searchParams: errorSearchParams } = new URL(request.url);
+    const fallbackUrl = errorSearchParams.get('url');
     
-    if (imageUrl) {
+    if (fallbackUrl) {
       // Return redirect to original URL as final fallback
-      return NextResponse.redirect(imageUrl, {
+      return NextResponse.redirect(fallbackUrl, {
         status: 302,
       });
     }

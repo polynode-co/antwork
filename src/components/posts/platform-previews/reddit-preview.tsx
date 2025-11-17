@@ -5,8 +5,8 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { MessageCircle, Bookmark, Share2, ArrowUp, ArrowDown, MoreHorizontal } from 'lucide-react'
 import Image from 'next/image'
 import { ScheduledPost, SocialAccount } from '@/types/database'
-import { renderBoldText } from '@/lib/utils'
 import { useVideoHandling } from './use-video-handling'
+import { renderTextWithLinks } from './render-text-with-links'
 
 interface RedditPreviewProps {
   post: ScheduledPost
@@ -69,7 +69,7 @@ export function RedditPreview({ post, account, mediaTypes, theme = 'light' }: Re
         {/* Body Text */}
         {(body || !hasTitle) && (
           <div className={`text-[15px] whitespace-pre-wrap break-words mb-3 leading-relaxed ${isDark ? 'text-gray-200' : 'text-gray-800'}`}>
-            {renderBoldText(body || displayContent)}
+            {renderTextWithLinks(body || displayContent, isDark)}
           </div>
         )}
 

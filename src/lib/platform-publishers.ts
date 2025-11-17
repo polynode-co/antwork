@@ -1,4 +1,4 @@
-import { getAdminDb, admin } from '@/lib/firebase-admin';
+import { getAdminDb, admin, canSignUrls } from '@/lib/firebase-admin';
 import type { ScheduledPost, SocialAccount, PlatformError } from '@/types/database';
 
 const adminDb = getAdminDb();
@@ -692,6 +692,41 @@ export async function publishToLinkedIn(account: SocialAccount, post: ScheduledP
 }
 
 /**
+ * Check if Threads access token is expired or about to expire (within 7 days)
+ * Returns true if token needs reconnection
+ */
+function isThreadsTokenExpired(account: SocialAccount): boolean {
+  if (!account.expiresAt) {
+    // No expiration date - assume valid but log warning
+    console.warn(`Threads account ${account.accountName} has no expiration date set`);
+    return false;
+  }
+  
+  // Handle both Date and Firestore Timestamp types
+  let expiresAt: Date;
+  if (account.expiresAt instanceof Date) {
+    expiresAt = account.expiresAt;
+  } else if (account.expiresAt && typeof account.expiresAt === 'object' && 'toDate' in account.expiresAt) {
+    // Firestore Timestamp
+    expiresAt = (account.expiresAt as { toDate: () => Date }).toDate();
+  } else {
+    // Unknown type, assume valid
+    return false;
+  }
+  
+  // Warn if token expires within 7 days or is already expired
+  const sevenDaysFromNow = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+  const isExpired = expiresAt <= sevenDaysFromNow;
+  
+  if (isExpired) {
+    const daysUntilExpiry = Math.ceil((expiresAt.getTime() - Date.now()) / (24 * 60 * 60 * 1000));
+    console.warn(`Threads token for ${account.accountName} is expired or expiring soon (${daysUntilExpiry} days)`);
+  }
+  
+  return isExpired;
+}
+
+/**
  * Check if X access token is expired or about to expire (within 5 minutes)
  * Returns true if token needs refresh
  */
@@ -1167,12 +1202,27 @@ export async function publishToThreads(account: SocialAccount, post: ScheduledPo
     accountName: account.accountName,
     accountId: account.accountId,
     hasAccessToken: !!account.accessToken,
+    expiresAt: account.expiresAt,
     contentLength: post.content?.text?.length || 0
   });
 
   if (!account.accessToken) {
     console.error('No access token for Threads account:', account.accountName);
     throw new Error(`No Threads access token found for account: ${account.accountName}`);
+  }
+
+  // Check token expiration before publishing
+  if (isThreadsTokenExpired(account)) {
+    const expiresAt = account.expiresAt instanceof Date 
+      ? account.expiresAt 
+      : (account.expiresAt as unknown as { toDate?: () => Date })?.toDate?.() || null;
+    const expiryMessage = expiresAt && expiresAt < new Date()
+      ? 'has expired'
+      : expiresAt
+      ? `expires on ${expiresAt.toLocaleDateString()}`
+      : 'is expiring soon';
+    
+    throw new Error(`Threads access token ${expiryMessage}. Please reconnect your Threads account in Settings > Social Connections.`);
   }
 
   const postText = post.content?.text?.trim() || '';
@@ -1227,16 +1277,28 @@ export async function publishToThreads(account: SocialAccount, post: ScheduledPo
           mediaUrlToUse = `https://storage.googleapis.com/${bucket.name}/${encodeURIComponent(path)}`;
           console.log(`Made ${isVideo ? 'video' : 'image'} file public: ${mediaUrlToUse}`);
         } catch {
-          try {
-            // Fallback to signed URL (less ideal but might work)
-            const [signedUrl] = await file.getSignedUrl({
-              action: 'read',
-              expires: Date.now() + 3600000, // 1 hour
-            });
-            mediaUrlToUse = signedUrl;
-            console.warn(`Using signed URL for ${isVideo ? 'video' : 'image'} (public URL failed)`);
-          } catch {
-            // Last resort: use original URL
+          // Try signed URL if credentials are available
+          if (canSignUrls()) {
+            try {
+              const [signedUrl] = await file.getSignedUrl({
+                action: 'read',
+                expires: Date.now() + 3600000, // 1 hour
+              });
+              mediaUrlToUse = signedUrl;
+              console.warn(`Using signed URL for ${isVideo ? 'video' : 'image'} (public URL failed)`);
+            } catch (signError: unknown) {
+              // Only log if it's not a credential error
+              const error = signError as Error;
+              if (!error?.message?.includes('client_email') && 
+                  !error?.message?.includes('Cannot sign data')) {
+                console.warn(`Signed URL generation failed: ${signError}`);
+              }
+              // Fall through to use original URL
+            }
+          }
+          
+          // Last resort: use original URL
+          if (!mediaUrlToUse) {
             mediaUrlToUse = mediaUrl;
             console.warn(`Using original URL for ${isVideo ? 'video' : 'image'} (all other methods failed)`);
           }
@@ -1289,6 +1351,22 @@ export async function publishToThreads(account: SocialAccount, post: ScheduledPo
 
     if (!containerResponse.ok) {
       const errorText = await containerResponse.text();
+      
+      // Check for expired token error
+      if (containerResponse.status === 400 && 
+          (errorText.includes('Session has expired') || 
+           errorText.includes('access token') && errorText.includes('expired'))) {
+        // Mark account as needing reconnection
+        const accountRef = adminDb.collection('social_accounts').doc(account.id);
+        await accountRef.update({
+          isActive: false,
+          accessToken: admin.firestore.FieldValue.delete(),
+          expiresAt: admin.firestore.FieldValue.delete(),
+        });
+        
+        throw new Error(`Threads access token has expired. Please reconnect your Threads account in Settings > Social Connections.`);
+      }
+      
       console.error('Threads container creation error:', {
         status: containerResponse.status,
         statusText: containerResponse.statusText,
@@ -1328,6 +1406,22 @@ export async function publishToThreads(account: SocialAccount, post: ScheduledPo
 
     if (!containerResponse.ok) {
       const errorText = await containerResponse.text();
+      
+      // Check for expired token error
+      if (containerResponse.status === 400 && 
+          (errorText.includes('Session has expired') || 
+           errorText.includes('access token') && errorText.includes('expired'))) {
+        // Mark account as needing reconnection
+        const accountRef = adminDb.collection('social_accounts').doc(account.id);
+        await accountRef.update({
+          isActive: false,
+          accessToken: admin.firestore.FieldValue.delete(),
+          expiresAt: admin.firestore.FieldValue.delete(),
+        });
+        
+        throw new Error(`Threads access token has expired. Please reconnect your Threads account in Settings > Social Connections.`);
+      }
+      
       console.error('Threads container creation error:', {
         status: containerResponse.status,
         statusText: containerResponse.statusText,
@@ -1369,6 +1463,22 @@ export async function publishToThreads(account: SocialAccount, post: ScheduledPo
 
       if (!itemResponse.ok) {
         const errorText = await itemResponse.text();
+        
+        // Check for expired token error
+        if (itemResponse.status === 400 && 
+            (errorText.includes('Session has expired') || 
+             errorText.includes('access token') && errorText.includes('expired'))) {
+          // Mark account as needing reconnection
+          const accountRef = adminDb.collection('social_accounts').doc(account.id);
+          await accountRef.update({
+            isActive: false,
+            accessToken: admin.firestore.FieldValue.delete(),
+            expiresAt: admin.firestore.FieldValue.delete(),
+          });
+          
+          throw new Error(`Threads access token has expired. Please reconnect your Threads account in Settings > Social Connections.`);
+        }
+        
         console.error(`Error creating carousel item container:`, errorText);
         throw new Error(`Failed to create carousel item container: ${errorText}`);
       }
@@ -1421,6 +1531,22 @@ export async function publishToThreads(account: SocialAccount, post: ScheduledPo
 
     if (!carouselResponse.ok) {
       const errorText = await carouselResponse.text();
+      
+      // Check for expired token error
+      if (carouselResponse.status === 400 && 
+          (errorText.includes('Session has expired') || 
+           errorText.includes('access token') && errorText.includes('expired'))) {
+        // Mark account as needing reconnection
+        const accountRef = adminDb.collection('social_accounts').doc(account.id);
+        await accountRef.update({
+          isActive: false,
+          accessToken: admin.firestore.FieldValue.delete(),
+          expiresAt: admin.firestore.FieldValue.delete(),
+        });
+        
+        throw new Error(`Threads access token has expired. Please reconnect your Threads account in Settings > Social Connections.`);
+      }
+      
       console.error('Threads carousel container creation error:', {
         status: carouselResponse.status,
         statusText: carouselResponse.statusText,
@@ -1479,6 +1605,22 @@ export async function publishToThreads(account: SocialAccount, post: ScheduledPo
 
   if (!publishResponse.ok) {
     const errorText = await publishResponse.text();
+    
+    // Check for expired token error
+    if (publishResponse.status === 400 && 
+        (errorText.includes('Session has expired') || 
+         errorText.includes('access token') && errorText.includes('expired'))) {
+      // Mark account as needing reconnection
+      const accountRef = adminDb.collection('social_accounts').doc(account.id);
+      await accountRef.update({
+        isActive: false,
+        accessToken: admin.firestore.FieldValue.delete(),
+        expiresAt: admin.firestore.FieldValue.delete(),
+      });
+      
+      throw new Error(`Threads access token has expired. Please reconnect your Threads account in Settings > Social Connections.`);
+    }
+    
     console.error('Threads publish error:', {
       status: publishResponse.status,
       statusText: publishResponse.statusText,
@@ -1731,16 +1873,27 @@ export async function publishToInstagram(account: SocialAccount, post: Scheduled
             continue;
           }
 
-          // Try to get signed URL first
-          try {
-            const [signedUrl] = await file.getSignedUrl({
-              action: 'read',
-              expires: Date.now() + 3600000, // 1 hour
-            });
-            videoUrl = signedUrl;
-          } catch (signError) {
-            // If signing fails, try making the file public temporarily
-            console.warn(`Could not generate signed URL for video, trying to make file public: ${signError}`);
+          // Try to get signed URL first (if credentials are available)
+          if (canSignUrls()) {
+            try {
+              const [signedUrl] = await file.getSignedUrl({
+                action: 'read',
+                expires: Date.now() + 3600000, // 1 hour
+              });
+              videoUrl = signedUrl;
+            } catch (signError: unknown) {
+              // Only log if it's not a credential error
+              const error = signError as Error;
+              if (!error?.message?.includes('client_email') && 
+                  !error?.message?.includes('Cannot sign data')) {
+                console.warn(`Could not generate signed URL for video: ${signError}`);
+              }
+              // Fall through to try making file public
+            }
+          }
+          
+          // If we don't have a signed URL, try making the file public
+          if (!videoUrl) {
             try {
               await file.makePublic();
               // Get public URL
@@ -1765,16 +1918,27 @@ export async function publishToInstagram(account: SocialAccount, post: Scheduled
             continue;
           }
 
-          // Try to get signed URL first
-          try {
-            const [signedUrl] = await file.getSignedUrl({
-              action: 'read',
-              expires: Date.now() + 3600000, // 1 hour
-            });
-            imageUrl = signedUrl;
-          } catch (signError) {
-            // If signing fails, try making the file public temporarily
-            console.warn(`Could not generate signed URL for image, trying to make file public: ${signError}`);
+          // Try to get signed URL first (if credentials are available)
+          if (canSignUrls()) {
+            try {
+              const [signedUrl] = await file.getSignedUrl({
+                action: 'read',
+                expires: Date.now() + 3600000, // 1 hour
+              });
+              imageUrl = signedUrl;
+            } catch (signError: unknown) {
+              // Only log if it's not a credential error
+              const error = signError as Error;
+              if (!error?.message?.includes('client_email') && 
+                  !error?.message?.includes('Cannot sign data')) {
+                console.warn(`Could not generate signed URL for image: ${signError}`);
+              }
+              // Fall through to try making file public
+            }
+          }
+          
+          // If we don't have a signed URL, try making the file public
+          if (!imageUrl) {
             try {
               await file.makePublic();
               // Get public URL
@@ -2485,16 +2649,27 @@ export async function publishToPinterest(account: SocialAccount, post: Scheduled
         continue;
       }
 
-      // Try to get signed URL first
-      try {
-        const [signedUrl] = await file.getSignedUrl({
-          action: 'read',
-          expires: Date.now() + 3600000, // 1 hour
-        });
-        imageUrl = signedUrl;
-      } catch (signError) {
-        // If signing fails, try making the file public temporarily
-        console.warn(`Could not generate signed URL for Pinterest image, trying to make file public: ${signError}`);
+      // Try to get signed URL first (if credentials are available)
+      if (canSignUrls()) {
+        try {
+          const [signedUrl] = await file.getSignedUrl({
+            action: 'read',
+            expires: Date.now() + 3600000, // 1 hour
+          });
+          imageUrl = signedUrl;
+        } catch (signError: unknown) {
+          // Only log if it's not a credential error
+          const error = signError as Error;
+          if (!error?.message?.includes('client_email') && 
+              !error?.message?.includes('Cannot sign data')) {
+            console.warn(`Could not generate signed URL for Pinterest image: ${signError}`);
+          }
+          // Fall through to try making file public
+        }
+      }
+      
+      // If we don't have a signed URL, try making the file public
+      if (!imageUrl) {
         try {
           await file.makePublic();
           // Get public URL

@@ -520,13 +520,6 @@ export default function PostDetailPage() {
                               )}
                             </div>
                             <p className="text-xs text-red-600 mb-2 break-words">{errorDetails.errorMessage}</p>
-                            <div className="flex items-start gap-2 bg-blue-50 rounded p-2 border border-blue-200">
-                              <FileText className="h-3 w-3 text-blue-600 flex-shrink-0 mt-0.5" />
-                              <div className="flex-1 min-w-0">
-                                <span className="text-xs font-semibold text-blue-700 block mb-1">What you can do:</span>
-                                <p className="text-xs text-gray-700">{errorDetails.actionableAdvice}</p>
-                              </div>
-                            </div>
                           </div>
                         )
                       }
@@ -606,29 +599,49 @@ export default function PostDetailPage() {
             </CardHeader>
             <CardContent>
               <div className="grid grid-cols-2 gap-4">
-                {post.content.mediaUrls.map((url, index) => (
-                  <div 
-                    key={url}
-                    className="relative aspect-video bg-gray-100 rounded-lg overflow-hidden border-2 border-gray-200 hover:border-palette-gold/50 transition-colors group"
-                  >
-                    <Image
-                      src={url}
-                      alt={`Media ${index + 1}`}
-                      fill
-                      className="object-cover"
-                    />
-                    <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors flex items-center justify-center">
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        className="opacity-0 group-hover:opacity-100 transition-opacity"
-                        onClick={() => window.open(url, '_blank')}
-                      >
-                        View Full Size
-                      </Button>
+                {post.content.mediaUrls.map((url, index) => {
+                  // Determine media type from URL
+                  const urlLower = url.toLowerCase()
+                  const isVideo = /\.(mp4|mov|avi|wmv|flv|webm|mkv|m4v|3gp)$/i.test(urlLower)
+                  const isImage = /\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i.test(urlLower)
+                  
+                  return (
+                    <div 
+                      key={url}
+                      className="relative aspect-video bg-gray-100 rounded-lg overflow-hidden border-2 border-gray-200 hover:border-palette-gold/50 transition-colors group"
+                    >
+                      {isVideo ? (
+                        <video
+                          src={url}
+                          controls
+                          className="w-full h-full object-cover"
+                          preload="metadata"
+                        />
+                      ) : isImage ? (
+                        <Image
+                          src={url}
+                          alt={`Media ${index + 1}`}
+                          fill
+                          className="object-cover"
+                        />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center text-gray-400">
+                          <FileText className="w-8 h-8" />
+                        </div>
+                      )}
+                      <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors flex items-center justify-center">
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          className="opacity-0 group-hover:opacity-100 transition-opacity"
+                          onClick={() => window.open(url, '_blank')}
+                        >
+                          View Full Size
+                        </Button>
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  )
+                })}
               </div>
             </CardContent>
           </Card>

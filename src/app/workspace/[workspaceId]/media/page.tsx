@@ -580,6 +580,31 @@ export default function MediaPage() {
                           />
                         );
                       })()
+                    ) : file.type === 'video' ? (
+                      (() => {
+                        // Check if it's a Firebase Storage URL
+                        const isFirebaseStorage = file.url.includes('firebasestorage.googleapis.com');
+                        const videoUrl = isFirebaseStorage 
+                          ? `/api/image/proxy?url=${encodeURIComponent(file.url)}`
+                          : file.url;
+                        return (
+                          <video
+                            src={videoUrl}
+                            className="w-full h-full object-cover"
+                            preload="metadata"
+                            muted
+                            playsInline
+                            onError={(e) => {
+                              // Fallback if video fails to load
+                              const target = e.target as HTMLVideoElement;
+                              target.style.display = 'none';
+                            }}
+                          >
+                            <source src={videoUrl} type="video/mp4" />
+                            Your browser does not support the video tag.
+                          </video>
+                        );
+                      })()
                     ) : (
                       <Icon className="w-16 h-16 text-gray-400" />
                     )}
@@ -800,11 +825,27 @@ export default function MediaPage() {
                     })()}
                   </div>
                 ) : selectedMedia.type === 'video' ? (
-                  <video 
-                    src={selectedMedia.url} 
-                    controls
-                    className="max-w-full max-h-full"
-                  />
+                  (() => {
+                    // Check if it's a Firebase Storage URL
+                    const isFirebaseStorage = selectedMedia.url.includes('firebasestorage.googleapis.com');
+                    const videoUrl = isFirebaseStorage 
+                      ? `/api/image/proxy?url=${encodeURIComponent(selectedMedia.url)}`
+                      : selectedMedia.url;
+                    return (
+                      <video 
+                        src={videoUrl} 
+                        controls
+                        className="max-w-full max-h-full"
+                        preload="metadata"
+                        onError={(e) => {
+                          console.error('Video load error:', e);
+                        }}
+                      >
+                        <source src={videoUrl} type="video/mp4" />
+                        Your browser does not support the video tag.
+                      </video>
+                    );
+                  })()
                 ) : (
                   <File className="w-24 h-24 text-gray-400" />
                 )}

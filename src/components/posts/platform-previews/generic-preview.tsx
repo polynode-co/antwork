@@ -4,8 +4,8 @@ import React from 'react'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import Image from 'next/image'
 import { ScheduledPost, SocialAccount } from '@/types/database'
-import { renderBoldText } from '@/lib/utils'
 import { useVideoHandling } from './use-video-handling'
+import { renderTextWithLinks } from './render-text-with-links'
 
 interface GenericPreviewProps {
   post: ScheduledPost
@@ -42,7 +42,7 @@ export function GenericPreview({ post, account, mediaTypes, theme = 'light' }: G
             {userHandle && <span className={isDark ? 'text-gray-400' : 'text-gray-500'}>@{userHandle}</span>}
           </div>
           <p className={`whitespace-pre-wrap break-words ${isDark ? 'text-white' : 'text-palette-navy'}`}>
-            {renderBoldText(displayContent)}
+            {renderTextWithLinks(displayContent, isDark)}
           </p>
           
           {/* Videos */}

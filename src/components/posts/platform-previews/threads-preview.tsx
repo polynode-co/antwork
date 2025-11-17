@@ -6,6 +6,7 @@ import { Heart, MessageCircle, Repeat2, Send, MoreHorizontal, VolumeX, Play, Loa
 import Image from 'next/image'
 import { ScheduledPost, SocialAccount } from '@/types/database'
 import { useVideoHandling } from './use-video-handling'
+import { renderTextWithLinks } from './render-text-with-links'
 
 interface LinkMetadata {
   title?: string
@@ -146,67 +147,6 @@ function getSiteName(domain: string): string {
     return parts[parts.length - 2].charAt(0).toUpperCase() + parts[parts.length - 2].slice(1)
   }
   return domain
-}
-
-// Render text with links styled in blue
-function renderTextWithLinks(text: string, isDark: boolean): React.ReactNode {
-  if (!text) return text
-  
-  const parts: React.ReactNode[] = []
-  let lastIndex = 0
-  let key = 0
-  
-  // Combine both patterns - prioritize bold, then URLs
-  const combinedRegex = /\*\*([^*]+)\*\*|\*([^*]+)\*|(https?:\/\/[^\s]+)/g
-  let match
-
-  while ((match = combinedRegex.exec(text)) !== null) {
-    // Add text before the match
-    if (match.index > lastIndex) {
-      const beforeText = text.substring(lastIndex, match.index)
-      if (beforeText) {
-        parts.push(
-          React.createElement(React.Fragment, { key: `text-${key++}` }, beforeText)
-        )
-      }
-    }
-    
-    // match[1] is for **text**, match[2] is for *text*, match[3] is for URL
-    if (match[1] || match[2]) {
-      // Bold text
-      const boldContent = match[1] || match[2]
-      parts.push(
-        React.createElement('strong', { key: `bold-${key++}` }, boldContent)
-      )
-    } else if (match[3]) {
-      // URL - style in blue
-      const url = match[3]
-      parts.push(
-        React.createElement('span', 
-          { 
-            key: `link-${key++}`, 
-            className: isDark ? 'text-blue-400' : 'text-blue-500'
-          }, 
-          url
-        )
-      )
-    }
-    
-    lastIndex = match.index + match[0].length
-  }
-
-  // Add remaining text after the last match
-  if (lastIndex < text.length) {
-    const remainingText = text.substring(lastIndex)
-    if (remainingText) {
-      parts.push(
-        React.createElement(React.Fragment, { key: `text-${key++}` }, remainingText)
-      )
-    }
-  }
-
-  // If no matches found, return original text
-  return parts.length > 0 ? React.createElement(React.Fragment, null, ...parts) : text
 }
 
 export function ThreadsPreview({ post, account, mediaTypes, theme = 'light' }: ThreadsPreviewProps) {

@@ -8,8 +8,9 @@ export function cn(...inputs: ClassValue[]) {
 
 /**
  * Renders text with markdown-style bold formatting (**text** or *text* becomes bold)
+ * and URLs styled in blue (text-blue-600)
  * @param text - The text to render
- * @returns React elements with bold formatting applied
+ * @returns React elements with bold formatting and blue links applied
  */
 export function renderBoldText(text: string): React.ReactNode {
   if (!text) return text
@@ -18,16 +19,14 @@ export function renderBoldText(text: string): React.ReactNode {
   let lastIndex = 0
   let key = 0
   
-  // First, handle double asterisks **text** (standard markdown bold)
-  // Then handle single asterisks *text* (alternative format)
-  // Use a regex that matches both patterns, prioritizing double asterisks
-  const regex = /\*\*([^*]+)\*\*|\*([^*]+)\*/g
+  // Combine both patterns - prioritize bold, then URLs
+  // Matches: **text**, *text*, or https?://...
+  const combinedRegex = /\*\*([^*]+)\*\*|\*([^*]+)\*|(https?:\/\/[^\s]+)/g
   let match
 
-  while ((match = regex.exec(text)) !== null) {
-    // Add text before the bold section
+  while ((match = combinedRegex.exec(text)) !== null) {
+    // Add text before the match
     if (match.index > lastIndex) {
-      // Recursively process any remaining bold patterns in the text before this match
       const beforeText = text.substring(lastIndex, match.index)
       if (beforeText) {
         parts.push(
@@ -36,13 +35,26 @@ export function renderBoldText(text: string): React.ReactNode {
       }
     }
     
-    // match[1] is for **text**, match[2] is for *text*
-    const boldContent = match[1] || match[2]
-    
-    // Add the bold section
-    parts.push(
-      React.createElement('strong', { key: `bold-${key++}` }, boldContent)
-    )
+    // match[1] is for **text**, match[2] is for *text*, match[3] is for URL
+    if (match[1] || match[2]) {
+      // Bold text
+      const boldContent = match[1] || match[2]
+      parts.push(
+        React.createElement('strong', { key: `bold-${key++}` }, boldContent)
+      )
+    } else if (match[3]) {
+      // URL - style in blue
+      const url = match[3]
+      parts.push(
+        React.createElement('span', 
+          { 
+            key: `link-${key++}`, 
+            className: 'text-blue-600 hover:text-blue-700 underline'
+          }, 
+          url
+        )
+      )
+    }
     
     lastIndex = match.index + match[0].length
   }

@@ -4,8 +4,8 @@ import React from 'react'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import Image from 'next/image'
 import { ScheduledPost, SocialAccount } from '@/types/database'
-import { renderBoldText } from '@/lib/utils'
 import { useVideoHandling } from './use-video-handling'
+import { renderTextWithLinks } from './render-text-with-links'
 
 interface FacebookPreviewProps {
   post: ScheduledPost
@@ -43,7 +43,7 @@ export function FacebookPreview({ post, account, mediaTypes, theme = 'light' }: 
           </div>
         
         <p className={`whitespace-pre-wrap break-words mb-3 ${isDark ? 'text-white' : 'text-palette-navy'}`}>
-          {renderBoldText(displayContent)}
+          {renderTextWithLinks(displayContent, isDark)}
         </p>
       </div>
 
