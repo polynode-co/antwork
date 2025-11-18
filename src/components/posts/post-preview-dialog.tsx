@@ -47,7 +47,9 @@ import {
   GenericPreview,
   RedditPreview,
   InstagramPreview,
-  YouTubePreview
+  YouTubePreview,
+  PinterestPreview,
+  TikTokPreview
 } from '@/components/posts/platform-previews'
 import { PreviewWithHeader } from '@/components/posts/platform-previews/preview-with-header'
 import { SocialAccount } from '@/types/database'
@@ -833,6 +835,10 @@ export function PostPreviewDialog({
                     return <InstagramPreview post={currentPost} account={account} mediaTypes={mediaTypesMap} theme={theme} />
                   case 'youtube':
                     return <YouTubePreview post={currentPost} account={account} mediaTypes={mediaTypesMap} theme={theme} />
+                  case 'pinterest':
+                    return <PinterestPreview post={currentPost} account={account} mediaTypes={mediaTypesMap} theme={theme} />
+                  case 'tiktok':
+                    return <TikTokPreview post={currentPost} account={account} mediaTypes={mediaTypesMap} theme={theme} />
                   default:
                     return <GenericPreview post={currentPost} account={account} mediaTypes={mediaTypesMap} theme={theme} />
                 }

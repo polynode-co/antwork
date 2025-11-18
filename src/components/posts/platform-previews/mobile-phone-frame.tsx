@@ -31,6 +31,9 @@ export function MobilePhoneFrame({
   const toggleTheme = toggleThemeProp || internalTheme.toggleTheme
 
   const isDark = theme === 'dark'
+  const isTikTok = currentAccount.platform === 'tiktok'
+  const isYouTube = currentAccount.platform === 'youtube'
+  const hasTransparentBackground = isTikTok || isYouTube
 
   const handlePlatformClick = (clickedAccount: SocialAccount) => {
     if (onPlatformChange) {
@@ -70,18 +73,18 @@ export function MobilePhoneFrame({
             </div>
 
             {/* Screen Content */}
-            <div className={`relative ${isDark ? 'bg-black' : 'bg-white'} min-h-[812px] max-h-[812px] overflow-hidden flex flex-col`}>
+            <div className={`relative ${hasTransparentBackground ? 'bg-transparent' : (isDark ? 'bg-black' : 'bg-white')} min-h-[812px] max-h-[812px] overflow-hidden flex flex-col`}>
               {/* Status Bar */}
-              <div className={`absolute top-0 left-0 right-0 h-11 ${isDark ? 'bg-black' : 'bg-white'} z-10 flex items-center justify-between px-6 pt-2`}>
-                <div className={`text-[13px] font-semibold ${isDark ? 'text-white' : 'text-black'}`}>9:41</div>
+              <div className={`absolute top-0 left-0 right-0 h-11 ${hasTransparentBackground ? 'bg-transparent' : (isDark ? 'bg-black' : 'bg-white')} z-10 flex items-center justify-between px-6 pt-2`} style={hasTransparentBackground ? { backgroundColor: 'transparent' } : undefined}>
+                <div className={`text-[13px] font-semibold ${hasTransparentBackground || isDark ? 'text-white' : 'text-black'}`}>9:41</div>
                 <div className="flex items-center gap-1">
-                  <div className={`w-[17px] h-[11px] border ${isDark ? 'border-white' : 'border-black'} rounded-sm`}>
-                    <div className={`w-[13px] h-[7px] ${isDark ? 'bg-white' : 'bg-black'} rounded-[1px] m-[1px]`}></div>
+                  <div className={`w-[17px] h-[11px] border ${hasTransparentBackground || isDark ? 'border-white' : 'border-black'} rounded-sm`}>
+                    <div className={`w-[13px] h-[7px] ${hasTransparentBackground || isDark ? 'bg-white' : 'bg-black'} rounded-[1px] m-[1px]`}></div>
                   </div>
                   <svg className="w-[17px] h-[11px]" viewBox="0 0 17 11" fill="none">
-                    <rect x="0" y="0" width="17" height="11" rx="1" fill={isDark ? 'white' : 'black'}/>
-                    <rect x="2" y="2" width="13" height="7" rx="0.5" fill={isDark ? 'black' : 'white'}/>
-                    <rect x="3" y="3" width="11" height="5" rx="0.5" fill={isDark ? 'white' : 'black'}/>
+                    <rect x="0" y="0" width="17" height="11" rx="1" fill={hasTransparentBackground || isDark ? 'white' : 'black'}/>
+                    <rect x="2" y="2" width="13" height="7" rx="0.5" fill={hasTransparentBackground || isDark ? 'black' : 'white'}/>
+                    <rect x="3" y="3" width="11" height="5" rx="0.5" fill={hasTransparentBackground || isDark ? 'white' : 'black'}/>
                   </svg>
                 </div>
               </div>

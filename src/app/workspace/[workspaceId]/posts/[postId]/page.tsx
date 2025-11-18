@@ -39,7 +39,8 @@ import {
   ThreadsPreview, 
   GenericPreview,
   InstagramPreview,
-  YouTubePreview
+  YouTubePreview,
+  PinterestPreview
 } from '@/components/posts/platform-previews'
 import { getStatusColor, getStatusIconColor, POST_STATUS_COLORS, type PostStatus } from '@/lib/status-constants'
 import { toast } from 'sonner'
@@ -257,6 +258,8 @@ export default function PostDetailPage() {
         return <InstagramPreview post={post} account={account} />
       case 'youtube':
         return <YouTubePreview post={post} account={account} />
+      case 'pinterest':
+        return <PinterestPreview post={post} account={account} />
       default:
         return <GenericPreview post={post} account={account} />
     }

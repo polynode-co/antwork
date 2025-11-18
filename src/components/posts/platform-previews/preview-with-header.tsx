@@ -29,6 +29,10 @@ export function PreviewWithHeader({ account, children }: PreviewWithHeaderProps)
     return <>{children(theme, toggleTheme)}</>
   }
 
+  // YouTube and TikTok need aspect ratio containers to prevent scrolling
+  const needsAspectRatio = account.platform === 'youtube' || account.platform === 'tiktok'
+  const aspectRatioClass = needsAspectRatio ? 'aspect-[9/16] max-h-[600px]' : ''
+
   return (
     <div className="space-y-2">
       <div className="flex items-center gap-2">
@@ -56,7 +60,9 @@ export function PreviewWithHeader({ account, children }: PreviewWithHeaderProps)
           {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
         </Button>
       </div>
-      {children(theme)}
+      <div className={aspectRatioClass}>
+        {children(theme)}
+      </div>
     </div>
   )
 }

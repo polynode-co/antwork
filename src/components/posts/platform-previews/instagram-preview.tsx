@@ -21,6 +21,8 @@ import { FacebookPreview } from './facebook-preview'
 import { ThreadsPreview } from './threads-preview'
 import { RedditPreview } from './reddit-preview'
 import { YouTubePreview } from './youtube-preview'
+import { PinterestPreview } from './pinterest-preview'
+import { TikTokPreview } from './tiktok-preview'
 import { GenericPreview } from './generic-preview'
 import { getMockContent, MOCK_FEED_POSTS, getAvatarColor } from './mock-content'
 
@@ -201,6 +203,10 @@ export function InstagramPreview({
         return <RedditPreview post={post} account={currentPlatformAccount} mediaTypes={mediaTypes} theme={theme} />
       case 'youtube':
         return <YouTubePreview post={post} account={currentPlatformAccount} mediaTypes={mediaTypes} theme={theme} />
+      case 'pinterest':
+        return <PinterestPreview post={post} account={currentPlatformAccount} mediaTypes={mediaTypes} theme={theme} />
+      case 'tiktok':
+        return <TikTokPreview post={post} account={currentPlatformAccount} mediaTypes={mediaTypes} theme={theme} />
       case 'instagram':
         // Render Instagram content - User's post + Mock post for feed context
         return (

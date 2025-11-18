@@ -36,6 +36,14 @@ export const MOCK_CONTENT = {
     text: "Ultimate Guide to Getting Started | Complete Tutorial for Beginners",
     videoUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4"
   },
+  pinterest: {
+    text: "Creative inspiration for your next project ✨ Save this for later!",
+    imageUrl: "https://images.unsplash.com/photo-1499750310107-5fef28a66643?w=500&h=700&fit=crop"
+  },
+  tiktok: {
+    text: "the finale of this trend=me 😊 #foryou #foryoupage",
+    videoUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4"
+  },
   generic: {
     text: "Sharing some thoughts and updates with everyone! Looking forward to your feedback and comments. 💬",
   }
@@ -130,6 +138,10 @@ export function getMockContent(platform: string) {
       return MOCK_CONTENT.reddit
     case 'youtube':
       return MOCK_CONTENT.youtube
+    case 'pinterest':
+      return MOCK_CONTENT.pinterest
+    case 'tiktok':
+      return MOCK_CONTENT.tiktok
     default:
       return MOCK_CONTENT.generic
   }

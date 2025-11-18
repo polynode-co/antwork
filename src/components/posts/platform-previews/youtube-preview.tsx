@@ -1,24 +1,20 @@
 'use client'
 
-import React, { useState, useRef } from 'react'
+import React, { useState, useRef, useEffect, useMemo } from 'react'
+import Image from 'next/image'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { ScheduledPost, SocialAccount } from '@/types/database'
 import { useVideoHandling } from './use-video-handling'
-import { getMockContent, MOCK_FEED_POSTS, getAvatarColor } from './mock-content'
+import { getMockContent } from './mock-content'
 import { 
   Play, 
   ThumbsUp, 
   ThumbsDown, 
+  MessageSquare, 
   Share2, 
-  Repeat2, 
-  Download, 
-  ChevronDown,
-  Pause,
-  Maximize,
-  Settings,
-  Radio,
-  SkipBack,
-  SkipForward
+  MoreVertical,
+  Search,
+  Repeat2
 } from 'lucide-react'
 
 interface YouTubePreviewProps {
@@ -28,16 +24,61 @@ interface YouTubePreviewProps {
   theme?: 'light' | 'dark'
 }
 
-interface VideoPlayerProps {
-  videoUrl: string
-  isLoading: boolean
-}
 
-function VideoPlayer({ videoUrl, isLoading }: VideoPlayerProps) {
+export function YouTubePreview({ post, account, mediaTypes }: YouTubePreviewProps) {
   const videoRef = useRef<HTMLVideoElement>(null)
   const [isPlaying, setIsPlaying] = useState(false)
-  const [currentTime, setCurrentTime] = useState(0)
-  const [duration, setDuration] = useState(0)
+
+  const mockContent = useMemo(() => getMockContent('youtube'), [])
+  const hasUserContent = post.content?.text && post.content.text.trim().length > 0
+  const displayContent = hasUserContent ? post.content.text : ('text' in mockContent ? mockContent.text : '')
+  const mediaUrls = useMemo(() => post.content?.mediaUrls || [], [post.content?.mediaUrls])
+  const userName = account.accountName
+  const userAvatar = account.profileImageUrl
+
+  // Use mock video if no media is provided
+  const mockVideoUrl = useMemo(() => 'videoUrl' in mockContent ? mockContent.videoUrl : undefined, [mockContent])
+  const effectiveMediaUrls = useMemo(() => {
+    const hasUserMedia = mediaUrls.length > 0
+    return hasUserMedia ? mediaUrls : (mockVideoUrl ? [mockVideoUrl] : [])
+  }, [mediaUrls, mockVideoUrl])
+
+  const { videoUrls, videoSignedUrls, videoLoadingStates, imageUrls, isVideo } = useVideoHandling(effectiveMediaUrls, mediaTypes)
+  
+  // For YouTube, prioritize video content, but also handle images
+  const hasVideos = videoUrls.length > 0
+  const hasImages = imageUrls.length > 0 && !hasVideos
+  
+  // Get the first media item (video or image)
+  const firstMedia = hasVideos ? videoUrls[0] : (hasImages ? imageUrls[0] : effectiveMediaUrls[0])
+  const isVideoContent = hasVideos || (firstMedia ? isVideo(firstMedia) : false)
+  
+  // Get video URL - use signed URL if available, otherwise use original URL
+  const getVideoUrl = () => {
+    if (!firstMedia || !isVideoContent) return ''
+    
+    // Check if we have a signed URL for this video
+    const signedUrl = videoSignedUrls.get(firstMedia)
+    if (signedUrl) {
+      return signedUrl
+    }
+    
+    // If it's a Firebase Storage URL and we're still loading, wait for signed URL
+    const isFirebaseStorageUrl = firstMedia.startsWith('https://firebasestorage.googleapis.com')
+    const mediaIsLoading = videoLoadingStates.get(firstMedia) ?? false
+    
+    if (isFirebaseStorageUrl && mediaIsLoading) {
+      // Still loading signed URL, return empty to show loading state
+      return ''
+    }
+    
+    // For blob URLs, other public URLs, or Firebase Storage URLs that failed to get signed URL,
+    // use the original URL directly
+    return firstMedia
+  }
+  
+  const videoUrl = getVideoUrl()
+  const isLoading = firstMedia && isVideoContent ? (videoLoadingStates.get(firstMedia) ?? false) : false
 
   const handleVideoClick = () => {
     if (!videoRef.current) return
@@ -46,259 +87,256 @@ function VideoPlayer({ videoUrl, isLoading }: VideoPlayerProps) {
       videoRef.current.pause()
       setIsPlaying(false)
     } else {
-      videoRef.current.play()
+      videoRef.current.play().catch(err => {
+        console.error('Error playing video:', err)
+      })
       setIsPlaying(true)
     }
   }
 
-  const handleTimeUpdate = () => {
-    if (videoRef.current) {
-      setCurrentTime(videoRef.current.currentTime)
-    }
-  }
+  const handleVideoPlay = () => setIsPlaying(true)
+  const handleVideoPause = () => setIsPlaying(false)
 
-  const handleLoadedMetadata = () => {
-    if (videoRef.current) {
-      setDuration(videoRef.current.duration)
-    }
-  }
-
-  const formatTime = (seconds: number): string => {
-    const mins = Math.floor(seconds / 60)
-    const secs = Math.floor(seconds % 60)
-    return `${mins}:${secs.toString().padStart(2, '0')}`
-  }
-
-  const progress = duration > 0 ? (currentTime / duration) * 100 : 0
-
-  if (isLoading) {
-    return (
-      <div className="relative bg-black w-full h-full flex items-center justify-center">
-        <div className="text-sm text-gray-400">Loading video...</div>
-      </div>
-    )
-  }
+  // Debug logging
+  useEffect(() => {
+    console.log('YouTube Preview Debug:', {
+      mediaUrls,
+      effectiveMediaUrls,
+      mediaTypes: mediaTypes ? Array.from(mediaTypes.entries()) : 'undefined',
+      videoUrls,
+      imageUrls,
+      firstMedia,
+      isVideoContent,
+      videoUrl,
+      isLoading,
+      hasVideos,
+      hasImages,
+      videoSignedUrlsSize: videoSignedUrls.size,
+      videoSignedUrlsEntries: Array.from(videoSignedUrls.entries())
+    })
+  }, [mediaUrls, effectiveMediaUrls, mediaTypes, videoUrls, imageUrls, firstMedia, isVideoContent, videoUrl, isLoading, hasVideos, hasImages, videoSignedUrls])
 
   return (
-    <div className="relative bg-black w-full h-full group">
-      <video
-        ref={videoRef}
-        src={videoUrl}
-        className="w-full h-full object-cover"
-        preload="metadata"
-        playsInline
-        muted
-        onTimeUpdate={handleTimeUpdate}
-        onLoadedMetadata={handleLoadedMetadata}
-        onPlay={() => setIsPlaying(true)}
-        onPause={() => setIsPlaying(false)}
-        onEnded={() => {
-          setIsPlaying(false)
-          if (videoRef.current) {
-            videoRef.current.currentTime = 0
-          }
-        }}
-      />
-      
-      {/* Top controls */}
-      <div className="absolute top-0 left-0 right-0 flex items-center justify-between p-3 opacity-0 group-hover:opacity-100 transition-opacity">
-        <button className="text-white hover:text-gray-300">
-          <ChevronDown className="w-6 h-6" />
-        </button>
-        <div className="flex items-center gap-3">
-          <button className="text-white hover:text-gray-300 bg-gray-800/80 rounded-full p-2">
-            <Pause className="w-5 h-5" />
-          </button>
-          <button className="text-white hover:text-gray-300">
-            <Radio className="w-5 h-5" />
-          </button>
-          <button className="text-white hover:text-gray-300">
-            <span className="text-xs">CC</span>
-          </button>
-          <button className="text-white hover:text-gray-300">
-            <Settings className="w-5 h-5" />
-          </button>
-        </div>
-      </div>
-
-      {/* Center play controls */}
-      {!isPlaying && (
-        <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-          <div className="flex items-center gap-4">
-            <button 
-              className="text-white hover:text-gray-300 pointer-events-auto"
-              onClick={(e) => {
-                e.stopPropagation()
-                if (videoRef.current) {
-                  videoRef.current.currentTime = Math.max(0, videoRef.current.currentTime - 10)
-                }
-              }}
-            >
-              <SkipBack className="w-8 h-8" />
-            </button>
-            <button 
-              className="text-white hover:text-gray-300 pointer-events-auto"
-              onClick={(e) => {
-                e.stopPropagation()
-                handleVideoClick()
-              }}
-            >
-              <Play className="w-16 h-16 fill-white" />
-            </button>
-            <button 
-              className="text-white hover:text-gray-300 pointer-events-auto"
-              onClick={(e) => {
-                e.stopPropagation()
-                if (videoRef.current) {
-                  videoRef.current.currentTime = Math.min(duration, videoRef.current.currentTime + 10)
-                }
-              }}
-            >
-              <SkipForward className="w-8 h-8" />
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* Bottom controls */}
-      <div className="absolute bottom-0 left-0 right-0 p-3 opacity-0 group-hover:opacity-100 transition-opacity">
-        <div className="flex items-center justify-between mb-2">
-          <div className="flex items-center gap-2 text-white text-sm">
-            <span>{formatTime(currentTime)}</span>
-            <span>/</span>
-            <span>{formatTime(duration)}</span>
-          </div>
-          <button className="text-white hover:text-gray-300">
-            <Maximize className="w-5 h-5" />
-          </button>
-        </div>
-        {/* Progress bar */}
-        <div className="h-1 bg-gray-700 rounded-full overflow-hidden">
+    <div className="w-full h-full flex flex-col absolute inset-0 overflow-hidden bg-black">
+      {/* Video/Image Background - fills entire container */}
+      {firstMedia ? (
+        isVideoContent ? (
           <div 
-            className="h-full bg-red-600 transition-all"
-            style={{ width: `${progress}%` }}
-          />
-        </div>
-      </div>
-
-      {/* Click overlay for play/pause */}
-      <div 
-        className="absolute inset-0 cursor-pointer"
-        onClick={handleVideoClick}
-      />
-    </div>
-  )
-}
-
-export function YouTubePreview({ post, account, mediaTypes, theme = 'light' }: YouTubePreviewProps) {
-  const mockContent = getMockContent('youtube')
-  const hasUserContent = post.content?.text && post.content.text.trim().length > 0
-  const displayContent = hasUserContent ? post.content.text : ('text' in mockContent ? mockContent.text : '')
-  const mediaUrls = post.content?.mediaUrls || []
-  const userName = account.accountName
-  const userAvatar = account.profileImageUrl
-
-  const { videoUrls, videoSignedUrls, videoLoadingStates } = useVideoHandling(mediaUrls, mediaTypes)
-  const hasVideo = videoUrls.length > 0
-  const videoUrl = hasVideo ? (videoSignedUrls.get(videoUrls[0]) || videoUrls[0]) : ''
-  const isLoading = hasVideo ? (videoLoadingStates.get(videoUrls[0]) ?? false) : false
-
-  const isDark = theme === 'dark'
-
-  // Format time ago (mock for now)
-  const timeAgo = '14 min ago'
-
-  return (
-    <div className={`${isDark ? 'bg-black' : 'bg-white'} overflow-hidden flex flex-col h-full`}>
-      {/* Video Player - starts from top */}
-      {hasVideo && (
-        <div className="flex-1 min-h-0">
-          <VideoPlayer 
-            videoUrl={videoUrl}
-            isLoading={isLoading}
-          />
+            className="absolute inset-0 cursor-pointer z-0"
+            onClick={handleVideoClick}
+          >
+            {isLoading && !videoUrl ? (
+              <div className="w-full h-full flex items-center justify-center">
+                <div className="text-sm text-gray-400">Loading video...</div>
+              </div>
+            ) : videoUrl ? (
+              <>
+                <video
+                  key={videoUrl}
+                  ref={videoRef}
+                  src={videoUrl}
+                  className="w-full h-full object-cover pointer-events-none"
+                  style={{ display: 'block', width: '100%', height: '100%' }}
+                  preload="auto"
+                  playsInline
+                  loop
+                  muted
+                  autoPlay
+                  onPlay={handleVideoPlay}
+                  onPause={handleVideoPause}
+                  onError={(e) => {
+                    const target = e.target as HTMLVideoElement
+                    console.error('YouTube video error:', {
+                      error: target.error,
+                      errorCode: target.error?.code,
+                      errorMessage: target.error?.message,
+                      networkState: target.networkState,
+                      readyState: target.readyState,
+                      videoUrl,
+                      firstMedia,
+                      hasVideos,
+                      videoUrls,
+                      videoSignedUrls: Array.from(videoSignedUrls.entries())
+                    })
+                  }}
+                  onLoadedData={() => {
+                    console.log('YouTube video loaded successfully:', videoUrl)
+                    // Auto-play when loaded
+                    if (videoRef.current && !isPlaying) {
+                      videoRef.current.play().catch(err => {
+                        console.log('Autoplay prevented:', err)
+                      })
+                    }
+                  }}
+                  onLoadStart={() => {
+                    console.log('YouTube video load started:', videoUrl)
+                  }}
+                  onCanPlay={() => {
+                    console.log('YouTube video can play:', videoUrl)
+                    // Auto-play when can play
+                    if (videoRef.current && !isPlaying) {
+                      videoRef.current.play().catch(err => {
+                        console.log('Autoplay prevented:', err)
+                      })
+                    }
+                  }}
+                />
+                {!isPlaying && (
+                  <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-0">
+                    <Play className="w-16 h-16 text-white fill-white opacity-80" />
+                  </div>
+                )}
+              </>
+            ) : (
+              <div className="w-full h-full flex items-center justify-center">
+                <div className="text-sm text-gray-400">Video URL not available</div>
+              </div>
+            )}
+          </div>
+        ) : (
+          <div className="absolute inset-0 z-0">
+            <Image
+              src={firstMedia}
+              alt="Post content"
+              fill
+              className="object-cover"
+              sizes="400px"
+            />
+          </div>
+        )
+      ) : (
+        <div className="absolute inset-0 flex items-center justify-center z-0">
+          <div className="bg-gradient-to-br from-red-900 via-red-700 to-red-500 w-full h-full flex items-center justify-center">
+            <Play className="w-24 h-24 text-white opacity-30" />
+          </div>
         </div>
       )}
 
-      {/* Content below video */}
-      <div className={`px-4 py-3 pb-4 flex-shrink-0 flex flex-col ${isDark ? 'bg-black' : 'bg-white'}`}>
-        {/* Title */}
-        <h3 className={`text-lg font-semibold mb-1.5 ${isDark ? 'text-white' : 'text-black'}`}>
-          {displayContent}
-        </h3>
+      {/* Top bar with search and menu */}
+      <div className="absolute top-12 left-0 right-0 flex items-center justify-end gap-4 p-4 z-10 bg-transparent" style={{ backgroundColor: 'transparent' }}>
+        <button className="text-white hover:text-gray-300 bg-transparent" style={{ backgroundColor: 'transparent' }}>
+          <Search className="w-6 h-6" />
+        </button>
+        <button className="text-white hover:text-gray-300 bg-transparent" style={{ backgroundColor: 'transparent' }}>
+          <MoreVertical className="w-6 h-6" />
+        </button>
+      </div>
 
-        {/* Metadata row */}
-        <div className={`flex items-center gap-2 text-sm mb-2 ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
-          <span>No views</span>
-          <span>·</span>
-          <span>{timeAgo}</span>
-          <span>·</span>
-          <button className="hover:underline">...more</button>
+      {/* Right side action buttons */}
+      <div className="absolute right-3 bottom-24 flex flex-col items-center gap-5 z-10">
+        {/* Like button */}
+        <div className="flex flex-col items-center gap-1">
+          <button className="text-white hover:text-gray-300">
+            <ThumbsUp className="w-7 h-7" />
+          </button>
+          <span className="text-white text-xs font-semibold">25K</span>
         </div>
 
-        {/* Author section */}
-        <div className="flex items-center gap-3 mb-4">
-          <Avatar className="w-10 h-10">
+        {/* Dislike button */}
+        <div className="flex flex-col items-center gap-1">
+          <button className="text-white hover:text-gray-300">
+            <ThumbsDown className="w-7 h-7" />
+          </button>
+          <span className="text-white text-xs font-semibold">Dislike</span>
+        </div>
+
+        {/* Comment button */}
+        <div className="flex flex-col items-center gap-1">
+          <button className="text-white hover:text-gray-300">
+            <MessageSquare className="w-7 h-7" />
+          </button>
+          <span className="text-white text-xs font-semibold">67</span>
+        </div>
+
+        {/* Share button */}
+        <div className="flex flex-col items-center gap-1">
+          <button className="text-white hover:text-gray-300">
+            <Share2 className="w-7 h-7" />
+          </button>
+          <span className="text-white text-xs font-semibold">Share</span>
+        </div>
+
+        {/* Remix button */}
+        <div className="flex flex-col items-center gap-1">
+          <button className="text-white hover:text-gray-300">
+            <Repeat2 className="w-7 h-7" />
+          </button>
+          <span className="text-white text-xs font-semibold">Remix</span>
+        </div>
+
+        {/* Profile picture */}
+        <div className="flex flex-col items-center gap-1">
+          <Avatar className="w-10 h-10 rounded-lg border-2 border-white/50">
             <AvatarImage src={userAvatar} />
-            <AvatarFallback className={`${isDark ? 'bg-gray-700 text-white' : 'bg-gray-200 text-gray-700'}`}>
+            <AvatarFallback className="bg-red-600 text-white rounded-lg text-sm">
               {userName.charAt(0).toUpperCase()}
             </AvatarFallback>
           </Avatar>
+        </div>
+      </div>
+
+      {/* Bottom overlay with user info and caption */}
+      <div className="absolute bottom-10 left-0 right-0 p-4 z-10">
+        <div className="flex items-end gap-3 mb-2">
           <div className="flex-1">
-            <div className={`font-medium ${isDark ? 'text-white' : 'text-black'}`}>
-              {userName}
+            {/* User info */}
+            <div className="flex items-center gap-3 mb-2">
+              <Avatar className="w-10 h-10 border-2 border-white">
+                <AvatarImage src={userAvatar} />
+                <AvatarFallback className="bg-red-600 text-white">
+                  {userName.charAt(0).toUpperCase()}
+                </AvatarFallback>
+              </Avatar>
+              <span className="text-white font-semibold">@{userName}</span>
             </div>
+
+            {/* Caption */}
+            <p className="text-white text-sm line-clamp-2 mb-2">
+              {displayContent}
+            </p>
           </div>
         </div>
+      </div>
 
-        {/* Action buttons */}
-        <div className="flex items-center gap-4 pt-2">
-          <button className={`flex items-center gap-2 ${isDark ? 'text-white hover:text-gray-300' : 'text-gray-700 hover:text-gray-900'}`}>
-            <ThumbsUp className="w-5 h-5" />
-            <span className="text-sm">0</span>
+      {/* Bottom navigation bar */}
+      <div className="absolute bottom-0 left-0 right-0 bg-black/90 backdrop-blur-sm z-20">
+        <div className="flex items-center justify-around py-2">
+          <button className="flex flex-col items-center gap-1 text-white/60 hover:text-white">
+            <svg className="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+            </svg>
+            <span className="text-[10px]">Home</span>
           </button>
-          <button className={`${isDark ? 'text-white hover:text-gray-300' : 'text-gray-700 hover:text-gray-900'}`}>
-            <ThumbsDown className="w-5 h-5" />
+          <button className="flex flex-col items-center gap-1 text-white">
+            <svg className="w-6 h-6" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M10 3v18M14 3v18M3 8h18M3 16h18" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
+            </svg>
+            <span className="text-[10px] font-semibold">Shorts</span>
           </button>
-          <button className={`flex items-center gap-2 ${isDark ? 'text-white hover:text-gray-300' : 'text-gray-700 hover:text-gray-900'}`}>
-            <Share2 className="w-5 h-5" />
-            <span className="text-sm">Share</span>
+          <button className="flex flex-col items-center">
+            <div className="w-10 h-6 bg-white rounded-sm flex items-center justify-center">
+              <span className="text-black text-2xl font-light">+</span>
+            </div>
           </button>
-          <button className={`flex items-center gap-2 ${isDark ? 'text-white hover:text-gray-300' : 'text-gray-700 hover:text-gray-900'}`}>
-            <Repeat2 className="w-5 h-5" />
-            <span className="text-sm">Remix</span>
+          <button className="flex flex-col items-center gap-1 text-white/60 hover:text-white relative">
+            <svg className="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <rect x="2" y="7" width="20" height="15" rx="2" />
+              <path d="M16 3v4M8 3v4M2 11h20" />
+            </svg>
+            <span className="text-[10px]">Subscriptions</span>
+            <div className="absolute top-0 right-0 w-2 h-2 bg-red-600 rounded-full"></div>
           </button>
-          <button className={`flex items-center gap-2 ${isDark ? 'text-white hover:text-gray-300' : 'text-gray-700 hover:text-gray-900'}`}>
-            <Download className="w-5 h-5" />
-            <span className="text-sm">Download</span>
+          <button className="flex flex-col items-center gap-1 text-white/60 hover:text-white">
+            <Avatar className="w-6 h-6">
+              <AvatarImage src={userAvatar} />
+              <AvatarFallback className="bg-red-600 text-white text-xs">
+                {userName.charAt(0).toUpperCase()}
+              </AvatarFallback>
+            </Avatar>
+            <span className="text-[10px]">You</span>
           </button>
         </div>
       </div>
-      
-      {/* Mock Feed Videos */}
-      {MOCK_FEED_POSTS.slice(0, 5).map((mockPost, index) => (
-        <div key={index} className={`${isDark ? 'bg-black border-t border-gray-800' : 'bg-white border-t border-gray-200'} p-4`}>
-          <div className="flex gap-3">
-            <div className={`w-40 h-24 rounded-lg bg-gradient-to-br ${getAvatarColor(mockPost.username)} flex items-center justify-center flex-shrink-0 relative`}>
-              <Play className="w-12 h-12 text-white fill-white opacity-70" />
-              <div className="absolute bottom-1 right-1 bg-black bg-opacity-80 text-white text-xs px-1 rounded">
-                {Math.floor(Math.random() * 10) + 1}:{Math.floor(Math.random() * 60).toString().padStart(2, '0')}
-              </div>
-            </div>
-            <div className="flex-1 min-w-0">
-              <h4 className={`font-semibold text-sm mb-1 line-clamp-2 ${isDark ? 'text-white' : 'text-gray-900'}`}>
-                {mockPost.text}
-              </h4>
-              <div className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-600'} mb-1`}>
-                {mockPost.username.replace('_', ' ')}
-              </div>
-              <div className={`text-xs ${isDark ? 'text-gray-500' : 'text-gray-500'}`}>
-                {Math.floor(Math.random() * 100)}K views • {mockPost.time}
-              </div>
-            </div>
-          </div>
-        </div>
-      ))}
     </div>
   )
 }
