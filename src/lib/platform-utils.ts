@@ -25,8 +25,6 @@ export function getPlatformLogo(platform: string): string | null {
       return '/tiktok-logo.svg'
     case 'pinterest':
       return '/pinterest-logo.svg'
-    case 'discord':
-      return '/discord-logo.svg'
     default:
       return null
   }
@@ -55,8 +53,6 @@ export function getPlatformDisplayName(platform: string): string {
       return 'TikTok'
     case 'pinterest':
       return 'Pinterest'
-    case 'discord':
-      return 'Discord'
     default:
       return platform
   }

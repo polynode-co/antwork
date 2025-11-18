@@ -23,7 +23,6 @@ const getPlatformLogoFromDisplayName = (displayName: string): string | null => {
     'Facebook': 'facebook',
     'Pinterest': 'pinterest',
     'Reddit': 'reddit',
-    'Discord': 'discord',
     'Threads': 'threads'
   }
   const platformKey = nameMap[displayName]

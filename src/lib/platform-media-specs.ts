@@ -341,33 +341,6 @@ export const PLATFORM_SPECS: Record<string, PlatformMediaSpecs> = {
     maxTotalItems: 1,
   },
 
-  discord: {
-    platform: 'discord',
-    displayName: 'Discord',
-    mediaTypes: {
-      image: {
-        extensions: ['.jpg', '.jpeg', '.png', '.gif', '.webp'],
-        mimeTypes: ['image/jpeg', 'image/png', 'image/gif', 'image/webp'],
-        maxSizeBytes: 8 * 1024 * 1024, // 8 MB (free) or 25 MB (Nitro)
-        maxSizeHuman: '8 MB',
-        maxItemsPerPost: 10,
-        canMixWith: [],
-        required: false,
-      },
-      video: {
-        extensions: ['.mp4', '.webm'],
-        mimeTypes: ['video/mp4', 'video/webm'],
-        maxSizeBytes: 25 * 1024 * 1024, // 25 MB (free) or 500 MB (Nitro)
-        maxSizeHuman: '25 MB',
-        maxItemsPerPost: 1,
-        canMixWith: [],
-        required: false,
-      },
-    },
-    canMixImageAndVideo: false,
-    canMixDocumentWithMedia: false,
-    maxTotalItems: 10,
-  },
 };
 
 /**

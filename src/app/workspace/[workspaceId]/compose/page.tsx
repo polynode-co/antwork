@@ -301,7 +301,7 @@ export default function ComposePage() {
     platforms: selectedPlatforms.map(accountId => {
       const account = socialAccounts.find(a => a.id === accountId)
       return account?.platform || 'x'
-    }) as ('x' | 'linkedin' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'reddit' | 'tiktok' | 'pinterest' | 'discord')[],
+    }) as ('x' | 'linkedin' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'reddit' | 'tiktok' | 'pinterest')[],
     scheduledFor: publishMode === 'schedule' && scheduledDate && scheduledTime
       ? (() => {
           const date = new Date(scheduledDate)

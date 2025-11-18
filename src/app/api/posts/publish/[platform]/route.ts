@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { headers } from 'next/headers';
 import { getAdminDb, admin } from '@/lib/firebase-admin';
 import type { ScheduledPost, SocialAccount, PlatformError, PlatformSuccess } from '@/types/database';
-import { constructPlatformUrl, publishToLinkedIn, publishToX, publishToYouTube, publishToThreads, publishToFacebook, publishToInstagram, publishToReddit, publishToTikTok, publishToPinterest, publishToDiscord, parsePlatformError } from '@/lib/platform-publishers';
+import { constructPlatformUrl, publishToLinkedIn, publishToX, publishToYouTube, publishToThreads, publishToFacebook, publishToInstagram, publishToReddit, publishToTikTok, publishToPinterest, parsePlatformError } from '@/lib/platform-publishers';
 
 const adminDb = getAdminDb();
 
@@ -51,7 +51,7 @@ export async function POST(
       );
     }
 
-    const supportedPlatforms = ['linkedin', 'x', 'youtube', 'threads', 'facebook', 'instagram', 'reddit', 'tiktok', 'pinterest', 'discord'] as const;
+    const supportedPlatforms = ['linkedin', 'x', 'youtube', 'threads', 'facebook', 'instagram', 'reddit', 'tiktok', 'pinterest'] as const;
     type SupportedPlatform = typeof supportedPlatforms[number];
     if (!supportedPlatforms.includes(platform as SupportedPlatform)) {
       return NextResponse.json(
@@ -230,9 +230,6 @@ export async function POST(
           case 'pinterest':
             publishResult = await publishToPinterest(accounts[0], post);
             break;
-          case 'discord':
-            publishResult = await publishToDiscord(accounts[0], post);
-            break;
         }
       } catch (publishErr) {
         // Publish failed - handle error and return immediately
@@ -285,20 +282,23 @@ export async function POST(
         const isInvalidToken = errorMessage.includes('invalid') && 
           (errorMessage.includes('token') || errorMessage.includes('refresh'));
         const isAuthError = platformError.statusCode === 401 || platformError.statusCode === 403;
+        const isSandboxTokenMismatch = errorMessage.includes('sandbox-compatible') || 
+          errorMessage.includes('authorization grant is invalid');
         
         // Return 410 (Gone) for permanent errors - Cloud Tasks explicitly does NOT retry on 410
         // Return 400 for other permanent errors (4xx) - Cloud Tasks does NOT retry on 4xx
         // Return 500 for temporary errors (will retry up to maxAttempts)
         let statusCode: number;
-        if (isInvalidToken || isAuthError) {
-          statusCode = 410; // Explicitly non-retryable
+        if (isInvalidToken || isAuthError || isSandboxTokenMismatch) {
+          statusCode = 410; // Explicitly non-retryable - requires user action (reconnection)
         } else if (isPermanentError) {
           statusCode = 400; // Non-retryable
         } else {
           statusCode = 500; // Retryable
         }
         
-        console.log(`Returning ${statusCode} for ${platform} error (permanent: ${isPermanentError || isInvalidToken || isAuthError}):`, errorMessage.substring(0, 100));
+        const isPermanent = isPermanentError || isInvalidToken || isAuthError || isSandboxTokenMismatch;
+        console.log(`Returning ${statusCode} for ${platform} error (permanent: ${isPermanent}):`, errorMessage.substring(0, 100));
 
         return NextResponse.json({
           message: `Failed to publish to ${platform}`,
@@ -393,7 +393,7 @@ export async function POST(
             }
           } catch {
             // If it's not an account ID, treat it as a platform name
-            if (['linkedin', 'x', 'youtube', 'threads', 'facebook', 'instagram', 'reddit', 'tiktok', 'pinterest', 'discord'].includes(platformOrId)) {
+            if (['linkedin', 'x', 'youtube', 'threads', 'facebook', 'instagram', 'reddit', 'tiktok', 'pinterest'].includes(platformOrId)) {
               platformsSet.add(platformOrId);
             }
           }

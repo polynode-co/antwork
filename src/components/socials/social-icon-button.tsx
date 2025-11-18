@@ -5,7 +5,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 import Image from 'next/image'
 
 interface SocialIconButtonProps {
-  platform: 'linkedin' | 'x' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'reddit' | 'tiktok' | 'pinterest' | 'discord'
+  platform: 'linkedin' | 'x' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'reddit' | 'tiktok' | 'pinterest'
   onConnect: () => void
   disabled?: boolean
 }
@@ -74,13 +74,6 @@ const platformConfig = {
     description: 'Connect your Pinterest account to create pins',
     isImage: true,
   },
-  discord: {
-    name: 'Discord',
-    icon: '/discord-logo.svg',
-    color: 'bg-[#5865F2] hover:bg-[#4752C4]',
-    description: 'Connect your Discord account to post messages',
-    isImage: true,
-  },
 }
 
 export function SocialIconButton({ platform, onConnect, disabled }: SocialIconButtonProps) {
@@ -102,7 +95,6 @@ export function SocialIconButton({ platform, onConnect, disabled }: SocialIconBu
                 width={32} 
                 height={32} 
                 className={`object-contain ${platform === 'tiktok' ? 'brightness-0 invert' : ''}`}
-                style={platform === 'discord' ? { filter: 'brightness(0) invert(1)' } : undefined}
               />
             ) : (
               config.icon

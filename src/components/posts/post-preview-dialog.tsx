@@ -138,7 +138,7 @@ export function PostPreviewDialog({
     if (!currentPost || socialAccounts.length === 0 || !open) return
     
     // Get unique platforms (handle both platform names and account IDs)
-    const supportedPlatforms = ['x', 'linkedin', 'facebook', 'threads', 'youtube', 'instagram', 'reddit', 'tiktok', 'pinterest', 'discord']
+    const supportedPlatforms = ['x', 'linkedin', 'facebook', 'threads', 'youtube', 'instagram', 'reddit', 'tiktok', 'pinterest']
     const uniquePlatforms = new Set<string>()
     
     for (const platformOrId of currentPost.platforms) {
@@ -210,8 +210,6 @@ export function PostPreviewDialog({
         return '/tiktok-logo.svg'
       case 'pinterest':
         return '/pinterest-logo.svg'
-      case 'discord':
-        return '/discord-logo.svg'
       default:
         return null
     }
@@ -238,8 +236,6 @@ export function PostPreviewDialog({
         return 'TikTok'
       case 'pinterest':
         return 'Pinterest'
-      case 'discord':
-        return 'Discord'
       default:
         return platform
     }
@@ -659,7 +655,7 @@ export function PostPreviewDialog({
                 <div className="flex flex-wrap gap-3">
                   {(() => {
                     // Get unique platforms (handle both platform names and account IDs)
-                    const supportedPlatforms = ['x', 'linkedin', 'facebook', 'threads', 'youtube', 'instagram', 'reddit', 'tiktok', 'pinterest', 'discord']
+                    const supportedPlatforms = ['x', 'linkedin', 'facebook', 'threads', 'youtube', 'instagram', 'reddit', 'tiktok', 'pinterest']
                     const uniquePlatforms = new Set<string>()
                     
                     for (const platformOrId of currentPost.platforms) {

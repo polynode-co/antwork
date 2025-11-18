@@ -42,7 +42,7 @@ const DECISION_STYLE_OPTIONS = [
 
 const PLATFORM_OPTIONS = [
   'Instagram', 'LinkedIn', 'TikTok', 'YouTube Shorts', 'Twitter/X', 'Facebook', 
-  'Pinterest', 'Reddit', 'Discord', 'Threads'
+  'Pinterest', 'Reddit', 'Threads'
 ]
 
 const BRAND_PERCEPTION_OPTIONS = [

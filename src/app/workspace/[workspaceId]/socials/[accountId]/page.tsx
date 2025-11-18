@@ -165,8 +165,6 @@ export default function SocialAccountPage() {
         return { icon: '/tiktok-logo.svg', color: 'bg-black', isImage: true };
       case 'pinterest':
         return { icon: '/pinterest-logo.svg', color: 'bg-white', isImage: true };
-      case 'discord':
-        return { icon: '/discord-logo.svg', color: 'bg-[#5865F2]', isImage: true };
       default:
         return { icon: '?', color: 'bg-gray-500', isImage: false };
     }
@@ -369,7 +367,6 @@ export default function SocialAccountPage() {
                         width={20}
                         height={20}
                         className={`object-contain w-full h-full ${account.platform === 'tiktok' ? 'brightness-0 invert' : ''}`}
-                        style={account.platform === 'discord' ? { filter: 'brightness(0) invert(1)' } : undefined}
                       />
                     ) : (
                       <span className="text-white font-bold text-xs">

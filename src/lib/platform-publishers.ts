@@ -75,11 +75,6 @@ export function constructPlatformUrl(
       // Pinterest URL format: https://www.pinterest.com/pin/{pinId}
       return `https://www.pinterest.com/pin/${postId}`;
     
-    case 'discord':
-      // Discord doesn't have a public URL for messages, but we can construct a channel link
-      // Note: This requires the channel ID which we might not have
-      return undefined;
-    
     default:
       return undefined;
   }
@@ -427,95 +422,6 @@ async function refreshRedditToken(account: SocialAccount): Promise<string> {
 }
 
 /**
- * Refresh Discord access token using refresh token
- * Updates the account object with the new token
- */
-async function refreshDiscordToken(account: SocialAccount): Promise<string> {
-  if (!account.refreshToken) {
-    throw new Error('No refresh token available for Discord account. Please reconnect your account.');
-  }
-
-  const clientId = process.env.DISCORD_CLIENT_ID;
-  const clientSecret = process.env.DISCORD_CLIENT_SECRET;
-  const redirectUri = `${process.env.NEXT_PUBLIC_APP_URL}/api/socials/discord/callback`;
-
-  if (!clientId || !clientSecret) {
-    throw new Error('Discord client configuration missing');
-  }
-
-  const tokenResp = await fetch('https://discord.com/api/oauth2/token', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/x-www-form-urlencoded',
-    },
-    body: new URLSearchParams({
-      client_id: clientId,
-      client_secret: clientSecret,
-      grant_type: 'refresh_token',
-      refresh_token: account.refreshToken,
-      redirect_uri: redirectUri,
-    }),
-  });
-
-  if (!tokenResp.ok) {
-    const errorText = await tokenResp.text();
-    console.error('Discord token refresh failed:', errorText);
-    throw new Error(`Failed to refresh Discord token: ${errorText}`);
-  }
-
-  const tokenData = await tokenResp.json() as {
-    access_token: string
-    refresh_token?: string
-    expires_in?: number
-    scope?: string
-    token_type: 'bearer'
-  };
-
-  // Update account in Firestore with new tokens
-  const accountRef = adminDb.collection('social_accounts').doc(account.id);
-  const updateData: Partial<SocialAccount> = {
-    accessToken: tokenData.access_token,
-    isActive: true,
-  };
-
-  if (tokenData.refresh_token) {
-    updateData.refreshToken = tokenData.refresh_token;
-  }
-
-  if (tokenData.expires_in) {
-    const expiresAt = new Date();
-    expiresAt.setSeconds(expiresAt.getSeconds() + tokenData.expires_in);
-    updateData.expiresAt = expiresAt;
-  } else {
-    // Discord tokens can be permanent, set to 1 year if no expiration
-    const expiresAt = new Date();
-    expiresAt.setFullYear(expiresAt.getFullYear() + 1);
-    updateData.expiresAt = expiresAt;
-  }
-
-  await accountRef.update(updateData);
-  console.log(`✓ Refreshed Discord token for account: ${account.accountName}`);
-
-  // Update the account object with new token for immediate use
-  account.accessToken = tokenData.access_token;
-  if (tokenData.refresh_token) {
-    account.refreshToken = tokenData.refresh_token;
-  }
-  if (tokenData.expires_in) {
-    const expiresAt = new Date();
-    expiresAt.setSeconds(expiresAt.getSeconds() + tokenData.expires_in);
-    account.expiresAt = expiresAt;
-  } else {
-    const expiresAt = new Date();
-    expiresAt.setFullYear(expiresAt.getFullYear() + 1);
-    account.expiresAt = expiresAt;
-  }
-  account.isActive = true;
-
-  return tokenData.access_token;
-}
-
-/**
  * Refresh LinkedIn access token using refresh token
  * Updates the account object with the new token
  */
@@ -689,6 +595,20 @@ async function refreshYouTubeToken(account: SocialAccount): Promise<string> {
 }
 
 /**
+ * Get Pinterest API base URL
+ * Uses sandbox API for trial apps or when explicitly configured
+ */
+export function getPinterestApiBaseUrl(): string {
+  // Check if sandbox is explicitly enabled via environment variable
+  const useSandbox = process.env.PINTEREST_USE_SANDBOX === 'true' || 
+                     process.env.NEXT_PUBLIC_ENV === 'dev';
+  
+  return useSandbox 
+    ? 'https://api-sandbox.pinterest.com'
+    : 'https://api.pinterest.com';
+}
+
+/**
  * Refresh Pinterest access token using refresh token
  * Updates the account object with the new token
  */
@@ -705,8 +625,9 @@ async function refreshPinterestToken(account: SocialAccount): Promise<string> {
   }
 
   const basicAuth = Buffer.from(`${clientId}:${clientSecret}`).toString('base64');
+  const apiBaseUrl = getPinterestApiBaseUrl();
 
-  const tokenResp = await fetch('https://api.pinterest.com/v5/oauth/token', {
+  const tokenResp = await fetch(`${apiBaseUrl}/v5/oauth/token`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/x-www-form-urlencoded',
@@ -721,6 +642,32 @@ async function refreshPinterestToken(account: SocialAccount): Promise<string> {
   if (!tokenResp.ok) {
     const errorText = await tokenResp.text();
     console.error('Pinterest token refresh failed:', errorText);
+    
+    // Check if this is a token mismatch error (production token with sandbox API or vice versa)
+    const errorData = JSON.parse(errorText || '{}');
+    if (errorData.code === 283 || errorText.includes('authorization grant is invalid')) {
+      const isSandbox = apiBaseUrl.includes('sandbox');
+      const errorMsg = isSandbox
+        ? 'Pinterest refresh token was obtained from production OAuth but is being used with sandbox API. Please reconnect your Pinterest account to get sandbox-compatible tokens.'
+        : 'Pinterest refresh token is invalid or expired. Please reconnect your Pinterest account.';
+      
+      // Mark account as needing reconnection
+      try {
+        const accountRef = adminDb.collection('social_accounts').doc(account.id);
+        await accountRef.update({
+          isActive: false,
+          accessToken: admin.firestore.FieldValue.delete(),
+          refreshToken: admin.firestore.FieldValue.delete(),
+          expiresAt: admin.firestore.FieldValue.delete(),
+        });
+        console.log(`Marked Pinterest account ${account.id} as inactive due to token mismatch`);
+      } catch (updateError) {
+        console.error('Failed to update account status:', updateError);
+      }
+      
+      throw new Error(errorMsg);
+    }
+    
     throw new Error(`Failed to refresh Pinterest token: ${errorText}`);
   }
 
@@ -907,8 +854,6 @@ async function ensureValidToken(account: SocialAccount, platform: string): Promi
 
   try {
     switch (platform.toLowerCase()) {
-      case 'discord':
-        return await refreshDiscordToken(account);
       case 'linkedin':
         return await refreshLinkedInToken(account);
       case 'youtube':
@@ -2606,7 +2551,7 @@ export async function publishToFacebook(account: SocialAccount, post: ScheduledP
             let errorJson = null;
             try {
               errorJson = JSON.parse(errorText);
-            } catch (e) {
+            } catch {
               // Not JSON, use text as-is
             }
             console.error('Facebook video upload error:', {
@@ -3941,11 +3886,34 @@ export async function publishToTikTok(account: SocialAccount, post: ScheduledPos
  * Note: Pinterest requires an image URL and a board ID
  */
 export async function publishToPinterest(account: SocialAccount, post: ScheduledPost): Promise<{ postId?: string; publishedUrl?: string } | undefined> {
-  // Proactively refresh token if expired or about to expire
-  try {
-    await ensureValidToken(account, 'pinterest');
-  } catch (error) {
-    console.warn('Pinterest token refresh failed, will attempt publish with current token:', error);
+  // Check if we're using sandbox API
+  const apiBaseUrl = getPinterestApiBaseUrl();
+  const isSandbox = apiBaseUrl.includes('sandbox');
+  
+  // In sandbox mode, try to refresh token to ensure we have a sandbox-compatible token
+  // Production tokens won't work with sandbox API
+  // If refresh fails with token mismatch error, we'll handle it below
+  if (isSandbox && account.refreshToken) {
+    try {
+      console.log('Sandbox mode detected, refreshing token to ensure sandbox compatibility...');
+      await refreshPinterestToken(account);
+      console.log('✓ Token refreshed for sandbox API');
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : String(error);
+      // If it's a token mismatch error, don't continue - the account needs reconnection
+      if (errorMessage.includes('sandbox-compatible') || errorMessage.includes('authorization grant is invalid')) {
+        throw error; // Re-throw to be handled by error handler below
+      }
+      console.warn('Pinterest token refresh failed in sandbox mode:', error);
+      // Continue - will try with current token and handle 401 below
+    }
+  } else {
+    // In production mode, use normal token validation
+    try {
+      await ensureValidToken(account, 'pinterest');
+    } catch (error) {
+      console.warn('Pinterest token refresh failed, will attempt publish with current token:', error);
+    }
   }
 
   console.log('Publishing to Pinterest:', {
@@ -4066,17 +4034,23 @@ export async function publishToPinterest(account: SocialAccount, post: Scheduled
   // Check if accountId is numeric (it might be a board ID)
   if (/^\d+$/.test(account.accountId)) {
     boardId = account.accountId;
+    console.log('Using board ID from accountId:', boardId);
   } else {
     // Try to get from account metadata if it exists
     // Note: accountMetadata is not in the base SocialAccount type, but may be extended
     const accountWithMetadata = account as SocialAccount & { accountMetadata?: { boardId?: string } };
     boardId = accountWithMetadata.accountMetadata?.boardId;
+    if (boardId) {
+      console.log('Using board ID from accountMetadata:', boardId);
+    }
   }
   
   // If no boardId stored, try to fetch user's boards
   if (!boardId) {
     try {
-      const boardsResponse = await fetch('https://api.pinterest.com/v5/boards', {
+      const apiBaseUrl = getPinterestApiBaseUrl();
+      console.log('Fetching Pinterest boards for account:', account.accountName, 'using API:', apiBaseUrl);
+      const boardsResponse = await fetch(`${apiBaseUrl}/v5/boards`, {
         method: 'GET',
         headers: {
           'Authorization': `Bearer ${account.accessToken}`,
@@ -4084,23 +4058,116 @@ export async function publishToPinterest(account: SocialAccount, post: Scheduled
         },
       });
 
-      if (boardsResponse.ok) {
-        const boardsData = await boardsResponse.json();
-        const boards = boardsData.items || [];
-        if (boards.length > 0) {
-          // Use the first board's ID
-          boardId = boards[0].id;
-          console.log('Using first available Pinterest board:', boardId);
+      if (!boardsResponse.ok) {
+        const errorText = await boardsResponse.text();
+        console.error(`Failed to fetch Pinterest boards (${boardsResponse.status}):`, errorText);
+        throw new Error(`Pinterest boards API error (${boardsResponse.status}): ${errorText}`);
+      }
+
+      const boardsData = await boardsResponse.json();
+      console.log('Pinterest boards response:', {
+        hasItems: !!boardsData.items,
+        itemsLength: boardsData.items?.length || 0,
+        responseKeys: Object.keys(boardsData),
+      });
+
+      // Pinterest API v5 returns boards in different formats - check both items array and direct array
+      // Also handle pagination - if there's a bookmark, try to fetch more boards
+      let boards = boardsData.items || boardsData || [];
+      const bookmark = boardsData.bookmark;
+      
+      // If we have a bookmark and no boards, try fetching the next page
+      if (bookmark && (!Array.isArray(boards) || boards.length === 0)) {
+        const apiBaseUrl = getPinterestApiBaseUrl();
+        console.log('Fetching next page of Pinterest boards with bookmark...');
+        const nextPageResponse = await fetch(`${apiBaseUrl}/v5/boards?bookmark=${encodeURIComponent(bookmark)}`, {
+          method: 'GET',
+          headers: {
+            'Authorization': `Bearer ${account.accessToken}`,
+            'Content-Type': 'application/json',
+          },
+        });
+        
+        if (nextPageResponse.ok) {
+          const nextPageData = await nextPageResponse.json();
+          boards = nextPageData.items || nextPageData || [];
+          console.log(`Found ${boards.length} boards on next page`);
+        }
+      }
+      
+      if (Array.isArray(boards) && boards.length > 0) {
+        // Use the first board's ID
+        boardId = boards[0].id;
+        console.log('Using first available Pinterest board:', boardId, 'from board:', boards[0].name || 'unnamed');
+        
+        // Store the board ID in the account document for future use
+        try {
+          const accountRef = adminDb.collection('social_accounts').doc(account.id);
+          await accountRef.update({
+            accountMetadata: {
+              boardId: boardId,
+            },
+          });
+          console.log('✓ Stored board ID in account metadata for future use');
+        } catch (updateError) {
+          console.warn('Could not store board ID in account metadata:', updateError);
+          // Continue anyway - we have the board ID for this publish
+        }
+      } else {
+        // No boards found - try to create a default board
+        const apiBaseUrl = getPinterestApiBaseUrl();
+        console.log('No boards found, attempting to create a default board using API:', apiBaseUrl);
+        try {
+          const createBoardResponse = await fetch(`${apiBaseUrl}/v5/boards`, {
+            method: 'POST',
+            headers: {
+              'Authorization': `Bearer ${account.accessToken}`,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              name: 'My Pins',
+              description: 'Default board for pins',
+              privacy: 'PUBLIC',
+            }),
+          });
+
+          if (createBoardResponse.ok) {
+            const newBoardData = await createBoardResponse.json();
+            boardId = newBoardData.id;
+            console.log('✓ Created default Pinterest board:', boardId);
+            
+            // Store the board ID in the account document for future use
+            try {
+              const accountRef = adminDb.collection('social_accounts').doc(account.id);
+              await accountRef.update({
+                accountMetadata: {
+                  boardId: boardId,
+                },
+              });
+              console.log('✓ Stored newly created board ID in account metadata');
+            } catch (updateError) {
+              console.warn('Could not store board ID in account metadata:', updateError);
+              // Continue anyway - we have the board ID for this publish
+            }
+          } else {
+            const errorText = await createBoardResponse.text();
+            console.error(`Failed to create Pinterest board (${createBoardResponse.status}):`, errorText);
+            throw new Error(`Could not create Pinterest board: ${errorText}`);
+          }
+        } catch (createError) {
+          console.error('Error creating Pinterest board:', createError);
+          // Will throw error below if boardId is still missing
         }
       }
     } catch (error) {
-      console.warn('Could not fetch Pinterest boards:', error);
+      console.error('Error fetching Pinterest boards:', error);
+      // Don't throw here - we'll throw below if boardId is still missing
     }
   }
 
-  // If still no boardId, throw error
+  // If still no boardId, throw error with helpful message
   if (!boardId) {
-    throw new Error('Pinterest board ID is required. Please configure a board for your Pinterest account.');
+    throw new Error('Pinterest board ID is required. Please create at least one board in your Pinterest account, or reconnect your Pinterest account to automatically create a default board.');
   }
 
   const pinData = {
@@ -4112,7 +4179,8 @@ export async function publishToPinterest(account: SocialAccount, post: Scheduled
     description: postText.substring(0, 500), // Pinterest description limit is 800 chars, but keeping shorter for safety
   };
 
-  const response = await fetch('https://api.pinterest.com/v5/pins', {
+  console.log('Publishing pin to Pinterest using API:', apiBaseUrl);
+  const response = await fetch(`${apiBaseUrl}/v5/pins`, {
     method: 'POST',
     headers: {
       'Authorization': `Bearer ${account.accessToken}`,
@@ -4132,15 +4200,52 @@ export async function publishToPinterest(account: SocialAccount, post: Scheduled
     
     if (response.status === 401 || response.status === 403) {
       const errorTextLower = errorText.toLowerCase();
+      const isSandboxMode = apiBaseUrl.includes('sandbox');
+      
+      // Check for authentication failed - could be token mismatch (production token with sandbox API)
+      if (response.status === 401 && isSandboxMode && account.refreshToken) {
+        // Try refreshing token - this will get a sandbox token
+        // But if refresh fails with token mismatch, we'll handle it below
+        try {
+          console.log('401 in sandbox mode - refreshing token to get sandbox-compatible token...');
+          await refreshPinterestToken(account);
+          // Retry the request with new sandbox token
+          const retryResponse = await fetch(`${apiBaseUrl}/v5/pins`, {
+            method: 'POST',
+            headers: {
+              'Authorization': `Bearer ${account.accessToken}`,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(pinData),
+          });
+          if (retryResponse.ok) {
+            const retryData = await retryResponse.json();
+            const retryPinId = retryData?.id || '';
+            const retryPublishedUrl = retryPinId ? constructPlatformUrl('pinterest', retryPinId, account) : undefined;
+            console.log(`✓ Successfully published to Pinterest board: ${account.accountName} (after token refresh), pin ID: ${retryPinId}`);
+            return retryPinId ? { postId: retryPinId, publishedUrl: retryPublishedUrl } : undefined;
+          }
+          // If retry still fails, fall through to error handling below
+        } catch (refreshError) {
+          const refreshErrorMessage = refreshError instanceof Error ? refreshError.message : String(refreshError);
+          // If refresh failed due to token mismatch, mark account and throw appropriate error
+          if (refreshErrorMessage.includes('sandbox-compatible') || refreshErrorMessage.includes('authorization grant is invalid')) {
+            // Account already marked as inactive in refreshPinterestToken, just throw the error
+            throw refreshError;
+          }
+          console.error('Pinterest token refresh failed:', refreshError);
+        }
+      }
+      
       // Check for expired token error - try refresh first
-      if (errorTextLower.includes('token') && (errorTextLower.includes('expired') || errorTextLower.includes('invalid'))) {
+      if (errorTextLower.includes('token') && (errorTextLower.includes('expired') || errorTextLower.includes('invalid') || errorTextLower.includes('authentication failed'))) {
         // Try to refresh token before marking as needing reconnection
         if (account.refreshToken) {
           try {
-            console.log('Pinterest token expired, attempting refresh...');
+            console.log('Pinterest token expired/invalid, attempting refresh...');
             await refreshPinterestToken(account);
             // Retry the request with new token
-            const retryResponse = await fetch('https://api.pinterest.com/v5/pins', {
+            const retryResponse = await fetch(`${apiBaseUrl}/v5/pins`, {
               method: 'POST',
               headers: {
                 'Authorization': `Bearer ${account.accessToken}`,
@@ -4167,7 +4272,10 @@ export async function publishToPinterest(account: SocialAccount, post: Scheduled
           expiresAt: admin.firestore.FieldValue.delete(),
         });
         
-        throw new Error('Pinterest access token has expired. Please reconnect your Pinterest account in Settings > Social Connections.');
+        const errorMsg = isSandboxMode 
+          ? 'Pinterest access token is not compatible with sandbox API. Please reconnect your Pinterest account in Settings > Social Connections to get a sandbox token.'
+          : 'Pinterest access token has expired. Please reconnect your Pinterest account in Settings > Social Connections.';
+        throw new Error(errorMsg);
       }
       throw new Error(`Pinterest API auth error (${response.status}): token may be expired or missing permissions. ${errorText}`);
     }
@@ -4183,117 +4291,4 @@ export async function publishToPinterest(account: SocialAccount, post: Scheduled
   return pinId ? { postId: pinId, publishedUrl } : undefined;
 }
 
-/**
- * Publish to Discord
- * Discord supports posting via webhooks or bot tokens.
- * For simplicity, we'll use webhook URLs. Users need to provide webhook URLs for channels.
- * Webhook URLs are typically stored in the account metadata.
- * 
- * Note: If webhook URL is not available, we'll attempt to use OAuth token to post via API,
- * but this requires bot permissions and the bot to be in the server.
- */
-export async function publishToDiscord(account: SocialAccount, post: ScheduledPost): Promise<{ postId?: string; publishedUrl?: string } | undefined> {
-  // Proactively refresh token if expired or about to expire
-  try {
-    await ensureValidToken(account, 'discord');
-  } catch (error) {
-    console.warn('Discord token refresh failed, will attempt publish with current token:', error);
-  }
-
-  console.log('Publishing to Discord:', {
-    accountName: account.accountName,
-    accountId: account.accountId,
-    hasAccessToken: !!account.accessToken,
-    contentLength: post.content?.text?.length || 0,
-    mediaCount: post.content?.mediaUrls?.length || 0
-  });
-
-  const postText = post.content?.text?.trim();
-  if (!postText) {
-    throw new Error('Post text is required for Discord');
-  }
-
-  // Check for webhook URL in account metadata
-  // Webhook URLs are stored in the webhookUrl field of the SocialAccount
-  let webhookUrl: string | null = null;
-  
-  // First, check if webhookUrl is set in the account
-  if (account.webhookUrl) {
-    webhookUrl = account.webhookUrl;
-  } 
-  // Fallback: check if accountId looks like a webhook URL (for backward compatibility)
-  else if (account.accountId && account.accountId.startsWith('https://discord.com/api/webhooks/')) {
-    webhookUrl = account.accountId;
-  } 
-  // If no webhook URL is configured, throw an error
-  else {
-    throw new Error('Discord webhook URL not configured. Please configure a webhook URL for this Discord channel in your social account settings.');
-  }
-
-  // Discord webhook payload
-  const webhookPayload: {
-    content: string;
-    embeds?: Array<{
-      description?: string;
-      image?: { url: string };
-      color?: number;
-    }>;
-    username?: string;
-    avatar_url?: string;
-  } = {
-    content: postText.substring(0, 2000), // Discord message limit is 2000 characters
-    username: account.accountName,
-  };
-
-  // Add profile image as avatar if available
-  if (account.profileImageUrl) {
-    webhookPayload.avatar_url = account.profileImageUrl;
-  }
-
-  // Add media as embed if available (Discord webhooks support images in embeds)
-  if (post.content?.mediaUrls && post.content.mediaUrls.length > 0) {
-    // Use the first image URL
-    const firstImageUrl = post.content.mediaUrls[0];
-    webhookPayload.embeds = [
-      {
-        description: postText.length > 2000 ? postText.substring(2000) : undefined,
-        image: {
-          url: firstImageUrl,
-        },
-        color: 0x5865F2, // Discord brand color
-      },
-    ];
-  }
-
-  // Post to Discord webhook
-  const response = await fetch(webhookUrl, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify(webhookPayload),
-  });
-
-  if (!response.ok) {
-    const errorText = await response.text();
-    console.error('Discord webhook error:', {
-      status: response.status,
-      statusText: response.statusText,
-      error: errorText,
-      accountName: account.accountName,
-    });
-    
-    if (response.status === 404) {
-      throw new Error(`Discord webhook not found. The webhook URL may be invalid or deleted.`);
-    }
-    throw new Error(`Discord webhook error (${response.status}): ${errorText}`);
-  }
-
-  const data = await response.json();
-  const messageId = data?.id;
-  // Discord doesn't have public URLs for messages, but we can return the message ID
-  console.log(`✓ Successfully published to Discord channel: ${account.accountName}, message ID: ${messageId || ''}`);
-  
-  return messageId ? { postId: messageId } : undefined;
-}
 
