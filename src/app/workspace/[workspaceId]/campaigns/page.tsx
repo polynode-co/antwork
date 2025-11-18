@@ -166,7 +166,7 @@ export default function CampaignsPage() {
   // Get unique platforms from campaign posts
   const getUniquePlatforms = (campaignId: string) => {
     const platformSet = new Set<string>()
-    const supportedPlatforms = ['x', 'linkedin', 'facebook', 'threads', 'youtube', 'instagram', 'reddit', 'tiktok', 'pinterest', 'discord']
+    const supportedPlatforms = ['x', 'linkedin', 'facebook', 'threads', 'youtube', 'instagram', 'reddit', 'tiktok', 'pinterest']
     const campaignPosts = getCampaignPosts(campaignId)
     
     campaignPosts.forEach(post => {
@@ -208,8 +208,6 @@ export default function CampaignsPage() {
         return '/tiktok-logo.svg'
       case 'pinterest':
         return '/pinterest-logo.svg'
-      case 'discord':
-        return '/discord-logo.svg'
       default:
         return null
     }
@@ -525,7 +523,6 @@ export default function CampaignsPage() {
                 { value: 'reddit', label: 'Reddit' },
                 { value: 'tiktok', label: 'TikTok' },
                 { value: 'pinterest', label: 'Pinterest' },
-                { value: 'discord', label: 'Discord' },
               ],
               selected: platformFilter,
               onSelectionChange: setPlatformFilter,

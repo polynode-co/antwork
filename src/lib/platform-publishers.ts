@@ -46,8 +46,8 @@ export function constructPlatformUrl(
       return `https://www.threads.net/post/${postId}`;
     
     case 'youtube':
-      // YouTube URL format: https://www.youtube.com/watch?v={videoId}
-      return `https://www.youtube.com/watch?v=${postId}`;
+      // YouTube Shorts URL format: https://www.youtube.com/shorts/{videoId}
+      return `https://www.youtube.com/shorts/${postId}`;
     
     case 'instagram':
       // Instagram URL format: https://www.instagram.com/p/{shortcode}/
@@ -74,11 +74,6 @@ export function constructPlatformUrl(
     case 'pinterest':
       // Pinterest URL format: https://www.pinterest.com/pin/{pinId}
       return `https://www.pinterest.com/pin/${postId}`;
-    
-    case 'discord':
-      // Discord doesn't have a public URL for messages, but we can construct a channel link
-      // Note: This requires the channel ID which we might not have
-      return undefined;
     
     default:
       return undefined;
@@ -107,8 +102,26 @@ export function parsePlatformError(
   // Parse error message to determine actionable advice
   const lowerError = errorMessage.toLowerCase();
 
-  // Authentication errors (401, 403)
-  if (statusCode === 401 || statusCode === 403 || lowerError.includes('unauthorized') || lowerError.includes('auth error')) {
+  // Check for validation errors first (can come with 403 status codes)
+  const isValidationError = lowerError.includes('validation error') || 
+    lowerError.includes('image is too small') ||
+    lowerError.includes('image too small') ||
+    (lowerError.includes('media') && (lowerError.includes('too small') || lowerError.includes('invalid format')));
+
+  // Content validation errors (400, 422, or 403 with validation message)
+  if (isValidationError || statusCode === 400 || statusCode === 422 || (statusCode === 403 && isValidationError) || lowerError.includes('invalid') || lowerError.includes('validation')) {
+    if (lowerError.includes('duplicate')) {
+      actionableAdvice = `This content appears to be a duplicate. ${platform} may have already posted similar content recently.`;
+    } else if (lowerError.includes('length') || lowerError.includes('character')) {
+      actionableAdvice = `Your post content doesn't meet ${platform}'s length requirements. Please adjust your content.`;
+    } else if (lowerError.includes('media') || lowerError.includes('image') || lowerError.includes('video') || lowerError.includes('too small')) {
+      actionableAdvice = `There's an issue with your media files. Please check that your media files are in a supported format and within size limits.`;
+    } else {
+      actionableAdvice = `Your post content doesn't meet ${platform}'s requirements. Please review and adjust your content.`;
+    }
+  }
+  // Authentication errors (401, 403) - but not validation errors
+  else if (((statusCode === 401 || statusCode === 403) && !isValidationError) || lowerError.includes('unauthorized') || lowerError.includes('auth error')) {
     if (lowerError.includes('token') && (lowerError.includes('expired') || lowerError.includes('refresh'))) {
       actionableAdvice = `Your ${platform} access token has expired. Please reconnect your ${platform} account in Settings > Social Connections.`;
     } else if (lowerError.includes('missing scopes') || lowerError.includes('missing permissions')) {
@@ -120,18 +133,6 @@ export function parsePlatformError(
   // Rate limiting (429)
   else if (statusCode === 429 || lowerError.includes('rate limit')) {
     actionableAdvice = `${platform} is temporarily limiting requests due to high usage. Please wait a few minutes and try again.`;
-  }
-  // Content validation errors (400, 422)
-  else if (statusCode === 400 || statusCode === 422 || lowerError.includes('invalid') || lowerError.includes('validation')) {
-    if (lowerError.includes('duplicate')) {
-      actionableAdvice = `This content appears to be a duplicate. ${platform} may have already posted similar content recently.`;
-    } else if (lowerError.includes('length') || lowerError.includes('character')) {
-      actionableAdvice = `Your post content doesn't meet ${platform}'s length requirements. Please adjust your content.`;
-    } else if (lowerError.includes('media') || lowerError.includes('image') || lowerError.includes('video')) {
-      actionableAdvice = `There's an issue with your media files. Please check that your media files are in a supported format and within size limits.`;
-    } else {
-      actionableAdvice = `Your post content doesn't meet ${platform}'s requirements. Please review and adjust your content.`;
-    }
   }
   // Server errors (500, 502, 503)
   else if (statusCode === 500 || statusCode === 502 || statusCode === 503 || lowerError.includes('server error')) {
@@ -427,95 +428,6 @@ async function refreshRedditToken(account: SocialAccount): Promise<string> {
 }
 
 /**
- * Refresh Discord access token using refresh token
- * Updates the account object with the new token
- */
-async function refreshDiscordToken(account: SocialAccount): Promise<string> {
-  if (!account.refreshToken) {
-    throw new Error('No refresh token available for Discord account. Please reconnect your account.');
-  }
-
-  const clientId = process.env.DISCORD_CLIENT_ID;
-  const clientSecret = process.env.DISCORD_CLIENT_SECRET;
-  const redirectUri = `${process.env.NEXT_PUBLIC_APP_URL}/api/socials/discord/callback`;
-
-  if (!clientId || !clientSecret) {
-    throw new Error('Discord client configuration missing');
-  }
-
-  const tokenResp = await fetch('https://discord.com/api/oauth2/token', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/x-www-form-urlencoded',
-    },
-    body: new URLSearchParams({
-      client_id: clientId,
-      client_secret: clientSecret,
-      grant_type: 'refresh_token',
-      refresh_token: account.refreshToken,
-      redirect_uri: redirectUri,
-    }),
-  });
-
-  if (!tokenResp.ok) {
-    const errorText = await tokenResp.text();
-    console.error('Discord token refresh failed:', errorText);
-    throw new Error(`Failed to refresh Discord token: ${errorText}`);
-  }
-
-  const tokenData = await tokenResp.json() as {
-    access_token: string
-    refresh_token?: string
-    expires_in?: number
-    scope?: string
-    token_type: 'bearer'
-  };
-
-  // Update account in Firestore with new tokens
-  const accountRef = adminDb.collection('social_accounts').doc(account.id);
-  const updateData: Partial<SocialAccount> = {
-    accessToken: tokenData.access_token,
-    isActive: true,
-  };
-
-  if (tokenData.refresh_token) {
-    updateData.refreshToken = tokenData.refresh_token;
-  }
-
-  if (tokenData.expires_in) {
-    const expiresAt = new Date();
-    expiresAt.setSeconds(expiresAt.getSeconds() + tokenData.expires_in);
-    updateData.expiresAt = expiresAt;
-  } else {
-    // Discord tokens can be permanent, set to 1 year if no expiration
-    const expiresAt = new Date();
-    expiresAt.setFullYear(expiresAt.getFullYear() + 1);
-    updateData.expiresAt = expiresAt;
-  }
-
-  await accountRef.update(updateData);
-  console.log(`✓ Refreshed Discord token for account: ${account.accountName}`);
-
-  // Update the account object with new token for immediate use
-  account.accessToken = tokenData.access_token;
-  if (tokenData.refresh_token) {
-    account.refreshToken = tokenData.refresh_token;
-  }
-  if (tokenData.expires_in) {
-    const expiresAt = new Date();
-    expiresAt.setSeconds(expiresAt.getSeconds() + tokenData.expires_in);
-    account.expiresAt = expiresAt;
-  } else {
-    const expiresAt = new Date();
-    expiresAt.setFullYear(expiresAt.getFullYear() + 1);
-    account.expiresAt = expiresAt;
-  }
-  account.isActive = true;
-
-  return tokenData.access_token;
-}
-
-/**
  * Refresh LinkedIn access token using refresh token
  * Updates the account object with the new token
  */
@@ -689,6 +601,20 @@ async function refreshYouTubeToken(account: SocialAccount): Promise<string> {
 }
 
 /**
+ * Get Pinterest API base URL
+ * Uses sandbox API for trial apps or when explicitly configured
+ */
+export function getPinterestApiBaseUrl(): string {
+  // Check if sandbox is explicitly enabled via environment variable
+  const useSandbox = process.env.PINTEREST_USE_SANDBOX === 'true' || 
+                     process.env.NEXT_PUBLIC_ENV === 'dev';
+  
+  return useSandbox 
+    ? 'https://api-sandbox.pinterest.com'
+    : 'https://api.pinterest.com';
+}
+
+/**
  * Refresh Pinterest access token using refresh token
  * Updates the account object with the new token
  */
@@ -705,8 +631,9 @@ async function refreshPinterestToken(account: SocialAccount): Promise<string> {
   }
 
   const basicAuth = Buffer.from(`${clientId}:${clientSecret}`).toString('base64');
+  const apiBaseUrl = getPinterestApiBaseUrl();
 
-  const tokenResp = await fetch('https://api.pinterest.com/v5/oauth/token', {
+  const tokenResp = await fetch(`${apiBaseUrl}/v5/oauth/token`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/x-www-form-urlencoded',
@@ -721,6 +648,32 @@ async function refreshPinterestToken(account: SocialAccount): Promise<string> {
   if (!tokenResp.ok) {
     const errorText = await tokenResp.text();
     console.error('Pinterest token refresh failed:', errorText);
+    
+    // Check if this is a token mismatch error (production token with sandbox API or vice versa)
+    const errorData = JSON.parse(errorText || '{}');
+    if (errorData.code === 283 || errorText.includes('authorization grant is invalid')) {
+      const isSandbox = apiBaseUrl.includes('sandbox');
+      const errorMsg = isSandbox
+        ? 'Pinterest refresh token was obtained from production OAuth but is being used with sandbox API. Please reconnect your Pinterest account to get sandbox-compatible tokens.'
+        : 'Pinterest refresh token is invalid or expired. Please reconnect your Pinterest account.';
+      
+      // Mark account as needing reconnection
+      try {
+        const accountRef = adminDb.collection('social_accounts').doc(account.id);
+        await accountRef.update({
+          isActive: false,
+          accessToken: admin.firestore.FieldValue.delete(),
+          refreshToken: admin.firestore.FieldValue.delete(),
+          expiresAt: admin.firestore.FieldValue.delete(),
+        });
+        console.log(`Marked Pinterest account ${account.id} as inactive due to token mismatch`);
+      } catch (updateError) {
+        console.error('Failed to update account status:', updateError);
+      }
+      
+      throw new Error(errorMsg);
+    }
+    
     throw new Error(`Failed to refresh Pinterest token: ${errorText}`);
   }
 
@@ -907,8 +860,6 @@ async function ensureValidToken(account: SocialAccount, platform: string): Promi
 
   try {
     switch (platform.toLowerCase()) {
-      case 'discord':
-        return await refreshDiscordToken(account);
       case 'linkedin':
         return await refreshLinkedInToken(account);
       case 'youtube':
@@ -1467,13 +1418,13 @@ function isXTokenExpired(account: SocialAccount): boolean {
     if (account.lastSyncAt instanceof Date) {
       lastSync = account.lastSyncAt;
     } else if (account.lastSyncAt && typeof account.lastSyncAt === 'object' && 'toDate' in account.lastSyncAt) {
-      // Firestore Timestamp
+    // Firestore Timestamp
       lastSync = (account.lastSyncAt as { toDate: () => Date }).toDate();
-    } else {
+  } else {
       // Unknown type, assume needs refresh if we have refresh token
-      return true;
-    }
-    
+    return true;
+  }
+  
     // Refresh if token is older than 90 minutes (1.5 hours)
     // X access tokens expire in 2 hours, so this gives us a 30-minute buffer
     const ninetyMinutesAgo = new Date(Date.now() - 90 * 60 * 1000);
@@ -1780,9 +1731,10 @@ function isYouTubeTokenExpired(account: SocialAccount): boolean {
 }
 
 /**
- * Publish to YouTube
- * YouTube primarily supports video uploads, so we'll upload the first video from mediaUrls
- * If no video is provided, we'll throw an error explaining that YouTube requires video content
+ * Publish to YouTube Shorts
+ * YouTube Shorts requires vertical video uploads (9:16 aspect ratio, max 60 seconds)
+ * We'll upload the first video from mediaUrls and automatically add #Shorts hashtag
+ * If no video is provided, we'll throw an error explaining that YouTube Shorts requires video content
  */
 export async function publishToYouTube(account: SocialAccount, post: ScheduledPost): Promise<{ postId?: string; publishedUrl?: string } | undefined> {
   // Proactively refresh token if expired or about to expire
@@ -1798,7 +1750,7 @@ export async function publishToYouTube(account: SocialAccount, post: ScheduledPo
     }
   }
 
-  console.log('Publishing to YouTube:', {
+  console.log('Publishing to YouTube Shorts:', {
     accountName: account.accountName,
     accountId: account.accountId,
     hasAccessToken: !!account.accessToken,
@@ -1807,15 +1759,26 @@ export async function publishToYouTube(account: SocialAccount, post: ScheduledPo
   });
 
   if (!account.accessToken) {
-    console.error('No access token for YouTube account:', account.accountName);
-    throw new Error(`No YouTube access token found for account: ${account.accountName}`);
+    console.error('No access token for YouTube Shorts account:', account.accountName);
+    throw new Error(`No YouTube Shorts access token found for account: ${account.accountName}`);
   }
 
   const postText = post.content?.text?.trim() || '';
+  const shortsHashtagRegex = /#shorts\b/i;
+  const ensureShortsInTitle = (title: string) => {
+    const baseTitle = title || `Short from ${new Date().toLocaleDateString()}`;
+    return shortsHashtagRegex.test(baseTitle) ? baseTitle : `${baseTitle} #Shorts`.trim();
+  };
+  const ensureShortsInDescription = (description: string) => {
+    if (!description) {
+      return '#Shorts';
+    }
+    return shortsHashtagRegex.test(description) ? description : `${description}\n\n#Shorts`;
+  };
   
-  // YouTube requires video content - check if we have video media
+  // YouTube Shorts requires video content - check if we have video media
   if (!post.content?.mediaUrls || post.content.mediaUrls.length === 0) {
-    throw new Error('YouTube requires video content. Please add a video file to your post.');
+    throw new Error('YouTube Shorts requires video content. Please add a video file to your post.');
   }
 
   // Find the first video file
@@ -1864,7 +1827,7 @@ export async function publishToYouTube(account: SocialAccount, post: ScheduledPo
   }
 
   if (!videoPath) {
-    throw new Error('No video file found in post media. YouTube requires video content.');
+    throw new Error('No video file found in post media. YouTube Shorts requires video content.');
   }
 
   console.log('Found video file:', { videoPath, videoContentType });
@@ -1880,10 +1843,16 @@ export async function publishToYouTube(account: SocialAccount, post: ScheduledPo
     contentType: videoContentType
   });
 
-  // Prepare video metadata for YouTube
-  const videoTitle = postText || `Post from ${new Date().toLocaleDateString()}`;
-  const videoDescription = postText || '';
-  const videoTags = post.content.hashtags?.join(',') || '';
+  // Prepare video metadata for YouTube Shorts
+  const videoTitle = ensureShortsInTitle(postText);
+  const videoDescription = ensureShortsInDescription(postText);
+  const normalizedTags =
+    post.content?.hashtags
+      ?.map(tag => tag.replace(/^#/, '').trim().substring(0, 30))
+      .filter(Boolean) ?? [];
+  if (!normalizedTags.some(tag => tag.toLowerCase() === 'shorts')) {
+    normalizedTags.push('Shorts');
+  }
 
   // YouTube Data API v3 - Resumable upload
   // Step 1: Initialize resumable upload
@@ -1891,7 +1860,7 @@ export async function publishToYouTube(account: SocialAccount, post: ScheduledPo
     snippet: {
       title: videoTitle.substring(0, 100), // YouTube title limit is 100 chars
       description: videoDescription.substring(0, 5000), // YouTube description limit is 5000 chars
-      tags: videoTags.split(',').map(tag => tag.trim().substring(0, 30)).filter(Boolean),
+      tags: normalizedTags,
       categoryId: '22', // People & Blogs category
     },
     status: {
@@ -1982,7 +1951,7 @@ export async function publishToYouTube(account: SocialAccount, post: ScheduledPo
           expiresAt: admin.firestore.FieldValue.delete(),
         });
         
-        throw new Error('YouTube access token has expired. Please reconnect your YouTube account in Settings > Social Connections.');
+        throw new Error('YouTube Shorts access token has expired. Please reconnect your YouTube Shorts account in Settings > Social Connections.');
       }
     }
 
@@ -2508,6 +2477,7 @@ export async function publishToFacebook(account: SocialAccount, post: ScheduledP
   // Process media if available - Facebook supports both photos and videos
   let photoId: string | null = null;
   let videoId: string | null = null;
+  let videoPublished = false; // Track if we've already published a video
   if (post.content?.mediaUrls && post.content.mediaUrls.length > 0) {
     // Find the first media file (prioritize video over image)
     for (const mediaUrl of post.content.mediaUrls) {
@@ -2518,8 +2488,10 @@ export async function publishToFacebook(account: SocialAccount, post: ScheduledP
         }
 
         const path = decodeURIComponent(pathMatch[1]);
+        const lastSegment = path.split('/').pop() || '';
         const isImage = /\.(jpg|jpeg|png|gif|webp|bmp)$/i.test(path);
         const isVideo = /\.(mp4|mov|avi|wmv|flv|webm|mkv|m4v|3gp)$/i.test(path);
+        const originalFileName = lastSegment || (isVideo ? 'video-upload' : 'image-upload');
         
         if (!isImage && !isVideo) {
           continue;
@@ -2536,7 +2508,9 @@ export async function publishToFacebook(account: SocialAccount, post: ScheduledP
         // Download media
         const [fileBuffer] = await file.download();
         const [metadata] = await file.getMetadata();
-        const contentType = metadata.contentType || (isVideo ? 'video/mp4' : 'image/jpeg');
+        const extension = originalFileName.includes('.') ? originalFileName.split('.').pop()?.toLowerCase() : undefined;
+        const contentType = resolveMediaContentType(metadata.contentType, extension, isVideo);
+        const safeFileName = ensureMediaFileName(originalFileName, extension, isVideo);
 
         // Convert Buffer to ArrayBuffer
         const arrayBuffer = fileBuffer.buffer.slice(
@@ -2545,12 +2519,17 @@ export async function publishToFacebook(account: SocialAccount, post: ScheduledP
         ) as ArrayBuffer;
 
         if (isVideo) {
-          // Step 1: Upload video to Facebook
+          // Step 1: Upload and publish video directly to Facebook
+          // Facebook videos must be published directly with the message, not attached to feed posts
           const formData = new FormData();
-          formData.append('source', new Blob([arrayBuffer], { type: contentType }));
+          formData.append('source', new Blob([arrayBuffer], { type: contentType }), safeFileName);
           formData.append('access_token', account.accessToken);
-          formData.append('title', postText.substring(0, 100) || 'Video post');
-          formData.append('description', postText.substring(0, 500) || '');
+          formData.append('published', 'true'); // Publish directly
+          formData.append('description', postText); // Post text as description
+          // Also include message parameter (some Facebook API versions prefer this)
+          if (postText) {
+            formData.append('message', postText);
+          }
 
           const videoUploadResponse = await fetch(
             `https://graph.facebook.com/v18.0/${account.accountId}/videos`,
@@ -2562,18 +2541,38 @@ export async function publishToFacebook(account: SocialAccount, post: ScheduledP
 
           if (videoUploadResponse.ok) {
             const videoData = await videoUploadResponse.json();
-            videoId = videoData.id;
-            console.log('✓ Facebook video uploaded successfully:', videoId);
-            break; // Use first video
+            console.log('Facebook video upload response:', JSON.stringify(videoData, null, 2));
+            videoId = videoData.id || videoData.video_id || videoData.post_id;
+            if (!videoId) {
+              console.error('Facebook video upload succeeded but no ID returned:', videoData);
+              throw new Error('Facebook video upload succeeded but no post ID was returned');
+            }
+            videoPublished = true;
+            console.log('✓ Facebook video uploaded and published successfully:', videoId);
+            // For videos, we return immediately since the video is already published
+            const publishedUrl = videoId ? constructPlatformUrl('facebook', videoId, account) : undefined;
+            return { postId: videoId, publishedUrl };
           } else {
             const errorText = await videoUploadResponse.text();
-            console.error('Facebook video upload error:', errorText);
-            continue;
+            let errorJson = null;
+            try {
+              errorJson = JSON.parse(errorText);
+            } catch {
+              // Not JSON, use text as-is
+            }
+            console.error('Facebook video upload error:', {
+              status: videoUploadResponse.status,
+              statusText: videoUploadResponse.statusText,
+              error: errorText,
+              errorJson
+            });
+            // Don't continue - throw error so we know video upload failed
+            throw new Error(`Facebook video upload failed (${videoUploadResponse.status}): ${errorText}`);
           }
         } else if (isImage) {
           // Step 1: Upload photo to Facebook
           const formData = new FormData();
-          formData.append('source', new Blob([arrayBuffer], { type: contentType }));
+          formData.append('source', new Blob([arrayBuffer], { type: contentType }), safeFileName);
           formData.append('access_token', account.accessToken);
           formData.append('published', 'false'); // Don't publish yet, we'll use it in the post
 
@@ -2605,6 +2604,14 @@ export async function publishToFacebook(account: SocialAccount, post: ScheduledP
 
   // Publish to Facebook Page using the Graph API
   // All Facebook accounts are now pages only
+  // Note: Videos are already published directly above, so this only handles text-only posts or posts with photos
+  if (videoPublished) {
+    // Video was already published, should have returned earlier
+    // This is a safety check in case we somehow reach here
+    console.warn('Video was already published but reached feed post creation - this should not happen');
+    return undefined;
+  }
+  
   const endpoint = `https://graph.facebook.com/v18.0/${account.accountId}/feed`;
 
   interface FacebookPayload {
@@ -2618,12 +2625,8 @@ export async function publishToFacebook(account: SocialAccount, post: ScheduledP
     access_token: account.accessToken
   };
 
-  // Prioritize video over photo
-  if (videoId) {
-    // For videos, we need to publish the video directly (it's already published when uploaded)
-    // But we can still create a post referencing it
-    payload.attached_media = [{ media_fbid: videoId }];
-  } else if (photoId) {
+  // Attach photo if available (videos are handled separately above)
+  if (photoId) {
     // Attach the uploaded photo to the post
     payload.attached_media = [{ media_fbid: photoId }];
   }
@@ -2674,6 +2677,48 @@ export async function publishToFacebook(account: SocialAccount, post: ScheduledP
   return postId ? { postId, publishedUrl } : undefined;
 }
 
+const VIDEO_CONTENT_TYPE_MAP: Record<string, string> = {
+  mp4: 'video/mp4',
+  mov: 'video/quicktime',
+  avi: 'video/x-msvideo',
+  wmv: 'video/x-ms-wmv',
+  flv: 'video/x-flv',
+  webm: 'video/webm',
+  mkv: 'video/x-matroska',
+  m4v: 'video/x-m4v',
+  '3gp': 'video/3gpp'
+};
+
+const IMAGE_CONTENT_TYPE_MAP: Record<string, string> = {
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  png: 'image/png',
+  gif: 'image/gif',
+  webp: 'image/webp',
+  bmp: 'image/bmp'
+};
+
+function resolveMediaContentType(existing: string | undefined, extension: string | undefined, isVideo: boolean): string {
+  const sanitizedExisting = existing && existing !== 'application/octet-stream' ? existing : undefined;
+  if (sanitizedExisting) return sanitizedExisting;
+
+  if (extension) {
+    const map = isVideo ? VIDEO_CONTENT_TYPE_MAP : IMAGE_CONTENT_TYPE_MAP;
+    const mapped = map[extension];
+    if (mapped) return mapped;
+  }
+
+  return isVideo ? 'video/mp4' : 'image/jpeg';
+}
+
+function ensureMediaFileName(original: string, extension: string | undefined, isVideo: boolean): string {
+  const baseName = original || (isVideo ? 'video-upload' : 'image-upload');
+  if (extension) return baseName;
+
+  const defaultExtension = isVideo ? 'mp4' : 'jpg';
+  return `${baseName}.${defaultExtension}`;
+}
+
 /**
  * Publish to Instagram
  * Instagram Graph API uses a two-step process: create container, then publish
@@ -2713,17 +2758,18 @@ export async function publishToInstagram(account: SocialAccount, post: Scheduled
   const postText = post.content?.text?.trim() || '';
   const instagramAccountId = account.accountId;
 
-  // Instagram supports photo and video posts
-  // For photo posts: image_url is required
-  // For video posts: media_type=VIDEO and video_url is required
+  // Instagram supports photo posts, video posts, and carousel posts (multiple images)
+  // For carousel posts: create individual containers for each image, then a carousel container
+  // For single image/video: create a single container
 
-  let mediaType = 'IMAGE';
-  let imageUrl: string | null = null;
-  let videoUrl: string | null = null;
+  interface MediaItem {
+    url: string;
+    type: 'image' | 'video';
+  }
+  const mediaItems: MediaItem[] = [];
 
-  // Check if we have media files
+  // Process all media files
   if (post.content?.mediaUrls && post.content.mediaUrls.length > 0) {
-    // Find the first media file
     for (const mediaUrl of post.content.mediaUrls) {
       try {
         // Extract the path from the Firebase Storage URL
@@ -2738,7 +2784,6 @@ export async function publishToInstagram(account: SocialAccount, post: Scheduled
         // Check if this is a video file
         const isVideo = /\.(mp4|mov|avi|wmv|flv|webm|mkv)$/i.test(path);
         
-        if (isVideo) {
           const bucket = admin.storage().bucket();
           const file = bucket.file(path);
           
@@ -2748,58 +2793,7 @@ export async function publishToInstagram(account: SocialAccount, post: Scheduled
             continue;
           }
 
-          // Try to get signed URL first (if credentials are available)
-          if (canSignUrls()) {
-            try {
-              const [signedUrl] = await file.getSignedUrl({
-                action: 'read',
-                expires: Date.now() + 3600000, // 1 hour
-              });
-              videoUrl = signedUrl;
-            } catch (signError: unknown) {
-              // Only log if it's not a credential error
-              const error = signError as Error;
-              if (!error?.message?.includes('client_email') && 
-                  !error?.message?.includes('Cannot sign data')) {
-                console.warn(`Could not generate signed URL for video: ${signError}`);
-              }
-              // Fall through to try making file public
-            }
-          }
-          
-          // If we don't have a signed URL, try making the file public
-          if (!videoUrl) {
-            try {
-              await file.makePublic();
-              // Get public URL
-              videoUrl = `https://storage.googleapis.com/${bucket.name}/${encodeURIComponent(path)}`;
-              console.log('Made video file public, using public URL');
-            } catch (publicError: unknown) {
-              // Check if it's a uniform bucket-level access error
-              const errorMessage = publicError instanceof Error ? publicError.message : String(publicError);
-              if (errorMessage.includes('uniform bucket-level access')) {
-                console.warn('Cannot make file public (uniform bucket-level access enabled). Using original URL.');
-                // Use original URL - it may work if the file has public read access or valid tokens
-                videoUrl = mediaUrl;
-              } else {
-                console.error(`Could not make video file public: ${publicError}`);
-                // Last resort: use original URL (might work if token is valid)
-                videoUrl = mediaUrl;
-              }
-            }
-          }
-          
-          mediaType = 'VIDEO';
-          break;
-        } else {
-          const bucket = admin.storage().bucket();
-          const file = bucket.file(path);
-          
-          const [exists] = await file.exists();
-          if (!exists) {
-            console.warn(`File not found in storage: ${path}`);
-            continue;
-          }
+        let publicUrl: string | null = null;
 
           // Try to get signed URL first (if credentials are available)
           if (canSignUrls()) {
@@ -2808,77 +2802,58 @@ export async function publishToInstagram(account: SocialAccount, post: Scheduled
                 action: 'read',
                 expires: Date.now() + 3600000, // 1 hour
               });
-              imageUrl = signedUrl;
+            publicUrl = signedUrl;
             } catch (signError: unknown) {
               // Only log if it's not a credential error
-              const error = signError as Error;
-              if (!error?.message?.includes('client_email') && 
-                  !error?.message?.includes('Cannot sign data')) {
-                console.warn(`Could not generate signed URL for image: ${signError}`);
+            const errorMessage = signError instanceof Error ? signError.message : String(signError);
+            if (!errorMessage.includes('client_email') && 
+                !errorMessage.includes('Cannot sign data')) {
+              console.warn(`Could not generate signed URL for ${isVideo ? 'video' : 'image'}: ${signError}`);
               }
               // Fall through to try making file public
             }
           }
           
           // If we don't have a signed URL, try making the file public
-          if (!imageUrl) {
+        if (!publicUrl) {
             try {
               await file.makePublic();
-              // Get public URL
-              imageUrl = `https://storage.googleapis.com/${bucket.name}/${encodeURIComponent(path)}`;
-              console.log('Made image file public, using public URL');
-            } catch (publicError: unknown) {
+            publicUrl = `https://storage.googleapis.com/${bucket.name}/${encodeURIComponent(path)}`;
+            console.log(`Made ${isVideo ? 'video' : 'image'} file public, using public URL`);
+          } catch (publicError: unknown) {
               // Check if it's a uniform bucket-level access error
-              const errorMessage = publicError instanceof Error ? publicError.message : String(publicError);
-              if (errorMessage.includes('uniform bucket-level access')) {
+            const errorMessage = publicError instanceof Error ? publicError.message : String(publicError);
+            if (errorMessage.includes('uniform bucket-level access')) {
                 console.warn('Cannot make file public (uniform bucket-level access enabled). Using original URL.');
                 // Use original URL - it may work if the file has public read access or valid tokens
-                imageUrl = mediaUrl;
+              publicUrl = mediaUrl;
               } else {
-                console.error(`Could not make image file public: ${publicError}`);
+              console.error(`Could not make ${isVideo ? 'video' : 'image'} file public: ${publicError}`);
                 // Last resort: use original URL (might work if token is valid)
-                imageUrl = mediaUrl;
-              }
+              publicUrl = mediaUrl;
             }
           }
-          
-          mediaType = 'IMAGE';
-          break; // Use first image
+        }
+
+        if (publicUrl) {
+          mediaItems.push({
+            url: publicUrl,
+            type: isVideo ? 'video' : 'image'
+          });
         }
       } catch (error) {
         console.error(`Error processing media file ${mediaUrl}:`, error);
-        continue;
+            continue;
       }
     }
   }
 
-  // Instagram requires at least one image for IMAGE posts
-  if (mediaType === 'IMAGE' && !imageUrl) {
-    throw new Error('Instagram requires at least one image for photo posts. Please add an image to your post.');
+  // Instagram requires at least one media item
+  if (mediaItems.length === 0) {
+    throw new Error('Instagram requires at least one image or video. Please add media to your post.');
   }
 
-  // Instagram requires a video URL for VIDEO posts
-  if (mediaType === 'VIDEO' && !videoUrl) {
-    throw new Error('Instagram video posts require a video URL. Please check your media file.');
-  }
-
-  // Step 1: Create a media container
-  const containerPayload: Record<string, string> = {
-    access_token: account.accessToken,
-  };
-
-  if (mediaType === 'IMAGE') {
-    containerPayload.image_url = imageUrl!;
-    if (postText) {
-      containerPayload.caption = postText;
-    }
-  } else {
-    containerPayload.media_type = 'VIDEO';
-    containerPayload.video_url = videoUrl!;
-    if (postText) {
-      containerPayload.caption = postText;
-    }
-  }
+  const hasVideo = mediaItems.some(m => m.type === 'video');
 
   // Determine which API endpoint to use based on login type
   // Business Login for Instagram uses graph.instagram.com
@@ -2886,9 +2861,222 @@ export async function publishToInstagram(account: SocialAccount, post: Scheduled
   // Reference: https://developers.facebook.com/docs/instagram-platform/content-publishing/
   const isBusinessLogin = account.loginType === 'instagram_business_login';
   const apiHost = isBusinessLogin ? 'https://graph.instagram.com' : 'https://graph.facebook.com';
+
+  let creationId: string;
+  const isCarousel = mediaItems.length > 1; // Carousels support mixed images and videos
+
+  // Helper function to handle container creation errors
+  const handleContainerError = async (response: Response, errorText: string) => {
+    // Check for expired token error
+    if (response.status === 400 && 
+        (errorText.includes('Session has expired') || 
+         errorText.includes('access token') && errorText.includes('expired'))) {
+      // Mark account as needing reconnection
+      const accountRef = adminDb.collection('social_accounts').doc(account.id);
+      await accountRef.update({
+        isActive: false,
+        accessToken: admin.firestore.FieldValue.delete(),
+        expiresAt: admin.firestore.FieldValue.delete(),
+      });
+      
+      throw new Error(`Instagram access token has expired. Please reconnect your Instagram account in Settings > Social Connections.`);
+    }
+    
+    if (response.status === 401 || response.status === 403) {
+      const errorTextLower = errorText.toLowerCase();
+      // Check for expired token error (if not already caught above)
+      if (errorTextLower.includes('token') && (errorTextLower.includes('expired') || errorTextLower.includes('invalid') || errorTextLower.includes('session'))) {
+        // Mark account as needing reconnection
+        const accountRef = adminDb.collection('social_accounts').doc(account.id);
+        await accountRef.update({
+          isActive: false,
+          accessToken: admin.firestore.FieldValue.delete(),
+          expiresAt: admin.firestore.FieldValue.delete(),
+        });
+        
+        throw new Error('Instagram access token has expired. Please reconnect your Instagram account in Settings > Social Connections.');
+      }
+      throw new Error(`Instagram API auth error (${response.status}): token may be expired or missing permissions. ${errorText}`);
+    }
+    throw new Error(`Instagram API error (${response.status}): ${errorText}`);
+  };
+
+  // Helper function to wait for container to be ready
+  const waitForContainerReady = async (containerId: string, isVideo: boolean): Promise<void> => {
+    const maxWaitTime = isVideo ? 300000 : 120000; // 5 minutes for video, 2 minutes for image
+    const pollInterval = 5000; // Check every 5 seconds
+    const startTime = Date.now();
+    let containerStatus = 'IN_PROGRESS';
+    let statusCheckCount = 0;
+
+    while (containerStatus !== 'FINISHED' && containerStatus !== 'PUBLISHED' && (Date.now() - startTime) < maxWaitTime) {
+      await new Promise(resolve => setTimeout(resolve, pollInterval));
+      statusCheckCount++;
+
+      try {
+        const statusResponse = await fetch(
+          `${apiHost}/v18.0/${containerId}?fields=status_code,status&access_token=${account.accessToken}`
+        );
+
+        if (statusResponse.ok) {
+          const statusData = await statusResponse.json();
+          containerStatus = statusData.status_code || statusData.status || 'IN_PROGRESS';
+          
+          if (statusCheckCount % 6 === 0) { // Log every 30 seconds
+            console.log(`Container ${containerId} status check ${statusCheckCount}: ${containerStatus} (${Math.floor((Date.now() - startTime) / 1000)}s elapsed)`);
+          }
+
+          if (containerStatus === 'FINISHED' || containerStatus === 'PUBLISHED') {
+            console.log(`✓ Container ${containerId} is ready after ${Math.floor((Date.now() - startTime) / 1000)}s`);
+            return;
+          }
+
+          if (containerStatus === 'ERROR') {
+            throw new Error(`Instagram container ${containerId} processing failed. The media may be invalid or corrupted.`);
+          }
+        }
+      } catch (statusError) {
+        // Continue polling on error
+        if (statusCheckCount % 6 === 0) {
+          const errorMsg = statusError instanceof Error ? statusError.message : String(statusError);
+          console.warn(`Status check error for ${containerId}: ${errorMsg}, continuing to poll...`);
+        }
+      }
+    }
+
+    if (containerStatus !== 'FINISHED' && containerStatus !== 'PUBLISHED') {
+      console.warn(`Container ${containerId} not ready after ${Math.floor((Date.now() - startTime) / 1000)}s (status: ${containerStatus}), continuing anyway...`);
+    }
+  };
+
+  if (isCarousel) {
+    // Step 1a: Create individual carousel item containers
+    const imageCount = mediaItems.filter(m => m.type === 'image').length;
+    const videoCount = mediaItems.filter(m => m.type === 'video').length;
+    console.log(`Creating Instagram carousel with ${mediaItems.length} items (${imageCount} images, ${videoCount} videos)...`);
+    const carouselItemIds: string[] = [];
+
+    for (let i = 0; i < mediaItems.length; i++) {
+      const mediaItem = mediaItems[i];
+      const itemPayload: Record<string, string> = {
+        access_token: account.accessToken,
+        is_carousel_item: 'true',
+      };
+
+      if (mediaItem.type === 'video') {
+        // For videos in carousel, use REELS media type
+        itemPayload.media_type = 'REELS';
+        itemPayload.video_url = mediaItem.url;
+      } else {
+        // For images in carousel
+        itemPayload.image_url = mediaItem.url;
+      }
+
+      const itemResponse = await fetch(
+        `${apiHost}/v18.0/${instagramAccountId}/media`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(itemPayload),
+        }
+      );
+
+      if (!itemResponse.ok) {
+        const errorText = await itemResponse.text();
+        console.error(`Error creating carousel item container ${i + 1}:`, {
+          status: itemResponse.status,
+          statusText: itemResponse.statusText,
+          error: errorText,
+          accountName: account.accountName
+        });
+        await handleContainerError(itemResponse, errorText);
+      }
+
+      const itemData = await itemResponse.json();
+      const itemId = itemData.id;
+      if (!itemId) {
+        throw new Error(`Failed to get container ID for carousel item ${i + 1}`);
+      }
+
+      carouselItemIds.push(itemId);
+      console.log(`Created carousel item ${carouselItemIds.length}/${mediaItems.length} (${mediaItem.type}): ${itemId}`);
+
+      // Wait for container to be ready before creating next one
+      // Videos take longer to process
+      await waitForContainerReady(itemId, mediaItem.type === 'video');
+      
+      // Additional small wait between items
+      if (i < mediaItems.length - 1) {
+        await new Promise(resolve => setTimeout(resolve, 2000)); // 2 seconds between items
+      }
+    }
+
+    // Step 1b: Create carousel container
+    const carouselPayload: Record<string, string> = {
+    access_token: account.accessToken,
+      media_type: 'CAROUSEL',
+      children: carouselItemIds.join(','),
+  };
+
+    if (postText) {
+      carouselPayload.caption = postText;
+    }
+
+    console.log('Creating Instagram carousel container with children:', carouselItemIds);
+
+    const carouselResponse = await fetch(
+      `${apiHost}/v18.0/${instagramAccountId}/media`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(carouselPayload),
+      }
+    );
+
+    if (!carouselResponse.ok) {
+      const errorText = await carouselResponse.text();
+      console.error('Instagram carousel container creation error:', {
+        status: carouselResponse.status,
+        statusText: carouselResponse.statusText,
+        error: errorText,
+        accountName: account.accountName
+      });
+      await handleContainerError(carouselResponse, errorText);
+    }
+
+    const carouselData = await carouselResponse.json();
+    creationId = carouselData.id;
+
+    if (!creationId) {
+      throw new Error('Failed to get carousel container ID from Instagram API');
+    }
+
+    console.log('Instagram carousel container created:', creationId);
+  } else {
+    // Single media item - create a single container
+    const mediaItem = mediaItems[0];
+    const containerPayload: Record<string, string> = {
+      access_token: account.accessToken,
+    };
+
+    if (mediaItem.type === 'video') {
+      // Use REELS for single videos (VIDEO type is obsolete)
+      containerPayload.media_type = 'REELS';
+      containerPayload.video_url = mediaItem.url;
+    } else {
+      containerPayload.image_url = mediaItem.url;
+    }
+
+    if (postText) {
+      containerPayload.caption = postText;
+    }
   
   console.log('Creating Instagram media container...', {
-    mediaType,
+      mediaType: mediaItem.type === 'video' ? 'REELS' : 'IMAGE',
     hasCaption: !!postText,
     accountId: instagramAccountId,
     loginType: isBusinessLogin ? 'Business Login for Instagram' : 'Facebook Login for Business',
@@ -2914,51 +3102,25 @@ export async function publishToInstagram(account: SocialAccount, post: Scheduled
       error: errorText,
       accountName: account.accountName
     });
-    
-    // Check for expired token error
-    if (containerResponse.status === 400 && 
-        (errorText.includes('Session has expired') || 
-         errorText.includes('access token') && errorText.includes('expired'))) {
-      // Mark account as needing reconnection
-      const accountRef = adminDb.collection('social_accounts').doc(account.id);
-      await accountRef.update({
-        isActive: false,
-        accessToken: admin.firestore.FieldValue.delete(),
-        expiresAt: admin.firestore.FieldValue.delete(),
-      });
-      
-      throw new Error(`Instagram access token has expired. Please reconnect your Instagram account in Settings > Social Connections.`);
+      await handleContainerError(containerResponse, errorText);
     }
-    
-    if (containerResponse.status === 401 || containerResponse.status === 403) {
-      const errorTextLower = errorText.toLowerCase();
-      // Check for expired token error (if not already caught above)
-      if (errorTextLower.includes('token') && (errorTextLower.includes('expired') || errorTextLower.includes('invalid') || errorTextLower.includes('session'))) {
-        // Mark account as needing reconnection
-        const accountRef = adminDb.collection('social_accounts').doc(account.id);
-        await accountRef.update({
-          isActive: false,
-          accessToken: admin.firestore.FieldValue.delete(),
-          expiresAt: admin.firestore.FieldValue.delete(),
-        });
-        
-        throw new Error('Instagram access token has expired. Please reconnect your Instagram account in Settings > Social Connections.');
-      }
-      throw new Error(`Instagram API auth error (${containerResponse.status}): token may be expired or missing permissions. ${errorText}`);
+
+    const containerData = await containerResponse.json();
+    creationId = containerData.id;
+
+    if (!creationId) {
+      throw new Error('Failed to get container ID from Instagram API');
     }
-    throw new Error(`Instagram API error (${containerResponse.status}): ${errorText}`);
+
+    console.log('Instagram container created:', creationId);
   }
 
-  const containerData = await containerResponse.json();
-  const creationId = containerData.id;
+  // Step 2: Wait for container to be ready before publishing
+  // For carousels, we already waited for each item, but need to wait for the carousel container itself
+  // For single items, wait for the container to be ready
+  await waitForContainerReady(creationId, hasVideo);
 
-  if (!creationId) {
-    throw new Error('Failed to get container ID from Instagram API');
-  }
-
-  console.log('Instagram container created:', creationId);
-
-  // Step 2: Publish the container
+  // Step 3: Publish the container
   const publishPayload = {
     creation_id: creationId,
     access_token: account.accessToken,
@@ -2984,8 +3146,71 @@ export async function publishToInstagram(account: SocialAccount, post: Scheduled
       statusText: publishResponse.statusText,
       error: errorText,
       accountName: account.accountName,
-      creationId
+      creationId,
+      isCarousel
     });
+    
+    // Check for "Media ID is not available" error (code 9007) - this is transient
+    if (publishResponse.status === 400) {
+      try {
+        const errorData = JSON.parse(errorText);
+        const errorObj = errorData.error || {};
+        if (errorObj.code === 9007 || errorObj.error_subcode === 2207027) {
+          // This is a transient error - media isn't ready yet
+          // Wait a bit more and retry once
+          console.log('Media not ready yet, waiting 30 seconds and retrying...');
+          await new Promise(resolve => setTimeout(resolve, 30000));
+          
+          const retryResponse = await fetch(
+            `${apiHost}/v18.0/${instagramAccountId}/media_publish`,
+            {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+              },
+              body: JSON.stringify(publishPayload),
+            }
+          );
+
+          if (retryResponse.ok) {
+            const retryData = await retryResponse.json();
+            const postId = retryData.id;
+            
+            // Fetch the permalink from Instagram API (contains the correct shortcode)
+            let publishedUrl: string | undefined;
+            if (postId) {
+              try {
+                const permalinkResponse = await fetch(
+                  `${apiHost}/v18.0/${postId}?fields=permalink&access_token=${account.accessToken}`
+                );
+                
+                if (permalinkResponse.ok) {
+                  const permalinkData = await permalinkResponse.json();
+                  publishedUrl = permalinkData.permalink;
+                  console.log(`✓ Fetched Instagram permalink after retry: ${publishedUrl}`);
+                } else {
+                  console.warn(`Failed to fetch Instagram permalink for post ${postId} after retry, using constructed URL`);
+                  // Fallback to constructed URL
+                  publishedUrl = constructPlatformUrl('instagram', postId, account);
+                }
+              } catch (permalinkError) {
+                console.warn(`Error fetching Instagram permalink after retry: ${permalinkError}, using constructed URL`);
+                // Fallback to constructed URL
+                publishedUrl = constructPlatformUrl('instagram', postId, account);
+              }
+            }
+            
+            console.log(`✓ Successfully published to Instagram account after retry: ${account.accountName}, post ID: ${postId || ''}`);
+            return postId ? { postId, publishedUrl } : undefined;
+          } else {
+            const retryErrorText = await retryResponse.text();
+            throw new Error(`Instagram publish error after retry (${retryResponse.status}): ${retryErrorText}`);
+          }
+        }
+      } catch {
+        // If we can't parse the error, continue with normal error handling
+      }
+    }
     
     // Check for expired token error
     if (publishResponse.status === 400 || publishResponse.status === 401 || publishResponse.status === 403) {
@@ -3010,7 +3235,30 @@ export async function publishToInstagram(account: SocialAccount, post: Scheduled
 
   const publishData = await publishResponse.json();
   const postId = publishData.id;
-  const publishedUrl = postId ? constructPlatformUrl('instagram', postId, account) : undefined;
+  
+  // Fetch the permalink from Instagram API (contains the correct shortcode)
+  let publishedUrl: string | undefined;
+  if (postId) {
+    try {
+      const permalinkResponse = await fetch(
+        `${apiHost}/v18.0/${postId}?fields=permalink&access_token=${account.accessToken}`
+      );
+      
+      if (permalinkResponse.ok) {
+        const permalinkData = await permalinkResponse.json();
+        publishedUrl = permalinkData.permalink;
+        console.log(`✓ Fetched Instagram permalink: ${publishedUrl}`);
+      } else {
+        console.warn(`Failed to fetch Instagram permalink for post ${postId}, using constructed URL`);
+        // Fallback to constructed URL
+        publishedUrl = constructPlatformUrl('instagram', postId, account);
+      }
+    } catch (permalinkError) {
+      console.warn(`Error fetching Instagram permalink: ${permalinkError}, using constructed URL`);
+      // Fallback to constructed URL
+      publishedUrl = constructPlatformUrl('instagram', postId, account);
+    }
+  }
   
   console.log(`✓ Successfully published to Instagram account: ${account.accountName}, post ID: ${postId || ''}`);
   
@@ -3644,11 +3892,34 @@ export async function publishToTikTok(account: SocialAccount, post: ScheduledPos
  * Note: Pinterest requires an image URL and a board ID
  */
 export async function publishToPinterest(account: SocialAccount, post: ScheduledPost): Promise<{ postId?: string; publishedUrl?: string } | undefined> {
-  // Proactively refresh token if expired or about to expire
-  try {
-    await ensureValidToken(account, 'pinterest');
-  } catch (error) {
-    console.warn('Pinterest token refresh failed, will attempt publish with current token:', error);
+  // Check if we're using sandbox API
+  const apiBaseUrl = getPinterestApiBaseUrl();
+  const isSandbox = apiBaseUrl.includes('sandbox');
+  
+  // In sandbox mode, try to refresh token to ensure we have a sandbox-compatible token
+  // Production tokens won't work with sandbox API
+  // If refresh fails with token mismatch error, we'll handle it below
+  if (isSandbox && account.refreshToken) {
+    try {
+      console.log('Sandbox mode detected, refreshing token to ensure sandbox compatibility...');
+      await refreshPinterestToken(account);
+      console.log('✓ Token refreshed for sandbox API');
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : String(error);
+      // If it's a token mismatch error, don't continue - the account needs reconnection
+      if (errorMessage.includes('sandbox-compatible') || errorMessage.includes('authorization grant is invalid')) {
+        throw error; // Re-throw to be handled by error handler below
+      }
+      console.warn('Pinterest token refresh failed in sandbox mode:', error);
+      // Continue - will try with current token and handle 401 below
+    }
+  } else {
+    // In production mode, use normal token validation
+    try {
+      await ensureValidToken(account, 'pinterest');
+    } catch (error) {
+      console.warn('Pinterest token refresh failed, will attempt publish with current token:', error);
+    }
   }
 
   console.log('Publishing to Pinterest:', {
@@ -3769,17 +4040,23 @@ export async function publishToPinterest(account: SocialAccount, post: Scheduled
   // Check if accountId is numeric (it might be a board ID)
   if (/^\d+$/.test(account.accountId)) {
     boardId = account.accountId;
+    console.log('Using board ID from accountId:', boardId);
   } else {
     // Try to get from account metadata if it exists
     // Note: accountMetadata is not in the base SocialAccount type, but may be extended
     const accountWithMetadata = account as SocialAccount & { accountMetadata?: { boardId?: string } };
     boardId = accountWithMetadata.accountMetadata?.boardId;
+    if (boardId) {
+      console.log('Using board ID from accountMetadata:', boardId);
+    }
   }
   
   // If no boardId stored, try to fetch user's boards
   if (!boardId) {
     try {
-      const boardsResponse = await fetch('https://api.pinterest.com/v5/boards', {
+      const apiBaseUrl = getPinterestApiBaseUrl();
+      console.log('Fetching Pinterest boards for account:', account.accountName, 'using API:', apiBaseUrl);
+      const boardsResponse = await fetch(`${apiBaseUrl}/v5/boards`, {
         method: 'GET',
         headers: {
           'Authorization': `Bearer ${account.accessToken}`,
@@ -3787,23 +4064,116 @@ export async function publishToPinterest(account: SocialAccount, post: Scheduled
         },
       });
 
-      if (boardsResponse.ok) {
-        const boardsData = await boardsResponse.json();
-        const boards = boardsData.items || [];
-        if (boards.length > 0) {
-          // Use the first board's ID
-          boardId = boards[0].id;
-          console.log('Using first available Pinterest board:', boardId);
+      if (!boardsResponse.ok) {
+        const errorText = await boardsResponse.text();
+        console.error(`Failed to fetch Pinterest boards (${boardsResponse.status}):`, errorText);
+        throw new Error(`Pinterest boards API error (${boardsResponse.status}): ${errorText}`);
+      }
+
+      const boardsData = await boardsResponse.json();
+      console.log('Pinterest boards response:', {
+        hasItems: !!boardsData.items,
+        itemsLength: boardsData.items?.length || 0,
+        responseKeys: Object.keys(boardsData),
+      });
+
+      // Pinterest API v5 returns boards in different formats - check both items array and direct array
+      // Also handle pagination - if there's a bookmark, try to fetch more boards
+      let boards = boardsData.items || boardsData || [];
+      const bookmark = boardsData.bookmark;
+      
+      // If we have a bookmark and no boards, try fetching the next page
+      if (bookmark && (!Array.isArray(boards) || boards.length === 0)) {
+        const apiBaseUrl = getPinterestApiBaseUrl();
+        console.log('Fetching next page of Pinterest boards with bookmark...');
+        const nextPageResponse = await fetch(`${apiBaseUrl}/v5/boards?bookmark=${encodeURIComponent(bookmark)}`, {
+          method: 'GET',
+          headers: {
+            'Authorization': `Bearer ${account.accessToken}`,
+            'Content-Type': 'application/json',
+          },
+        });
+        
+        if (nextPageResponse.ok) {
+          const nextPageData = await nextPageResponse.json();
+          boards = nextPageData.items || nextPageData || [];
+          console.log(`Found ${boards.length} boards on next page`);
+        }
+      }
+      
+      if (Array.isArray(boards) && boards.length > 0) {
+        // Use the first board's ID
+        boardId = boards[0].id;
+        console.log('Using first available Pinterest board:', boardId, 'from board:', boards[0].name || 'unnamed');
+        
+        // Store the board ID in the account document for future use
+        try {
+          const accountRef = adminDb.collection('social_accounts').doc(account.id);
+          await accountRef.update({
+            accountMetadata: {
+              boardId: boardId,
+            },
+          });
+          console.log('✓ Stored board ID in account metadata for future use');
+        } catch (updateError) {
+          console.warn('Could not store board ID in account metadata:', updateError);
+          // Continue anyway - we have the board ID for this publish
+        }
+      } else {
+        // No boards found - try to create a default board
+        const apiBaseUrl = getPinterestApiBaseUrl();
+        console.log('No boards found, attempting to create a default board using API:', apiBaseUrl);
+        try {
+          const createBoardResponse = await fetch(`${apiBaseUrl}/v5/boards`, {
+            method: 'POST',
+            headers: {
+              'Authorization': `Bearer ${account.accessToken}`,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              name: 'My Pins',
+              description: 'Default board for pins',
+              privacy: 'PUBLIC',
+            }),
+          });
+
+          if (createBoardResponse.ok) {
+            const newBoardData = await createBoardResponse.json();
+            boardId = newBoardData.id;
+            console.log('✓ Created default Pinterest board:', boardId);
+            
+            // Store the board ID in the account document for future use
+            try {
+              const accountRef = adminDb.collection('social_accounts').doc(account.id);
+              await accountRef.update({
+                accountMetadata: {
+                  boardId: boardId,
+                },
+              });
+              console.log('✓ Stored newly created board ID in account metadata');
+            } catch (updateError) {
+              console.warn('Could not store board ID in account metadata:', updateError);
+              // Continue anyway - we have the board ID for this publish
+            }
+          } else {
+            const errorText = await createBoardResponse.text();
+            console.error(`Failed to create Pinterest board (${createBoardResponse.status}):`, errorText);
+            throw new Error(`Could not create Pinterest board: ${errorText}`);
+          }
+        } catch (createError) {
+          console.error('Error creating Pinterest board:', createError);
+          // Will throw error below if boardId is still missing
         }
       }
     } catch (error) {
-      console.warn('Could not fetch Pinterest boards:', error);
+      console.error('Error fetching Pinterest boards:', error);
+      // Don't throw here - we'll throw below if boardId is still missing
     }
   }
 
-  // If still no boardId, throw error
+  // If still no boardId, throw error with helpful message
   if (!boardId) {
-    throw new Error('Pinterest board ID is required. Please configure a board for your Pinterest account.');
+    throw new Error('Pinterest board ID is required. Please create at least one board in your Pinterest account, or reconnect your Pinterest account to automatically create a default board.');
   }
 
   const pinData = {
@@ -3815,7 +4185,8 @@ export async function publishToPinterest(account: SocialAccount, post: Scheduled
     description: postText.substring(0, 500), // Pinterest description limit is 800 chars, but keeping shorter for safety
   };
 
-  const response = await fetch('https://api.pinterest.com/v5/pins', {
+  console.log('Publishing pin to Pinterest using API:', apiBaseUrl);
+  const response = await fetch(`${apiBaseUrl}/v5/pins`, {
     method: 'POST',
     headers: {
       'Authorization': `Bearer ${account.accessToken}`,
@@ -3833,17 +4204,67 @@ export async function publishToPinterest(account: SocialAccount, post: Scheduled
       accountName: account.accountName,
     });
     
+    // Parse error JSON to check for specific error codes
+    let errorJson: { code?: number; message?: string } | null = null;
+    try {
+      errorJson = JSON.parse(errorText);
+    } catch {
+      // Not JSON, will handle as text below
+    }
+    
+    // Check for Pinterest error code 233 (image too small) - this is a validation error, not auth
+    if (errorJson?.code === 233) {
+      throw new Error(`Pinterest validation error: ${errorJson.message || 'Your image is too small. Please choose a larger image and try again.'}`);
+    }
+    
     if (response.status === 401 || response.status === 403) {
       const errorTextLower = errorText.toLowerCase();
+      const isSandboxMode = apiBaseUrl.includes('sandbox');
+      
+      // Check for authentication failed - could be token mismatch (production token with sandbox API)
+      if (response.status === 401 && isSandboxMode && account.refreshToken) {
+        // Try refreshing token - this will get a sandbox token
+        // But if refresh fails with token mismatch, we'll handle it below
+        try {
+          console.log('401 in sandbox mode - refreshing token to get sandbox-compatible token...');
+          await refreshPinterestToken(account);
+          // Retry the request with new sandbox token
+          const retryResponse = await fetch(`${apiBaseUrl}/v5/pins`, {
+            method: 'POST',
+            headers: {
+              'Authorization': `Bearer ${account.accessToken}`,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(pinData),
+          });
+          if (retryResponse.ok) {
+            const retryData = await retryResponse.json();
+            const retryPinId = retryData?.id || '';
+            const retryPublishedUrl = retryPinId ? constructPlatformUrl('pinterest', retryPinId, account) : undefined;
+            console.log(`✓ Successfully published to Pinterest board: ${account.accountName} (after token refresh), pin ID: ${retryPinId}`);
+            return retryPinId ? { postId: retryPinId, publishedUrl: retryPublishedUrl } : undefined;
+          }
+          // If retry still fails, fall through to error handling below
+        } catch (refreshError) {
+          const refreshErrorMessage = refreshError instanceof Error ? refreshError.message : String(refreshError);
+          // If refresh failed due to token mismatch, mark account and throw appropriate error
+          if (refreshErrorMessage.includes('sandbox-compatible') || refreshErrorMessage.includes('authorization grant is invalid')) {
+            // Account already marked as inactive in refreshPinterestToken, just throw the error
+            throw refreshError;
+          }
+          console.error('Pinterest token refresh failed:', refreshError);
+        }
+      }
+      
       // Check for expired token error - try refresh first
-      if (errorTextLower.includes('token') && (errorTextLower.includes('expired') || errorTextLower.includes('invalid'))) {
+      if (errorTextLower.includes('token') && (errorTextLower.includes('expired') || errorTextLower.includes('invalid') || errorTextLower.includes('authentication failed'))) {
         // Try to refresh token before marking as needing reconnection
         if (account.refreshToken) {
           try {
-            console.log('Pinterest token expired, attempting refresh...');
+            console.log('Pinterest token expired/invalid, attempting refresh...');
             await refreshPinterestToken(account);
             // Retry the request with new token
-            const retryResponse = await fetch('https://api.pinterest.com/v5/pins', {
+            const retryResponse = await fetch(`${apiBaseUrl}/v5/pins`, {
               method: 'POST',
               headers: {
                 'Authorization': `Bearer ${account.accessToken}`,
@@ -3870,7 +4291,10 @@ export async function publishToPinterest(account: SocialAccount, post: Scheduled
           expiresAt: admin.firestore.FieldValue.delete(),
         });
         
-        throw new Error('Pinterest access token has expired. Please reconnect your Pinterest account in Settings > Social Connections.');
+        const errorMsg = isSandboxMode 
+          ? 'Pinterest access token is not compatible with sandbox API. Please reconnect your Pinterest account in Settings > Social Connections to get a sandbox token.'
+          : 'Pinterest access token has expired. Please reconnect your Pinterest account in Settings > Social Connections.';
+        throw new Error(errorMsg);
       }
       throw new Error(`Pinterest API auth error (${response.status}): token may be expired or missing permissions. ${errorText}`);
     }
@@ -3886,117 +4310,4 @@ export async function publishToPinterest(account: SocialAccount, post: Scheduled
   return pinId ? { postId: pinId, publishedUrl } : undefined;
 }
 
-/**
- * Publish to Discord
- * Discord supports posting via webhooks or bot tokens.
- * For simplicity, we'll use webhook URLs. Users need to provide webhook URLs for channels.
- * Webhook URLs are typically stored in the account metadata.
- * 
- * Note: If webhook URL is not available, we'll attempt to use OAuth token to post via API,
- * but this requires bot permissions and the bot to be in the server.
- */
-export async function publishToDiscord(account: SocialAccount, post: ScheduledPost): Promise<{ postId?: string; publishedUrl?: string } | undefined> {
-  // Proactively refresh token if expired or about to expire
-  try {
-    await ensureValidToken(account, 'discord');
-  } catch (error) {
-    console.warn('Discord token refresh failed, will attempt publish with current token:', error);
-  }
-
-  console.log('Publishing to Discord:', {
-    accountName: account.accountName,
-    accountId: account.accountId,
-    hasAccessToken: !!account.accessToken,
-    contentLength: post.content?.text?.length || 0,
-    mediaCount: post.content?.mediaUrls?.length || 0
-  });
-
-  const postText = post.content?.text?.trim();
-  if (!postText) {
-    throw new Error('Post text is required for Discord');
-  }
-
-  // Check for webhook URL in account metadata
-  // Webhook URLs are stored in the webhookUrl field of the SocialAccount
-  let webhookUrl: string | null = null;
-  
-  // First, check if webhookUrl is set in the account
-  if (account.webhookUrl) {
-    webhookUrl = account.webhookUrl;
-  } 
-  // Fallback: check if accountId looks like a webhook URL (for backward compatibility)
-  else if (account.accountId && account.accountId.startsWith('https://discord.com/api/webhooks/')) {
-    webhookUrl = account.accountId;
-  } 
-  // If no webhook URL is configured, throw an error
-  else {
-    throw new Error('Discord webhook URL not configured. Please configure a webhook URL for this Discord channel in your social account settings.');
-  }
-
-  // Discord webhook payload
-  const webhookPayload: {
-    content: string;
-    embeds?: Array<{
-      description?: string;
-      image?: { url: string };
-      color?: number;
-    }>;
-    username?: string;
-    avatar_url?: string;
-  } = {
-    content: postText.substring(0, 2000), // Discord message limit is 2000 characters
-    username: account.accountName,
-  };
-
-  // Add profile image as avatar if available
-  if (account.profileImageUrl) {
-    webhookPayload.avatar_url = account.profileImageUrl;
-  }
-
-  // Add media as embed if available (Discord webhooks support images in embeds)
-  if (post.content?.mediaUrls && post.content.mediaUrls.length > 0) {
-    // Use the first image URL
-    const firstImageUrl = post.content.mediaUrls[0];
-    webhookPayload.embeds = [
-      {
-        description: postText.length > 2000 ? postText.substring(2000) : undefined,
-        image: {
-          url: firstImageUrl,
-        },
-        color: 0x5865F2, // Discord brand color
-      },
-    ];
-  }
-
-  // Post to Discord webhook
-  const response = await fetch(webhookUrl, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify(webhookPayload),
-  });
-
-  if (!response.ok) {
-    const errorText = await response.text();
-    console.error('Discord webhook error:', {
-      status: response.status,
-      statusText: response.statusText,
-      error: errorText,
-      accountName: account.accountName,
-    });
-    
-    if (response.status === 404) {
-      throw new Error(`Discord webhook not found. The webhook URL may be invalid or deleted.`);
-    }
-    throw new Error(`Discord webhook error (${response.status}): ${errorText}`);
-  }
-
-  const data = await response.json();
-  const messageId = data?.id;
-  // Discord doesn't have public URLs for messages, but we can return the message ID
-  console.log(`✓ Successfully published to Discord channel: ${account.accountName}, message ID: ${messageId || ''}`);
-  
-  return messageId ? { postId: messageId } : undefined;
-}
 

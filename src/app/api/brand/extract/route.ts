@@ -67,7 +67,7 @@ const BUSINESS_TYPE_OPTIONS = ['b2c', 'b2b', 'b2b2c', 'both', 'neither'] as cons
 const AGE_RANGE_OPTIONS = ['All ages', '18-24', '25-34', '35-44', '45-54', '55-64', '65+'] as const;
 const BUYING_MOTIVATION_OPTIONS = ['Price', 'Quality', 'Status', 'Convenience', 'Innovation', 'Sustainability', 'Brand reputation', 'Customer service', 'Customization', 'Speed'] as const;
 const DECISION_STYLE_OPTIONS = ['Research-oriented', 'Emotional', 'Spontaneous', 'Analytical', 'Intuitive', 'Risk-averse', 'Early adopter', 'Follower', 'Independent'] as const;
-const PLATFORM_OPTIONS = ['Instagram', 'LinkedIn', 'TikTok', 'YouTube', 'Twitter/X', 'Facebook', 'Pinterest', 'Reddit', 'Discord', 'Threads'] as const;
+const PLATFORM_OPTIONS = ['Instagram', 'LinkedIn', 'TikTok', 'YouTube', 'Twitter/X', 'Facebook', 'Pinterest', 'Reddit', 'Threads'] as const;
 const BRAND_PERCEPTION_OPTIONS = ['Innovative', 'Trustworthy', 'Premium', 'Accessible', 'Expert', 'Trendy', 'Reliable', 'Cutting-edge', 'Traditional', 'Modern', 'Eco-friendly', 'Luxury'] as const;
 
 // Schema for target audience data extraction
@@ -93,7 +93,7 @@ const targetAudienceSchema = z.object({
   decisionStyle: z.array(z.enum(DECISION_STYLE_OPTIONS)).optional().describe('Decision style - must be from: Research-oriented, Emotional, Spontaneous, Analytical, Intuitive, Risk-averse, Early adopter, Follower, Independent'),
   
   // Digital Behavior
-  favoritePlatforms: z.array(z.enum(PLATFORM_OPTIONS)).optional().describe('Platforms - must be from: Instagram, LinkedIn, TikTok, YouTube, Twitter/X, Facebook, Pinterest, Reddit, Discord, Threads'),
+  favoritePlatforms: z.array(z.enum(PLATFORM_OPTIONS)).optional().describe('Platforms - must be from: Instagram, LinkedIn, TikTok, YouTube, Twitter/X, Facebook, Pinterest, Reddit, Threads'),
   
   // Brand Relationship
   brandPerception: z.array(z.enum(BRAND_PERCEPTION_OPTIONS)).optional().describe('Brand perception - must be from: Innovative, Trustworthy, Premium, Accessible, Expert, Trendy, Reliable, Cutting-edge, Traditional, Modern, Eco-friendly, Luxury'),
@@ -257,7 +257,6 @@ function mapTargetAudienceToValidOptions(data: Record<string, unknown>): Partial
         if (itemLower.includes('facebook')) return 'Facebook';
         if (itemLower.includes('pinterest')) return 'Pinterest';
         if (itemLower.includes('reddit')) return 'Reddit';
-        if (itemLower.includes('discord')) return 'Discord';
         if (itemLower.includes('threads')) return 'Threads';
         return null;
       })
@@ -532,7 +531,7 @@ IMPORTANT:
   "influencers": "Influencers or communities they follow (free text)",
   "buyingMotivations": ["array - MUST be from: 'Price', 'Quality', 'Status', 'Convenience', 'Innovation', 'Sustainability', 'Brand reputation', 'Customer service', 'Customization', 'Speed'"],
   "decisionStyle": ["array - MUST be from: 'Research-oriented', 'Emotional', 'Spontaneous', 'Analytical', 'Intuitive', 'Risk-averse', 'Early adopter', 'Follower', 'Independent'"],
-  "favoritePlatforms": ["array - MUST be from: 'Instagram', 'LinkedIn', 'TikTok', 'YouTube', 'Twitter/X', 'Facebook', 'Pinterest', 'Reddit', 'Discord', 'Threads'"],
+  "favoritePlatforms": ["array - MUST be from: 'Instagram', 'LinkedIn', 'TikTok', 'YouTube', 'Twitter/X', 'Facebook', 'Pinterest', 'Reddit', 'Threads'"],
   "brandPerception": ["array - MUST be from: 'Innovative', 'Trustworthy', 'Premium', 'Accessible', 'Expert', 'Trendy', 'Reliable', 'Cutting-edge', 'Traditional', 'Modern', 'Eco-friendly', 'Luxury'"]
 }
 

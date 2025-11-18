@@ -66,8 +66,6 @@ const getPlatformLogo = (platform: string): string | null => {
       return '/tiktok-logo.svg'
     case 'pinterest':
       return '/pinterest-logo.svg'
-    case 'discord':
-      return '/discord-logo.svg'
     default:
       return null
   }
@@ -94,8 +92,6 @@ const getPlatformDisplayName = (platform: string): string => {
       return 'TikTok'
     case 'pinterest':
       return 'Pinterest'
-    case 'discord':
-      return 'Discord'
     default:
       return platform
   }
@@ -150,7 +146,7 @@ const getPostDateDisplay = (post: ScheduledPost) => {
 // Helper function to extract unique platforms from a post
 // Handles both platform names and account IDs
 const getPostPlatforms = (post: ScheduledPost, socialAccounts: SocialAccount[] = []): string[] => {
-  const supportedPlatforms = ['x', 'linkedin', 'facebook', 'threads', 'youtube', 'instagram', 'reddit', 'tiktok', 'pinterest', 'discord']
+  const supportedPlatforms = ['x', 'linkedin', 'facebook', 'threads', 'youtube', 'instagram', 'reddit', 'tiktok', 'pinterest']
   const platformSet = new Set<string>()
   
   for (const platformOrId of post.platforms) {

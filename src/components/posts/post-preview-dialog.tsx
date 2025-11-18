@@ -45,7 +45,11 @@ import {
   FacebookPreview,
   ThreadsPreview,
   GenericPreview,
-  RedditPreview
+  RedditPreview,
+  InstagramPreview,
+  YouTubePreview,
+  PinterestPreview,
+  TikTokPreview
 } from '@/components/posts/platform-previews'
 import { PreviewWithHeader } from '@/components/posts/platform-previews/preview-with-header'
 import { SocialAccount } from '@/types/database'
@@ -136,7 +140,7 @@ export function PostPreviewDialog({
     if (!currentPost || socialAccounts.length === 0 || !open) return
     
     // Get unique platforms (handle both platform names and account IDs)
-    const supportedPlatforms = ['x', 'linkedin', 'facebook', 'threads', 'youtube', 'instagram', 'reddit', 'tiktok', 'pinterest', 'discord']
+    const supportedPlatforms = ['x', 'linkedin', 'facebook', 'threads', 'youtube', 'instagram', 'reddit', 'tiktok', 'pinterest']
     const uniquePlatforms = new Set<string>()
     
     for (const platformOrId of currentPost.platforms) {
@@ -208,8 +212,6 @@ export function PostPreviewDialog({
         return '/tiktok-logo.svg'
       case 'pinterest':
         return '/pinterest-logo.svg'
-      case 'discord':
-        return '/discord-logo.svg'
       default:
         return null
     }
@@ -236,8 +238,6 @@ export function PostPreviewDialog({
         return 'TikTok'
       case 'pinterest':
         return 'Pinterest'
-      case 'discord':
-        return 'Discord'
       default:
         return platform
     }
@@ -657,7 +657,7 @@ export function PostPreviewDialog({
                 <div className="flex flex-wrap gap-3">
                   {(() => {
                     // Get unique platforms (handle both platform names and account IDs)
-                    const supportedPlatforms = ['x', 'linkedin', 'facebook', 'threads', 'youtube', 'instagram', 'reddit', 'tiktok', 'pinterest', 'discord']
+                    const supportedPlatforms = ['x', 'linkedin', 'facebook', 'threads', 'youtube', 'instagram', 'reddit', 'tiktok', 'pinterest']
                     const uniquePlatforms = new Set<string>()
                     
                     for (const platformOrId of currentPost.platforms) {
@@ -831,6 +831,14 @@ export function PostPreviewDialog({
                     return <ThreadsPreview post={currentPost} account={account} mediaTypes={mediaTypesMap} theme={theme} />
                   case 'reddit':
                     return <RedditPreview post={currentPost} account={account} mediaTypes={mediaTypesMap} theme={theme} />
+                  case 'instagram':
+                    return <InstagramPreview post={currentPost} account={account} mediaTypes={mediaTypesMap} theme={theme} />
+                  case 'youtube':
+                    return <YouTubePreview post={currentPost} account={account} mediaTypes={mediaTypesMap} theme={theme} />
+                  case 'pinterest':
+                    return <PinterestPreview post={currentPost} account={account} mediaTypes={mediaTypesMap} theme={theme} />
+                  case 'tiktok':
+                    return <TikTokPreview post={currentPost} account={account} mediaTypes={mediaTypesMap} theme={theme} />
                   default:
                     return <GenericPreview post={currentPost} account={account} mediaTypes={mediaTypesMap} theme={theme} />
                 }

@@ -18,6 +18,8 @@ export interface MediaSpec {
   maxSizeHuman: string;
   /** Maximum resolution (width x height) */
   maxResolution?: { width: number; height: number };
+  /** Minimum resolution (width x height) */
+  minResolution?: { width: number; height: number };
   /** Recommended aspect ratios */
   aspectRatios?: string[];
   /** Maximum duration in seconds (for videos) */
@@ -114,8 +116,8 @@ export const PLATFORM_SPECS: Record<string, PlatformMediaSpecs> = {
         required: false,
       },
       video: {
-        extensions: ['.mp4'],
-        mimeTypes: ['video/mp4'],
+        extensions: ['.mp4', '.mov'],
+        mimeTypes: ['video/mp4', 'video/quicktime'],
         maxSizeBytes: 5 * 1024 * 1024 * 1024, // 5 GB
         maxSizeHuman: '5 GB',
         maxResolution: { width: 1920, height: 1080 },
@@ -218,8 +220,8 @@ export const PLATFORM_SPECS: Record<string, PlatformMediaSpecs> = {
         required: false,
       },
       video: {
-        extensions: ['.mp4'],
-        mimeTypes: ['video/mp4'],
+        extensions: ['.mp4', '.mov'],
+        mimeTypes: ['video/mp4', 'video/quicktime'],
         maxSizeBytes: 1024 * 1024 * 1024, // 1 GB
         maxSizeHuman: '1 GB',
         maxResolution: { width: 1080, height: 1920 },
@@ -237,19 +239,19 @@ export const PLATFORM_SPECS: Record<string, PlatformMediaSpecs> = {
 
   youtube: {
     platform: 'youtube',
-    displayName: 'YouTube',
+    displayName: 'YouTube Shorts',
     mediaTypes: {
       video: {
         extensions: ['.mp4', '.mov', '.avi', '.wmv', '.flv', '.webm', '.mkv', '.m4v', '.3gp'],
         mimeTypes: ['video/mp4', 'video/quicktime', 'video/x-msvideo', 'video/x-ms-wmv', 'video/x-flv', 'video/webm', 'video/x-matroska', 'video/mp4', 'video/3gpp'],
         maxSizeBytes: 32 * 1024 * 1024 * 1024, // 32 GB
         maxSizeHuman: '32 GB',
-        maxResolution: { width: 7680, height: 4320 }, // 8K
-        aspectRatios: ['16:9'],
-        maxDurationSeconds: 43200, // 12 hours
+        maxResolution: { width: 1080, height: 1920 }, // Shorts optimized
+        aspectRatios: ['9:16'],
+        maxDurationSeconds: 60, // Shorts must be <= 60 seconds
         maxItemsPerPost: 1,
         canMixWith: [],
-        required: true, // YouTube requires video
+        required: true, // YouTube Shorts requires video
       },
     },
     canMixImageAndVideo: false,
@@ -289,6 +291,7 @@ export const PLATFORM_SPECS: Record<string, PlatformMediaSpecs> = {
         maxSizeBytes: 32 * 1024 * 1024, // 32 MB
         maxSizeHuman: '32 MB',
         maxResolution: { width: 1000, height: 1500 },
+        minResolution: { width: 236, height: 236 }, // Pinterest minimum display size (236px width), but recommends 1000x1500 for best quality
         aspectRatios: ['2:3'],
         maxItemsPerPost: 1,
         canMixWith: [],
@@ -341,33 +344,6 @@ export const PLATFORM_SPECS: Record<string, PlatformMediaSpecs> = {
     maxTotalItems: 1,
   },
 
-  discord: {
-    platform: 'discord',
-    displayName: 'Discord',
-    mediaTypes: {
-      image: {
-        extensions: ['.jpg', '.jpeg', '.png', '.gif', '.webp'],
-        mimeTypes: ['image/jpeg', 'image/png', 'image/gif', 'image/webp'],
-        maxSizeBytes: 8 * 1024 * 1024, // 8 MB (free) or 25 MB (Nitro)
-        maxSizeHuman: '8 MB',
-        maxItemsPerPost: 10,
-        canMixWith: [],
-        required: false,
-      },
-      video: {
-        extensions: ['.mp4', '.webm'],
-        mimeTypes: ['video/mp4', 'video/webm'],
-        maxSizeBytes: 25 * 1024 * 1024, // 25 MB (free) or 500 MB (Nitro)
-        maxSizeHuman: '25 MB',
-        maxItemsPerPost: 1,
-        canMixWith: [],
-        required: false,
-      },
-    },
-    canMixImageAndVideo: false,
-    canMixDocumentWithMedia: false,
-    maxTotalItems: 10,
-  },
 };
 
 /**
@@ -573,6 +549,84 @@ export function validateMediaForPlatform(
     errors,
     warnings,
   };
+}
+
+/**
+ * Validate image dimensions for a platform
+ * Returns a promise that resolves with validation result
+ */
+export async function validateImageDimensions(
+  platform: string,
+  file: File
+): Promise<{ valid: boolean; error?: string }> {
+  // Only validate images
+  if (!file.type.startsWith('image/')) {
+    return { valid: true };
+  }
+
+  const specs = getPlatformSpecs(platform);
+  if (!specs) {
+    return { valid: true }; // Skip validation if platform not found
+  }
+
+  const imageSpec = specs.mediaTypes.image;
+  if (!imageSpec) {
+    return { valid: true }; // Skip if no image spec
+  }
+
+  const minResolution = imageSpec.minResolution;
+  const maxResolution = imageSpec.maxResolution;
+
+  // If no resolution requirements, skip validation
+  if (!minResolution && !maxResolution) {
+    return { valid: true };
+  }
+
+  // Load image to check dimensions
+  return new Promise((resolve) => {
+    const img = new Image();
+    const objectUrl = URL.createObjectURL(file);
+
+    img.onload = () => {
+      URL.revokeObjectURL(objectUrl);
+      
+      const width = img.naturalWidth;
+      const height = img.naturalHeight;
+      const errors: string[] = [];
+
+      // Check minimum resolution
+      if (minResolution) {
+        if (width < minResolution.width || height < minResolution.height) {
+          errors.push(
+            `Image dimensions (${width}x${height}px) are too small. ${specs.displayName} requires at least ${minResolution.width}x${minResolution.height}px. Recommended: ${maxResolution?.width || minResolution.width}x${maxResolution?.height || minResolution.height}px.`
+          );
+        }
+      }
+
+      // Check maximum resolution
+      if (maxResolution && errors.length === 0) {
+        if (width > maxResolution.width || height > maxResolution.height) {
+          errors.push(
+            `Image dimensions (${width}x${height}px) exceed ${specs.displayName} maximum of ${maxResolution.width}x${maxResolution.height}px`
+          );
+        }
+      }
+
+      resolve({
+        valid: errors.length === 0,
+        error: errors.length > 0 ? errors[0] : undefined,
+      });
+    };
+
+    img.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      // If we can't load the image, skip dimension validation
+      // (file type validation will catch invalid images)
+      resolve({ valid: true });
+    };
+
+    img.src = objectUrl;
+  });
 }
 
 /**

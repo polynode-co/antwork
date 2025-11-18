@@ -156,7 +156,6 @@ export interface Workspace {
       reddit?: boolean;
       tiktok?: boolean;
       pinterest?: boolean;
-      discord?: boolean;
     };
     // Selected social accounts for posting (account IDs from social_accounts collection)
     selectedSocialAccounts?: {
@@ -169,7 +168,6 @@ export interface Workspace {
       reddit?: string[];
       tiktok?: string[];
       pinterest?: string[];
-      discord?: string[];
     };
     defaultPostingSchedule?: {
       timezone: string;
@@ -253,7 +251,7 @@ export interface ScheduledPost {
     mediaUrls?: string[];
   };
   scheduledFor: Date;
-  platforms: ('x' | 'linkedin' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'reddit' | 'tiktok' | 'pinterest' | 'discord')[];
+  platforms: ('x' | 'linkedin' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'reddit' | 'tiktok' | 'pinterest')[];
   status: 'draft' | 'scheduled' | 'published' | 'failed';
   cloudTaskName?: string; // Cloud Tasks task name for cancellation (deprecated - use cloudTaskNames)
   cloudTaskNames?: { [platform: string]: string }; // Cloud Tasks task names per platform
@@ -279,7 +277,6 @@ export interface ScheduledPost {
     reddit?: 'success' | 'failed' | PlatformError | PlatformSuccess;
     tiktok?: 'success' | 'failed' | PlatformError | PlatformSuccess;
     pinterest?: 'success' | 'failed' | PlatformError | PlatformSuccess;
-    discord?: 'success' | 'failed' | PlatformError | PlatformSuccess;
   };
 }
 
@@ -287,7 +284,7 @@ export interface SocialAccount {
   id: string;
   workspaceId: string; // Workspace ID this account belongs to
   ownerId: string; // User ID who owns this account
-  platform: 'x' | 'linkedin' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'reddit' | 'tiktok' | 'pinterest' | 'discord';
+  platform: 'x' | 'linkedin' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'reddit' | 'tiktok' | 'pinterest';
   accountId: string; // Platform-specific account ID
   accountName: string; // Display name on the platform
   accountHandle: string; // @username or handle
@@ -299,7 +296,7 @@ export interface SocialAccount {
   accessToken?: string; // Encrypted
   refreshToken?: string; // Encrypted
   expiresAt?: Date;
-  webhookUrl?: string; // Webhook URL for Discord (and potentially other platforms)
+  webhookUrl?: string; // Webhook URL for platforms that support webhooks
   loginType?: 'instagram_business_login' | 'facebook_login'; // Login method used (for Instagram: Business Login vs Facebook Login)
   facebookPageId?: string; // Facebook Page ID (for Instagram accounts connected via Facebook)
   facebookPageName?: string; // Facebook Page name (for Instagram accounts connected via Facebook)

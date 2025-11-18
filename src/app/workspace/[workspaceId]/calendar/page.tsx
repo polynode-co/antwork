@@ -45,7 +45,7 @@ export default function WorkspaceCalendar() {
   
   // Helper function to get unique platforms from a post
   const getPostPlatforms = useCallback((post: ScheduledPost): string[] => {
-    const supportedPlatforms = ['x', 'linkedin', 'facebook', 'threads', 'youtube', 'instagram', 'reddit', 'tiktok', 'pinterest', 'discord']
+    const supportedPlatforms = ['x', 'linkedin', 'facebook', 'threads', 'youtube', 'instagram', 'reddit', 'tiktok', 'pinterest']
     const platformSet = new Set<string>()
     
     for (const platformOrId of post.platforms) {
@@ -86,7 +86,6 @@ export default function WorkspaceCalendar() {
         'reddit': 'Reddit',
         'tiktok': 'TikTok',
         'pinterest': 'Pinterest',
-        'discord': 'Discord'
       }
       return Array.from(platformSet).sort().map(platform => ({
         type: 'platform' as const,

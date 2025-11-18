@@ -18,11 +18,11 @@ const getPlatformLogoFromDisplayName = (displayName: string): string | null => {
     'LinkedIn': 'linkedin',
     'TikTok': 'tiktok',
     'YouTube': 'youtube',
+    'YouTube Shorts': 'youtube',
     'Twitter/X': 'x',
     'Facebook': 'facebook',
     'Pinterest': 'pinterest',
     'Reddit': 'reddit',
-    'Discord': 'discord',
     'Threads': 'threads'
   }
   const platformKey = nameMap[displayName]
@@ -82,6 +82,7 @@ export function PlatformLogoSelector({ options, selected, onChange }: PlatformLo
     </div>
   )
 }
+
 
 
 

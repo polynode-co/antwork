@@ -53,6 +53,11 @@ export function MediaUpload({
         errors.push(`${file.name}: SVG files are not allowed`);
         return;
       }
+      // Reject WebP files
+      if (file.type === 'image/webp' || file.name.toLowerCase().endsWith('.webp')) {
+        errors.push(`${file.name}: WebP files are not allowed`);
+        return;
+      }
 
       // Check file size
       if (file.size > maxFileSize * 1024 * 1024) {
@@ -143,6 +148,17 @@ export function MediaUpload({
     fileInputRef.current?.click();
   };
 
+  // Filter out SVG and WebP from accepted types for the accept attribute
+  const getAcceptString = () => {
+    const filtered = acceptedTypes.filter(type => type !== 'image/svg+xml' && type !== 'image/webp')
+    // Replace image/* with specific image types excluding SVG and WebP
+    if (filtered.includes('image/*')) {
+      const withoutWildcard = filtered.filter(type => type !== 'image/*')
+      return [...withoutWildcard, 'image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/avif', 'image/apng'].join(',')
+    }
+    return filtered.join(',')
+  };
+
   const getFileIcon = (type: 'image' | 'video' | 'pdf' | 'other') => {
     switch (type) {
       case 'image':
@@ -176,7 +192,7 @@ export function MediaUpload({
           ref={fileInputRef}
           type="file"
           multiple
-          accept={acceptedTypes.join(',')}
+          accept={getAcceptString()}
           onChange={handleFileInput}
           className="hidden"
           disabled={disabled}

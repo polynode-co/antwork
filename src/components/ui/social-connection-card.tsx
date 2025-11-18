@@ -8,7 +8,7 @@ import Image from 'next/image';
 import { toast } from 'sonner';
 
 interface SocialConnectionCardProps {
-  platform: 'linkedin' | 'x' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'reddit' | 'tiktok' | 'pinterest' | 'discord';
+  platform: 'linkedin' | 'x' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'reddit' | 'tiktok' | 'pinterest';
   isConnected: boolean;
   onConnect: () => void;
   onDisconnect?: () => void;
@@ -106,22 +106,6 @@ const platformConfig = {
     ),
     color: 'border-[#BD081C]',
     bgColor: 'bg-[#BD081C]/5',
-  },
-  discord: {
-    name: 'Discord',
-    description: 'Connect your Discord account to post messages via webhooks',
-    logo: (
-      <Image 
-        src="/discord-logo.svg" 
-        alt="Discord" 
-        width={48} 
-        height={48} 
-        className="object-contain" 
-        style={{ filter: 'brightness(0) invert(1)' }}
-      />
-    ),
-    color: 'border-[#5865F2]',
-    bgColor: 'bg-[#5865F2]/5',
   },
 };
 

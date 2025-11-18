@@ -10,7 +10,7 @@ import { getPlatformLogo, getPlatformDisplayName } from '@/lib/platform-utils'
 
 interface PreviewWithHeaderProps {
   account: SocialAccount
-  children: (theme: 'light' | 'dark') => React.ReactNode
+  children: (theme: 'light' | 'dark', toggleTheme?: () => void) => React.ReactNode
 }
 
 /**
@@ -23,6 +23,15 @@ export function PreviewWithHeader({ account, children }: PreviewWithHeaderProps)
   const isDark = theme === 'dark'
   const logoPath = getPlatformLogo(account.platform)
   const displayName = getPlatformDisplayName(account.platform)
+
+  // For Instagram, skip header and pass toggleTheme to children
+  if (account.platform === 'instagram') {
+    return <>{children(theme, toggleTheme)}</>
+  }
+
+  // YouTube and TikTok need aspect ratio containers to prevent scrolling
+  const needsAspectRatio = account.platform === 'youtube' || account.platform === 'tiktok'
+  const aspectRatioClass = needsAspectRatio ? 'aspect-[9/16] max-h-[600px]' : ''
 
   return (
     <div className="space-y-2">
@@ -51,7 +60,9 @@ export function PreviewWithHeader({ account, children }: PreviewWithHeaderProps)
           {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
         </Button>
       </div>
-      {children(theme)}
+      <div className={aspectRatioClass}>
+        {children(theme)}
+      </div>
     </div>
   )
 }

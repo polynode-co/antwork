@@ -115,7 +115,7 @@ export default function PostsPage() {
 
       // Platform filter
       if (platformFilter.length > 0) {
-        const supportedPlatforms = ['x', 'linkedin', 'facebook', 'threads', 'youtube', 'instagram', 'reddit', 'tiktok', 'pinterest', 'discord']
+        const supportedPlatforms = ['x', 'linkedin', 'facebook', 'threads', 'youtube', 'instagram', 'reddit', 'tiktok', 'pinterest']
         
         // Get unique platforms from the post (handles both platform names and account IDs)
         const postPlatforms = new Set<string>()
@@ -407,7 +407,6 @@ export default function PostsPage() {
               { value: 'reddit', label: 'Reddit' },
               { value: 'tiktok', label: 'TikTok' },
               { value: 'pinterest', label: 'Pinterest' },
-              { value: 'discord', label: 'Discord' },
             ],
             selected: platformFilter,
             onSelectionChange: setPlatformFilter,

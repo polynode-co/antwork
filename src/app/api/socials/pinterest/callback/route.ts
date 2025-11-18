@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDb, admin } from '@/lib/firebase-admin';
+import { getPinterestApiBaseUrl } from '@/lib/platform-publishers';
 
 const adminDb = getAdminDb();
 
@@ -56,8 +57,9 @@ export async function GET(request: NextRequest) {
     const basicAuth = Buffer.from(
       `${clientId}:${clientSecret}`
     ).toString('base64');
+    const apiBaseUrl = getPinterestApiBaseUrl();
 
-    const tokenResponse = await fetch('https://api.pinterest.com/v5/oauth/token', {
+    const tokenResponse = await fetch(`${apiBaseUrl}/v5/oauth/token`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/x-www-form-urlencoded',
@@ -107,8 +109,9 @@ export async function GET(request: NextRequest) {
 
     // Get Pinterest user information
     // Docs: https://developers.pinterest.com/docs/api/v5/#operation/user_account/get
+    const userApiBaseUrl = getPinterestApiBaseUrl();
     const userResponse = await fetch(
-      'https://api.pinterest.com/v5/user_account',
+      `${userApiBaseUrl}/v5/user_account`,
       {
         method: 'GET',
         headers: {
@@ -135,8 +138,9 @@ export async function GET(request: NextRequest) {
     // Docs: https://developers.pinterest.com/docs/api/v5/#operation/boards/list
     let defaultBoardId: string | null = null;
     try {
+      const boardsApiBaseUrl = getPinterestApiBaseUrl();
       const boardsResponse = await fetch(
-        'https://api.pinterest.com/v5/boards',
+        `${boardsApiBaseUrl}/v5/boards`,
         {
           method: 'GET',
           headers: {
@@ -213,9 +217,17 @@ export async function GET(request: NextRequest) {
       console.warn('⚠️ Pinterest did not provide a refresh token');
     }
 
-    // Store the default board ID in accountId (or we could add a boardId field later)
-    // For now, using the user's Pinterest ID as accountId
-    const accountIdToStore = defaultBoardId || userId_pinterest;
+    // Store the default board ID in accountMetadata for future use
+    // Use the user's Pinterest ID as accountId
+    const accountIdToStore = userId_pinterest;
+    
+    // Store board ID in accountMetadata if available
+    if (defaultBoardId) {
+      accountData.accountMetadata = {
+        boardId: defaultBoardId,
+      };
+      console.log('✓ Storing board ID in accountMetadata:', defaultBoardId);
+    }
 
     let accountDocId: string;
 
@@ -265,7 +277,7 @@ export async function GET(request: NextRequest) {
         workspaceId: workspaceId,
         ownerId: userId,
         platform: 'pinterest',
-        accountId: accountIdToStore, // Using board ID or user ID as accountId
+        accountId: accountIdToStore, // Using user's Pinterest ID as accountId
         connectedAt: admin.firestore.FieldValue.serverTimestamp(),
         ...accountData,
       });

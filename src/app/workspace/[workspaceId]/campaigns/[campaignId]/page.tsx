@@ -141,7 +141,7 @@ export default function CampaignDetailsPage() {
 
     // Platform filter
     if (platformFilter.length > 0) {
-      const supportedPlatforms = ['x', 'linkedin', 'facebook', 'threads', 'youtube', 'instagram', 'reddit', 'tiktok', 'pinterest', 'discord']
+      const supportedPlatforms = ['x', 'linkedin', 'facebook', 'threads', 'youtube', 'instagram', 'reddit', 'tiktok', 'pinterest']
       
       filtered = filtered.filter(post => {
         // Get unique platforms from the post (handles both platform names and account IDs)
@@ -238,7 +238,7 @@ export default function CampaignDetailsPage() {
   // Get unique platforms from campaign posts (must be before early return)
   const getUniquePlatforms = React.useMemo(() => {
     const platformSet = new Set<string>()
-    const supportedPlatforms = ['x', 'linkedin', 'facebook', 'threads', 'youtube', 'instagram', 'reddit', 'tiktok', 'pinterest', 'discord']
+    const supportedPlatforms = ['x', 'linkedin', 'facebook', 'threads', 'youtube', 'instagram', 'reddit', 'tiktok', 'pinterest']
     
     campaignPosts.forEach(post => {
       post.platforms.forEach(platformOrId => {
@@ -397,8 +397,6 @@ export default function CampaignDetailsPage() {
         return '/tiktok-logo.svg'
       case 'pinterest':
         return '/pinterest-logo.svg'
-      case 'discord':
-        return '/discord-logo.svg'
       default:
         return null
     }
@@ -693,7 +691,6 @@ export default function CampaignDetailsPage() {
                   { value: 'reddit', label: 'Reddit' },
                   { value: 'tiktok', label: 'TikTok' },
                   { value: 'pinterest', label: 'Pinterest' },
-                  { value: 'discord', label: 'Discord' },
                 ],
                 selected: platformFilter,
                 onSelectionChange: setPlatformFilter,
