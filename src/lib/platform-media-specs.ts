@@ -116,8 +116,8 @@ export const PLATFORM_SPECS: Record<string, PlatformMediaSpecs> = {
         required: false,
       },
       video: {
-        extensions: ['.mp4'],
-        mimeTypes: ['video/mp4'],
+        extensions: ['.mp4', '.mov'],
+        mimeTypes: ['video/mp4', 'video/quicktime'],
         maxSizeBytes: 5 * 1024 * 1024 * 1024, // 5 GB
         maxSizeHuman: '5 GB',
         maxResolution: { width: 1920, height: 1080 },
@@ -220,8 +220,8 @@ export const PLATFORM_SPECS: Record<string, PlatformMediaSpecs> = {
         required: false,
       },
       video: {
-        extensions: ['.mp4'],
-        mimeTypes: ['video/mp4'],
+        extensions: ['.mp4', '.mov'],
+        mimeTypes: ['video/mp4', 'video/quicktime'],
         maxSizeBytes: 1024 * 1024 * 1024, // 1 GB
         maxSizeHuman: '1 GB',
         maxResolution: { width: 1080, height: 1920 },

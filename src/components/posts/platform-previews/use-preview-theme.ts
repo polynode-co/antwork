@@ -16,6 +16,19 @@ export function usePreviewTheme(platform: string) {
     return (saved === 'dark' ? 'dark' : 'light') as Theme
   })
 
+  // Update theme when platform changes
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    
+    const saved = localStorage.getItem(storageKey)
+    if (saved === 'dark' || saved === 'light') {
+      setTheme(saved as Theme)
+    } else {
+      // Default to light if no saved theme for this platform
+      setTheme('light')
+    }
+  }, [storageKey])
+
   useEffect(() => {
     localStorage.setItem(storageKey, theme)
   }, [theme, storageKey])

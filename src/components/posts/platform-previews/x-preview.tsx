@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
-import { MessageCircle, Repeat2, Heart, BarChart3, Share, Loader2 } from 'lucide-react'
+import { MessageCircle, Repeat2, Heart, BarChart3, Share, Loader2, Home, Search, Bell, Mail, Plus, MoreHorizontal, BadgeCheck } from 'lucide-react'
 import Image from 'next/image'
 import { ScheduledPost, SocialAccount } from '@/types/database'
 import { useVideoHandling } from './use-video-handling'
@@ -111,243 +111,338 @@ export function XPreview({ post, account, mediaTypes, theme = 'light' }: XPrevie
   }, [lastUrl, hasMedia])
   
   const isDark = theme === 'dark'
+  // Theme-aware colors
+  const bgColor = isDark ? 'bg-black' : 'bg-white'
+  const textColor = isDark ? 'text-white' : 'text-gray-900'
+  const secondaryTextColor = isDark ? 'text-gray-500' : 'text-gray-600'
+  const borderColor = isDark ? 'border-gray-800' : 'border-gray-200'
+  const hoverBgColor = isDark ? 'hover:bg-gray-900' : 'hover:bg-gray-50'
+  const linkPreviewBg = isDark ? 'bg-gray-900' : 'bg-gray-50'
+  const linkPreviewBorder = isDark ? 'border-gray-700' : 'border-gray-300'
+  const mediaBg = isDark ? 'bg-gray-900' : 'bg-gray-100'
 
   return (
-    <div className={`${isDark ? 'bg-black' : 'bg-white'} p-4`}>
-      <div className="flex gap-3">
-        <Avatar className="w-12 h-12">
-          <AvatarImage src={userAvatar} />
-          <AvatarFallback className="bg-palette-navy text-white">
-            {userName.charAt(0).toUpperCase()}
-          </AvatarFallback>
-        </Avatar>
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-1 mb-1">
-            <span className={`font-bold ${isDark ? 'text-white' : 'text-palette-navy'}`}>{userName}</span>
-            <span className={isDark ? 'text-gray-400' : 'text-gray-500'}>@{userHandle}</span>
+    <div className={`flex flex-col h-full ${bgColor}`}>
+        {/* Top Navigation Bar */}
+        <div className={`flex-none ${bgColor} pt-2 pb-1 px-4`}>
+          <div className="flex items-center justify-between mb-3">
+            {/* User Avatar */}
+            <Avatar className="w-8 h-8">
+              <AvatarImage src={userAvatar} />
+              <AvatarFallback className="bg-palette-navy text-white text-xs">
+                {userName.charAt(0).toUpperCase()}
+              </AvatarFallback>
+            </Avatar>
+            
+            {/* X Logo */}
+            <div className="flex-1 flex justify-center">
+              <Image 
+                src="/x-logo.svg" 
+                alt="X" 
+                width={24} 
+                height={24} 
+                style={isDark ? { filter: 'brightness(0) invert(1)' } : undefined}
+              />
+            </div>
+            
+            {/* Empty space for balance */}
+            <div className="w-8" />
           </div>
-          <p className={`whitespace-pre-wrap break-words ${isDark ? 'text-white' : 'text-palette-navy'}`}>
-            {renderTextWithLinks(displayContent, isDark)}
-          </p>
+          
+          {/* Tabs */}
+          <div className={`flex border-b ${borderColor}`}>
+            <button className={`flex-1 pb-3 ${textColor} font-bold border-b-4 border-blue-500`}>
+              For you
+            </button>
+            <button className={`flex-1 pb-3 ${secondaryTextColor} font-bold`}>
+              Following
+            </button>
+          </div>
+        </div>
 
-          {/* Link Preview - Only show the last URL (not when media is attached) */}
-          {hasLinks && lastUrl && !hasMedia && (
-            <div className={`border rounded-2xl overflow-hidden mt-3 transition-colors cursor-pointer ${isDark ? 'border-gray-700 hover:bg-gray-800' : 'border-gray-200 hover:bg-gray-50'}`}>
-              {isLoadingMetadata ? (
-                <div className="flex items-center justify-center p-8">
-                  <Loader2 className="h-5 w-5 animate-spin text-gray-400" />
+        {/* Feed Content */}
+        <div className="flex-1 overflow-y-auto">
+          {/* User's Post */}
+          <div className={`${bgColor} p-4 border-b ${borderColor}`}>
+            <div className="flex gap-3">
+              <Avatar className="w-10 h-10 flex-shrink-0">
+                <AvatarImage src={userAvatar} />
+                <AvatarFallback className="bg-palette-navy text-white">
+                  {userName.charAt(0).toUpperCase()}
+                </AvatarFallback>
+              </Avatar>
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center justify-between mb-1">
+                  <div className="flex items-center gap-1 min-w-0">
+                    <span className={`font-bold ${textColor} truncate`}>{userName}</span>
+                    <BadgeCheck className="w-4 h-4 text-yellow-500 flex-shrink-0" fill="currentColor" />
+                    <span className={`${secondaryTextColor} truncate`}>@{userHandle}</span>
+                    <span className={secondaryTextColor}>· 4h</span>
+                  </div>
+                  <button className={`${secondaryTextColor} ${isDark ? 'hover:text-white' : 'hover:text-gray-900'} flex-shrink-0`}>
+                    <MoreHorizontal className="w-5 h-5" />
+                  </button>
                 </div>
-              ) : linkMetadata ? (
-                <div className="flex">
-                  {/* Left side - image or icon */}
-                  {linkMetadata.image && !imageError ? (
-                    <div className="w-32 h-32 flex-shrink-0 relative bg-gray-100">
-                      <Image
-                        src={`/api/image/proxy-external?url=${encodeURIComponent(linkMetadata.image)}`}
-                        alt={linkMetadata.title || ''}
-                        fill
-                        className="object-cover"
-                        sizes="128px"
-                        unoptimized
-                        onError={() => {
-                          console.error('Image load error:', linkMetadata.image)
-                          setImageError(true)
-                        }}
-                        onLoad={(e) => {
-                          const img = e.target as HTMLImageElement
-                          if (img.naturalWidth === 1 && img.naturalHeight === 1) {
-                            setImageError(true)
-                          }
-                        }}
-                      />
+                <p className={`whitespace-pre-wrap break-words ${textColor} mb-3`}>
+                  {renderTextWithLinks(displayContent, isDark)}
+                </p>
+
+                {/* Link Preview - Only show the last URL (not when media is attached) */}
+                {hasLinks && lastUrl && !hasMedia && (
+                  <div className={`border ${linkPreviewBorder} rounded-2xl overflow-hidden mb-3 transition-colors cursor-pointer ${hoverBgColor}`}>
+                    {isLoadingMetadata ? (
+                      <div className="flex items-center justify-center p-8">
+                        <Loader2 className={`h-5 w-5 animate-spin ${secondaryTextColor}`} />
+                      </div>
+                    ) : linkMetadata ? (
+                      <div className="flex">
+                        {/* Left side - image or icon */}
+                        {linkMetadata.image && !imageError ? (
+                          <div className={`w-32 h-32 flex-shrink-0 relative ${isDark ? 'bg-gray-800' : 'bg-gray-100'}`}>
+                            <Image
+                              src={`/api/image/proxy-external?url=${encodeURIComponent(linkMetadata.image)}`}
+                              alt={linkMetadata.title || ''}
+                              fill
+                              className="object-cover"
+                              sizes="128px"
+                              unoptimized
+                              onError={() => {
+                                console.error('Image load error:', linkMetadata.image)
+                                setImageError(true)
+                              }}
+                              onLoad={(e) => {
+                                const img = e.target as HTMLImageElement
+                                if (img.naturalWidth === 1 && img.naturalHeight === 1) {
+                                  setImageError(true)
+                                }
+                              }}
+                            />
+                          </div>
+                        ) : (
+                          <div className={`w-20 ${bgColor} flex items-center justify-center flex-shrink-0`}>
+                            <div className={`w-10 h-10 ${isDark ? 'bg-gray-800' : 'bg-gray-200'} rounded-full flex items-center justify-center`}>
+                              <span className={`${textColor} font-semibold text-sm`}>
+                                {(linkMetadata.siteName || getSiteName(getDomain(lastUrl))).charAt(0).toUpperCase()}
+                              </span>
+                            </div>
+                          </div>
+                        )}
+                        {/* Right side - content */}
+                        <div className={`flex-1 p-3 min-w-0 ${linkPreviewBg}`}>
+                          {linkMetadata.title && (
+                            <div className={`font-semibold text-sm mb-1 line-clamp-2 ${textColor}`}>
+                              {linkMetadata.title}
+                            </div>
+                          )}
+                          {linkMetadata.description && (
+                            <div className={`text-xs mb-1 line-clamp-2 ${isDark ? 'text-gray-300' : 'text-gray-600'}`}>
+                              {linkMetadata.description}
+                            </div>
+                          )}
+                          <div className={`text-xs ${secondaryTextColor}`}>
+                            {linkMetadata.siteName || getDomain(lastUrl)}
+                          </div>
+                        </div>
+                      </div>
+                    ) : (
+                      // Fallback when metadata fetch fails
+                      <div className="flex">
+                        <div className={`w-20 ${bgColor} flex items-center justify-center flex-shrink-0`}>
+                          <div className={`w-10 h-10 ${isDark ? 'bg-gray-800' : 'bg-gray-200'} rounded-full flex items-center justify-center`}>
+                            <span className={`${textColor} font-semibold text-sm`}>
+                              {getSiteName(getDomain(lastUrl)).charAt(0).toUpperCase()}
+                            </span>
+                          </div>
+                        </div>
+                        <div className={`flex-1 p-3 ${linkPreviewBg}`}>
+                          <div className={`font-semibold text-sm mb-0.5 ${textColor}`}>
+                            {getSiteName(getDomain(lastUrl))}
+                          </div>
+                          <div className={`text-xs ${secondaryTextColor}`}>{getDomain(lastUrl)}</div>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+                
+                {/* Videos */}
+                {hasVideos && (
+                  <div className={`rounded-2xl overflow-hidden border ${borderColor}`}>
+                    {videoUrls.map((url, index) => {
+                      const videoUrl = videoSignedUrls.get(url) || url
+                      const isLoading = videoLoadingStates.get(url) ?? false
+                      return (
+                        <div key={`video-${index}`} className={`relative ${mediaBg} aspect-video`}>
+                          {isLoading ? (
+                            <div className="w-full h-full flex items-center justify-center">
+                              <div className={`text-sm ${secondaryTextColor}`}>Loading video...</div>
+                            </div>
+                          ) : (
+                            <video
+                              src={videoUrl}
+                              controls
+                              className="w-full h-full object-cover"
+                              preload="metadata"
+                              playsInline
+                            />
+                          )}
+                        </div>
+                      )
+                    })}
+                  </div>
+                )}
+
+                {/* Images */}
+                {hasImages && (
+                  <div className={`rounded-2xl overflow-hidden border ${borderColor} ${
+                    imageUrls.length === 1 ? '' : 'grid grid-cols-2 gap-0.5'
+                  }`}>
+                    {imageUrls.slice(0, 4).map((url, index) => (
+                      <div key={index} className={`relative ${mediaBg} aspect-video`}>
+                        <Image
+                          src={url}
+                          alt=""
+                          fill
+                          className="object-cover"
+                          sizes="(max-width: 600px) 300px, 300px"
+                        />
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {/* Interaction Buttons */}
+                <div className={`flex items-center justify-between mt-3 ${secondaryTextColor}`}>
+                  <button className="flex items-center gap-2 transition-colors hover:text-blue-400">
+                    <MessageCircle className="w-5 h-5" />
+                    <span className="text-sm">26</span>
+                  </button>
+                  <button className="flex items-center gap-2 transition-colors hover:text-green-400">
+                    <Repeat2 className="w-5 h-5" />
+                    <span className="text-sm">96</span>
+                  </button>
+                  <button className="flex items-center gap-2 transition-colors hover:text-pink-500">
+                    <Heart className="w-5 h-5" />
+                    <span className="text-sm">642</span>
+                  </button>
+                  <button className="flex items-center gap-2 transition-colors hover:text-blue-400">
+                    <BarChart3 className="w-5 h-5" />
+                    <span className="text-sm">12M</span>
+                  </button>
+                  <button className="transition-colors hover:text-blue-400">
+                    <Share className="w-5 h-5" />
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+      
+          {/* Mock Feed Posts */}
+          {MOCK_FEED_POSTS.map((mockPost, index) => (
+            <div key={index} className={`${bgColor} p-4 border-b ${borderColor}`}>
+              <div className="flex gap-3">
+                <div className={`w-10 h-10 rounded-full bg-gradient-to-br ${getAvatarColor(mockPost.username)} flex items-center justify-center flex-shrink-0`}>
+                  <span className="text-white font-semibold text-sm">{mockPost.username.charAt(0).toUpperCase()}</span>
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center justify-between mb-1">
+                    <div className="flex items-center gap-1 min-w-0">
+                      <span className={`font-bold ${textColor} truncate`}>{mockPost.username}</span>
+                      {index === 1 && <BadgeCheck className="w-4 h-4 text-yellow-500 flex-shrink-0" fill="currentColor" />}
+                      <span className={`${secondaryTextColor} truncate`}>@{mockPost.username.toLowerCase()}</span>
+                      <span className={secondaryTextColor}>· {mockPost.time}</span>
                     </div>
-                  ) : (
-                    <div className="w-20 bg-black flex items-center justify-center flex-shrink-0">
-                      <div className="w-10 h-10 bg-gray-800 rounded-full flex items-center justify-center">
-                        <span className="text-white font-semibold text-sm">
-                          {(linkMetadata.siteName || getSiteName(getDomain(lastUrl))).charAt(0).toUpperCase()}
-                        </span>
+                    <button className={`${secondaryTextColor} ${isDark ? 'hover:text-white' : 'hover:text-gray-900'} flex-shrink-0`}>
+                      <MoreHorizontal className="w-5 h-5" />
+                    </button>
+                  </div>
+                  <p className={`whitespace-pre-wrap break-words ${textColor} mb-3`}>
+                    {mockPost.text}
+                  </p>
+                  
+                  {/* Media */}
+                  {mockPost.imageUrl && (
+                    <div className={`rounded-2xl overflow-hidden border ${borderColor}`}>
+                      <div className={`relative ${mediaBg} aspect-video`}>
+                        <Image
+                          src={mockPost.imageUrl}
+                          alt=""
+                          fill
+                          className="object-cover"
+                          sizes="(max-width: 600px) 300px, 300px"
+                        />
                       </div>
                     </div>
                   )}
-                  {/* Right side - content */}
-                  <div className={`flex-1 p-3 min-w-0 ${isDark ? 'bg-gray-900' : 'bg-white'}`}>
-                    {linkMetadata.title && (
-                      <div className={`font-semibold text-sm mb-1 line-clamp-2 ${isDark ? 'text-white' : 'text-gray-900'}`}>
-                        {linkMetadata.title}
+                  {mockPost.videoUrl && (
+                    <div>
+                      <div className={`rounded-2xl overflow-hidden border ${borderColor}`}>
+                        <div className={`relative ${mediaBg} aspect-video`}>
+                          <video
+                            src={mockPost.videoUrl}
+                            className="w-full h-full object-cover"
+                            loop
+                            muted
+                            playsInline
+                          />
+                        </div>
                       </div>
-                    )}
-                    {linkMetadata.description && (
-                      <div className={`text-xs mb-1 line-clamp-2 ${isDark ? 'text-gray-300' : 'text-gray-600'}`}>
-                        {linkMetadata.description}
-                      </div>
-                    )}
-                    <div className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>
-                      {linkMetadata.siteName || getDomain(lastUrl)}
+                      <div className={`${secondaryTextColor} text-sm mt-2`}>From {mockPost.username.toLowerCase()}.com</div>
                     </div>
+                  )}
+                  
+                  <div className={`flex items-center justify-between mt-3 ${secondaryTextColor}`}>
+                    <button className="flex items-center gap-2 transition-colors hover:text-blue-400">
+                      <MessageCircle className="w-5 h-5" />
+                      <span className="text-sm">{index === 0 ? '562' : index === 1 ? '156' : '42'}</span>
+                    </button>
+                    <button className="flex items-center gap-2 transition-colors hover:text-green-400">
+                      <Repeat2 className="w-5 h-5" />
+                      <span className="text-sm">{index === 0 ? '334' : index === 1 ? '645' : '87'}</span>
+                    </button>
+                    <button className="flex items-center gap-2 transition-colors hover:text-pink-500">
+                      <Heart className="w-5 h-5" />
+                      <span className="text-sm">{index === 0 ? '1.6K' : index === 1 ? '17K' : '234'}</span>
+                    </button>
+                    <button className="flex items-center gap-2 transition-colors hover:text-blue-400">
+                      <BarChart3 className="w-5 h-5" />
+                      <span className="text-sm">{index === 0 ? '67K' : index === 1 ? '1.2M' : '5.3K'}</span>
+                    </button>
+                    <button className="transition-colors hover:text-blue-400">
+                      <Share className="w-5 h-5" />
+                    </button>
                   </div>
                 </div>
-              ) : (
-                // Fallback when metadata fetch fails
-                <div className="flex">
-                  <div className="w-20 bg-black flex items-center justify-center flex-shrink-0">
-                    <div className="w-10 h-10 bg-gray-800 rounded-full flex items-center justify-center">
-                      <span className="text-white font-semibold text-sm">
-                        {getSiteName(getDomain(lastUrl)).charAt(0).toUpperCase()}
-                      </span>
-                    </div>
-                  </div>
-                  <div className={`flex-1 p-3 ${isDark ? 'bg-gray-900' : 'bg-white'}`}>
-                    <div className={`font-semibold text-sm mb-0.5 ${isDark ? 'text-white' : 'text-gray-900'}`}>
-                      {getSiteName(getDomain(lastUrl))}
-                    </div>
-                    <div className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>{getDomain(lastUrl)}</div>
-                  </div>
-                </div>
-              )}
+              </div>
             </div>
-          )}
-          
-          {/* Videos */}
-          {hasVideos && (
-            <div className="mt-3 rounded-2xl overflow-hidden border border-gray-200">
-              {videoUrls.map((url, index) => {
-                const videoUrl = videoSignedUrls.get(url) || url
-                const isLoading = videoLoadingStates.get(url) ?? false
-                return (
-                  <div key={`video-${index}`} className="relative bg-gray-100 aspect-video">
-                    {isLoading ? (
-                      <div className="w-full h-full flex items-center justify-center">
-                        <div className="text-sm text-gray-500">Loading video...</div>
-                      </div>
-                    ) : (
-                      <video
-                        src={videoUrl}
-                        controls
-                        className="w-full h-full object-cover"
-                        preload="metadata"
-                        playsInline
-                      />
-                    )}
-                  </div>
-                )
-              })}
-            </div>
-          )}
+          ))}
+        </div>
 
-          {/* Images */}
-          {hasImages && (
-            <div className={`mt-3 rounded-2xl overflow-hidden border border-gray-200 ${
-              imageUrls.length === 1 ? '' : 'grid grid-cols-2 gap-0.5'
-            }`}>
-              {imageUrls.slice(0, 4).map((url, index) => (
-                <div key={index} className="relative bg-gray-100 aspect-video">
-                  <Image
-                    src={url}
-                    alt=""
-                    fill
-                    className="object-cover"
-                    sizes="(max-width: 600px) 300px, 300px"
-                  />
-                </div>
-              ))}
-            </div>
-          )}
-
-          <div className={`flex items-center justify-between mt-3 ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>
-            <button className={`flex items-center gap-2 transition-colors ${isDark ? 'hover:text-blue-400' : 'hover:text-blue-500'}`}>
-              <MessageCircle className="w-5 h-5" />
-              <span className="text-sm">0</span>
+        {/* Bottom Navigation - Fixed */}
+        <div className={`${bgColor} border-t ${borderColor} px-4 py-2 pb-safe sticky z-30`} style={{ bottom: '-2rem', marginBottom: '-2rem' }}>
+          <div className="flex items-center justify-around">
+            <button className={`p-2 transition-colors ${hoverBgColor} rounded-full`}>
+              <Home className={`w-6 h-6 ${textColor}`} fill="currentColor" />
             </button>
-            <button className={`flex items-center gap-2 transition-colors ${isDark ? 'hover:text-green-400' : 'hover:text-green-500'}`}>
-              <Repeat2 className="w-5 h-5" />
-              <span className="text-sm">0</span>
+            <button className={`p-2 transition-colors ${hoverBgColor} rounded-full`}>
+              <Search className={`w-6 h-6 ${secondaryTextColor}`} />
             </button>
-            <button className={`flex items-center gap-2 transition-colors ${isDark ? 'hover:text-red-400' : 'hover:text-red-500'}`}>
-              <Heart className="w-5 h-5" />
-              <span className="text-sm">0</span>
+            <button className={`p-2 transition-colors ${hoverBgColor} rounded-full`}>
+              <Image src="/grok--v2.jpg" alt="Grok" width={24} height={24} className="rounded-full" />
             </button>
-            <button className={`flex items-center gap-2 transition-colors ${isDark ? 'hover:text-blue-400' : 'hover:text-blue-500'}`}>
-              <BarChart3 className="w-5 h-5" />
-              <span className="text-sm">0</span>
+            <button className={`p-2 transition-colors ${hoverBgColor} rounded-full`}>
+              <Bell className={`w-6 h-6 ${secondaryTextColor}`} />
             </button>
-            <button className={`transition-colors ${isDark ? 'hover:text-blue-400' : 'hover:text-blue-500'}`}>
-              <Share className="w-5 h-5" />
+            <button className={`p-2 transition-colors ${hoverBgColor} rounded-full`}>
+              <Mail className={`w-6 h-6 ${secondaryTextColor}`} />
             </button>
           </div>
         </div>
-      </div>
-      
-      {/* Mock Feed Posts */}
-      {MOCK_FEED_POSTS.map((mockPost, index) => (
-        <div key={index} className={`${isDark ? 'bg-black border-t border-gray-800' : 'bg-white border-t border-gray-200'} p-4`}>
-          <div className="flex gap-3">
-            <div className={`w-12 h-12 rounded-full bg-gradient-to-br ${getAvatarColor(mockPost.username)} flex items-center justify-center flex-shrink-0`}>
-              <span className="text-white font-semibold">{mockPost.username.charAt(0).toUpperCase()}</span>
-            </div>
-            <div className="flex-1 min-w-0">
-              <div className="flex items-center gap-1 mb-1">
-                <span className={`font-bold ${isDark ? 'text-white' : 'text-palette-navy'}`}>{mockPost.username}</span>
-                <span className={isDark ? 'text-gray-400' : 'text-gray-500'}>@{mockPost.username}</span>
-                <span className={isDark ? 'text-gray-400' : 'text-gray-500'}>• {mockPost.time}</span>
-              </div>
-              <p className={`whitespace-pre-wrap break-words ${isDark ? 'text-white' : 'text-palette-navy'}`}>
-                {mockPost.text}
-              </p>
-              
-              {/* Media */}
-              {mockPost.imageUrl && (
-                <div className="mt-3 rounded-2xl overflow-hidden border border-gray-200">
-                  <div className="relative bg-gray-100 aspect-video">
-                    <Image
-                      src={mockPost.imageUrl}
-                      alt=""
-                      fill
-                      className="object-cover"
-                      sizes="(max-width: 600px) 300px, 300px"
-                    />
-                  </div>
-                </div>
-              )}
-              {mockPost.videoUrl && (
-                <div className="mt-3 rounded-2xl overflow-hidden border border-gray-200">
-                  <div className="relative bg-gray-100 aspect-video">
-                    <video
-                      src={mockPost.videoUrl}
-                      className="w-full h-full object-cover"
-                      loop
-                      muted
-                      playsInline
-                    />
-                  </div>
-                </div>
-              )}
-              
-              <div className={`flex items-center justify-between mt-3 ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>
-                <button className={`flex items-center gap-2 transition-colors ${isDark ? 'hover:text-blue-400' : 'hover:text-blue-500'}`}>
-                  <MessageCircle className="w-5 h-5" />
-                  <span className="text-sm">{Math.floor(Math.random() * 50)}</span>
-                </button>
-                <button className={`flex items-center gap-2 transition-colors ${isDark ? 'hover:text-green-400' : 'hover:text-green-500'}`}>
-                  <Repeat2 className="w-5 h-5" />
-                  <span className="text-sm">{Math.floor(Math.random() * 30)}</span>
-                </button>
-                <button className={`flex items-center gap-2 transition-colors ${isDark ? 'hover:text-red-400' : 'hover:text-red-500'}`}>
-                  <Heart className="w-5 h-5" />
-                  <span className="text-sm">{Math.floor(Math.random() * 100)}</span>
-                </button>
-                <button className={`flex items-center gap-2 transition-colors ${isDark ? 'hover:text-blue-400' : 'hover:text-blue-500'}`}>
-                  <BarChart3 className="w-5 h-5" />
-                  <span className="text-sm">{Math.floor(Math.random() * 500)}</span>
-                </button>
-                <button className={`transition-colors ${isDark ? 'hover:text-blue-400' : 'hover:text-blue-500'}`}>
-                  <Share className="w-5 h-5" />
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      ))}
+        
+      {/* Floating Action Button */}
+      <button className="absolute bottom-20 right-4 bg-blue-500 hover:bg-blue-600 rounded-full p-4 shadow-lg transition-colors">
+        <Plus className="w-6 h-6 text-white" />
+      </button>
     </div>
   )
 }

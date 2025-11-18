@@ -8,6 +8,8 @@ export interface MockFeedPost {
   text: string
   imageUrl?: string
   videoUrl?: string
+  location?: string
+  audio?: string
 }
 
 export const MOCK_CONTENT = {
@@ -52,21 +54,24 @@ export const MOCK_CONTENT = {
 // Array of multiple mock posts for feed simulation
 export const MOCK_FEED_POSTS: MockFeedPost[] = [
   { 
-    username: 'creative_mind', 
-    time: '5m', 
-    text: 'Sometimes the best ideas come when you least expect them ✨\n\nWhat\'s inspiring you today?',
-    imageUrl: 'https://images.unsplash.com/photo-1499750310107-5fef28a66643?w=800&h=600&fit=crop'
+    username: 'parametric.architecture', 
+    time: '1 day ago', 
+    text: '🏛️ Layers of history stack like a quiet timeline in the heart of Fatih... more',
+    imageUrl: 'https://images.unsplash.com/photo-1499750310107-5fef28a66643?w=800&h=600&fit=crop',
+    location: 'Istanbul, Turkey'
   },
   { 
-    username: 'tech_explorer', 
-    time: '12m', 
-    text: 'Just discovered an amazing productivity hack that saved me 2 hours today! 🚀'
+    username: 'example_user', 
+    time: '22 hours ago', 
+    text: 'tessssst',
+    imageUrl: 'https://images.unsplash.com/photo-1574158622682-e40e69881006?w=800&h=600&fit=crop'
   },
   { 
-    username: 'design_lover', 
-    time: '23m', 
-    text: 'The attention to detail in modern UI design is incredible. Small things make a huge difference! 💫',
-    imageUrl: 'https://images.unsplash.com/photo-1561070791-2526d30994b5?w=800&h=600&fit=crop'
+    username: 'art_dailydose', 
+    time: '8 September', 
+    text: 'Ghost Pitir is an anonymous Italian artist, originally from Brescia in Lombardy, who... more',
+    videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4',
+    audio: 'Gibran Alcocer · Idea 10'
   },
   { 
     username: 'travel_diaries', 

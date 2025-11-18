@@ -46,24 +46,24 @@ export function PinterestPreview({ post, account, theme = 'dark' }: PinterestPre
   const allPins = [userPin, ...mockPins]
 
   return (
-    <div className={`w-full h-full ${bgColor} ${textColor} relative overflow-hidden`}>
-      {/* Top Navigation */}
-      <div className={`flex items-center justify-between px-4 py-3 ${borderColor}`}>
-        <div className="flex gap-6">
-          <button className={`font-semibold pb-1 border-b-2 border-white`}>
+    <div className={`${bgColor} ${textColor} flex flex-col h-full`}>
+      {/* Top Navigation - Fixed at top */}
+      <div className={`sticky top-0 z-30 flex items-center justify-between px-4 py-4 ${bgColor} border-b ${borderColor}`}>
+        <div className="flex gap-8">
+          <button className={`font-semibold text-lg pb-1 border-b-2 border-white`}>
             All
           </button>
-          <button className={`${secondaryTextColor} pb-1`}>
+          <button className={`${secondaryTextColor} text-lg pb-1`}>
             My Pins
           </button>
         </div>
-        <button className="p-2 bg-gray-800 rounded-full">
-          <PenLine className="w-4 h-4" />
+        <button className="p-2.5 bg-gray-800 rounded-full">
+          <PenLine className="w-5 h-5" />
         </button>
       </div>
 
-      {/* Masonry Grid Feed */}
-      <div className="overflow-y-auto px-2 pb-20" style={{ height: 'calc(100% - 60px - 60px)' }}>
+      {/* Masonry Grid Feed - Scrollable */}
+      <div className="flex-1 overflow-y-auto px-2">
         <div className="grid grid-cols-2 gap-2 py-2">
           {allPins.map((pin, index) => {
             const height = generatePinHeight(index)
@@ -87,17 +87,17 @@ export function PinterestPreview({ post, account, theme = 'dark' }: PinterestPre
                       unoptimized
                     />
                     {/* Hover overlay */}
-                    <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-30 transition-all duration-200"></div>
+                    <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-20 transition-all duration-200"></div>
                     
-                    {/* More options button */}
-                    <button className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity duration-200 bg-gray-900 bg-opacity-80 rounded-full p-1.5">
+                    {/* More options button - always visible */}
+                    <button className="absolute top-2 right-2 bg-gray-900 bg-opacity-90 rounded-full p-1.5 hover:bg-opacity-100 transition-all">
                       <MoreHorizontal className="w-4 h-4 text-white" />
                     </button>
 
-                    {/* Pin text overlay - only show for user content */}
+                    {/* Pin text overlay - minimal, bottom left for user content */}
                     {pin.isUserContent && pin.text && (
-                      <div className="absolute bottom-0 left-0 right-0 p-3 bg-gradient-to-t from-black/80 to-transparent">
-                        <p className="text-white text-xs line-clamp-2 font-medium">
+                      <div className="absolute bottom-2 left-2 right-2">
+                        <p className="text-white text-xs line-clamp-2 font-medium drop-shadow-lg">
                           {pin.text}
                         </p>
                       </div>
@@ -117,22 +117,22 @@ export function PinterestPreview({ post, account, theme = 'dark' }: PinterestPre
       </div>
 
       {/* Bottom Navigation - Fixed at bottom */}
-      <div className={`absolute bottom-0 left-0 right-0 flex justify-around items-center py-3 px-6 border-t ${borderColor} bg-black`}>
+      <div className={`sticky z-30 flex justify-around items-center py-3.5 bg-black border-t ${borderColor}`} style={{ bottom: '-2rem', marginBottom: '-2rem' }}>
         <button className="flex flex-col items-center">
-          <Home className="w-6 h-6 mb-1" fill="white" stroke="none" />
+          <Home className="w-7 h-7" fill="white" stroke="none" />
         </button>
         <button className={`flex flex-col items-center ${secondaryTextColor}`}>
-          <Search className="w-6 h-6 mb-1" />
+          <Search className="w-7 h-7" />
         </button>
         <button className={`flex flex-col items-center ${secondaryTextColor}`}>
-          <Plus className="w-6 h-6 mb-1" />
+          <Plus className="w-7 h-7" />
         </button>
         <button className={`flex flex-col items-center ${secondaryTextColor}`}>
-          <MessageCircle className="w-6 h-6 mb-1" />
+          <MessageCircle className="w-7 h-7" />
         </button>
         <button className={`flex flex-col items-center ${secondaryTextColor}`}>
           {account.profileImageUrl ? (
-            <div className="relative w-6 h-6 rounded-full overflow-hidden mb-1">
+            <div className="relative w-7 h-7 rounded-full overflow-hidden">
               <Image
                 src={account.profileImageUrl}
                 alt="Profile"
@@ -142,7 +142,7 @@ export function PinterestPreview({ post, account, theme = 'dark' }: PinterestPre
               />
             </div>
           ) : (
-            <div className={`w-6 h-6 rounded-full bg-gradient-to-br ${getAvatarColor(account.accountName || 'user')} mb-1 flex items-center justify-center`}>
+            <div className={`w-7 h-7 rounded-full bg-gradient-to-br ${getAvatarColor(account.accountName || 'user')} flex items-center justify-center`}>
               <span className="text-white text-xs font-bold">
                 {(account.accountName || 'U')[0].toUpperCase()}
               </span>

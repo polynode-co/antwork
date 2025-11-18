@@ -4,10 +4,9 @@ import React, { useState, useEffect } from 'react'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import Image from 'next/image'
 import { ScheduledPost, SocialAccount } from '@/types/database'
-import { ThumbsUp, MessageCircle, Repeat2, Send, Globe, MoreHorizontal, ChevronDown, File, Loader2, Search, SlidersHorizontal, MessageSquare, Home, Users, Plus, Bell, Briefcase } from 'lucide-react'
+import { ThumbsUp, MessageCircle, Repeat2, Send, Globe, MoreHorizontal, ChevronDown, File, Loader2, Search, SlidersHorizontal, MessageSquare, Home, Users, Plus, Bell, Briefcase, X } from 'lucide-react'
 import { useAuth } from '@/components/auth/auth-context'
 import { useVideoHandling } from './use-video-handling'
-import { renderTextWithLinks } from './render-text-with-links'
 import { getMockContent, MOCK_FEED_POSTS, getAvatarColor } from './mock-content'
 
 interface LinkMetadata {
@@ -50,6 +49,45 @@ function getSiteName(domain: string): string {
   return domain
 }
 
+// Render text with hashtags and URLs styled
+function renderLinkedInText(text: string) {
+  const parts: React.ReactNode[] = []
+  let lastIndex = 0
+  
+  // Combined regex to match hashtags and URLs
+  const regex = /(#\w+)|(https?:\/\/[^\s]+)/g
+  let match
+  
+  while ((match = regex.exec(text)) !== null) {
+    // Add text before the match
+    if (match.index > lastIndex) {
+      parts.push(text.substring(lastIndex, match.index))
+    }
+    
+    // Add the matched hashtag or URL
+    if (match[1]) {
+      // Hashtag
+      parts.push(
+        <span key={match.index} className="text-[#0A66C2] hover:underline cursor-pointer">
+          {match[1]}
+        </span>
+      )
+    } else if (match[2]) {
+      // URL - keep it as is (will be in link preview)
+      parts.push(match[2])
+    }
+    
+    lastIndex = regex.lastIndex
+  }
+  
+  // Add remaining text
+  if (lastIndex < text.length) {
+    parts.push(text.substring(lastIndex))
+  }
+  
+  return <>{parts}</>
+}
+
 interface LinkedInPreviewPropsExtended extends LinkedInPreviewProps {
   theme?: 'light' | 'dark'
 }
@@ -58,6 +96,13 @@ interface LinkedInPreviewPropsExtended extends LinkedInPreviewProps {
 function VideoPlayer({ videoUrl, isLoading, index }: { videoUrl: string; isLoading: boolean; index: number }) {
   const [hasError, setHasError] = useState(false)
   const [retryKey, setRetryKey] = useState(0)
+  const [duration, setDuration] = useState<string>('')
+  
+  const formatDuration = (seconds: number): string => {
+    const mins = Math.floor(seconds / 60)
+    const secs = Math.floor(seconds % 60)
+    return `${mins}:${secs.toString().padStart(2, '0')}`
+  }
   
   return (
     <div className="relative bg-gray-100 aspect-video w-full min-h-0">
@@ -79,39 +124,55 @@ function VideoPlayer({ videoUrl, isLoading, index }: { videoUrl: string; isLoadi
           </button>
         </div>
       ) : (
-        <video
-          key={`video-element-${index}-${videoUrl}-${retryKey}`}
-          src={videoUrl}
-          controls
-          className="w-full h-full object-cover"
-          preload="metadata"
-          playsInline
-          style={{ display: 'block' }}
-          onError={(e) => {
-            console.error('Video load error:', e, videoUrl)
-            const target = e.target as HTMLVideoElement
-            console.error('Video error details:', {
-              error: target.error,
-              networkState: target.networkState,
-              readyState: target.readyState,
-              src: videoUrl,
-              code: target.error?.code,
-              message: target.error?.message
-            })
-            setHasError(true)
-          }}
-          onLoadStart={() => {
-            console.log('Video loading started:', videoUrl)
-            setHasError(false)
-          }}
-          onCanPlay={() => {
-            console.log('Video can play:', videoUrl)
-            setHasError(false)
-          }}
-          onLoadedData={() => {
-            console.log('Video data loaded:', videoUrl)
-          }}
-        />
+        <>
+          <video
+            key={`video-element-${index}-${videoUrl}-${retryKey}`}
+            src={videoUrl}
+            controls
+            className="w-full h-full object-cover"
+            preload="metadata"
+            playsInline
+            autoPlay
+            muted
+            loop
+            style={{ display: 'block' }}
+            onError={(e) => {
+              console.error('Video load error:', e, videoUrl)
+              const target = e.target as HTMLVideoElement
+              console.error('Video error details:', {
+                error: target.error,
+                networkState: target.networkState,
+                readyState: target.readyState,
+                src: videoUrl,
+                code: target.error?.code,
+                message: target.error?.message
+              })
+              setHasError(true)
+            }}
+            onLoadStart={() => {
+              console.log('Video loading started:', videoUrl)
+              setHasError(false)
+            }}
+            onCanPlay={() => {
+              console.log('Video can play:', videoUrl)
+              setHasError(false)
+            }}
+            onLoadedData={() => {
+              console.log('Video data loaded:', videoUrl)
+            }}
+            onLoadedMetadata={(e) => {
+              const video = e.target as HTMLVideoElement
+              if (video.duration && !isNaN(video.duration)) {
+                setDuration(formatDuration(video.duration))
+              }
+            }}
+          />
+          {duration && (
+            <div className="absolute top-3 right-3 bg-black/80 text-white text-sm font-medium px-2 py-0.5 rounded">
+              {duration}
+            </div>
+          )}
+        </>
       )}
     </div>
   )
@@ -261,27 +322,41 @@ export function LinkedInPreview({ post, account, mediaTypes, theme = 'light' }: 
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-1 mb-0.5">
                 <span className={`font-semibold text-sm ${isDark ? 'text-white' : 'text-gray-900'}`}>{userName}</span>
+                {/* LinkedIn Icon */}
+                <div className="w-3.5 h-3.5 bg-[#0A66C2] flex items-center justify-center rounded-sm flex-shrink-0">
+                  <span className="text-white font-bold text-[8px] leading-none">in</span>
+                </div>
                 <span className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>• 2nd</span>
               </div>
-              <div className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
-                {profileTitle}
+              <div className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-600'} line-clamp-1`}>
+                {profileTitle.length > 40 ? `${profileTitle.substring(0, 40)}...` : profileTitle}
               </div>
+              {userProfile?.website && (
+                <a href={userProfile.website} className="text-xs text-[#0A66C2] hover:underline line-clamp-1">
+                  Visit my profile
+                </a>
+              )}
               <div className={`flex items-center gap-1 text-xs ${isDark ? 'text-gray-500' : 'text-gray-500'}`}>
-                <span>4d</span>
+                <span>1h</span>
                 <span>•</span>
                 <Globe className="h-3 w-3" />
               </div>
             </div>
-            <button className={`self-start ${isDark ? 'text-gray-400 hover:text-gray-300' : 'text-gray-600 hover:text-gray-700'}`}>
-              <MoreHorizontal className="h-5 w-5" />
-            </button>
+            <div className="flex flex-col items-end gap-2">
+              <button className={`${isDark ? 'text-gray-400 hover:text-gray-300' : 'text-gray-600 hover:text-gray-700'}`}>
+                <MoreHorizontal className="h-5 w-5" />
+              </button>
+              <button className={`${isDark ? 'text-gray-400 hover:text-gray-300' : 'text-gray-600 hover:text-gray-700'}`}>
+                <X className="h-5 w-5" />
+              </button>
+            </div>
           </div>
         </div>
         
         {/* Post Content */}
         <div className={`px-4 pb-2 ${isDark ? 'bg-black' : 'bg-white'}`}>
           <p className={`text-sm leading-5 whitespace-pre-wrap break-words ${isDark ? 'text-white' : 'text-gray-900'}`}>
-            {renderTextWithLinks(contentWithoutUrls, isDark)}
+            {renderLinkedInText(contentWithoutUrls)}
           </p>
           {contentWithoutUrls.length > 150 && (
             <button className={`text-xs mt-1 ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
@@ -292,7 +367,7 @@ export function LinkedInPreview({ post, account, mediaTypes, theme = 'light' }: 
 
         {/* Link Preview - Only show the last URL (not when media is attached) */}
         {hasLinks && lastUrl && !hasMedia && (
-            <div className={`border rounded-lg overflow-hidden mb-3 transition-colors cursor-pointer ${isDark ? 'border-gray-700 hover:bg-gray-900' : 'border-gray-200 hover:bg-gray-50'}`}>
+            <div className={`mx-4 mb-3 border rounded-lg overflow-hidden transition-colors cursor-pointer ${isDark ? 'border-gray-700 hover:bg-gray-900' : 'border-gray-200 hover:bg-gray-50'}`}>
             {isLoadingMetadata ? (
               <div className="flex items-center justify-center p-8">
                 <Loader2 className="h-5 w-5 animate-spin text-gray-400" />
@@ -551,15 +626,23 @@ export function LinkedInPreview({ post, account, mediaTypes, theme = 'light' }: 
         {/* Reactions Section */}
         <div className={`px-4 py-2 flex items-center justify-between ${isDark ? 'bg-black' : 'bg-white'}`}>
           <div className="flex items-center gap-1.5">
-            <div className="flex items-center">
-              <span className="text-xs">👍</span>
-              <span className="text-xs -ml-1">❤️</span>
-              <span className="text-xs -ml-1">💡</span>
+            <div className="flex items-center -space-x-0.5">
+              <div className="w-4 h-4 rounded-full bg-[#0A66C2] flex items-center justify-center text-[10px]">
+                👍
+              </div>
+              <div className="w-4 h-4 rounded-full bg-[#6DAA4A] flex items-center justify-center text-[10px]">
+                🙌
+              </div>
+              <div className="w-4 h-4 rounded-full bg-[#E16745] flex items-center justify-center text-[10px]">
+                👏
+              </div>
             </div>
-            <span className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>41</span>
+            <span className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>36</span>
           </div>
           <div className="flex items-center gap-2">
-            <span className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>8 comments</span>
+            <span className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>26 comments</span>
+            <span className={`text-xs ${isDark ? 'text-gray-500' : 'text-gray-500'}`}>•</span>
+            <span className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>1 repost</span>
           </div>
         </div>
 
@@ -599,6 +682,7 @@ export function LinkedInPreview({ post, account, mediaTypes, theme = 'light' }: 
       </div>
       
       {/* Mock Feed Posts */}
+      <div>
       {MOCK_FEED_POSTS.map((mockPost, index) => (
         <div key={index} className={`border-b flex-shrink-0 ${isDark ? 'bg-black border-gray-800' : 'bg-white border-gray-200'}`}>
           {/* Header */}
@@ -612,6 +696,10 @@ export function LinkedInPreview({ post, account, mediaTypes, theme = 'light' }: 
                   <span className={`font-semibold text-sm ${isDark ? 'text-white' : 'text-gray-900'}`}>
                     {mockPost.username.replace('_', ' ')}
                   </span>
+                  {/* LinkedIn Icon */}
+                  <div className="w-3.5 h-3.5 bg-[#0A66C2] flex items-center justify-center rounded-sm flex-shrink-0">
+                    <span className="text-white font-bold text-[8px] leading-none">in</span>
+                  </div>
                   <span className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>• 1st</span>
                 </div>
                 <div className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
@@ -656,6 +744,7 @@ export function LinkedInPreview({ post, account, mediaTypes, theme = 'light' }: 
                 loop
                 muted
                 playsInline
+                autoPlay
               />
             </div>
           )}
@@ -663,10 +752,16 @@ export function LinkedInPreview({ post, account, mediaTypes, theme = 'light' }: 
           {/* Reactions Section */}
           <div className={`px-4 py-2 flex items-center justify-between ${isDark ? 'bg-black' : 'bg-white'}`}>
             <div className="flex items-center gap-1.5">
-              <div className="flex items-center">
-                <span className="text-xs">👍</span>
-                <span className="text-xs -ml-1">❤️</span>
-                <span className="text-xs -ml-1">💡</span>
+              <div className="flex items-center -space-x-0.5">
+                <div className="w-4 h-4 rounded-full bg-[#0A66C2] flex items-center justify-center text-[10px]">
+                  👍
+                </div>
+                <div className="w-4 h-4 rounded-full bg-[#6DAA4A] flex items-center justify-center text-[10px]">
+                  🙌
+                </div>
+                <div className="w-4 h-4 rounded-full bg-[#E16745] flex items-center justify-center text-[10px]">
+                  👏
+                </div>
               </div>
               <span className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>{Math.floor(Math.random() * 100)}</span>
             </div>
@@ -708,9 +803,10 @@ export function LinkedInPreview({ post, account, mediaTypes, theme = 'light' }: 
         </div>
       ))}
       </div>
+      </div>
 
-      {/* LinkedIn Mobile Footer */}
-      <div className={`flex-shrink-0 border-t ${isDark ? 'bg-[#1d1d1d] border-gray-800' : 'bg-[#f3f2ef] border-gray-300'}`}>
+      {/* LinkedIn Mobile Footer - Fixed */}
+      <div className={`border-t sticky z-30 ${isDark ? 'bg-[#1d1d1d] border-gray-800' : 'bg-[#f3f2ef] border-gray-300'}`} style={{ bottom: '-2rem', marginBottom: '-2rem' }}>
         <div className="flex items-center justify-around">
           {/* Home - Active */}
           <button className="flex flex-col items-center gap-1 py-2 px-2 flex-1 relative">

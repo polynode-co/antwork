@@ -9,6 +9,7 @@ import { SimpleComposeForm } from '@/components/forms/posts/simple-compose-form'
 import { MediaFile } from '@/components/ui/media-upload'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
 import { InstagramPreview } from '@/components/posts/platform-previews'
+import { usePreviewTheme } from '@/components/posts/platform-previews/use-preview-theme'
 import { DatabaseService } from '@/services/database-service'
 import { StorageService } from '@/services/storage-service'
 import { ScheduledPost } from '@/types/database'
@@ -308,6 +309,10 @@ export default function ComposePage() {
   // Get selected accounts for preview
   const selectedAccounts = socialAccounts.filter(account => selectedPlatforms.includes(account.id))
 
+  // Get the first selected account for theme management
+  const firstAccount = selectedAccounts[0]
+  const { theme, toggleTheme } = usePreviewTheme(firstAccount?.platform || 'instagram')
+
   // Create media types mapping for preview
   const mediaTypesMap = new Map<string, 'image' | 'video' | 'pdf' | 'other'>()
   mediaFiles.forEach(file => {
@@ -317,9 +322,8 @@ export default function ComposePage() {
   })
 
   // Use a single unified preview with mobile phone frame for all platforms
-  const renderUnifiedPreview = (theme: 'light' | 'dark', toggleTheme?: () => void) => {
+  const renderUnifiedPreview = () => {
     // Use the first selected account as the initial platform
-    const firstAccount = selectedAccounts[0]
     if (!firstAccount) return null
 
     return (
@@ -447,7 +451,7 @@ export default function ComposePage() {
                   </div>
                 ) : (
                   <div className="flex justify-center">
-                    {renderUnifiedPreview('light')}
+                    {renderUnifiedPreview()}
                   </div>
                 )}
               </div>
