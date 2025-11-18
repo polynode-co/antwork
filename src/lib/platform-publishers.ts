@@ -46,8 +46,8 @@ export function constructPlatformUrl(
       return `https://www.threads.net/post/${postId}`;
     
     case 'youtube':
-      // YouTube URL format: https://www.youtube.com/watch?v={videoId}
-      return `https://www.youtube.com/watch?v=${postId}`;
+      // YouTube Shorts URL format: https://www.youtube.com/shorts/{videoId}
+      return `https://www.youtube.com/shorts/${postId}`;
     
     case 'instagram':
       // Instagram URL format: https://www.instagram.com/p/{shortcode}/
@@ -1780,9 +1780,10 @@ function isYouTubeTokenExpired(account: SocialAccount): boolean {
 }
 
 /**
- * Publish to YouTube
- * YouTube primarily supports video uploads, so we'll upload the first video from mediaUrls
- * If no video is provided, we'll throw an error explaining that YouTube requires video content
+ * Publish to YouTube Shorts
+ * YouTube Shorts requires vertical video uploads (9:16 aspect ratio, max 60 seconds)
+ * We'll upload the first video from mediaUrls and automatically add #Shorts hashtag
+ * If no video is provided, we'll throw an error explaining that YouTube Shorts requires video content
  */
 export async function publishToYouTube(account: SocialAccount, post: ScheduledPost): Promise<{ postId?: string; publishedUrl?: string } | undefined> {
   // Proactively refresh token if expired or about to expire
@@ -1798,7 +1799,7 @@ export async function publishToYouTube(account: SocialAccount, post: ScheduledPo
     }
   }
 
-  console.log('Publishing to YouTube:', {
+  console.log('Publishing to YouTube Shorts:', {
     accountName: account.accountName,
     accountId: account.accountId,
     hasAccessToken: !!account.accessToken,
@@ -1807,15 +1808,26 @@ export async function publishToYouTube(account: SocialAccount, post: ScheduledPo
   });
 
   if (!account.accessToken) {
-    console.error('No access token for YouTube account:', account.accountName);
-    throw new Error(`No YouTube access token found for account: ${account.accountName}`);
+    console.error('No access token for YouTube Shorts account:', account.accountName);
+    throw new Error(`No YouTube Shorts access token found for account: ${account.accountName}`);
   }
 
   const postText = post.content?.text?.trim() || '';
+  const shortsHashtagRegex = /#shorts\b/i;
+  const ensureShortsInTitle = (title: string) => {
+    const baseTitle = title || `Short from ${new Date().toLocaleDateString()}`;
+    return shortsHashtagRegex.test(baseTitle) ? baseTitle : `${baseTitle} #Shorts`.trim();
+  };
+  const ensureShortsInDescription = (description: string) => {
+    if (!description) {
+      return '#Shorts';
+    }
+    return shortsHashtagRegex.test(description) ? description : `${description}\n\n#Shorts`;
+  };
   
-  // YouTube requires video content - check if we have video media
+  // YouTube Shorts requires video content - check if we have video media
   if (!post.content?.mediaUrls || post.content.mediaUrls.length === 0) {
-    throw new Error('YouTube requires video content. Please add a video file to your post.');
+    throw new Error('YouTube Shorts requires video content. Please add a video file to your post.');
   }
 
   // Find the first video file
@@ -1864,7 +1876,7 @@ export async function publishToYouTube(account: SocialAccount, post: ScheduledPo
   }
 
   if (!videoPath) {
-    throw new Error('No video file found in post media. YouTube requires video content.');
+    throw new Error('No video file found in post media. YouTube Shorts requires video content.');
   }
 
   console.log('Found video file:', { videoPath, videoContentType });
@@ -1880,10 +1892,16 @@ export async function publishToYouTube(account: SocialAccount, post: ScheduledPo
     contentType: videoContentType
   });
 
-  // Prepare video metadata for YouTube
-  const videoTitle = postText || `Post from ${new Date().toLocaleDateString()}`;
-  const videoDescription = postText || '';
-  const videoTags = post.content.hashtags?.join(',') || '';
+  // Prepare video metadata for YouTube Shorts
+  const videoTitle = ensureShortsInTitle(postText);
+  const videoDescription = ensureShortsInDescription(postText);
+  const normalizedTags =
+    post.content?.hashtags
+      ?.map(tag => tag.replace(/^#/, '').trim().substring(0, 30))
+      .filter(Boolean) ?? [];
+  if (!normalizedTags.some(tag => tag.toLowerCase() === 'shorts')) {
+    normalizedTags.push('Shorts');
+  }
 
   // YouTube Data API v3 - Resumable upload
   // Step 1: Initialize resumable upload
@@ -1891,7 +1909,7 @@ export async function publishToYouTube(account: SocialAccount, post: ScheduledPo
     snippet: {
       title: videoTitle.substring(0, 100), // YouTube title limit is 100 chars
       description: videoDescription.substring(0, 5000), // YouTube description limit is 5000 chars
-      tags: videoTags.split(',').map(tag => tag.trim().substring(0, 30)).filter(Boolean),
+      tags: normalizedTags,
       categoryId: '22', // People & Blogs category
     },
     status: {
@@ -1982,7 +2000,7 @@ export async function publishToYouTube(account: SocialAccount, post: ScheduledPo
           expiresAt: admin.firestore.FieldValue.delete(),
         });
         
-        throw new Error('YouTube access token has expired. Please reconnect your YouTube account in Settings > Social Connections.');
+        throw new Error('YouTube Shorts access token has expired. Please reconnect your YouTube Shorts account in Settings > Social Connections.');
       }
     }
 
@@ -2508,6 +2526,7 @@ export async function publishToFacebook(account: SocialAccount, post: ScheduledP
   // Process media if available - Facebook supports both photos and videos
   let photoId: string | null = null;
   let videoId: string | null = null;
+  let videoPublished = false; // Track if we've already published a video
   if (post.content?.mediaUrls && post.content.mediaUrls.length > 0) {
     // Find the first media file (prioritize video over image)
     for (const mediaUrl of post.content.mediaUrls) {
@@ -2518,8 +2537,10 @@ export async function publishToFacebook(account: SocialAccount, post: ScheduledP
         }
 
         const path = decodeURIComponent(pathMatch[1]);
+        const lastSegment = path.split('/').pop() || '';
         const isImage = /\.(jpg|jpeg|png|gif|webp|bmp)$/i.test(path);
         const isVideo = /\.(mp4|mov|avi|wmv|flv|webm|mkv|m4v|3gp)$/i.test(path);
+        const originalFileName = lastSegment || (isVideo ? 'video-upload' : 'image-upload');
         
         if (!isImage && !isVideo) {
           continue;
@@ -2536,7 +2557,9 @@ export async function publishToFacebook(account: SocialAccount, post: ScheduledP
         // Download media
         const [fileBuffer] = await file.download();
         const [metadata] = await file.getMetadata();
-        const contentType = metadata.contentType || (isVideo ? 'video/mp4' : 'image/jpeg');
+        const extension = originalFileName.includes('.') ? originalFileName.split('.').pop()?.toLowerCase() : undefined;
+        const contentType = resolveMediaContentType(metadata.contentType, extension, isVideo);
+        const safeFileName = ensureMediaFileName(originalFileName, extension, isVideo);
 
         // Convert Buffer to ArrayBuffer
         const arrayBuffer = fileBuffer.buffer.slice(
@@ -2545,12 +2568,17 @@ export async function publishToFacebook(account: SocialAccount, post: ScheduledP
         ) as ArrayBuffer;
 
         if (isVideo) {
-          // Step 1: Upload video to Facebook
+          // Step 1: Upload and publish video directly to Facebook
+          // Facebook videos must be published directly with the message, not attached to feed posts
           const formData = new FormData();
-          formData.append('source', new Blob([arrayBuffer], { type: contentType }));
+          formData.append('source', new Blob([arrayBuffer], { type: contentType }), safeFileName);
           formData.append('access_token', account.accessToken);
-          formData.append('title', postText.substring(0, 100) || 'Video post');
-          formData.append('description', postText.substring(0, 500) || '');
+          formData.append('published', 'true'); // Publish directly
+          formData.append('description', postText); // Post text as description
+          // Also include message parameter (some Facebook API versions prefer this)
+          if (postText) {
+            formData.append('message', postText);
+          }
 
           const videoUploadResponse = await fetch(
             `https://graph.facebook.com/v18.0/${account.accountId}/videos`,
@@ -2562,18 +2590,38 @@ export async function publishToFacebook(account: SocialAccount, post: ScheduledP
 
           if (videoUploadResponse.ok) {
             const videoData = await videoUploadResponse.json();
-            videoId = videoData.id;
-            console.log('✓ Facebook video uploaded successfully:', videoId);
-            break; // Use first video
+            console.log('Facebook video upload response:', JSON.stringify(videoData, null, 2));
+            videoId = videoData.id || videoData.video_id || videoData.post_id;
+            if (!videoId) {
+              console.error('Facebook video upload succeeded but no ID returned:', videoData);
+              throw new Error('Facebook video upload succeeded but no post ID was returned');
+            }
+            videoPublished = true;
+            console.log('✓ Facebook video uploaded and published successfully:', videoId);
+            // For videos, we return immediately since the video is already published
+            const publishedUrl = videoId ? constructPlatformUrl('facebook', videoId, account) : undefined;
+            return { postId: videoId, publishedUrl };
           } else {
             const errorText = await videoUploadResponse.text();
-            console.error('Facebook video upload error:', errorText);
-            continue;
+            let errorJson = null;
+            try {
+              errorJson = JSON.parse(errorText);
+            } catch (e) {
+              // Not JSON, use text as-is
+            }
+            console.error('Facebook video upload error:', {
+              status: videoUploadResponse.status,
+              statusText: videoUploadResponse.statusText,
+              error: errorText,
+              errorJson
+            });
+            // Don't continue - throw error so we know video upload failed
+            throw new Error(`Facebook video upload failed (${videoUploadResponse.status}): ${errorText}`);
           }
         } else if (isImage) {
           // Step 1: Upload photo to Facebook
           const formData = new FormData();
-          formData.append('source', new Blob([arrayBuffer], { type: contentType }));
+          formData.append('source', new Blob([arrayBuffer], { type: contentType }), safeFileName);
           formData.append('access_token', account.accessToken);
           formData.append('published', 'false'); // Don't publish yet, we'll use it in the post
 
@@ -2605,6 +2653,14 @@ export async function publishToFacebook(account: SocialAccount, post: ScheduledP
 
   // Publish to Facebook Page using the Graph API
   // All Facebook accounts are now pages only
+  // Note: Videos are already published directly above, so this only handles text-only posts or posts with photos
+  if (videoPublished) {
+    // Video was already published, should have returned earlier
+    // This is a safety check in case we somehow reach here
+    console.warn('Video was already published but reached feed post creation - this should not happen');
+    return undefined;
+  }
+  
   const endpoint = `https://graph.facebook.com/v18.0/${account.accountId}/feed`;
 
   interface FacebookPayload {
@@ -2618,12 +2674,8 @@ export async function publishToFacebook(account: SocialAccount, post: ScheduledP
     access_token: account.accessToken
   };
 
-  // Prioritize video over photo
-  if (videoId) {
-    // For videos, we need to publish the video directly (it's already published when uploaded)
-    // But we can still create a post referencing it
-    payload.attached_media = [{ media_fbid: videoId }];
-  } else if (photoId) {
+  // Attach photo if available (videos are handled separately above)
+  if (photoId) {
     // Attach the uploaded photo to the post
     payload.attached_media = [{ media_fbid: photoId }];
   }
@@ -2672,6 +2724,48 @@ export async function publishToFacebook(account: SocialAccount, post: ScheduledP
   console.log(`✓ Successfully published to Facebook page: ${account.accountName}, post ID: ${postId || ''}`);
   
   return postId ? { postId, publishedUrl } : undefined;
+}
+
+const VIDEO_CONTENT_TYPE_MAP: Record<string, string> = {
+  mp4: 'video/mp4',
+  mov: 'video/quicktime',
+  avi: 'video/x-msvideo',
+  wmv: 'video/x-ms-wmv',
+  flv: 'video/x-flv',
+  webm: 'video/webm',
+  mkv: 'video/x-matroska',
+  m4v: 'video/x-m4v',
+  '3gp': 'video/3gpp'
+};
+
+const IMAGE_CONTENT_TYPE_MAP: Record<string, string> = {
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  png: 'image/png',
+  gif: 'image/gif',
+  webp: 'image/webp',
+  bmp: 'image/bmp'
+};
+
+function resolveMediaContentType(existing: string | undefined, extension: string | undefined, isVideo: boolean): string {
+  const sanitizedExisting = existing && existing !== 'application/octet-stream' ? existing : undefined;
+  if (sanitizedExisting) return sanitizedExisting;
+
+  if (extension) {
+    const map = isVideo ? VIDEO_CONTENT_TYPE_MAP : IMAGE_CONTENT_TYPE_MAP;
+    const mapped = map[extension];
+    if (mapped) return mapped;
+  }
+
+  return isVideo ? 'video/mp4' : 'image/jpeg';
+}
+
+function ensureMediaFileName(original: string, extension: string | undefined, isVideo: boolean): string {
+  const baseName = original || (isVideo ? 'video-upload' : 'image-upload');
+  if (extension) return baseName;
+
+  const defaultExtension = isVideo ? 'mp4' : 'jpg';
+  return `${baseName}.${defaultExtension}`;
 }
 
 /**

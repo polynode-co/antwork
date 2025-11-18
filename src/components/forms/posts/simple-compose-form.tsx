@@ -920,17 +920,30 @@ export function SimpleComposeForm({
                   if (specs) {
                     Object.values(specs.mediaTypes).forEach(typeSpec => {
                       if (typeSpec) {
-                        typeSpec.mimeTypes.forEach(mime => acceptTypes.add(mime))
+                        typeSpec.mimeTypes.forEach(mime => {
+                          // Exclude SVG and WebP files
+                          if (mime !== 'image/svg+xml' && mime !== 'image/webp') {
+                            acceptTypes.add(mime)
+                          }
+                        })
                       }
                     })
                   }
                 })
 
-                // If no platforms selected, allow common types
+                // If no platforms selected, allow common types (excluding SVG and WebP)
                 if (acceptTypes.size === 0) {
-                  input.accept = 'image/*,video/*'
+                  // Use specific image types instead of image/* to exclude SVG and WebP
+                  input.accept = 'image/jpeg,image/jpg,image/png,image/gif,image/avif,image/apng,video/*'
                 } else {
-                  input.accept = Array.from(acceptTypes).join(',')
+                  // Filter out image/* and replace with specific types if needed, or just join
+                  const filteredTypes = Array.from(acceptTypes).filter(type => type !== 'image/svg+xml' && type !== 'image/webp')
+                  // If we have image/*, replace it with specific image types excluding SVG and WebP
+                  if (filteredTypes.includes('image/*')) {
+                    filteredTypes.splice(filteredTypes.indexOf('image/*'), 1)
+                    filteredTypes.push('image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/avif', 'image/apng')
+                  }
+                  input.accept = filteredTypes.join(',')
                 }
 
                 input.onchange = (e) => {
@@ -945,6 +958,11 @@ export function SimpleComposeForm({
                     // Reject SVG files
                     if (file.type === 'image/svg+xml' || file.name.toLowerCase().endsWith('.svg')) {
                       validationErrors.push(`${file.name}: SVG files are not allowed`)
+                      return
+                    }
+                    // Reject WebP files
+                    if (file.type === 'image/webp' || file.name.toLowerCase().endsWith('.webp')) {
+                      validationErrors.push(`${file.name}: WebP files are not allowed`)
                       return
                     }
 

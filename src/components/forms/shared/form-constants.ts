@@ -8,7 +8,7 @@ export const FORM_CONSTANTS = {
     SUBJECT: 100
   },
   
-  PLATFORMS: ['X', 'LinkedIn', 'Facebook', 'Threads', 'YouTube'] as const,
+  PLATFORMS: ['X', 'LinkedIn', 'Facebook', 'Threads', 'YouTube Shorts'] as const,
   
   POSTING_FREQUENCIES: [
     { value: 'daily', label: 'Daily' },

@@ -237,19 +237,19 @@ export const PLATFORM_SPECS: Record<string, PlatformMediaSpecs> = {
 
   youtube: {
     platform: 'youtube',
-    displayName: 'YouTube',
+    displayName: 'YouTube Shorts',
     mediaTypes: {
       video: {
         extensions: ['.mp4', '.mov', '.avi', '.wmv', '.flv', '.webm', '.mkv', '.m4v', '.3gp'],
         mimeTypes: ['video/mp4', 'video/quicktime', 'video/x-msvideo', 'video/x-ms-wmv', 'video/x-flv', 'video/webm', 'video/x-matroska', 'video/mp4', 'video/3gpp'],
         maxSizeBytes: 32 * 1024 * 1024 * 1024, // 32 GB
         maxSizeHuman: '32 GB',
-        maxResolution: { width: 7680, height: 4320 }, // 8K
-        aspectRatios: ['16:9'],
-        maxDurationSeconds: 43200, // 12 hours
+        maxResolution: { width: 1080, height: 1920 }, // Shorts optimized
+        aspectRatios: ['9:16'],
+        maxDurationSeconds: 60, // Shorts must be <= 60 seconds
         maxItemsPerPost: 1,
         canMixWith: [],
-        required: true, // YouTube requires video
+        required: true, // YouTube Shorts requires video
       },
     },
     canMixImageAndVideo: false,

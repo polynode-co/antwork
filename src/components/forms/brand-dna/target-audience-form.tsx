@@ -41,7 +41,7 @@ const DECISION_STYLE_OPTIONS = [
 ]
 
 const PLATFORM_OPTIONS = [
-  'Instagram', 'LinkedIn', 'TikTok', 'YouTube', 'Twitter/X', 'Facebook', 
+  'Instagram', 'LinkedIn', 'TikTok', 'YouTube Shorts', 'Twitter/X', 'Facebook', 
   'Pinterest', 'Reddit', 'Discord', 'Threads'
 ]
 

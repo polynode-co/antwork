@@ -46,7 +46,7 @@ export function getPlatformDisplayName(platform: string): string {
     case 'threads':
       return 'Threads'
     case 'youtube':
-      return 'YouTube'
+      return 'YouTube Shorts'
     case 'instagram':
       return 'Instagram'
     case 'reddit':

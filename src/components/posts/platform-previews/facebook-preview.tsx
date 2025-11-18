@@ -1,11 +1,46 @@
 'use client'
 
-import React from 'react'
+import React, { useState, useEffect } from 'react'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import Image from 'next/image'
 import { ScheduledPost, SocialAccount } from '@/types/database'
+import { Globe, MoreHorizontal, ThumbsUp, MessageCircle, Share2, Loader2 } from 'lucide-react'
 import { useVideoHandling } from './use-video-handling'
 import { renderTextWithLinks } from './render-text-with-links'
+
+interface LinkMetadata {
+  title?: string
+  description?: string
+  image?: string
+  url: string
+  siteName?: string
+}
+
+// Extract URLs from text content
+function extractUrls(text: string): string[] {
+  const urlRegex = /(https?:\/\/[^\s]+)/g
+  const matches = text.match(urlRegex)
+  return matches || []
+}
+
+// Get domain from URL
+function getDomain(url: string): string {
+  try {
+    const urlObj = new URL(url)
+    return urlObj.hostname.replace('www.', '')
+  } catch {
+    return url
+  }
+}
+
+// Get site name from domain
+function getSiteName(domain: string): string {
+  const parts = domain.split('.')
+  if (parts.length >= 2) {
+    return parts[parts.length - 2].charAt(0).toUpperCase() + parts[parts.length - 2].slice(1)
+  }
+  return domain
+}
 
 interface FacebookPreviewProps {
   post: ScheduledPost
@@ -22,9 +57,77 @@ export function FacebookPreview({ post, account, mediaTypes, theme = 'light' }: 
 
   const { videoUrls, imageUrls, videoSignedUrls, videoLoadingStates } = useVideoHandling(mediaUrls, mediaTypes)
   const hasVideos = videoUrls.length > 0
-  const hasImages = imageUrls.length > 0 && !hasVideos
+  const hasImages = imageUrls.length > 0
+  const hasMedia = hasVideos || hasImages
+  
+  // Create combined media array preserving original order
+  const combinedMedia: Array<{ url: string; type: 'image' | 'video'; index: number }> = []
+  mediaUrls.forEach((url, index) => {
+    const mediaType = mediaTypes?.get(url)
+    if (mediaType === 'video' && videoUrls.includes(url)) {
+      combinedMedia.push({ url, type: 'video', index })
+    } else if (imageUrls.includes(url)) {
+      combinedMedia.push({ url, type: 'image', index })
+    }
+  })
+  
+  // Extract URLs from content - only use the last URL for link preview
+  const allUrls = extractUrls(displayContent)
+  const lastUrl = allUrls.length > 0 ? allUrls[allUrls.length - 1] : null
+  const hasLinks = !!lastUrl
+
+  // State for link metadata
+  const [linkMetadata, setLinkMetadata] = useState<LinkMetadata | null>(null)
+  const [isLoadingMetadata, setIsLoadingMetadata] = useState(false)
+  const [imageError, setImageError] = useState(false)
+
+  // Fetch link metadata when lastUrl changes (only if no media is attached)
+  useEffect(() => {
+    // Don't fetch link metadata if media is attached - media takes precedence
+    if (!lastUrl || hasMedia) {
+      setLinkMetadata(null)
+      setIsLoadingMetadata(false)
+      setImageError(false)
+      return
+    }
+
+    setIsLoadingMetadata(true)
+    setImageError(false)
+
+    fetch(`/api/link/metadata?url=${encodeURIComponent(lastUrl)}`)
+      .then(async (res) => {
+        if (!res.ok) {
+          throw new Error('Failed to fetch metadata')
+        }
+        const data = await res.json()
+        setLinkMetadata(data)
+      })
+      .catch((error) => {
+        console.error('Error fetching link metadata:', error)
+        // Fallback to basic domain info
+        const domain = getDomain(lastUrl)
+        const siteName = getSiteName(domain)
+        setLinkMetadata({
+          url: lastUrl,
+          siteName,
+        })
+      })
+      .finally(() => {
+        setIsLoadingMetadata(false)
+      })
+  }, [lastUrl, hasMedia])
   
   const isDark = theme === 'dark'
+
+  // Format date like "January 30"
+  const formatFacebookDate = (date: Date) => {
+    return date.toLocaleDateString('en-US', {
+      month: 'long',
+      day: 'numeric',
+    })
+  }
+
+  const displayDate = post.scheduledFor ? formatFacebookDate(post.scheduledFor) : 'Just now'
 
   return (
     <div className={`${isDark ? 'bg-black border-gray-700' : 'bg-white border-gray-300'} border rounded-lg flex flex-col h-full`}>
@@ -36,71 +139,269 @@ export function FacebookPreview({ post, account, mediaTypes, theme = 'light' }: 
                 {userName.charAt(0).toUpperCase()}
               </AvatarFallback>
             </Avatar>
-            <div className="flex-1">
-              <div className={`font-semibold ${isDark ? 'text-white' : 'text-palette-navy'}`}>{userName}</div>
-              <div className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>Just now · 🌎</div>
+            <div className="flex-1 min-w-0">
+              <div className={`font-semibold text-[15px] leading-tight mb-0.5 ${isDark ? 'text-white' : 'text-black'}`}>{userName}</div>
+              <div className="flex items-center gap-1">
+                <span className={`text-[13px] ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>{displayDate}</span>
+                <Globe className={`h-3 w-3 ${isDark ? 'text-gray-400' : 'text-gray-600'}`} />
+              </div>
             </div>
+            <button className={`p-1 flex-shrink-0 ${isDark ? 'text-gray-400 hover:text-gray-300' : 'text-gray-500 hover:text-gray-700'}`}>
+              <MoreHorizontal className="h-5 w-5" />
+            </button>
           </div>
         
-        <p className={`whitespace-pre-wrap break-words mb-3 ${isDark ? 'text-white' : 'text-palette-navy'}`}>
+        <p className={`text-[15px] leading-[1.38] whitespace-pre-wrap break-words ${isDark ? 'text-white' : 'text-black'}`}>
           {renderTextWithLinks(displayContent, isDark)}
         </p>
+
+        {/* Link Preview - Only show the last URL (not when media is attached) */}
+        {hasLinks && lastUrl && !hasMedia && (
+          <div className={`border rounded-lg overflow-hidden mt-3 transition-colors cursor-pointer ${isDark ? 'border-gray-700 hover:bg-gray-900' : 'border-gray-200 hover:bg-gray-50'}`}>
+            {isLoadingMetadata ? (
+              <div className="flex items-center justify-center p-8">
+                <Loader2 className="h-5 w-5 animate-spin text-gray-400" />
+              </div>
+            ) : linkMetadata ? (
+              <div className="flex">
+                {/* Left side - image or icon */}
+                {linkMetadata.image && !imageError ? (
+                  <div className="w-32 h-32 flex-shrink-0 relative bg-gray-100">
+                    <Image
+                      src={`/api/image/proxy-external?url=${encodeURIComponent(linkMetadata.image)}`}
+                      alt={linkMetadata.title || ''}
+                      fill
+                      className="object-cover"
+                      sizes="128px"
+                      unoptimized
+                      onError={() => {
+                        console.error('Image load error:', linkMetadata.image)
+                        setImageError(true)
+                      }}
+                      onLoad={(e) => {
+                        const img = e.target as HTMLImageElement
+                        if (img.naturalWidth === 1 && img.naturalHeight === 1) {
+                          setImageError(true)
+                        }
+                      }}
+                    />
+                  </div>
+                ) : (
+                  <div className="w-20 bg-blue-100 flex items-center justify-center flex-shrink-0">
+                    <div className="w-10 h-10 bg-blue-600 rounded-full flex items-center justify-center">
+                      <span className="text-white font-semibold text-sm">
+                        {(linkMetadata.siteName || getSiteName(getDomain(lastUrl))).charAt(0).toUpperCase()}
+                      </span>
+                    </div>
+                  </div>
+                )}
+                {/* Right side - content */}
+                <div className={`flex-1 p-3 min-w-0 ${isDark ? 'bg-gray-900' : 'bg-white'}`}>
+                  {linkMetadata.title && (
+                    <div className={`font-semibold text-sm mb-1 line-clamp-2 ${isDark ? 'text-white' : 'text-gray-900'}`}>
+                      {linkMetadata.title}
+                    </div>
+                  )}
+                  {linkMetadata.description && (
+                    <div className={`text-xs mb-1 line-clamp-2 ${isDark ? 'text-gray-300' : 'text-gray-600'}`}>
+                      {linkMetadata.description}
+                    </div>
+                  )}
+                  <div className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>
+                    {linkMetadata.siteName || getDomain(lastUrl)}
+                  </div>
+                </div>
+              </div>
+            ) : (
+              // Fallback when metadata fetch fails
+              <div className="flex">
+                <div className="w-20 bg-blue-100 flex items-center justify-center flex-shrink-0">
+                  <div className="w-10 h-10 bg-blue-600 rounded-full flex items-center justify-center">
+                    <span className="text-white font-semibold text-sm">
+                      {getSiteName(getDomain(lastUrl)).charAt(0).toUpperCase()}
+                    </span>
+                  </div>
+                </div>
+                <div className={`flex-1 p-3 ${isDark ? 'bg-gray-900' : 'bg-white'}`}>
+                  <div className={`font-semibold text-sm mb-0.5 ${isDark ? 'text-white' : 'text-gray-900'}`}>
+                    {getSiteName(getDomain(lastUrl))}
+                  </div>
+                  <div className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>{getDomain(lastUrl)}</div>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
-      {/* Videos */}
-      {hasVideos && (
-        <div className={`border-t flex-shrink-0 ${isDark ? 'border-gray-700' : 'border-gray-200'}`}>
-          {videoUrls.map((url, index) => {
-            const videoUrl = videoSignedUrls.get(url) || url
-            const isLoading = videoLoadingStates.get(url) ?? false
+      {/* Mixed Media (Images and Videos) */}
+      {hasMedia && (() => {
+        const totalMedia = combinedMedia.length
+        
+        // Helper function to render a single media item
+        const renderMediaItem = (item: { url: string; type: 'image' | 'video'; index: number }, className: string, sizes?: string) => {
+          if (item.type === 'video') {
+            const videoUrl = videoSignedUrls.get(item.url) || item.url
+            const isLoading = videoLoadingStates.get(item.url) ?? false
             return (
-              <div key={`video-${index}`} className="relative bg-black aspect-video">
+              <div className={className}>
                 {isLoading ? (
-                  <div className="w-full h-full flex items-center justify-center">
+                  <div className="w-full h-full flex items-center justify-center bg-black">
                     <div className="text-sm text-gray-400">Loading video...</div>
                   </div>
                 ) : (
                   <video
                     src={videoUrl}
                     controls
-                    className="w-full h-full object-contain"
+                    className="w-full h-full object-cover"
                     preload="metadata"
                     playsInline
                   />
                 )}
               </div>
             )
-          })}
-        </div>
-      )}
+          } else {
+            return (
+              <div className={className}>
+                <Image
+                  src={item.url}
+                  alt=""
+                  fill
+                  className="object-cover"
+                  sizes={sizes || "(max-width: 600px) 500px, 500px"}
+                />
+              </div>
+            )
+          }
+        }
 
-      {/* Images */}
-      {hasImages && (
-        <div className={`border-t flex-shrink-0 ${isDark ? 'border-gray-700' : 'border-gray-200'}`}>
-          {imageUrls.map((url, index) => (
-            <div key={index} className="relative bg-black aspect-video">
-              <Image
-                src={url}
-                alt=""
-                fill
-                className="object-contain"
-                sizes="(max-width: 600px) 500px, 500px"
-              />
+        // Single media: full width
+        if (totalMedia === 1) {
+          return (
+            <div className={`border-t flex-shrink-0 ${isDark ? 'border-gray-700' : 'border-gray-200'}`}>
+              <div className="relative bg-gray-100 w-full aspect-video">
+                {renderMediaItem(combinedMedia[0], "relative w-full h-full")}
+              </div>
             </div>
-          ))}
-        </div>
-      )}
+          )
+        }
+        
+        // Two media: side by side
+        if (totalMedia === 2) {
+          return (
+            <div className={`border-t flex-shrink-0 ${isDark ? 'border-gray-700' : 'border-gray-200'}`}>
+              <div className="grid grid-cols-2 gap-0.5 w-full aspect-video">
+                {combinedMedia.map((item) => (
+                  <React.Fragment key={`media-${item.index}`}>
+                    {renderMediaItem(item, "relative bg-gray-100 w-full h-full", "(max-width: 600px) 250px, 300px")}
+                  </React.Fragment>
+                ))}
+              </div>
+            </div>
+          )
+        }
+        
+        // Three media: large on top, 2 below side by side
+        if (totalMedia === 3) {
+          return (
+            <div className={`border-t flex-shrink-0 ${isDark ? 'border-gray-700' : 'border-gray-200'}`}>
+              <div className="grid grid-cols-2 gap-0.5 w-full" style={{ aspectRatio: '4/3' }}>
+                <div className="relative bg-gray-100 col-span-2 w-full h-full">
+                  {renderMediaItem(combinedMedia[0], "relative w-full h-full", "(max-width: 600px) 500px, 500px")}
+                </div>
+                {combinedMedia.slice(1, 3).map((item) => (
+                  <React.Fragment key={`media-${item.index}`}>
+                    {renderMediaItem(item, "relative bg-gray-100 w-full h-full", "(max-width: 600px) 250px, 300px")}
+                  </React.Fragment>
+                ))}
+              </div>
+            </div>
+          )
+        }
+        
+        // Four media: 2x2 grid
+        if (totalMedia === 4) {
+          return (
+            <div className={`border-t flex-shrink-0 ${isDark ? 'border-gray-700' : 'border-gray-200'}`}>
+              <div className="grid grid-cols-2 gap-0.5 w-full aspect-square">
+                {combinedMedia.map((item) => (
+                  <React.Fragment key={`media-${item.index}`}>
+                    {renderMediaItem(item, "relative bg-gray-100 w-full h-full", "(max-width: 600px) 250px, 300px")}
+                  </React.Fragment>
+                ))}
+              </div>
+            </div>
+          )
+        }
+        
+        // Five media: 2 on top row, 3 on bottom row
+        if (totalMedia === 5) {
+          return (
+            <div className={`border-t flex-shrink-0 ${isDark ? 'border-gray-700' : 'border-gray-200'}`}>
+              <div className="grid grid-cols-6 gap-0.5 w-full" style={{ aspectRatio: '3/2' }}>
+                {/* Top row: 2 media, each spans 3 columns */}
+                {combinedMedia.slice(0, 2).map((item) => (
+                  <React.Fragment key={`media-${item.index}`}>
+                    {renderMediaItem(item, "relative bg-gray-100 col-span-3 w-full h-full", "(max-width: 600px) 300px, 300px")}
+                  </React.Fragment>
+                ))}
+                {/* Bottom row: 3 media, each spans 2 columns */}
+                {combinedMedia.slice(2, 5).map((item) => (
+                  <React.Fragment key={`media-${item.index}`}>
+                    {renderMediaItem(item, "relative bg-gray-100 col-span-2 w-full h-full", "(max-width: 600px) 200px, 200px")}
+                  </React.Fragment>
+                ))}
+              </div>
+            </div>
+          )
+        }
+        
+        // Six or more media: 5 media (2+3 layout) with +N overlay on last cell
+        return (
+          <div className={`border-t flex-shrink-0 ${isDark ? 'border-gray-700' : 'border-gray-200'}`}>
+            <div className="grid grid-cols-6 gap-0.5 w-full" style={{ aspectRatio: '3/2' }}>
+              {/* Top row: 2 media, each spans 3 columns */}
+              {combinedMedia.slice(0, 2).map((item) => (
+                <React.Fragment key={`media-${item.index}`}>
+                  {renderMediaItem(item, "relative bg-gray-100 col-span-3 w-full h-full", "(max-width: 600px) 300px, 300px")}
+                </React.Fragment>
+              ))}
+              {/* Bottom row: 3 media, each spans 2 columns */}
+              {combinedMedia.slice(2, 5).map((item, index) => {
+                const isLast = index === 2 && totalMedia > 5
+                const remainingCount = totalMedia - 5
+                
+                return (
+                  <div key={`media-${item.index}`} className="relative bg-gray-100 col-span-2 w-full h-full">
+                    {renderMediaItem(item, "relative w-full h-full", "(max-width: 600px) 200px, 200px")}
+                    {isLast && (
+                      <div className="absolute inset-0 bg-black/60 flex items-center justify-center z-10">
+                        <span className="text-white text-2xl font-semibold">
+                          +{remainingCount}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                )
+              })}
+            </div>
+          </div>
+        )
+      })()}
 
-      <div className={`p-2 border-t flex-shrink-0 ${isDark ? 'border-gray-700 bg-black' : 'border-gray-200'}`}>
+      <div className={`px-4 py-3 border-t flex-shrink-0 ${isDark ? 'border-gray-700 bg-black' : 'border-gray-200'}`}>
         <div className="flex items-center justify-around">
-          <button className={`flex items-center gap-2 py-2 px-4 rounded transition-colors ${isDark ? 'hover:bg-gray-800 text-gray-300' : 'hover:bg-gray-100 text-gray-600'}`}>
-            <span className="text-sm font-medium">👍 Like</span>
+          <button className={`flex items-center gap-2 py-1 px-3 rounded transition-colors ${isDark ? 'hover:bg-gray-800 text-gray-300' : 'hover:bg-gray-100 text-gray-600'}`}>
+            <ThumbsUp className={`h-5 w-5 ${isDark ? 'text-gray-300' : 'text-gray-600'}`} />
+            <span className={`text-sm font-medium ${isDark ? 'text-gray-300' : 'text-gray-600'}`}>Like</span>
           </button>
-          <button className={`flex items-center gap-2 py-2 px-4 rounded transition-colors ${isDark ? 'hover:bg-gray-800 text-gray-300' : 'hover:bg-gray-100 text-gray-600'}`}>
-            <span className="text-sm font-medium">💬 Comment</span>
+          <button className={`flex items-center gap-2 py-1 px-3 rounded transition-colors ${isDark ? 'hover:bg-gray-800 text-gray-300' : 'hover:bg-gray-100 text-gray-600'}`}>
+            <MessageCircle className={`h-5 w-5 ${isDark ? 'text-gray-300' : 'text-gray-600'}`} />
+            <span className={`text-sm font-medium ${isDark ? 'text-gray-300' : 'text-gray-600'}`}>Comment</span>
           </button>
-          <button className={`flex items-center gap-2 py-2 px-4 rounded transition-colors ${isDark ? 'hover:bg-gray-800 text-gray-300' : 'hover:bg-gray-100 text-gray-600'}`}>
-            <span className="text-sm font-medium">↗️ Share</span>
+          <button className={`flex items-center gap-2 py-1 px-3 rounded transition-colors ${isDark ? 'hover:bg-gray-800 text-gray-300' : 'hover:bg-gray-100 text-gray-600'}`}>
+            <Share2 className={`h-5 w-5 ${isDark ? 'text-gray-300' : 'text-gray-600'}`} />
+            <span className={`text-sm font-medium ${isDark ? 'text-gray-300' : 'text-gray-600'}`}>Share</span>
           </button>
         </div>
       </div>

@@ -714,7 +714,7 @@ export default function MediaPage() {
                 id="media-upload"
                 type="file"
                 multiple
-                accept="image/*,video/*"
+                accept="image/jpeg,image/jpg,image/png,image/gif,image/avif,image/apng,video/*"
                 onChange={handleFileSelect}
                 className="border-gray-300"
               />

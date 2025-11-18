@@ -524,7 +524,7 @@ export function LinkedInPreview({ post, account, mediaTypes, theme = 'light' }: 
       {/* Action Buttons */}
       <div className={`flex items-center justify-center border-t px-4 py-3 flex-shrink-0 ${isDark ? 'border-gray-700 bg-black' : 'border-gray-200'}`}>
         {/* Profile picture with dropdown */}
-        <button className={`flex items-center justify-center gap-1 mr-4 flex-shrink-0 rounded-lg px-1.5 py-1 transition-colors ${isDark ? 'hover:bg-gray-800' : 'hover:bg-black/5'}`}>
+        <button className={`flex items-center justify-center gap-1 mr-4 flex-shrink-0 rounded-lg px-1.5 py-0.5 transition-colors ${isDark ? 'hover:bg-gray-800' : 'hover:bg-black/5'}`}>
           <Avatar className="w-8 h-8">
             <AvatarImage src={userAvatar} />
             <AvatarFallback className="bg-[#0A66C2] text-white text-xs">
@@ -536,19 +536,19 @@ export function LinkedInPreview({ post, account, mediaTypes, theme = 'light' }: 
         
         {/* Action buttons */}
         <div className="flex items-center justify-center flex-1">
-          <button className={`flex-1 flex items-center justify-center gap-2 py-2 rounded transition-colors ${isDark ? 'hover:bg-gray-800 text-gray-300' : 'hover:bg-black/5 text-gray-700'}`}>
+          <button className={`flex-1 flex items-center justify-center gap-2 py-1 rounded transition-colors ${isDark ? 'hover:bg-gray-800 text-gray-300' : 'hover:bg-black/5 text-gray-700'}`}>
             <ThumbsUp className={`h-5 w-5 ${isDark ? 'text-gray-300' : 'text-gray-700'}`} />
             <span className={`text-sm font-medium ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Like</span>
           </button>
-          <button className={`flex-1 flex items-center justify-center gap-2 py-2 rounded transition-colors ${isDark ? 'hover:bg-gray-800 text-gray-300' : 'hover:bg-black/5 text-gray-700'}`}>
+          <button className={`flex-1 flex items-center justify-center gap-2 py-1 rounded transition-colors ${isDark ? 'hover:bg-gray-800 text-gray-300' : 'hover:bg-black/5 text-gray-700'}`}>
             <MessageCircle className={`h-5 w-5 ${isDark ? 'text-gray-300' : 'text-gray-700'}`} />
             <span className={`text-sm font-medium ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Comment</span>
           </button>
-          <button className={`flex-1 flex items-center justify-center gap-2 py-2 rounded transition-colors ${isDark ? 'hover:bg-gray-800 text-gray-300' : 'hover:bg-black/5 text-gray-700'}`}>
+          <button className={`flex-1 flex items-center justify-center gap-2 py-1 rounded transition-colors ${isDark ? 'hover:bg-gray-800 text-gray-300' : 'hover:bg-black/5 text-gray-700'}`}>
             <Repeat2 className={`h-5 w-5 ${isDark ? 'text-gray-300' : 'text-gray-700'}`} />
             <span className={`text-sm font-medium ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Repost</span>
           </button>
-          <button className={`flex-1 flex items-center justify-center gap-2 py-2 rounded transition-colors ${isDark ? 'hover:bg-gray-800 text-gray-300' : 'hover:bg-black/5 text-gray-700'}`}>
+          <button className={`flex-1 flex items-center justify-center gap-2 py-1 rounded transition-colors ${isDark ? 'hover:bg-gray-800 text-gray-300' : 'hover:bg-black/5 text-gray-700'}`}>
             <Send className={`h-5 w-5 ${isDark ? 'text-gray-300' : 'text-gray-700'}`} />
             <span className={`text-sm font-medium ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Send</span>
           </button>

@@ -215,13 +215,13 @@ export default function SocialsPage() {
             toast.error('Failed to connect Threads account. Please try again.');
             break;
           case 'youtube_auth_failed':
-            toast.error('Failed to connect YouTube account. Please try again.');
+            toast.error('Failed to connect YouTube Shorts account. Please try again.');
             break;
           case 'youtube_config_missing':
-            toast.error('YouTube configuration is missing. Please contact support.');
+            toast.error('YouTube Shorts configuration is missing. Please contact support.');
             break;
           case 'channel_fetch_failed':
-            toast.error('Failed to fetch YouTube channel information. Please try again.');
+            toast.error('Failed to fetch YouTube Shorts channel information. Please try again.');
             break;
           case 'no_channel_found':
             toast.error('No YouTube channel found. Please ensure you have a YouTube channel.');
