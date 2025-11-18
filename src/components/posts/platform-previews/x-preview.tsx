@@ -7,6 +7,7 @@ import Image from 'next/image'
 import { ScheduledPost, SocialAccount } from '@/types/database'
 import { useVideoHandling } from './use-video-handling'
 import { renderTextWithLinks } from './render-text-with-links'
+import { getMockContent, MOCK_FEED_POSTS, getAvatarColor } from './mock-content'
 
 interface LinkMetadata {
   title?: string
@@ -50,7 +51,9 @@ interface XPreviewProps {
 }
 
 export function XPreview({ post, account, mediaTypes, theme = 'light' }: XPreviewProps) {
-  const displayContent = post.content?.text || ''
+  const mockContent = getMockContent('x')
+  const hasUserContent = post.content?.text && post.content.text.trim().length > 0
+  const displayContent = hasUserContent ? post.content.text : ('text' in mockContent ? mockContent.text : '')
   const mediaUrls = post.content?.mediaUrls || []
   const userName = account.accountName
   const userHandle = account.accountHandle || account.accountName
@@ -110,7 +113,7 @@ export function XPreview({ post, account, mediaTypes, theme = 'light' }: XPrevie
   const isDark = theme === 'dark'
 
   return (
-    <div className={`${isDark ? 'bg-black border-gray-700' : 'bg-white border-gray-300'} border rounded-lg p-4`}>
+    <div className={`${isDark ? 'bg-black' : 'bg-white'} p-4`}>
       <div className="flex gap-3">
         <Avatar className="w-12 h-12">
           <AvatarImage src={userAvatar} />
@@ -274,6 +277,77 @@ export function XPreview({ post, account, mediaTypes, theme = 'light' }: XPrevie
           </div>
         </div>
       </div>
+      
+      {/* Mock Feed Posts */}
+      {MOCK_FEED_POSTS.map((mockPost, index) => (
+        <div key={index} className={`${isDark ? 'bg-black border-t border-gray-800' : 'bg-white border-t border-gray-200'} p-4`}>
+          <div className="flex gap-3">
+            <div className={`w-12 h-12 rounded-full bg-gradient-to-br ${getAvatarColor(mockPost.username)} flex items-center justify-center flex-shrink-0`}>
+              <span className="text-white font-semibold">{mockPost.username.charAt(0).toUpperCase()}</span>
+            </div>
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center gap-1 mb-1">
+                <span className={`font-bold ${isDark ? 'text-white' : 'text-palette-navy'}`}>{mockPost.username}</span>
+                <span className={isDark ? 'text-gray-400' : 'text-gray-500'}>@{mockPost.username}</span>
+                <span className={isDark ? 'text-gray-400' : 'text-gray-500'}>• {mockPost.time}</span>
+              </div>
+              <p className={`whitespace-pre-wrap break-words ${isDark ? 'text-white' : 'text-palette-navy'}`}>
+                {mockPost.text}
+              </p>
+              
+              {/* Media */}
+              {mockPost.imageUrl && (
+                <div className="mt-3 rounded-2xl overflow-hidden border border-gray-200">
+                  <div className="relative bg-gray-100 aspect-video">
+                    <Image
+                      src={mockPost.imageUrl}
+                      alt=""
+                      fill
+                      className="object-cover"
+                      sizes="(max-width: 600px) 300px, 300px"
+                    />
+                  </div>
+                </div>
+              )}
+              {mockPost.videoUrl && (
+                <div className="mt-3 rounded-2xl overflow-hidden border border-gray-200">
+                  <div className="relative bg-gray-100 aspect-video">
+                    <video
+                      src={mockPost.videoUrl}
+                      className="w-full h-full object-cover"
+                      loop
+                      muted
+                      playsInline
+                    />
+                  </div>
+                </div>
+              )}
+              
+              <div className={`flex items-center justify-between mt-3 ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>
+                <button className={`flex items-center gap-2 transition-colors ${isDark ? 'hover:text-blue-400' : 'hover:text-blue-500'}`}>
+                  <MessageCircle className="w-5 h-5" />
+                  <span className="text-sm">{Math.floor(Math.random() * 50)}</span>
+                </button>
+                <button className={`flex items-center gap-2 transition-colors ${isDark ? 'hover:text-green-400' : 'hover:text-green-500'}`}>
+                  <Repeat2 className="w-5 h-5" />
+                  <span className="text-sm">{Math.floor(Math.random() * 30)}</span>
+                </button>
+                <button className={`flex items-center gap-2 transition-colors ${isDark ? 'hover:text-red-400' : 'hover:text-red-500'}`}>
+                  <Heart className="w-5 h-5" />
+                  <span className="text-sm">{Math.floor(Math.random() * 100)}</span>
+                </button>
+                <button className={`flex items-center gap-2 transition-colors ${isDark ? 'hover:text-blue-400' : 'hover:text-blue-500'}`}>
+                  <BarChart3 className="w-5 h-5" />
+                  <span className="text-sm">{Math.floor(Math.random() * 500)}</span>
+                </button>
+                <button className={`transition-colors ${isDark ? 'hover:text-blue-400' : 'hover:text-blue-500'}`}>
+                  <Share className="w-5 h-5" />
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      ))}
     </div>
   )
 }

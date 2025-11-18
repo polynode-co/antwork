@@ -8,23 +8,13 @@ import { BrandedLoading } from '@/components/ui/branded-loading'
 import { SimpleComposeForm } from '@/components/forms/posts/simple-compose-form'
 import { MediaFile } from '@/components/ui/media-upload'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
-import {
-  XPreview,
-  LinkedInPreview,
-  FacebookPreview,
-  ThreadsPreview,
-  GenericPreview,
-  RedditPreview,
-  InstagramPreview,
-  YouTubePreview
-} from '@/components/posts/platform-previews'
+import { InstagramPreview } from '@/components/posts/platform-previews'
 import { DatabaseService } from '@/services/database-service'
 import { StorageService } from '@/services/storage-service'
 import { ScheduledPost } from '@/types/database'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { PreviewWithHeader } from '@/components/posts/platform-previews/preview-with-header'
 
 export default function ComposePage() {
   const params = useParams()
@@ -326,26 +316,22 @@ export default function ComposePage() {
     }
   })
 
-  // Render platform preview based on account platform
-  const renderPlatformPreview = (account: typeof socialAccounts[0], theme: 'light' | 'dark') => {
-    switch (account.platform) {
-      case 'x':
-        return <XPreview post={previewPost} account={account} mediaTypes={mediaTypesMap} theme={theme} />
-      case 'linkedin':
-        return <LinkedInPreview post={previewPost} account={account} mediaTypes={mediaTypesMap} theme={theme} />
-      case 'facebook':
-        return <FacebookPreview post={previewPost} account={account} mediaTypes={mediaTypesMap} theme={theme} />
-      case 'threads':
-        return <ThreadsPreview post={previewPost} account={account} mediaTypes={mediaTypesMap} theme={theme} />
-      case 'reddit':
-        return <RedditPreview post={previewPost} account={account} mediaTypes={mediaTypesMap} theme={theme} />
-      case 'instagram':
-        return <InstagramPreview post={previewPost} account={account} mediaTypes={mediaTypesMap} theme={theme} />
-      case 'youtube':
-        return <YouTubePreview post={previewPost} account={account} mediaTypes={mediaTypesMap} theme={theme} />
-      default:
-        return <GenericPreview post={previewPost} account={account} mediaTypes={mediaTypesMap} theme={theme} />
-    }
+  // Use a single unified preview with mobile phone frame for all platforms
+  const renderUnifiedPreview = (theme: 'light' | 'dark', toggleTheme?: () => void) => {
+    // Use the first selected account as the initial platform
+    const firstAccount = selectedAccounts[0]
+    if (!firstAccount) return null
+
+    return (
+      <InstagramPreview 
+        post={previewPost} 
+        account={firstAccount} 
+        mediaTypes={mediaTypesMap} 
+        theme={theme}
+        selectedAccounts={selectedAccounts}
+        toggleTheme={toggleTheme}
+      />
+    )
   }
 
   if (!currentWorkspace) {
@@ -361,7 +347,7 @@ export default function ComposePage() {
       {/* Main Content Area - Side by Side Layout */}
       <div className="flex-1 overflow-hidden relative">
         <div className="w-full h-full p-3 sm:p-4 md:p-6 lg:p-8">
-          <div className={`flex gap-6 h-full max-w-full relative transition-all duration-300 ${
+          <div className={`flex items-start gap-6 h-full max-w-full relative transition-all duration-300 ${
             isFormCollapsed ? 'lg:justify-center' : ''
           }`}>
             {/* Left Column - Compose Form */}
@@ -429,12 +415,12 @@ export default function ComposePage() {
             )}
 
             {/* Right Column - Preview */}
-            <div className={`hidden lg:block overflow-y-auto transition-all duration-300 ${
+            <div className={`hidden lg:block transition-all duration-300 ${
               isFormCollapsed 
                 ? 'w-full min-w-0 flex-1' 
                 : 'w-full lg:w-1/2 min-w-0 flex-1'
             }`}>
-              <div className="p-6">
+              <div>
                 {socialAccountsLoading ? (
                   <div className={`${isFormCollapsed ? 'grid grid-cols-2 gap-6' : 'space-y-4'} animate-pulse`}>
                     <div className="h-4 bg-gray-200 rounded w-32"></div>
@@ -460,14 +446,8 @@ export default function ComposePage() {
                     <p className="text-sm">Select platforms to see preview</p>
                   </div>
                 ) : (
-                  <div className={`${isFormCollapsed ? 'grid grid-cols-2 gap-6' : 'space-y-6'}`}>
-                  {selectedAccounts.map((account) => {
-                    return (
-                      <PreviewWithHeader key={account.id} account={account}>
-                        {(theme) => renderPlatformPreview(account, theme)}
-                      </PreviewWithHeader>
-                    )
-                  })}
+                  <div className="flex justify-center">
+                    {renderUnifiedPreview('light')}
                   </div>
                 )}
               </div>

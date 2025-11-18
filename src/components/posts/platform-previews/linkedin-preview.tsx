@@ -4,10 +4,11 @@ import React, { useState, useEffect } from 'react'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import Image from 'next/image'
 import { ScheduledPost, SocialAccount } from '@/types/database'
-import { ThumbsUp, MessageCircle, Repeat2, Send, Globe, MoreHorizontal, ChevronDown, File, Loader2 } from 'lucide-react'
+import { ThumbsUp, MessageCircle, Repeat2, Send, Globe, MoreHorizontal, ChevronDown, File, Loader2, Search, SlidersHorizontal, MessageSquare, Home, Users, Plus, Bell, Briefcase } from 'lucide-react'
 import { useAuth } from '@/components/auth/auth-context'
 import { useVideoHandling } from './use-video-handling'
 import { renderTextWithLinks } from './render-text-with-links'
+import { getMockContent, MOCK_FEED_POSTS, getAvatarColor } from './mock-content'
 
 interface LinkMetadata {
   title?: string
@@ -118,7 +119,9 @@ function VideoPlayer({ videoUrl, isLoading, index }: { videoUrl: string; isLoadi
 
 export function LinkedInPreview({ post, account, mediaTypes, theme = 'light' }: LinkedInPreviewPropsExtended) {
   const { userProfile } = useAuth()
-  const displayContent = post.content?.text || ''
+  const mockContent = getMockContent('linkedin')
+  const hasUserContent = post.content?.text && post.content.text.trim().length > 0
+  const displayContent = hasUserContent ? post.content.text : ('text' in mockContent ? mockContent.text : '')
   const hasMedia = post.content?.mediaUrls && post.content.mediaUrls.length > 0
   const mediaUrls = post.content?.mediaUrls || []
   const userName = account.accountName
@@ -219,48 +222,73 @@ export function LinkedInPreview({ post, account, mediaTypes, theme = 'light' }: 
   const isDark = theme === 'dark'
   
   return (
-    <div className={`${isDark ? 'bg-black border-gray-700' : 'bg-white border-gray-300'} border rounded-lg overflow-hidden flex flex-col h-full`}>
-      {/* Header */}
-      <div className={`p-4 pb-3 flex-shrink-0 ${isDark ? 'bg-black' : ''}`}>
-        <div className="flex gap-3 mb-3">
-          <Avatar className="w-12 h-12 flex-shrink-0">
+    <div className={`${isDark ? 'bg-black' : 'bg-white'} flex flex-col h-full`}>
+      {/* LinkedIn Mobile Header */}
+      <div className={`flex-shrink-0 px-4 py-3 border-b ${isDark ? 'bg-black border-gray-800' : 'bg-white border-gray-200'}`}>
+        <div className="flex items-center gap-3">
+          <Avatar className="w-8 h-8 flex-shrink-0">
             <AvatarImage src={userAvatar} />
-            <AvatarFallback className="bg-gray-600 text-white">
+            <AvatarFallback className="bg-gray-600 text-white text-xs">
               {userName.charAt(0).toUpperCase()}
             </AvatarFallback>
           </Avatar>
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-1.5 mb-0.5">
-              <span className={`font-semibold text-[14px] leading-tight ${isDark ? 'text-white' : 'text-gray-800'}`}>{userName}</span>
-              <div className="relative flex-shrink-0 w-3.5 h-3.5">
-                <svg viewBox="0 0 16 16" fill="none" className="w-3.5 h-3.5">
-                  <path d="M8 0L2 3v5c0 4.5 3.5 7.5 6 8.5 2.5-1 6-4 6-8.5V3L8 0z" fill="#4B5563"/>
-                  <path d="M5.5 8l2 2 3-3" stroke="white" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
-                </svg>
-              </div>
-              <span className={`text-[10px] leading-none ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>•</span>
-              <span className={`text-[14px] font-normal ${isDark ? 'text-gray-300' : 'text-gray-600'}`}>You</span>
-            </div>
-            <div className={`text-xs leading-tight mb-1 line-clamp-2 ${isDark ? 'text-gray-300' : 'text-gray-600'}`}>
-              {profileTitle}
-            </div>
-            <div className={`flex items-center gap-1 text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>
-              <span>4d</span>
-              <span>•</span>
-              <Globe className={`h-3 w-3 ${isDark ? 'text-gray-400' : 'text-gray-600'}`} />
-            </div>
+          <div className={`flex-1 flex items-center gap-2 px-3 py-2 rounded-md ${isDark ? 'bg-gray-900' : 'bg-gray-100'}`}>
+            <Search className={`h-4 w-4 ${isDark ? 'text-gray-400' : 'text-gray-600'}`} />
+            <span className={`text-sm ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>Search</span>
           </div>
-          <button className={`p-1 ${isDark ? 'text-gray-400 hover:text-gray-300' : 'text-gray-500 hover:text-gray-700'}`}>
-            <MoreHorizontal className="h-5 w-5" />
+          <button className={`p-1 ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
+            <SlidersHorizontal className="h-5 w-5" />
           </button>
+          <button className={`p-1 ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
+            <MessageSquare className="h-5 w-5" />
+          </button>
+        </div>
+      </div>
+
+      {/* Feed Content - Scrollable */}
+      <div className="flex-1 overflow-y-auto">
+        {/* Post */}
+        <div className={`border-b flex-shrink-0 ${isDark ? 'bg-black border-gray-800' : 'bg-white border-gray-200'}`}>
+        {/* Header */}
+        <div className={`px-4 pt-3 pb-2 ${isDark ? 'bg-black' : 'bg-white'}`}>
+          <div className="flex gap-2">
+            <Avatar className="w-12 h-12 flex-shrink-0">
+              <AvatarImage src={userAvatar} />
+              <AvatarFallback className="bg-gray-600 text-white">
+                {userName.charAt(0).toUpperCase()}
+              </AvatarFallback>
+            </Avatar>
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center gap-1 mb-0.5">
+                <span className={`font-semibold text-sm ${isDark ? 'text-white' : 'text-gray-900'}`}>{userName}</span>
+                <span className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>• 2nd</span>
+              </div>
+              <div className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
+                {profileTitle}
+              </div>
+              <div className={`flex items-center gap-1 text-xs ${isDark ? 'text-gray-500' : 'text-gray-500'}`}>
+                <span>4d</span>
+                <span>•</span>
+                <Globe className="h-3 w-3" />
+              </div>
+            </div>
+            <button className={`self-start ${isDark ? 'text-gray-400 hover:text-gray-300' : 'text-gray-600 hover:text-gray-700'}`}>
+              <MoreHorizontal className="h-5 w-5" />
+            </button>
+          </div>
         </div>
         
         {/* Post Content */}
-        {contentWithoutUrls && (
-          <p className={`text-[14px] leading-[1.4] whitespace-pre-wrap break-words mb-3 ${isDark ? 'text-white' : 'text-[#000000E6]'}`}>
+        <div className={`px-4 pb-2 ${isDark ? 'bg-black' : 'bg-white'}`}>
+          <p className={`text-sm leading-5 whitespace-pre-wrap break-words ${isDark ? 'text-white' : 'text-gray-900'}`}>
             {renderTextWithLinks(contentWithoutUrls, isDark)}
           </p>
-        )}
+          {contentWithoutUrls.length > 150 && (
+            <button className={`text-xs mt-1 ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
+              ...more
+            </button>
+          )}
+        </div>
 
         {/* Link Preview - Only show the last URL (not when media is attached) */}
         {hasLinks && lastUrl && !hasMedia && (
@@ -341,11 +369,10 @@ export function LinkedInPreview({ post, account, mediaTypes, theme = 'light' }: 
             )}
           </div>
         )}
-      </div>
 
-      {/* Media */}
-      {hasMedia && (
-        <div className={`border-t flex-shrink-0 ${isDark ? 'border-gray-700' : 'border-gray-200'}`}>
+        {/* Media */}
+        {hasMedia && (
+          <div className={`flex-shrink-0 ${isDark ? 'border-gray-700' : 'border-gray-200'}`}>
           {/* Videos */}
           {hasVideos && videoUrls.map((url, index) => {
             // Use signed URL if available, otherwise use original URL
@@ -518,39 +545,202 @@ export function LinkedInPreview({ post, account, mediaTypes, theme = 'light' }: 
               </div>
             )
           })}
-        </div>
-      )}
+          </div>
+        )}
 
-      {/* Action Buttons */}
-      <div className={`flex items-center justify-center border-t px-4 py-3 flex-shrink-0 ${isDark ? 'border-gray-700 bg-black' : 'border-gray-200'}`}>
-        {/* Profile picture with dropdown */}
-        <button className={`flex items-center justify-center gap-1 mr-4 flex-shrink-0 rounded-lg px-1.5 py-0.5 transition-colors ${isDark ? 'hover:bg-gray-800' : 'hover:bg-black/5'}`}>
-          <Avatar className="w-8 h-8">
-            <AvatarImage src={userAvatar} />
-            <AvatarFallback className="bg-[#0A66C2] text-white text-xs">
-              {userName.charAt(0).toUpperCase()}
-            </AvatarFallback>
-          </Avatar>
-          <ChevronDown className={`h-4 w-4 ${isDark ? 'text-gray-400' : 'text-gray-600'}`} />
-        </button>
-        
-        {/* Action buttons */}
-        <div className="flex items-center justify-center flex-1">
-          <button className={`flex-1 flex items-center justify-center gap-2 py-1 rounded transition-colors ${isDark ? 'hover:bg-gray-800 text-gray-300' : 'hover:bg-black/5 text-gray-700'}`}>
-            <ThumbsUp className={`h-5 w-5 ${isDark ? 'text-gray-300' : 'text-gray-700'}`} />
-            <span className={`text-sm font-medium ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Like</span>
+        {/* Reactions Section */}
+        <div className={`px-4 py-2 flex items-center justify-between ${isDark ? 'bg-black' : 'bg-white'}`}>
+          <div className="flex items-center gap-1.5">
+            <div className="flex items-center">
+              <span className="text-xs">👍</span>
+              <span className="text-xs -ml-1">❤️</span>
+              <span className="text-xs -ml-1">💡</span>
+            </div>
+            <span className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>41</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>8 comments</span>
+          </div>
+        </div>
+
+        {/* Action Buttons */}
+        <div className={`flex items-center border-t px-3 py-1 flex-shrink-0 ${isDark ? 'border-gray-700 bg-black' : 'border-gray-200 bg-white'}`}>
+          {/* Profile picture with dropdown */}
+          <button className={`flex items-center justify-center gap-0.5 mr-2 flex-shrink-0 rounded-lg px-1 py-1 transition-colors ${isDark ? 'hover:bg-gray-800' : 'hover:bg-gray-100'}`}>
+            <Avatar className="w-7 h-7">
+              <AvatarImage src={userAvatar} />
+              <AvatarFallback className="bg-[#0A66C2] text-white text-xs">
+                {userName.charAt(0).toUpperCase()}
+              </AvatarFallback>
+            </Avatar>
+            <ChevronDown className={`h-3 w-3 ${isDark ? 'text-gray-400' : 'text-gray-600'}`} />
           </button>
-          <button className={`flex-1 flex items-center justify-center gap-2 py-1 rounded transition-colors ${isDark ? 'hover:bg-gray-800 text-gray-300' : 'hover:bg-black/5 text-gray-700'}`}>
-            <MessageCircle className={`h-5 w-5 ${isDark ? 'text-gray-300' : 'text-gray-700'}`} />
-            <span className={`text-sm font-medium ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Comment</span>
+          
+          {/* Action buttons */}
+          <div className="flex items-center justify-around flex-1">
+            <button className={`flex flex-col items-center justify-center gap-0.5 px-3 py-1.5 rounded transition-colors ${isDark ? 'hover:bg-gray-800 text-gray-300' : 'hover:bg-gray-100 text-gray-700'}`}>
+              <ThumbsUp className={`h-5 w-5 flex-shrink-0 ${isDark ? 'text-gray-300' : 'text-gray-700'}`} />
+              <span className={`text-xs ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Like</span>
+            </button>
+            <button className={`flex flex-col items-center justify-center gap-0.5 px-3 py-1.5 rounded transition-colors ${isDark ? 'hover:bg-gray-800 text-gray-300' : 'hover:bg-gray-100 text-gray-700'}`}>
+              <MessageCircle className={`h-5 w-5 flex-shrink-0 ${isDark ? 'text-gray-300' : 'text-gray-700'}`} />
+              <span className={`text-xs ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Comment</span>
+            </button>
+            <button className={`flex flex-col items-center justify-center gap-0.5 px-3 py-1.5 rounded transition-colors ${isDark ? 'hover:bg-gray-800 text-gray-300' : 'hover:bg-gray-100 text-gray-700'}`}>
+              <Repeat2 className={`h-5 w-5 flex-shrink-0 ${isDark ? 'text-gray-300' : 'text-gray-700'}`} />
+              <span className={`text-xs ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Repost</span>
+            </button>
+            <button className={`flex flex-col items-center justify-center gap-0.5 px-3 py-1.5 rounded transition-colors ${isDark ? 'hover:bg-gray-800 text-gray-300' : 'hover:bg-gray-100 text-gray-700'}`}>
+              <Send className={`h-5 w-5 flex-shrink-0 ${isDark ? 'text-gray-300' : 'text-gray-700'}`} />
+              <span className={`text-xs ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Send</span>
+            </button>
+          </div>
+        </div>
+      </div>
+      
+      {/* Mock Feed Posts */}
+      {MOCK_FEED_POSTS.map((mockPost, index) => (
+        <div key={index} className={`border-b flex-shrink-0 ${isDark ? 'bg-black border-gray-800' : 'bg-white border-gray-200'}`}>
+          {/* Header */}
+          <div className={`px-4 pt-3 pb-2 ${isDark ? 'bg-black' : 'bg-white'}`}>
+            <div className="flex gap-2">
+              <div className={`w-12 h-12 rounded-full bg-gradient-to-br ${getAvatarColor(mockPost.username)} flex items-center justify-center flex-shrink-0`}>
+                <span className="text-white font-semibold">{mockPost.username.charAt(0).toUpperCase()}</span>
+              </div>
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-1 mb-0.5">
+                  <span className={`font-semibold text-sm ${isDark ? 'text-white' : 'text-gray-900'}`}>
+                    {mockPost.username.replace('_', ' ')}
+                  </span>
+                  <span className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>• 1st</span>
+                </div>
+                <div className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
+                  Professional Title
+                </div>
+                <div className={`flex items-center gap-1 text-xs ${isDark ? 'text-gray-500' : 'text-gray-500'}`}>
+                  <span>{mockPost.time}</span>
+                  <span>•</span>
+                  <Globe className="h-3 w-3" />
+                </div>
+              </div>
+              <button className={`self-start ${isDark ? 'text-gray-400 hover:text-gray-300' : 'text-gray-600 hover:text-gray-700'}`}>
+                <MoreHorizontal className="h-5 w-5" />
+              </button>
+            </div>
+          </div>
+          
+          {/* Post Content */}
+          <div className={`px-4 pb-2 ${isDark ? 'bg-black' : 'bg-white'}`}>
+            <p className={`text-sm leading-5 whitespace-pre-wrap break-words ${isDark ? 'text-white' : 'text-gray-900'}`}>
+              {mockPost.text}
+            </p>
+          </div>
+
+          {/* Media */}
+          {mockPost.imageUrl && (
+            <div className="relative bg-gray-100 aspect-video">
+              <Image
+                src={mockPost.imageUrl}
+                alt=""
+                fill
+                className="object-cover"
+                sizes="(max-width: 600px) 300px, 300px"
+              />
+            </div>
+          )}
+          {mockPost.videoUrl && (
+            <div className="relative bg-gray-100 aspect-video">
+              <video
+                src={mockPost.videoUrl}
+                className="w-full h-full object-cover"
+                loop
+                muted
+                playsInline
+              />
+            </div>
+          )}
+
+          {/* Reactions Section */}
+          <div className={`px-4 py-2 flex items-center justify-between ${isDark ? 'bg-black' : 'bg-white'}`}>
+            <div className="flex items-center gap-1.5">
+              <div className="flex items-center">
+                <span className="text-xs">👍</span>
+                <span className="text-xs -ml-1">❤️</span>
+                <span className="text-xs -ml-1">💡</span>
+              </div>
+              <span className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>{Math.floor(Math.random() * 100)}</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>{Math.floor(Math.random() * 20)} comments</span>
+            </div>
+          </div>
+
+          {/* Action Buttons */}
+          <div className={`flex items-center border-t px-3 py-1 flex-shrink-0 ${isDark ? 'border-gray-700 bg-black' : 'border-gray-200 bg-white'}`}>
+            {/* Profile picture with dropdown */}
+            <button className={`flex items-center justify-center gap-0.5 mr-2 flex-shrink-0 rounded-lg px-1 py-1 transition-colors ${isDark ? 'hover:bg-gray-800' : 'hover:bg-gray-100'}`}>
+              <div className={`w-7 h-7 rounded-full bg-gradient-to-br ${getAvatarColor(mockPost.username)} flex items-center justify-center`}>
+                <span className="text-white text-xs font-semibold">{mockPost.username.charAt(0).toUpperCase()}</span>
+              </div>
+              <ChevronDown className={`h-3 w-3 ${isDark ? 'text-gray-400' : 'text-gray-600'}`} />
+            </button>
+            
+            {/* Action buttons */}
+            <div className="flex items-center justify-around flex-1">
+              <button className={`flex flex-col items-center justify-center gap-0.5 px-3 py-1.5 rounded transition-colors ${isDark ? 'hover:bg-gray-800 text-gray-300' : 'hover:bg-gray-100 text-gray-700'}`}>
+                <ThumbsUp className={`h-5 w-5 flex-shrink-0 ${isDark ? 'text-gray-300' : 'text-gray-700'}`} />
+                <span className={`text-xs ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Like</span>
+              </button>
+              <button className={`flex flex-col items-center justify-center gap-0.5 px-3 py-1.5 rounded transition-colors ${isDark ? 'hover:bg-gray-800 text-gray-300' : 'hover:bg-gray-100 text-gray-700'}`}>
+                <MessageCircle className={`h-5 w-5 flex-shrink-0 ${isDark ? 'text-gray-300' : 'text-gray-700'}`} />
+                <span className={`text-xs ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Comment</span>
+              </button>
+              <button className={`flex flex-col items-center justify-center gap-0.5 px-3 py-1.5 rounded transition-colors ${isDark ? 'hover:bg-gray-800 text-gray-300' : 'hover:bg-gray-100 text-gray-700'}`}>
+                <Repeat2 className={`h-5 w-5 flex-shrink-0 ${isDark ? 'text-gray-300' : 'text-gray-700'}`} />
+                <span className={`text-xs ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Repost</span>
+              </button>
+              <button className={`flex flex-col items-center justify-center gap-0.5 px-3 py-1.5 rounded transition-colors ${isDark ? 'hover:bg-gray-800 text-gray-300' : 'hover:bg-gray-100 text-gray-700'}`}>
+                <Send className={`h-5 w-5 flex-shrink-0 ${isDark ? 'text-gray-300' : 'text-gray-700'}`} />
+                <span className={`text-xs ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Send</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      ))}
+      </div>
+
+      {/* LinkedIn Mobile Footer */}
+      <div className={`flex-shrink-0 border-t ${isDark ? 'bg-[#1d1d1d] border-gray-800' : 'bg-[#f3f2ef] border-gray-300'}`}>
+        <div className="flex items-center justify-around">
+          {/* Home - Active */}
+          <button className="flex flex-col items-center gap-1 py-2 px-2 flex-1 relative">
+            <Home className="h-6 w-6 fill-current" style={{ color: isDark ? '#fff' : '#000' }} />
+            <span className="text-[10px]" style={{ color: isDark ? '#fff' : '#000' }}>Home</span>
+            <div className="absolute top-0 left-0 right-0 h-0.5 bg-[#057642]" />
           </button>
-          <button className={`flex-1 flex items-center justify-center gap-2 py-1 rounded transition-colors ${isDark ? 'hover:bg-gray-800 text-gray-300' : 'hover:bg-black/5 text-gray-700'}`}>
-            <Repeat2 className={`h-5 w-5 ${isDark ? 'text-gray-300' : 'text-gray-700'}`} />
-            <span className={`text-sm font-medium ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Repost</span>
+          
+          {/* My Network */}
+          <button className={`flex flex-col items-center gap-1 py-2 px-2 flex-1 ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
+            <Users className="h-6 w-6" />
+            <span className="text-[10px]">My Network</span>
           </button>
-          <button className={`flex-1 flex items-center justify-center gap-2 py-1 rounded transition-colors ${isDark ? 'hover:bg-gray-800 text-gray-300' : 'hover:bg-black/5 text-gray-700'}`}>
-            <Send className={`h-5 w-5 ${isDark ? 'text-gray-300' : 'text-gray-700'}`} />
-            <span className={`text-sm font-medium ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>Send</span>
+          
+          {/* Post */}
+          <button className={`flex flex-col items-center gap-1 py-2 px-2 flex-1 ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
+            <Plus className="h-6 w-6" />
+            <span className="text-[10px]">Post</span>
+          </button>
+          
+          {/* Notifications */}
+          <button className={`flex flex-col items-center gap-1 py-2 px-2 flex-1 ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
+            <Bell className="h-6 w-6" />
+            <span className="text-[10px]">Notifications</span>
+          </button>
+          
+          {/* Jobs */}
+          <button className={`flex flex-col items-center gap-1 py-2 px-2 flex-1 ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
+            <Briefcase className="h-6 w-6" />
+            <span className="text-[10px]">Jobs</span>
           </button>
         </div>
       </div>

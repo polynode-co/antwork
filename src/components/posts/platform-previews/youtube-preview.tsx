@@ -4,6 +4,7 @@ import React, { useState, useRef } from 'react'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { ScheduledPost, SocialAccount } from '@/types/database'
 import { useVideoHandling } from './use-video-handling'
+import { getMockContent, MOCK_FEED_POSTS, getAvatarColor } from './mock-content'
 import { 
   Play, 
   ThumbsUp, 
@@ -190,7 +191,9 @@ function VideoPlayer({ videoUrl, isLoading }: VideoPlayerProps) {
 }
 
 export function YouTubePreview({ post, account, mediaTypes, theme = 'light' }: YouTubePreviewProps) {
-  const displayContent = post.content?.text || ''
+  const mockContent = getMockContent('youtube')
+  const hasUserContent = post.content?.text && post.content.text.trim().length > 0
+  const displayContent = hasUserContent ? post.content.text : ('text' in mockContent ? mockContent.text : '')
   const mediaUrls = post.content?.mediaUrls || []
   const userName = account.accountName
   const userAvatar = account.profileImageUrl
@@ -206,8 +209,8 @@ export function YouTubePreview({ post, account, mediaTypes, theme = 'light' }: Y
   const timeAgo = '14 min ago'
 
   return (
-    <div className={`${isDark ? 'bg-black border-gray-700' : 'bg-white border-gray-300'} border rounded-lg overflow-hidden flex flex-col h-full`}>
-      {/* Video Player - starts from top border */}
+    <div className={`${isDark ? 'bg-black' : 'bg-white'} overflow-hidden flex flex-col h-full`}>
+      {/* Video Player - starts from top */}
       {hasVideo && (
         <div className="flex-1 min-h-0">
           <VideoPlayer 
@@ -220,11 +223,9 @@ export function YouTubePreview({ post, account, mediaTypes, theme = 'light' }: Y
       {/* Content below video */}
       <div className={`px-4 py-3 pb-4 flex-shrink-0 flex flex-col ${isDark ? 'bg-black' : 'bg-white'}`}>
         {/* Title */}
-        {displayContent && (
-          <h3 className={`text-lg font-semibold mb-1.5 ${isDark ? 'text-white' : 'text-black'}`}>
-            {displayContent}
-          </h3>
-        )}
+        <h3 className={`text-lg font-semibold mb-1.5 ${isDark ? 'text-white' : 'text-black'}`}>
+          {displayContent}
+        </h3>
 
         {/* Metadata row */}
         <div className={`flex items-center gap-2 text-sm mb-2 ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
@@ -273,6 +274,31 @@ export function YouTubePreview({ post, account, mediaTypes, theme = 'light' }: Y
           </button>
         </div>
       </div>
+      
+      {/* Mock Feed Videos */}
+      {MOCK_FEED_POSTS.slice(0, 5).map((mockPost, index) => (
+        <div key={index} className={`${isDark ? 'bg-black border-t border-gray-800' : 'bg-white border-t border-gray-200'} p-4`}>
+          <div className="flex gap-3">
+            <div className={`w-40 h-24 rounded-lg bg-gradient-to-br ${getAvatarColor(mockPost.username)} flex items-center justify-center flex-shrink-0 relative`}>
+              <Play className="w-12 h-12 text-white fill-white opacity-70" />
+              <div className="absolute bottom-1 right-1 bg-black bg-opacity-80 text-white text-xs px-1 rounded">
+                {Math.floor(Math.random() * 10) + 1}:{Math.floor(Math.random() * 60).toString().padStart(2, '0')}
+              </div>
+            </div>
+            <div className="flex-1 min-w-0">
+              <h4 className={`font-semibold text-sm mb-1 line-clamp-2 ${isDark ? 'text-white' : 'text-gray-900'}`}>
+                {mockPost.text}
+              </h4>
+              <div className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-600'} mb-1`}>
+                {mockPost.username.replace('_', ' ')}
+              </div>
+              <div className={`text-xs ${isDark ? 'text-gray-500' : 'text-gray-500'}`}>
+                {Math.floor(Math.random() * 100)}K views • {mockPost.time}
+              </div>
+            </div>
+          </div>
+        </div>
+      ))}
     </div>
   )
 }

@@ -102,8 +102,26 @@ export function parsePlatformError(
   // Parse error message to determine actionable advice
   const lowerError = errorMessage.toLowerCase();
 
-  // Authentication errors (401, 403)
-  if (statusCode === 401 || statusCode === 403 || lowerError.includes('unauthorized') || lowerError.includes('auth error')) {
+  // Check for validation errors first (can come with 403 status codes)
+  const isValidationError = lowerError.includes('validation error') || 
+    lowerError.includes('image is too small') ||
+    lowerError.includes('image too small') ||
+    (lowerError.includes('media') && (lowerError.includes('too small') || lowerError.includes('invalid format')));
+
+  // Content validation errors (400, 422, or 403 with validation message)
+  if (isValidationError || statusCode === 400 || statusCode === 422 || (statusCode === 403 && isValidationError) || lowerError.includes('invalid') || lowerError.includes('validation')) {
+    if (lowerError.includes('duplicate')) {
+      actionableAdvice = `This content appears to be a duplicate. ${platform} may have already posted similar content recently.`;
+    } else if (lowerError.includes('length') || lowerError.includes('character')) {
+      actionableAdvice = `Your post content doesn't meet ${platform}'s length requirements. Please adjust your content.`;
+    } else if (lowerError.includes('media') || lowerError.includes('image') || lowerError.includes('video') || lowerError.includes('too small')) {
+      actionableAdvice = `There's an issue with your media files. Please check that your media files are in a supported format and within size limits.`;
+    } else {
+      actionableAdvice = `Your post content doesn't meet ${platform}'s requirements. Please review and adjust your content.`;
+    }
+  }
+  // Authentication errors (401, 403) - but not validation errors
+  else if (((statusCode === 401 || statusCode === 403) && !isValidationError) || lowerError.includes('unauthorized') || lowerError.includes('auth error')) {
     if (lowerError.includes('token') && (lowerError.includes('expired') || lowerError.includes('refresh'))) {
       actionableAdvice = `Your ${platform} access token has expired. Please reconnect your ${platform} account in Settings > Social Connections.`;
     } else if (lowerError.includes('missing scopes') || lowerError.includes('missing permissions')) {
@@ -115,18 +133,6 @@ export function parsePlatformError(
   // Rate limiting (429)
   else if (statusCode === 429 || lowerError.includes('rate limit')) {
     actionableAdvice = `${platform} is temporarily limiting requests due to high usage. Please wait a few minutes and try again.`;
-  }
-  // Content validation errors (400, 422)
-  else if (statusCode === 400 || statusCode === 422 || lowerError.includes('invalid') || lowerError.includes('validation')) {
-    if (lowerError.includes('duplicate')) {
-      actionableAdvice = `This content appears to be a duplicate. ${platform} may have already posted similar content recently.`;
-    } else if (lowerError.includes('length') || lowerError.includes('character')) {
-      actionableAdvice = `Your post content doesn't meet ${platform}'s length requirements. Please adjust your content.`;
-    } else if (lowerError.includes('media') || lowerError.includes('image') || lowerError.includes('video')) {
-      actionableAdvice = `There's an issue with your media files. Please check that your media files are in a supported format and within size limits.`;
-    } else {
-      actionableAdvice = `Your post content doesn't meet ${platform}'s requirements. Please review and adjust your content.`;
-    }
   }
   // Server errors (500, 502, 503)
   else if (statusCode === 500 || statusCode === 502 || statusCode === 503 || lowerError.includes('server error')) {
@@ -4197,6 +4203,19 @@ export async function publishToPinterest(account: SocialAccount, post: Scheduled
       error: errorText,
       accountName: account.accountName,
     });
+    
+    // Parse error JSON to check for specific error codes
+    let errorJson: { code?: number; message?: string } | null = null;
+    try {
+      errorJson = JSON.parse(errorText);
+    } catch {
+      // Not JSON, will handle as text below
+    }
+    
+    // Check for Pinterest error code 233 (image too small) - this is a validation error, not auth
+    if (errorJson?.code === 233) {
+      throw new Error(`Pinterest validation error: ${errorJson.message || 'Your image is too small. Please choose a larger image and try again.'}`);
+    }
     
     if (response.status === 401 || response.status === 403) {
       const errorTextLower = errorText.toLowerCase();

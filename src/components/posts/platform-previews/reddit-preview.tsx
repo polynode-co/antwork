@@ -7,6 +7,7 @@ import Image from 'next/image'
 import { ScheduledPost, SocialAccount } from '@/types/database'
 import { useVideoHandling } from './use-video-handling'
 import { renderTextWithLinks } from './render-text-with-links'
+import { getMockContent, MOCK_FEED_POSTS, getAvatarColor } from './mock-content'
 
 interface LinkMetadata {
   title?: string
@@ -50,7 +51,9 @@ interface RedditPreviewProps {
 }
 
 export function RedditPreview({ post, account, mediaTypes, theme = 'light' }: RedditPreviewProps) {
-  const displayContent = post.content?.text || ''
+  const mockContent = getMockContent('reddit')
+  const hasUserContent = post.content?.text && post.content.text.trim().length > 0
+  const displayContent = hasUserContent ? post.content.text : ('title' in mockContent && 'body' in mockContent ? `${mockContent.title}\n\n${mockContent.body}` : '')
   const mediaUrls = post.content?.mediaUrls || []
   const userName = account.accountName
   const userHandle = account.accountHandle || account.accountName
@@ -119,7 +122,7 @@ export function RedditPreview({ post, account, mediaTypes, theme = 'light' }: Re
   const body = hasTitle ? contentLines.slice(1).join('\n') : ''
 
   return (
-    <div className={`${isDark ? 'bg-black border-gray-700' : 'bg-white border-gray-200'} border rounded-md overflow-hidden shadow-sm`}>
+    <div className={`${isDark ? 'bg-black' : 'bg-white'} overflow-hidden`}>
       <div className="p-3">
           {/* Header - Reddit post metadata */}
         <div className="flex items-center gap-2 mb-2">
@@ -307,6 +310,80 @@ export function RedditPreview({ post, account, mediaTypes, theme = 'light' }: Re
           </button>
         </div>
       </div>
+      
+      {/* Mock Feed Posts */}
+      {MOCK_FEED_POSTS.map((mockPost, index) => (
+        <div key={index} className={`${isDark ? 'bg-gray-900 border-t border-gray-800' : 'bg-white border-t border-gray-200'} p-4`}>
+          <div className="flex gap-3">
+            <div className={`w-10 h-10 rounded-full bg-gradient-to-br ${getAvatarColor(mockPost.username)} flex items-center justify-center flex-shrink-0`}>
+              <span className="text-white font-semibold text-sm">{mockPost.username.charAt(0).toUpperCase()}</span>
+            </div>
+            <div className="flex-1 min-w-0">
+              <div className="mb-1">
+                <div className="flex items-baseline gap-1">
+                  <span className={`text-xs font-semibold ${isDark ? 'text-white' : 'text-gray-900'}`}>r/community</span>
+                  <span className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>• Posted by</span>
+                  <span className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>u/{mockPost.username}</span>
+                  <span className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>• {mockPost.time}</span>
+                </div>
+              </div>
+              <p className={`text-sm font-medium mb-2 ${isDark ? 'text-white' : 'text-gray-900'}`}>
+                {mockPost.text}
+              </p>
+              
+              {/* Media */}
+              {mockPost.imageUrl && (
+                <div className="mb-3 rounded-md overflow-hidden">
+                  <div className="relative bg-gray-100 aspect-video">
+                    <Image
+                      src={mockPost.imageUrl}
+                      alt=""
+                      fill
+                      className="object-cover"
+                      sizes="(max-width: 600px) 500px, 500px"
+                    />
+                  </div>
+                </div>
+              )}
+              {mockPost.videoUrl && (
+                <div className="mb-3 rounded-md overflow-hidden">
+                  <div className="relative bg-gray-100 aspect-video">
+                    <video
+                      src={mockPost.videoUrl}
+                      className="w-full h-full object-cover"
+                      loop
+                      muted
+                      playsInline
+                    />
+                  </div>
+                </div>
+              )}
+              
+              <div className="flex items-center gap-1">
+                <div className={`flex items-center gap-0 rounded px-2 py-1.5 transition-colors ${isDark ? 'bg-gray-800' : 'bg-gray-100'}`}>
+                  <button className={`p-0.5 rounded transition-colors ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
+                    <ArrowUp className="w-4 h-4" />
+                  </button>
+                  <span className={`text-xs font-semibold px-1.5 min-w-[20px] text-center ${isDark ? 'text-white' : 'text-gray-900'}`}>
+                    {Math.floor(Math.random() * 500)}
+                  </span>
+                  <button className={`p-0.5 rounded transition-colors ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
+                    <ArrowDown className="w-4 h-4" />
+                  </button>
+                </div>
+                <button className={`flex items-center gap-1.5 px-2 py-1.5 rounded transition-colors ${isDark ? 'hover:bg-gray-800 text-gray-400' : 'hover:bg-gray-100 text-gray-600'}`}>
+                  <MessageCircle className="w-4 h-4" />
+                  <span className="text-xs font-medium">{Math.floor(Math.random() * 100)}</span>
+                </button>
+                <button className={`flex items-center gap-1.5 px-2 py-1.5 rounded transition-colors ${isDark ? 'hover:bg-gray-800 text-gray-400' : 'hover:bg-gray-100 text-gray-600'}`}>
+                  <Share2 className="w-4 h-4" />
+                  <span className="text-xs font-medium">Share</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      ))}
     </div>
   )
 }

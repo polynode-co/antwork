@@ -281,7 +281,12 @@ export async function POST(
         const errorMessage = publishError instanceof Error ? publishError.message : String(publishError);
         const isInvalidToken = errorMessage.includes('invalid') && 
           (errorMessage.includes('token') || errorMessage.includes('refresh'));
-        const isAuthError = platformError.statusCode === 401 || platformError.statusCode === 403;
+        // Check if it's a validation error (not an auth error even if status is 403)
+        const isValidationError = errorMessage.includes('validation error') || 
+          errorMessage.includes('image is too small') ||
+          errorMessage.includes('image too small') ||
+          errorMessage.includes('media') && (errorMessage.includes('too small') || errorMessage.includes('invalid format'));
+        const isAuthError = (platformError.statusCode === 401 || platformError.statusCode === 403) && !isValidationError;
         const isSandboxTokenMismatch = errorMessage.includes('sandbox-compatible') || 
           errorMessage.includes('authorization grant is invalid');
         
@@ -289,15 +294,15 @@ export async function POST(
         // Return 400 for other permanent errors (4xx) - Cloud Tasks does NOT retry on 4xx
         // Return 500 for temporary errors (will retry up to maxAttempts)
         let statusCode: number;
-        if (isInvalidToken || isAuthError || isSandboxTokenMismatch) {
+        if (isInvalidToken || (isAuthError && !isValidationError) || isSandboxTokenMismatch) {
           statusCode = 410; // Explicitly non-retryable - requires user action (reconnection)
-        } else if (isPermanentError) {
-          statusCode = 400; // Non-retryable
+        } else if (isPermanentError || isValidationError) {
+          statusCode = 400; // Non-retryable (validation errors are permanent)
         } else {
           statusCode = 500; // Retryable
         }
         
-        const isPermanent = isPermanentError || isInvalidToken || isAuthError || isSandboxTokenMismatch;
+        const isPermanent = isPermanentError || isInvalidToken || (isAuthError && !isValidationError) || isSandboxTokenMismatch || isValidationError;
         console.log(`Returning ${statusCode} for ${platform} error (permanent: ${isPermanent}):`, errorMessage.substring(0, 100));
 
         return NextResponse.json({

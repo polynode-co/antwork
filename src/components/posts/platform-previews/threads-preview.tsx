@@ -7,6 +7,7 @@ import Image from 'next/image'
 import { ScheduledPost, SocialAccount } from '@/types/database'
 import { useVideoHandling } from './use-video-handling'
 import { renderTextWithLinks } from './render-text-with-links'
+import { getMockContent, MOCK_FEED_POSTS, getAvatarColor } from './mock-content'
 
 interface LinkMetadata {
   title?: string
@@ -150,7 +151,9 @@ function getSiteName(domain: string): string {
 }
 
 export function ThreadsPreview({ post, account, mediaTypes, theme = 'light' }: ThreadsPreviewProps) {
-  const displayContent = post.content?.text || ''
+  const mockContent = getMockContent('threads')
+  const hasUserContent = post.content?.text && post.content.text.trim().length > 0
+  const displayContent = hasUserContent ? post.content.text : ('text' in mockContent ? mockContent.text : '')
   const hasMedia = post.content?.mediaUrls && post.content.mediaUrls.length > 0
   const mediaUrls = post.content?.mediaUrls || []
   const userName = account.accountHandle || account.accountName
@@ -211,8 +214,9 @@ export function ThreadsPreview({ post, account, mediaTypes, theme = 'light' }: T
   }, [lastUrl, hasMedia])
 
   return (
-    <div className={`${isDark ? 'bg-black border-gray-700' : 'bg-white border-gray-300'} border rounded-lg overflow-hidden`}>
-      <div className={`px-4 py-3 ${isDark ? 'bg-black' : 'bg-white'}`}>
+    <div className={`${isDark ? 'bg-black' : 'bg-white'} overflow-hidden`}>
+      {/* User's Post */}
+      <div className={`px-4 py-3 border-b ${isDark ? 'bg-black border-gray-800' : 'bg-white border-gray-200'}`}>
         <div className="flex items-start gap-3">
           {/* Avatar */}
           <Avatar className="w-10 h-10 flex-shrink-0">
@@ -236,13 +240,11 @@ export function ThreadsPreview({ post, account, mediaTypes, theme = 'light' }: T
           </div>
 
           {/* Post text content */}
-          {displayContent && (
-            <div className="mb-3">
-              <p className={`whitespace-pre-wrap break-words text-sm ${isDark ? 'text-white' : 'text-gray-900'}`}>
-                {renderTextWithLinks(displayContent, isDark)}
-              </p>
-            </div>
-          )}
+          <div className="mb-3">
+            <p className={`whitespace-pre-wrap break-words text-sm ${isDark ? 'text-white' : 'text-gray-900'}`}>
+              {renderTextWithLinks(displayContent, isDark)}
+            </p>
+          </div>
 
           {/* Link Preview Card - Only show the last URL (not when media is attached) */}
           {hasLinks && lastUrl && !hasMedia && (
@@ -373,6 +375,71 @@ export function ThreadsPreview({ post, account, mediaTypes, theme = 'light' }: T
         </div>
         </div>
       </div>
+
+      {/* Mock Feed Posts */}
+      {MOCK_FEED_POSTS.map((mockPost, index) => (
+        <div key={index} className={`px-4 py-3 border-b ${isDark ? 'bg-black border-gray-800' : 'bg-white border-gray-200'}`}>
+          <div className="flex items-start gap-3">
+            <div className={`w-10 h-10 rounded-full bg-gradient-to-br ${getAvatarColor(mockPost.username)} flex items-center justify-center flex-shrink-0`}>
+              <span className="text-white text-sm font-semibold">{mockPost.username.charAt(0).toUpperCase()}</span>
+            </div>
+            
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center justify-between mb-1">
+                <div className="flex items-center gap-2">
+                  <span className={`font-bold text-sm ${isDark ? 'text-white' : 'text-gray-900'}`}>{mockPost.username}</span>
+                  <span className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>{mockPost.time}</span>
+                </div>
+              </div>
+
+              <div className="mb-2">
+                <p className={`whitespace-pre-wrap break-words text-sm ${isDark ? 'text-white' : 'text-gray-900'}`}>
+                  {mockPost.text}
+                </p>
+              </div>
+
+              {/* Media */}
+              {mockPost.imageUrl && (
+                <div className="relative w-full rounded-lg overflow-hidden mb-2 aspect-video">
+                  <Image
+                    src={mockPost.imageUrl}
+                    alt=""
+                    fill
+                    className="object-cover"
+                    sizes="(max-width: 600px) 300px, 300px"
+                  />
+                </div>
+              )}
+              {mockPost.videoUrl && (
+                <div className="relative w-full rounded-lg overflow-hidden mb-2 aspect-video">
+                  <video
+                    src={mockPost.videoUrl}
+                    className="w-full h-full object-cover"
+                    loop
+                    muted
+                    playsInline
+                  />
+                </div>
+              )}
+
+              <div className={`flex items-center gap-4 ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>
+                <button className={isDark ? 'hover:text-white transition-colors' : 'hover:text-gray-700 transition-colors'}>
+                  <Heart className="w-5 h-5 stroke-2" />
+                </button>
+                <button className={isDark ? 'hover:text-white transition-colors' : 'hover:text-gray-700 transition-colors'}>
+                  <MessageCircle className="w-5 h-5 stroke-2" />
+                </button>
+                <button className={isDark ? 'hover:text-white transition-colors' : 'hover:text-gray-700 transition-colors'}>
+                  <Repeat2 className="w-5 h-5 stroke-2" />
+                </button>
+                <button className={isDark ? 'hover:text-white transition-colors' : 'hover:text-gray-700 transition-colors'}>
+                  <Send className="w-5 h-5 stroke-2" />
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      ))}
     </div>
   )
 }

@@ -37,6 +37,7 @@ import { cn } from '@/lib/utils'
 import {
   getPlatformSpecs,
   validateMediaForPlatform,
+  validateImageDimensions,
   getRequiredMediaTypes,
   type MediaType,
 } from '@/lib/platform-media-specs'
@@ -950,91 +951,107 @@ export function SimpleComposeForm({
                   const files = (e.target as HTMLInputElement).files
                   if (!files || files.length === 0) return
 
-                  const newMediaFiles: MediaFile[] = []
-                  const validationErrors: string[] = []
+                  // Process files asynchronously to validate image dimensions
+                  ;(async () => {
+                    const newMediaFiles: MediaFile[] = []
+                    const validationErrors: string[] = []
 
-                  // Process each file
-                  Array.from(files).forEach(file => {
-                    // Reject SVG files
-                    if (file.type === 'image/svg+xml' || file.name.toLowerCase().endsWith('.svg')) {
-                      validationErrors.push(`${file.name}: SVG files are not allowed`)
-                      return
-                    }
-                    // Reject WebP files
-                    if (file.type === 'image/webp' || file.name.toLowerCase().endsWith('.webp')) {
-                      validationErrors.push(`${file.name}: WebP files are not allowed`)
-                      return
-                    }
+                    // Process each file
+                    for (const file of Array.from(files)) {
+                      // Reject SVG files
+                      if (file.type === 'image/svg+xml' || file.name.toLowerCase().endsWith('.svg')) {
+                        validationErrors.push(`${file.name}: SVG files are not allowed`)
+                        continue
+                      }
+                      // Reject WebP files
+                      if (file.type === 'image/webp' || file.name.toLowerCase().endsWith('.webp')) {
+                        validationErrors.push(`${file.name}: WebP files are not allowed`)
+                        continue
+                      }
 
-                    // Determine media type
-                    let type: 'image' | 'video' | 'pdf' | 'other' = 'other'
-                    if (file.type.startsWith('image/')) {
-                      type = 'image'
-                    } else if (file.type.startsWith('video/')) {
-                      type = 'video'
-                    } else if (file.type === 'application/pdf') {
-                      type = 'pdf'
-                    }
+                      // Determine media type
+                      let type: 'image' | 'video' | 'pdf' | 'other' = 'other'
+                      if (file.type.startsWith('image/')) {
+                        type = 'image'
+                      } else if (file.type.startsWith('video/')) {
+                        type = 'video'
+                      } else if (file.type === 'application/pdf') {
+                        type = 'pdf'
+                      }
 
-                    // Validate against all selected platforms
-                    let isValidForAtLeastOnePlatform = false
-                    const platformErrors: string[] = []
+                      // Validate against all selected platforms
+                      let isValidForAtLeastOnePlatform = false
+                      const platformErrors: string[] = []
 
-                    selectedPlatformNames.forEach(platform => {
-                      const existingMedia = mediaFiles.map(f => ({
-                        type: (f.type === 'pdf' ? 'document' : f.type) as MediaType
-                      }))
-                      
-                      const validation = validateMediaForPlatform(
-                        platform,
-                        file,
-                        existingMedia
-                      )
+                      // First, do basic validation
+                      for (const platform of Array.from(selectedPlatformNames)) {
+                        const existingMedia = mediaFiles.map(f => ({
+                          type: (f.type === 'pdf' ? 'document' : f.type) as MediaType
+                        }))
+                        
+                        const validation = validateMediaForPlatform(
+                          platform,
+                          file,
+                          existingMedia
+                        )
 
-                      if (validation.valid) {
-                        isValidForAtLeastOnePlatform = true
+                        if (validation.valid) {
+                          // For images, also check dimensions
+                          if (type === 'image') {
+                            const dimensionValidation = await validateImageDimensions(platform, file)
+                            if (!dimensionValidation.valid && dimensionValidation.error) {
+                              platformErrors.push(`${platform}: ${dimensionValidation.error}`)
+                            } else {
+                              isValidForAtLeastOnePlatform = true
+                            }
+                          } else {
+                            isValidForAtLeastOnePlatform = true
+                          }
+                        } else {
+                          const specs = getPlatformSpecs(platform)
+                          const platformName = specs?.displayName || platform
+                          platformErrors.push(`${platformName}: ${validation.errors.join(', ')}`)
+                        }
+                      }
+
+                      if (!isValidForAtLeastOnePlatform && selectedPlatformNames.size > 0) {
+                        validationErrors.push(`${file.name}: ${platformErrors.join('; ')}`)
                       } else {
-                        const specs = getPlatformSpecs(platform)
-                        const platformName = specs?.displayName || platform
-                        platformErrors.push(`${platformName}: ${validation.errors.join(', ')}`)
+                        newMediaFiles.push({
+                          file,
+                          preview: URL.createObjectURL(file),
+                          type
+                        })
                       }
-                    })
-
-                    if (!isValidForAtLeastOnePlatform && selectedPlatformNames.size > 0) {
-                      validationErrors.push(`${file.name}: ${platformErrors.join('; ')}`)
-                    } else {
-                      newMediaFiles.push({
-                        file,
-                        preview: URL.createObjectURL(file),
-                        type
-                      })
                     }
-                  })
 
-                  // Show errors if any
-                  if (validationErrors.length > 0) {
-                    validationErrors.forEach(error => toast.error(error))
-                  }
+                    // Show errors if any
+                    if (validationErrors.length > 0) {
+                      validationErrors.forEach(error => toast.error(error))
+                    }
 
-                  // Check for mixing violations across platforms
-                  if (newMediaFiles.length > 0) {
-                    const allMediaFiles = [...mediaFiles, ...newMediaFiles]
-                    const hasImages = allMediaFiles.some(f => f.type === 'image')
-                    const hasVideos = allMediaFiles.some(f => f.type === 'video')
+                    // Check for mixing violations across platforms before adding files
+                    if (newMediaFiles.length > 0) {
+                      const allMediaFiles = [...mediaFiles, ...newMediaFiles]
+                      const hasImages = allMediaFiles.some(f => f.type === 'image')
+                      const hasVideos = allMediaFiles.some(f => f.type === 'video')
 
-                    // Check each platform for mixing violations
-                    selectedPlatformNames.forEach(platform => {
-                      const specs = getPlatformSpecs(platform)
-                      if (specs && hasImages && hasVideos && !specs.canMixImageAndVideo) {
-                        toast.error(`${specs.displayName} does not allow mixing images and videos in the same post.`)
-                        return
+                      // Check each platform for mixing violations
+                      let hasMixingViolation = false
+                      selectedPlatformNames.forEach(platform => {
+                        const specs = getPlatformSpecs(platform)
+                        if (specs && hasImages && hasVideos && !specs.canMixImageAndVideo) {
+                          toast.error(`${specs.displayName} does not allow mixing images and videos in the same post.`)
+                          hasMixingViolation = true
+                        }
+                      })
+
+                      // Add valid files only if no mixing violations
+                      if (!hasMixingViolation) {
+                        setMediaFiles([...mediaFiles, ...newMediaFiles])
                       }
-                    })
-                  }
-
-                  if (newMediaFiles.length > 0) {
-                    setMediaFiles([...mediaFiles, ...newMediaFiles])
-                  }
+                    }
+                  })()
                 }
                 input.click()
               }}

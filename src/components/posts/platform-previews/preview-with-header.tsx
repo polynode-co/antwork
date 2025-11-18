@@ -10,7 +10,7 @@ import { getPlatformLogo, getPlatformDisplayName } from '@/lib/platform-utils'
 
 interface PreviewWithHeaderProps {
   account: SocialAccount
-  children: (theme: 'light' | 'dark') => React.ReactNode
+  children: (theme: 'light' | 'dark', toggleTheme?: () => void) => React.ReactNode
 }
 
 /**
@@ -23,6 +23,11 @@ export function PreviewWithHeader({ account, children }: PreviewWithHeaderProps)
   const isDark = theme === 'dark'
   const logoPath = getPlatformLogo(account.platform)
   const displayName = getPlatformDisplayName(account.platform)
+
+  // For Instagram, skip header and pass toggleTheme to children
+  if (account.platform === 'instagram') {
+    return <>{children(theme, toggleTheme)}</>
+  }
 
   return (
     <div className="space-y-2">

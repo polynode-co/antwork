@@ -7,6 +7,7 @@ import { ScheduledPost, SocialAccount } from '@/types/database'
 import { Globe, MoreHorizontal, ThumbsUp, MessageCircle, Share2, Loader2 } from 'lucide-react'
 import { useVideoHandling } from './use-video-handling'
 import { renderTextWithLinks } from './render-text-with-links'
+import { getMockContent, MOCK_FEED_POSTS, getAvatarColor } from './mock-content'
 
 interface LinkMetadata {
   title?: string
@@ -50,7 +51,9 @@ interface FacebookPreviewProps {
 }
 
 export function FacebookPreview({ post, account, mediaTypes, theme = 'light' }: FacebookPreviewProps) {
-  const displayContent = post.content?.text || ''
+  const mockContent = getMockContent('facebook')
+  const hasUserContent = post.content?.text && post.content.text.trim().length > 0
+  const displayContent = hasUserContent ? post.content.text : ('text' in mockContent ? mockContent.text : '')
   const mediaUrls = post.content?.mediaUrls || []
   const userName = account.accountName
   const userAvatar = account.profileImageUrl
@@ -130,7 +133,7 @@ export function FacebookPreview({ post, account, mediaTypes, theme = 'light' }: 
   const displayDate = post.scheduledFor ? formatFacebookDate(post.scheduledFor) : 'Just now'
 
   return (
-    <div className={`${isDark ? 'bg-black border-gray-700' : 'bg-white border-gray-300'} border rounded-lg flex flex-col h-full`}>
+    <div className={`${isDark ? 'bg-black' : 'bg-white'} flex flex-col h-full`}>
       <div className="p-4 flex-shrink-0">
           <div className="flex gap-3 mb-3">
             <Avatar className="w-10 h-10">
@@ -405,6 +408,75 @@ export function FacebookPreview({ post, account, mediaTypes, theme = 'light' }: 
           </button>
         </div>
       </div>
+      
+      {/* Mock Feed Posts */}
+      {MOCK_FEED_POSTS.map((mockPost, index) => (
+        <div key={index} className={`${isDark ? 'bg-black border-t border-gray-700' : 'bg-white border-t-8 border-gray-200'} p-4`}>
+          <div className="flex items-start gap-3">
+            <div className={`w-10 h-10 rounded-full bg-gradient-to-br ${getAvatarColor(mockPost.username)} flex items-center justify-center flex-shrink-0`}>
+              <span className="text-white font-semibold">{mockPost.username.charAt(0).toUpperCase()}</span>
+            </div>
+            <div className="flex-1 min-w-0">
+              <div className="mb-2">
+                <div className={`font-semibold text-sm ${isDark ? 'text-white' : 'text-gray-900'}`}>
+                  {mockPost.username.replace('_', ' ')}
+                </div>
+                <div className="flex items-center gap-1">
+                  <span className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>{mockPost.time}</span>
+                  <span className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>•</span>
+                  <Globe className={`h-3 w-3 ${isDark ? 'text-gray-400' : 'text-gray-500'}`} />
+                </div>
+              </div>
+              <p className={`whitespace-pre-wrap break-words text-sm ${isDark ? 'text-gray-200' : 'text-gray-900'} mb-3`}>
+                {mockPost.text}
+              </p>
+              
+              {/* Media */}
+              {mockPost.imageUrl && (
+                <div className="mb-3 rounded overflow-hidden">
+                  <div className="relative bg-gray-100 aspect-video">
+                    <Image
+                      src={mockPost.imageUrl}
+                      alt=""
+                      fill
+                      className="object-cover"
+                      sizes="(max-width: 600px) 300px, 300px"
+                    />
+                  </div>
+                </div>
+              )}
+              {mockPost.videoUrl && (
+                <div className="mb-3 rounded overflow-hidden">
+                  <div className="relative bg-gray-100 aspect-video">
+                    <video
+                      src={mockPost.videoUrl}
+                      className="w-full h-full object-cover"
+                      loop
+                      muted
+                      playsInline
+                    />
+                  </div>
+                </div>
+              )}
+              
+              <div className={`flex items-center justify-around border-t pt-2 ${isDark ? 'border-gray-700' : 'border-gray-200'}`}>
+                <button className={`flex items-center gap-2 py-1 px-3 rounded transition-colors ${isDark ? 'hover:bg-gray-800 text-gray-300' : 'hover:bg-gray-100 text-gray-600'}`}>
+                  <ThumbsUp className="h-5 w-5" />
+                  <span className="text-sm font-medium">Like</span>
+                </button>
+                <button className={`flex items-center gap-2 py-1 px-3 rounded transition-colors ${isDark ? 'hover:bg-gray-800 text-gray-300' : 'hover:bg-gray-100 text-gray-600'}`}>
+                  <MessageCircle className="h-5 w-5" />
+                  <span className="text-sm font-medium">Comment</span>
+                </button>
+                <button className={`flex items-center gap-2 py-1 px-3 rounded transition-colors ${isDark ? 'hover:bg-gray-800 text-gray-300' : 'hover:bg-gray-100 text-gray-600'}`}>
+                  <Share2 className="h-5 w-5" />
+                  <span className="text-sm font-medium">Share</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      ))}
     </div>
   )
 }
