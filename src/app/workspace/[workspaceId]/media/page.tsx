@@ -35,6 +35,23 @@ import {
   DialogTitle 
 } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
+import {
+  Pagination,
+  PaginationContent,
+  PaginationEllipsis,
+  PaginationItem,
+  PaginationLink,
+  PaginationNext,
+  PaginationPrevious,
+} from '@/components/ui/pagination'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
+import { cn } from '@/lib/utils'
 
 interface MediaFile {
   id: string
@@ -70,6 +87,8 @@ export default function MediaPage() {
   const [viewDialogOpen, setViewDialogOpen] = useState(false)
   const [uploadTags, setUploadTags] = useState<string>('')
   const [tagFilter, setTagFilter] = useState<string[]>([])
+  const [currentPage, setCurrentPage] = useState(1)
+  const [itemsPerPage, setItemsPerPage] = useState(25)
 
   // Load media files
   useEffect(() => {
@@ -231,6 +250,17 @@ export default function MediaPage() {
   }
 
   const filteredMedia = getFilteredMedia()
+
+  // Pagination calculations
+  const totalPages = Math.ceil(filteredMedia.length / itemsPerPage)
+  const startIndex = (currentPage - 1) * itemsPerPage
+  const endIndex = startIndex + itemsPerPage
+  const paginatedMedia = filteredMedia.slice(startIndex, endIndex)
+
+  // Reset to page 1 when filters change or items per page changes
+  useEffect(() => {
+    setCurrentPage(1)
+  }, [searchQuery, typeFilter, tagFilter, sortBy, sortOrder, itemsPerPage])
 
   // Handle file upload
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -544,8 +574,9 @@ export default function MediaPage() {
         {loading ? (
           <BrandedLoading variant="inline" message="Loading media..." />
         ) : filteredMedia.length > 0 ? (
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
-            {filteredMedia.map((file) => {
+          <>
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+              {paginatedMedia.map((file) => {
               const Icon = getFileIcon(file.type)
               
               return (
@@ -594,6 +625,8 @@ export default function MediaPage() {
                             preload="metadata"
                             muted
                             playsInline
+                            autoPlay
+                            loop
                             onError={(e) => {
                               // Fallback if video fails to load
                               const target = e.target as HTMLVideoElement;
@@ -668,7 +701,138 @@ export default function MediaPage() {
                 </Card>
               )
             })}
-          </div>
+            </div>
+
+            {/* Pagination */}
+            {!loading && filteredMedia.length > 0 && (
+              <div className="mt-6 flex items-center justify-between gap-4">
+                <div className="flex items-center gap-4">
+                  <div className="text-sm text-gray-700 font-medium whitespace-nowrap">
+                    Showing <span className="text-palette-navy font-semibold">{startIndex + 1}</span> to <span className="text-palette-navy font-semibold">{Math.min(endIndex, filteredMedia.length)}</span> of <span className="text-palette-navy font-semibold">{filteredMedia.length}</span> {filteredMedia.length === 1 ? 'item' : 'items'}
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm text-gray-600 whitespace-nowrap">Items per page:</span>
+                    <Select value={itemsPerPage.toString()} onValueChange={(value) => setItemsPerPage(Number(value))}>
+                      <SelectTrigger className="w-20 h-8 text-sm border-gray-300 hover:border-gray-400 transition-colors">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="25">25</SelectItem>
+                        <SelectItem value="50">50</SelectItem>
+                        <SelectItem value="100">100</SelectItem>
+                        <SelectItem value="200">200</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+                {totalPages > 1 && (
+                  <div className="flex items-center">
+                    <Pagination>
+                      <PaginationContent>
+                        <PaginationItem>
+                          <PaginationPrevious
+                            href="#"
+                            onClick={(e) => {
+                              e.preventDefault()
+                              if (currentPage > 1) setCurrentPage(currentPage - 1)
+                            }}
+                            className={currentPage === 1 ? 'pointer-events-none opacity-50' : 'cursor-pointer'}
+                          />
+                        </PaginationItem>
+                        
+                        {(() => {
+                          const pages: (number | 'ellipsis')[] = []
+                          
+                          // Always show first page
+                          pages.push(1)
+                          
+                          // Add ellipsis if there's a gap after page 1
+                          if (currentPage > 3) {
+                            pages.push('ellipsis')
+                          }
+                          
+                          // Add pages around current page
+                          for (let i = Math.max(2, currentPage - 1); i <= Math.min(totalPages - 1, currentPage + 1); i++) {
+                            if (i !== 1 && i !== totalPages) {
+                              pages.push(i)
+                            }
+                          }
+                          
+                          // Add ellipsis if there's a gap before last page
+                          if (currentPage < totalPages - 2) {
+                            pages.push('ellipsis')
+                          }
+                          
+                          // Always show last page (if more than 1 page)
+                          if (totalPages > 1) {
+                            pages.push(totalPages)
+                          }
+                          
+                          // Remove duplicates
+                          const uniquePages: (number | 'ellipsis')[] = []
+                          let lastWasEllipsis = false
+                          pages.forEach((page) => {
+                            if (page === 'ellipsis') {
+                              if (!lastWasEllipsis) {
+                                uniquePages.push('ellipsis')
+                                lastWasEllipsis = true
+                              }
+                            } else {
+                              if (!uniquePages.includes(page)) {
+                                uniquePages.push(page)
+                                lastWasEllipsis = false
+                              }
+                            }
+                          })
+                          
+                          return uniquePages.map((page, idx) => {
+                            if (page === 'ellipsis') {
+                              return (
+                                <PaginationItem key={`ellipsis-${idx}`}>
+                                  <PaginationEllipsis />
+                                </PaginationItem>
+                              )
+                            }
+                            return (
+                              <PaginationItem key={page}>
+                                <PaginationLink
+                                  href="#"
+                                  onClick={(e) => {
+                                    e.preventDefault()
+                                    setCurrentPage(page)
+                                  }}
+                                  isActive={currentPage === page}
+                                  className={cn(
+                                    "cursor-pointer",
+                                    currentPage === page 
+                                      ? "bg-palette-gold text-palette-navy border-0 shadow-sm hover:bg-palette-gold/90 font-semibold" 
+                                      : "hover:bg-gray-100"
+                                  )}
+                                >
+                                  {page}
+                                </PaginationLink>
+                              </PaginationItem>
+                            )
+                          })
+                        })()}
+                        
+                        <PaginationItem>
+                          <PaginationNext
+                            href="#"
+                            onClick={(e) => {
+                              e.preventDefault()
+                              if (currentPage < totalPages) setCurrentPage(currentPage + 1)
+                            }}
+                            className={currentPage === totalPages ? 'pointer-events-none opacity-50' : 'cursor-pointer'}
+                          />
+                        </PaginationItem>
+                      </PaginationContent>
+                    </Pagination>
+                  </div>
+                )}
+              </div>
+            )}
+          </>
         ) : (
           <EmptyState
             icon={ImageIcon}
@@ -837,6 +1001,8 @@ export default function MediaPage() {
                         controls
                         className="max-w-full max-h-full"
                         preload="metadata"
+                        autoPlay
+                        muted
                         onError={(e) => {
                           console.error('Video load error:', e);
                         }}

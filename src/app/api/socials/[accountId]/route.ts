@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDb } from '@/lib/firebase-admin';
-import type { SocialAccount, ScheduledPost } from '@/types/database';
+import type { SocialAccount, ScheduledPost, PlatformError, PlatformSuccess } from '@/types/database';
 
 const adminDb = getAdminDb();
 
@@ -94,38 +94,68 @@ export async function GET(
 
     const posts = Array.from(postMap.values());
 
-    // Calculate statistics
-    const stats = {
-      total: posts.length,
-      published: posts.filter(p => p.status === 'published' || (p.status === 'scheduled' && p.scheduledFor <= new Date())).length,
-      scheduled: posts.filter(p => p.status === 'scheduled' && p.scheduledFor > new Date()).length,
-      draft: posts.filter(p => p.status === 'draft').length,
-      failed: posts.filter(p => p.status === 'failed').length,
-    };
-
-    // Check if account has successful/failed posts for this platform
-    const successfulPosts = posts.filter(p => {
+    // Calculate statistics based on platform-specific status
+    const now = new Date();
+    
+    // For each post, check its platform-specific status
+    const publishedPosts = posts.filter(p => {
       const platformStatus = p.platformStatus?.[account.platform as keyof ScheduledPost['platformStatus']];
-      return (
-      p.status === 'published' || 
-      (p.status === 'scheduled' && p.scheduledFor <= new Date()) ||
-        platformStatus === 'success'
-    );
+      
+      // If draft, it's not published
+      if (p.status === 'draft') return false;
+      
+      // Check if successfully published to this platform
+      if (typeof platformStatus === 'object' && platformStatus !== null && 'status' in platformStatus) {
+        const statusObj = platformStatus as PlatformError | PlatformSuccess;
+        return statusObj.status === 'success';
+      }
+      if (platformStatus === 'success') return true;
+      
+      // If post is published/scheduled in the past and no explicit failure, count as published
+      if ((p.status === 'published' || (p.status === 'scheduled' && p.scheduledFor <= now)) && !platformStatus) {
+        return true;
+      }
+      
+      return false;
+    });
+
+    const scheduledPosts = posts.filter(p => {
+      return p.status === 'scheduled' && p.scheduledFor > now;
+    });
+
+    const draftPosts = posts.filter(p => {
+      return p.status === 'draft';
     });
 
     const failedPosts = posts.filter(p => {
       const platformStatus = p.platformStatus?.[account.platform as keyof ScheduledPost['platformStatus']];
-      return p.status === 'failed' || platformStatus === 'failed';
+      
+      // Check if post failed for this specific platform
+      if (typeof platformStatus === 'object' && platformStatus !== null && 'status' in platformStatus) {
+        const statusObj = platformStatus as PlatformError | PlatformSuccess;
+        return statusObj.status === 'failed';
+      }
+      if (platformStatus === 'failed') return true;
+      
+      // Also check general failed status
+      if (p.status === 'failed') return true;
+      
+      return false;
     });
+
+    const stats = {
+      total: posts.length,
+      published: publishedPosts.length,
+      scheduled: scheduledPosts.length,
+      draft: draftPosts.length,
+      failed: failedPosts.length,
+      successful: publishedPosts.length,
+    };
 
     return NextResponse.json({
       account,
       posts,
-      stats: {
-        ...stats,
-        successful: successfulPosts.length,
-        failed: failedPosts.length,
-      },
+      stats,
     });
   } catch (error) {
     console.error('Error fetching social account details:', error);

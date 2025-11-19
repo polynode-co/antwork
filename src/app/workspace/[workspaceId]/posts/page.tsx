@@ -68,7 +68,7 @@ const isVideoUrl = (url: string): boolean => {
 }
 
 // Helper function to get platform status
-const getPlatformStatus = (post: ScheduledPost, platform: string): 'success' | 'failed' | 'pending' | 'scheduled' | 'draft' => {
+const getPlatformStatus = (post: ScheduledPost, platform: string): 'success' | 'failed' | 'scheduled' | 'draft' => {
   const status = post.platformStatus?.[platform as keyof typeof post.platformStatus]
   
   // If post is draft, all platforms are draft
@@ -89,9 +89,9 @@ const getPlatformStatus = (post: ScheduledPost, platform: string): 'success' | '
     if (status.status === 'failed') return 'failed'
   }
   
-  // If post is published but platform status is not set, assume pending
+  // If post is published but platform status is not set, assume success
   if (post.status === 'published' || (post.status === 'scheduled' && post.scheduledFor <= new Date())) {
-    return 'pending'
+    return 'success'
   }
   
   return 'scheduled'
@@ -187,7 +187,7 @@ interface PostPlatformRow {
   post: ScheduledPost
   platform: string
   account: SocialAccount | null
-  platformStatus: 'success' | 'failed' | 'pending' | 'scheduled' | 'draft'
+  platformStatus: 'success' | 'failed' | 'scheduled' | 'draft'
 }
 
 export default function PostsPage() {
@@ -250,31 +250,42 @@ export default function PostsPage() {
     return rows
   }, [workspacePosts, socialAccounts])
 
+  // Calculate stats from expanded rows (platform-specific counts)
+  // Each row represents one post-platform/account combination
+  const stats = React.useMemo(() => {
+    return {
+      total: expandedRows.length, // Total rows (post x platform/account combinations)
+      drafts: expandedRows.filter(row => row.platformStatus === 'draft').length,
+      scheduled: expandedRows.filter(row => row.platformStatus === 'scheduled').length,
+      published: expandedRows.filter(row => row.platformStatus === 'success').length,
+      failed: expandedRows.filter(row => row.platformStatus === 'failed').length,
+    }
+  }, [expandedRows])
+
   // Filter rows
   const filteredRows = React.useMemo(() => {
     return expandedRows.filter(row => {
-      const { post, platform } = row
+      const { post, platform, platformStatus } = row
       
       // Search filter
       if (searchQuery && !post.content.text.toLowerCase().includes(searchQuery.toLowerCase())) {
         return false
       }
 
-      // Status filter
+      // Status filter - now based on platform-specific status
       if (statusFilter.length > 0) {
-        const now = new Date()
         let matchesStatus = false
         for (const status of statusFilter) {
-          if (status === 'scheduled' && post.status === 'scheduled' && post.scheduledFor > now) {
+          if (status === 'scheduled' && platformStatus === 'scheduled') {
             matchesStatus = true
             break
-          } else if (status === 'draft' && post.status === 'draft') {
+          } else if (status === 'draft' && platformStatus === 'draft') {
             matchesStatus = true
             break
-          } else if (status === 'published' && (post.status === 'published' || (post.scheduledFor <= now && post.status === 'scheduled'))) {
+          } else if (status === 'published' && platformStatus === 'success') {
             matchesStatus = true
             break
-          } else if (status === 'failed' && post.status === 'failed') {
+          } else if (status === 'failed' && platformStatus === 'failed') {
             matchesStatus = true
             break
           }
@@ -570,23 +581,7 @@ export default function PostsPage() {
         />
 
         {/* Stats Overview */}
-        <div className="grid grid-cols-1 md:grid-cols-5 gap-4 mb-8">
-          <Card className="border-gray-300 bg-white">
-            <CardContent className="pt-6">
-              <div className="flex items-center gap-3">
-                <div className="w-12 h-12 bg-palette-cream rounded-lg flex items-center justify-center">
-                  <FileText className="h-6 w-6 text-palette-navy" />
-                </div>
-                <div>
-                  <p className="text-2xl font-bold text-palette-navy">
-                    {workspacePosts.length}
-                  </p>
-                  <p className="text-sm text-gray-500">Total</p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-          
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
           <Card className="border-gray-300 bg-white">
             <CardContent className="pt-6">
               <div className="flex items-center gap-3">
@@ -595,7 +590,7 @@ export default function PostsPage() {
                 </div>
                 <div>
                   <p className="text-2xl font-bold text-palette-navy">
-                    {workspacePosts.filter(post => post.status === 'draft').length}
+                    {stats.drafts}
                   </p>
                   <p className="text-sm text-gray-500">Drafts</p>
                 </div>
@@ -611,7 +606,7 @@ export default function PostsPage() {
                 </div>
                 <div>
                   <p className="text-2xl font-bold text-palette-navy">
-                    {workspacePosts.filter(post => post.status === 'scheduled' && post.scheduledFor > new Date()).length}
+                    {stats.scheduled}
                   </p>
                   <p className="text-sm text-gray-500">Scheduled</p>
                 </div>
@@ -627,7 +622,7 @@ export default function PostsPage() {
                 </div>
                 <div>
                   <p className="text-2xl font-bold text-palette-navy">
-                    {workspacePosts.filter(post => post.status === 'published' || (post.scheduledFor <= new Date() && post.status === 'scheduled')).length}
+                    {stats.published}
                   </p>
                   <p className="text-sm text-gray-500">Published</p>
                 </div>
@@ -643,7 +638,7 @@ export default function PostsPage() {
                 </div>
                 <div>
                   <p className="text-2xl font-bold text-palette-navy">
-                    {workspacePosts.filter(post => post.status === 'failed').length}
+                    {stats.failed}
                   </p>
                   <p className="text-sm text-gray-500">Failed</p>
                 </div>
