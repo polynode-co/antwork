@@ -1,0 +1,459 @@
+import { getAdminDb, admin, canSignUrls } from '@/lib/firebase-admin';
+import type { ScheduledPost, SocialAccount } from '@/types/database';
+import { constructPlatformUrl } from '../common/url-constructor';
+import { isThreadsTokenExpired } from './token';
+import { isPathMediaType } from '../common/media-specs';
+
+const adminDb = getAdminDb();
+
+/**
+ * Publish to Threads
+ * Threads API uses a two-step process: create container, then publish
+ */
+export async function publishToThreads(account: SocialAccount, post: ScheduledPost): Promise<{ postId?: string; publishedUrl?: string } | undefined> {
+  console.log('Publishing to Threads:', {
+    accountName: account.accountName,
+    accountId: account.accountId,
+    hasAccessToken: !!account.accessToken,
+    expiresAt: account.expiresAt,
+    contentLength: post.content?.text?.length || 0
+  });
+
+  if (!account.accessToken) {
+    console.error('No access token for Threads account:', account.accountName);
+    throw new Error(`No Threads access token found for account: ${account.accountName}`);
+  }
+
+  // Check token expiration before publishing
+  if (isThreadsTokenExpired(account)) {
+    const expiresAt = account.expiresAt instanceof Date 
+      ? account.expiresAt 
+      : (account.expiresAt as unknown as { toDate?: () => Date })?.toDate?.() || null;
+    const expiryMessage = expiresAt && expiresAt < new Date()
+      ? 'has expired'
+      : expiresAt
+      ? `expires on ${expiresAt.toLocaleDateString()}`
+      : 'is expiring soon';
+    
+    throw new Error(`Threads access token ${expiryMessage}. Please reconnect your Threads account in Settings > Social Connections.`);
+  }
+
+  const postText = post.content?.text?.trim() || '';
+  
+  // Process media if available - Threads supports carousels with mixed images and videos
+  // Per Threads API: "You may publish up to 20 images, videos, or a mix of the two in a carousel post"
+  interface MediaItem {
+    url: string;
+    type: 'image' | 'video';
+  }
+  const mediaItems: MediaItem[] = [];
+  
+  if (post.content?.mediaUrls && post.content.mediaUrls.length > 0) {
+    console.log(`Processing ${post.content.mediaUrls.length} media URLs for Threads...`);
+    for (let i = 0; i < post.content.mediaUrls.length; i++) {
+      const mediaUrl = post.content.mediaUrls[i];
+      console.log(`Processing media ${i + 1}/${post.content.mediaUrls.length}: ${mediaUrl.substring(0, 100)}...`);
+      try {
+        const pathMatch = mediaUrl.match(/\/o\/(.+?)\?/);
+        if (!pathMatch || !pathMatch[1]) {
+          console.warn(`Skipping media ${i + 1}: Invalid Firebase Storage URL format`);
+          continue;
+        }
+
+        const path = decodeURIComponent(pathMatch[1]);
+        console.log(`Extracted path: ${path}`);
+        const isImage = isPathMediaType(path, 'image');
+        const isVideo = isPathMediaType(path, 'video');
+        
+        console.log(`Media ${i + 1} type check: isImage=${isImage}, isVideo=${isVideo}`);
+        
+        if (!isImage && !isVideo) {
+          console.warn(`Skipping media ${i + 1}: Unsupported file type (${path})`);
+          continue;
+        }
+
+        const bucket = admin.storage().bucket();
+        const file = bucket.file(path);
+        
+        const [exists] = await file.exists();
+        if (!exists) {
+          console.warn(`Skipping media ${i + 1}: File not found in storage: ${path}`);
+          continue;
+        }
+
+        // Try to get public URL (Threads API requires publicly accessible URLs)
+        // For videos especially, we need public URLs that don't expire
+        let mediaUrlToUse: string | null = null;
+        try {
+          // First try to make file public (best for Threads API)
+          await file.makePublic();
+          mediaUrlToUse = `https://storage.googleapis.com/${bucket.name}/${encodeURIComponent(path)}`;
+          console.log(`Made ${isVideo ? 'video' : 'image'} file public: ${mediaUrlToUse}`);
+        } catch (publicError: unknown) {
+          // Check if it's a uniform bucket-level access error
+          const errorMessage = publicError instanceof Error ? publicError.message : String(publicError);
+          if (errorMessage.includes('uniform bucket-level access')) {
+            console.warn(`Cannot make ${isVideo ? 'video' : 'image'} file public (uniform bucket-level access enabled).`);
+          }
+          // Try signed URL if credentials are available
+          if (canSignUrls()) {
+            try {
+              const [signedUrl] = await file.getSignedUrl({
+                action: 'read',
+                expires: Date.now() + 3600000, // 1 hour
+              });
+              mediaUrlToUse = signedUrl;
+              console.warn(`Using signed URL for ${isVideo ? 'video' : 'image'} (public URL failed)`);
+            } catch (signError: unknown) {
+              // Only log if it's not a credential error
+              const errorMessage = signError instanceof Error ? signError.message : String(signError);
+              if (!errorMessage.includes('client_email') && 
+                  !errorMessage.includes('Cannot sign data')) {
+                console.warn(`Signed URL generation failed: ${signError}`);
+              }
+              // Fall through to use original URL
+            }
+          }
+          
+          // Last resort: use original URL
+          if (!mediaUrlToUse) {
+            mediaUrlToUse = mediaUrl;
+            console.warn(`Using original URL for ${isVideo ? 'video' : 'image'} (all other methods failed)`);
+          }
+        }
+
+        // Collect all media items (both images and videos)
+        mediaItems.push({
+          url: mediaUrlToUse,
+          type: isVideo ? 'video' : 'image'
+        });
+        console.log(`✓ Successfully added media ${i + 1} to carousel: ${isVideo ? 'video' : 'image'}`);
+      } catch (error) {
+        console.error(`Error processing media file ${i + 1} (${mediaUrl.substring(0, 100)}...):`, error);
+        continue;
+      }
+    }
+    console.log(`Finished processing: ${mediaItems.length} media items collected from ${post.content.mediaUrls.length} URLs`);
+  }
+
+  // Log media processing results
+  const videoCount = mediaItems.filter(m => m.type === 'video').length;
+  const imageCount = mediaItems.filter(m => m.type === 'image').length;
+  console.log('Threads media processing:', {
+    totalMedia: mediaItems.length,
+    videoCount,
+    imageCount,
+    willUseCarousel: mediaItems.length > 1
+  });
+
+  // Step 1: Create media container(s)
+  // If we have multiple media items, create a carousel (Threads supports up to 20 items)
+  // If we have a single item, create a single post
+  let creationId: string;
+
+  if (mediaItems.length === 0) {
+    // Text-only post
+    const containerPayload = {
+      access_token: account.accessToken,
+      media_type: 'TEXT',
+      text: postText
+    };
+
+    const containerResponse = await fetch(`https://graph.threads.net/v1.0/${account.accountId}/threads`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(containerPayload)
+    });
+
+    if (!containerResponse.ok) {
+      const errorText = await containerResponse.text();
+      
+      // Check for expired token error
+      if (containerResponse.status === 400 && 
+          (errorText.includes('Session has expired') || 
+           errorText.includes('access token') && errorText.includes('expired'))) {
+        // Mark account as needing reconnection
+        const accountRef = adminDb.collection('social_accounts').doc(account.id);
+        await accountRef.update({
+          isActive: false,
+          accessToken: admin.firestore.FieldValue.delete(),
+          expiresAt: admin.firestore.FieldValue.delete(),
+        });
+        
+        throw new Error(`Threads access token has expired. Please reconnect your Threads account in Settings > Social Connections.`);
+      }
+      
+      console.error('Threads container creation error:', {
+        status: containerResponse.status,
+        statusText: containerResponse.statusText,
+        error: errorText,
+        accountName: account.accountName
+      });
+      throw new Error(`Threads API error (${containerResponse.status}): ${errorText}`);
+    }
+
+    const containerData = await containerResponse.json();
+    creationId = containerData.id;
+  } else if (mediaItems.length === 1) {
+    // Single media post
+    const mediaItem = mediaItems[0];
+    const containerPayload: Record<string, string> = {
+      access_token: account.accessToken,
+      media_type: mediaItem.type === 'video' ? 'VIDEO' : 'IMAGE',
+    };
+
+    if (mediaItem.type === 'video') {
+      containerPayload.video_url = mediaItem.url;
+    } else {
+      containerPayload.image_url = mediaItem.url;
+    }
+
+    if (postText) {
+      containerPayload.caption = postText;
+    }
+
+    const containerResponse = await fetch(`https://graph.threads.net/v1.0/${account.accountId}/threads`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(containerPayload)
+    });
+
+    if (!containerResponse.ok) {
+      const errorText = await containerResponse.text();
+      
+      // Check for expired token error
+      if (containerResponse.status === 400 && 
+          (errorText.includes('Session has expired') || 
+           errorText.includes('access token') && errorText.includes('expired'))) {
+        // Mark account as needing reconnection
+        const accountRef = adminDb.collection('social_accounts').doc(account.id);
+        await accountRef.update({
+          isActive: false,
+          accessToken: admin.firestore.FieldValue.delete(),
+          expiresAt: admin.firestore.FieldValue.delete(),
+        });
+        
+        throw new Error(`Threads access token has expired. Please reconnect your Threads account in Settings > Social Connections.`);
+      }
+      
+      console.error('Threads container creation error:', {
+        status: containerResponse.status,
+        statusText: containerResponse.statusText,
+        error: errorText,
+        accountName: account.accountName
+      });
+      throw new Error(`Threads API error (${containerResponse.status}): ${errorText}`);
+    }
+
+    const containerData = await containerResponse.json();
+    creationId = containerData.id;
+  } else {
+    // Multiple media items - create carousel
+    // Step 1a: Create individual media containers with is_carousel_item=true
+    console.log(`Creating carousel with ${mediaItems.length} media items...`);
+    const carouselItemIds: string[] = [];
+
+    for (let i = 0; i < mediaItems.length; i++) {
+      const mediaItem = mediaItems[i];
+      const itemPayload: Record<string, string> = {
+        access_token: account.accessToken,
+        is_carousel_item: 'true',
+        media_type: mediaItem.type === 'video' ? 'VIDEO' : 'IMAGE',
+      };
+
+      if (mediaItem.type === 'video') {
+        itemPayload.video_url = mediaItem.url;
+      } else {
+        itemPayload.image_url = mediaItem.url;
+      }
+
+      const itemResponse = await fetch(`https://graph.threads.net/v1.0/${account.accountId}/threads`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(itemPayload)
+      });
+
+      if (!itemResponse.ok) {
+        const errorText = await itemResponse.text();
+        
+        // Check for expired token error
+        if (itemResponse.status === 400 && 
+            (errorText.includes('Session has expired') || 
+             errorText.includes('access token') && errorText.includes('expired'))) {
+          // Mark account as needing reconnection
+          const accountRef = adminDb.collection('social_accounts').doc(account.id);
+          await accountRef.update({
+            isActive: false,
+            accessToken: admin.firestore.FieldValue.delete(),
+            expiresAt: admin.firestore.FieldValue.delete(),
+          });
+          
+          throw new Error(`Threads access token has expired. Please reconnect your Threads account in Settings > Social Connections.`);
+        }
+        
+        console.error(`Error creating carousel item container:`, errorText);
+        throw new Error(`Failed to create carousel item container: ${errorText}`);
+      }
+
+      const itemData = await itemResponse.json();
+      carouselItemIds.push(itemData.id);
+      console.log(`Created carousel item ${carouselItemIds.length}/${mediaItems.length}: ${itemData.id}`);
+
+      // Wait for container to be ready before creating next one
+      // Threads API needs significant time to process each container
+      // Videos need more time, images need less
+      // Per Threads API docs: "It is recommended to wait on average 30 seconds before publishing"
+      // For carousel items, we need to wait for each to be processed before creating the carousel
+      if (mediaItem.type === 'video') {
+        console.log(`Waiting 15 seconds for video carousel item to be processed...`);
+        await new Promise(resolve => setTimeout(resolve, 15000));
+      } else {
+        console.log(`Waiting 10 seconds for image carousel item to be processed...`);
+        await new Promise(resolve => setTimeout(resolve, 10000));
+      }
+    }
+
+    // Additional wait before creating carousel container to ensure all items are fully ready
+    // Per Threads API docs, containers need time to be processed before they can be used in carousel
+    const hasVideoInCarousel = mediaItems.some(m => m.type === 'video');
+    const finalWaitTime = hasVideoInCarousel ? 20000 : 15000; // Longer wait if carousel has videos
+    console.log(`Waiting ${finalWaitTime / 1000} seconds before creating carousel container to ensure all ${mediaItems.length} items are ready...`);
+    await new Promise(resolve => setTimeout(resolve, finalWaitTime));
+
+    // Step 1b: Create carousel container
+    const carouselPayload: Record<string, string> = {
+      access_token: account.accessToken,
+      media_type: 'CAROUSEL',
+      children: carouselItemIds.join(','),
+    };
+
+    if (postText) {
+      carouselPayload.text = postText;
+    }
+
+    console.log('Creating carousel container with children:', carouselItemIds);
+
+    const carouselResponse = await fetch(`https://graph.threads.net/v1.0/${account.accountId}/threads`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(carouselPayload)
+    });
+
+    if (!carouselResponse.ok) {
+      const errorText = await carouselResponse.text();
+      
+      // Check for expired token error
+      if (carouselResponse.status === 400 && 
+          (errorText.includes('Session has expired') || 
+           errorText.includes('access token') && errorText.includes('expired'))) {
+        // Mark account as needing reconnection
+        const accountRef = adminDb.collection('social_accounts').doc(account.id);
+        await accountRef.update({
+          isActive: false,
+          accessToken: admin.firestore.FieldValue.delete(),
+          expiresAt: admin.firestore.FieldValue.delete(),
+        });
+        
+        throw new Error(`Threads access token has expired. Please reconnect your Threads account in Settings > Social Connections.`);
+      }
+      
+      console.error('Threads carousel container creation error:', {
+        status: carouselResponse.status,
+        statusText: carouselResponse.statusText,
+        error: errorText,
+        accountName: account.accountName
+      });
+      throw new Error(`Threads API error (${carouselResponse.status}): ${errorText}`);
+    }
+
+    const carouselData = await carouselResponse.json();
+    creationId = carouselData.id;
+    console.log('Carousel container created:', creationId);
+  }
+
+  if (!creationId) {
+    console.error('Threads container response:', creationId);
+    throw new Error('Failed to get container ID from Threads API');
+  }
+
+  console.log('Threads container created:', {
+    creationId,
+    mediaItemCount: mediaItems.length,
+    isCarousel: mediaItems.length > 1
+  });
+
+  // Per Threads API docs: "It is recommended to wait on average 30 seconds before publishing"
+  // Threads API needs time to process the media container before it can be published
+  // For carousels and videos, wait longer; for single images, shorter wait
+  const hasVideo = mediaItems.some(m => m.type === 'video');
+  if (hasVideo || mediaItems.length > 1) {
+    // Videos and carousels need more processing time
+    const waitTime = hasVideo ? 30000 : 10000; // 30s for videos, 10s for carousel images
+    console.log(`Waiting ${waitTime / 1000} seconds for container to be processed (as recommended by Threads API)...`);
+    await new Promise(resolve => setTimeout(resolve, waitTime));
+    console.log('✓ Wait complete, attempting to publish...');
+  } else if (mediaItems.length === 1 && mediaItems[0].type === 'image') {
+    console.log('Waiting 5 seconds for image container to be processed...');
+    await new Promise(resolve => setTimeout(resolve, 5000)); // 5 seconds for single images
+    console.log('✓ Wait complete, attempting to publish image...');
+  } else {
+    // Text posts don't need waiting
+    console.log('Text post, no wait needed');
+  }
+
+  // Step 2: Publish the container
+  const publishResponse = await fetch(`https://graph.threads.net/v1.0/${account.accountId}/threads_publish`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      creation_id: creationId,
+      access_token: account.accessToken
+    })
+  });
+
+  if (!publishResponse.ok) {
+    const errorText = await publishResponse.text();
+    
+    // Check for expired token error
+    if (publishResponse.status === 400 && 
+        (errorText.includes('Session has expired') || 
+         errorText.includes('access token') && errorText.includes('expired'))) {
+      // Mark account as needing reconnection
+      const accountRef = adminDb.collection('social_accounts').doc(account.id);
+      await accountRef.update({
+        isActive: false,
+        accessToken: admin.firestore.FieldValue.delete(),
+        expiresAt: admin.firestore.FieldValue.delete(),
+      });
+      
+      throw new Error(`Threads access token has expired. Please reconnect your Threads account in Settings > Social Connections.`);
+    }
+    
+    console.error('Threads publish error:', {
+      status: publishResponse.status,
+      statusText: publishResponse.statusText,
+      error: errorText,
+      accountName: account.accountName
+    });
+    throw new Error(`Threads publish error (${publishResponse.status}): ${errorText}`);
+  }
+
+  const publishData = await publishResponse.json();
+  const postId = publishData.id;
+  const publishedUrl = postId ? constructPlatformUrl('threads', postId, account) : undefined;
+  
+  console.log(`✓ Successfully published to Threads account: ${account.accountName}, post ID: ${postId || ''}`);
+  
+  return postId ? { postId, publishedUrl } : undefined;
+}
+

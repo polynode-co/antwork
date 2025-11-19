@@ -1,0 +1,103 @@
+import type { PlatformError } from '@/types/database';
+
+/**
+ * Parse error and generate actionable advice based on platform and error type
+ */
+export function parsePlatformError(
+  error: unknown,
+  platform: string,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  _accountName?: string // Reserved for future use
+): PlatformError {
+  const errorMessage = error instanceof Error ? error.message : String(error);
+  let statusCode: number | undefined;
+  let actionableAdvice = 'Please contact support if this issue persists.';
+
+  // Try to extract status code from error message
+  const statusCodeMatch = errorMessage.match(/\((\d{3})\)/);
+  if (statusCodeMatch) {
+    statusCode = parseInt(statusCodeMatch[1], 10);
+  }
+
+  // Parse error message to determine actionable advice
+  const lowerError = errorMessage.toLowerCase();
+
+  // Authentication errors (401, 403)
+  if (statusCode === 401 || statusCode === 403 || lowerError.includes('unauthorized') || lowerError.includes('auth error')) {
+    if (lowerError.includes('token') && (lowerError.includes('expired') || lowerError.includes('refresh'))) {
+      actionableAdvice = `Your ${platform} access token has expired. Please reconnect your ${platform} account in Settings > Social Connections.`;
+    } else if (lowerError.includes('missing scopes') || lowerError.includes('missing permissions')) {
+      actionableAdvice = `Your ${platform} account needs additional permissions. Please disconnect and reconnect your account to grant the required permissions.`;
+    } else {
+      actionableAdvice = `Authentication failed for ${platform}. Please reconnect your ${platform} account in Settings > Social Connections.`;
+    }
+  }
+  // Rate limiting (429)
+  else if (statusCode === 429 || lowerError.includes('rate limit')) {
+    actionableAdvice = `${platform} is temporarily limiting requests due to high usage. Please wait a few minutes and try again.`;
+  }
+  // Content validation errors (400, 422)
+  else if (statusCode === 400 || statusCode === 422 || lowerError.includes('invalid') || lowerError.includes('validation')) {
+    if (lowerError.includes('duplicate')) {
+      actionableAdvice = `This content appears to be a duplicate. ${platform} may have already posted similar content recently.`;
+    } else if (lowerError.includes('length') || lowerError.includes('character')) {
+      actionableAdvice = `Your post content doesn't meet ${platform}'s length requirements. Please adjust your content.`;
+    } else if (lowerError.includes('media') || lowerError.includes('image') || lowerError.includes('video')) {
+      actionableAdvice = `There's an issue with your media files. Please check that your media files are in a supported format and within size limits.`;
+    } else {
+      actionableAdvice = `Your post content doesn't meet ${platform}'s requirements. Please review and adjust your content.`;
+    }
+  }
+  // Server errors (500, 502, 503)
+  else if (statusCode === 500 || statusCode === 502 || statusCode === 503 || lowerError.includes('server error')) {
+    actionableAdvice = `${platform}'s servers are experiencing issues. Please try again in a few minutes. If the problem persists, contact support.`;
+  }
+  // Network/timeout errors
+  else if (lowerError.includes('timeout') || lowerError.includes('network') || lowerError.includes('connection')) {
+    actionableAdvice = `Connection issue with ${platform}. Please check your internet connection and try again.`;
+  }
+  // Not found errors (404)
+  else if (statusCode === 404 || lowerError.includes('not found')) {
+    actionableAdvice = `The ${platform} account or resource was not found. Please verify your account connection in Settings.`;
+  }
+  // X-specific errors
+  else if (platform === 'x' || platform === 'twitter') {
+    if (lowerError.includes('reconnect') || lowerError.includes('invalid token') || lowerError.includes('refresh token') || lowerError.includes('needs to be reconnected')) {
+      actionableAdvice = 'Your X account needs to be reconnected. The authentication token has expired or been revoked. Please go to Social Media settings and reconnect your X account.';
+    } else if (lowerError.includes('media')) {
+      actionableAdvice = 'X media upload failed. Please ensure your media files are under 5MB (images) or 512MB (videos) and in supported formats.';
+    } else if (lowerError.includes('duplicate')) {
+      actionableAdvice = 'This tweet appears to be a duplicate. X may have already posted similar content recently.';
+    }
+  }
+  // Reddit-specific errors
+  else if (platform === 'reddit') {
+    if (lowerError.includes('subreddit') || lowerError.includes('subreddit was not found')) {
+      actionableAdvice = 'The specified subreddit was not found or you don\'t have permission to post there. Please check the subreddit name or post to your profile.';
+    } else if (lowerError.includes('forbidden') || lowerError.includes('403')) {
+      actionableAdvice = 'You don\'t have permission to post to this subreddit. Please check the subreddit rules or try posting to your profile.';
+    }
+  }
+  // LinkedIn-specific errors
+  else if (platform === 'linkedin') {
+    if (lowerError.includes('duplicate')) {
+      actionableAdvice = 'This content appears to be a duplicate. LinkedIn may have already posted similar content recently.';
+    } else if (lowerError.includes('permission') || lowerError.includes('access')) {
+      actionableAdvice = 'You don\'t have permission to post. Please check your LinkedIn account permissions and try reconnecting.';
+    }
+  }
+
+  // Build error object, only including statusCode if it's defined (Firestore doesn't allow undefined)
+  const platformError: PlatformError = {
+    status: 'failed',
+    errorMessage: errorMessage.length > 200 ? errorMessage.substring(0, 200) + '...' : errorMessage,
+    actionableAdvice,
+  };
+  
+  if (statusCode !== undefined) {
+    platformError.statusCode = statusCode;
+  }
+  
+  return platformError;
+}
+

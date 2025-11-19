@@ -66,10 +66,11 @@ export async function GET(request: NextRequest) {
     const tokenData = await tokenResponse.json();
     const { access_token, expires_in, refresh_token } = tokenData;
 
-    // Get LinkedIn profile information
-    const profileResponse = await fetch('https://api.linkedin.com/v2/userinfo', {
+    // Get LinkedIn profile information using v2 API (not OpenID Connect)
+    const profileResponse = await fetch('https://api.linkedin.com/v2/me', {
       headers: {
         Authorization: `Bearer ${access_token}`,
+        'LinkedIn-Version': '202401',
       },
     });
 
@@ -82,44 +83,63 @@ export async function GET(request: NextRequest) {
 
     const profileData = await profileResponse.json();
 
-    // Fetch higher quality profile picture using LinkedIn Profile API
-    let profileImageUrl = profileData.picture; // Fallback to userinfo picture
+    // Get email address separately (if r_emailaddress scope is available)
+    // Note: Email might not be available with r_basicprofile alone
+    let emailAddress = '';
     try {
-      // Extract person ID from the subject (format: urn:li:person:XXXXX)
-      const personUrn = profileData.sub || profileData.id;
-      if (personUrn && personUrn.startsWith('urn:li:person:')) {
-        const personId = personUrn.replace('urn:li:person:', '');
-        
-        // Fetch profile with profile picture using Profile API
-        const profileApiResponse = await fetch(
-          `https://api.linkedin.com/v2/people/(id:${personId})?projection=(id,profilePicture(displayImage~:playableStreams))`,
-          {
-            headers: {
-              Authorization: `Bearer ${access_token}`,
-              'LinkedIn-Version': '202401',
-            },
+      const emailResponse = await fetch('https://api.linkedin.com/v2/emailAddress?q=members&projection=(elements*(handle~))', {
+        headers: {
+          Authorization: `Bearer ${access_token}`,
+          'LinkedIn-Version': '202401',
+        },
+      });
+      
+      if (emailResponse.ok) {
+        const emailData = await emailResponse.json();
+        emailAddress = emailData.elements?.[0]?.['handle~']?.emailAddress || '';
+      } else {
+        console.log('Email API not available (scope may not be granted)');
+      }
+    } catch (error) {
+      console.log('Failed to fetch email address:', error);
+    }
+
+    // Extract profile information from v2 API response
+    const personId = profileData.id;
+    const firstName = profileData.localizedFirstName || '';
+    const lastName = profileData.localizedLastName || '';
+    const fullName = `${firstName} ${lastName}`.trim();
+    
+    // Fetch higher quality profile picture using LinkedIn Profile API
+    let profileImageUrl = '';
+    try {
+      // Fetch profile with profile picture using Profile API
+      const profileApiResponse = await fetch(
+        `https://api.linkedin.com/v2/me?projection=(id,profilePicture(displayImage~:playableStreams))`,
+        {
+          headers: {
+            Authorization: `Bearer ${access_token}`,
+            'LinkedIn-Version': '202401',
+          },
+        }
+      );
+      
+      if (profileApiResponse.ok) {
+        const profileApiData = await profileApiResponse.json();
+        // Extract the highest quality image from the profilePicture
+        const profilePicture = profileApiData.profilePicture?.['displayImage~']?.elements;
+        if (profilePicture && Array.isArray(profilePicture) && profilePicture.length > 0) {
+          // Find the highest resolution image (usually the last one or largest)
+          const highQualityImage = profilePicture
+            .sort((a: { width?: number }, b: { width?: number }) => (b.width || 0) - (a.width || 0))[0];
+          if (highQualityImage?.identifiers?.[0]?.identifier) {
+            profileImageUrl = highQualityImage.identifiers[0].identifier;
+            console.log('Using high-quality profile picture from Profile API');
           }
-        );
-        
-        if (profileApiResponse.ok) {
-          const profileApiData = await profileApiResponse.json();
-          // Extract the highest quality image from the profilePicture
-          const profilePicture = profileApiData.profilePicture?.['displayImage~']?.elements;
-          if (profilePicture && Array.isArray(profilePicture) && profilePicture.length > 0) {
-            // Find the highest resolution image (usually the last one or largest)
-            const highQualityImage = profilePicture
-              .sort((a, b) => (b.width || 0) - (a.width || 0))[0];
-            if (highQualityImage?.identifiers?.[0]?.identifier) {
-              profileImageUrl = highQualityImage.identifiers[0].identifier;
-              console.log('Using high-quality profile picture from Profile API');
-            }
-          }
-        } else {
-          console.log('Profile API unavailable, using userinfo picture');
         }
       }
     } catch (error) {
-      console.log('Failed to fetch high-quality profile picture, using userinfo picture:', error);
+      console.log('Failed to fetch high-quality profile picture:', error);
     }
 
     // Get organization pages the user has access to
@@ -166,159 +186,65 @@ export async function GET(request: NextRequest) {
       console.log('Organizations API call skipped (scope not included):', error);
     }
 
-    // Helper function to sync organization accounts
-    const syncOrganizationAccounts = async (
-      userId: string,
-      workspaceId: string,
-      organizations: LinkedInOrganization[],
-      accessToken: string,
-      refreshToken: string | undefined,
-      expiresAt: admin.firestore.Timestamp
-    ): Promise<void> => {
-      console.log('Syncing', organizations.length, 'organization accounts');
-      for (const org of organizations) {
-        console.log('Processing org:', JSON.stringify(org, null, 2));
-        const organization = org['organization~'];
-        if (!organization) {
-          console.log('No organization~ field found, skipping');
-          continue;
-        }
-        const orgId = organization.id;
-        const orgName = organization.localizedName;
-        const orgVanityName = organization.vanityName;
-        const orgLogo = organization.logoV2?.['original~']?.elements?.[0]?.identifiers?.[0]?.identifier;
-        console.log('Creating/updating org account:', { orgId, orgName, orgVanityName });
-        // Check if org account already exists
-        const existingOrgAccounts = await adminDb.collection('social_accounts')
-          .where('workspaceId', '==', workspaceId)
-          .where('ownerId', '==', userId)
-          .where('platform', '==', 'linkedin')
-          .where('accountId', '==', orgId)
-          .limit(1)
-          .get();
-        
-        const orgAccountData: Record<string, unknown> = {
-          workspaceId: workspaceId,
-          accountName: orgName,
-          accountHandle: orgVanityName || orgName,
-          accountType: 'organization',
-          profileImageUrl: orgLogo,
-          isActive: true,
-          lastSyncAt: admin.firestore.FieldValue.serverTimestamp(),
-          accessToken: accessToken,
-          expiresAt,
-        };
-        if (refreshToken) {
-          orgAccountData.refreshToken = refreshToken;
-        }
-        if (!existingOrgAccounts.empty) {
-          // Update existing org account (reconnection - update connectedAt)
-          await adminDb.collection('social_accounts').doc(existingOrgAccounts.docs[0].id).update({
-            ...orgAccountData,
-            connectedAt: admin.firestore.FieldValue.serverTimestamp(),
-          });
-        } else {
-          // Create new org account
-          await adminDb.collection('social_accounts').add({
-            workspaceId: workspaceId,
-            ownerId: userId,
-            platform: 'linkedin',
-            accountId: orgId,
-            ...orgAccountData,
-            connectedAt: admin.firestore.FieldValue.serverTimestamp(),
-          });
-        }
-      }
-    };
+    // Prepare account data for selection page
+    const accounts: Array<{
+      id: string;
+      name: string;
+      handle?: string;
+      type: 'personal' | 'organization';
+      profileImageUrl?: string;
+    }> = [];
 
-    // Check if account already exists
-    const existingAccounts = await adminDb.collection('social_accounts')
-      .where('workspaceId', '==', workspaceId)
-      .where('ownerId', '==', userId)
-      .where('platform', '==', 'linkedin')
-      .where('accountId', '==', profileData.sub)
-      .limit(1)
-      .get();
-
-    const expiresAt = admin.firestore.Timestamp.fromDate(new Date(Date.now() + expires_in * 1000));
-
-    if (!existingAccounts.empty) {
-      // Update existing account
-      const existingDoc = existingAccounts.docs[0];
-      const updateData: Record<string, unknown> = {
-        workspaceId: workspaceId,
-        accountName: profileData.name || profileData.given_name + ' ' + profileData.family_name,
-        accountHandle: profileData.email,
-        accountType: 'personal',
-        profileImageUrl: profileImageUrl,
-        isActive: true,
-        lastSyncAt: admin.firestore.FieldValue.serverTimestamp(),
-        accessToken: access_token, // TODO: Encrypt in production
-        expiresAt,
-      };
-      
-      // Only add refresh_token if it exists
-      if (refresh_token) {
-        updateData.refreshToken = refresh_token; // TODO: Encrypt in production
-      }
-      
-      await adminDb.collection('social_accounts').doc(existingDoc.id).update({
-        ...updateData,
-        connectedAt: admin.firestore.FieldValue.serverTimestamp(), // Update to current date on reconnection
-      });
-      
-      // Also update/create organization accounts
-      await syncOrganizationAccounts(userId, workspaceId, organizations, access_token, refresh_token, expiresAt);
-    } else {
-      // Check social account limit before creating new account
-      try {
-        const { checkSocialAccountLimit } = await import('@/lib/quota-helpers');
-        await checkSocialAccountLimit(userId);
-      } catch (error) {
-        const errorMessage = error instanceof Error ? error.message : 'Social account limit reached';
-        return NextResponse.redirect(
-          `${process.env.NEXT_PUBLIC_APP_URL}/workspace/${workspaceId}/socials?error=${encodeURIComponent(errorMessage)}`
-        );
-      }
-      
-      // Create new social account record
-      const newAccountData: Record<string, unknown> = {
-        workspaceId: workspaceId,
-        ownerId: userId,
-        platform: 'linkedin',
-        accountId: profileData.sub,
-        accountName: profileData.name || profileData.given_name + ' ' + profileData.family_name,
-        accountHandle: profileData.email,
-        accountType: 'personal',
-        profileImageUrl: profileImageUrl,
-        isActive: true,
-        connectedAt: admin.firestore.FieldValue.serverTimestamp(),
-        lastSyncAt: admin.firestore.FieldValue.serverTimestamp(),
-        accessToken: access_token, // TODO: Encrypt in production
-        expiresAt,
-      };
-      
-      // Only add refresh_token if it exists
-      if (refresh_token) {
-        newAccountData.refreshToken = refresh_token; // TODO: Encrypt in production
-      }
-      
-      await adminDb.collection('social_accounts').add(newAccountData);
-      
-      // Also create organization accounts
-      await syncOrganizationAccounts(userId, workspaceId, organizations, access_token, refresh_token, expiresAt);
-    }
-
-    // Update workspace settings to mark LinkedIn as connected
-    await adminDb.collection('workspaces').doc(workspaceId).update({
-      'settings.socialMediaConnections.linkedin': true,
-      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+    // Add personal account
+    accounts.push({
+      id: personId,
+      name: fullName || 'LinkedIn User',
+      handle: emailAddress,
+      type: 'personal',
+      profileImageUrl: profileImageUrl,
     });
 
-    // Redirect based on onboarding flag
-    const redirectPath = stateData.onboarding 
-      ? `/onboarding?success=linkedin_connected`
-      : `/workspace/${workspaceId}/socials?success=linkedin_connected`;
+    // Add organization accounts
+    for (const org of organizations) {
+      const organization = org['organization~'];
+      if (!organization) continue;
+      
+      const orgId = organization.id;
+      const orgName = organization.localizedName || 'Unknown Organization';
+      const orgVanityName = organization.vanityName;
+      const orgLogo = organization.logoV2?.['original~']?.elements?.[0]?.identifiers?.[0]?.identifier;
+      
+      accounts.push({
+        id: orgId,
+        name: orgName,
+        handle: orgVanityName,
+        type: 'organization',
+        profileImageUrl: orgLogo,
+      });
+    }
+
+    // Generate a unique session ID for storing temporary OAuth data
+    const sessionId = `linkedin_${Date.now()}_${Math.random().toString(36).substring(2, 15)}`;
+    const expiresAt = admin.firestore.Timestamp.fromDate(new Date(Date.now() + expires_in * 1000));
+
+    // Store OAuth data temporarily in Firestore (expires in 10 minutes)
+    const sessionData = {
+      userId,
+      workspaceId,
+      accessToken: access_token,
+      refreshToken: refresh_token || null,
+      expiresAt,
+      expiresIn: expires_in,
+      accounts,
+      onboarding: stateData.onboarding || false,
+      createdAt: admin.firestore.FieldValue.serverTimestamp(),
+      expiresAtTimestamp: admin.firestore.Timestamp.fromDate(new Date(Date.now() + 10 * 60 * 1000)), // 10 minutes
+    };
+
+    await adminDb.collection('linkedin_oauth_sessions').doc(sessionId).set(sessionData);
+
+    // Redirect to account selection page
+    const redirectPath = `/workspace/${workspaceId}/socials/linkedin/select?sessionId=${sessionId}`;
     return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}${redirectPath}`);
   } catch (error) {
     console.error('Error in LinkedIn OAuth callback:', error);

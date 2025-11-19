@@ -54,74 +54,74 @@ export const MOCK_CONTENT = {
 // Array of multiple mock posts for feed simulation
 export const MOCK_FEED_POSTS: MockFeedPost[] = [
   { 
-    username: 'parametric.architecture', 
-    time: '1 day ago', 
+    username: 'ParamArch', 
+    time: '1d', 
     text: '🏛️ Layers of history stack like a quiet timeline in the heart of Fatih... more',
     imageUrl: 'https://images.unsplash.com/photo-1499750310107-5fef28a66643?w=800&h=600&fit=crop',
     location: 'Istanbul, Turkey'
   },
   { 
     username: 'example_user', 
-    time: '22 hours ago', 
+    time: '22h', 
     text: 'tessssst',
     imageUrl: 'https://images.unsplash.com/photo-1574158622682-e40e69881006?w=800&h=600&fit=crop'
   },
   { 
-    username: 'art_dailydose', 
+    username: 'ArtDaily', 
     time: '8 September', 
     text: 'Ghost Pitir is an anonymous Italian artist, originally from Brescia in Lombardy, who... more',
     videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4',
     audio: 'Gibran Alcocer · Idea 10'
   },
   { 
-    username: 'travel_diaries', 
+    username: 'TravelDi', 
     time: '35m', 
     text: 'Missing these sunset views from last summer 🌅 Can\'t wait for the next adventure!',
     imageUrl: 'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=800&h=600&fit=crop'
   },
   { 
-    username: 'fitness_journey', 
+    username: 'FitJourney', 
     time: '47m', 
     text: 'Week 8 of training complete! Progress might be slow but it\'s still progress 💪',
     videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4'
   },
   { 
-    username: 'coffee_enthusiast', 
+    username: 'CoffeeLuv', 
     time: '1h', 
     text: 'That first sip of morning coffee hits different ☕️ What\'s your go-to order?',
     imageUrl: 'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?w=800&h=600&fit=crop'
   },
   { 
-    username: 'bookworm_reads', 
+    username: 'BookWorm', 
     time: '2h', 
     text: 'Just finished the most incredible book. Can\'t stop thinking about it! 📚'
   },
   { 
-    username: 'foodie_adventures', 
+    username: 'FoodieAdv', 
     time: '3h', 
     text: 'Tried making homemade pasta for the first time. It was a messy but delicious experience! 🍝',
     imageUrl: 'https://images.unsplash.com/photo-1473093295043-cdd812d0e601?w=800&h=600&fit=crop'
   },
   { 
-    username: 'music_vibes', 
+    username: 'MusicVibes', 
     time: '4h', 
     text: 'This song has been on repeat all day. Sometimes you just find that perfect track 🎵',
     videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4'
   },
   { 
-    username: 'art_studio', 
+    username: 'ArtStudio', 
     time: '5h', 
     text: 'Working on a new piece. The creative process is chaotic but so rewarding 🎨',
     imageUrl: 'https://images.unsplash.com/photo-1460661419201-fd4cecdf8a8b?w=800&h=600&fit=crop'
   },
   { 
-    username: 'nature_walks', 
+    username: 'NatureWalk', 
     time: '6h', 
     text: 'Early morning hikes are the best way to start the day. The peace is unmatched 🏞️',
     imageUrl: 'https://images.unsplash.com/photo-1501594907352-04cda38ebc29?w=800&h=600&fit=crop'
   },
   { 
-    username: 'coding_life', 
+    username: 'CodingLife', 
     time: '7h', 
     text: 'Finally solved that bug that\'s been haunting me for days. The satisfaction is real! 💻'
   },

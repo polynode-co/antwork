@@ -40,7 +40,7 @@ import {
   validateImageDimensions,
   getRequiredMediaTypes,
   type MediaType,
-} from '@/lib/platform-media-specs'
+} from '@/lib/platforms/client'
 
 interface SimpleComposeFormProps {
   campaigns: Campaign[]
@@ -528,7 +528,7 @@ export function SimpleComposeForm({
           </div>
           <div className="min-w-0">
             <h2 className="text-lg sm:text-xl font-semibold text-palette-navy">Create a post</h2>
-            <p className="text-xs sm:text-sm text-gray-500">Create a high-performing post to get your message across.</p>
+            <p className="text-xs sm:text-sm text-gray-500">Create a high-performing post to get your message across!</p>
           </div>
         </div>
 

@@ -95,8 +95,10 @@ export function MobilePhoneFrame({
                     <rect x="15" y="0" width="3" height="12" fill="currentColor" />
                   </svg>
                   {/* WiFi */}
-                  <svg width="18" height="14" viewBox="0 0 18 14" fill="none" className={hasTransparentBackground || statusBarIsDark ? 'text-white' : 'text-black'}>
-                    <path d="M9 13.5C8.17 13.5 7.5 12.83 7.5 12C7.5 11.17 8.17 10.5 9 10.5C9.83 10.5 10.5 11.17 10.5 12C10.5 12.83 9.83 13.5 9 13.5ZM9 0C5.14 0 1.59 1.57 0 4.05L1.93 6.05C3.12 4.25 5.88 2.5 9 2.5C12.12 2.5 14.88 4.25 16.07 6.05L18 4.05C16.41 1.57 12.86 0 9 0ZM4.5 7.5C5.45 6.32 7.07 5.5 9 5.5C10.93 5.5 12.55 6.32 13.5 7.5L15.43 5.5C13.93 3.82 11.63 2.5 9 2.5C6.37 2.5 4.07 3.82 2.57 5.5L4.5 7.5Z" fill="currentColor"/>
+                  <svg width="18" height="12" viewBox="0 0 18 14" fill="none" className={hasTransparentBackground || statusBarIsDark ? 'text-white' : 'text-black'}>
+                    <path d="M1.5 5C3.5 3 6 2 9 2C12 2 14.5 3 16.5 5" stroke="currentColor" strokeWidth="3" strokeLinecap="round" fill="none"/>
+                    <path d="M4 8.5C6 7 7.5 6.5 9 6.5C10.5 6.5 12 7 14 8.5" stroke="currentColor" strokeWidth="3" strokeLinecap="round" fill="none"/>
+                    <circle cx="9" cy="12" r="1.5" fill="currentColor"/>
                   </svg>
                   {/* Battery */}
                   <svg width="27" height="13" viewBox="0 0 27 13" fill="none" className={hasTransparentBackground || statusBarIsDark ? 'text-white' : 'text-black'}>

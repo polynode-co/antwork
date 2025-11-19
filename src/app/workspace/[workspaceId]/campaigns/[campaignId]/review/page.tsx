@@ -44,7 +44,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { FixedActionButton } from '@/components/ui/fixed-action-button'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
 import { XPreview, LinkedInPreview, FacebookPreview, ThreadsPreview, RedditPreview, GenericPreview, InstagramPreview, YouTubePreview, PinterestPreview } from '@/components/posts/platform-previews'
-import { PreviewWithHeader } from '@/components/posts/platform-previews/preview-with-header'
+import { MobilePhoneFrame } from '@/components/posts/platform-previews/mobile-phone-frame'
 
 // Small monthly calendar showing expected publish dates
 function ScheduleOverviewCalendar({ posts, campaigns, campaignId, className = '', onOpenPost }: { posts: ScheduledPost[]; campaigns: Campaign[]; campaignId: string; className?: string; onOpenPost: (post: ScheduledPost) => void }) {
@@ -242,6 +242,7 @@ export default function CampaignReviewPage() {
   // Preview mode state
   const [previewMode, setPreviewMode] = React.useState(false) // true = Preview All, false = Review All
   const [collapsedPosts, setCollapsedPosts] = React.useState<Set<string>>(new Set()) // Posts with collapsed edit box
+  const [previewTheme, setPreviewTheme] = React.useState<'light' | 'dark'>('light')
   
   const campaign = campaigns.find(c => c.id === campaignId)
   
@@ -269,8 +270,8 @@ export default function CampaignReviewPage() {
     return socialAccounts.find(account => account.platform === platform && account.isActive)
   }
 
-  // Helper function to render platform preview
-  const renderPlatformPreview = (post: ScheduledPost, platform: string, theme: 'light' | 'dark' = 'light') => {
+  // Helper function to render platform preview wrapped in MobilePhoneFrame
+  const renderPlatformPreview = (post: ScheduledPost, platform: string) => {
     const account = getAccountForPlatform(platform)
     if (!account) {
       return (
@@ -280,26 +281,81 @@ export default function CampaignReviewPage() {
       )
     }
 
-    switch (platform) {
-      case 'x':
-        return <XPreview post={post} account={account} theme={theme} />
-      case 'linkedin':
-        return <LinkedInPreview post={post} account={account} theme={theme} />
-      case 'facebook':
-        return <FacebookPreview post={post} account={account} theme={theme} />
-      case 'threads':
-        return <ThreadsPreview post={post} account={account} theme={theme} />
-      case 'reddit':
-        return <RedditPreview post={post} account={account} theme={theme} />
-      case 'instagram':
-        return <InstagramPreview post={post} account={account} theme={theme} />
-      case 'youtube':
-        return <YouTubePreview post={post} account={account} theme={theme} />
-      case 'pinterest':
-        return <PinterestPreview post={post} account={account} theme={theme} />
-      default:
-        return <GenericPreview post={post} account={account} theme={theme} />
+    // Create media types mapping for preview
+    const mediaTypesMap = new Map<string, 'image' | 'video' | 'pdf' | 'other'>()
+    if (post.content?.mediaUrls) {
+      post.content.mediaUrls.forEach(url => {
+        // Determine media type from URL/file extension
+        const pathMatch = url.match(/\/o\/(.+?)(\?|$)/)
+        const path = pathMatch ? decodeURIComponent(pathMatch[1]) : url
+        
+        let mediaType: 'image' | 'video' | 'pdf' | 'other' = 'other'
+        
+        if (/\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i.test(path)) {
+          mediaType = 'image'
+        } else if (/\.(mp4|mov|avi|wmv|flv|webm|mkv|m4v|3gp)$/i.test(path)) {
+          mediaType = 'video'
+        } else if (/\.pdf$/i.test(path)) {
+          mediaType = 'pdf'
+        } else {
+          const urlLower = url.toLowerCase()
+          if (/\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i.test(urlLower)) {
+            mediaType = 'image'
+          } else if (/\.(mp4|mov|avi|wmv|flv|webm|mkv|m4v|3gp)$/i.test(urlLower)) {
+            mediaType = 'video'
+          } else if (/\.pdf$/i.test(urlLower)) {
+            mediaType = 'pdf'
+          }
+        }
+        
+        mediaTypesMap.set(url, mediaType)
+      })
     }
+
+    const renderContent = () => {
+      switch (platform) {
+        case 'x':
+          return <XPreview post={post} account={account} mediaTypes={mediaTypesMap} theme={previewTheme} />
+        case 'linkedin':
+          return <LinkedInPreview post={post} account={account} mediaTypes={mediaTypesMap} theme={previewTheme} />
+        case 'facebook':
+          return <FacebookPreview post={post} account={account} mediaTypes={mediaTypesMap} theme={previewTheme} />
+        case 'threads':
+          return <ThreadsPreview post={post} account={account} mediaTypes={mediaTypesMap} theme={previewTheme} />
+        case 'reddit':
+          return <RedditPreview post={post} account={account} mediaTypes={mediaTypesMap} theme={previewTheme} />
+        case 'instagram':
+          return <InstagramPreview post={post} account={account} mediaTypes={mediaTypesMap} theme={previewTheme} />
+        case 'youtube':
+          return <YouTubePreview post={post} account={account} mediaTypes={mediaTypesMap} theme={previewTheme} />
+        case 'pinterest':
+          return <PinterestPreview post={post} account={account} mediaTypes={mediaTypesMap} theme={previewTheme} />
+        default:
+          return <GenericPreview post={post} account={account} mediaTypes={mediaTypesMap} theme={previewTheme} />
+      }
+    }
+
+    // Get all accounts for the same platform (for platform switching if multiple accounts)
+    const platformAccounts = socialAccounts.filter(acc => 
+      acc.platform === platform && acc.isActive
+    )
+
+    const handleToggleTheme = () => {
+      setPreviewTheme(prev => prev === 'light' ? 'dark' : 'light')
+    }
+
+    return (
+      <MobilePhoneFrame
+        currentAccount={account}
+        selectedAccounts={platformAccounts.length > 1 ? platformAccounts : []}
+        hideSidebar={platformAccounts.length <= 1}
+        hideThemeToggle={false}
+        theme={previewTheme}
+        toggleTheme={handleToggleTheme}
+      >
+        {renderContent()}
+      </MobilePhoneFrame>
+    )
   }
 
   // Helper function to toggle post collapse
@@ -928,9 +984,9 @@ export default function CampaignReviewPage() {
                       if (!account) return null
                       
                       return (
-                        <PreviewWithHeader key={platform} account={account}>
-                          {(theme) => renderPlatformPreview(post, platform, theme)}
-                        </PreviewWithHeader>
+                        <div key={platform}>
+                          {renderPlatformPreview(post, platform)}
+                        </div>
                       )
                     })}
                   </div>
@@ -1292,9 +1348,9 @@ export default function CampaignReviewPage() {
                             if (!account) return null
                             
                             return (
-                              <PreviewWithHeader key={platform} account={account}>
-                                {(theme) => renderPlatformPreview(post, platform, theme)}
-                              </PreviewWithHeader>
+                              <div key={platform}>
+                                {renderPlatformPreview(post, platform)}
+                              </div>
                             )
                           })}
                         </div>

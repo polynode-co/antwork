@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { headers } from 'next/headers';
 import { getAdminDb, admin } from '@/lib/firebase-admin';
 import type { ScheduledPost, SocialAccount, PlatformError, PlatformSuccess } from '@/types/database';
-import { constructPlatformUrl, publishToLinkedIn, publishToX, publishToYouTube, publishToThreads, publishToFacebook, publishToInstagram, publishToReddit, publishToTikTok, publishToPinterest, parsePlatformError } from '@/lib/platform-publishers';
+import { constructPlatformUrl, publishToLinkedIn, publishToX, publishToYouTube, publishToThreads, publishToFacebook, publishToInstagram, publishToReddit, publishToTikTok, publishToPinterest, parsePlatformError } from '@/lib/platforms';
 
 const adminDb = getAdminDb();
 
@@ -181,61 +181,95 @@ export async function POST(
       throw new Error(`No valid accounts found for platform: ${platform}`);
     }
 
-      // Publish to the platform
-      let publishResult: { postId?: string; publishedUrl?: string; subreddit?: string } | undefined;
-      let publishError: Error | undefined;
+      // Publish to all accounts for this platform
+      const publishResults: Array<{ account: SocialAccount; result?: { postId?: string; publishedUrl?: string; subreddit?: string }; error?: Error }> = [];
+      let hasSuccess = false;
+      let hasFailure = false;
+      let firstError: Error | undefined;
       
-      try {
-        switch (platform) {
-          case 'linkedin':
-            publishResult = await publishToLinkedIn(accounts[0], post);
-            break;
-          case 'x':
-            publishResult = await publishToX(accounts[0], post);
-            break;
-          case 'youtube':
-            publishResult = await publishToYouTube(accounts[0], post);
-            break;
-          case 'threads':
-            publishResult = await publishToThreads(accounts[0], post);
-            break;
-          case 'facebook':
-            publishResult = await publishToFacebook(accounts[0], post);
-            break;
-          case 'instagram':
-            publishResult = await publishToInstagram(accounts[0], post);
-            break;
-          case 'reddit':
-            publishResult = await publishToReddit(accounts[0], post);
-            console.log(`Reddit publish result for ${postId}:`, publishResult);
-            // Reddit publish function constructs URL internally, but ensure it's set
-            if (publishResult?.postId && !publishResult.publishedUrl) {
-              const postText = post.content?.text?.trim() || '';
-              let subreddit = `u_${accounts[0].accountName}`;
-              const subredditMatch = postText.match(/\br\/(\w+)/i);
-              if (subredditMatch && subredditMatch[1]) {
-                subreddit = subredditMatch[1];
+      // Publish to each account
+      for (const account of accounts) {
+        try {
+          let publishResult: { postId?: string; publishedUrl?: string; subreddit?: string } | undefined;
+          
+          switch (platform) {
+            case 'linkedin':
+              publishResult = await publishToLinkedIn(account, post);
+              break;
+            case 'x':
+              publishResult = await publishToX(account, post);
+              break;
+            case 'youtube':
+              publishResult = await publishToYouTube(account, post);
+              break;
+            case 'threads':
+              publishResult = await publishToThreads(account, post);
+              break;
+            case 'facebook':
+              publishResult = await publishToFacebook(account, post);
+              break;
+            case 'instagram':
+              publishResult = await publishToInstagram(account, post);
+              break;
+            case 'reddit':
+              publishResult = await publishToReddit(account, post);
+              console.log(`Reddit publish result for ${postId} on account ${account.accountName}:`, publishResult);
+              // Reddit publish function constructs URL internally, but ensure it's set
+              if (publishResult?.postId && !publishResult.publishedUrl) {
+                const postText = post.content?.text?.trim() || '';
+                let subreddit = `u_${account.accountName}`;
+                const subredditMatch = postText.match(/\br\/(\w+)/i);
+                if (subredditMatch && subredditMatch[1]) {
+                  subreddit = subredditMatch[1];
+                }
+                publishResult.publishedUrl = constructPlatformUrl('reddit', publishResult.postId, account, subreddit);
               }
-              publishResult.publishedUrl = constructPlatformUrl('reddit', publishResult.postId, accounts[0], subreddit);
-            }
-            // Ensure publishResult is valid after Reddit publish
-            if (!publishResult || (!publishResult.postId && !publishResult.publishedUrl)) {
-              console.error(`Reddit publish returned invalid result for ${postId}:`, publishResult);
-              throw new Error('Reddit publish completed but no valid result returned');
-            }
-            break;
-          case 'tiktok':
-            publishResult = await publishToTikTok(accounts[0], post);
-            break;
-          case 'pinterest':
-            publishResult = await publishToPinterest(accounts[0], post);
-            break;
+              // Ensure publishResult is valid after Reddit publish
+              if (!publishResult || (!publishResult.postId && !publishResult.publishedUrl)) {
+                console.error(`Reddit publish returned invalid result for ${postId} on account ${account.accountName}:`, publishResult);
+                throw new Error('Reddit publish completed but no valid result returned');
+              }
+              break;
+            case 'tiktok':
+              publishResult = await publishToTikTok(account, post);
+              break;
+            case 'pinterest':
+              publishResult = await publishToPinterest(account, post);
+              break;
+          }
+          
+          if (publishResult) {
+            hasSuccess = true;
+            publishResults.push({ account, result: publishResult });
+            console.log(`✓ Successfully published to ${platform} account: ${account.accountName}`, {
+              postId: publishResult.postId,
+              publishedUrl: publishResult.publishedUrl
+            });
+          } else {
+            // Publish returned undefined (e.g., duplicate post)
+            hasSuccess = true;
+            publishResults.push({ account, result: undefined });
+            console.log(`✓ Published to ${platform} account: ${account.accountName} (duplicate or no result)`);
+          }
+        } catch (publishErr) {
+          hasFailure = true;
+          const error = publishErr instanceof Error ? publishErr : new Error(String(publishErr));
+          if (!firstError) {
+            firstError = error;
+          }
+          publishResults.push({ account, error });
+          console.error(`✗ Failed to publish to ${platform} account ${account.accountName}:`, error);
+          // Continue to next account instead of stopping
         }
-      } catch (publishErr) {
+      }
+      
+      // If all accounts failed, handle as error
+      if (!hasSuccess && hasFailure) {
+        const publishErr = firstError || new Error('All accounts failed to publish');
         // Publish failed - handle error and return immediately
         // Don't re-throw - handle it here to ensure proper error status
-        publishError = publishErr instanceof Error ? publishErr : new Error(String(publishErr));
-        console.error(`Publish error for ${platform} on post ${postId}:`, publishError);
+        const publishError = publishErr instanceof Error ? publishErr : new Error(String(publishErr));
+        console.error(`Publish error for ${platform} on post ${postId} (all ${accounts.length} account(s) failed):`, publishError);
         
         // Extract account name if available for better error messages
         let accountName: string | undefined;
@@ -244,6 +278,8 @@ export async function POST(
             const accountMatch = publishError.message.match(/account[:\s]+([^(\n]+)/i);
             if (accountMatch) {
               accountName = accountMatch[1].trim();
+            } else if (publishResults.length > 0 && publishResults[0].account) {
+              accountName = publishResults[0].account.accountName;
             }
           }
         } catch {
@@ -314,24 +350,32 @@ export async function POST(
         }, { status: statusCode });
       }
 
-      // If we get here, publish succeeded - update status OUTSIDE the try-catch
-      // This ensures success status is saved even if subsequent operations fail
+      // If we get here, at least one account succeeded - update status
+      // Use the first successful result for the status (or mark as success if any succeeded)
       const platformStatusUpdate: { [key: string]: PlatformSuccess | 'success' } = {};
       
-      if (publishResult && (publishResult.postId || publishResult.publishedUrl)) {
+      // Find the first successful result
+      const firstSuccessResult = publishResults.find(r => r.result && !r.error);
+      
+      if (firstSuccessResult?.result && (firstSuccessResult.result.postId || firstSuccessResult.result.publishedUrl)) {
         const successStatus: PlatformSuccess = {
           status: 'success',
-          postId: publishResult.postId,
-          publishedUrl: publishResult.publishedUrl,
+          postId: firstSuccessResult.result.postId,
+          publishedUrl: firstSuccessResult.result.publishedUrl,
         };
         platformStatusUpdate[`platformStatus.${platform}`] = successStatus;
-        console.log(`✓ Setting ${platform} status to success for post ${postId}:`, successStatus);
-      } else if (publishResult) {
-        // Publish succeeded but no postId/URL (e.g., duplicate post treated as success)
+        
+        const successCount = publishResults.filter(r => r.result && !r.error).length;
+        const failureCount = publishResults.filter(r => r.error).length;
+        console.log(`✓ Setting ${platform} status to success for post ${postId} (${successCount} succeeded${failureCount > 0 ? `, ${failureCount} failed` : ''}):`, successStatus);
+      } else if (hasSuccess) {
+        // At least one succeeded but no postId/URL (e.g., duplicate posts treated as success)
+        const successCount = publishResults.filter(r => r.result && !r.error).length;
+        const failureCount = publishResults.filter(r => r.error).length;
         platformStatusUpdate[`platformStatus.${platform}`] = 'success';
-        console.log(`✓ Setting ${platform} status to success (no postId/URL) for post ${postId}`);
+        console.log(`✓ Setting ${platform} status to success (${successCount} succeeded${failureCount > 0 ? `, ${failureCount} failed` : ''}, no postId/URL) for post ${postId}`);
       } else {
-        // This shouldn't happen if publish succeeded, but handle it
+        // This shouldn't happen if hasSuccess is true, but handle it
         console.error(`✗ Publish completed but no result returned for ${platform} on post ${postId}`);
         throw new Error('Publish completed but no result returned');
       }
@@ -457,13 +501,18 @@ export async function POST(
         console.error(`Error updating overall post status for ${platform}:`, overallStatusError);
       }
 
+      const successCount = publishResults.filter(r => r.result && !r.error).length;
+      const failureCount = publishResults.filter(r => r.error).length;
+      
       return NextResponse.json({
-        message: `Successfully published to ${platform}`,
+        message: `Successfully published to ${platform}${successCount > 1 ? ` (${successCount} accounts)` : ''}${failureCount > 0 ? `, ${failureCount} failed` : ''}`,
         postId,
         platform,
         status: 'success',
-        publishedPostId: publishResult?.postId,
-        publishedUrl: publishResult?.publishedUrl,
+        publishedPostId: firstSuccessResult?.result?.postId,
+        publishedUrl: firstSuccessResult?.result?.publishedUrl,
+        successCount,
+        failureCount,
       });
 
   } catch (outerError) {

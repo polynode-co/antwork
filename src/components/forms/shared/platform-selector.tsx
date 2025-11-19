@@ -8,7 +8,7 @@ import { collection, query, where, getDocs } from 'firebase/firestore'
 import { ConnectedSocialAccount } from '@/components/socials/connected-social-account'
 import type { SocialAccount } from '@/types/database'
 import type { MediaFile } from '@/components/ui/media-upload'
-import { getRequiredMediaTypes, getPlatformSpecs } from '@/lib/platform-media-specs'
+import { getRequiredMediaTypes, getPlatformSpecs } from '@/lib/platforms/client'
 
 interface PlatformSelectorProps {
   selectedPlatforms: string[]

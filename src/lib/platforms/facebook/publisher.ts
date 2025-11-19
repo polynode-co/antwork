@@ -1,0 +1,233 @@
+import { getAdminDb, admin } from '@/lib/firebase-admin';
+import type { ScheduledPost, SocialAccount } from '@/types/database';
+import { constructPlatformUrl } from '../common/url-constructor';
+import { resolveMediaContentType, ensureMediaFileName, isPathMediaType } from '../common/media-specs';
+
+const adminDb = getAdminDb();
+
+/**
+ * Publish to Facebook Page
+ */
+export async function publishToFacebook(account: SocialAccount, post: ScheduledPost): Promise<{ postId?: string; publishedUrl?: string } | undefined> {
+  console.log('Publishing to Facebook:', {
+    accountName: account.accountName,
+    accountId: account.accountId,
+    accountType: account.accountType,
+    hasAccessToken: !!account.accessToken,
+    contentLength: post.content?.text?.length || 0
+  });
+
+  if (!account.accessToken) {
+    console.error('No access token for Facebook account:', account.accountName);
+    throw new Error(`No Facebook access token found for account: ${account.accountName}`);
+  }
+
+  const postText = post.content?.text?.trim();
+  if (!postText) {
+    throw new Error('Post text is required for Facebook');
+  }
+
+  // Process media if available - Facebook supports both photos and videos
+  let photoId: string | null = null;
+  let videoId: string | null = null;
+  let videoPublished = false; // Track if we've already published a video
+  if (post.content?.mediaUrls && post.content.mediaUrls.length > 0) {
+    // Find the first media file (prioritize video over image)
+    for (const mediaUrl of post.content.mediaUrls) {
+      try {
+        const pathMatch = mediaUrl.match(/\/o\/(.+?)\?/);
+        if (!pathMatch || !pathMatch[1]) {
+          continue;
+        }
+
+        const path = decodeURIComponent(pathMatch[1]);
+        const lastSegment = path.split('/').pop() || '';
+        const isImage = isPathMediaType(path, 'image');
+        const isVideo = isPathMediaType(path, 'video');
+        const originalFileName = lastSegment || (isVideo ? 'video-upload' : 'image-upload');
+        
+        if (!isImage && !isVideo) {
+          continue;
+        }
+
+        const bucket = admin.storage().bucket();
+        const file = bucket.file(path);
+        
+        const [exists] = await file.exists();
+        if (!exists) {
+          continue;
+        }
+
+        // Download media
+        const [fileBuffer] = await file.download();
+        const [metadata] = await file.getMetadata();
+        const extension = originalFileName.includes('.') ? originalFileName.split('.').pop()?.toLowerCase() : undefined;
+        const contentType = resolveMediaContentType(metadata.contentType, extension, isVideo);
+        const safeFileName = ensureMediaFileName(originalFileName, extension, isVideo);
+
+        // Convert Buffer to ArrayBuffer
+        const arrayBuffer = fileBuffer.buffer.slice(
+          fileBuffer.byteOffset,
+          fileBuffer.byteOffset + fileBuffer.byteLength
+        ) as ArrayBuffer;
+
+        if (isVideo) {
+          // Step 1: Upload and publish video as Reel directly to Facebook
+          // Facebook Pages don't support /reels endpoint, so we use /videos which auto-converts to Reels
+          const formData = new FormData();
+          formData.append('source', new Blob([arrayBuffer], { type: contentType }), safeFileName);
+          formData.append('access_token', account.accessToken);
+          formData.append('published', 'true'); // Publish directly
+          formData.append('description', postText); // Post text as description
+          // Also include message parameter (some Facebook API versions prefer this)
+          if (postText) {
+            formData.append('message', postText);
+          }
+
+          // Try /videos endpoint (Facebook Pages auto-convert videos to Reels)
+          const videoUploadResponse = await fetch(
+            `https://graph.facebook.com/v18.0/${account.accountId}/videos`,
+            {
+              method: 'POST',
+              body: formData
+            }
+          );
+
+          if (videoUploadResponse.ok) {
+            const videoData = await videoUploadResponse.json();
+            console.log('Facebook video upload response (will be converted to Reel):', JSON.stringify(videoData, null, 2));
+            videoId = videoData.id || videoData.video_id || videoData.post_id;
+            if (!videoId) {
+              console.error('Facebook video upload succeeded but no ID returned:', videoData);
+              throw new Error('Facebook video upload succeeded but no post ID was returned');
+            }
+            videoPublished = true;
+            console.log('✓ Facebook video uploaded and published successfully (as Reel):', videoId);
+            // For videos, we return immediately since the video is already published
+            const publishedUrl = videoId ? constructPlatformUrl('facebook', videoId, account) : undefined;
+            return { postId: videoId, publishedUrl };
+          } else {
+            const errorText = await videoUploadResponse.text();
+            let errorJson = null;
+            try {
+              errorJson = JSON.parse(errorText);
+            } catch {
+              // Not JSON, use text as-is
+            }
+            console.error('Facebook video upload error:', {
+              status: videoUploadResponse.status,
+              statusText: videoUploadResponse.statusText,
+              error: errorText,
+              errorJson
+            });
+            // Don't continue - throw error so we know video upload failed
+            throw new Error(`Facebook video upload failed (${videoUploadResponse.status}): ${errorText}`);
+          }
+        } else if (isImage) {
+          // Step 1: Upload photo to Facebook
+          const formData = new FormData();
+          formData.append('source', new Blob([arrayBuffer], { type: contentType }), safeFileName);
+          formData.append('access_token', account.accessToken);
+          formData.append('published', 'false'); // Don't publish yet, we'll use it in the post
+
+          const photoUploadResponse = await fetch(
+            `https://graph.facebook.com/v18.0/${account.accountId}/photos`,
+            {
+              method: 'POST',
+              body: formData
+            }
+          );
+
+          if (photoUploadResponse.ok) {
+            const photoData = await photoUploadResponse.json();
+            photoId = photoData.id;
+            console.log('✓ Facebook photo uploaded successfully:', photoId);
+            // Don't break here - continue to check for videos
+          } else {
+            const errorText = await photoUploadResponse.text();
+            console.error('Facebook photo upload error:', errorText);
+            continue;
+          }
+        }
+      } catch (error) {
+        console.error(`Error processing media file ${mediaUrl} for Facebook:`, error);
+        continue;
+      }
+    }
+  }
+
+  // Publish to Facebook Page using the Graph API
+  // All Facebook accounts are now pages only
+  // Note: Videos are already published directly above, so this only handles text-only posts or posts with photos
+  if (videoPublished) {
+    // Video was already published, should have returned earlier
+    // This is a safety check in case we somehow reach here
+    console.warn('Video was already published but reached feed post creation - this should not happen');
+    return undefined;
+  }
+  
+  const endpoint = `https://graph.facebook.com/v18.0/${account.accountId}/feed`;
+
+  interface FacebookPayload {
+    message: string;
+    access_token: string;
+    attached_media?: Array<{ media_fbid: string }>;
+  }
+  
+  const payload: FacebookPayload = {
+    message: postText,
+    access_token: account.accessToken
+  };
+
+  // Attach photo if available (videos are handled separately above)
+  if (photoId) {
+    // Attach the uploaded photo to the post
+    payload.attached_media = [{ media_fbid: photoId }];
+  }
+
+  const response = await fetch(endpoint, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(payload)
+  });
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    console.error('Facebook API error:', {
+      status: response.status,
+      statusText: response.statusText,
+      error: errorText,
+      accountName: account.accountName,
+      accountType: account.accountType
+    });
+    
+    if (response.status === 401 || response.status === 403) {
+      const errorTextLower = errorText.toLowerCase();
+      // Check for expired token error
+      if (errorTextLower.includes('token') && (errorTextLower.includes('expired') || errorTextLower.includes('invalid') || errorTextLower.includes('session'))) {
+        // Mark account as needing reconnection
+        const accountRef = adminDb.collection('social_accounts').doc(account.id);
+        await accountRef.update({
+          isActive: false,
+          accessToken: admin.firestore.FieldValue.delete(),
+          expiresAt: admin.firestore.FieldValue.delete(),
+        });
+        
+        throw new Error('Facebook access token has expired. Please reconnect your Facebook account in Settings > Social Connections.');
+      }
+      throw new Error(`Facebook API auth error (${response.status}): token may be expired or missing permissions. ${errorText}`);
+    }
+    throw new Error(`Facebook API error (${response.status}): ${errorText}`);
+  }
+
+  const data = await response.json();
+  const postId = data.id;
+  const publishedUrl = postId ? constructPlatformUrl('facebook', postId, account) : undefined;
+  
+  console.log(`✓ Successfully published to Facebook page: ${account.accountName}, post ID: ${postId || ''}`);
+  
+  return postId ? { postId, publishedUrl } : undefined;
+}
+
