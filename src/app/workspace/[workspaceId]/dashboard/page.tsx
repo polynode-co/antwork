@@ -1,18 +1,20 @@
 'use client'
 
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useCallback } from 'react'
 import Image from 'next/image'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { UserInvitationsBanner } from '@/components/workspace/user-invitations-banner'
-import { useParams } from 'next/navigation'
+import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { getImageUrl } from '@/lib/image-utils'
-import { BrandDNA } from '@/types/database'
-import { getDocFromServer, getDoc, doc } from 'firebase/firestore'
+import { BrandDNA, SocialAccount } from '@/types/database'
+import { getDocFromServer, getDoc, doc, collection, query, where, getDocs } from 'firebase/firestore'
 import { db } from '@/lib/firebase'
+import { useAuth } from '@/components/auth/auth-context'
+import { ConnectedSocialAccount } from '@/components/socials/connected-social-account'
 import { 
   Calendar, 
   CalendarDays,
@@ -32,9 +34,13 @@ export default function WorkspaceDashboard() {
     scheduledPosts, 
     currentWorkspace
   } = useWorkspace()
+  const { user } = useAuth()
+  const router = useRouter()
   const params = useParams()
   const workspaceId = params.workspaceId as string
   const [logoUrl, setLogoUrl] = useState<string | null>(null)
+  const [connectedSocials, setConnectedSocials] = useState<number>(0)
+  const [socialAccounts, setSocialAccounts] = useState<SocialAccount[]>([])
   
   // Get workspace-specific data
   const workspaceCampaigns = campaigns.filter(c => c.workspaceId === workspaceId)
@@ -48,6 +54,50 @@ export default function WorkspaceDashboard() {
   const publishedPosts = workspacePosts.filter(post => post.status === 'published').length
   const scheduledPostsCount = workspacePosts.filter(post => post.status === 'scheduled').length
   const draftPosts = workspacePosts.filter(post => post.status === 'draft').length
+
+  // Load social accounts from Firestore
+  const loadSocialAccounts = useCallback(async () => {
+    if (!user?.uid || !currentWorkspace?.id) {
+      setConnectedSocials(0)
+      setSocialAccounts([])
+      return
+    }
+
+    try {
+      const accountsRef = collection(db, 'social_accounts')
+      const q = query(
+        accountsRef,
+        where('workspaceId', '==', currentWorkspace.id),
+        where('ownerId', '==', user.uid),
+        where('isActive', '==', true)
+      )
+      const snapshot = await getDocs(q)
+      
+      const accountsData: SocialAccount[] = []
+      snapshot.docs.forEach((docSnap) => {
+        const data = docSnap.data()
+        const account = {
+          id: docSnap.id,
+          ...data,
+          connectedAt: data.connectedAt?.toDate(),
+          lastSyncAt: data.lastSyncAt?.toDate(),
+          expiresAt: data.expiresAt?.toDate(),
+        } as SocialAccount
+        accountsData.push(account)
+      })
+      
+      setSocialAccounts(accountsData)
+      setConnectedSocials(accountsData.length)
+    } catch (error) {
+      console.error('Error loading social accounts:', error)
+      setConnectedSocials(0)
+      setSocialAccounts([])
+    }
+  }, [user?.uid, currentWorkspace?.id])
+
+  useEffect(() => {
+    loadSocialAccounts()
+  }, [loadSocialAccounts])
 
   // Load logo from brand DNA
   useEffect(() => {
@@ -95,12 +145,6 @@ export default function WorkspaceDashboard() {
     const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000)
     return createdAt >= weekAgo
   }).length
-
-  // Get social accounts connected for this workspace
-  const accounts = currentWorkspace?.settings?.selectedSocialAccounts || {}
-  const connectedSocials = Object.values(accounts).reduce((sum, accts) => {
-    return sum + (Array.isArray(accts) ? accts.length : 0)
-  }, 0)
 
   // Get icon from name
   const getIcon = (name: string) => {
@@ -191,6 +235,26 @@ export default function WorkspaceDashboard() {
                       <p className="text-gray-600 mt-1 text-sm sm:text-base">Dashboard Overview</p>
                     </div>
                   </div>
+                  {/* Connected Social Accounts */}
+                  {socialAccounts.length > 0 && (
+                    <div className="mt-6 flex flex-wrap items-center gap-3 sm:gap-4">
+                      {socialAccounts.map((account) => (
+                        <div
+                          key={account.id}
+                          onClick={() => router.push(`/workspace/${workspaceId}/socials/account/${account.id}`)}
+                          className="cursor-pointer transition-transform hover:scale-105"
+                          title={`View ${account.accountName} details`}
+                        >
+                          <ConnectedSocialAccount
+                            account={account}
+                            size="sm"
+                            hideAccountInfo={true}
+                            showConnectedDate={false}
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
               </div>
 
