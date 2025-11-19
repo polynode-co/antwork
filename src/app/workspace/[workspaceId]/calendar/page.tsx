@@ -101,25 +101,50 @@ export default function WorkspaceCalendar() {
     return ids.join(',')
   }, [availableGroups])
   
+  // Track previous groupBy to detect changes
+  const prevGroupByRef = React.useRef(groupBy)
+  
   // Initialize visible groups on mount or when groups/posts change
   React.useEffect(() => {
     const groupIds = groupIdsKey ? groupIdsKey.split(',').filter(Boolean) : []
     
+    // Also include 'no-campaign' or 'no-platform' if there are posts that need them
+    const additionalGroups: string[] = []
+    if (groupBy === 'campaign' && allWorkspacePosts.some(p => !p.campaignId)) {
+      additionalGroups.push('no-campaign')
+    }
+    if (groupBy === 'platform' && allWorkspacePosts.some(p => getPostPlatforms(p).length === 0)) {
+      additionalGroups.push('no-platform')
+    }
+    
+    const allGroupIds = [...groupIds, ...additionalGroups]
+    
+    // Check if groupBy changed - if so, reset visible groups
+    const groupByChanged = prevGroupByRef.current !== groupBy
+    prevGroupByRef.current = groupBy
+    
     setVisibleGroups(prev => {
-      // If no groups were previously visible, initialize all as visible
-      if (prev.size === 0 && groupIds.length > 0) {
-        return new Set(groupIds)
+      // Reset if groupBy changed or if no groups were previously visible
+      if (groupByChanged || prev.size === 0) {
+        if (allGroupIds.length > 0) {
+          return new Set(allGroupIds)
+        } else if (allWorkspacePosts.length > 0) {
+          // If we have posts but no groups, something is wrong, but show all posts anyway
+          // This handles edge cases where group calculation might be delayed
+          return new Set(['no-campaign', 'no-platform'])
+        }
+        return prev
       }
       // Otherwise, keep existing state and add any new groups as visible
       const updated = new Set(prev)
-      groupIds.forEach(id => {
+      allGroupIds.forEach(id => {
         if (!updated.has(id)) {
           updated.add(id)
         }
       })
       return updated
     })
-  }, [groupIdsKey, workspaceId, groupBy])
+  }, [groupIdsKey, workspaceId, groupBy, allWorkspacePosts, getPostPlatforms])
   
   // Filter posts based on visible groups
   const workspacePosts = useMemo(() => {

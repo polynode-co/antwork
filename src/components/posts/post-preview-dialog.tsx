@@ -51,7 +51,7 @@ import {
   PinterestPreview,
   TikTokPreview
 } from '@/components/posts/platform-previews'
-import { PreviewWithHeader } from '@/components/posts/platform-previews/preview-with-header'
+import { MobilePhoneFrame } from '@/components/posts/platform-previews/mobile-phone-frame'
 import { SocialAccount } from '@/types/database'
 import { DeletePostConfirmationDialog } from './delete-post-confirmation-dialog'
 
@@ -89,6 +89,9 @@ export function PostPreviewDialog({
   
   // Selected platform for preview (one at a time)
   const [selectedPlatformForPreview, setSelectedPlatformForPreview] = useState<string | null>(null)
+  
+  // Theme state for preview
+  const [previewTheme, setPreviewTheme] = useState<'light' | 'dark'>('light')
   
   // Delete confirmation state
   const [showDeleteConfirmation, setShowDeleteConfirmation] = useState(false)
@@ -132,6 +135,7 @@ export function PostPreviewDialog({
       setIsEditMode(false)
       setNewMediaFiles([])
       setSelectedPlatformForPreview(null)
+      setPreviewTheme('light')
     }
   }, [open])
 
@@ -171,6 +175,11 @@ export function PostPreviewDialog({
       setLoadingUsers(true)
       try {
         const userIds = [currentPost.createdBy, currentPost.updatedBy].filter(Boolean)
+        if (userIds.length === 0) {
+          setUserNames({})
+          return
+        }
+        
         const users = await UserService.getUsersByIds(userIds)
         
         const names: Record<string, string> = {}
@@ -187,7 +196,9 @@ export function PostPreviewDialog({
     }
 
     fetchUserNames()
-  }, [currentPost])
+    // Use post ID and user IDs as dependencies instead of the entire post object
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentPost?.id, currentPost?.createdBy, currentPost?.updatedBy])
 
   if (!currentPost) return null
 
@@ -818,38 +829,52 @@ export function PostPreviewDialog({
                 })
               }
 
-              // Render platform-specific preview with PreviewWithHeader for theme toggle and consistent sizing
-              const renderPlatformPreview = (theme: 'light' | 'dark') => {
+              // Render platform-specific preview content
+              const renderPlatformPreviewContent = () => {
                 switch (selectedPlatformForPreview) {
                   case 'x':
-                    return <XPreview post={currentPost} account={account} mediaTypes={mediaTypesMap} theme={theme} />
+                    return <XPreview post={currentPost} account={account} mediaTypes={mediaTypesMap} theme={previewTheme} />
                   case 'linkedin':
-                    return <LinkedInPreview post={currentPost} account={account} mediaTypes={mediaTypesMap} theme={theme} />
+                    return <LinkedInPreview post={currentPost} account={account} mediaTypes={mediaTypesMap} theme={previewTheme} />
                   case 'facebook':
-                    return <FacebookPreview post={currentPost} account={account} mediaTypes={mediaTypesMap} theme={theme} />
+                    return <FacebookPreview post={currentPost} account={account} mediaTypes={mediaTypesMap} theme={previewTheme} />
                   case 'threads':
-                    return <ThreadsPreview post={currentPost} account={account} mediaTypes={mediaTypesMap} theme={theme} />
+                    return <ThreadsPreview post={currentPost} account={account} mediaTypes={mediaTypesMap} theme={previewTheme} />
                   case 'reddit':
-                    return <RedditPreview post={currentPost} account={account} mediaTypes={mediaTypesMap} theme={theme} />
+                    return <RedditPreview post={currentPost} account={account} mediaTypes={mediaTypesMap} theme={previewTheme} />
                   case 'instagram':
-                    return <InstagramPreview post={currentPost} account={account} mediaTypes={mediaTypesMap} theme={theme} />
+                    return <InstagramPreview post={currentPost} account={account} mediaTypes={mediaTypesMap} theme={previewTheme} />
                   case 'youtube':
-                    return <YouTubePreview post={currentPost} account={account} mediaTypes={mediaTypesMap} theme={theme} />
+                    return <YouTubePreview post={currentPost} account={account} mediaTypes={mediaTypesMap} theme={previewTheme} />
                   case 'pinterest':
-                    return <PinterestPreview post={currentPost} account={account} mediaTypes={mediaTypesMap} theme={theme} />
+                    return <PinterestPreview post={currentPost} account={account} mediaTypes={mediaTypesMap} theme={previewTheme} />
                   case 'tiktok':
-                    return <TikTokPreview post={currentPost} account={account} mediaTypes={mediaTypesMap} theme={theme} />
+                    return <TikTokPreview post={currentPost} account={account} mediaTypes={mediaTypesMap} theme={previewTheme} />
                   default:
-                    return <GenericPreview post={currentPost} account={account} mediaTypes={mediaTypesMap} theme={theme} />
+                    return <GenericPreview post={currentPost} account={account} mediaTypes={mediaTypesMap} theme={previewTheme} />
                 }
               }
 
+              // Get all accounts for the selected platform (for platform switching if multiple accounts)
+              const platformAccounts = socialAccounts.filter(acc => 
+                acc.platform === selectedPlatformForPreview && acc.isActive
+              )
+
+              const handleToggleTheme = () => {
+                setPreviewTheme(prev => prev === 'light' ? 'dark' : 'light')
+              }
+
               return (
-                <div className="max-w-[500px]">
-                  <PreviewWithHeader account={account}>
-                    {(theme) => renderPlatformPreview(theme)}
-                  </PreviewWithHeader>
-                </div>
+                <MobilePhoneFrame
+                  currentAccount={account}
+                  selectedAccounts={platformAccounts.length > 1 ? platformAccounts : []}
+                  hideSidebar={platformAccounts.length <= 1}
+                  hideThemeToggle={false}
+                  theme={previewTheme}
+                  toggleTheme={handleToggleTheme}
+                >
+                  {renderPlatformPreviewContent()}
+                </MobilePhoneFrame>
               )
             })()}
           </div>
