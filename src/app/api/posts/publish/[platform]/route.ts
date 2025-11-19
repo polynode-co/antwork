@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { headers } from 'next/headers';
 import { getAdminDb, admin } from '@/lib/firebase-admin';
 import type { ScheduledPost, SocialAccount, PlatformError, PlatformSuccess } from '@/types/database';
-import { constructPlatformUrl, publishToLinkedIn, publishToX, publishToYouTube, publishToThreads, publishToFacebook, publishToInstagram, publishToReddit, publishToTikTok, publishToPinterest, parsePlatformError } from '@/lib/platform-publishers';
+import { constructPlatformUrl, publishToLinkedIn, publishToX, publishToYouTube, publishToThreads, publishToFacebook, publishToInstagram, publishToReddit, publishToTikTok, publishToPinterest, parsePlatformError } from '@/lib/platforms';
 
 const adminDb = getAdminDb();
 

@@ -40,7 +40,7 @@ import {
   validateImageDimensions,
   getRequiredMediaTypes,
   type MediaType,
-} from '@/lib/platform-media-specs'
+} from '@/lib/platforms/client'
 
 interface SimpleComposeFormProps {
   campaigns: Campaign[]

@@ -1,0 +1,370 @@
+import { getAdminDb, admin } from '@/lib/firebase-admin';
+import type { ScheduledPost, SocialAccount } from '@/types/database';
+import { constructPlatformUrl } from '../common/url-constructor';
+import { ensureValidToken } from '../common/token-utils';
+import { refreshLinkedInToken } from './token';
+import { isPathMediaType, resolveMediaContentType } from '../common/media-specs';
+
+const adminDb = getAdminDb();
+
+/**
+ * Publish to LinkedIn
+ */
+export async function publishToLinkedIn(account: SocialAccount, post: ScheduledPost): Promise<{ postId?: string; publishedUrl?: string } | undefined> {
+  // Proactively refresh token if expired or about to expire
+  try {
+    await ensureValidToken(account, 'linkedin', refreshLinkedInToken);
+  } catch (error) {
+    console.warn('LinkedIn token refresh failed, will attempt publish with current token:', error);
+  }
+  // LinkedIn accountId might already be a URN (from OpenID Connect) or just an ID
+  // Handle both cases: if it's already a URN, use it directly; otherwise construct it
+  let author: string;
+  if (account.accountId.startsWith('urn:li:')) {
+    // Already a URN, use it directly
+    author = account.accountId;
+  } else {
+    // Extract numeric ID or use as-is, then construct URN
+    author = account.accountType === 'organization' 
+      ? `urn:li:organization:${account.accountId}`
+      : `urn:li:person:${account.accountId}`;
+  }
+
+  // Process media if available
+  const imageAssets: string[] = [];
+  const documentAssets: string[] = [];
+  const videoAssets: string[] = [];
+  if (post.content?.mediaUrls && post.content.mediaUrls.length > 0) {
+    console.log('Processing media for LinkedIn:', post.content.mediaUrls.length, 'files');
+    
+    for (const mediaUrl of post.content.mediaUrls) {
+      try {
+        // Extract the path from the Firebase Storage URL
+        const pathMatch = mediaUrl.match(/\/o\/(.+?)\?/);
+        if (!pathMatch || !pathMatch[1]) {
+          console.warn(`Invalid Firebase Storage URL format: ${mediaUrl}`);
+          continue;
+        }
+
+        const path = decodeURIComponent(pathMatch[1]);
+        
+        // Check file type using centralized detection
+        const isPdf = isPathMediaType(path, 'document');
+        const isImage = isPathMediaType(path, 'image');
+        const isVideo = isPathMediaType(path, 'video');
+        
+        if (!isImage && !isPdf && !isVideo) {
+          console.log(`Skipping unsupported file type for LinkedIn: ${path}`);
+          continue;
+        }
+
+        // Download file from Firebase Storage
+        const bucket = admin.storage().bucket();
+        const file = bucket.file(path);
+        
+        const [exists] = await file.exists();
+        if (!exists) {
+          console.warn(`File not found in storage: ${path}`);
+          continue;
+        }
+
+        // Download file as buffer
+        const [fileBuffer] = await file.download();
+        const [metadata] = await file.getMetadata();
+        const extension = path.split('.').pop();
+        let contentType: string;
+        if (isPdf) {
+          contentType = 'application/pdf';
+        } else {
+          contentType = resolveMediaContentType(metadata.contentType, extension, isVideo);
+        }
+
+        // Determine recipe and asset array based on file type
+        const recipe = isPdf 
+          ? 'urn:li:digitalmediaRecipe:feedshare-document'
+          : isVideo
+          ? 'urn:li:digitalmediaRecipe:feedshare-video'
+          : 'urn:li:digitalmediaRecipe:feedshare-image';
+        const targetAssets = isPdf ? documentAssets : isVideo ? videoAssets : imageAssets;
+
+        // Step 1: Register upload with LinkedIn Assets API
+        const registerResponse = await fetch('https://api.linkedin.com/v2/assets?action=registerUpload', {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${account.accessToken}`,
+            'Content-Type': 'application/json',
+            'X-Restli-Protocol-Version': '2.0.0',
+            'LinkedIn-Version': '202401'
+          },
+          body: JSON.stringify({
+            registerUploadRequest: {
+              recipes: [recipe],
+              owner: author,
+              serviceRelationships: [{
+                relationshipType: 'OWNER',
+                identifier: 'urn:li:userGeneratedContent'
+              }]
+            }
+          })
+        });
+
+        if (!registerResponse.ok) {
+          const errorText = await registerResponse.text();
+          const fileType = isPdf ? 'PDF' : isVideo ? 'video' : 'image';
+          
+          // Check for expired token error
+          if (registerResponse.status === 401 || registerResponse.status === 403) {
+            const errorTextLower = errorText.toLowerCase();
+            if (errorTextLower.includes('token') && (errorTextLower.includes('expired') || errorTextLower.includes('invalid'))) {
+              // Mark account as needing reconnection
+              const accountRef = adminDb.collection('social_accounts').doc(account.id);
+              await accountRef.update({
+                isActive: false,
+                accessToken: admin.firestore.FieldValue.delete(),
+                expiresAt: admin.firestore.FieldValue.delete(),
+              });
+              
+              throw new Error('LinkedIn access token has expired. Please reconnect your LinkedIn account in Settings > Social Connections.');
+            }
+          }
+          
+          console.error(`LinkedIn asset registration error for ${fileType}:`, errorText);
+          continue;
+        }
+
+        const registerData = await registerResponse.json();
+        const uploadUrl = registerData.value?.uploadMechanism?.['com.linkedin.digitalmedia.uploading.MediaUploadHttpRequest']?.uploadUrl;
+        const assetId = registerData.value?.asset;
+
+        if (!uploadUrl || !assetId) {
+          console.error('LinkedIn asset registration missing upload URL or asset ID');
+          continue;
+        }
+
+        // Step 2: Upload file to LinkedIn
+        // Convert Buffer to ArrayBuffer for fetch
+        const arrayBuffer = fileBuffer.buffer.slice(
+          fileBuffer.byteOffset,
+          fileBuffer.byteOffset + fileBuffer.byteLength
+        ) as ArrayBuffer;
+        
+        const uploadResponse = await fetch(uploadUrl, {
+          method: 'PUT',
+          headers: {
+            'Content-Type': contentType
+          },
+          body: arrayBuffer
+        });
+
+        if (!uploadResponse.ok) {
+          const errorText = await uploadResponse.text();
+          const fileType = isPdf ? 'PDF' : isVideo ? 'video' : 'image';
+          console.error(`LinkedIn ${fileType} upload error:`, errorText);
+          continue;
+        }
+
+        // Step 3: Store asset URN
+        targetAssets.push(assetId);
+        const fileType = isPdf ? 'PDF' : isVideo ? 'video' : 'image';
+        console.log(`✓ LinkedIn ${fileType} uploaded successfully:`, assetId);
+      } catch (error) {
+        console.error(`Error processing media file ${mediaUrl} for LinkedIn:`, error);
+        continue;
+      }
+    }
+  }
+  
+  interface LinkedInShareContent {
+    shareCommentary: {
+      text: string;
+    };
+    shareMediaCategory: 'IMAGE' | 'DOCUMENT' | 'VIDEO' | 'NONE';
+    media?: Array<{
+      status: 'READY';
+      media: string;
+      title: {
+        text: string;
+      };
+    }>;
+  }
+  
+  const shareContent: LinkedInShareContent = {
+    shareCommentary: {
+      text: post.content.text
+    },
+    shareMediaCategory: 'NONE'
+  };
+
+  // Add media if available
+  // LinkedIn prioritizes: videos > documents > images
+  if (videoAssets.length > 0) {
+    shareContent.shareMediaCategory = 'VIDEO';
+    shareContent.media = videoAssets.map(asset => ({
+      status: 'READY',
+      media: asset,
+      title: {
+        text: post.content.text?.substring(0, 50) || 'Post video'
+      }
+    }));
+  } else if (documentAssets.length > 0) {
+    shareContent.shareMediaCategory = 'DOCUMENT';
+    shareContent.media = documentAssets.map(asset => ({
+      status: 'READY',
+      media: asset,
+      title: {
+        text: post.content.text?.substring(0, 50) || 'Post document'
+      }
+    }));
+  } else if (imageAssets.length > 0) {
+    shareContent.shareMediaCategory = 'IMAGE';
+    shareContent.media = imageAssets.map(asset => ({
+      status: 'READY',
+      media: asset,
+      title: {
+        text: post.content.text?.substring(0, 50) || 'Post image'
+      }
+    }));
+  } else {
+    shareContent.shareMediaCategory = 'NONE';
+  }
+
+  const shareData = {
+    author,
+    lifecycleState: 'PUBLISHED',
+    specificContent: {
+      'com.linkedin.ugc.ShareContent': shareContent
+    },
+    visibility: {
+      'com.linkedin.ugc.MemberNetworkVisibility': 'PUBLIC'
+    }
+  };
+
+  console.log('Publishing to LinkedIn:', {
+    accountId: account.accountId,
+    accountType: account.accountType,
+    author: author,
+    contentLength: post.content.text?.length || 0
+  });
+
+  const response = await fetch('https://api.linkedin.com/v2/ugcPosts', {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${account.accessToken}`,
+      'Content-Type': 'application/json',
+      'X-Restli-Protocol-Version': '2.0.0',
+      'LinkedIn-Version': '202401'
+    },
+    body: JSON.stringify(shareData)
+  });
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    let errorMessage = `LinkedIn API error (${response.status}): ${errorText}`;
+    let isDuplicate = false;
+    
+    // Try to parse error if it's JSON
+    try {
+      const errorJson = JSON.parse(errorText);
+      if (errorJson.message) {
+        errorMessage = `LinkedIn API error (${response.status}): ${errorJson.message}`;
+        
+        // Check for duplicate post error
+        if (errorJson.message.includes('duplicate') || 
+            errorJson.message.includes('Duplicate') ||
+            errorJson.errorDetails?.inputErrors?.some((e: { code?: string }) => e.code === 'DUPLICATE_POST')) {
+          isDuplicate = true;
+          errorMessage = 'Content is a duplicate of an existing LinkedIn post';
+        }
+      }
+      if (errorJson.serviceErrorCode) {
+        errorMessage += ` | Code: ${errorJson.serviceErrorCode}`;
+      }
+    } catch {
+      // Not JSON, use text as-is
+      // Also check plain text for duplicate
+      if (errorText.includes('duplicate') || errorText.includes('Duplicate')) {
+        isDuplicate = true;
+        errorMessage = 'Content is a duplicate of an existing LinkedIn post';
+      }
+    }
+    
+    // Handle duplicate posts gracefully - treat as success since content was already posted
+    if (isDuplicate && response.status === 422) {
+      console.log('LinkedIn duplicate post detected (content already posted):', {
+        accountName: account.accountName,
+        accountId: account.accountId,
+        message: errorMessage
+      });
+      // Return success for duplicates - the content is already on LinkedIn
+      console.log(`Published to LinkedIn account: ${account.accountName} (duplicate - already posted)`);
+      return;
+    }
+    
+    console.error('LinkedIn publish failed:', {
+      status: response.status,
+      statusText: response.statusText,
+      error: errorText,
+      author: author,
+      accountId: account.accountId,
+      accountType: account.accountType
+    });
+    
+    // Check for expired token error - try refresh first
+    if (response.status === 401 || response.status === 403) {
+      const errorTextLower = errorText.toLowerCase();
+      if (errorTextLower.includes('token') && (errorTextLower.includes('expired') || errorTextLower.includes('invalid'))) {
+        // Try to refresh token before marking as needing reconnection
+        if (account.refreshToken) {
+          try {
+            console.log('LinkedIn token expired, attempting refresh...');
+            await refreshLinkedInToken(account);
+            // Retry the request with new token
+            const retryResponse = await fetch('https://api.linkedin.com/v2/ugcPosts', {
+              method: 'POST',
+              headers: {
+                'Authorization': `Bearer ${account.accessToken}`,
+                'Content-Type': 'application/json',
+                'X-Restli-Protocol-Version': '2.0.0',
+                'LinkedIn-Version': '202401'
+              },
+              body: JSON.stringify(shareData)
+            });
+            if (retryResponse.ok) {
+              const retryData = await retryResponse.json();
+              const retryPostId = retryData.id;
+              const retryPublishedUrl = retryPostId ? constructPlatformUrl('linkedin', retryPostId, account) : undefined;
+              console.log(`Published to LinkedIn account: ${account.accountName} (after token refresh)`, {
+                postId: retryPostId || 'unknown'
+              });
+              return retryPostId ? { postId: retryPostId, publishedUrl: retryPublishedUrl } : undefined;
+            }
+          } catch (refreshError) {
+            console.error('LinkedIn token refresh failed:', refreshError);
+          }
+        }
+        // If refresh failed or no refresh token, mark as needing reconnection
+        const accountRef = adminDb.collection('social_accounts').doc(account.id);
+        await accountRef.update({
+          isActive: false,
+          accessToken: admin.firestore.FieldValue.delete(),
+          expiresAt: admin.firestore.FieldValue.delete(),
+        });
+        
+        throw new Error('LinkedIn access token has expired. Please reconnect your LinkedIn account in Settings > Social Connections.');
+      }
+    }
+    
+    throw new Error(errorMessage);
+  }
+
+  const responseData = await response.json();
+  const postId = responseData.id;
+  const publishedUrl = postId ? constructPlatformUrl('linkedin', postId, account) : undefined;
+  
+  console.log(`Published to LinkedIn account: ${account.accountName}`, {
+    postId: postId || 'unknown'
+  });
+  
+  return postId ? { postId, publishedUrl } : undefined;
+}
+

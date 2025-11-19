@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDb, admin } from '@/lib/firebase-admin';
-import { getPinterestApiBaseUrl } from '@/lib/platform-publishers';
+import { getPinterestApiBaseUrl } from '@/lib/platforms';
 
 const adminDb = getAdminDb();
 

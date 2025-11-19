@@ -1,0 +1,188 @@
+import { getAdminDb, admin } from '@/lib/firebase-admin';
+import type { SocialAccount } from '@/types/database';
+
+const adminDb = getAdminDb();
+
+/**
+ * Refresh X access token using refresh token
+ * Updates the account object with the new token
+ */
+export async function refreshXToken(account: SocialAccount): Promise<string> {
+  if (!account.refreshToken) {
+    throw new Error('No refresh token available for X account. Please reconnect your account.');
+  }
+
+  const basicAuth = Buffer.from(
+    `${process.env.X_CLIENT_ID}:${process.env.X_CLIENT_SECRET}`
+  ).toString('base64');
+
+  // X API requires redirect_uri to match the original OAuth callback URL
+  const redirectUri = `${process.env.NEXT_PUBLIC_APP_URL}/api/socials/x/callback`;
+
+  const tokenResp = await fetch('https://api.x.com/2/oauth2/token', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/x-www-form-urlencoded',
+      'Authorization': `Basic ${basicAuth}`,
+    },
+    body: new URLSearchParams({
+      grant_type: 'refresh_token',
+      refresh_token: account.refreshToken,
+      redirect_uri: redirectUri, // X API requires this to match the original callback URL
+    }),
+  });
+
+  if (!tokenResp.ok) {
+    const errorText = await tokenResp.text();
+    let errorData: { error?: string; error_description?: string } = {};
+    
+    try {
+      errorData = JSON.parse(errorText);
+    } catch {
+      // If not JSON, use the raw text
+    }
+    
+    console.error('X token refresh failed:', {
+      status: tokenResp.status,
+      statusText: tokenResp.statusText,
+      error: errorText,
+      accountId: account.id,
+      accountName: account.accountName
+    });
+    
+    // Only clear tokens if the refresh token itself is confirmed invalid (not just access token)
+    // X API returns specific errors for invalid refresh tokens
+    if (tokenResp.status === 400 || tokenResp.status === 401) {
+      const isInvalidRefreshToken = errorData.error === 'invalid_grant' || 
+                                    (errorData.error === 'invalid_request' && 
+                                     (errorText.includes('refresh_token') || 
+                                      errorText.includes('Value passed for the token was invalid')));
+      
+      if (isInvalidRefreshToken) {
+        console.error(`⚠️ X refresh token is permanently invalid for account ${account.accountName}. Account needs reconnection.`);
+        
+        // Only clear tokens if refresh token is confirmed invalid
+        // Don't mark as inactive immediately - let user try to reconnect
+        try {
+          const accountRef = adminDb.collection('social_accounts').doc(account.id);
+          await accountRef.update({
+            refreshToken: admin.firestore.FieldValue.delete(),
+            accessToken: admin.firestore.FieldValue.delete(),
+            expiresAt: admin.firestore.FieldValue.delete(),
+            // Don't set isActive to false - user might reconnect soon
+            lastSyncAt: admin.firestore.FieldValue.serverTimestamp(),
+          });
+        } catch (updateError) {
+          console.error('Failed to clear invalid X token from database:', updateError);
+        }
+        
+        throw new Error(`X account needs to be reconnected. The refresh token has expired or been revoked. Please reconnect your X account in the social media settings.`);
+      }
+      
+      // For other 400/401 errors that aren't refresh token issues, throw but don't clear tokens
+      // This might be a temporary issue or configuration problem
+      console.warn(`X token refresh returned ${tokenResp.status}, but refresh token may still be valid. Error: ${errorText}`);
+    }
+    
+    throw new Error(`Failed to refresh X token: ${errorText}`);
+  }
+
+  const tokenData = await tokenResp.json() as {
+    access_token: string
+    refresh_token?: string
+    expires_in?: number
+    scope?: string
+    token_type: 'bearer'
+  };
+
+  // Update account in Firestore with new tokens
+  // IMPORTANT: X API may rotate refresh tokens, so always save the new refresh_token if provided
+  const accountRef = adminDb.collection('social_accounts').doc(account.id);
+  const updateData: Record<string, unknown> = {
+    accessToken: tokenData.access_token,
+    isActive: true, // Ensure account is marked as active after successful refresh
+    lastSyncAt: admin.firestore.FieldValue.serverTimestamp(), // Update lastSyncAt to track when token was refreshed
+  };
+
+  // Always update refresh token if provided (X may rotate it)
+  if (tokenData.refresh_token) {
+    updateData.refreshToken = tokenData.refresh_token;
+    console.log(`✓ X refresh token rotated for account: ${account.accountName}`);
+  } else {
+    // If no new refresh token provided, keep the existing one
+    console.log(`ℹ️ X API did not return new refresh token, keeping existing one for account: ${account.accountName}`);
+  }
+
+  // X access tokens expire in 2 hours, but refresh tokens don't expire
+  // Since we have auto-refresh, set expiresAt to a long time (1 year) for tracking
+  // The actual access token will be refreshed automatically before it expires
+  if (account.refreshToken || tokenData.refresh_token) {
+    // We have a refresh token, so set long expiration (1 year) since we can always refresh
+    const expiresAt = admin.firestore.Timestamp.fromDate(
+      new Date(Date.now() + 365 * 24 * 60 * 60 * 1000)
+    );
+    updateData.expiresAt = expiresAt;
+    console.log(`X access token refreshed (expires in ${tokenData.expires_in || 7200} seconds / ${((tokenData.expires_in || 7200) / 3600).toFixed(1)} hours). Refresh token valid indefinitely - expiresAt set to 1 year for tracking.`);
+  } else if (tokenData.expires_in) {
+    // No refresh token, use actual expiration
+    const expiresAt = admin.firestore.Timestamp.fromDate(
+      new Date(Date.now() + tokenData.expires_in * 1000)
+    );
+    updateData.expiresAt = expiresAt;
+    console.log(`⚠️ X token refreshed but no refresh token available. Token expires in ${tokenData.expires_in} seconds (${(tokenData.expires_in / 3600).toFixed(1)} hours).`);
+  }
+
+  await accountRef.update(updateData);
+  console.log(`✓ Refreshed X token for account: ${account.accountName}`);
+
+  // Update the account object with new token for immediate use
+  account.accessToken = tokenData.access_token;
+  if (tokenData.refresh_token) {
+    account.refreshToken = tokenData.refresh_token;
+  }
+  if (tokenData.expires_in) {
+    const expiresAt = new Date();
+    expiresAt.setSeconds(expiresAt.getSeconds() + tokenData.expires_in);
+    account.expiresAt = expiresAt;
+  }
+  account.isActive = true; // Ensure account object reflects active status
+
+  return tokenData.access_token;
+}
+
+/**
+ * Check if X access token needs refresh
+ * X access tokens expire in 2 hours, but refresh tokens don't expire
+ * Since we set expiresAt to 1 year (for tracking), we check lastSyncAt instead
+ * Refresh proactively if token is older than 1.5 hours (90 minutes)
+ */
+export function isXTokenExpired(account: SocialAccount): boolean {
+  // If no refresh token, can't refresh - return false to let API call fail naturally
+  if (!account.refreshToken) {
+    return false;
+  }
+
+  // Check lastSyncAt to determine if access token needs refresh
+  // X access tokens expire in 2 hours, so refresh if older than 1.5 hours (90 minutes)
+  if (account.lastSyncAt) {
+    let lastSync: Date;
+    if (account.lastSyncAt instanceof Date) {
+      lastSync = account.lastSyncAt;
+    } else if (account.lastSyncAt && typeof account.lastSyncAt === 'object' && 'toDate' in account.lastSyncAt) {
+    // Firestore Timestamp
+      lastSync = (account.lastSyncAt as { toDate: () => Date }).toDate();
+  } else {
+      // Unknown type, assume needs refresh if we have refresh token
+    return true;
+  }
+  
+    // Refresh if token is older than 90 minutes (1.5 hours)
+    // X access tokens expire in 2 hours, so this gives us a 30-minute buffer
+    const ninetyMinutesAgo = new Date(Date.now() - 90 * 60 * 1000);
+    return lastSync <= ninetyMinutesAgo;
+  }
+  
+  // No lastSyncAt means we don't know when token was issued, refresh to be safe
+  return true;
+}
+

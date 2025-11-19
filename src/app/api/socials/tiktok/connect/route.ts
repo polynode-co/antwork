@@ -31,9 +31,10 @@ export async function GET(request: NextRequest) {
   })).toString('base64url');
 
   // TikTok OAuth 2.0 scopes
-  // video.upload - Upload videos to TikTok
+  // video.publish - Directly post content to a user's TikTok profile (required for publishing)
+  // video.upload - Upload videos as drafts (optional, for draft functionality)
   // user.info.basic - Get basic user information
-  const scope = 'user.info.basic,video.upload';
+  const scope = 'user.info.basic,video.publish,video.upload';
 
   // TikTok OAuth 2.0 authorization URL
   // Docs: https://developers.tiktok.com/doc/content-posting-api-get-started/

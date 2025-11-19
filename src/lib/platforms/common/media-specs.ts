@@ -639,3 +639,176 @@ export function formatFileSize(bytes: number): string {
   return (bytes / (1024 * 1024 * 1024)).toFixed(2) + ' GB';
 }
 
+/**
+ * Content type mappings for media files
+ */
+const VIDEO_CONTENT_TYPE_MAP: Record<string, string> = {
+  mp4: 'video/mp4',
+  mov: 'video/quicktime',
+  avi: 'video/x-msvideo',
+  wmv: 'video/x-ms-wmv',
+  flv: 'video/x-flv',
+  webm: 'video/webm',
+  mkv: 'video/x-matroska',
+  m4v: 'video/x-m4v',
+  '3gp': 'video/3gpp'
+};
+
+const IMAGE_CONTENT_TYPE_MAP: Record<string, string> = {
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  png: 'image/png',
+  gif: 'image/gif',
+  webp: 'image/webp',
+  bmp: 'image/bmp'
+};
+
+/**
+ * Resolve media content type from existing type, file extension, or default
+ * @param existing - Existing content type (if available)
+ * @param extension - File extension without dot (e.g., 'mp4', 'jpg')
+ * @param isVideo - Whether the file is a video
+ * @returns Resolved MIME type
+ */
+export function resolveMediaContentType(existing: string | undefined, extension: string | undefined, isVideo: boolean): string {
+  const sanitizedExisting = existing && existing !== 'application/octet-stream' ? existing : undefined;
+  if (sanitizedExisting) return sanitizedExisting;
+
+  if (extension) {
+    const map = isVideo ? VIDEO_CONTENT_TYPE_MAP : IMAGE_CONTENT_TYPE_MAP;
+    const mapped = map[extension];
+    if (mapped) return mapped;
+  }
+
+  return isVideo ? 'video/mp4' : 'image/jpeg';
+}
+
+/**
+ * Ensure media file has a proper name with extension
+ * @param original - Original file name
+ * @param extension - File extension without dot (e.g., 'mp4', 'jpg')
+ * @param isVideo - Whether the file is a video
+ * @returns File name with proper extension
+ */
+export function ensureMediaFileName(original: string, extension: string | undefined, isVideo: boolean): string {
+  const baseName = original || (isVideo ? 'video-upload' : 'image-upload');
+  if (extension) return baseName;
+
+  const defaultExtension = isVideo ? 'mp4' : 'jpg';
+  return `${baseName}.${defaultExtension}`;
+}
+
+/**
+ * Detect media type from file path/extension
+ * @param path - File path or name
+ * @returns Detected media type or null if unknown
+ */
+export function detectMediaTypeFromPath(path: string): MediaType | null {
+  const lowerPath = path.toLowerCase();
+  
+  // Check for video extensions
+  const videoExtensions = ['.mp4', '.mov', '.avi', '.wmv', '.flv', '.webm', '.mkv', '.m4v', '.3gp'];
+  if (videoExtensions.some(ext => lowerPath.endsWith(ext))) {
+    return 'video';
+  }
+  
+  // Check for document extensions
+  if (lowerPath.endsWith('.pdf')) {
+    return 'document';
+  }
+  
+  // Check for GIF
+  if (lowerPath.endsWith('.gif')) {
+    return 'gif';
+  }
+  
+  // Check for image extensions
+  const imageExtensions = ['.jpg', '.jpeg', '.png', '.webp', '.bmp'];
+  if (imageExtensions.some(ext => lowerPath.endsWith(ext))) {
+    return 'image';
+  }
+  
+  return null;
+}
+
+/**
+ * Check if a file path matches a specific media type
+ * @param path - File path or name
+ * @param mediaType - Media type to check
+ * @returns True if path matches the media type
+ */
+export function isPathMediaType(path: string, mediaType: MediaType): boolean {
+  const detected = detectMediaTypeFromPath(path);
+  return detected === mediaType;
+}
+
+/**
+ * Get supported file extensions for a platform and media type
+ * @param platform - Platform identifier
+ * @param mediaType - Media type
+ * @returns Array of supported extensions (with dots, e.g., ['.mp4', '.mov'])
+ */
+export function getSupportedExtensions(platform: string, mediaType: MediaType): string[] {
+  const specs = getPlatformSpecs(platform);
+  if (!specs) return [];
+  
+  const typeSpec = specs.mediaTypes[mediaType];
+  return typeSpec?.extensions || [];
+}
+
+/**
+ * Check if a file extension is supported for a platform and media type
+ * @param platform - Platform identifier
+ * @param mediaType - Media type
+ * @param extension - File extension (with or without dot)
+ * @returns True if extension is supported
+ */
+export function isExtensionSupported(platform: string, mediaType: MediaType, extension: string): boolean {
+  const normalizedExt = extension.startsWith('.') ? extension : `.${extension}`;
+  const supported = getSupportedExtensions(platform, mediaType);
+  return supported.some(ext => ext.toLowerCase() === normalizedExt.toLowerCase());
+}
+
+/**
+ * Resolve content type for a platform-specific file
+ * Uses platform specs to determine the correct content type
+ * @param platform - Platform identifier
+ * @param path - File path
+ * @param existingContentType - Existing content type from metadata (if available)
+ * @returns Resolved MIME type
+ */
+export function resolvePlatformContentType(
+  platform: string,
+  path: string,
+  existingContentType?: string
+): string {
+  const mediaType = detectMediaTypeFromPath(path);
+  if (!mediaType) {
+    // Fallback to generic detection
+    const isVideo = path.toLowerCase().match(/\.(mp4|mov|avi|wmv|flv|webm|mkv|m4v|3gp)$/i);
+    return resolveMediaContentType(existingContentType, path.split('.').pop(), !!isVideo);
+  }
+  
+  // Get extension without dot
+  const extension = path.split('.').pop()?.toLowerCase();
+  
+  // Try to get MIME type from platform specs
+  const specs = getPlatformSpecs(platform);
+  if (specs) {
+    const typeSpec = specs.mediaTypes[mediaType];
+    if (typeSpec && extension) {
+      // Find matching MIME type for this extension
+      const extIndex = typeSpec.extensions.findIndex(ext => 
+        ext.toLowerCase() === `.${extension}`.toLowerCase()
+      );
+      if (extIndex >= 0 && typeSpec.mimeTypes[extIndex]) {
+        return typeSpec.mimeTypes[extIndex];
+      }
+    }
+  }
+  
+  // Fallback to generic resolution
+  const isVideo = mediaType === 'video';
+  return resolveMediaContentType(existingContentType, extension, isVideo);
+}
+

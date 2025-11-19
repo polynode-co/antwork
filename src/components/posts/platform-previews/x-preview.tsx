@@ -173,11 +173,11 @@ export function XPreview({ post, account, mediaTypes, theme = 'light' }: XPrevie
               </Avatar>
               <div className="flex-1 min-w-0">
                 <div className="flex items-center justify-between mb-1">
-                  <div className="flex items-center gap-1 min-w-0">
-                    <span className={`font-bold ${textColor} truncate`}>{userName}</span>
+                  <div className="flex items-center gap-1 min-w-0 flex-1">
+                    <span className={`font-bold ${textColor} truncate max-w-[80px]`}>{userName}</span>
                     <BadgeCheck className="w-4 h-4 text-yellow-500 flex-shrink-0" fill="currentColor" />
-                    <span className={`${secondaryTextColor} truncate`}>@{userHandle}</span>
-                    <span className={secondaryTextColor}>· 4h</span>
+                    <span className={`${secondaryTextColor} truncate max-w-[100px]`}>@{userHandle}</span>
+                    <span className={`${secondaryTextColor} flex-shrink-0`}>· 4h</span>
                   </div>
                   <button className={`${secondaryTextColor} ${isDark ? 'hover:text-white' : 'hover:text-gray-900'} flex-shrink-0`}>
                     <MoreHorizontal className="w-5 h-5" />
@@ -284,6 +284,7 @@ export function XPreview({ post, account, mediaTypes, theme = 'light' }: XPrevie
                               className="w-full h-full object-cover"
                               preload="metadata"
                               playsInline
+                              autoPlay
                             />
                           )}
                         </div>
@@ -346,11 +347,11 @@ export function XPreview({ post, account, mediaTypes, theme = 'light' }: XPrevie
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between mb-1">
-                    <div className="flex items-center gap-1 min-w-0">
-                      <span className={`font-bold ${textColor} truncate`}>{mockPost.username}</span>
+                    <div className="flex items-center gap-1 min-w-0 flex-1">
+                      <span className={`font-bold ${textColor} truncate max-w-[80px]`}>{mockPost.username}</span>
                       {index === 1 && <BadgeCheck className="w-4 h-4 text-yellow-500 flex-shrink-0" fill="currentColor" />}
-                      <span className={`${secondaryTextColor} truncate`}>@{mockPost.username.toLowerCase()}</span>
-                      <span className={secondaryTextColor}>· {mockPost.time}</span>
+                      <span className={`${secondaryTextColor} truncate max-w-[100px]`}>@{mockPost.username.toLowerCase()}</span>
+                      <span className={`${secondaryTextColor} flex-shrink-0`}>· {mockPost.time}</span>
                     </div>
                     <button className={`${secondaryTextColor} ${isDark ? 'hover:text-white' : 'hover:text-gray-900'} flex-shrink-0`}>
                       <MoreHorizontal className="w-5 h-5" />
@@ -384,6 +385,7 @@ export function XPreview({ post, account, mediaTypes, theme = 'light' }: XPrevie
                             loop
                             muted
                             playsInline
+                            autoPlay
                           />
                         </div>
                       </div>
