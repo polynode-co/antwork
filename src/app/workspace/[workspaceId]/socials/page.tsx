@@ -480,7 +480,7 @@ export default function SocialsPage() {
                 <div key={account.id} className="relative w-[120px] sm:w-[140px] flex-shrink-0">
                   <div className="relative group">
                     <div
-                      onClick={() => router.push(`/workspace/${workspaceId}/socials/${account.id}`)}
+                      onClick={() => router.push(`/workspace/${workspaceId}/socials/account/${account.id}`)}
                       className="cursor-pointer transition-transform hover:scale-105"
                       title={`View ${account.accountName} details`}
                     >

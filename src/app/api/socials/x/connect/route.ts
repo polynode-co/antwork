@@ -47,11 +47,14 @@ export async function GET(request: NextRequest) {
     'offline.access',
   ].join(' ')
 
+  // Force user to enter email/login instead of auto-selecting logged-in account
+  // X/Twitter OAuth doesn't have a standard force_login parameter, but we can try force_login=true
+  // If that doesn't work, the user will need to manually log out first
   const authUrl = `https://x.com/i/oauth2/authorize?response_type=code&client_id=${encodeURIComponent(
     clientId
   )}&redirect_uri=${encodeURIComponent(redirectUri)}&scope=${encodeURIComponent(scope)}&state=${encodeURIComponent(
     state
-  )}&code_challenge=${encodeURIComponent(codeChallenge)}&code_challenge_method=S256`
+  )}&code_challenge=${encodeURIComponent(codeChallenge)}&code_challenge_method=S256&force_login=true`
 
   return NextResponse.redirect(authUrl)
 }

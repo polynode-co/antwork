@@ -22,8 +22,16 @@ export function parsePlatformError(
   // Parse error message to determine actionable advice
   const lowerError = errorMessage.toLowerCase();
 
+  // TikTok-specific rate limiting errors (check BEFORE generic 403 auth errors)
+  if (platform === 'tiktok' && (lowerError.includes('spam_risk') || lowerError.includes('too_many_posts') || lowerError.includes('too many posts'))) {
+    actionableAdvice = 'TikTok has a limit on how many posts can be published through their API within 24 hours. Please wait and try again later, or post directly on TikTok.';
+  }
+  // Rate limiting (429) - check before authentication errors
+  else if (statusCode === 429 || lowerError.includes('rate limit')) {
+    actionableAdvice = `${platform} is temporarily limiting requests due to high usage. Please wait a few minutes and try again.`;
+  }
   // Authentication errors (401, 403)
-  if (statusCode === 401 || statusCode === 403 || lowerError.includes('unauthorized') || lowerError.includes('auth error')) {
+  else if (statusCode === 401 || statusCode === 403 || lowerError.includes('unauthorized') || lowerError.includes('auth error')) {
     if (lowerError.includes('token') && (lowerError.includes('expired') || lowerError.includes('refresh'))) {
       actionableAdvice = `Your ${platform} access token has expired. Please reconnect your ${platform} account in Settings > Social Connections.`;
     } else if (lowerError.includes('missing scopes') || lowerError.includes('missing permissions')) {
@@ -31,10 +39,6 @@ export function parsePlatformError(
     } else {
       actionableAdvice = `Authentication failed for ${platform}. Please reconnect your ${platform} account in Settings > Social Connections.`;
     }
-  }
-  // Rate limiting (429)
-  else if (statusCode === 429 || lowerError.includes('rate limit')) {
-    actionableAdvice = `${platform} is temporarily limiting requests due to high usage. Please wait a few minutes and try again.`;
   }
   // Content validation errors (400, 422)
   else if (statusCode === 400 || statusCode === 422 || lowerError.includes('invalid') || lowerError.includes('validation')) {

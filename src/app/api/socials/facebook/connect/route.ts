@@ -34,12 +34,15 @@ export async function GET(request: NextRequest) {
   // All these permissions are available in Development mode for testing
   const scope = 'pages_manage_posts,pages_read_engagement,pages_manage_metadata,business_management';
   
+  // Force user to enter email/login instead of auto-selecting logged-in account
+  // auth_type=reauthenticate forces the login screen to appear
   const authUrl = `https://www.facebook.com/v18.0/dialog/oauth?` +
     `response_type=code&` +
     `client_id=${clientId}&` +
     `redirect_uri=${encodeURIComponent(redirectUri)}&` +
     `state=${state}&` +
-    `scope=${encodeURIComponent(scope)}`;
+    `scope=${encodeURIComponent(scope)}&` +
+    `auth_type=reauthenticate`;
 
   return NextResponse.redirect(authUrl);
 }

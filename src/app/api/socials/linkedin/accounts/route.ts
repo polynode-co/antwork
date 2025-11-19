@@ -39,8 +39,20 @@ export async function GET(request: NextRequest) {
       }
     }
 
+    // Get already connected accounts
+    const connectedAccountsQuery = await adminDb
+      .collection('social_accounts')
+      .where('workspaceId', '==', sessionData?.workspaceId)
+      .where('ownerId', '==', sessionData?.userId)
+      .where('platform', '==', 'linkedin')
+      .where('isActive', '==', true)
+      .get();
+
+    const connectedAccountIds = connectedAccountsQuery.docs.map(doc => doc.data().accountId);
+
     return NextResponse.json({
       accounts: sessionData?.accounts || [],
+      connectedAccountIds,
       onboarding: sessionData?.onboarding || false,
     });
   } catch (error) {

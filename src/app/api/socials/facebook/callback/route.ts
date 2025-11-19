@@ -115,107 +115,43 @@ export async function GET(request: NextRequest) {
     }
 
     // Calculate expiration time (use long-lived token expiration)
-    const expiresAt = new Date(Date.now() + longLivedExpiresIn * 1000);
+    const expiresAt = admin.firestore.Timestamp.fromDate(new Date(Date.now() + longLivedExpiresIn * 1000));
 
     // Check if user has any pages to manage
     if (pages.length === 0) {
       throw new Error('No Facebook pages found. Please ensure you have pages to manage and try again.');
     }
 
-    // Sync page accounts (always check for new/updated pages)
-    const currentPageIds = pages.map((p: { id: string }) => p.id);
-    
-    for (const page of pages) {
-      // Check if page account already exists
-      const existingPageQuery = await adminDb
-        .collection('social_accounts')
-        .where('workspaceId', '==', workspaceId)
-        .where('ownerId', '==', userId)
-        .where('platform', '==', 'facebook')
-        .where('accountId', '==', page.id)
-        .limit(1)
-        .get();
+    // Prepare accounts array for selection page
+    const accounts = pages.map((page: { id: string | number; name: string; access_token: string; picture?: { data?: { url?: string }; url?: string } }) => ({
+      id: String(page.id), // Ensure ID is always a string
+      name: page.name,
+      handle: page.name,
+      type: 'page',
+      accessToken: page.access_token,
+      profileImageUrl: page.picture?.data?.url || page.picture?.url || null,
+    }));
 
-      const pageAccountData: Record<string, unknown> = {
-        workspaceId: workspaceId,
-        accountName: page.name,
-        accountHandle: page.name,
-        accountType: 'page',
-        isActive: true,
-        lastSyncAt: admin.firestore.FieldValue.serverTimestamp(),
-        accessToken: page.access_token, // TODO: Encrypt in production
-        expiresAt,
-        // Store the main user access token (long-lived) for future API calls and token refresh
-        mainAccessToken: longLivedToken, // TODO: Encrypt in production
-      };
-      
-      // Only add profileImageUrl if it exists
-      // Handle different picture response formats from Facebook Graph API
-      if (page.picture?.data?.url) {
-        pageAccountData.profileImageUrl = page.picture.data.url;
-      } else if (page.picture?.url) {
-        // Fallback for direct url structure
-        pageAccountData.profileImageUrl = page.picture.url;
-      }
+    // Generate a unique session ID for storing temporary OAuth data
+    const sessionId = `facebook_${Date.now()}_${Math.random().toString(36).substring(2, 15)}`;
 
-      if (!existingPageQuery.empty) {
-        // Update existing page account (reconnection - update connectedAt)
-        const existingPage = existingPageQuery.docs[0];
-        await existingPage.ref.update({
-          ...pageAccountData,
-          connectedAt: admin.firestore.FieldValue.serverTimestamp(),
-        });
-      } else {
-        // Check social account limit before creating new account
-        try {
-          const { checkSocialAccountLimit } = await import('@/lib/quota-helpers');
-          await checkSocialAccountLimit(userId);
-        } catch (error) {
-          console.error('Social account limit reached:', error);
-          // Skip this page but continue with others
-          continue;
-        }
-        
-        // Create new page account
-        await adminDb.collection('social_accounts').add({
-          ...pageAccountData,
-          ownerId: userId,
-          platform: 'facebook',
-          accountId: page.id,
-          connectedAt: admin.firestore.FieldValue.serverTimestamp(),
-        });
-      }
-    }
+    // Store OAuth data temporarily in Firestore (expires in 10 minutes)
+    const sessionData = {
+      userId,
+      workspaceId,
+      accessToken: longLivedToken,
+      expiresAt,
+      expiresIn: longLivedExpiresIn,
+      accounts,
+      onboarding: stateData.onboarding || false,
+      createdAt: admin.firestore.FieldValue.serverTimestamp(),
+      expiresAtTimestamp: admin.firestore.Timestamp.fromDate(new Date(Date.now() + 10 * 60 * 1000)), // 10 minutes
+    };
 
-    // Deactivate pages that are no longer managed by this user
-    const allPagesQuery = await adminDb
-      .collection('social_accounts')
-      .where('ownerId', '==', userId)
-      .where('platform', '==', 'facebook')
-      .where('accountType', '==', 'page')
-      .get();
+    await adminDb.collection('facebook_oauth_sessions').doc(sessionId).set(sessionData);
 
-    for (const pageDoc of allPagesQuery.docs) {
-      const pageData = pageDoc.data();
-      if (!currentPageIds.includes(pageData.accountId)) {
-        // Page no longer managed - mark as inactive
-        await pageDoc.ref.update({
-          isActive: false,
-          lastSyncAt: admin.firestore.FieldValue.serverTimestamp(),
-        });
-      }
-    }
-
-    // Update workspace settings to mark Facebook as connected
-    await adminDb.collection('workspaces').doc(workspaceId).update({
-      'settings.socialMediaConnections.facebook': true,
-      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
-    });
-
-    // Redirect based on onboarding flag
-    const redirectPath = stateData.onboarding 
-      ? `/onboarding?success=facebook_connected`
-      : `/workspace/${workspaceId}/socials?success=facebook_connected`;
+    // Redirect to account selection page
+    const redirectPath = `/workspace/${workspaceId}/socials/facebook/select?sessionId=${sessionId}`;
     return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}${redirectPath}`);
   } catch (error) {
     console.error('Error in Facebook OAuth callback:', error);
