@@ -360,11 +360,9 @@ export default function BrandProfilePage() {
 
     // Content Guidelines Section (weight: 34%)
     const contentGuidelinesFields = {
-      contentPurpose: contentGuidelinesFormData.contentPurpose.length > 0 ? 1 : 0,
       toneOfVoice: contentGuidelinesFormData.toneOfVoice.length > 0 ? 1 : 0,
       postStructure: contentGuidelinesFormData.postStructure.length > 0 ? 1 : 0,
       contentLength: (contentGuidelinesFormData.contentLength?.trim() || '') ? 1 : 0,
-      postingFrequency: (contentGuidelinesFormData.postingFrequency?.trim() || '') ? 1 : 0,
       contentThemes: contentGuidelinesFormData.contentThemes.length > 0 ? 1 : 0,
       contentFormats: contentGuidelinesFormData.contentFormats.length > 0 ? 1 : 0,
     }
@@ -1016,8 +1014,6 @@ export default function BrandProfilePage() {
         toneOfVoice: contentGuidelinesFormData.toneOfVoice.length > 0 ? contentGuidelinesFormData.toneOfVoice : undefined,
         formats: contentGuidelinesFormData.contentFormats.length > 0 ? contentGuidelinesFormData.contentFormats : undefined,
         length: contentGuidelinesFormData.contentLength || undefined,
-        postingFrequency: contentGuidelinesFormData.postingFrequency || undefined,
-        contentPurpose: contentGuidelinesFormData.contentPurpose.length > 0 ? contentGuidelinesFormData.contentPurpose : undefined,
         postStructure: contentGuidelinesFormData.postStructure.length > 0 ? contentGuidelinesFormData.postStructure : undefined,
         includeHashtags: contentGuidelinesFormData.includeHashtags || undefined
       }

@@ -55,6 +55,7 @@ import {
 import { cn } from '@/lib/utils'
 import Image from 'next/image'
 import { Play } from 'lucide-react'
+import { constructPlatformUrl } from '@/lib/platforms/common/url-constructor'
 
 // Helper function to detect if a media URL is a video
 const isVideoUrl = (url: string): boolean => {
@@ -398,21 +399,40 @@ export default function PostsPage() {
 
   const handleLiveUrlClick = (row: PostPlatformRow, e: React.MouseEvent) => {
     e.stopPropagation()
-    const platformStatus = row.post.platformStatus?.[row.platform as keyof typeof row.post.platformStatus]
-    if (typeof platformStatus === 'object' && platformStatus !== null && 'status' in platformStatus && platformStatus.status === 'success') {
-      const successStatus = platformStatus as { publishedUrl?: string }
-      if (successStatus.publishedUrl) {
-        window.open(successStatus.publishedUrl, '_blank')
-      }
+    const url = getPublishedUrl(row)
+    if (url) {
+      window.open(url, '_blank')
     }
   }
 
   const getPublishedUrl = (row: PostPlatformRow): string | null => {
-    const platformStatus = row.post.platformStatus?.[row.platform as keyof typeof row.post.platformStatus]
+    const { post, platform, account } = row
+    const platformStatus = post.platformStatus?.[platform as keyof typeof post.platformStatus]
+    
+    // Handle object status with publishedUrl or postId
     if (typeof platformStatus === 'object' && platformStatus !== null && 'status' in platformStatus && platformStatus.status === 'success') {
-      const successStatus = platformStatus as { publishedUrl?: string }
-      return successStatus.publishedUrl || null
+      const successStatus = platformStatus as { publishedUrl?: string; postId?: string }
+      
+      // If we have a publishedUrl, use it
+      if (successStatus.publishedUrl) {
+        return successStatus.publishedUrl
+      }
+      
+      // If we have a postId and account info, try to construct the URL
+      if (successStatus.postId && account) {
+        const constructedUrl = constructPlatformUrl(platform, successStatus.postId, account)
+        return constructedUrl || null
+      }
     }
+    
+    // Handle string status 'success' - check if post is published
+    if (platformStatus === 'success' || (post.status === 'published' || (post.status === 'scheduled' && post.scheduledFor <= new Date()))) {
+      // If platformStatus is just 'success' string, we might not have URL/postId info
+      // But we can check if there's a postId in the object form elsewhere
+      // For now, return null if we don't have the necessary info
+      return null
+    }
+    
     return null
   }
 

@@ -167,7 +167,22 @@ export async function POST(
       scheduledDate.setHours(parseInt(hours || '9'), parseInt(minutes || '0'), 0, 0);
     }
 
-    const postPlatforms = Array.isArray(planPost.platforms) ? planPost.platforms : ['x'];
+    // Determine agreed platforms from campaign settings
+    const agreedPlatforms = campaign.settings?.platforms || ['x']
+    
+    // Filter post platforms to only include agreed platforms
+    let postPlatforms: string[]
+    if (Array.isArray(planPost.platforms) && planPost.platforms.length > 0) {
+      // Filter to only include platforms that were agreed upon
+      postPlatforms = planPost.platforms.filter((p: string) => agreedPlatforms.includes(p))
+      // If filtering removed all platforms, use all agreed platforms
+      if (postPlatforms.length === 0) {
+        postPlatforms = agreedPlatforms
+      }
+    } else {
+      // No platforms specified, use all agreed platforms
+      postPlatforms = agreedPlatforms
+    }
     
     // Check if user has sufficient AI credits (1 credit per post)
     try {

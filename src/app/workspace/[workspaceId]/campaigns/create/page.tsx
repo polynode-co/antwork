@@ -20,13 +20,14 @@ import { Sparkles, ArrowLeft, CalendarDays, Target, FileText, Megaphone, Repeat,
 import { FixedActionButton } from '@/components/ui/fixed-action-button'
 import { CampaignGenerationOverlay } from '@/components/ui/campaign-generation-overlay'
 import { BrandedLoading } from '@/components/ui/branded-loading'
-import { calculateBrandDnaCompletion } from '@/lib/brand-dna-completion'
+import { calculateBrandDnaCompletion, calculateTargetAudienceCompletion, calculateContentGuidelinesCompletion } from '@/lib/brand-dna-completion'
 import { Badge } from '@/components/ui/badge'
-import { X } from 'lucide-react'
+import { X, ChevronDown } from 'lucide-react'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { Checkbox } from '@/components/ui/checkbox'
 import { TargetAudienceForm, type TargetAudienceFormData } from '@/components/forms/brand-dna/target-audience-form'
 import { ContentGuidelinesForm, type ContentGuidelinesFormData } from '@/components/forms/brand-dna/content-guidelines-form'
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 
 // Multi-select chip component (matching brand DNA page)
 interface MultiSelectChipsProps {
@@ -135,6 +136,14 @@ export default function CreateCampaignPage() {
   const [isLoadingBrandDna, setIsLoadingBrandDna] = React.useState(true)
   const [brandDna, setBrandDna] = React.useState<BrandDNA | null>(null)
   
+  // Completion percentages for each section
+  const [targetAudienceCompletion, setTargetAudienceCompletion] = React.useState<number>(0)
+  const [contentGuidelinesCompletion, setContentGuidelinesCompletion] = React.useState<number>(0)
+  
+  // Collapsible states - open by default if completion < 100%
+  const [isTargetAudienceOpen, setIsTargetAudienceOpen] = React.useState(false)
+  const [isContentGuidelinesOpen, setIsContentGuidelinesOpen] = React.useState(false)
+  
   // Checkbox states for using Brand DNA (checked by default)
   const [useBrandDnaTargetAudience, setUseBrandDnaTargetAudience] = React.useState(true)
   const [useBrandDnaContentGuidelines, setUseBrandDnaContentGuidelines] = React.useState(true)
@@ -200,9 +209,19 @@ export default function CreateCampaignPage() {
           const completion = calculateBrandDnaCompletion(loadedBrandDna)
           const complete = completion === 100
           
+          // Calculate section-specific completion percentages
+          const targetAudienceCompletionPercent = calculateTargetAudienceCompletion(loadedBrandDna)
+          const contentGuidelinesCompletionPercent = calculateContentGuidelinesCompletion(loadedBrandDna)
+          
           setIsProfileComplete(complete)
           setProfileCompletion(completion)
           setBrandDna(loadedBrandDna) // Store brand DNA for checkbox usage
+          setTargetAudienceCompletion(targetAudienceCompletionPercent)
+          setContentGuidelinesCompletion(contentGuidelinesCompletionPercent)
+          
+          // Auto-expand sections if completion < 100%
+          setIsTargetAudienceOpen(targetAudienceCompletionPercent < 100)
+          setIsContentGuidelinesOpen(contentGuidelinesCompletionPercent < 100)
           
           // Prefill form with brand DNA data
           const targetAudience = loadedBrandDna.targetAudience
@@ -284,13 +303,6 @@ export default function CreateCampaignPage() {
             setFormData(prev => ({ ...prev, contentLength }))
           }
           
-          if (contentGuidelines.postingFrequency) {
-            setFormData(prev => ({ ...prev, postingFrequency: contentGuidelines.postingFrequency! }))
-          }
-          
-          if (contentGuidelines.includeHashtags) {
-            setFormData(prev => ({ ...prev, includeHashtags: contentGuidelines.includeHashtags! }))
-          }
           
         } else {
           setIsProfileComplete(false)
@@ -372,8 +384,6 @@ export default function CreateCampaignPage() {
         postStructure: Array.isArray(contentGuidelines.postStructure) ? contentGuidelines.postStructure : [],
         contentFormats: Array.isArray(contentGuidelines.formats) ? contentGuidelines.formats : [],
         contentLength,
-        postingFrequency: contentGuidelines.postingFrequency || '',
-        includeHashtags: contentGuidelines.includeHashtags ? String(contentGuidelines.includeHashtags) : '',
       }))
     }
   }, [brandDna, useBrandDnaTargetAudience, useBrandDnaContentGuidelines])
@@ -410,7 +420,6 @@ export default function CreateCampaignPage() {
     contentThemes: formData.contentTheme,
     contentFormats: formData.contentFormats,
     doNotMention: formData.doNotMention,
-    includeHashtags: formData.includeHashtags,
   })
   
   // Handle checkbox changes - populate from Brand DNA when checked or unchecked
@@ -484,8 +493,6 @@ export default function CreateCampaignPage() {
         postStructure: Array.isArray(contentGuidelines.postStructure) ? contentGuidelines.postStructure : [],
         contentFormats: Array.isArray(contentGuidelines.formats) ? contentGuidelines.formats : [],
         contentLength,
-        postingFrequency: contentGuidelines.postingFrequency || '',
-        includeHashtags: contentGuidelines.includeHashtags ? String(contentGuidelines.includeHashtags) : '',
       }))
     }
   }
@@ -521,7 +528,6 @@ export default function CreateCampaignPage() {
         formData.postStructure.length === 0 || 
         !formData.contentLength?.trim() || 
         !formData.postingFrequency?.trim() || 
-        !formData.includeHashtags?.trim() || 
         formData.contentTheme.length === 0 || 
         formData.contentFormats.length === 0) {
       return false
@@ -533,7 +539,6 @@ export default function CreateCampaignPage() {
           formData.postStructure.length === 0 || 
           !formData.contentLength?.trim() || 
           !formData.postingFrequency?.trim() || 
-          !formData.includeHashtags?.trim() || 
           formData.contentTheme.length === 0) {
         return false
       }
@@ -555,7 +560,6 @@ export default function CreateCampaignPage() {
     formData.postStructure,
     formData.contentLength,
     formData.postingFrequency,
-    formData.includeHashtags,
     formData.contentTheme,
     formData.contentFormats,
     formData.selectedPlatforms,
@@ -602,7 +606,6 @@ export default function CreateCampaignPage() {
         formData.postStructure.length === 0 || 
         !formData.contentLength?.trim() || 
         !formData.postingFrequency?.trim() || 
-        !formData.includeHashtags?.trim() || 
         formData.contentTheme.length === 0 || 
         formData.contentFormats.length === 0) {
       toast.error('Please fill in all required Content Guidelines fields')
@@ -615,7 +618,6 @@ export default function CreateCampaignPage() {
           formData.postStructure.length === 0 || 
           !formData.contentLength?.trim() || 
           !formData.postingFrequency?.trim() || 
-          !formData.includeHashtags?.trim() || 
           formData.contentTheme.length === 0) {
         toast.error('Please ensure Brand DNA Content Guidelines are complete')
         return
@@ -710,10 +712,6 @@ export default function CreateCampaignPage() {
       
       if (formData.postingFrequency && formData.postingFrequency.trim()) {
         settings.postingFrequency = formData.postingFrequency.trim()
-      }
-      
-      if (formData.includeHashtags && formData.includeHashtags.trim()) {
-        settings.includeHashtags = formData.includeHashtags.trim()
       }
 
       // Use postingFrequency from Content Guidelines if available, otherwise default to 'weekly'
@@ -954,19 +952,128 @@ export default function CreateCampaignPage() {
 
                 {/* Use Brand DNA Target Audience Checkbox */}
                 {brandDna?.targetAudience && (
-                  <div className="md:col-span-2 lg:col-span-3 flex items-center space-x-2 p-3 bg-gray-50/50 rounded-lg border border-gray-200/60">
-                    <Checkbox
-                      id="useBrandDnaTargetAudience"
-                      checked={useBrandDnaTargetAudience}
-                      onCheckedChange={handleUseBrandDnaTargetAudience}
-                    />
-                    <Label
-                      htmlFor="useBrandDnaTargetAudience"
-                      className="text-sm font-medium text-palette-navy cursor-pointer flex-1"
-                    >
-                      Use Brand DNA Target Audience
-                    </Label>
-                  </div>
+                  <Collapsible 
+                    open={isTargetAudienceOpen} 
+                    onOpenChange={setIsTargetAudienceOpen}
+                    className="md:col-span-2 lg:col-span-3"
+                  >
+                    <div className="flex items-center space-x-2 p-3 bg-gray-50/50 rounded-lg border border-gray-200/60">
+                      <Checkbox
+                        id="useBrandDnaTargetAudience"
+                        checked={useBrandDnaTargetAudience}
+                        onCheckedChange={handleUseBrandDnaTargetAudience}
+                      />
+                      <Label
+                        htmlFor="useBrandDnaTargetAudience"
+                        className="text-sm font-medium text-palette-navy cursor-pointer flex-1"
+                      >
+                        Use Brand DNA Target Audience
+                        {targetAudienceCompletion < 100 && (
+                          <span className="ml-2 text-xs text-orange-600 font-normal">
+                            ({targetAudienceCompletion}% complete)
+                          </span>
+                        )}
+                      </Label>
+                      <CollapsibleTrigger asChild>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-6 w-6 p-0"
+                        >
+                          <ChevronDown className={`h-4 w-4 transition-transform ${isTargetAudienceOpen ? 'rotate-180' : ''}`} />
+                        </Button>
+                      </CollapsibleTrigger>
+                    </div>
+                    <CollapsibleContent>
+                      <div className="mt-4">
+                        {useBrandDnaTargetAudience && brandDna.targetAudience && (
+                          <div className="bg-white border border-gray-200 rounded-lg p-6 shadow-sm">
+                            <div className="flex items-center gap-3 mb-4">
+                              <div className="p-2 bg-blue-100 rounded-lg">
+                                <Users className="h-5 w-5 text-blue-600" />
+                              </div>
+                              <h3 className="text-lg font-semibold text-palette-navy">Target Audience</h3>
+                            </div>
+                            <div className="space-y-3 text-sm">
+                              {brandDna.targetAudience.targetAudience && (
+                    <div>
+                                <span className="font-medium text-palette-navy">Description:</span>
+                                <p className="mt-1 text-palette-navy/70">{brandDna.targetAudience.targetAudience}</p>
+                              </div>
+                            )}
+                            {((brandDna.targetAudience.ageRange && brandDna.targetAudience.ageRange.length > 0) || brandDna.targetAudience.gender || (brandDna.targetAudience.location && brandDna.targetAudience.location.length > 0) || brandDna.targetAudience.incomeLevel || brandDna.targetAudience.businessType) && (
+                              <div>
+                                <span className="font-medium text-palette-navy">Demographics:</span>
+                                <div className="mt-1 space-y-1 text-palette-navy/70">
+                                  {brandDna.targetAudience.ageRange && brandDna.targetAudience.ageRange.length > 0 && (
+                                    <div>Age Range: {brandDna.targetAudience.ageRange.join(', ')}</div>
+                                  )}
+                                  {brandDna.targetAudience.gender && (
+                                    <div>Gender: {brandDna.targetAudience.gender}</div>
+                                  )}
+                                  {brandDna.targetAudience.location && brandDna.targetAudience.location.length > 0 && (
+                                    <div>Location: {brandDna.targetAudience.location.join(', ')}</div>
+                                  )}
+                                  {brandDna.targetAudience.incomeLevel && (
+                                    <div>Income Level: {brandDna.targetAudience.incomeLevel}</div>
+                                  )}
+                                  {brandDna.targetAudience.businessType && (
+                                    <div>Business Type: {brandDna.targetAudience.businessType}</div>
+                                  )}
+                                </div>
+                              </div>
+                            )}
+                            {((brandDna.targetAudience.interests && brandDna.targetAudience.interests.length > 0) || (brandDna.targetAudience.lifestyle && brandDna.targetAudience.lifestyle.length > 0)) && (
+                              <div>
+                                <span className="font-medium text-palette-navy">Psychographics:</span>
+                                <div className="mt-1 flex flex-wrap gap-2">
+                                  {brandDna.targetAudience.interests?.map((interest, idx) => (
+                                    <Badge key={idx} variant="outline" className="bg-blue-50 border-blue-200 text-palette-navy">
+                                      {interest}
+                                    </Badge>
+                                  ))}
+                                  {brandDna.targetAudience.lifestyle?.map((item, idx) => (
+                                    <Badge key={idx} variant="outline" className="bg-blue-50 border-blue-200 text-palette-navy">
+                                      {item}
+                                    </Badge>
+                                  ))}
+                                </div>
+                              </div>
+                            )}
+                            {(brandDna.targetAudience.painPoints || brandDna.targetAudience.goals) && (
+                              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                {brandDna.targetAudience.painPoints && (
+                                  <div>
+                                    <span className="font-medium text-palette-navy">Pain Points:</span>
+                                    <p className="mt-1 text-palette-navy/70">{brandDna.targetAudience.painPoints}</p>
+                                  </div>
+                                )}
+                                {brandDna.targetAudience.goals && (
+                                  <div>
+                                    <span className="font-medium text-palette-navy">Goals:</span>
+                                    <p className="mt-1 text-palette-navy/70">{brandDna.targetAudience.goals}</p>
+                                  </div>
+                                )}
+                              </div>
+                            )}
+                            {brandDna.targetAudience.buyingMotivations && brandDna.targetAudience.buyingMotivations.length > 0 && (
+                              <div>
+                                <span className="font-medium text-palette-navy">Buying Motivations:</span>
+                                <div className="mt-1 flex flex-wrap gap-2">
+                                  {brandDna.targetAudience.buyingMotivations.map((motivation, idx) => (
+                                    <Badge key={idx} variant="outline" className="bg-blue-50 border-blue-200 text-palette-navy">
+                                      {motivation}
+                                    </Badge>
+                                  ))}
+                                </div>
+                              </div>
+                            )}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    </CollapsibleContent>
+                  </Collapsible>
                 )}
 
                 {!useBrandDnaTargetAudience && (
@@ -1007,238 +1114,150 @@ export default function CreateCampaignPage() {
                   </div>
                 )}
 
-                {(useBrandDnaTargetAudience || useBrandDnaContentGuidelines) && brandDna && (
+                {useBrandDnaContentGuidelines && brandDna && (
                   <div className="md:col-span-2 lg:col-span-3">
                     {/* Brand DNA Cards Section */}
                     <div className="space-y-4">
-                      {/* Target Audience Card */}
-                      {useBrandDnaTargetAudience && brandDna.targetAudience && (
-                        <div className="bg-white border border-gray-200 rounded-lg p-6 shadow-sm">
-                          <div className="flex items-center gap-3 mb-4">
-                            <div className="p-2 bg-blue-100 rounded-lg">
-                              <Users className="h-5 w-5 text-blue-600" />
-                            </div>
-                            <h3 className="text-lg font-semibold text-palette-navy">Target Audience</h3>
-                          </div>
-                          <div className="space-y-3 text-sm">
-                            {brandDna.targetAudience.targetAudience && (
-                <div>
-                              <span className="font-medium text-palette-navy">Description:</span>
-                              <p className="mt-1 text-palette-navy/70">{brandDna.targetAudience.targetAudience}</p>
-                            </div>
-                          )}
-                          {((brandDna.targetAudience.ageRange && brandDna.targetAudience.ageRange.length > 0) || brandDna.targetAudience.gender || (brandDna.targetAudience.location && brandDna.targetAudience.location.length > 0) || brandDna.targetAudience.incomeLevel || brandDna.targetAudience.businessType) && (
-                            <div>
-                              <span className="font-medium text-palette-navy">Demographics:</span>
-                              <div className="mt-1 space-y-1 text-palette-navy/70">
-                                {brandDna.targetAudience.ageRange && brandDna.targetAudience.ageRange.length > 0 && (
-                                  <div>Age Range: {brandDna.targetAudience.ageRange.join(', ')}</div>
-                                )}
-                                {brandDna.targetAudience.gender && (
-                                  <div>Gender: {brandDna.targetAudience.gender}</div>
-                                )}
-                                {brandDna.targetAudience.location && brandDna.targetAudience.location.length > 0 && (
-                                  <div>Location: {brandDna.targetAudience.location.join(', ')}</div>
-                                )}
-                                {brandDna.targetAudience.incomeLevel && (
-                                  <div>Income Level: {brandDna.targetAudience.incomeLevel}</div>
-                                )}
-                                {brandDna.targetAudience.businessType && (
-                                  <div>Business Type: {brandDna.targetAudience.businessType}</div>
-                                )}
-                              </div>
-                            </div>
-                          )}
-                          {((brandDna.targetAudience.interests && brandDna.targetAudience.interests.length > 0) || (brandDna.targetAudience.lifestyle && brandDna.targetAudience.lifestyle.length > 0)) && (
-                            <div>
-                              <span className="font-medium text-palette-navy">Psychographics:</span>
-                              <div className="mt-1 flex flex-wrap gap-2">
-                                {brandDna.targetAudience.interests?.map((interest, idx) => (
-                                  <Badge key={idx} variant="outline" className="bg-blue-50 border-blue-200 text-palette-navy">
-                                    {interest}
-                                  </Badge>
-                                ))}
-                                {brandDna.targetAudience.lifestyle?.map((item, idx) => (
-                                  <Badge key={idx} variant="outline" className="bg-blue-50 border-blue-200 text-palette-navy">
-                                    {item}
-                                  </Badge>
-                                ))}
-                              </div>
-                            </div>
-                          )}
-                          {(brandDna.targetAudience.painPoints || brandDna.targetAudience.goals) && (
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                              {brandDna.targetAudience.painPoints && (
-                                <div>
-                                  <span className="font-medium text-palette-navy">Pain Points:</span>
-                                  <p className="mt-1 text-palette-navy/70">{brandDna.targetAudience.painPoints}</p>
-                                </div>
-                              )}
-                              {brandDna.targetAudience.goals && (
-                                <div>
-                                  <span className="font-medium text-palette-navy">Goals:</span>
-                                  <p className="mt-1 text-palette-navy/70">{brandDna.targetAudience.goals}</p>
-                                </div>
-                              )}
-                            </div>
-                          )}
-                          {brandDna.targetAudience.buyingMotivations && brandDna.targetAudience.buyingMotivations.length > 0 && (
-                            <div>
-                              <span className="font-medium text-palette-navy">Buying Motivations:</span>
-                              <div className="mt-1 flex flex-wrap gap-2">
-                                {brandDna.targetAudience.buyingMotivations.map((motivation, idx) => (
-                                  <Badge key={idx} variant="outline" className="bg-blue-50 border-blue-200 text-palette-navy">
-                                    {motivation}
-                                  </Badge>
-                                ))}
-                              </div>
-                            </div>
-                          )}
-                          </div>
-                        </div>
-                      )}
-
                       {/* Use Brand DNA Content Guidelines Checkbox */}
                       {brandDna?.contentGuidelines && (
-                        <div className="flex items-center space-x-2 p-3 bg-gray-50/50 rounded-lg border border-gray-200/60">
-                          <Checkbox
-                            id="useBrandDnaContentGuidelines"
-                            checked={useBrandDnaContentGuidelines}
-                            onCheckedChange={handleUseBrandDnaContentGuidelines}
-                          />
-                          <Label
-                            htmlFor="useBrandDnaContentGuidelines"
-                            className="text-sm font-medium text-palette-navy cursor-pointer flex-1"
-                          >
-                            Use Brand DNA Content Guidelines
-                          </Label>
-                        </div>
-                      )}
+                        <Collapsible 
+                          open={isContentGuidelinesOpen} 
+                          onOpenChange={setIsContentGuidelinesOpen}
+                        >
+                          <div className="flex items-center space-x-2 p-3 bg-gray-50/50 rounded-lg border border-gray-200/60">
+                            <Checkbox
+                              id="useBrandDnaContentGuidelines"
+                              checked={useBrandDnaContentGuidelines}
+                              onCheckedChange={handleUseBrandDnaContentGuidelines}
+                            />
+                            <Label
+                              htmlFor="useBrandDnaContentGuidelines"
+                              className="text-sm font-medium text-palette-navy cursor-pointer flex-1"
+                            >
+                              Use Brand DNA Content Guidelines
+                              {contentGuidelinesCompletion < 100 && (
+                                <span className="ml-2 text-xs text-orange-600 font-normal">
+                                  ({contentGuidelinesCompletion}% complete)
+                                </span>
+                              )}
+                            </Label>
+                            <CollapsibleTrigger asChild>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="h-6 w-6 p-0"
+                              >
+                                <ChevronDown className={`h-4 w-4 transition-transform ${isContentGuidelinesOpen ? 'rotate-180' : ''}`} />
+                              </Button>
+                            </CollapsibleTrigger>
+                          </div>
+                          <CollapsibleContent>
+                            <div className="mt-4">
 
-                      {/* Content Guidelines Card */}
-                      {useBrandDnaContentGuidelines && brandDna.contentGuidelines && (
-                  <div className="bg-white border border-gray-200 rounded-lg p-6 shadow-sm">
-                    <div className="flex items-center gap-3 mb-4">
-                      <div className="p-2 bg-purple-100 rounded-lg">
-                        <FileTextIcon className="h-5 w-5 text-purple-600" />
-                      </div>
-                      <h3 className="text-lg font-semibold text-palette-navy">Content Guidelines</h3>
-                    </div>
-                    <div className="space-y-4 text-sm">
-                      {brandDna.contentGuidelines.contentThemes && (
-                        <div>
-                          <span className="font-medium text-palette-navy">Content Themes:</span>
-                          <div className="mt-1 flex flex-wrap gap-2">
-                            {Array.isArray(brandDna.contentGuidelines.contentThemes) ? (
-                              brandDna.contentGuidelines.contentThemes.map((theme, idx) => (
-                                <Badge key={idx} variant="outline" className="bg-purple-50 border-purple-200 text-palette-navy">
-                                  {theme}
-                                </Badge>
-                              ))
-                            ) : (
-                              <Badge variant="outline" className="bg-purple-50 border-purple-200 text-palette-navy">
-                                {brandDna.contentGuidelines.contentThemes}
-                              </Badge>
+                              {/* Content Guidelines Card */}
+                              {useBrandDnaContentGuidelines && brandDna.contentGuidelines && (
+                        <div className="bg-white border border-gray-200 rounded-lg p-6 shadow-sm">
+                          <div className="flex items-center gap-3 mb-4">
+                            <div className="p-2 bg-purple-100 rounded-lg">
+                              <FileTextIcon className="h-5 w-5 text-purple-600" />
+                            </div>
+                            <h3 className="text-lg font-semibold text-palette-navy">Content Guidelines</h3>
+                          </div>
+                          <div className="space-y-4 text-sm">
+                            {brandDna.contentGuidelines.contentThemes && (
+                              <div>
+                                <span className="font-medium text-palette-navy">Content Themes:</span>
+                                <div className="mt-1 flex flex-wrap gap-2">
+                                  {Array.isArray(brandDna.contentGuidelines.contentThemes) ? (
+                                    brandDna.contentGuidelines.contentThemes.map((theme, idx) => (
+                                      <Badge key={idx} variant="outline" className="bg-purple-50 border-purple-200 text-palette-navy">
+                                        {theme}
+                                      </Badge>
+                                    ))
+                                  ) : (
+                                    <Badge variant="outline" className="bg-purple-50 border-purple-200 text-palette-navy">
+                                      {brandDna.contentGuidelines.contentThemes}
+                                    </Badge>
+                                  )}
+                                </div>
+                              </div>
+                            )}
+                            {brandDna.contentGuidelines.toneOfVoice && (
+                              <div>
+                                <span className="font-medium text-palette-navy">Tone of Voice:</span>
+                                <div className="mt-1 flex flex-wrap gap-2">
+                                  {Array.isArray(brandDna.contentGuidelines.toneOfVoice) ? (
+                                    brandDna.contentGuidelines.toneOfVoice.map((tone, idx) => (
+                                      <Badge key={idx} variant="outline" className="bg-purple-50 border-purple-200 text-palette-navy">
+                                        {tone}
+                                      </Badge>
+                                    ))
+                                  ) : (
+                                    <Badge variant="outline" className="bg-purple-50 border-purple-200 text-palette-navy">
+                                      {brandDna.contentGuidelines.toneOfVoice}
+                                    </Badge>
+                                  )}
+                                </div>
+                              </div>
+                            )}
+                            {brandDna.contentGuidelines.postStructure && brandDna.contentGuidelines.postStructure.length > 0 && (
+                              <div>
+                                <span className="font-medium text-palette-navy">Post Structure:</span>
+                                <div className="mt-1 flex flex-wrap gap-2">
+                                  {brandDna.contentGuidelines.postStructure.map((structure, idx) => (
+                                    <Badge key={idx} variant="outline" className="bg-purple-50 border-purple-200 text-palette-navy">
+                                      {structure}
+                                    </Badge>
+                                  ))}
+                                </div>
+                              </div>
+                            )}
+                            {brandDna.contentGuidelines.formats && brandDna.contentGuidelines.formats.length > 0 && (
+                              <div>
+                                <span className="font-medium text-palette-navy">Content Formats:</span>
+                                <div className="mt-1 flex flex-wrap gap-2">
+                                  {brandDna.contentGuidelines.formats.map((format, idx) => (
+                                    <Badge key={idx} variant="outline" className="bg-purple-50 border-purple-200 text-palette-navy">
+                                      {format}
+                                    </Badge>
+                                  ))}
+                                </div>
+                              </div>
+                            )}
+                            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                              {brandDna.contentGuidelines.length && (
+                                <div>
+                                  <span className="font-medium text-palette-navy">Content Length:</span>
+                                  <p className="mt-1 text-palette-navy/70">
+                                    {Array.isArray(brandDna.contentGuidelines.length) 
+                                      ? brandDna.contentGuidelines.length.join(', ')
+                                      : brandDna.contentGuidelines.length}
+                                  </p>
+                                </div>
+                              )}
+                              {brandDna.contentGuidelines.includeHashtags && (
+                                <div>
+                                  <span className="font-medium text-palette-navy">Hashtags:</span>
+                                  <p className="mt-1 text-palette-navy/70 capitalize">{brandDna.contentGuidelines.includeHashtags}</p>
+                                </div>
+                              )}
+                            </div>
+                            {brandDna.contentGuidelines.doNotMention && (
+                              <div>
+                                <span className="font-medium text-palette-navy">Topics to Avoid:</span>
+                                <p className="mt-1 text-palette-navy/70">{brandDna.contentGuidelines.doNotMention}</p>
+                              </div>
                             )}
                           </div>
-                        </div>
-                      )}
-                      {brandDna.contentGuidelines.toneOfVoice && (
-                        <div>
-                          <span className="font-medium text-palette-navy">Tone of Voice:</span>
-                          <div className="mt-1 flex flex-wrap gap-2">
-                            {Array.isArray(brandDna.contentGuidelines.toneOfVoice) ? (
-                              brandDna.contentGuidelines.toneOfVoice.map((tone, idx) => (
-                                <Badge key={idx} variant="outline" className="bg-purple-50 border-purple-200 text-palette-navy">
-                                  {tone}
-                                </Badge>
-                              ))
-                            ) : (
-                              <Badge variant="outline" className="bg-purple-50 border-purple-200 text-palette-navy">
-                                {brandDna.contentGuidelines.toneOfVoice}
-                              </Badge>
+                              </div>
                             )}
-                          </div>
-                        </div>
-                      )}
-                      {brandDna.contentGuidelines.postStructure && brandDna.contentGuidelines.postStructure.length > 0 && (
-                        <div>
-                          <span className="font-medium text-palette-navy">Post Structure:</span>
-                          <div className="mt-1 flex flex-wrap gap-2">
-                            {brandDna.contentGuidelines.postStructure.map((structure, idx) => (
-                              <Badge key={idx} variant="outline" className="bg-purple-50 border-purple-200 text-palette-navy">
-                                {structure}
-                              </Badge>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-                      {brandDna.contentGuidelines.formats && brandDna.contentGuidelines.formats.length > 0 && (
-                        <div>
-                          <span className="font-medium text-palette-navy">Content Formats:</span>
-                          <div className="mt-1 flex flex-wrap gap-2">
-                            {brandDna.contentGuidelines.formats.map((format, idx) => (
-                              <Badge key={idx} variant="outline" className="bg-purple-50 border-purple-200 text-palette-navy">
-                                {format}
-                              </Badge>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-                      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                        {brandDna.contentGuidelines.length && (
-                          <div>
-                            <span className="font-medium text-palette-navy">Content Length:</span>
-                            <p className="mt-1 text-palette-navy/70">
-                              {Array.isArray(brandDna.contentGuidelines.length) 
-                                ? brandDna.contentGuidelines.length.join(', ')
-                                : brandDna.contentGuidelines.length}
-                            </p>
-                          </div>
-                        )}
-                        {brandDna.contentGuidelines.postingFrequency && (
-                          <div>
-                            <span className="font-medium text-palette-navy">Posting Frequency:</span>
-                            <p className="mt-1 text-palette-navy/70">{brandDna.contentGuidelines.postingFrequency}</p>
-                          </div>
-                        )}
-                        {brandDna.contentGuidelines.includeHashtags && (
-                          <div>
-                            <span className="font-medium text-palette-navy">Hashtags:</span>
-                            <p className="mt-1 text-palette-navy/70 capitalize">{brandDna.contentGuidelines.includeHashtags}</p>
-                          </div>
-                        )}
-                      </div>
-                      {brandDna.contentGuidelines.contentPurpose && (
-                        <div>
-                          <span className="font-medium text-palette-navy">Content Purpose:</span>
-                          <div className="mt-1 flex flex-wrap gap-2">
-                            {Array.isArray(brandDna.contentGuidelines.contentPurpose) ? (
-                              brandDna.contentGuidelines.contentPurpose.map((purpose, idx) => (
-                                <Badge key={idx} variant="outline" className="bg-purple-50 border-purple-200 text-palette-navy">
-                                  {purpose}
-                                </Badge>
-                              ))
-                            ) : (
-                              <Badge variant="outline" className="bg-purple-50 border-purple-200 text-palette-navy">
-                                {brandDna.contentGuidelines.contentPurpose}
-                              </Badge>
-                            )}
-                          </div>
-                        </div>
-                      )}
-                      {brandDna.contentGuidelines.doNotMention && (
-                        <div>
-                          <span className="font-medium text-palette-navy">Topics to Avoid:</span>
-                          <p className="mt-1 text-palette-navy/70">{brandDna.contentGuidelines.doNotMention}</p>
-                        </div>
+                            </div>
+                          </CollapsibleContent>
+                        </Collapsible>
                       )}
                     </div>
-                        </div>
-                      )}
                   </div>
-                </div>
-              )}
+                )}
               </div>
 
             </div>
@@ -1268,7 +1287,6 @@ export default function CreateCampaignPage() {
                         contentTheme: data.contentThemes,
                         contentFormats: data.contentFormats,
                         doNotMention: data.doNotMention,
-                        includeHashtags: data.includeHashtags || '',
                       }))
                     }}
                     showFullForm={true}
