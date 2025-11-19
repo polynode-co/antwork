@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState, useEffect, useCallback } from 'react'
+import React, { useState, useEffect, useCallback, useMemo } from 'react'
 import Image from 'next/image'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -10,11 +10,12 @@ import { UserInvitationsBanner } from '@/components/workspace/user-invitations-b
 import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { getImageUrl } from '@/lib/image-utils'
-import { BrandDNA, SocialAccount } from '@/types/database'
+import { BrandDNA, SocialAccount, ScheduledPost } from '@/types/database'
 import { getDocFromServer, getDoc, doc, collection, query, where, getDocs } from 'firebase/firestore'
 import { db } from '@/lib/firebase'
 import { useAuth } from '@/components/auth/auth-context'
 import { ConnectedSocialAccount } from '@/components/socials/connected-social-account'
+import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
 import { 
   Calendar, 
   CalendarDays,
@@ -24,9 +25,43 @@ import {
   Clock,
   CheckCircle,
   AlertCircle,
-  BarChart3,
   Share2
 } from 'lucide-react'
+
+// Helper function to extract platforms and accounts from a post
+const getPostPlatformAccounts = (
+  post: ScheduledPost, 
+  socialAccounts: SocialAccount[]
+): Array<{ platform: string; account: SocialAccount | null }> => {
+  const supportedPlatforms = ['x', 'linkedin', 'facebook', 'threads', 'youtube', 'instagram', 'reddit', 'tiktok', 'pinterest']
+  const result: Array<{ platform: string; account: SocialAccount | null }> = []
+  const seen = new Set<string>()
+  
+  if (!post.platforms || post.platforms.length === 0) return result
+  
+  for (const platformOrId of post.platforms) {
+    // Check if it's already a platform name
+    if (supportedPlatforms.includes(platformOrId)) {
+      const key = `platform-${platformOrId}`
+      if (!seen.has(key)) {
+        seen.add(key)
+        result.push({ platform: platformOrId, account: null })
+      }
+    } else {
+      // Otherwise, treat it as an account ID and look it up
+      const account = socialAccounts.find(acc => acc.id === platformOrId)
+      if (account && account.platform) {
+        const key = `account-${account.id}`
+        if (!seen.has(key)) {
+          seen.add(key)
+          result.push({ platform: account.platform, account })
+        }
+      }
+    }
+  }
+  
+  return result
+}
 
 export default function WorkspaceDashboard() {
   const { 
@@ -35,6 +70,7 @@ export default function WorkspaceDashboard() {
     currentWorkspace
   } = useWorkspace()
   const { user } = useAuth()
+  const { socialAccounts: allSocialAccounts } = useSocialAccounts()
   const router = useRouter()
   const params = useParams()
   const workspaceId = params.workspaceId as string
@@ -48,12 +84,65 @@ export default function WorkspaceDashboard() {
 
   // Calculate workspace metrics
   const totalCampaigns = workspaceCampaigns.length
-  const totalPosts = workspacePosts.length
 
-  // Get posts by status
-  const publishedPosts = workspacePosts.filter(post => post.status === 'published').length
-  const scheduledPostsCount = workspacePosts.filter(post => post.status === 'scheduled').length
-  const draftPosts = workspacePosts.filter(post => post.status === 'draft').length
+  // Helper to get platform-specific status
+  const getPlatformStatus = useCallback((post: ScheduledPost, platform: string): 'success' | 'failed' | 'scheduled' | 'draft' => {
+    const status = post.platformStatus?.[platform as keyof typeof post.platformStatus]
+    
+    // If post is draft, all platforms are draft
+    if (post.status === 'draft') return 'draft'
+    
+    // If post is scheduled and not yet published, check if platform has status
+    if (post.status === 'scheduled' && post.scheduledFor > new Date()) {
+      if (!status) return 'scheduled'
+    }
+    
+    // Handle string status
+    if (status === 'success') return 'success'
+    if (status === 'failed') return 'failed'
+    
+    // Handle object status
+    if (typeof status === 'object' && status !== null && 'status' in status) {
+      if (status.status === 'success') return 'success'
+      if (status.status === 'failed') return 'failed'
+    }
+    
+    // If post is published but platform status is not set, assume success
+    if (post.status === 'published' || (post.status === 'scheduled' && post.scheduledFor <= new Date())) {
+      return 'success'
+    }
+    
+    return 'scheduled'
+  }, [])
+
+  // Expand posts into rows (one per platform/account)
+  const expandedRows = useMemo(() => {
+    const rows: Array<{
+      post: ScheduledPost;
+      platform: string;
+      account: SocialAccount | null;
+      platformStatus: 'success' | 'failed' | 'scheduled' | 'draft';
+    }> = []
+    workspacePosts.forEach(post => {
+      const platformAccounts = getPostPlatformAccounts(post, allSocialAccounts)
+      platformAccounts.forEach(({ platform, account }) => {
+        const platformStatus = getPlatformStatus(post, platform)
+        rows.push({
+          post,
+          platform,
+          account,
+          platformStatus
+        })
+      })
+    })
+    return rows
+  }, [workspacePosts, allSocialAccounts, getPlatformStatus])
+
+  // Get posts by status - counting platform-specific rows
+  const publishedPosts = expandedRows.filter(row => row.platformStatus === 'success').length
+  const scheduledPostsCount = expandedRows.filter(row => row.platformStatus === 'scheduled').length
+  const draftPosts = expandedRows.filter(row => row.platformStatus === 'draft').length
+  const failedPosts = expandedRows.filter(row => row.platformStatus === 'failed').length
 
   // Load social accounts from Firestore
   const loadSocialAccounts = useCallback(async () => {
@@ -259,7 +348,7 @@ export default function WorkspaceDashboard() {
               </div>
 
               {/* Overview Cards */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
                 <Card className="bg-white border-gray-300 hover:shadow-lg transition-all duration-300 hover:-translate-y-1">
                   <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                     <CardTitle className="text-sm font-medium text-gray-600">Social Accounts</CardTitle>
@@ -279,17 +368,6 @@ export default function WorkspaceDashboard() {
                   <CardContent>
                     <div className="text-2xl font-bold text-gray-900">{totalCampaigns}</div>
                     <p className="text-xs text-gray-500">Active campaigns</p>
-                  </CardContent>
-                </Card>
-
-                <Card className="bg-white border-gray-300 hover:shadow-lg transition-all duration-300 hover:-translate-y-1">
-                  <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                    <CardTitle className="text-sm font-medium text-gray-600">Scheduled Posts</CardTitle>
-                    <BarChart3 className="h-4 w-4 text-gray-600" />
-                  </CardHeader>
-                  <CardContent>
-                    <div className="text-2xl font-bold text-gray-900">{totalPosts}</div>
-                    <p className="text-xs text-gray-500">All posts</p>
                   </CardContent>
                 </Card>
               </div>
@@ -327,6 +405,15 @@ export default function WorkspaceDashboard() {
                       </div>
                       <Badge variant="secondary" className="bg-yellow-100 text-yellow-800">
                         {draftPosts}
+                      </Badge>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <AlertCircle className="h-4 w-4 text-red-600" />
+                        <span className="text-sm text-gray-600">Failed</span>
+                      </div>
+                      <Badge variant="secondary" className="bg-red-100 text-red-800">
+                        {failedPosts}
                       </Badge>
                     </div>
                   </CardContent>
