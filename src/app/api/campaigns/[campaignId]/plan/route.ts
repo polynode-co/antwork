@@ -532,6 +532,9 @@ IMPORTANT REQUIREMENTS:
       ? flattenedCustomTones
       : ['Professional', 'Friendly']
     
+    // Determine agreed platforms from campaign settings or request
+    const agreedPlatforms = requestedPlatforms || campaign.settings?.platforms || ['x']
+    
     if (!planJson.posts || !Array.isArray(planJson.posts)) {
       planJson.posts = postingDates.map((date, idx) => ({
         scheduledFor: date.toISOString(),
@@ -539,7 +542,7 @@ IMPORTANT REQUIREMENTS:
         postStructure: [defaultStructures[idx % defaultStructures.length]],
         format: ['Text'], // Always use Text format only
         theme: [defaultThemes[idx % defaultThemes.length]],
-        platforms: requestedPlatforms || campaign.settings?.platforms || ['x'],
+        platforms: agreedPlatforms,
         length: getRandomLength(),
         targetAudience: [campaign.settings?.targetAudience || 'General audience'],
         primaryPurpose: [defaultPurposes[idx % defaultPurposes.length]],
@@ -548,71 +551,85 @@ IMPORTANT REQUIREMENTS:
     }
 
     // Ensure all posts have required fields with proper structure
-    planJson.posts = planJson.posts.map((post, idx) => ({
-      scheduledFor: post.scheduledFor || postingDates[idx]?.toISOString() || new Date().toISOString(),
-      suggestedTime: post.suggestedTime || '09:00',
-      postStructure: Array.isArray(post.postStructure) && post.postStructure.length > 0
-        ? post.postStructure
-        : [defaultStructures[idx % defaultStructures.length]],
-      format: (() => {
-        if (Array.isArray(post.format) && post.format.length > 0) {
-          // Normalize format names to match available formats (case-insensitive, handle variations)
-          const normalizedFormats = post.format.map(f => {
-            const normalized = f.trim()
-            // Try exact match first - only allow Text
-            if (normalized === 'Text') {
-              return 'Text'
-            }
-            // Try case-insensitive match - only for Text
-            if (normalized.toLowerCase() === 'text') {
-              return 'Text'
-            }
-            // Handle common variations - but only allow Text
-            const variations: Record<string, string> = {
-              'text': 'Text',
-              'text post': 'Text',
-            }
-            const lowerNormalized = normalized.toLowerCase()
-            if (variations[lowerNormalized] === 'Text') {
-              return 'Text'
-            }
-            // Reject any format that's not Text
-            if (normalized.toLowerCase().includes('image') || 
-                normalized.toLowerCase().includes('video') || 
-                normalized.toLowerCase().includes('carousel')) {
-              return null // Reject non-Text formats
-            }
-            return null
-          }).filter((f): f is 'Text' => f === 'Text')
-          
-          // If we have valid formats after normalization, use them (but only Text)
-          const textOnlyFormats = normalizedFormats.filter(f => f === 'Text')
-          if (textOnlyFormats.length > 0) {
-            return ['Text'] // Always return only Text
-          }
+    planJson.posts = planJson.posts.map((post, idx) => {
+      // Filter post platforms to only include agreed platforms
+      let postPlatforms: string[]
+      if (Array.isArray(post.platforms) && post.platforms.length > 0) {
+        // Filter to only include platforms that were agreed upon
+        postPlatforms = post.platforms.filter(p => agreedPlatforms.includes(p))
+        // If filtering removed all platforms, use all agreed platforms
+        if (postPlatforms.length === 0) {
+          postPlatforms = agreedPlatforms
         }
-        // Fallback to Text only
-        return ['Text']
-      })(),
-      theme: Array.isArray(post.theme) && post.theme.length > 0
-        ? post.theme
-        : [defaultThemes[idx % defaultThemes.length]],
-      platforms: Array.isArray(post.platforms) && post.platforms.length > 0 
-        ? post.platforms 
-        : requestedPlatforms || campaign.settings?.platforms || ['x'],
-      length: (post.length && post.length !== 'Varies by platform' && contentLengthOptions.includes(post.length)) 
-        ? post.length 
-        : getRandomLength(), // Randomly select from available options if not provided or invalid
-      targetAudience: Array.isArray(post.targetAudience) && post.targetAudience.length > 0
-        ? post.targetAudience
-        : [campaign.settings?.targetAudience || 'General audience'],
-      primaryPurpose: Array.isArray(post.primaryPurpose) && post.primaryPurpose.length > 0
-        ? post.primaryPurpose
-        : [defaultPurposes[idx % defaultPurposes.length]],
-      toneOfVoice: Array.isArray(post.toneOfVoice) && post.toneOfVoice.length > 0
-        ? post.toneOfVoice
-        : [defaultTones[idx % defaultTones.length]],
-    }));
+      } else {
+        // No platforms specified, use all agreed platforms
+        postPlatforms = agreedPlatforms
+      }
+      
+      return {
+        scheduledFor: post.scheduledFor || postingDates[idx]?.toISOString() || new Date().toISOString(),
+        suggestedTime: post.suggestedTime || '09:00',
+        postStructure: Array.isArray(post.postStructure) && post.postStructure.length > 0
+          ? post.postStructure
+          : [defaultStructures[idx % defaultStructures.length]],
+        format: (() => {
+          if (Array.isArray(post.format) && post.format.length > 0) {
+            // Normalize format names to match available formats (case-insensitive, handle variations)
+            const normalizedFormats = post.format.map(f => {
+              const normalized = f.trim()
+              // Try exact match first - only allow Text
+              if (normalized === 'Text') {
+                return 'Text'
+              }
+              // Try case-insensitive match - only for Text
+              if (normalized.toLowerCase() === 'text') {
+                return 'Text'
+              }
+              // Handle common variations - but only allow Text
+              const variations: Record<string, string> = {
+                'text': 'Text',
+                'text post': 'Text',
+              }
+              const lowerNormalized = normalized.toLowerCase()
+              if (variations[lowerNormalized] === 'Text') {
+                return 'Text'
+              }
+              // Reject any format that's not Text
+              if (normalized.toLowerCase().includes('image') || 
+                  normalized.toLowerCase().includes('video') || 
+                  normalized.toLowerCase().includes('carousel')) {
+                return null // Reject non-Text formats
+              }
+              return null
+            }).filter((f): f is 'Text' => f === 'Text')
+            
+            // If we have valid formats after normalization, use them (but only Text)
+            const textOnlyFormats = normalizedFormats.filter(f => f === 'Text')
+            if (textOnlyFormats.length > 0) {
+              return ['Text'] // Always return only Text
+            }
+          }
+          // Fallback to Text only
+          return ['Text']
+        })(),
+        theme: Array.isArray(post.theme) && post.theme.length > 0
+          ? post.theme
+          : [defaultThemes[idx % defaultThemes.length]],
+        platforms: postPlatforms,
+        length: (post.length && post.length !== 'Varies by platform' && contentLengthOptions.includes(post.length)) 
+          ? post.length 
+          : getRandomLength(), // Randomly select from available options if not provided or invalid
+        targetAudience: Array.isArray(post.targetAudience) && post.targetAudience.length > 0
+          ? post.targetAudience
+          : [campaign.settings?.targetAudience || 'General audience'],
+        primaryPurpose: Array.isArray(post.primaryPurpose) && post.primaryPurpose.length > 0
+          ? post.primaryPurpose
+          : [defaultPurposes[idx % defaultPurposes.length]],
+        toneOfVoice: Array.isArray(post.toneOfVoice) && post.toneOfVoice.length > 0
+          ? post.toneOfVoice
+          : [defaultTones[idx % defaultTones.length]],
+      }
+    });
 
     planJson.estimatedPosts = planJson.posts.length;
     planJson.description = planJson.description || 'Campaign focusing on engaging the target audience.';

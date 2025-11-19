@@ -9,10 +9,6 @@ import {
   Calendar,
   CheckCircle2,
   Edit,
-  Twitter,
-  Linkedin,
-  Facebook,
-  AtSign,
   Clock,
   Sparkles,
   CheckCheck,
@@ -32,7 +28,7 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { BrandedLoading } from '@/components/ui/branded-loading'
-import { ScheduledPost, Campaign } from '@/types/database'
+import { ScheduledPost, Campaign, SocialAccount } from '@/types/database'
 import { PostPreviewDialog } from '@/components/posts/post-preview-dialog'
 import { Textarea } from '@/components/ui/textarea'
 import { Input } from '@/components/ui/input'
@@ -43,8 +39,19 @@ import { MultiPlatformPreview } from '@/components/posts/multi-platform-preview'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { FixedActionButton } from '@/components/ui/fixed-action-button'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
+import { ConnectedSocialAccount } from '@/components/socials/connected-social-account'
 import { XPreview, LinkedInPreview, FacebookPreview, ThreadsPreview, RedditPreview, GenericPreview, InstagramPreview, YouTubePreview, PinterestPreview } from '@/components/posts/platform-previews'
 import { MobilePhoneFrame } from '@/components/posts/platform-previews/mobile-phone-frame'
+import { MediaFile } from '@/components/ui/media-upload'
+import { StorageService } from '@/services/storage-service'
+import { 
+  validateMediaForPlatform,
+  validateImageDimensions,
+  getPlatformSpecs,
+  type MediaType,
+} from '@/lib/platforms/client'
+import Image from 'next/image'
+import { Image as ImageIcon, X as XIcon, Play, Plus } from 'lucide-react'
 
 // Small monthly calendar showing expected publish dates
 function ScheduleOverviewCalendar({ posts, campaigns, campaignId, className = '', onOpenPost }: { posts: ScheduledPost[]; campaigns: Campaign[]; campaignId: string; className?: string; onOpenPost: (post: ScheduledPost) => void }) {
@@ -222,6 +229,11 @@ export default function CampaignReviewPage() {
   const [editDate, setEditDate] = React.useState('')
   const [editTime, setEditTime] = React.useState('')
   const [isSavingEdit, setIsSavingEdit] = React.useState(false)
+  const [keptMediaUrls, setKeptMediaUrls] = React.useState<string[]>([])
+  const [newMediaFiles, setNewMediaFiles] = React.useState<MediaFile[]>([])
+  const [editPlatforms, setEditPlatforms] = React.useState<string[]>([])
+  const [showAvailablePlatforms, setShowAvailablePlatforms] = React.useState(false)
+  const [selectedAvailablePlatforms, setSelectedAvailablePlatforms] = React.useState<string[]>([])
   const [selectedPostForPreview, setSelectedPostForPreview] = React.useState<ScheduledPost | null>(null)
   const [previewPost, setPreviewPost] = React.useState<ScheduledPost | null>(null)
   const [editingDateTime, setEditingDateTime] = React.useState<{ postId: string; field: 'date' | 'time' } | null>(null)
@@ -243,6 +255,7 @@ export default function CampaignReviewPage() {
   const [previewMode, setPreviewMode] = React.useState(false) // true = Preview All, false = Review All
   const [collapsedPosts, setCollapsedPosts] = React.useState<Set<string>>(new Set()) // Posts with collapsed edit box
   const [previewTheme, setPreviewTheme] = React.useState<'light' | 'dark'>('light')
+  const [selectedPlatforms, setSelectedPlatforms] = React.useState<Map<string, string>>(new Map()) // Post ID -> selected platform
   
   const campaign = campaigns.find(c => c.id === campaignId)
   
@@ -270,13 +283,16 @@ export default function CampaignReviewPage() {
     return socialAccounts.find(account => account.platform === platform && account.isActive)
   }
 
-  // Helper function to render platform preview wrapped in MobilePhoneFrame
-  const renderPlatformPreview = (post: ScheduledPost, platform: string) => {
-    const account = getAccountForPlatform(platform)
+  // Helper function to render a single mobile preview with platform switching
+  const renderSingleMobilePreview = (post: ScheduledPost) => {
+    // Get the currently selected platform for this post, default to first platform
+    const currentPlatform = selectedPlatforms.get(post.id) || post.platforms[0]
+    const account = getAccountForPlatform(currentPlatform)
+    
     if (!account) {
       return (
         <div className="text-sm text-gray-500 p-4 bg-gray-50 rounded-lg border border-gray-200">
-          No active account found for {platform}
+          No active account found
         </div>
       )
     }
@@ -313,7 +329,7 @@ export default function CampaignReviewPage() {
     }
 
     const renderContent = () => {
-      switch (platform) {
+      switch (currentPlatform) {
         case 'x':
           return <XPreview post={post} account={account} mediaTypes={mediaTypesMap} theme={previewTheme} />
         case 'linkedin':
@@ -335,23 +351,32 @@ export default function CampaignReviewPage() {
       }
     }
 
-    // Get all accounts for the same platform (for platform switching if multiple accounts)
-    const platformAccounts = socialAccounts.filter(acc => 
-      acc.platform === platform && acc.isActive
-    )
+    // Get all accounts for all platforms in this post (for platform switching)
+    const allPlatformAccounts = post.platforms
+      .map(platform => getAccountForPlatform(platform))
+      .filter((acc): acc is NonNullable<typeof acc> => acc !== undefined)
 
     const handleToggleTheme = () => {
       setPreviewTheme(prev => prev === 'light' ? 'dark' : 'light')
     }
 
+    const handlePlatformChange = (newAccount: typeof account) => {
+      setSelectedPlatforms(prev => {
+        const updated = new Map(prev)
+        updated.set(post.id, newAccount.platform)
+        return updated
+      })
+    }
+
     return (
       <MobilePhoneFrame
         currentAccount={account}
-        selectedAccounts={platformAccounts.length > 1 ? platformAccounts : []}
-        hideSidebar={platformAccounts.length <= 1}
+        selectedAccounts={allPlatformAccounts.length > 1 ? allPlatformAccounts : []}
+        hideSidebar={allPlatformAccounts.length <= 1}
         hideThemeToggle={false}
         theme={previewTheme}
         toggleTheme={handleToggleTheme}
+        onPlatformChange={handlePlatformChange}
       >
         {renderContent()}
       </MobilePhoneFrame>
@@ -420,13 +445,6 @@ export default function CampaignReviewPage() {
   const pendingDecisionsCount = reviewDecisions.size
   const unresolvedPosts = draftPosts.filter(post => !reviewDecisions.has(post.id))
   const allPostsResolved = draftPosts.length > 0 && unresolvedPosts.length === 0
-
-  const platformConfig: Record<string, { icon: React.ElementType; color: string; bgColor: string; name: string }> = {
-    x: { icon: Twitter, color: 'text-white', bgColor: 'bg-black', name: 'X' },
-    linkedin: { icon: Linkedin, color: 'text-white', bgColor: 'bg-[#0A66C2]', name: 'LinkedIn' },
-    facebook: { icon: Facebook, color: 'text-white', bgColor: 'bg-[#1877F2]', name: 'Facebook' },
-    threads: { icon: AtSign, color: 'text-white', bgColor: 'bg-black', name: 'Threads' }
-  }
 
   // Track if we've loaded initial decisions to prevent overwriting user changes
   const hasLoadedInitialDecisions = React.useRef(false)
@@ -690,6 +708,11 @@ export default function CampaignReviewPage() {
   const handleEditPost = (post: ScheduledPost) => {
     setEditingPost(post)
     setEditContent(post.content.text)
+    setKeptMediaUrls(post.content.mediaUrls || [])
+    setNewMediaFiles([])
+    setEditPlatforms([...post.platforms])
+    setShowAvailablePlatforms(false)
+    setSelectedAvailablePlatforms([])
     
     const date = new Date(post.scheduledFor)
     const dateStr = date.toISOString().split('T')[0]
@@ -744,16 +767,77 @@ export default function CampaignReviewPage() {
   }
 
   const handleSaveEdit = async () => {
-    if (!editingPost) return
+    if (!editingPost || !user?.uid || !workspaceId) return
 
     setIsSavingEdit(true)
     try {
+      // Validate at least one platform is selected
+      if (editPlatforms.length === 0) {
+        toast.error('At least one platform is required')
+        setIsSavingEdit(false)
+        return
+      }
+      
       // Combine date and time
       const scheduledDateTime = new Date(`${editDate}T${editTime}`)
       
       if (scheduledDateTime <= new Date()) {
         toast.error('Scheduled time must be in the future')
+        setIsSavingEdit(false)
         return
+      }
+
+      // Upload new media files if any
+      let newMediaUrls: string[] = []
+      if (newMediaFiles.length > 0) {
+        try {
+          toast.info('Uploading new media files...')
+          const uploadPromises = newMediaFiles.map(async (mediaFile) => {
+            const url = await StorageService.uploadWorkspaceMedia(workspaceId, mediaFile.file)
+            
+            // Determine file type
+            let fileType: 'image' | 'video' | 'other' = 'other'
+            if (mediaFile.file.type.startsWith('image/')) {
+              fileType = 'image'
+            } else if (mediaFile.file.type.startsWith('video/')) {
+              fileType = 'video'
+            }
+            
+            // Save metadata to Firestore media collection
+            await fetch(`/api/workspace/${workspaceId}/media`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                url,
+                name: mediaFile.file.name,
+                type: fileType,
+                size: mediaFile.file.size,
+                userId: user.uid,
+                tags: ['campaign-review']
+              })
+            })
+            
+            return url
+          })
+          newMediaUrls = await Promise.all(uploadPromises)
+        } catch (error) {
+          console.error('Error uploading media files:', error)
+          toast.error('Failed to upload media files. Please try again.')
+          setIsSavingEdit(false)
+          return
+        }
+      }
+      
+      // Combine kept existing media with newly uploaded media
+      const mediaUrls = [...keptMediaUrls, ...newMediaUrls]
+
+      // Build content object
+      const content: ScheduledPost['content'] = {
+        text: editContent.trim()
+      }
+
+      if (mediaUrls.length > 0) {
+        content.mediaUrls = mediaUrls
       }
 
       const response = await fetch('/api/posts/update', {
@@ -761,15 +845,21 @@ export default function CampaignReviewPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           postId: editingPost.id,
-          content: { text: editContent },
+          content,
           scheduledFor: scheduledDateTime.toISOString(),
-          userId: user?.uid
+          platforms: editPlatforms,
+          userId: user.uid
         })
       })
 
       if (response.ok) {
         toast.success('Post updated successfully')
         setEditingPost(null)
+        setKeptMediaUrls([])
+        setNewMediaFiles([])
+        setEditPlatforms([])
+        setShowAvailablePlatforms(false)
+        setSelectedAvailablePlatforms([])
         await refreshPosts()
       } else {
         const data = await response.json()
@@ -977,18 +1067,9 @@ export default function CampaignReviewPage() {
                     </div>
                   )}
                   
-                  {/* Show previews in 2-column grid */}
-                  <div className="grid grid-cols-2 gap-6">
-                    {post.platforms.map((platform) => {
-                      const account = getAccountForPlatform(platform)
-                      if (!account) return null
-                      
-                      return (
-                        <div key={platform}>
-                          {renderPlatformPreview(post, platform)}
-                        </div>
-                      )
-                    })}
+                  {/* Show single mobile preview with platform switching */}
+                  <div className="flex justify-center">
+                    {renderSingleMobilePreview(post)}
                   </div>
                 </div>
               )
@@ -1051,9 +1132,7 @@ export default function CampaignReviewPage() {
                     </button>
                     
                     <div className="flex-1 min-w-0">
-                      <div className="flex items-center justify-between mb-3">
-                        <div className="flex items-center gap-2">
-                        </div>
+                      <div className="flex items-center justify-between gap-2 mb-3">
                         <div className="flex items-center gap-2">
                           {/* Date chip or input */}
                           {editingDateTime && editingDateTime.postId === post.id && editingDateTime.field === 'date' ? (
@@ -1135,10 +1214,11 @@ export default function CampaignReviewPage() {
                             </button>
                           )}
                         </div>
-                        
-                        <div className="flex gap-2 flex-wrap">
+
+                        {/* Action bars - aligned to right */}
+                        <div className="flex items-center gap-2">
                           {decision && (
-                            <div className="flex items-center gap-2 px-3 py-1.5 rounded-full text-sm font-medium mr-auto">
+                            <div className="flex items-center gap-2 px-3 py-1.5 rounded-full text-sm font-medium">
                               {isMarkedForApproval && (
                                 <span className="text-green-700 bg-green-100 px-2 py-1 rounded-full">
                                   ✓ Marked for Approval
@@ -1342,17 +1422,8 @@ export default function CampaignReviewPage() {
                       
                       {/* Show previews when in preview mode */}
                       {previewMode ? (
-                        <div className="space-y-4">
-                          {post.platforms.map((platform) => {
-                            const account = getAccountForPlatform(platform)
-                            if (!account) return null
-                            
-                            return (
-                              <div key={platform}>
-                                {renderPlatformPreview(post, platform)}
-                              </div>
-                            )
-                          })}
+                        <div className="flex justify-center">
+                          {renderSingleMobilePreview(post)}
                         </div>
                       ) : (
                         <>
@@ -1387,27 +1458,404 @@ export default function CampaignReviewPage() {
                                 }}
                                 autoFocus
                               />
-                              <div className="flex items-center gap-2">
-                                {post.platforms.map((platform) => {
-                                  const config = platformConfig[platform]
-                                  if (!config) return null
-                                  const Icon = config.icon
-                                  return (
-                                    <div
-                                      key={platform}
-                                      className={`w-7 h-7 rounded-md flex items-center justify-center ${config.bgColor} ${config.color}`}
-                                      title={config.name}
-                                    >
-                                      <Icon className="h-4 w-4" />
+                              
+                              {/* Media Upload Section */}
+                              <div className="mb-3">
+                                <div className="text-sm text-gray-600 font-medium mb-2">
+                                  Media Files
+                                </div>
+                                <div className="flex flex-wrap gap-2">
+                                  {/* Existing Media Thumbnails */}
+                                  {keptMediaUrls.map((url, index) => {
+                                    // Determine media type from URL
+                                    const pathMatch = url.match(/\/o\/(.+?)(\?|$)/)
+                                    const path = pathMatch ? decodeURIComponent(pathMatch[1]) : url
+                                    const isImage = /\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i.test(path) || url.includes('image')
+                                    const isVideo = /\.(mp4|mov|avi|wmv|flv|webm|mkv|m4v|3gp)$/i.test(path) || url.includes('video')
+                                    
+                                    return (
+                                      <div key={index} className="relative group">
+                                        <div className="w-24 h-24 rounded-lg border border-gray-300 bg-gray-50 overflow-hidden flex items-center justify-center">
+                                          {isImage ? (
+                                            <Image
+                                              src={url}
+                                              alt={`Media ${index + 1}`}
+                                              width={96}
+                                              height={96}
+                                              className="object-cover w-full h-full"
+                                            />
+                                          ) : isVideo ? (
+                                            <div className="flex flex-col items-center justify-center p-2">
+                                              <ImageIcon className="h-8 w-8 text-gray-400" />
+                                              <span className="text-xs text-gray-500 mt-1">Video</span>
+                                            </div>
+                                          ) : (
+                                            <div className="flex flex-col items-center justify-center p-2">
+                                              <FileText className="h-8 w-8 text-gray-400" />
+                                              <span className="text-xs text-gray-500 mt-1">File</span>
+                                            </div>
+                                          )}
+                                        </div>
+                                        <button
+                                          onClick={() => {
+                                            setKeptMediaUrls(prev => prev.filter((_, i) => i !== index))
+                                          }}
+                                          className="absolute -top-2 -right-2 bg-red-500 hover:bg-red-600 text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity"
+                                          title="Remove media"
+                                        >
+                                          <XIcon className="h-4 w-4" />
+                                        </button>
+                                      </div>
+                                    )
+                                  })}
+                                  
+                                  {/* New Media Previews */}
+                                  {newMediaFiles.map((mediaFile, index) => (
+                                    <div key={`new-${index}`} className="relative group">
+                                      <div className="w-24 h-24 rounded-lg border border-gray-300 bg-gray-50 overflow-hidden flex items-center justify-center">
+                                        {mediaFile.type === 'image' ? (
+                                          <Image
+                                            src={mediaFile.preview || ''}
+                                            alt={mediaFile.file.name}
+                                            width={96}
+                                            height={96}
+                                            className="object-cover w-full h-full"
+                                          />
+                                          ) : mediaFile.type === 'video' ? (
+                                            <div className="relative w-full h-full group cursor-pointer" onClick={(e) => {
+                                              const video = e.currentTarget.querySelector('video') as HTMLVideoElement
+                                              if (video) {
+                                                if (video.paused) {
+                                                  video.play()
+                                                } else {
+                                                  video.pause()
+                                                }
+                                              }
+                                            }}>
+                                              <video
+                                                src={mediaFile.preview || ''}
+                                                className="w-full h-full object-cover"
+                                                preload="metadata"
+                                                muted
+                                                playsInline
+                                                onError={(e) => {
+                                                  // Fallback to icon if video fails to load
+                                                  const target = e.target as HTMLVideoElement
+                                                  target.style.display = 'none'
+                                                  const parent = target.parentElement
+                                                  if (parent) {
+                                                    parent.innerHTML = `
+                                                      <div class="flex flex-col items-center justify-center p-2">
+                                                        <svg class="h-8 w-8 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                                                        </svg>
+                                                        <span class="text-xs text-gray-500 mt-1 truncate max-w-[80px]">${mediaFile.file.name}</span>
+                                                      </div>
+                                                    `
+                                                  }
+                                                }}
+                                                onPlay={(e) => {
+                                                  const playIcon = e.currentTarget.parentElement?.querySelector('.play-icon-overlay')
+                                                  if (playIcon) {
+                                                    (playIcon as HTMLElement).style.display = 'none'
+                                                  }
+                                                }}
+                                                onPause={(e) => {
+                                                  const playIcon = e.currentTarget.parentElement?.querySelector('.play-icon-overlay')
+                                                  if (playIcon) {
+                                                    (playIcon as HTMLElement).style.display = 'flex'
+                                                  }
+                                                }}
+                                              />
+                                              <div className="play-icon-overlay absolute inset-0 flex items-center justify-center bg-black/20 group-hover:bg-black/30 transition-colors">
+                                                <div className="bg-black/50 rounded-full p-2">
+                                                  <Play className="w-6 h-6 text-white fill-white" />
+                                                </div>
+                                              </div>
+                                            </div>
+                                          ) : (
+                                          <div className="flex flex-col items-center justify-center p-2">
+                                            <FileText className="h-8 w-8 text-gray-400" />
+                                            <span className="text-xs text-gray-500 mt-1 truncate max-w-[80px]">{mediaFile.file.name}</span>
+                                          </div>
+                                        )}
+                                      </div>
+                                      <button
+                                        onClick={() => {
+                                          setNewMediaFiles(prev => {
+                                            const updated = [...prev]
+                                            updated.splice(index, 1)
+                                            // Revoke object URL to prevent memory leak
+                                            if (mediaFile.preview) {
+                                              URL.revokeObjectURL(mediaFile.preview)
+                                            }
+                                            return updated
+                                          })
+                                        }}
+                                        className="absolute -top-2 -right-2 bg-red-500 hover:bg-red-600 text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity"
+                                        title="Remove media"
+                                      >
+                                        <XIcon className="h-4 w-4" />
+                                      </button>
                                     </div>
-                                  )
-                                })}
+                                  ))}
+                                  
+                                  {/* Upload Button - Always visible, inline with media */}
+                                  <button
+                                    onClick={() => {
+                                      const input = document.createElement('input')
+                                      input.type = 'file'
+                                      input.multiple = true
+                                      input.accept = 'image/*,video/*,application/pdf'
+                                      
+                                      input.onchange = async (e) => {
+                                        const files = (e.target as HTMLInputElement).files
+                                        if (!files || files.length === 0) return
+                                        
+                                        const selectedPlatformNames = new Set(post.platforms)
+                                        const validationErrors: string[] = []
+                                        const newMediaFilesToAdd: MediaFile[] = []
+                                        
+                                        // Process files asynchronously to validate
+                                        for (const file of Array.from(files)) {
+                                          // Reject SVG and WebP files
+                                          if (file.type === 'image/svg+xml' || file.name.toLowerCase().endsWith('.svg')) {
+                                            validationErrors.push(`${file.name}: SVG files are not allowed`)
+                                            continue
+                                          }
+                                          if (file.type === 'image/webp' || file.name.toLowerCase().endsWith('.webp')) {
+                                            validationErrors.push(`${file.name}: WebP files are not allowed`)
+                                            continue
+                                          }
+                                          
+                                          // Determine file type
+                                          let type: 'image' | 'video' | 'pdf' | 'other' = 'other'
+                                          if (file.type.startsWith('image/')) {
+                                            type = 'image'
+                                          } else if (file.type.startsWith('video/')) {
+                                            type = 'video'
+                                          } else if (file.type === 'application/pdf') {
+                                            type = 'pdf'
+                                          }
+                                          
+                                          // Validate for each platform
+                                          let isValidForAtLeastOnePlatform = false
+                                          const platformErrors: string[] = []
+                                          
+                                          // Combine existing media (kept + new) for validation
+                                          // Determine media type from kept URLs
+                                          const keptMediaTypes: MediaType[] = keptMediaUrls.map(url => {
+                                            const pathMatch = url.match(/\/o\/(.+?)(\?|$)/)
+                                            const path = pathMatch ? decodeURIComponent(pathMatch[1]) : url
+                                            if (/\.(mp4|mov|avi|wmv|flv|webm|mkv|m4v|3gp)$/i.test(path)) {
+                                              return 'video'
+                                            } else if (/\.pdf$/i.test(path)) {
+                                              return 'document'
+                                            } else if (/\.(gif)$/i.test(path)) {
+                                              return 'gif'
+                                            }
+                                            return 'image'
+                                          })
+                                          
+                                          const existingMedia = [
+                                            ...keptMediaTypes.map(type => ({ type })),
+                                            ...newMediaFiles.map(f => ({ type: (f.type === 'pdf' ? 'document' : f.type) as MediaType })),
+                                            ...newMediaFilesToAdd.map(f => ({ type: (f.type === 'pdf' ? 'document' : f.type) as MediaType }))
+                                          ]
+                                          
+                                          for (const platform of Array.from(selectedPlatformNames)) {
+                                            const validation = validateMediaForPlatform(
+                                              platform,
+                                              file,
+                                              existingMedia
+                                            )
+                                            
+                                            if (validation.valid) {
+                                              // For images, also check dimensions
+                                              if (type === 'image') {
+                                                const dimensionValidation = await validateImageDimensions(platform, file)
+                                                if (!dimensionValidation.valid && dimensionValidation.error) {
+                                                  platformErrors.push(`${platform}: ${dimensionValidation.error}`)
+                                                } else {
+                                                  isValidForAtLeastOnePlatform = true
+                                                }
+                                              } else {
+                                                isValidForAtLeastOnePlatform = true
+                                              }
+                                            } else {
+                                              const specs = getPlatformSpecs(platform)
+                                              const platformName = specs?.displayName || platform
+                                              platformErrors.push(`${platformName}: ${validation.errors.join(', ')}`)
+                                            }
+                                          }
+                                          
+                                          if (!isValidForAtLeastOnePlatform && selectedPlatformNames.size > 0) {
+                                            validationErrors.push(`${file.name}: ${platformErrors.join('; ')}`)
+                                          } else {
+                                            newMediaFilesToAdd.push({
+                                              file,
+                                              preview: URL.createObjectURL(file),
+                                              type
+                                            })
+                                          }
+                                        }
+                                        
+                                        if (validationErrors.length > 0) {
+                                          toast.error(`Validation errors:\n${validationErrors.join('\n')}`)
+                                        }
+                                        
+                                        if (newMediaFilesToAdd.length > 0) {
+                                          setNewMediaFiles(prev => [...prev, ...newMediaFilesToAdd])
+                                          toast.success(`Added ${newMediaFilesToAdd.length} file(s)`)
+                                        }
+                                        
+                                        // Clean up input
+                                        input.remove()
+                                      }
+                                      
+                                      input.click()
+                                    }}
+                                    className="w-24 h-24 rounded-lg border-2 border-dashed border-gray-300 hover:border-palette-gold bg-gray-50 hover:bg-gray-100 flex flex-col items-center justify-center transition-colors cursor-pointer"
+                                    title="Add media files"
+                                  >
+                                    <ImageIcon className="h-6 w-6 text-gray-400 mb-1" />
+                                    <span className="text-xs text-gray-500">Add</span>
+                                  </button>
+                                </div>
+                              </div>
+                              
+                              {/* Platforms - Editable */}
+                              <div className="mb-3 space-y-2">
+                                <div className="text-sm text-gray-600 font-medium">
+                                  Platforms ({editPlatforms.length})
+                                </div>
+                                <div className="flex items-center gap-2 flex-wrap">
+                                  {/* Selected Platforms */}
+                                  {editPlatforms.map((platform) => {
+                                    const account = getAccountForPlatform(platform)
+                                    if (!account) return null
+                                    return (
+                                      <div key={account.id} className="relative group">
+                                        <ConnectedSocialAccount
+                                          account={account}
+                                          size="sm"
+                                          showConnectedDate={false}
+                                          hideAccountInfo={true}
+                                        />
+                                        <button
+                                          onClick={() => {
+                                            if (editPlatforms.length > 1) {
+                                              setEditPlatforms(prev => prev.filter(p => p !== platform))
+                                            } else {
+                                              toast.error('At least one platform is required')
+                                            }
+                                          }}
+                                          className="absolute -top-1 -right-1 bg-red-500 hover:bg-red-600 text-white rounded-full p-0.5 opacity-0 group-hover:opacity-100 transition-opacity"
+                                          title="Remove platform"
+                                        >
+                                          <XIcon className="h-3 w-3" />
+                                        </button>
+                                      </div>
+                                    )
+                                  })}
+                                  
+                                  {/* Available Platforms (shown when + is clicked) - to the RIGHT of selected ones */}
+                                  {showAvailablePlatforms && (() => {
+                                    // Get unique platforms that are not already added
+                                    const availablePlatforms = new Map<string, SocialAccount>()
+                                    socialAccounts.forEach(account => {
+                                      if (!editPlatforms.includes(account.platform)) {
+                                        // Use first account of each platform
+                                        if (!availablePlatforms.has(account.platform)) {
+                                          availablePlatforms.set(account.platform, account)
+                                        }
+                                      }
+                                    })
+                                    
+                                    const platformsArray = Array.from(availablePlatforms.values())
+                                    
+                                    if (platformsArray.length === 0) {
+                                      return null
+                                    }
+                                    
+                                    return platformsArray.map((account) => {
+                                      const isSelected = selectedAvailablePlatforms.includes(account.platform)
+                                      return (
+                                        <button
+                                          key={account.id}
+                                          onClick={() => {
+                                            // Toggle selection
+                                            if (isSelected) {
+                                              setSelectedAvailablePlatforms(prev => prev.filter(p => p !== account.platform))
+                                            } else {
+                                              setSelectedAvailablePlatforms(prev => [...prev, account.platform])
+                                            }
+                                          }}
+                                          className={`relative transition-opacity ${isSelected ? 'opacity-100' : 'opacity-50 hover:opacity-75'}`}
+                                          title={`${isSelected ? 'Deselect' : 'Select'} ${account.accountName || account.platform}`}
+                                        >
+                                          <ConnectedSocialAccount
+                                            account={account}
+                                            size="sm"
+                                            showConnectedDate={false}
+                                            hideAccountInfo={true}
+                                            selectable={false}
+                                          />
+                                        </button>
+                                      )
+                                    })
+                                  })()}
+                                  
+                                  {/* Add Platform Button - Rounded + icon (hidden when showing available platforms) */}
+                                  {!showAvailablePlatforms && (() => {
+                                    // Get unique platforms that are not already added
+                                    const availablePlatforms = new Map<string, SocialAccount>()
+                                    socialAccounts.forEach(account => {
+                                      if (!editPlatforms.includes(account.platform)) {
+                                        if (!availablePlatforms.has(account.platform)) {
+                                          availablePlatforms.set(account.platform, account)
+                                        }
+                                      }
+                                    })
+                                    
+                                    const hasAvailablePlatforms = availablePlatforms.size > 0
+                                    
+                                    if (!hasAvailablePlatforms) return null
+                                    
+                                    return (
+                                      <button
+                                        onClick={() => {
+                                          // Opening: show available platforms
+                                          setShowAvailablePlatforms(true)
+                                          setSelectedAvailablePlatforms([])
+                                        }}
+                                        className="w-12 h-12 rounded-full border-2 border-gray-300 hover:border-palette-gold bg-white hover:bg-gray-50 flex items-center justify-center transition-colors cursor-pointer"
+                                        title="Add platform"
+                                      >
+                                        <Plus className="h-5 w-5 text-gray-600" />
+                                      </button>
+                                    )
+                                  })()}
+                                </div>
                               </div>
                               <div className="flex gap-2 mt-3 pt-3 border-t border-gray-200">
                                 <Button
                                   variant="outline"
                                   size="sm"
-                                  onClick={() => setEditingPost(null)}
+                                  onClick={() => {
+                                    // Clean up object URLs to prevent memory leaks
+                                    newMediaFiles.forEach(file => {
+                                      if (file.preview) {
+                                        URL.revokeObjectURL(file.preview)
+                                      }
+                                    })
+                                    setEditingPost(null)
+                                    setKeptMediaUrls([])
+                                    setNewMediaFiles([])
+                                    setEditPlatforms([])
+                                    setShowAvailablePlatforms(false)
+                                    setSelectedAvailablePlatforms([])
+                                  }}
                                   className="border-gray-300 bg-white hover:bg-gray-50"
                                 >
                                   Cancel
@@ -1434,19 +1882,105 @@ export default function CampaignReviewPage() {
                               <p className="mb-3 text-palette-navy whitespace-pre-wrap">
                                 {renderBoldText(post.content.text)}
                               </p>
+                              
+                              {/* Media Display */}
+                              {post.content.mediaUrls && post.content.mediaUrls.length > 0 && (
+                                <div className="mb-3 flex flex-wrap gap-2">
+                                  {post.content.mediaUrls.map((url, index) => {
+                                    // Determine media type from URL
+                                    const pathMatch = url.match(/\/o\/(.+?)(\?|$)/)
+                                    const path = pathMatch ? decodeURIComponent(pathMatch[1]) : url
+                                    const isImage = /\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i.test(path) || url.includes('image')
+                                    const isVideo = /\.(mp4|mov|avi|wmv|flv|webm|mkv|m4v|3gp)$/i.test(path) || url.includes('video')
+                                    
+                                    return (
+                                      <div key={index} className="relative">
+                                        <div className="w-24 h-24 rounded-lg border border-gray-300 bg-gray-50 overflow-hidden flex items-center justify-center">
+                                          {isImage ? (
+                                            <Image
+                                              src={url}
+                                              alt={`Media ${index + 1}`}
+                                              width={96}
+                                              height={96}
+                                              className="object-cover w-full h-full"
+                                            />
+                                          ) : isVideo ? (
+                                            <div className="relative w-full h-full group cursor-pointer" onClick={(e) => {
+                                              const video = e.currentTarget.querySelector('video') as HTMLVideoElement
+                                              if (video) {
+                                                if (video.paused) {
+                                                  video.play()
+                                                } else {
+                                                  video.pause()
+                                                }
+                                              }
+                                            }}>
+                                              <video
+                                                src={url}
+                                                className="w-full h-full object-cover"
+                                                preload="metadata"
+                                                muted
+                                                playsInline
+                                                onError={(e) => {
+                                                  // Fallback to icon if video fails to load
+                                                  const target = e.target as HTMLVideoElement
+                                                  target.style.display = 'none'
+                                                  const parent = target.parentElement
+                                                  if (parent) {
+                                                    parent.innerHTML = `
+                                                      <div class="flex flex-col items-center justify-center p-2">
+                                                        <svg class="h-8 w-8 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                                                        </svg>
+                                                        <span class="text-xs text-gray-500 mt-1">Video</span>
+                                                      </div>
+                                                    `
+                                                  }
+                                                }}
+                                                onPlay={(e) => {
+                                                  const playIcon = e.currentTarget.parentElement?.querySelector('.play-icon-overlay')
+                                                  if (playIcon) {
+                                                    (playIcon as HTMLElement).style.display = 'none'
+                                                  }
+                                                }}
+                                                onPause={(e) => {
+                                                  const playIcon = e.currentTarget.parentElement?.querySelector('.play-icon-overlay')
+                                                  if (playIcon) {
+                                                    (playIcon as HTMLElement).style.display = 'flex'
+                                                  }
+                                                }}
+                                              />
+                                              <div className="play-icon-overlay absolute inset-0 flex items-center justify-center bg-black/20 group-hover:bg-black/30 transition-colors">
+                                                <div className="bg-black/50 rounded-full p-2">
+                                                  <Play className="w-6 h-6 text-white fill-white" />
+                                                </div>
+                                              </div>
+                                            </div>
+                                          ) : (
+                                            <div className="flex flex-col items-center justify-center p-2">
+                                              <FileText className="h-8 w-8 text-gray-400" />
+                                              <span className="text-xs text-gray-500 mt-1">File</span>
+                                            </div>
+                                          )}
+                                        </div>
+                                      </div>
+                                    )
+                                  })}
+                                </div>
+                              )}
+                              
                               <div className="flex items-center gap-2">
                                 {post.platforms.map((platform) => {
-                                  const config = platformConfig[platform]
-                                  if (!config) return null
-                                  const Icon = config.icon
+                                  const account = getAccountForPlatform(platform)
+                                  if (!account) return null
                                   return (
-                                    <div
-                                      key={platform}
-                                      className={`w-7 h-7 rounded-md flex items-center justify-center ${config.bgColor} ${config.color}`}
-                                      title={config.name}
-                                    >
-                                      <Icon className="h-4 w-4" />
-                                    </div>
+                                    <ConnectedSocialAccount
+                                      key={account.id}
+                                      account={account}
+                                      size="sm"
+                                      showConnectedDate={false}
+                                      hideAccountInfo={true}
+                                    />
                                   )
                                 })}
                               </div>
