@@ -19,15 +19,17 @@ export async function publishToLinkedIn(account: SocialAccount, post: ScheduledP
   }
   // LinkedIn accountId might already be a URN (from OpenID Connect) or just an ID
   // Handle both cases: if it's already a URN, use it directly; otherwise construct it
+  // Convert accountId to string to handle cases where it might be a number
+  const accountIdStr = String(account.accountId);
   let author: string;
-  if (account.accountId.startsWith('urn:li:')) {
+  if (accountIdStr.startsWith('urn:li:')) {
     // Already a URN, use it directly
-    author = account.accountId;
+    author = accountIdStr;
   } else {
     // Extract numeric ID or use as-is, then construct URN
     author = account.accountType === 'organization' 
-      ? `urn:li:organization:${account.accountId}`
-      : `urn:li:person:${account.accountId}`;
+      ? `urn:li:organization:${accountIdStr}`
+      : `urn:li:person:${accountIdStr}`;
   }
 
   // Process media if available
