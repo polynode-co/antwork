@@ -1,0 +1,74 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { getAdminDb } from '@/lib/firebase-admin';
+
+const adminDb = getAdminDb();
+
+export async function GET(request: NextRequest) {
+  const searchParams = request.nextUrl.searchParams;
+  const sessionId = searchParams.get('sessionId');
+
+  if (!sessionId) {
+    return NextResponse.json(
+      { error: 'Missing sessionId' },
+      { status: 400 }
+    );
+  }
+
+  try {
+    const sessionDoc = await adminDb.collection('facebook_oauth_sessions').doc(sessionId).get();
+
+    if (!sessionDoc.exists) {
+      return NextResponse.json(
+        { error: 'Session not found or expired' },
+        { status: 404 }
+      );
+    }
+
+    const sessionData = sessionDoc.data();
+    
+    // Check if session has expired
+    if (sessionData?.expiresAtTimestamp) {
+      const expiresAt = sessionData.expiresAtTimestamp.toDate();
+      if (expiresAt < new Date()) {
+        // Clean up expired session
+        await adminDb.collection('facebook_oauth_sessions').doc(sessionId).delete();
+        return NextResponse.json(
+          { error: 'Session expired. Please try connecting again.' },
+          { status: 410 }
+        );
+      }
+    }
+
+    // Get already connected accounts
+    const connectedAccountsQuery = await adminDb
+      .collection('social_accounts')
+      .where('workspaceId', '==', sessionData?.workspaceId)
+      .where('ownerId', '==', sessionData?.userId)
+      .where('platform', '==', 'facebook')
+      .where('isActive', '==', true)
+      .get();
+
+    // Normalize all account IDs to strings for consistent comparison
+    const connectedAccountIds = connectedAccountsQuery.docs.map(doc => String(doc.data().accountId));
+    
+    console.log('Facebook connected account IDs from DB:', connectedAccountIds);
+    console.log('Facebook session accounts:', sessionData?.accounts?.map((acc: { id: string | number; name: string }) => ({
+      id: acc.id,
+      name: acc.name,
+      type: typeof acc.id
+    })));
+
+    return NextResponse.json({
+      accounts: sessionData?.accounts || [],
+      connectedAccountIds,
+      onboarding: sessionData?.onboarding || false,
+    });
+  } catch (error) {
+    console.error('Error fetching Facebook account data:', error);
+    return NextResponse.json(
+      { error: 'Failed to fetch account data' },
+      { status: 500 }
+    );
+  }
+}
+

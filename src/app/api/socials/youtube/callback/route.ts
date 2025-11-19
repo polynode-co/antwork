@@ -101,20 +101,6 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    const channel = channelData.items[0];
-    const channelId = channel.id;
-    const channelTitle = channel.snippet.title;
-    const channelThumbnail = channel.snippet.thumbnails?.high?.url || channel.snippet.thumbnails?.default?.url;
-
-    // Check if account already exists
-    const existingAccounts = await adminDb.collection('social_accounts')
-      .where('workspaceId', '==', workspaceId)
-      .where('ownerId', '==', userId)
-      .where('platform', '==', 'youtube')
-      .where('accountId', '==', channelId)
-      .limit(1)
-      .get();
-
     // YouTube access tokens expire in 1 hour, but refresh tokens don't expire
     // Since we have auto-refresh, set expiresAt to a long time (1 year) for tracking
     // The actual access token will be refreshed automatically before it expires
@@ -126,66 +112,36 @@ export async function GET(request: NextRequest) {
 
     console.log(`YouTube token info: access token expires in ${expires_in || 3600} seconds (${((expires_in || 3600) / 3600).toFixed(1)} hours). Refresh token valid indefinitely - auto-refresh enabled.`);
 
-    const accountData: Record<string, unknown> = {
-      workspaceId: workspaceId,
-      accountName: channelTitle,
-      accountHandle: channelId,
-      accountType: 'personal',
-      profileImageUrl: channelThumbnail,
-      isActive: true,
-      lastSyncAt: admin.firestore.FieldValue.serverTimestamp(),
+    // Prepare channels array for selection page
+    const accounts = channelData.items.map((channel: { id: string; snippet: { title: string; thumbnails?: { high?: { url?: string }; default?: { url?: string } } } }) => ({
+      id: channel.id,
+      name: channel.snippet.title,
+      handle: channel.id,
+      type: 'personal',
+      profileImageUrl: channel.snippet.thumbnails?.high?.url || channel.snippet.thumbnails?.default?.url || null,
+    }));
+
+    // Generate a unique session ID for storing temporary OAuth data
+    const sessionId = `youtube_${Date.now()}_${Math.random().toString(36).substring(2, 15)}`;
+
+    // Store OAuth data temporarily in Firestore (expires in 10 minutes)
+    const sessionData = {
+      userId,
+      workspaceId,
       accessToken: access_token,
-      refreshToken: refresh_token,
+      refreshToken: refresh_token || null,
+      expiresAt,
+      expiresIn: expires_in,
+      accounts,
+      onboarding: onboarding || false,
+      createdAt: admin.firestore.FieldValue.serverTimestamp(),
+      expiresAtTimestamp: admin.firestore.Timestamp.fromDate(new Date(Date.now() + 10 * 60 * 1000)), // 10 minutes
     };
 
-    if (expiresAt) {
-      accountData.expiresAt = expiresAt;
-    }
+    await adminDb.collection('youtube_oauth_sessions').doc(sessionId).set(sessionData);
 
-    let accountDocId: string;
-
-    if (!existingAccounts.empty) {
-      // Update existing account (reconnection - update connectedAt)
-      accountDocId = existingAccounts.docs[0].id;
-      await adminDb.collection('social_accounts').doc(accountDocId).update({
-        ...accountData,
-        connectedAt: admin.firestore.FieldValue.serverTimestamp(),
-      });
-    } else {
-      // Check social account limit before creating new account
-      try {
-        const { checkSocialAccountLimit } = await import('@/lib/quota-helpers');
-        await checkSocialAccountLimit(userId);
-      } catch (error) {
-        const errorMessage = error instanceof Error ? error.message : 'Social account limit reached';
-        return NextResponse.redirect(
-          `${process.env.NEXT_PUBLIC_APP_URL}/workspace/${workspaceId}/socials?error=${encodeURIComponent(errorMessage)}`
-        );
-      }
-
-      // Create new account
-      const newAccountRef = await adminDb.collection('social_accounts').add({
-        workspaceId: workspaceId,
-        ownerId: userId,
-        platform: 'youtube',
-        accountId: channelId,
-        connectedAt: admin.firestore.FieldValue.serverTimestamp(),
-        ...accountData,
-      });
-      accountDocId = newAccountRef.id;
-    }
-
-    // Update workspace settings to mark YouTube as connected and auto-select the account
-    await adminDb.collection('workspaces').doc(workspaceId).update({
-      'settings.socialMediaConnections.youtube': true,
-      'settings.selectedSocialAccounts.youtube': [accountDocId],
-      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
-    });
-
-    // Redirect based on onboarding flag
-    const redirectPath = onboarding
-      ? `/onboarding?success=youtube_connected`
-      : `/workspace/${workspaceId}/socials?success=youtube_connected`;
+    // Redirect to account selection page
+    const redirectPath = `/workspace/${workspaceId}/socials/youtube/select?sessionId=${sessionId}`;
     return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}${redirectPath}`);
   } catch (error) {
     console.error('Error in YouTube OAuth callback:', error);
