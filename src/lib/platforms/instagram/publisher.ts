@@ -2,7 +2,7 @@ import { getAdminDb, admin, canSignUrls } from '@/lib/firebase-admin';
 import type { ScheduledPost, SocialAccount } from '@/types/database';
 import { constructPlatformUrl } from '../common/url-constructor';
 import { refreshInstagramToken, isInstagramTokenExpired } from './token';
-import { isPathMediaType } from '../common/media-specs';
+import { isPathMediaType, extractFirebaseStorageUrl } from '../common/media-specs';
 
 const adminDb = getAdminDb();
 
@@ -59,10 +59,17 @@ export async function publishToInstagram(account: SocialAccount, post: Scheduled
   if (post.content?.mediaUrls && post.content.mediaUrls.length > 0) {
     for (const mediaUrl of post.content.mediaUrls) {
       try {
-        // Extract the path from the Firebase Storage URL
-        const pathMatch = mediaUrl.match(/\/o\/(.+?)\?/);
-        if (!pathMatch || !pathMatch[1]) {
+        // Extract Firebase Storage URL (handles both direct URLs and proxy URLs)
+        const firebaseStorageUrl = extractFirebaseStorageUrl(mediaUrl);
+        if (!firebaseStorageUrl) {
           console.warn(`Invalid Firebase Storage URL format: ${mediaUrl}`);
+          continue;
+        }
+
+        // Extract the path from the Firebase Storage URL
+        const pathMatch = firebaseStorageUrl.match(/\/o\/(.+?)\?/);
+        if (!pathMatch || !pathMatch[1]) {
+          console.warn(`Invalid Firebase Storage URL format: ${firebaseStorageUrl}`);
           continue;
         }
 

@@ -44,7 +44,6 @@ import {
   LinkedInPreview,
   FacebookPreview,
   ThreadsPreview,
-  GenericPreview,
   RedditPreview,
   InstagramPreview,
   YouTubePreview,
@@ -851,7 +850,9 @@ export function PostPreviewDialog({
                   case 'tiktok':
                     return <TikTokPreview post={currentPost} account={account} mediaTypes={mediaTypesMap} theme={previewTheme} />
                   default:
-                    return <GenericPreview post={currentPost} account={account} mediaTypes={mediaTypesMap} theme={previewTheme} />
+                    // All supported platforms should have dedicated previews
+                    console.warn(`No preview component found for platform: ${selectedPlatformForPreview}`)
+                    return <div className="p-4 text-center text-gray-500">Preview not available for this platform</div>
                 }
               }
 
@@ -862,6 +863,20 @@ export function PostPreviewDialog({
 
               const handleToggleTheme = () => {
                 setPreviewTheme(prev => prev === 'light' ? 'dark' : 'light')
+              }
+
+              // Instagram preview includes its own MobilePhoneFrame, so render it separately
+              if (selectedPlatformForPreview === 'instagram') {
+                return (
+                  <InstagramPreview 
+                    post={currentPost} 
+                    account={account} 
+                    mediaTypes={mediaTypesMap} 
+                    theme={previewTheme}
+                    selectedAccounts={platformAccounts.length > 1 ? platformAccounts : []}
+                    toggleTheme={handleToggleTheme}
+                  />
+                )
               }
 
               return (

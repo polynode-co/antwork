@@ -19,6 +19,7 @@ import {
   PenTool,
   Users,
   Image as ImageIcon,
+  Database,
 } from "lucide-react"
 
 import { NavUser } from "./nav-user"
@@ -378,6 +379,39 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                   <span className="text-base font-medium">Brand DNA</span>
                 </button>
               )}
+
+              {/* Knowledge Base */}
+              {isCollapsed ? (
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <button 
+                      onClick={() => router.push(`/workspace/${currentWorkspace.id}/knowledge-base`)}
+                      className={`flex items-center gap-3 p-3 rounded-lg transition-all w-full justify-center ${
+                        pathname?.includes('/knowledge-base') 
+                          ? 'bg-black/10 text-sidebar-foreground' 
+                          : 'hover:bg-black/5 hover:shadow-sm text-sidebar-foreground/60 hover:text-sidebar-foreground'
+                      }`}
+                    >
+                      <Database className="h-5 w-5 flex-shrink-0" />
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent side="right" className="bg-palette-navy text-white border-palette-navy">
+                    <p>Knowledge Base</p>
+                  </TooltipContent>
+                </Tooltip>
+              ) : (
+                <button 
+                  onClick={() => router.push(`/workspace/${currentWorkspace.id}/knowledge-base`)}
+                  className={`flex items-center gap-3 p-3 rounded-lg transition-all w-full ${
+                    pathname?.includes('/knowledge-base') 
+                      ? 'bg-black/10 text-sidebar-foreground' 
+                      : 'hover:bg-black/5 hover:shadow-sm text-sidebar-foreground/60 hover:text-sidebar-foreground'
+                  }`}
+                >
+                  <Database className="h-5 w-5 flex-shrink-0" />
+                  <span className="text-base font-medium">Knowledge Base</span>
+                </button>
+              )}
             </div>
           </div>
         )}
@@ -504,8 +538,9 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                       <FileText className="h-5 w-5 flex-shrink-0" />
                     </button>
                   </TooltipTrigger>
-                  <TooltipContent side="right" className="bg-palette-navy text-white border-palette-navy">
+                  <TooltipContent side="right" className="bg-palette-navy text-white border-palette-navy max-w-xs">
                     <p>Posts</p>
+                    <p className="text-xs text-gray-300 mt-1">Manage posts and publications</p>
                   </TooltipContent>
                 </Tooltip>
               ) : (

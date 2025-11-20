@@ -86,7 +86,30 @@ export async function POST(request: NextRequest) {
             continue;
           }
 
-          // Schedule the Cloud Tasks (one per platform)
+          // Cancel any existing Cloud Tasks before creating new ones
+          // This handles the case where a post was previously scheduled, then edited, then approved again
+          const existingCloudTaskNames = postData?.cloudTaskNames;
+          const legacyCloudTaskName = postData?.cloudTaskName;
+          
+          if (existingCloudTaskNames) {
+            // New format: multiple tasks per platform
+            try {
+              await CloudTasksService.cancelScheduledPostTasks(existingCloudTaskNames);
+            } catch (cancelError) {
+              console.warn(`Warning: Failed to cancel existing tasks for post ${postId}:`, cancelError);
+              // Continue anyway - we'll create new tasks
+            }
+          } else if (legacyCloudTaskName) {
+            // Legacy format: single task
+            try {
+              await CloudTasksService.cancelScheduledPost(legacyCloudTaskName);
+            } catch (cancelError) {
+              console.warn(`Warning: Failed to cancel existing legacy task for post ${postId}:`, cancelError);
+              // Continue anyway - we'll create new tasks
+            }
+          }
+
+          // Schedule the Cloud Tasks (one per platform) with the updated scheduled date
           const platforms = postData?.platforms || [];
           let taskNames: { [platform: string]: string } | undefined;
           try {

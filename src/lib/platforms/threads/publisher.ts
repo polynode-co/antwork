@@ -2,7 +2,7 @@ import { getAdminDb, admin, canSignUrls } from '@/lib/firebase-admin';
 import type { ScheduledPost, SocialAccount } from '@/types/database';
 import { constructPlatformUrl } from '../common/url-constructor';
 import { isThreadsTokenExpired } from './token';
-import { isPathMediaType } from '../common/media-specs';
+import { isPathMediaType, extractFirebaseStorageUrl } from '../common/media-specs';
 
 const adminDb = getAdminDb();
 
@@ -54,7 +54,15 @@ export async function publishToThreads(account: SocialAccount, post: ScheduledPo
       const mediaUrl = post.content.mediaUrls[i];
       console.log(`Processing media ${i + 1}/${post.content.mediaUrls.length}: ${mediaUrl.substring(0, 100)}...`);
       try {
-        const pathMatch = mediaUrl.match(/\/o\/(.+?)\?/);
+        // Extract Firebase Storage URL (handles both direct URLs and proxy URLs)
+        const firebaseStorageUrl = extractFirebaseStorageUrl(mediaUrl);
+        if (!firebaseStorageUrl) {
+          console.warn(`Skipping media ${i + 1}: Invalid Firebase Storage URL format`);
+          continue;
+        }
+
+        // Extract the path from the Firebase Storage URL
+        const pathMatch = firebaseStorageUrl.match(/\/o\/(.+?)\?/);
         if (!pathMatch || !pathMatch[1]) {
           console.warn(`Skipping media ${i + 1}: Invalid Firebase Storage URL format`);
           continue;

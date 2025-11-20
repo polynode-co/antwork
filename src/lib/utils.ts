@@ -72,3 +72,28 @@ export function renderBoldText(text: string): React.ReactNode {
   // If no matches found, return original text
   return parts.length > 0 ? React.createElement(React.Fragment, null, ...parts) : text
 }
+
+/**
+ * Check if a post can be edited or deleted
+ * Posts that have been published or failed cannot be edited or deleted
+ * @param post - The post to check
+ * @returns true if the post can be edited/deleted, false otherwise
+ */
+export function canEditOrDeletePost(post: { status: string; platformStatus?: Record<string, unknown> }): boolean {
+  // Cannot edit/delete if post status is published or failed
+  if (post.status === 'published' || post.status === 'failed') {
+    return false
+  }
+  
+  // Cannot edit/delete if any platform has been published (success) or failed
+  if (post.platformStatus) {
+    const platformStatuses = Object.values(post.platformStatus)
+    const hasPublished = platformStatuses.some(status => status === 'success')
+    const hasFailed = platformStatuses.some(status => status === 'failed')
+    if (hasPublished || hasFailed) {
+      return false
+    }
+  }
+  
+  return true
+}

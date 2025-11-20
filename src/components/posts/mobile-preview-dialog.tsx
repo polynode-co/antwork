@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useMemo } from 'react'
 import { Dialog, DialogContent } from '@/components/ui/dialog'
 import { ScheduledPost, SocialAccount } from '@/types/database'
 import { MobilePhoneFrame } from '@/components/posts/platform-previews/mobile-phone-frame'
@@ -9,7 +9,6 @@ import {
   LinkedInPreview,
   FacebookPreview,
   ThreadsPreview,
-  GenericPreview,
   RedditPreview,
   InstagramPreview,
   YouTubePreview,
@@ -17,11 +16,13 @@ import {
   TikTokPreview
 } from '@/components/posts/platform-previews'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
+import { getPostPlatformAccounts } from './table-utils'
 
 interface MobilePreviewDialogProps {
   post: ScheduledPost | null
   platform?: string | null
   account?: SocialAccount | null
+  platformAccounts?: Array<{ platform: string; account: SocialAccount | null }> // All platform accounts for this post
   open: boolean
   onOpenChange: (open: boolean) => void
 }
@@ -30,6 +31,7 @@ export function MobilePreviewDialog({
   post, 
   platform: initialPlatform,
   account: initialAccount,
+  platformAccounts: providedPlatformAccounts,
   open, 
   onOpenChange
 }: MobilePreviewDialogProps) {
@@ -37,6 +39,31 @@ export function MobilePreviewDialog({
   const [previewTheme, setPreviewTheme] = useState<'light' | 'dark'>('light')
   const [selectedPlatform, setSelectedPlatform] = useState<string | null>(null)
   const [selectedAccount, setSelectedAccount] = useState<SocialAccount | null>(null)
+
+  // Get all platform accounts for this post
+  const allPlatformAccounts = useMemo(() => {
+    if (providedPlatformAccounts && providedPlatformAccounts.length > 0) {
+      return providedPlatformAccounts
+    }
+    if (!post) return []
+    return getPostPlatformAccounts(post, socialAccounts)
+  }, [post, socialAccounts, providedPlatformAccounts])
+
+  // Filter to only accounts that exist (not null)
+  const availableAccounts = useMemo(() => {
+    return allPlatformAccounts
+      .filter(pa => pa.account !== null)
+      .map(pa => pa.account!)
+      .filter((account, index, self) => 
+        index === self.findIndex(a => a.id === account.id)
+      )
+  }, [allPlatformAccounts])
+
+  // Handle platform/account change
+  const handlePlatformChange = (account: SocialAccount) => {
+    setSelectedAccount(account)
+    setSelectedPlatform(account.platform)
+  }
 
   // Reset state when dialog closes
   useEffect(() => {
@@ -58,56 +85,36 @@ export function MobilePreviewDialog({
       // If account is provided, use it; otherwise find one for the platform
       if (initialAccount) {
         setSelectedAccount(initialAccount)
-      } else if (socialAccounts.length > 0) {
-        const account = socialAccounts.find(acc => 
+      } else if (availableAccounts.length > 0) {
+        // Try to find account matching the initial platform
+        const account = availableAccounts.find(acc => 
           acc.platform === initialPlatform && acc.isActive
-        ) || socialAccounts.find(acc => 
+        ) || availableAccounts.find(acc => 
           acc.platform === initialPlatform
         )
         
         if (account) {
           setSelectedAccount(account)
+        } else {
+          // Fallback to first available account
+          setSelectedAccount(availableAccounts[0])
+          setSelectedPlatform(availableAccounts[0].platform)
         }
       }
       return
     }
     
-    // Otherwise, auto-select first platform (fallback behavior)
-    if (socialAccounts.length === 0) return
-    
-    // Get unique platforms from post
-    const supportedPlatforms = ['x', 'linkedin', 'facebook', 'threads', 'youtube', 'instagram', 'reddit', 'tiktok', 'pinterest']
-    const uniquePlatforms = new Set<string>()
-    
-    for (const platformOrId of post.platforms) {
-      if (supportedPlatforms.includes(platformOrId)) {
-        uniquePlatforms.add(platformOrId)
-      } else {
-        // Treat as account ID and look up
-        const account = socialAccounts.find(acc => acc.id === platformOrId)
-        if (account && account.platform) {
-          uniquePlatforms.add(account.platform)
-        }
-      }
+    // Otherwise, auto-select first platform/account from available accounts
+    if (availableAccounts.length > 0) {
+      const firstAccount = availableAccounts[0]
+      setSelectedPlatform(firstAccount.platform)
+      setSelectedAccount(firstAccount)
+    } else if (allPlatformAccounts.length > 0) {
+      // If no accounts but we have platforms, use the first platform
+      const firstPlatformAccount = allPlatformAccounts[0]
+      setSelectedPlatform(firstPlatformAccount.platform)
     }
-    
-    const platformsArray = Array.from(uniquePlatforms)
-    if (platformsArray.length > 0) {
-      const firstPlatform = platformsArray[0]
-      setSelectedPlatform(firstPlatform)
-      
-      // Find account for this platform
-      const account = socialAccounts.find(acc => 
-        acc.platform === firstPlatform && acc.isActive
-      ) || socialAccounts.find(acc => 
-        acc.platform === firstPlatform
-      )
-      
-      if (account) {
-        setSelectedAccount(account)
-      }
-    }
-  }, [post, socialAccounts, open, initialPlatform, initialAccount])
+  }, [post, open, initialPlatform, initialAccount, availableAccounts, allPlatformAccounts])
 
   if (!post || !selectedPlatform) {
     return null
@@ -167,8 +174,12 @@ export function MobilePreviewDialog({
         return <PinterestPreview post={post} account={account} mediaTypes={mediaTypesMap} theme={previewTheme} />
       case 'tiktok':
         return <TikTokPreview post={post} account={account} mediaTypes={mediaTypesMap} theme={previewTheme} />
+      case 'instagram':
+        return <InstagramPreview post={post} account={account} mediaTypes={mediaTypesMap} theme={previewTheme} />
       default:
-        return <GenericPreview post={post} account={account} mediaTypes={mediaTypesMap} theme={previewTheme} />
+        // All supported platforms should have dedicated previews
+        console.warn(`No preview component found for platform: ${selectedPlatform}`)
+        return <div className="p-4 text-center text-gray-500">Preview not available for this platform</div>
     }
   }
   
@@ -196,7 +207,7 @@ export function MobilePreviewDialog({
     return (
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent 
-          className="!fixed !right-6 !top-1/2 !-translate-y-1/2 !left-auto !translate-x-0 w-auto max-w-[90vw] rounded-lg p-0 data-[state=closed]:translate-x-full data-[state=open]:translate-x-0 border-0 bg-transparent shadow-none"
+          className="!fixed !right-20 !top-1/2 !-translate-y-1/2 !left-auto !translate-x-0 w-auto max-w-[90vw] rounded-lg p-0 pr-4 data-[state=closed]:translate-x-full data-[state=open]:translate-x-0 border-0 bg-transparent shadow-none overflow-visible"
         >
           <div className="flex items-center justify-center">
             <MobilePhoneFrame
@@ -215,12 +226,15 @@ export function MobilePreviewDialog({
     )
   }
 
+  // Determine if we should show the account selector (when there are multiple accounts)
+  const showAccountSelector = availableAccounts.length > 1
+
   // Instagram preview includes its own MobilePhoneFrame, so render it separately
   if (selectedPlatform === 'instagram') {
     return (
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent 
-          className="!fixed !right-6 !top-1/2 !-translate-y-1/2 !left-auto !translate-x-0 w-auto max-w-[90vw] rounded-lg p-0 data-[state=closed]:translate-x-full data-[state=open]:translate-x-0 border-0 bg-transparent shadow-none"
+          className="!fixed !right-20 !top-1/2 !-translate-y-1/2 !left-auto !translate-x-0 w-auto max-w-[90vw] rounded-lg p-0 pr-4 data-[state=closed]:translate-x-full data-[state=open]:translate-x-0 border-0 bg-transparent shadow-none overflow-visible"
         >
           <div className="flex items-center justify-center">
             <InstagramPreview 
@@ -229,6 +243,8 @@ export function MobilePreviewDialog({
               mediaTypes={mediaTypesMap} 
               theme={previewTheme}
               toggleTheme={handleToggleTheme}
+              selectedAccounts={showAccountSelector ? availableAccounts : []}
+              onPlatformChange={showAccountSelector ? handlePlatformChange : undefined}
             />
           </div>
         </DialogContent>
@@ -239,17 +255,18 @@ export function MobilePreviewDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent 
-        className="!fixed !right-6 !top-1/2 !-translate-y-1/2 !left-auto !translate-x-0 w-auto max-w-[90vw] rounded-lg p-0 data-[state=closed]:translate-x-full data-[state=open]:translate-x-0 border-0 bg-transparent shadow-none"
+        className="!fixed !right-20 !top-1/2 !-translate-y-1/2 !left-auto !translate-x-0 w-auto max-w-[90vw] rounded-lg p-0 pr-4 data-[state=closed]:translate-x-full data-[state=open]:translate-x-0 border-0 bg-transparent shadow-none overflow-visible"
       >
         {/* Preview Content */}
-        <div className="flex items-center justify-center">
+        <div className="flex items-center justify-center overflow-visible">
           <MobilePhoneFrame
             currentAccount={accountToUse}
-            selectedAccounts={[]}
-            hideSidebar={true}
+            selectedAccounts={showAccountSelector ? availableAccounts : []}
+            hideSidebar={!showAccountSelector}
             hideThemeToggle={false}
             theme={previewTheme}
             toggleTheme={handleToggleTheme}
+            onPlatformChange={showAccountSelector ? handlePlatformChange : undefined}
           >
             {renderPlatformPreviewContent(accountToUse)}
           </MobilePhoneFrame>

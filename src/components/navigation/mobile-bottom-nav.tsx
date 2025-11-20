@@ -110,7 +110,7 @@ export function MobileBottomNav() {
     },
     {
       id: 'posts',
-      label: 'Posts',
+      label: 'Publications',
       icon: FileText,
       path: `/workspace/${workspaceId}/posts`,
       matchPath: '/posts',

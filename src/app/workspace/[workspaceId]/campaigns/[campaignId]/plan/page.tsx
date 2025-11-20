@@ -25,7 +25,8 @@ import {
   FileText,
   Palette,
   MessageSquare,
-  Users
+  Users,
+  Hash
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -53,6 +54,7 @@ interface PlannedPost {
   targetAudience: string[]
   primaryPurpose: string // Single selection
   toneOfVoice: string // Single selection
+  includeHashtags?: boolean
 }
 
 interface CampaignPlan {
@@ -260,13 +262,12 @@ const POST_STRUCTURE_OPTIONS = [
 ]
 
 const CONTENT_FORMAT_OPTIONS = [
-  'Text',
-  'Image',
-  'Video',
-  'Carousel'
+  'Text-only',
+  'Text+Image',
+  'Video'
 ]
 
-const DISABLED_CONTENT_FORMATS = ['Image', 'Video', 'Carousel']
+const DISABLED_CONTENT_FORMATS = ['Video']
 
 const CONTENT_THEME_OPTIONS = [
   'Product Education', 'Industry Insights', 'Customer Stories', 'Behind-the-scenes',
@@ -278,7 +279,7 @@ const CONTENT_LENGTH_OPTIONS = [
   'Short (2-3 sentences)',
   'Medium (1-2 paragraphs)',
   'Long (3+ paragraphs)',
-  'Varies by platform'
+  'Mix'
 ]
 
 const CONTENT_PURPOSE_OPTIONS = [
@@ -309,6 +310,7 @@ export default function CampaignPlanPage() {
   const [editDateTimeValue, setEditDateTimeValue] = useState<string>('')
   const [generatingPosts, setGeneratingPosts] = useState(false)
   const [generationProgress, setGenerationProgress] = useState({ current: 0, total: 0 })
+  const [planApproved, setPlanApproved] = useState(false)
   const hasLoadedPlan = React.useRef(false)
   
   // Get connected social accounts
@@ -433,12 +435,14 @@ export default function CampaignPlanPage() {
           format?: string[];
           length?: string;
           targetAudience?: string | string[];
+          includeHashtags?: boolean;
         }) => ({
           ...post,
           postStructure: Array.isArray(post.postStructure) ? post.postStructure[0] || '' : post.postStructure || '',
           theme: Array.isArray(post.theme) ? post.theme[0] || '' : post.theme || '',
           primaryPurpose: Array.isArray(post.primaryPurpose) ? post.primaryPurpose[0] || '' : post.primaryPurpose || '',
           toneOfVoice: Array.isArray(post.toneOfVoice) ? post.toneOfVoice[0] || '' : post.toneOfVoice || '',
+          includeHashtags: typeof post.includeHashtags === 'boolean' ? post.includeHashtags : undefined,
         }))
       }
       setPlan(normalizedPlan)
@@ -481,6 +485,13 @@ export default function CampaignPlanPage() {
         
         // Try to load existing plan
         const response = await fetch(`/api/campaigns/${campaignId}/plan`)
+        if (response.status === 403) {
+          // Plan has been approved - block access
+          setPlanApproved(true)
+          setLoading(false)
+          setGenerating(false)
+          return
+        }
         if (response.ok) {
           const data = await response.json()
           if (data.plan) {
@@ -500,12 +511,14 @@ export default function CampaignPlanPage() {
                 format?: string[];
                 length?: string;
                 targetAudience?: string | string[];
+                includeHashtags?: boolean;
               }) => ({
                 ...post,
                 postStructure: Array.isArray(post.postStructure) ? post.postStructure[0] || '' : post.postStructure || '',
                 theme: Array.isArray(post.theme) ? post.theme[0] || '' : post.theme || '',
                 primaryPurpose: Array.isArray(post.primaryPurpose) ? post.primaryPurpose[0] || '' : post.primaryPurpose || '',
                 toneOfVoice: Array.isArray(post.toneOfVoice) ? post.toneOfVoice[0] || '' : post.toneOfVoice || '',
+                includeHashtags: typeof post.includeHashtags === 'boolean' ? post.includeHashtags : undefined,
               }))
             }
             setPlan(normalizedPlan)
@@ -555,12 +568,14 @@ export default function CampaignPlanPage() {
                 format?: string[];
                 length?: string;
                 targetAudience?: string | string[];
+                includeHashtags?: boolean;
               }) => ({
                 ...post,
                 postStructure: Array.isArray(post.postStructure) ? post.postStructure[0] || '' : post.postStructure || '',
                 theme: Array.isArray(post.theme) ? post.theme[0] || '' : post.theme || '',
                 primaryPurpose: Array.isArray(post.primaryPurpose) ? post.primaryPurpose[0] || '' : post.primaryPurpose || '',
                 toneOfVoice: Array.isArray(post.toneOfVoice) ? post.toneOfVoice[0] || '' : post.toneOfVoice || '',
+                includeHashtags: typeof post.includeHashtags === 'boolean' ? post.includeHashtags : undefined,
               }))
             }
             setPlan(normalizedPlan)
@@ -674,6 +689,7 @@ export default function CampaignPlanPage() {
       targetAudience: [campaign.settings?.targetAudience || 'General audience'],
       primaryPurpose: 'Educate', // Single selection
       toneOfVoice: 'Professional', // Single selection
+      includeHashtags: campaign.settings?.includeHashtags === 'always' ? true : campaign.settings?.includeHashtags === 'never' ? false : undefined,
     }
     
     setPlan({ ...plan, posts: [...plan.posts, newPost], estimatedPosts: plan.posts.length + 1 })
@@ -740,6 +756,14 @@ export default function CampaignPlanPage() {
       
       // Save plan first (without toast)
       await savePlan(false)
+      
+      // Mark plan as approved
+      await fetch(`/api/campaigns/${campaignId}/plan/approve`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      })
       
       // Generate posts in parallel for better performance, with progress tracking
       const progressRef = { completed: 0, success: 0, errors: 0 }
@@ -845,6 +869,42 @@ export default function CampaignPlanPage() {
     } finally {
       setSaving(false)
     }
+  }
+
+
+  if (planApproved) {
+    return (
+      <div className="container mx-auto px-4 py-8">
+        <Button
+          variant="ghost"
+          onClick={() => router.push(`/workspace/${workspaceId}/campaigns`)}
+          className="mb-4"
+        >
+          <ArrowLeft className="h-4 w-4 mr-2" />
+          Back to Campaigns
+        </Button>
+        <Card>
+          <CardContent className="pt-6">
+            <div className="text-center space-y-4">
+              <h2 className="text-2xl font-bold text-palette-navy">Plan Already Approved</h2>
+              <p className="text-gray-600">
+                This campaign plan has already been approved and posts have been generated. 
+                You cannot modify the plan after approval.
+              </p>
+              <p className="text-gray-600">
+                If you need to create a new campaign plan, please create a new campaign.
+              </p>
+              <Button
+                onClick={() => router.push(`/workspace/${workspaceId}/campaigns/create`)}
+                className="bg-palette-gold text-palette-navy hover:bg-palette-gold/90"
+              >
+                Create New Campaign
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    )
   }
 
   if (loading || generating || workspaceLoading || !campaign) {
@@ -993,8 +1053,12 @@ export default function CampaignPlanPage() {
                 toneCounts[tone] = (toneCounts[tone] || 0) + 1
                 
                 // Count platforms
+                // Handle both account IDs and platform names for backward compatibility
                 if (Array.isArray(post.platforms)) {
-                  post.platforms.forEach(platform => {
+                  post.platforms.forEach(platformOrId => {
+                    // Check if it's an account ID by looking it up in socialAccounts
+                    const account = socialAccounts.find(acc => acc.id === platformOrId)
+                    const platform = account ? account.platform : platformOrId
                     platformCounts[platform] = (platformCounts[platform] || 0) + 1
                   })
                 }
@@ -1256,14 +1320,55 @@ export default function CampaignPlanPage() {
                       {/* Platforms in Header - Selectable compact view */}
                       <div className="flex items-center gap-2.5 ml-2">
                         {socialAccounts.map(account => {
-                          const isSelected = post.platforms.includes(account.platform)
-                          const handleToggle = () => {
-                            // Toggle the platform
-                            const platforms = isSelected
-                              ? post.platforms.filter(p => p !== account.platform)
-                              : post.platforms.includes(account.platform)
-                                ? post.platforms
-                                : [...post.platforms, account.platform]
+                          // Check if this specific account is selected (by ID)
+                          // Also check for backward compatibility with platform names
+                          const isSelectedById = post.platforms.includes(account.id)
+                          const isSelectedByPlatform = post.platforms.includes(account.platform)
+                          const isSelected = isSelectedById || isSelectedByPlatform
+                          
+                          const handleToggle = (accountId: string) => {
+                            let platforms = [...post.platforms]
+                            
+                            if (isSelected) {
+                              // Deselecting
+                              if (isSelectedByPlatform && !isSelectedById) {
+                                // Was selected via platform name (old format)
+                                // Remove platform name and add all OTHER accounts of this platform
+                                platforms = platforms.filter(p => p !== account.platform)
+                                
+                                // Add all other accounts of the same platform (to keep them selected)
+                                const otherAccountsOfSamePlatform = socialAccounts.filter(
+                                  acc => acc.platform === account.platform && acc.id !== accountId
+                                )
+                                otherAccountsOfSamePlatform.forEach(acc => {
+                                  if (!platforms.includes(acc.id)) {
+                                    platforms.push(acc.id)
+                                  }
+                                })
+                              } else {
+                                // Was selected via account ID
+                                // Remove only this specific account ID
+                                platforms = platforms.filter(p => p !== accountId)
+                                
+                                // Only remove platform name if no other accounts of this platform are selected
+                                const otherAccountsOfSamePlatform = socialAccounts.filter(
+                                  acc => acc.platform === account.platform && acc.id !== account.id
+                                )
+                                const hasOtherAccountsSelected = otherAccountsOfSamePlatform.some(
+                                  acc => platforms.includes(acc.id)
+                                )
+                                
+                                if (!hasOtherAccountsSelected) {
+                                  platforms = platforms.filter(p => p !== account.platform)
+                                }
+                              }
+                            } else {
+                              // Selecting: add the account ID
+                              // Remove platform name if present (to migrate from old format)
+                              platforms = platforms.filter(p => p !== account.platform)
+                              platforms = [...platforms, accountId]
+                            }
+                            
                             updatePost(index, { platforms })
                           }
                           return (
@@ -1435,6 +1540,28 @@ export default function CampaignPlanPage() {
                             placeholder="Enter audience segments..."
                             className="flex-1 h-9 text-xs bg-white border-gray-300 hover:border-gray-400 focus:border-gray-500"
                           />
+                        </div>
+
+                        {/* Include Hashtags - Full width in right column */}
+                        <div className="flex items-center gap-3 p-2.5 rounded-lg bg-white border border-gray-300">
+                          <span className="text-xs font-bold text-palette-navy whitespace-nowrap min-w-[75px] flex items-center gap-1.5">
+                            <Hash className="h-3.5 w-3.5" />
+                            Hashtags:
+                          </span>
+                          <Select
+                            value={post.includeHashtags === true ? 'yes' : post.includeHashtags === false ? 'no' : ''}
+                            onValueChange={(value) => {
+                              updatePost(index, { includeHashtags: value === 'yes' })
+                            }}
+                          >
+                            <SelectTrigger className="flex-1 h-9 text-xs bg-white border-gray-300 hover:border-gray-400 focus:border-gray-500">
+                              <SelectValue placeholder="Select..." />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="yes">Yes</SelectItem>
+                              <SelectItem value="no">No</SelectItem>
+                            </SelectContent>
+                          </Select>
                         </div>
                       </div>
                     </div>

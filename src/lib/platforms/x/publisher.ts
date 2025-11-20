@@ -2,7 +2,7 @@ import { admin } from '@/lib/firebase-admin';
 import type { ScheduledPost, SocialAccount } from '@/types/database';
 import { constructPlatformUrl } from '../common/url-constructor';
 import { refreshXToken, isXTokenExpired } from './token';
-import { isPathMediaType, resolveMediaContentType } from '../common/media-specs';
+import { isPathMediaType, resolveMediaContentType, extractFirebaseStorageUrl } from '../common/media-specs';
 
 /**
  * Publish to X via API v2 using user-context OAuth 2.0 token
@@ -50,10 +50,19 @@ export async function publishToX(account: SocialAccount, post: ScheduledPost): P
     
     for (const mediaUrl of post.content.mediaUrls) {
       try {
-        // Extract the path from the Firebase Storage URL
-        const pathMatch = mediaUrl.match(/\/o\/(.+?)\?/);
-        if (!pathMatch || !pathMatch[1]) {
+        // Extract Firebase Storage URL (handles both direct URLs and proxy URLs)
+        const firebaseStorageUrl = extractFirebaseStorageUrl(mediaUrl);
+        if (!firebaseStorageUrl) {
           const error = `Invalid Firebase Storage URL format: ${mediaUrl}`;
+          console.error('❌', error);
+          mediaErrors.push(error);
+          continue;
+        }
+
+        // Extract the path from the Firebase Storage URL
+        const pathMatch = firebaseStorageUrl.match(/\/o\/(.+?)\?/);
+        if (!pathMatch || !pathMatch[1]) {
+          const error = `Invalid Firebase Storage URL format: ${firebaseStorageUrl}`;
           console.error('❌', error);
           mediaErrors.push(error);
           continue;

@@ -19,7 +19,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Label } from '@/components/ui/label'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import { cn } from '@/lib/utils'
 
 export interface FilterOption {
@@ -97,6 +97,7 @@ export interface FiltersSearchProps {
   onClearFilters?: () => void
   showClearButton?: boolean
   className?: string
+  hideCardWrapper?: boolean
 }
 
 export function FiltersSearch({
@@ -113,6 +114,7 @@ export function FiltersSearch({
   onClearFilters,
   showClearButton = true,
   className,
+  hideCardWrapper = false,
 }: FiltersSearchProps) {
   const hasActiveFilters = 
     (statusFilter?.selected.length ?? 0) > 0 ||
@@ -142,56 +144,30 @@ export function FiltersSearch({
     onSelectionChange: (selected: string[]) => void
   }>
 
-  return (
-    <Card className={cn(
-      "border-transparent bg-transparent shadow-none",
-      className
-    )}>
-      <CardHeader className="pb-4 bg-transparent">
-        <div className="flex items-center justify-between">
-          <CardTitle className="text-lg font-bold text-palette-navy flex items-center gap-2">
-            <div className="p-1.5 rounded-lg bg-gradient-to-br from-palette-gold/20 to-palette-gold/10 border border-palette-gold/30">
-              <Filter className="h-4 w-4 text-palette-navy" />
-            </div>
-            Filters & Search
-          </CardTitle>
-          {showClearButton && hasActiveFilters && (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={handleClear}
-              className="text-palette-navy/70 hover:text-palette-navy hover:bg-palette-gold/10 h-8 px-3"
-            >
-              <X className="h-3.5 w-3.5 mr-1.5" />
-              Clear all
-            </Button>
-          )}
+  const filtersContent = (
+    <>
+      {/* Search Bar */}
+      <div className="relative group">
+        <div className="absolute inset-0 bg-gradient-to-r from-palette-gold/5 via-transparent to-palette-gold/5 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity duration-200" />
+        <div className="relative">
+          <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 h-4 w-4 text-palette-navy/50 group-hover:text-palette-navy transition-colors" />
+          <Input
+            placeholder={searchPlaceholder}
+            value={searchValue}
+            onChange={(e) => onSearchChange(e.target.value)}
+            className={cn(
+              "pl-11 pr-4 h-11 border-gray-300 bg-white",
+              "focus:border-gray-400 focus:ring-2 focus:ring-gray-200",
+              "transition-all duration-200",
+              "placeholder:text-gray-400",
+              searchValue && "border-gray-400 bg-gray-100"
+            )}
+          />
         </div>
-      </CardHeader>
-      
-      <CardContent className="pt-6 space-y-5">
-        {/* Search Bar */}
-        <div className="relative group">
-          <div className="absolute inset-0 bg-gradient-to-r from-palette-gold/5 via-transparent to-palette-gold/5 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity duration-200" />
-          <div className="relative">
-            <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 h-4 w-4 text-palette-navy/50 group-hover:text-palette-navy transition-colors" />
-            <Input
-              placeholder={searchPlaceholder}
-              value={searchValue}
-              onChange={(e) => onSearchChange(e.target.value)}
-              className={cn(
-                "pl-11 pr-4 h-11 border-gray-300 bg-white",
-                "focus:border-gray-400 focus:ring-2 focus:ring-gray-200",
-                "transition-all duration-200",
-                "placeholder:text-gray-400",
-                searchValue && "border-gray-400 bg-gray-100"
-              )}
-            />
-          </div>
-        </div>
+      </div>
 
-        {/* Filter Controls */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+      {/* Filter Controls */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
           {allFilters.map((filter, index) => (
             <div key={index} className="space-y-2">
               <Label className="text-sm font-semibold text-palette-navy flex items-center gap-1.5">
@@ -412,6 +388,55 @@ export function FiltersSearch({
             </div>
           )}
         </div>
+    </>
+  )
+
+  const headerContent = (
+    <div className="flex items-center justify-between">
+      <div className="text-lg font-bold text-palette-navy flex items-center gap-2">
+        <div className="p-1.5 rounded-lg bg-gradient-to-br from-palette-gold/20 to-palette-gold/10 border border-palette-gold/30">
+          <Filter className="h-4 w-4 text-palette-navy" />
+        </div>
+        Filters & Search
+      </div>
+      {showClearButton && hasActiveFilters && (
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={handleClear}
+          className="text-palette-navy/70 hover:text-palette-navy hover:bg-palette-gold/10 h-8 px-3"
+        >
+          <X className="h-3.5 w-3.5 mr-1.5" />
+          Clear all
+        </Button>
+      )}
+    </div>
+  )
+
+  if (hideCardWrapper) {
+    return (
+      <div className={className}>
+        <div className="pb-4 px-6 pt-6">
+          {headerContent}
+        </div>
+        <div className="space-y-5 px-6 pb-4">
+          {filtersContent}
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <Card className={cn(
+      "border-transparent bg-transparent shadow-none",
+      className
+    )}>
+      <CardHeader className="pb-4 bg-transparent">
+        {headerContent}
+      </CardHeader>
+      
+      <CardContent className="pt-6 space-y-5">
+        {filtersContent}
       </CardContent>
     </Card>
   )

@@ -38,7 +38,7 @@ const CONTENT_LENGTH_OPTIONS = [
   'Short (2-3 sentences)',
   'Medium (1-2 paragraphs)',
   'Long (3+ paragraphs)',
-  'Varies by platform'
+  'Mix'
 ]
 
 const POSTING_FREQUENCY_OPTIONS = [
@@ -388,17 +388,13 @@ export default function EditCampaignPage() {
               <div className="space-y-2">
                 <Label className="text-palette-navy flex items-center gap-2 text-sm font-semibold">
                   <Layout className="h-4 w-4 text-purple-500" />
-                  Post Structure <span className="text-red-500">*</span> <span className="text-gray-500 font-normal text-xs">{formData.postStructure.length} / 3</span>
+                  Post Structure <span className="text-red-500">*</span>
                 </Label>
                 <MultiSelect
                   options={POST_STRUCTURE_OPTIONS}
                   value={formData.postStructure}
                   onChange={(selected) => {
-                    const limited = selected.slice(0, 3)
-                    setFormData({ ...formData, postStructure: limited })
-                    if (selected.length > 3) {
-                      toast.error('Maximum of 3 selections allowed')
-                    }
+                    setFormData({ ...formData, postStructure: selected })
                   }}
                   placeholder="Select post structures..."
                   className="w-full"

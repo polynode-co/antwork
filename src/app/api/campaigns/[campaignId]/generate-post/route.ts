@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getAdminDb, admin } from '@/lib/firebase-admin';
+import { getAdminDb, admin, canSignUrls } from '@/lib/firebase-admin';
 import { Campaign } from '@/types/database';
 import { checkAICredits } from '@/lib/quota-helpers';
 
@@ -20,8 +20,10 @@ async function generateAIContent(
     toneOfVoice?: string;
     targetAudience?: string[];
     length?: string;
-  }
-): Promise<{ content: string; tokenUsage: { creditsUsed: number } }> {
+    format?: string[];
+  },
+  includeHashtags?: string
+): Promise<{ content: string; imageUrl?: string; tokenUsage: { creditsUsed: number } }> {
   try {
     const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
     const response = await fetch(`${baseUrl}/api/posts/generate`, {
@@ -42,7 +44,8 @@ async function generateAIContent(
         primaryPurpose: planDetails?.primaryPurpose,
         toneOfVoice: planDetails?.toneOfVoice,
         length: planDetails?.length,
-        includeHashtags: campaign.settings?.includeHashtags,
+        includeHashtags: includeHashtags || campaign.settings?.includeHashtags,
+        format: planDetails?.format || ['Text-only'],
       }),
     });
 
@@ -53,12 +56,116 @@ async function generateAIContent(
 
     const data = await response.json();
     
-    if (!data.success || !data.content) {
+    if (!data.success || (!data.content && !data.image)) {
       throw new Error('Invalid response from AI generation');
     }
 
+    let imageUrl: string | undefined;
+    
+    // If image was generated, upload it to Firebase Storage using Admin SDK
+    if (data.image?.base64Data) {
+      try {
+        const bucket = admin.storage().bucket();
+        
+        // Convert base64 to buffer
+        const imageBuffer = Buffer.from(data.image.base64Data, 'base64');
+        const fileName = `generated-image-${Date.now()}.png`;
+        const filePath = `workspaces/${brandContext.workspaceId}/media/${fileName}`;
+        
+        // Upload to Firebase Storage
+        const file = bucket.file(filePath);
+        await file.save(imageBuffer, {
+          metadata: {
+            contentType: data.image.mimeType || 'image/png',
+            metadata: {
+              generatedBy: 'gemini-2.5-flash-image',
+              workspaceId: brandContext.workspaceId,
+            },
+          },
+        });
+        
+        // Try to make file publicly readable (for buckets without uniform access)
+        // If uniform bucket-level access is enabled, this will fail and we'll use signed URL or proxy
+        try {
+          await file.makePublic();
+          // Get public URL
+          imageUrl = `https://storage.googleapis.com/${bucket.name}/${encodeURIComponent(filePath)}`;
+          console.log('✅ Made image file public:', imageUrl);
+        } catch (publicError: unknown) {
+          // Check if it's a uniform bucket-level access error
+          const errorMessage = publicError instanceof Error ? publicError.message : String(publicError);
+          if (errorMessage.includes('uniform bucket-level access')) {
+            console.log('⚠️ Uniform bucket-level access enabled, trying signed URL or proxy');
+            
+            // Try signed URL if credentials are available
+            if (canSignUrls()) {
+              try {
+                const [signedUrl] = await file.getSignedUrl({
+                  action: 'read',
+                  expires: Date.now() + (10 * 365 * 24 * 60 * 60 * 1000), // 10 years
+                });
+                imageUrl = signedUrl;
+                console.log('✅ Generated signed URL for image:', imageUrl);
+              } catch (signError: unknown) {
+                const signErrorMessage = signError instanceof Error ? signError.message : String(signError);
+                console.warn('⚠️ Failed to generate signed URL:', signErrorMessage);
+                // Fall through to use proxy endpoint
+              }
+            }
+            
+            // If we still don't have a URL, use the direct Firebase Storage URL
+            // Platform publishers need direct Firebase Storage URLs, not proxy URLs
+            // The proxy endpoint is only used for frontend display, but posts need direct URLs for publishing
+            if (!imageUrl) {
+              const encodedPath = encodeURIComponent(filePath);
+              // Always use direct Firebase Storage URL format for posts
+              // Format: https://firebasestorage.googleapis.com/v0/b/BUCKET_NAME/o/PATH?alt=media
+              // Platform publishers will handle downloading from this URL using Admin SDK
+              imageUrl = `https://firebasestorage.googleapis.com/v0/b/${bucket.name}/o/${encodedPath}?alt=media`;
+              console.log('✅ Using direct Firebase Storage URL for image:', imageUrl);
+            }
+          } else {
+            // Re-throw if it's a different error
+            throw publicError;
+          }
+        }
+        
+        // Save metadata to Firestore media collection
+        const userId = (await adminDb.collection('brand_dna')
+          .where('workspaceId', '==', brandContext.workspaceId)
+          .limit(1)
+          .get()).docs[0]?.data()?.userId;
+        
+        if (userId) {
+          // Store the direct Firebase Storage URL (not the proxy URL)
+          // The proxy is only used for immediate response, but we save the direct URL
+          // so it can be properly accessed from the media page
+          const encodedPath = encodeURIComponent(filePath);
+          const directStorageUrl = `https://firebasestorage.googleapis.com/v0/b/${bucket.name}/o/${encodedPath}?alt=media`;
+          
+          await adminDb.collection('media').add({
+            workspaceId: brandContext.workspaceId,
+            url: directStorageUrl,
+            name: fileName,
+            type: 'image',
+            size: imageBuffer.length,
+            uploadedAt: new Date(),
+            uploadedBy: userId,
+            usedInPosts: 0,
+            tags: ['ai-generated', 'campaign'],
+          }).catch(err => console.warn('Failed to save image metadata:', err));
+        }
+        
+        console.log('✅ Generated image uploaded to:', imageUrl);
+      } catch (imageError) {
+        console.error('Error uploading generated image:', imageError);
+        // Don't fail the entire request if image upload fails
+      }
+    }
+
     return {
-      content: data.content,
+      content: data.content || '',
+      imageUrl,
       tokenUsage: data.tokenUsage || { creditsUsed: 1 },
     };
   } catch (error) {
@@ -167,21 +274,56 @@ export async function POST(
       scheduledDate.setHours(parseInt(hours || '9'), parseInt(minutes || '0'), 0, 0);
     }
 
-    // Determine agreed platforms from campaign settings
-    const agreedPlatforms = campaign.settings?.platforms || ['x']
+    // Fetch social accounts to validate account IDs
+    const socialAccountsQuery = await adminDb
+      .collection('social_accounts')
+      .where('workspaceId', '==', workspaceId)
+      .where('isActive', '==', true)
+      .get();
     
-    // Filter post platforms to only include agreed platforms
-    let postPlatforms: string[]
+    const socialAccounts = socialAccountsQuery.docs.map(doc => ({
+      id: doc.id,
+      platform: doc.data().platform as string,
+      ...doc.data(),
+    }));
+    
+    // Trust the plan - preserve account IDs and platform names from the plan without filtering
+    // The plan was already validated against campaign settings when it was created
+    const supportedPlatforms = ['x', 'linkedin', 'facebook', 'threads', 'youtube', 'instagram', 'reddit', 'tiktok', 'pinterest'];
+    const validatedAccountIds: string[] = [];
+    const validatedPlatformNames: string[] = [];
+    
     if (Array.isArray(planPost.platforms) && planPost.platforms.length > 0) {
-      // Filter to only include platforms that were agreed upon
-      postPlatforms = planPost.platforms.filter((p: string) => agreedPlatforms.includes(p))
-      // If filtering removed all platforms, use all agreed platforms
-      if (postPlatforms.length === 0) {
-        postPlatforms = agreedPlatforms
+      for (const platformOrId of planPost.platforms) {
+        // Check if it's already a platform name
+        if (supportedPlatforms.includes(platformOrId)) {
+          validatedPlatformNames.push(platformOrId);
+        } else {
+          // Treat it as an account ID and validate it exists and is active
+          const account = socialAccounts.find(acc => acc.id === platformOrId);
+          if (account) {
+            // Preserve the account ID
+            validatedAccountIds.push(account.id);
+          } else {
+            console.warn(`Account ID ${platformOrId} not found in active social accounts`);
+          }
+        }
       }
+    }
+    
+    // Combine validated account IDs and platform names
+    // Prefer account IDs (specific accounts) over platform names (any account of that platform)
+    let postPlatforms: string[]
+    if (validatedAccountIds.length > 0) {
+      // Use the specific account IDs selected in the plan
+      postPlatforms = validatedAccountIds;
+    } else if (validatedPlatformNames.length > 0) {
+      // Fallback to platform names if no account IDs were selected
+      postPlatforms = validatedPlatformNames;
     } else {
-      // No platforms specified, use all agreed platforms
-      postPlatforms = agreedPlatforms
+      // No platforms specified, fallback to campaign settings
+      const agreedPlatforms = campaign.settings?.platforms || ['x'];
+      postPlatforms = agreedPlatforms;
     }
     
     // Check if user has sufficient AI credits (1 credit per post)
@@ -209,7 +351,13 @@ export async function POST(
         ? [planPost.targetAudience].filter((aud: unknown): aud is string => typeof aud === 'string')
         : undefined,
       length: planPost.length,
+      format: Array.isArray(planPost.format) ? planPost.format : planPost.format ? [planPost.format] : ['Text-only'],
     };
+
+    // Determine includeHashtags: use plan setting if available, otherwise fall back to campaign setting
+    const includeHashtags = typeof planPost.includeHashtags === 'boolean' 
+      ? (planPost.includeHashtags ? 'always' : 'never')
+      : campaign.settings?.includeHashtags || 'sometimes';
 
     // Log plan details being used for this post
     console.log('📋 Generating post with plan details:', {
@@ -219,6 +367,7 @@ export async function POST(
       toneOfVoice: planDetails.toneOfVoice,
       targetAudience: planDetails.targetAudience,
       length: planDetails.length,
+      format: planDetails.format,
       scheduledFor: scheduledDate.toISOString(),
       platforms: postPlatforms,
     });
@@ -226,17 +375,28 @@ export async function POST(
     const result = await generateAIContent(
       campaign,
       brandContext,
-      planDetails
+      planDetails,
+      includeHashtags
     );
 
     // Create the post in Firestore as DRAFT
+    const postContent: { text: string; mediaUrls?: string[] } = {
+      text: result.content,
+    };
+    
+    // Add image URL if generated
+    if (result.imageUrl) {
+      postContent.mediaUrls = [result.imageUrl];
+      console.log('✅ Image URL added to post:', result.imageUrl);
+    } else {
+      console.log('⚠️ No image URL in result, format was:', planDetails.format);
+    }
+    
     const postData = {
       workspaceId,
       campaignId,
       ownerId: userId,
-      content: {
-        text: result.content,
-      },
+      content: postContent,
       scheduledFor: admin.firestore.Timestamp.fromDate(scheduledDate),
       platforms: postPlatforms,
       status: 'draft',

@@ -347,10 +347,10 @@ export default function ComposePage() {
   }
 
   return (
-    <div className="fixed inset-0 flex flex-col bg-palette-cream overflow-hidden md:ml-[var(--sidebar-width,16rem)]">
+    <div className="flex-1 overflow-auto flex flex-col bg-palette-cream min-h-screen">
       {/* Main Content Area - Side by Side Layout */}
       <div className="flex-1 overflow-hidden relative">
-        <div className="w-full h-full p-3 sm:p-4 md:p-6 lg:p-8">
+        <div className="w-full h-full py-3 sm:py-4 md:py-6 lg:py-8">
           <div className={`flex items-start gap-6 h-full max-w-full relative transition-all duration-300 ${
             isFormCollapsed ? 'lg:justify-center' : ''
           }`}>

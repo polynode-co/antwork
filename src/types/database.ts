@@ -101,6 +101,44 @@ export interface ContentGuidelines {
   postStructure?: string[]; // e.g., ['Hook', 'Body', 'CTA']
 }
 
+// Products & Services structure
+export interface ProductService {
+  name: string;
+  description: string;
+  keyFeatures?: string[];
+  benefits?: string[];
+  pricing?: string;
+}
+
+// Case Study structure
+export interface CaseStudy {
+  customerName: string;
+  industry: string;
+  problem: string;
+  solution: string;
+  results: string; // Should include metrics
+}
+
+// Metric structure
+export interface BusinessMetric {
+  description: string; // e.g., "40% cost reduction", "10,000+ customers"
+}
+
+// Recent News structure
+export interface RecentNews {
+  date: string;
+  headline: string;
+  details: string;
+}
+
+// Content Asset structure
+export interface ContentAsset {
+  type: 'blog' | 'whitepaper' | 'video' | 'testimonial' | 'report' | 'other';
+  title: string;
+  url?: string;
+  summary: string;
+}
+
 // Brand Identity block - all brand identity related fields
 export interface BrandIdentity {
   website?: string;
@@ -114,6 +152,15 @@ export interface BrandIdentity {
   energy?: string; // Brand energy from personality
   competitiveDifferentiators?: string;
   branding?: BrandingInfo; // Logo, colors, fonts, typography
+  
+  // Business Context - Products & Services
+  products?: ProductService[];
+  
+  // Business Context - Real Examples & Proof
+  caseStudies?: CaseStudy[];
+  metrics?: BusinessMetric[];
+  recentNews?: RecentNews[];
+  contentAssets?: ContentAsset[];
 }
 
 // Brand DNA - new structure with three independent blocks

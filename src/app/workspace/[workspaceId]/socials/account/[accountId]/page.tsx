@@ -14,16 +14,7 @@ import {
   User, 
   Globe, 
   ChevronDown, 
-  ChevronUp,
-  Edit,
-  Trash2,
-  ArrowUp,
-  ArrowDown,
-  ArrowUpDown,
-  X,
-  Eye,
-  ExternalLink,
-  Play
+  ChevronUp
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -31,32 +22,19 @@ import { Badge } from '@/components/ui/badge';
 import { BrandedLoading } from '@/components/ui/branded-loading';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { Skeleton } from '@/components/ui/skeleton';
-import {
-  Pagination,
-  PaginationContent,
-  PaginationEllipsis,
-  PaginationItem,
-  PaginationLink,
-  PaginationNext,
-  PaginationPrevious,
-} from '@/components/ui/pagination';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { toast } from 'sonner';
-import type { SocialAccount, ScheduledPost, PlatformError } from '@/types/database';
+import type { SocialAccount, ScheduledPost } from '@/types/database';
 import { PostPreviewDialog } from '@/components/posts/post-preview-dialog';
 import { MobilePreviewDialog } from '@/components/posts/mobile-preview-dialog';
 import { DeletePostConfirmationDialog } from '@/components/posts/delete-post-confirmation-dialog';
+import { PublicationsTable } from '@/components/posts/publications-table';
+import { 
+  PostPlatformRow,
+  getPostPlatformAccounts,
+  getPlatformStatus
+} from '@/components/posts/table-utils';
 import { POST_STATUS_COLORS } from '@/lib/status-constants';
-import { cn } from '@/lib/utils';
+import { useSocialAccounts } from '@/components/forms/shared/platform-selector';
 import Image from 'next/image';
 
 interface AccountStats {
@@ -68,39 +46,6 @@ interface AccountStats {
   successful: number;
 }
 
-// Helper function to detect if a media URL is a video
-const isVideoUrl = (url: string): boolean => {
-  const pathMatch = url.match(/\/o\/(.+?)(\?|$)/)
-  const path = pathMatch ? decodeURIComponent(pathMatch[1]) : url
-  
-  const videoExtensions = /\.(mp4|mov|avi|wmv|flv|webm|mkv|m4v|3gp)$/i
-  return videoExtensions.test(path) || videoExtensions.test(url)
-}
-
-// Helper function to get platform status
-const getPlatformStatus = (post: ScheduledPost, platform: string): 'success' | 'failed' | 'scheduled' | 'draft' => {
-  const status = post.platformStatus?.[platform as keyof typeof post.platformStatus]
-  
-  if (post.status === 'draft') return 'draft'
-  
-  if (post.status === 'scheduled' && post.scheduledFor > new Date()) {
-    if (!status) return 'scheduled'
-  }
-  
-  if (status === 'success') return 'success'
-  if (status === 'failed') return 'failed'
-  
-  if (typeof status === 'object' && status !== null && 'status' in status) {
-    if (status.status === 'success') return 'success'
-    if (status.status === 'failed') return 'failed'
-  }
-  
-  if (post.status === 'published' || (post.status === 'scheduled' && post.scheduledFor <= new Date())) {
-    return 'success'
-  }
-  
-  return 'scheduled'
-}
 
 export default function SocialAccountPage() {
   const params = useParams();
@@ -117,6 +62,7 @@ export default function SocialAccountPage() {
   const [loading, setLoading] = useState(true);
   const [selectedPost, setSelectedPost] = useState<ScheduledPost | null>(null);
   const [mobilePreviewPost, setMobilePreviewPost] = useState<ScheduledPost | null>(null);
+  const [mobilePreviewPlatformAccounts, setMobilePreviewPlatformAccounts] = useState<Array<{ platform: string; account: SocialAccount | null }> | null>(null);
   const [postToDelete, setPostToDelete] = useState<ScheduledPost | null>(null);
   const [showDeleteConfirmation, setShowDeleteConfirmation] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -131,15 +77,8 @@ export default function SocialAccountPage() {
     draft: false,
     failed: false
   });
-  const [sortBy, setSortBy] = useState<'date' | 'status'>('date');
+  const [sortBy, setSortBy] = useState<'date' | 'status' | 'platform'>('date');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
-  const [currentPage, setCurrentPage] = useState<Record<string, number>>({
-    scheduled: 1,
-    published: 1,
-    draft: 1,
-    failed: 1
-  });
-  const [rowsPerPage, setRowsPerPage] = useState(25);
 
   const toggleGroup = (group: 'scheduled' | 'published' | 'draft' | 'failed') => {
     setCollapsedGroups(prev => ({
@@ -254,43 +193,28 @@ export default function SocialAccountPage() {
   };
 
 
-  const handlePreviewClick = (post: ScheduledPost, e: React.MouseEvent) => {
-    e.stopPropagation();
-    setMobilePreviewPost(post);
-  };
+  // Get social accounts for the account selector
+  const { socialAccounts: allSocialAccounts } = useSocialAccounts();
 
-  const handleViewPost = (post: ScheduledPost, e: React.MouseEvent) => {
+  const handlePreviewClick = (row: PostPlatformRow & { platformAccounts?: Array<{ platform: string; account: SocialAccount | null }> }, e: React.MouseEvent) => {
     e.stopPropagation();
-    router.push(`/workspace/${workspaceId}/posts/${post.id}`);
-  };
-
-  const handleLiveUrlClick = (post: ScheduledPost, e: React.MouseEvent) => {
-    e.stopPropagation();
-    if (!account) return;
-    const platformStatus = post.platformStatus?.[account.platform as keyof typeof post.platformStatus];
-    if (typeof platformStatus === 'object' && platformStatus !== null && 'status' in platformStatus && platformStatus.status === 'success') {
-      const successStatus = platformStatus as { publishedUrl?: string };
-      if (successStatus.publishedUrl) {
-        window.open(successStatus.publishedUrl, '_blank');
-      }
+    setMobilePreviewPost(row.post);
+    
+    // If platformAccounts are provided, use them for the account selector
+    if (row.platformAccounts && row.platformAccounts.length > 0) {
+      setMobilePreviewPlatformAccounts(row.platformAccounts);
+    } else {
+      // Get platform accounts from the post
+      const platformAccounts = getPostPlatformAccounts(row.post, allSocialAccounts);
+      setMobilePreviewPlatformAccounts(platformAccounts);
     }
-  };
-
-  const getPublishedUrl = (post: ScheduledPost): string | null => {
-    if (!account) return null;
-    const platformStatus = post.platformStatus?.[account.platform as keyof typeof post.platformStatus];
-    if (typeof platformStatus === 'object' && platformStatus !== null && 'status' in platformStatus && platformStatus.status === 'success') {
-      const successStatus = platformStatus as { publishedUrl?: string };
-      return successStatus.publishedUrl || null;
-    }
-    return null;
   };
 
   const handleEditPost = (post: ScheduledPost) => {
     setSelectedPost(post);
   };
 
-  const handleHeaderClick = (column: 'date' | 'status') => {
+  const handleSortChange = (column: 'date' | 'status' | 'platform') => {
     if (sortBy === column) {
       setSortOrder(sortOrder === 'asc' ? 'desc' : 'asc');
     } else {
@@ -299,101 +223,37 @@ export default function SocialAccountPage() {
     }
   };
 
-  const getSortIcon = (column: 'date' | 'status') => {
-    if (sortBy !== column) {
-      return <ArrowUpDown className="h-4 w-4 text-gray-400" />;
-    }
-    return sortOrder === 'asc' 
-      ? <ArrowUp className="h-4 w-4 text-palette-navy" />
-      : <ArrowDown className="h-4 w-4 text-palette-navy" />;
+  // Convert posts to PublicationsTable format (one row per post for this account)
+  const convertPostsToRows = (posts: ScheduledPost[]): PostPlatformRow[] => {
+    if (!account) return [];
+    
+    return posts.map(post => {
+      const platformStatus = getPlatformStatus(post, account.platform);
+      return {
+        post,
+        platform: account.platform,
+        account: account,
+        platformStatus
+      };
+    });
   };
 
-  const getStatusIcon = (post: ScheduledPost) => {
-    if (!account) return <div className="h-8 w-8" />;
+  // Calculate post platform counts and color map for publications view
+  const getPostColorMap = (rows: PostPlatformRow[]) => {
+    const postColorMap = new Map<string, string>();
+    const colors = ['border-l-yellow-400', 'border-l-blue-900'];
+    let colorIndex = 0;
+    const seenPostIds = new Set<string>();
     
-    const platformStatus = getPlatformStatus(post, account.platform);
-    
-    if (platformStatus === 'success') {
-      return (
-        <div className="flex items-center justify-center w-8 h-8 rounded-full bg-green-100 group-hover:bg-green-200 transition-colors">
-          <CheckCircle2 className="h-5 w-5 text-green-600" />
-        </div>
-      );
-    }
-    
-    if (platformStatus === 'failed') {
-      const platformStatusObj = post.platformStatus?.[account.platform as keyof typeof post.platformStatus];
-      let errorMessage = 'Failed to publish';
-      let actionableAdvice = '';
-      
-      if (typeof platformStatusObj === 'object' && platformStatusObj !== null && 'status' in platformStatusObj && platformStatusObj.status === 'failed') {
-        const errorDetails = platformStatusObj as PlatformError;
-        errorMessage = errorDetails.errorMessage || 'Failed to publish';
-        actionableAdvice = errorDetails.actionableAdvice || '';
+    rows.forEach(row => {
+      if (!seenPostIds.has(row.post.id)) {
+        seenPostIds.add(row.post.id);
+        postColorMap.set(row.post.id, colors[colorIndex % colors.length]);
+        colorIndex++;
       }
-      
-      const tooltipContent = actionableAdvice 
-        ? `${errorMessage}\n\n${actionableAdvice}`
-        : errorMessage;
-      
-      return (
-        <TooltipProvider>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <div className="flex items-center justify-center w-8 h-8 rounded-full bg-red-100 group-hover:bg-red-200 transition-colors cursor-help">
-                <X className="h-5 w-5 text-red-600" />
-              </div>
-            </TooltipTrigger>
-            <TooltipContent 
-              side="right" 
-              className="max-w-xs bg-gray-900 text-white border-gray-700"
-            >
-              <div className="whitespace-pre-line text-xs">
-                {tooltipContent}
-              </div>
-            </TooltipContent>
-          </Tooltip>
-        </TooltipProvider>
-      );
-    }
+    });
     
-    if (platformStatus === 'draft') {
-      return (
-        <div className="flex items-center justify-center w-8 h-8 rounded-full bg-gray-100 group-hover:bg-gray-200 transition-colors">
-          <FileText className="h-5 w-5 text-gray-600" />
-        </div>
-      );
-    }
-    
-    if (platformStatus === 'scheduled') {
-      return (
-        <div className="flex items-center justify-center w-8 h-8 rounded-full bg-blue-100 group-hover:bg-blue-200 transition-colors">
-          <Clock className="h-5 w-5 text-blue-600" />
-        </div>
-      );
-    }
-    
-    return <div className="h-8 w-8" />;
-  };
-
-  const getDateDisplay = (post: ScheduledPost) => {
-    if (post.status === 'draft') {
-      return `Last edited ${post.updatedAt.toLocaleDateString('en-US', { 
-        month: 'short', 
-        day: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit'
-      })}`;
-    }
-    
-    return `${post.scheduledFor.toLocaleDateString('en-US', { 
-      month: 'short', 
-      day: 'numeric',
-      year: 'numeric'
-    })} at ${post.scheduledFor.toLocaleTimeString('en-US', { 
-      hour: '2-digit', 
-      minute: '2-digit' 
-    })}`;
+    return postColorMap;
   };
 
   const handleDeletePost = (post: ScheduledPost) => {
@@ -524,349 +384,33 @@ export default function SocialAccountPage() {
   }, [posts, sortBy, sortOrder, account]);
 
   // Helper function to render table for a group
-  const renderPostsTable = (groupPosts: ScheduledPost[], groupKey: 'scheduled' | 'published' | 'draft' | 'failed') => {
-    if (groupPosts.length === 0) return null;
+  const renderPostsTable = (groupPosts: ScheduledPost[]) => {
+    if (groupPosts.length === 0 || !account) return null;
 
-    const totalPages = Math.ceil(groupPosts.length / rowsPerPage);
-    const page = currentPage[groupKey] || 1;
-    const startIndex = (page - 1) * rowsPerPage;
-    const endIndex = startIndex + rowsPerPage;
-    const paginatedPosts = groupPosts.slice(startIndex, endIndex);
-
-    const handlePageChange = (newPage: number) => {
-      setCurrentPage(prev => ({ ...prev, [groupKey]: newPage }));
-    };
-
+    const rows = convertPostsToRows(groupPosts);
+    const postColorMap = getPostColorMap(rows);
+    const postPlatformCounts = new Map<string, number>();
+    
+    // Since we're showing one row per post for this account, each post has count 1
+    rows.forEach(row => {
+      postPlatformCounts.set(row.post.id, 1);
+    });
+    
     return (
-      <div>
-        <Card className="border-gray-200 bg-white shadow-sm overflow-hidden">
-          <CardContent className="p-0">
-            <Table>
-              <TableHeader>
-                <TableRow className="border-b border-gray-200 bg-gradient-to-r from-gray-50 to-gray-50/80">
-                  <TableHead 
-                    className="w-[60px] pl-2 pr-2 py-3 cursor-pointer hover:bg-gray-100/70 transition-all duration-200 select-none font-semibold text-gray-700 text-xs uppercase tracking-wider"
-                    onClick={() => handleHeaderClick('status')}
-                  >
-                    <div className="flex items-center justify-center gap-2">
-                      <span>Status</span>
-                      {getSortIcon('status')}
-                    </div>
-                  </TableHead>
-                  <TableHead 
-                    className="w-[180px] px-5 py-3 cursor-pointer hover:bg-gray-100/70 transition-all duration-200 select-none font-semibold text-gray-700 text-xs uppercase tracking-wider"
-                    onClick={() => handleHeaderClick('date')}
-                  >
-                    <div className="flex items-center gap-2">
-                      <span>Date</span>
-                      {getSortIcon('date')}
-                    </div>
-                  </TableHead>
-                  <TableHead className="w-[250px] px-5 py-3 font-semibold text-gray-700 text-xs uppercase tracking-wider">Content</TableHead>
-                  <TableHead className="w-[120px] px-5 py-3 font-semibold text-gray-700 text-xs uppercase tracking-wider">Media</TableHead>
-                  <TableHead className="w-[200px] px-5 py-3 font-semibold text-gray-700 text-xs uppercase tracking-wider text-right">Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {loading ? (
-                  Array.from({ length: 5 }).map((_, idx) => (
-                    <TableRow key={`skeleton-${idx}`} className="border-b border-gray-100">
-                      <TableCell className="pl-2 pr-2 py-2.5">
-                        <div className="flex items-center justify-center">
-                          <Skeleton className="h-8 w-8 rounded-full" />
-                        </div>
-                      </TableCell>
-                      <TableCell className="px-5 py-2.5">
-                        <Skeleton className="h-4 w-32" />
-                      </TableCell>
-                      <TableCell className="px-5 py-2.5">
-                        <Skeleton className="h-4 w-48" />
-                      </TableCell>
-                      <TableCell className="px-5 py-2.5">
-                        <div className="flex items-center gap-2">
-                          <Skeleton className="h-10 w-10 rounded" />
-                        </div>
-                      </TableCell>
-                      <TableCell className="px-5 py-2.5">
-                        <div className="flex items-center justify-end gap-1.5">
-                          <Skeleton className="h-8 w-8 rounded-md" />
-                          <Skeleton className="h-8 w-8 rounded-md" />
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  ))
-                ) : (
-                  paginatedPosts.map((post) => {
-                    return (
-                      <TableRow 
-                        key={post.id}
-                        className="border-b border-gray-100 hover:bg-gradient-to-r hover:from-blue-50/30 hover:to-purple-50/20 transition-all duration-200 group"
-                      >
-                        <TableCell className="pl-2 pr-2 py-2.5">
-                          <div className="flex items-center justify-center">
-                            {getStatusIcon(post)}
-                          </div>
-                        </TableCell>
-                        <TableCell className="px-5 py-2.5">
-                          <div className="text-sm text-gray-700 font-medium">
-                            {getDateDisplay(post)}
-                          </div>
-                        </TableCell>
-                        <TableCell className="px-5 py-2.5">
-                          <div className="text-sm text-gray-700 line-clamp-2 max-w-[250px]">
-                            {post.content.text || (
-                              <span className="text-gray-400 italic">No content</span>
-                            )}
-                          </div>
-                        </TableCell>
-                        <TableCell className="px-5 py-2.5">
-                          {post.content.mediaUrls && post.content.mediaUrls.length > 0 ? (
-                            <div className="flex items-center gap-2">
-                              <div className="flex -space-x-2">
-                                {post.content.mediaUrls.slice(0, 3).map((url, idx) => {
-                                  const isVideo = isVideoUrl(url);
-                                  return (
-                                    <div
-                                      key={idx}
-                                      className="w-10 h-10 rounded border-2 border-white bg-gray-100 overflow-hidden relative group"
-                                    >
-                                      {isVideo ? (
-                                        <>
-                                          <video
-                                            src={url}
-                                            className="w-full h-full object-cover"
-                                            preload="metadata"
-                                            muted
-                                            playsInline
-                                            onError={(e) => {
-                                              const target = e.target as HTMLVideoElement;
-                                              target.style.display = 'none';
-                                            }}
-                                          />
-                                          <div className="absolute inset-0 flex items-center justify-center bg-black/20 group-hover:bg-black/30 transition-colors">
-                                            <div className="w-4 h-4 bg-white/90 rounded-full flex items-center justify-center">
-                                              <Play className="h-2.5 w-2.5 text-gray-900 ml-0.5" fill="currentColor" />
-                                            </div>
-                                          </div>
-                                        </>
-                                      ) : (
-                                        <Image
-                                          src={url}
-                                          alt={`Media ${idx + 1}`}
-                                          width={40}
-                                          height={40}
-                                          className="w-full h-full object-cover"
-                                          onError={(e) => {
-                                            const target = e.target as HTMLImageElement;
-                                            target.style.display = 'none';
-                                          }}
-                                        />
-                                      )}
-                                    </div>
-                                  );
-                                })}
-                              </div>
-                              {post.content.mediaUrls.length > 3 && (
-                                <span className="text-xs text-gray-500 font-medium">
-                                  +{post.content.mediaUrls.length - 3}
-                                </span>
-                              )}
-                            </div>
-                          ) : (
-                            <span className="text-sm text-gray-400">—</span>
-                          )}
-                        </TableCell>
-                        <TableCell className="px-5 py-2.5" onClick={(e) => e.stopPropagation()}>
-                          <div className="flex items-center justify-end gap-1.5">
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-blue-50 hover:text-blue-600 rounded-md"
-                              onClick={(e) => handlePreviewClick(post, e)}
-                              title="Preview Post"
-                            >
-                              <Eye className="h-4 w-4" />
-                            </Button>
-
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-gray-100 hover:text-gray-700 rounded-md"
-                              onClick={(e) => handleViewPost(post, e)}
-                              title="View Full Post"
-                            >
-                              <FileText className="h-4 w-4" />
-                            </Button>
-
-                            {getPublishedUrl(post) && (
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-green-50 hover:text-green-600 rounded-md"
-                                onClick={(e) => handleLiveUrlClick(post, e)}
-                                title="View Live Post"
-                              >
-                                <ExternalLink className="h-4 w-4" />
-                              </Button>
-                            )}
-
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-purple-50 hover:text-purple-600 rounded-md"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleEditPost(post);
-                              }}
-                              title="Edit Post"
-                            >
-                              <Edit className="h-4 w-4" />
-                            </Button>
-
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-red-50 hover:text-red-600 rounded-md"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleDeletePost(post);
-                              }}
-                              title="Delete Post"
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </Button>
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })
-                )}
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
-
-        {/* Pagination */}
-        {!loading && groupPosts.length > 0 && totalPages > 1 && (
-          <div className="mt-6 flex items-center justify-between gap-4">
-            <div className="flex items-center gap-4">
-              <div className="text-sm text-gray-700 font-medium whitespace-nowrap">
-                Showing <span className="text-palette-navy font-semibold">{startIndex + 1}</span> to <span className="text-palette-navy font-semibold">{Math.min(endIndex, groupPosts.length)}</span> of <span className="text-palette-navy font-semibold">{groupPosts.length}</span> {groupPosts.length === 1 ? 'post' : 'posts'}
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="text-sm text-gray-600 whitespace-nowrap">Rows per page:</span>
-                <Select value={rowsPerPage.toString()} onValueChange={(value) => setRowsPerPage(Number(value))}>
-                  <SelectTrigger className="w-20 h-8 text-sm border-gray-300 hover:border-gray-400 transition-colors">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="25">25</SelectItem>
-                    <SelectItem value="50">50</SelectItem>
-                    <SelectItem value="100">100</SelectItem>
-                    <SelectItem value="200">200</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-            <div className="flex items-center">
-              <Pagination>
-                <PaginationContent>
-                  <PaginationItem>
-                    <PaginationPrevious
-                      href="#"
-                      onClick={(e) => {
-                        e.preventDefault();
-                        if (page > 1) handlePageChange(page - 1);
-                      }}
-                      className={page === 1 ? 'pointer-events-none opacity-50' : 'cursor-pointer'}
-                    />
-                  </PaginationItem>
-                  
-                  {(() => {
-                    const pages: (number | 'ellipsis')[] = [];
-                    pages.push(1);
-                    
-                    if (page > 3) {
-                      pages.push('ellipsis');
-                    }
-                    
-                    for (let i = Math.max(2, page - 1); i <= Math.min(totalPages - 1, page + 1); i++) {
-                      if (i !== 1 && i !== totalPages) {
-                        pages.push(i);
-                      }
-                    }
-                    
-                    if (page < totalPages - 2) {
-                      pages.push('ellipsis');
-                    }
-                    
-                    if (totalPages > 1) {
-                      pages.push(totalPages);
-                    }
-                    
-                    const uniquePages: (number | 'ellipsis')[] = [];
-                    let lastWasEllipsis = false;
-                    pages.forEach((p) => {
-                      if (p === 'ellipsis') {
-                        if (!lastWasEllipsis) {
-                          uniquePages.push('ellipsis');
-                          lastWasEllipsis = true;
-                        }
-                      } else {
-                        if (!uniquePages.includes(p)) {
-                          uniquePages.push(p);
-                          lastWasEllipsis = false;
-                        }
-                      }
-                    });
-                    
-                    return uniquePages.map((p, idx) => {
-                      if (p === 'ellipsis') {
-                        return (
-                          <PaginationItem key={`ellipsis-${idx}`}>
-                            <PaginationEllipsis />
-                          </PaginationItem>
-                        );
-                      }
-                      return (
-                        <PaginationItem key={p}>
-                          <PaginationLink
-                            href="#"
-                            onClick={(e) => {
-                              e.preventDefault();
-                              handlePageChange(p);
-                            }}
-                            isActive={page === p}
-                            className={cn(
-                              "cursor-pointer",
-                              page === p 
-                                ? "bg-palette-gold text-palette-navy border-0 shadow-sm hover:bg-palette-gold/90 font-semibold" 
-                                : "hover:bg-gray-100"
-                            )}
-                          >
-                            {p}
-                          </PaginationLink>
-                        </PaginationItem>
-                      );
-                    });
-                  })()}
-                  
-                  <PaginationItem>
-                    <PaginationNext
-                      href="#"
-                      onClick={(e) => {
-                        e.preventDefault();
-                        if (page < totalPages) handlePageChange(page + 1);
-                      }}
-                      className={page === totalPages ? 'pointer-events-none opacity-50' : 'cursor-pointer'}
-                    />
-                  </PaginationItem>
-                </PaginationContent>
-              </Pagination>
-            </div>
-          </div>
-        )}
-      </div>
+      <PublicationsTable
+        rows={rows}
+        campaigns={campaigns.filter(c => c.workspaceId === workspaceId)}
+        socialAccounts={allSocialAccounts}
+        loading={loading}
+        sortBy={sortBy}
+        sortOrder={sortOrder}
+        onSortChange={handleSortChange}
+        onPreviewClick={handlePreviewClick}
+        onEditPost={handleEditPost}
+        onDeletePost={handleDeletePost}
+        postPlatformCounts={postPlatformCounts}
+        postColorMap={postColorMap}
+      />
     );
   };
 
@@ -1099,7 +643,7 @@ export default function SocialAccountPage() {
                     <ChevronUp className="h-5 w-5 text-palette-navy/60" />
                   )}
                 </button>
-                {!collapsedGroups.scheduled && renderPostsTable(groupedPosts.scheduled, 'scheduled')}
+                {!collapsedGroups.scheduled && renderPostsTable(groupedPosts.scheduled)}
               </div>
             )}
 
@@ -1120,7 +664,7 @@ export default function SocialAccountPage() {
                     <ChevronUp className="h-5 w-5 text-palette-navy/60" />
                   )}
                 </button>
-                {!collapsedGroups.published && renderPostsTable(groupedPosts.published, 'published')}
+                {!collapsedGroups.published && renderPostsTable(groupedPosts.published)}
               </div>
             )}
 
@@ -1141,7 +685,7 @@ export default function SocialAccountPage() {
                     <ChevronUp className="h-5 w-5 text-palette-navy/60" />
                   )}
                 </button>
-                {!collapsedGroups.draft && renderPostsTable(groupedPosts.draft, 'draft')}
+                {!collapsedGroups.draft && renderPostsTable(groupedPosts.draft)}
               </div>
             )}
 
@@ -1162,7 +706,7 @@ export default function SocialAccountPage() {
                     <ChevronUp className="h-5 w-5 text-palette-navy/60" />
                   )}
                 </button>
-                {!collapsedGroups.failed && renderPostsTable(groupedPosts.failed, 'failed')}
+                {!collapsedGroups.failed && renderPostsTable(groupedPosts.failed)}
               </div>
             )}
           </div>
@@ -1176,10 +720,12 @@ export default function SocialAccountPage() {
           post={mobilePreviewPost}
           platform={account.platform}
           account={account}
+          platformAccounts={mobilePreviewPlatformAccounts || undefined}
           open={!!mobilePreviewPost}
           onOpenChange={(open) => {
             if (!open) {
               setMobilePreviewPost(null);
+              setMobilePreviewPlatformAccounts(null);
             }
           }}
         />

@@ -29,8 +29,44 @@ export async function PUT(request: NextRequest) {
 
     const postData = postDoc.data();
     
+    // Prevent editing of published or failed posts
+    const postStatus = postData?.status;
+    if (postStatus === 'published' || postStatus === 'failed') {
+      return NextResponse.json(
+        { error: 'Cannot edit posts that have been published or failed' },
+        { status: 403 }
+      );
+    }
+    
+    // Check if any platform has been published or failed
+    const platformStatus = postData?.platformStatus;
+    if (platformStatus) {
+      const platformStatuses = Object.values(platformStatus);
+      const hasPublished = platformStatuses.some((status: unknown) => {
+        if (status === 'success') return true;
+        if (typeof status === 'object' && status !== null && 'status' in status) {
+          return status.status === 'success';
+        }
+        return false;
+      });
+      const hasFailed = platformStatuses.some((status: unknown) => {
+        if (status === 'failed') return true;
+        if (typeof status === 'object' && status !== null && 'status' in status) {
+          return status.status === 'failed';
+        }
+        return false;
+      });
+      
+      if (hasPublished || hasFailed) {
+        return NextResponse.json(
+          { error: 'Cannot edit posts that have been published or failed' },
+          { status: 403 }
+        );
+      }
+    }
+    
     // Only allow updating scheduled or draft posts
-    if (postData?.status !== 'scheduled' && postData?.status !== 'draft') {
+    if (postStatus !== 'scheduled' && postStatus !== 'draft') {
       return NextResponse.json(
         { error: 'Can only update scheduled or draft posts' },
         { status: 400 }

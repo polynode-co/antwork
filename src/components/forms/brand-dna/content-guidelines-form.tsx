@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Badge } from '@/components/ui/badge'
 import { MultiSelect } from '@/components/ui/multi-select'
 import { MultiSelectChips } from './multi-select-chips'
+import { Megaphone, FileText, Lightbulb, Image as ImageIcon, AlertCircle } from 'lucide-react'
 
 // Constants
 const TONE_OPTIONS = [
@@ -34,10 +35,9 @@ const POST_STRUCTURE_OPTIONS = [
 ]
 
 const CONTENT_FORMAT_OPTIONS = [
-  'Text',
-  'Image',
-  'Video',
-  'Carousel'
+  'Text-only',
+  'Text+Image',
+  'Video'
 ]
 
 const CONTENT_LENGTH_OPTIONS = [
@@ -45,11 +45,10 @@ const CONTENT_LENGTH_OPTIONS = [
   'Short (2-3 sentences)',
   'Medium (1-2 paragraphs)',
   'Long (3+ paragraphs)',
-  'Varies by platform'
+  'Mix'
 ]
 
 const MAX_CHIP_SELECTIONS = 5
-const MAX_POST_STRUCTURE_SELECTIONS = 3
 
 export interface ContentGuidelinesFormData {
   contentPurpose: string[]
@@ -91,8 +90,7 @@ export function ContentGuidelinesForm({ data, onChange, showCampaignFields = fal
   }
 
   const handlePostStructureChange = (selected: string[]) => {
-    const limited = selected.slice(0, MAX_POST_STRUCTURE_SELECTIONS)
-    updateData({ postStructure: limited })
+    updateData({ postStructure: selected })
   }
 
   const handleContentFormatsChange = (selected: string[]) => {
@@ -123,141 +121,206 @@ export function ContentGuidelinesForm({ data, onChange, showCampaignFields = fal
 
   return (
     <div className="space-y-6">
-      {/* Tone of Voice */}
-      <div className="space-y-2.5">
-        <Label className="text-xs text-gray-600 font-medium">
-          Tone of Voice <span className="text-gray-500 font-normal">{data.toneOfVoice.length} / {MAX_CHIP_SELECTIONS}</span>
-        </Label>
-        <MultiSelectChips
-          options={TONE_OPTIONS}
-          selected={data.toneOfVoice}
-          onChange={handleToneOfVoiceChange}
-          colorClass="bg-palette-navy"
-        />
-        <Input
-          value={tonesInput}
-          onChange={(e) => setTonesInput(e.target.value)}
-          onKeyDown={handleAddToneChip}
-          placeholder="Type and press Enter to add a custom tone..."
-          className="bg-transparent border-0 hover:border-0 focus:border-0 focus:ring-0 placeholder:text-gray-400 text-sm transition-all shadow-none"
-        />
-      </div>
-
-      {/* Multi-select Dropdowns - Horizontal Row */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {/* Preferred Post Structure */}
-        <div className="space-y-2">
-          <Label className="text-xs text-gray-600 font-medium">
-            Preferred Post Structure <span className="text-gray-500 font-normal">{data.postStructure.length} / {MAX_POST_STRUCTURE_SELECTIONS}</span>
-          </Label>
-          <MultiSelect
-            options={POST_STRUCTURE_OPTIONS}
-            value={data.postStructure}
-            onChange={(selected) => {
-              const limited = selected.slice(0, MAX_POST_STRUCTURE_SELECTIONS)
-              handlePostStructureChange(limited)
-            }}
-            placeholder="Select post structures..."
-            className="w-full"
-          />
-        </div>
-
-        {/* Preferred Content Length */}
-        <div className="space-y-2">
-          <Label className="text-xs text-gray-600 font-medium">
-            Preferred Content Length
-          </Label>
-          <Select
-            value={data.contentLength}
-            onValueChange={(value) => updateData({ contentLength: value })}
-          >
-            <SelectTrigger className="bg-white/60 border-gray-200/60 hover:border-gray-300/80 focus:border-gray-400 focus:ring-2 focus:ring-gray-400/20 shadow-sm transition-all hover:bg-white/60 hover:text-inherit">
-              <SelectValue placeholder="Select content length..." />
-            </SelectTrigger>
-            <SelectContent>
-              {CONTENT_LENGTH_OPTIONS.map((option) => (
-                <SelectItem key={option} value={option} className="hover:bg-white focus:bg-white">
-                  {option}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-      </div>
-
-      {/* Preferred Content Themes */}
-      <div className="space-y-2.5">
-        <Label htmlFor="contentThemes" className="text-xs text-gray-600 font-medium">
-          Preferred Content Themes <span className="text-gray-500 font-normal">{data.contentThemes.length} / {MAX_CHIP_SELECTIONS}</span>
-        </Label>
-        <MultiSelectChips
-          options={CONTENT_THEMES_OPTIONS}
-          selected={data.contentThemes}
-          onChange={handleContentThemesChange}
-          colorClass="bg-palette-navy"
-        />
-        <Input
-          id="contentThemes"
-          value={contentThemesInput}
-          onChange={(e) => setContentThemesInput(e.target.value)}
-          onKeyDown={handleAddContentThemeChip}
-          placeholder="Type and press Enter to add a custom content theme..."
-          className="bg-transparent border-0 hover:border-0 focus:border-0 focus:ring-0 placeholder:text-gray-400 text-sm transition-all shadow-none"
-        />
-      </div>
-
-      {/* Preferred Content Formats */}
-      <div className="space-y-2.5">
-        <Label className="text-xs text-gray-600 font-medium">
-          Preferred Content Formats
-        </Label>
-        <MultiSelectChips
-          options={CONTENT_FORMAT_OPTIONS}
-          selected={data.contentFormats}
-          onChange={handleContentFormatsChange}
-          colorClass="bg-yellow-500"
-          bypassLimitOptions={CONTENT_FORMAT_OPTIONS}
-        />
-      </div>
-
-      {/* Topics to Avoid - Bottom */}
-      <div className="space-y-2.5">
-        <Label htmlFor="doNotMention" className="text-xs text-gray-600 font-medium flex items-center justify-between">
-          Topics to Avoid
-          <Badge variant="outline" className="text-xs bg-white/50 text-gray-500 border-gray-200/50 font-normal">
-            Optional
+      {/* Tone & Voice Section */}
+      <div className="bg-white border border-gray-200 rounded-xl p-6 shadow-sm">
+        <div className="flex items-center gap-2 mb-6">
+          <div className="p-2 bg-gradient-to-br from-blue-50 to-blue-100 rounded-lg">
+            <Megaphone className="h-5 w-5 text-blue-600" />
+          </div>
+          <div className="flex-1">
+            <h3 className="text-lg font-semibold text-palette-navy flex items-center gap-2">
+              Tone & Voice
+              <span className="text-red-500 font-semibold">*</span>
+            </h3>
+            <p className="text-xs text-gray-500 mt-1">Define how your brand communicates</p>
+          </div>
+          <Badge variant="outline" className="text-sm font-medium border-gray-300 bg-gray-50">
+            {data.toneOfVoice.length} / {MAX_CHIP_SELECTIONS}
           </Badge>
-        </Label>
-        <Textarea
-          id="doNotMention"
-          value={data.doNotMention}
-          onChange={(e) => updateData({ doNotMention: e.target.value })}
-          placeholder="Sensitive topics, competitors, or subjects you prefer not to discuss"
-          className="bg-white/60 border-gray-200/60 hover:border-gray-300/80 focus:border-red-500 focus:ring-2 focus:ring-red-500/20 min-h-[80px] placeholder:text-gray-400 transition-all resize-y shadow-sm"
-        />
+        </div>
+        <div className="space-y-4">
+          <MultiSelectChips
+            options={TONE_OPTIONS}
+            selected={data.toneOfVoice}
+            onChange={handleToneOfVoiceChange}
+            colorClass="bg-palette-navy"
+          />
+          <div className="pt-2 border-t border-gray-100">
+            <Input
+              value={tonesInput}
+              onChange={(e) => setTonesInput(e.target.value)}
+              onKeyDown={handleAddToneChip}
+              placeholder="Type and press Enter to add a custom tone..."
+              className="bg-white border-2 border-gray-200 hover:border-gray-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 placeholder:text-gray-400 transition-all h-10"
+            />
+          </div>
+        </div>
       </div>
 
-      {/* Include Hashtags - Only shown when NOT in campaign creation mode (hashtags are set at campaign level) */}
-      {!showCampaignFields && (
-        <div className="space-y-2">
-          <Label className="text-xs text-gray-600 font-medium">
-            Include Hashtags
-          </Label>
-          <Select
-            value={data.includeHashtags || ''}
-            onValueChange={(value) => updateData({ includeHashtags: value })}
-          >
-            <SelectTrigger className="bg-white/60 border-gray-200/60 hover:border-gray-300/80 focus:border-gray-400 focus:ring-2 focus:ring-gray-400/20 shadow-sm transition-all hover:bg-white/60 hover:text-inherit">
-              <SelectValue placeholder="Select..." />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="always" className="hover:bg-white focus:bg-white">Always</SelectItem>
-              <SelectItem value="sometimes" className="hover:bg-white focus:bg-white">Sometimes</SelectItem>
-              <SelectItem value="never" className="hover:bg-white focus:bg-white">Never</SelectItem>
-            </SelectContent>
-          </Select>
+      {/* Content Structure Section */}
+      <div className="bg-white border border-gray-200 rounded-xl p-6 shadow-sm">
+        <div className="flex items-center gap-2 mb-6">
+          <div className="p-2 bg-gradient-to-br from-green-50 to-green-100 rounded-lg">
+            <FileText className="h-5 w-5 text-green-600" />
+          </div>
+          <h3 className="text-lg font-semibold text-palette-navy">Content Structure</h3>
         </div>
-      )}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {/* Preferred Post Structure */}
+          <div className="space-y-3">
+            <Label className="text-sm font-semibold text-gray-700 flex items-center gap-2">
+              Preferred Post Structure
+              <span className="text-red-500 font-semibold">*</span>
+            </Label>
+            <MultiSelect
+              options={POST_STRUCTURE_OPTIONS}
+              value={data.postStructure}
+              onChange={handlePostStructureChange}
+              placeholder="Select post structures..."
+              className="w-full"
+            />
+          </div>
+
+          {/* Preferred Content Length */}
+          <div className="space-y-3">
+            <Label className="text-sm font-semibold text-gray-700 flex items-center gap-2">
+              Preferred Content Length
+              <span className="text-red-500 font-semibold">*</span>
+            </Label>
+            <Select
+              value={data.contentLength}
+              onValueChange={(value) => updateData({ contentLength: value })}
+            >
+              <SelectTrigger className="bg-white border-2 border-gray-200 hover:border-gray-300 focus:border-green-500 focus:ring-2 focus:ring-green-500/20 h-11 transition-all">
+                <SelectValue placeholder="Select content length..." />
+              </SelectTrigger>
+              <SelectContent>
+                {CONTENT_LENGTH_OPTIONS.map((option) => (
+                  <SelectItem key={option} value={option}>
+                    {option}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+      </div>
+
+      {/* Content Themes Section */}
+      <div className="bg-white border border-gray-200 rounded-xl p-6 shadow-sm">
+        <div className="flex items-center gap-2 mb-6">
+          <div className="p-2 bg-gradient-to-br from-purple-50 to-purple-100 rounded-lg">
+            <Lightbulb className="h-5 w-5 text-purple-600" />
+          </div>
+          <div className="flex-1">
+            <h3 className="text-lg font-semibold text-palette-navy flex items-center gap-2">
+              Content Themes
+              <span className="text-red-500 font-semibold">*</span>
+            </h3>
+            <p className="text-xs text-gray-500 mt-1">Topics and themes your content focuses on</p>
+          </div>
+          <Badge variant="outline" className="text-sm font-medium border-gray-300 bg-gray-50">
+            {data.contentThemes.length} / {MAX_CHIP_SELECTIONS}
+          </Badge>
+        </div>
+        <div className="space-y-4">
+          <MultiSelectChips
+            options={CONTENT_THEMES_OPTIONS}
+            selected={data.contentThemes}
+            onChange={handleContentThemesChange}
+            colorClass="bg-palette-navy"
+          />
+          <div className="pt-2 border-t border-gray-100">
+            <Input
+              id="contentThemes"
+              value={contentThemesInput}
+              onChange={(e) => setContentThemesInput(e.target.value)}
+              onKeyDown={handleAddContentThemeChip}
+              placeholder="Type and press Enter to add a custom content theme..."
+              className="bg-white border-2 border-gray-200 hover:border-gray-300 focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20 placeholder:text-gray-400 transition-all h-10"
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* Content Formats Section */}
+      <div className="bg-white border border-gray-200 rounded-xl p-6 shadow-sm">
+        <div className="flex items-center gap-2 mb-4">
+          <div className="p-2 bg-gradient-to-br from-yellow-50 to-yellow-100 rounded-lg">
+            <ImageIcon className="h-5 w-5 text-yellow-600" />
+          </div>
+          <h3 className="text-lg font-semibold text-palette-navy">Content Formats</h3>
+        </div>
+        <div className="space-y-3">
+          <Label className="text-sm font-semibold text-gray-700 flex items-center gap-2">
+            Preferred Content Formats
+            <span className="text-red-500 font-semibold">*</span>
+          </Label>
+          <MultiSelectChips
+            options={CONTENT_FORMAT_OPTIONS}
+            selected={data.contentFormats}
+            onChange={handleContentFormatsChange}
+            colorClass="bg-palette-navy"
+            bypassLimitOptions={CONTENT_FORMAT_OPTIONS}
+            disabledOptions={['Video']}
+          />
+          <p className="text-xs text-gray-500 mt-2">
+            <strong>Text+Image:</strong> The image will relate to the post content, or the text will reference the image.
+          </p>
+        </div>
+      </div>
+
+      {/* Content Guidelines Section */}
+      <div className="bg-white border border-gray-200 rounded-xl p-6 shadow-sm">
+        <div className="flex items-center gap-2 mb-6">
+          <div className="p-2 bg-gradient-to-br from-red-50 to-red-100 rounded-lg">
+            <AlertCircle className="h-5 w-5 text-red-600" />
+          </div>
+          <h3 className="text-lg font-semibold text-palette-navy">Content Guidelines</h3>
+        </div>
+        <div className="space-y-6">
+          {/* Topics to Avoid */}
+          <div className="space-y-3">
+            <Label htmlFor="doNotMention" className="text-sm font-semibold text-gray-700 flex items-center justify-between">
+              Topics to Avoid
+              <Badge variant="outline" className="text-xs bg-gray-50 text-gray-500 border-gray-200 font-normal">
+                Optional
+              </Badge>
+            </Label>
+            <Textarea
+              id="doNotMention"
+              value={data.doNotMention}
+              onChange={(e) => updateData({ doNotMention: e.target.value })}
+              placeholder="Sensitive topics, competitors, or subjects you prefer not to discuss"
+              className="bg-white border-2 border-gray-200 hover:border-gray-300 focus:border-red-500 focus:ring-2 focus:ring-red-500/20 min-h-[100px] placeholder:text-gray-400 transition-all resize-y"
+            />
+          </div>
+
+          {/* Include Hashtags - Only shown when NOT in campaign creation mode */}
+          {!showCampaignFields && (
+            <div className="pt-6 border-t border-gray-100">
+              <div className="space-y-3">
+                <Label className="text-sm font-semibold text-gray-700">
+                  Include Hashtags
+                </Label>
+                <Select
+                  value={data.includeHashtags || ''}
+                  onValueChange={(value) => updateData({ includeHashtags: value })}
+                >
+                  <SelectTrigger className="bg-white border-2 border-gray-200 hover:border-gray-300 focus:border-red-500 focus:ring-2 focus:ring-red-500/20 h-11 transition-all">
+                    <SelectValue placeholder="Select..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="always">Always</SelectItem>
+                    <SelectItem value="sometimes">Sometimes</SelectItem>
+                    <SelectItem value="never">Never</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
 
       {/* Campaign-specific fields */}
       {showCampaignFields && (

@@ -55,7 +55,7 @@ export default function WorkspaceLayout({ children }: { children: React.ReactNod
     return <BrandedLoading />
   }
 
-  // Check if current route is calendar page
+  // Check if current route needs full width (calendar only - compose now uses normal flow)
   const isCalendarPage = pathname?.includes('/calendar') || false
   
   return (
@@ -63,7 +63,13 @@ export default function WorkspaceLayout({ children }: { children: React.ReactNod
       <AppSidebar variant="inset" />
       <SidebarInset>
         <div className={`flex flex-1 flex-col ${isCalendarPage ? 'overflow-hidden h-screen' : 'overflow-auto'} w-full pb-16 md:pb-0`}>
-          {children}
+          {isCalendarPage ? (
+            children
+          ) : (
+            <div className="px-16 xl:px-20 2xl:px-24 w-full h-full">
+              {children}
+            </div>
+          )}
         </div>
       </SidebarInset>
       <MobileBottomNav />

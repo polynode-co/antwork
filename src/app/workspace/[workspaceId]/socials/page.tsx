@@ -339,7 +339,7 @@ export default function SocialsPage() {
 
   return (
     <div className="flex-1 overflow-auto bg-palette-cream">
-      <div className="max-w-7xl mx-auto p-6 md:p-8">
+      <div className="max-w-7xl mx-auto py-6 md:py-8">
         {/* Header */}
         <div className="mb-8">
           <PageHeader

@@ -34,6 +34,7 @@ import {
   DialogHeader, 
   DialogTitle 
 } from '@/components/ui/dialog'
+import { MediaPreviewDialog } from '@/components/posts/media-preview-dialog'
 import { Label } from '@/components/ui/label'
 import {
   Pagination,
@@ -83,8 +84,11 @@ export default function MediaPage() {
   const [uploadDialogOpen, setUploadDialogOpen] = useState(false)
   const [uploading, setUploading] = useState(false)
   const [selectedFiles, setSelectedFiles] = useState<File[]>([])
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [selectedMedia, setSelectedMedia] = useState<MediaFile | null>(null)
   const [viewDialogOpen, setViewDialogOpen] = useState(false)
+  const [previewMediaUrls, setPreviewMediaUrls] = useState<string[] | null>(null)
+  const [previewMediaIndex, setPreviewMediaIndex] = useState<number>(0)
   const [uploadTags, setUploadTags] = useState<string>('')
   const [tagFilter, setTagFilter] = useState<string[]>([])
   const [currentPage, setCurrentPage] = useState(1)
@@ -449,7 +453,7 @@ export default function MediaPage() {
 
   return (
     <div className="flex-1 overflow-auto bg-palette-cream">
-      <div className="max-w-7xl mx-auto p-6 md:p-8">
+      <div className="max-w-[1600px] mx-auto py-6 md:py-8">
         {/* Header */}
         <PageHeader
           title="Media Library"
@@ -584,18 +588,31 @@ export default function MediaPage() {
                   key={file.id} 
                   className="border-gray-300 bg-white overflow-hidden group cursor-pointer hover:shadow-lg transition-shadow"
                   onClick={() => {
-                    setSelectedMedia(file)
-                    setViewDialogOpen(true)
+                    // Open preview dialog directly, like in posts table
+                    setPreviewMediaUrls([file.url])
+                    setPreviewMediaIndex(0)
                   }}
                 >
                   <div className="relative aspect-square bg-gray-100 flex items-center justify-center overflow-hidden">
                     {file.type === 'image' ? (
                       (() => {
+                        // Check if it's already a proxy URL (old records)
+                        const isProxyUrl = file.url.includes('/api/image/proxy');
                         // Check if it's a Firebase Storage URL
                         const isFirebaseStorage = file.url.includes('firebasestorage.googleapis.com');
-                        const imageUrl = isFirebaseStorage 
-                          ? `/api/image/proxy?url=${encodeURIComponent(file.url)}`
-                          : file.url;
+                        
+                        let imageUrl: string;
+                        if (isProxyUrl) {
+                          // Old proxy URL - use as-is (proxy endpoint will handle nested URLs)
+                          imageUrl = file.url.startsWith('http') ? file.url : `/${file.url}`;
+                        } else if (isFirebaseStorage) {
+                          // Direct Firebase Storage URL - wrap in proxy
+                          imageUrl = `/api/image/proxy?url=${encodeURIComponent(file.url)}`;
+                        } else {
+                          // Other URL - use as-is
+                          imageUrl = file.url;
+                        }
+                        
                         return (
                           <Image 
                             src={imageUrl} 
@@ -613,11 +630,23 @@ export default function MediaPage() {
                       })()
                     ) : file.type === 'video' ? (
                       (() => {
+                        // Check if it's already a proxy URL (old records)
+                        const isProxyUrl = file.url.includes('/api/image/proxy');
                         // Check if it's a Firebase Storage URL
                         const isFirebaseStorage = file.url.includes('firebasestorage.googleapis.com');
-                        const videoUrl = isFirebaseStorage 
-                          ? `/api/image/proxy?url=${encodeURIComponent(file.url)}`
-                          : file.url;
+                        
+                        let videoUrl: string;
+                        if (isProxyUrl) {
+                          // Old proxy URL - use as-is (proxy endpoint will handle nested URLs)
+                          videoUrl = file.url.startsWith('http') ? file.url : `/${file.url}`;
+                        } else if (isFirebaseStorage) {
+                          // Direct Firebase Storage URL - wrap in proxy
+                          videoUrl = `/api/image/proxy?url=${encodeURIComponent(file.url)}`;
+                        } else {
+                          // Other URL - use as-is
+                          videoUrl = file.url;
+                        }
+                        
                         return (
                           <video
                             src={videoUrl}
@@ -652,6 +681,7 @@ export default function MediaPage() {
                           e.stopPropagation()
                           handleDownload(file)
                         }}
+                        title="Download"
                       >
                         <Download className="h-4 w-4" />
                       </Button>
@@ -664,6 +694,7 @@ export default function MediaPage() {
                             e.stopPropagation()
                             handleDelete(file)
                           }}
+                          title="Delete"
                         >
                           <Trash2 className="h-4 w-4" />
                         </Button>
@@ -953,7 +984,7 @@ export default function MediaPage() {
         </DialogContent>
       </Dialog>
 
-      {/* View Media Dialog */}
+      {/* View Media Dialog - Details Only */}
       {selectedMedia && (
         <Dialog open={viewDialogOpen} onOpenChange={setViewDialogOpen}>
           <DialogContent className="bg-white border-gray-300 max-w-3xl">
@@ -962,61 +993,6 @@ export default function MediaPage() {
             </DialogHeader>
             
             <div className="space-y-4 py-4">
-              {/* Preview */}
-              <div className="relative aspect-video bg-gray-100 rounded-lg overflow-hidden flex items-center justify-center">
-                {selectedMedia.type === 'image' ? (
-                  <div className="relative w-full h-full">
-                    {(() => {
-                      // Check if it's a Firebase Storage URL
-                      const isFirebaseStorage = selectedMedia.url.includes('firebasestorage.googleapis.com');
-                      const imageUrl = isFirebaseStorage 
-                        ? `/api/image/proxy?url=${encodeURIComponent(selectedMedia.url)}`
-                        : selectedMedia.url;
-                      return (
-                        <Image 
-                          src={imageUrl} 
-                          alt={selectedMedia.name}
-                          fill
-                          className="object-contain"
-                          unoptimized
-                          onError={(e) => {
-                            // Fallback if image fails to load
-                            const target = e.target as HTMLImageElement;
-                            target.style.display = 'none';
-                          }}
-                        />
-                      );
-                    })()}
-                  </div>
-                ) : selectedMedia.type === 'video' ? (
-                  (() => {
-                    // Check if it's a Firebase Storage URL
-                    const isFirebaseStorage = selectedMedia.url.includes('firebasestorage.googleapis.com');
-                    const videoUrl = isFirebaseStorage 
-                      ? `/api/image/proxy?url=${encodeURIComponent(selectedMedia.url)}`
-                      : selectedMedia.url;
-                    return (
-                      <video 
-                        src={videoUrl} 
-                        controls
-                        className="max-w-full max-h-full"
-                        preload="metadata"
-                        autoPlay
-                        muted
-                        onError={(e) => {
-                          console.error('Video load error:', e);
-                        }}
-                      >
-                        <source src={videoUrl} type="video/mp4" />
-                        Your browser does not support the video tag.
-                      </video>
-                    );
-                  })()
-                ) : (
-                  <File className="w-24 h-24 text-gray-400" />
-                )}
-              </div>
-
               {/* Details */}
               <div className="space-y-3">
                 <div>
@@ -1096,6 +1072,16 @@ export default function MediaPage() {
             </DialogFooter>
           </DialogContent>
         </Dialog>
+      )}
+
+      {/* Media Preview Dialog */}
+      {previewMediaUrls && previewMediaUrls.length > 0 && (
+        <MediaPreviewDialog
+          mediaUrls={previewMediaUrls}
+          initialIndex={previewMediaIndex}
+          open={!!previewMediaUrls}
+          onOpenChange={(open) => !open && setPreviewMediaUrls(null)}
+        />
       )}
     </div>
   )
