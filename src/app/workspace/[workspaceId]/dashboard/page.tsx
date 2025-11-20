@@ -5,6 +5,7 @@ import Image from 'next/image'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { UserInvitationsBanner } from '@/components/workspace/user-invitations-banner'
 import { useParams, useRouter } from 'next/navigation'
@@ -25,7 +26,8 @@ import {
   Clock,
   CheckCircle,
   AlertCircle,
-  Share2
+  Share2,
+  Info
 } from 'lucide-react'
 
 // Helper function to extract platforms and accounts from a post
@@ -292,7 +294,7 @@ export default function WorkspaceDashboard() {
         </svg>
       </div>
 
-            <div className="max-w-7xl mx-auto space-y-4 sm:space-y-6 relative z-10">
+            <div className="max-w-[1600px] mx-auto space-y-4 sm:space-y-6 relative z-10">
               {/* Decorative Header */}
               <div className="relative">
                 <div className="absolute inset-0 bg-gradient-to-r from-blue-500/5 via-purple-500/5 to-pink-500/5 rounded-2xl blur-xl" />
@@ -376,8 +378,20 @@ export default function WorkspaceDashboard() {
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
                 <Card className="bg-white border-gray-300 hover:shadow-lg transition-all duration-300">
                   <CardHeader>
-                    <CardTitle className="text-lg font-semibold text-gray-900">Post Status</CardTitle>
-                    <CardDescription>Current status of all posts</CardDescription>
+                    <div className="flex items-center gap-2">
+                      <CardTitle className="text-lg font-semibold text-gray-900">Publication Status</CardTitle>
+                      <TooltipProvider delayDuration={200}>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Info className="h-4 w-4 text-gray-400 hover:text-gray-600 cursor-help" />
+                          </TooltipTrigger>
+                          <TooltipContent className="bg-gray-800 text-white max-w-xs">
+                            <p>Platform-level publication tracking. One post can appear multiple times if published to multiple platforms.</p>
+                          </TooltipContent>
+                        </Tooltip>
+                      </TooltipProvider>
+                    </div>
+                    <CardDescription>Current status of all platform publications</CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-4">
                     <div className="flex items-center justify-between">
@@ -428,7 +442,7 @@ export default function WorkspaceDashboard() {
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
                         <TrendingUp className="h-4 w-4 text-purple-600" />
-                        <span className="text-sm text-gray-600">Posts Created</span>
+                        <span className="text-sm text-gray-600">Posts Created This Week</span>
                       </div>
                       <Badge variant="secondary" className="bg-purple-100 text-purple-800">
                         {recentActivity}
@@ -437,7 +451,7 @@ export default function WorkspaceDashboard() {
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
                         <Calendar className="h-4 w-4 text-orange-600" />
-                        <span className="text-sm text-gray-600">Upcoming Posts</span>
+                        <span className="text-sm text-gray-600">Upcoming Publications</span>
                       </div>
                       <Badge variant="secondary" className="bg-orange-100 text-orange-800">
                         {upcomingPosts}

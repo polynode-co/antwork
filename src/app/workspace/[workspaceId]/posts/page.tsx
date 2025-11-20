@@ -9,14 +9,7 @@ import {
   Clock,
   CheckCircle2,
   AlertCircle,
-  Edit,
-  Trash2,
-  ArrowUp,
-  ArrowDown,
-  ArrowUpDown,
-  X,
-  Eye,
-  ExternalLink
+  Info
 } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { PostPreviewDialog } from '@/components/posts/post-preview-dialog'
@@ -25,17 +18,13 @@ import { BrandedLoading } from '@/components/ui/branded-loading'
 import { EmptyState } from '@/components/ui/empty-state'
 import { CorporateButton } from '@/components/ui/corporate-button'
 import { PageHeader } from '@/components/ui/page-header'
-import { ScheduledPost, SocialAccount, PlatformError } from '@/types/database'
+import { ScheduledPost, SocialAccount } from '@/types/database'
 import { toast } from 'sonner'
 import { FiltersSearch } from '@/components/ui/filters-search'
 import { POST_STATUS_COLORS } from '@/lib/status-constants'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
 import { DeletePostConfirmationDialog } from '@/components/posts/delete-post-confirmation-dialog'
-import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
-import { Skeleton } from '@/components/ui/skeleton'
 import {
   Pagination,
   PaginationContent,
@@ -52,144 +41,18 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { cn } from '@/lib/utils'
-import Image from 'next/image'
-import { Play } from 'lucide-react'
-import { constructPlatformUrl } from '@/lib/platforms/common/url-constructor'
+import { PublicationsTable } from '@/components/posts/publications-table'
+import { PostsTableView } from '@/components/posts/posts-table-view'
+import { 
+  PostPlatformRow,
+  getPostPlatformAccounts,
+  getPlatformStatus,
+  getPostOverallStatus
+} from '@/components/posts/table-utils'
 
-// Helper function to detect if a media URL is a video
-const isVideoUrl = (url: string): boolean => {
-  // Extract path from Firebase Storage URL if needed
-  const pathMatch = url.match(/\/o\/(.+?)(\?|$)/)
-  const path = pathMatch ? decodeURIComponent(pathMatch[1]) : url
-  
-  // Check for video extensions
-  const videoExtensions = /\.(mp4|mov|avi|wmv|flv|webm|mkv|m4v|3gp)$/i
-  return videoExtensions.test(path) || videoExtensions.test(url)
-}
-
-// Helper function to get platform status
-const getPlatformStatus = (post: ScheduledPost, platform: string): 'success' | 'failed' | 'scheduled' | 'draft' => {
-  const status = post.platformStatus?.[platform as keyof typeof post.platformStatus]
-  
-  // If post is draft, all platforms are draft
-  if (post.status === 'draft') return 'draft'
-  
-  // If post is scheduled and not yet published, check if platform has status
-  if (post.status === 'scheduled' && post.scheduledFor > new Date()) {
-    if (!status) return 'scheduled'
-  }
-  
-  // Handle string status
-  if (status === 'success') return 'success'
-  if (status === 'failed') return 'failed'
-  
-  // Handle object status
-  if (typeof status === 'object' && status !== null && 'status' in status) {
-    if (status.status === 'success') return 'success'
-    if (status.status === 'failed') return 'failed'
-  }
-  
-  // If post is published but platform status is not set, assume success
-  if (post.status === 'published' || (post.status === 'scheduled' && post.scheduledFor <= new Date())) {
-    return 'success'
-  }
-  
-  return 'scheduled'
-}
-
-// Get platform logo path
-const getPlatformLogo = (platform: string): string | null => {
-  switch (platform) {
-    case 'linkedin':
-      return '/linkedin-logo.svg'
-    case 'x':
-      return '/x-logo.svg'
-    case 'facebook':
-      return '/facebook-logo.svg'
-    case 'threads':
-      return '/threads-logo.webp'
-    case 'youtube':
-      return '/youtube-logo.svg'
-    case 'instagram':
-      return '/instagram-logo.png'
-    case 'reddit':
-      return '/reddit-logo.svg'
-    case 'tiktok':
-      return '/tiktok-logo.svg'
-    case 'pinterest':
-      return '/pinterest-logo.svg'
-    default:
-      return null
-  }
-}
-
-// Get platform display name
-const getPlatformDisplayName = (platform: string): string => {
-  switch (platform) {
-    case 'x':
-      return 'X (Twitter)'
-    case 'linkedin':
-      return 'LinkedIn'
-    case 'facebook':
-      return 'Facebook'
-    case 'threads':
-      return 'Threads'
-    case 'youtube':
-      return 'YouTube'
-    case 'instagram':
-      return 'Instagram'
-    case 'reddit':
-      return 'Reddit'
-    case 'tiktok':
-      return 'TikTok'
-    case 'pinterest':
-      return 'Pinterest'
-    default:
-      return platform
-  }
-}
-
-// Helper function to extract platforms and accounts from a post
-const getPostPlatformAccounts = (
-  post: ScheduledPost, 
-  socialAccounts: SocialAccount[]
-): Array<{ platform: string; account: SocialAccount | null }> => {
-  const supportedPlatforms = ['x', 'linkedin', 'facebook', 'threads', 'youtube', 'instagram', 'reddit', 'tiktok', 'pinterest']
-  const result: Array<{ platform: string; account: SocialAccount | null }> = []
-  const seen = new Set<string>()
-  
-  for (const platformOrId of post.platforms) {
-    // Check if it's already a platform name
-    if (supportedPlatforms.includes(platformOrId)) {
-      const key = `platform-${platformOrId}`
-      if (!seen.has(key)) {
-        seen.add(key)
-        result.push({ platform: platformOrId, account: null })
-      }
-    } else {
-      // Otherwise, treat it as an account ID and look it up
-      const account = socialAccounts.find(acc => acc.id === platformOrId)
-      if (account && account.platform) {
-        const key = `account-${account.id}`
-        if (!seen.has(key)) {
-          seen.add(key)
-          result.push({ platform: account.platform, account })
-        }
-      }
-    }
-  }
-  
-  return result
-}
-
-// Type for expanded post rows
-interface PostPlatformRow {
-  post: ScheduledPost
-  platform: string
-  account: SocialAccount | null
-  platformStatus: 'success' | 'failed' | 'scheduled' | 'draft'
-}
+type PostRowWithPlatforms = PostPlatformRow & { platformAccounts: Array<{ platform: string; account: SocialAccount | null }> }
 
 export default function PostsPage() {
   const params = useParams()
@@ -201,6 +64,7 @@ export default function PostsPage() {
   const { socialAccounts } = useSocialAccounts()
   
   // State management
+  const [viewMode, setViewMode] = React.useState<'publications' | 'posts'>('posts')
   const [searchQuery, setSearchQuery] = React.useState('')
   const [statusFilter, setStatusFilter] = React.useState<string[]>([])
   const [platformFilter, setPlatformFilter] = React.useState<string[]>([])
@@ -209,6 +73,7 @@ export default function PostsPage() {
   const [mobilePreviewPost, setMobilePreviewPost] = React.useState<ScheduledPost | null>(null)
   const [mobilePreviewPlatform, setMobilePreviewPlatform] = React.useState<string | null>(null)
   const [mobilePreviewAccount, setMobilePreviewAccount] = React.useState<SocialAccount | null>(null)
+  const [mobilePreviewPlatformAccounts, setMobilePreviewPlatformAccounts] = React.useState<Array<{ platform: string; account: SocialAccount | null }> | null>(null)
   const [postToDelete, setPostToDelete] = React.useState<ScheduledPost | null>(null)
   const [showDeleteConfirmation, setShowDeleteConfirmation] = React.useState(false)
   const [isDeleting, setIsDeleting] = React.useState(false)
@@ -230,7 +95,7 @@ export default function PostsPage() {
   const workspaceCampaigns = campaigns.filter(c => c.workspaceId === workspaceId)
   const workspacePosts = scheduledPosts.filter(p => p.workspaceId === workspaceId)
 
-  // Expand posts into rows (one per platform/account)
+  // Expand posts into rows (one per platform/account) - for publications view
   const expandedRows = React.useMemo(() => {
     const rows: PostPlatformRow[] = []
     
@@ -251,21 +116,53 @@ export default function PostsPage() {
     return rows
   }, [workspacePosts, socialAccounts])
 
-  // Calculate stats from expanded rows (platform-specific counts)
-  // Each row represents one post-platform/account combination
+  // Content pieces rows (one per post) - for posts view
+  const contentPiecesRows = React.useMemo(() => {
+    return workspacePosts.map(post => {
+      const platformAccounts = getPostPlatformAccounts(post, socialAccounts)
+      const overallStatus = getPostOverallStatus(post)
+      
+      return {
+        post,
+        platform: 'multiple', // Indicates multiple platforms
+        account: null, // No single account for content pieces
+        platformStatus: overallStatus,
+        platformAccounts // Store all platforms for display
+      } as PostPlatformRow & { platformAccounts: Array<{ platform: string; account: SocialAccount | null }> }
+    })
+  }, [workspacePosts, socialAccounts])
+
+  // Select rows based on view mode
+  const allRows = React.useMemo(() => {
+    return viewMode === 'publications' ? expandedRows : contentPiecesRows
+  }, [viewMode, expandedRows, contentPiecesRows])
+
+  // Calculate stats based on view mode
   const stats = React.useMemo(() => {
-    return {
-      total: expandedRows.length, // Total rows (post x platform/account combinations)
-      drafts: expandedRows.filter(row => row.platformStatus === 'draft').length,
-      scheduled: expandedRows.filter(row => row.platformStatus === 'scheduled').length,
-      published: expandedRows.filter(row => row.platformStatus === 'success').length,
-      failed: expandedRows.filter(row => row.platformStatus === 'failed').length,
+    if (viewMode === 'publications') {
+      // Platform-specific counts
+      return {
+        total: expandedRows.length,
+        drafts: expandedRows.filter(row => row.platformStatus === 'draft').length,
+        scheduled: expandedRows.filter(row => row.platformStatus === 'scheduled').length,
+        published: expandedRows.filter(row => row.platformStatus === 'success').length,
+        failed: expandedRows.filter(row => row.platformStatus === 'failed').length,
+      }
+    } else {
+      // Content pieces counts
+      return {
+        total: contentPiecesRows.length,
+        drafts: contentPiecesRows.filter(row => row.platformStatus === 'draft').length,
+        scheduled: contentPiecesRows.filter(row => row.platformStatus === 'scheduled').length,
+        published: contentPiecesRows.filter(row => row.platformStatus === 'success').length,
+        failed: contentPiecesRows.filter(row => row.platformStatus === 'failed').length,
+      }
     }
-  }, [expandedRows])
+  }, [viewMode, expandedRows, contentPiecesRows])
 
   // Filter rows
   const filteredRows = React.useMemo(() => {
-    return expandedRows.filter(row => {
+    return allRows.filter(row => {
       const { post, platform, platformStatus } = row
       
       // Search filter
@@ -273,7 +170,7 @@ export default function PostsPage() {
         return false
       }
 
-      // Status filter - now based on platform-specific status
+      // Status filter
       if (statusFilter.length > 0) {
         let matchesStatus = false
         for (const status of statusFilter) {
@@ -294,9 +191,21 @@ export default function PostsPage() {
         if (!matchesStatus) return false
       }
 
-      // Platform filter
-      if (platformFilter.length > 0 && !platformFilter.includes(platform)) {
-        return false
+      // Platform filter - for publications view, check platform; for posts view, check if post has any matching platform
+      if (platformFilter.length > 0) {
+        if (viewMode === 'publications') {
+          if (!platformFilter.includes(platform)) {
+            return false
+          }
+        } else {
+          // For posts view, check if post has any of the filtered platforms
+          const postRow = row as PostRowWithPlatforms
+          const postPlatforms = postRow.platformAccounts || []
+          const hasMatchingPlatform = postPlatforms.some((pa: { platform: string }) => 
+            platformFilter.includes(pa.platform)
+          )
+          if (!hasMatchingPlatform) return false
+        }
       }
 
       // Campaign filter
@@ -306,47 +215,57 @@ export default function PostsPage() {
 
       return true
     })
-  }, [expandedRows, searchQuery, statusFilter, platformFilter, campaignFilter])
+  }, [allRows, searchQuery, statusFilter, platformFilter, campaignFilter, viewMode])
 
-  // Sort rows - group by post ID first, then sort within groups
+  // Sort rows
   const sortedRows = React.useMemo(() => {
     return [...filteredRows].sort((a, b) => {
-      // First, group by post ID - keep rows from the same post together
-      const postComparison = a.post.id.localeCompare(b.post.id)
-      if (postComparison !== 0) {
-        // Different posts - sort by the selected criteria
-        let comparison = 0
-        
-        switch (sortBy) {
-          case 'date':
-            comparison = a.post.scheduledFor.getTime() - b.post.scheduledFor.getTime()
-            break
-          case 'status':
-            comparison = a.platformStatus.localeCompare(b.platformStatus)
-            break
-          case 'platform':
+      let comparison = 0
+      
+      switch (sortBy) {
+        case 'date':
+          comparison = a.post.scheduledFor.getTime() - b.post.scheduledFor.getTime()
+          break
+        case 'status':
+          comparison = a.platformStatus.localeCompare(b.platformStatus)
+          break
+        case 'platform':
+          if (viewMode === 'publications') {
             comparison = a.platform.localeCompare(b.platform)
-            break
+          } else {
+            // For posts view, compare by number of platforms
+            const rowA = a as PostRowWithPlatforms
+            const rowB = b as PostRowWithPlatforms
+            const platformsA = rowA.platformAccounts?.length || 0
+            const platformsB = rowB.platformAccounts?.length || 0
+            comparison = platformsA - platformsB
+          }
+          break
+      }
+      
+      const result = sortOrder === 'asc' ? comparison : -comparison
+      
+      // For publications view, if same post, sort by platform/account
+      if (viewMode === 'publications' && a.post.id === b.post.id && result === 0) {
+        const platformComparison = a.platform.localeCompare(b.platform)
+        if (platformComparison !== 0) {
+          return platformComparison
         }
-        
-        return sortOrder === 'asc' ? comparison : -comparison
+        const accountA = a.account?.accountName || ''
+        const accountB = b.account?.accountName || ''
+        return accountA.localeCompare(accountB)
       }
       
-      // Same post - sort by platform/account within the post group
-      const platformComparison = a.platform.localeCompare(b.platform)
-      if (platformComparison !== 0) {
-        return platformComparison
-      }
-      
-      // Same platform - sort by account name if available
-      const accountA = a.account?.accountName || ''
-      const accountB = b.account?.accountName || ''
-      return accountA.localeCompare(accountB)
+      return result
     })
-  }, [filteredRows, sortBy, sortOrder])
+  }, [filteredRows, sortBy, sortOrder, viewMode])
 
-  // Count how many platforms/accounts each post has and assign colors
+  // Count how many platforms/accounts each post has and assign colors (only for publications view)
   const { postPlatformCounts, postColorMap } = React.useMemo(() => {
+    if (viewMode === 'posts') {
+      return { postPlatformCounts: new Map(), postColorMap: new Map() }
+    }
+    
     const counts = new Map<string, number>()
     const colorMap = new Map<string, string>()
     const seenPostIds = new Set<string>()
@@ -372,7 +291,7 @@ export default function PostsPage() {
     })
     
     return { postPlatformCounts: counts, postColorMap: colorMap }
-  }, [sortedRows])
+  }, [sortedRows, viewMode])
 
   // Pagination calculations
   const totalPages = Math.ceil(sortedRows.length / rowsPerPage)
@@ -385,55 +304,25 @@ export default function PostsPage() {
     setCurrentPage(1)
   }, [searchQuery, statusFilter, platformFilter, campaignFilter, sortBy, sortOrder, rowsPerPage])
 
-  const handlePreviewClick = (row: PostPlatformRow, e: React.MouseEvent) => {
+  const handlePreviewClick = (row: PostPlatformRow & { platformAccounts?: Array<{ platform: string; account: SocialAccount | null }> }, e: React.MouseEvent) => {
     e.stopPropagation()
     setMobilePreviewPost(row.post)
     setMobilePreviewPlatform(row.platform)
     setMobilePreviewAccount(row.account)
+    
+    // If platformAccounts are provided (from posts view), use them for the account selector
+    if (row.platformAccounts && row.platformAccounts.length > 0) {
+      setMobilePreviewPlatformAccounts(row.platformAccounts)
+    } else {
+      // For publications view, get platform accounts from the post
+      const platformAccounts = getPostPlatformAccounts(row.post, socialAccounts)
+      setMobilePreviewPlatformAccounts(platformAccounts)
+    }
   }
 
   const handleViewPost = (post: ScheduledPost, e: React.MouseEvent) => {
     e.stopPropagation()
     router.push(`/workspace/${workspaceId}/posts/${post.id}`)
-  }
-
-  const handleLiveUrlClick = (row: PostPlatformRow, e: React.MouseEvent) => {
-    e.stopPropagation()
-    const url = getPublishedUrl(row)
-    if (url) {
-      window.open(url, '_blank')
-    }
-  }
-
-  const getPublishedUrl = (row: PostPlatformRow): string | null => {
-    const { post, platform, account } = row
-    const platformStatus = post.platformStatus?.[platform as keyof typeof post.platformStatus]
-    
-    // Handle object status with publishedUrl or postId
-    if (typeof platformStatus === 'object' && platformStatus !== null && 'status' in platformStatus && platformStatus.status === 'success') {
-      const successStatus = platformStatus as { publishedUrl?: string; postId?: string }
-      
-      // If we have a publishedUrl, use it
-      if (successStatus.publishedUrl) {
-        return successStatus.publishedUrl
-      }
-      
-      // If we have a postId and account info, try to construct the URL
-      if (successStatus.postId && account) {
-        const constructedUrl = constructPlatformUrl(platform, successStatus.postId, account)
-        return constructedUrl || null
-      }
-    }
-    
-    // Handle string status 'success' - check if post is published
-    if (platformStatus === 'success' || (post.status === 'published' || (post.status === 'scheduled' && post.scheduledFor <= new Date()))) {
-      // If platformStatus is just 'success' string, we might not have URL/postId info
-      // But we can check if there's a postId in the object form elsewhere
-      // For now, return null if we don't have the necessary info
-      return null
-    }
-    
-    return null
   }
 
   const handleEditPost = (post: ScheduledPost) => {
@@ -471,7 +360,7 @@ export default function PostsPage() {
     }
   }
 
-  const handleHeaderClick = (column: 'date' | 'status' | 'platform') => {
+  const handleSortChange = (column: 'date' | 'status' | 'platform') => {
     if (sortBy === column) {
       // Toggle sort order if clicking the same column
       setSortOrder(sortOrder === 'asc' ? 'desc' : 'asc')
@@ -482,114 +371,21 @@ export default function PostsPage() {
     }
   }
 
-  const getSortIcon = (column: 'date' | 'status' | 'platform') => {
-    if (sortBy !== column) {
-      return <ArrowUpDown className="h-4 w-4 text-gray-400" />
-    }
-    return sortOrder === 'asc' 
-      ? <ArrowUp className="h-4 w-4 text-palette-navy" />
-      : <ArrowDown className="h-4 w-4 text-palette-navy" />
-  }
-
-  const getStatusIcon = (row: PostPlatformRow) => {
-    const { post, platformStatus, platform } = row
-    
-    if (platformStatus === 'success') {
-      return (
-        <div className="flex items-center justify-center w-8 h-8 rounded-full bg-green-100 group-hover:bg-green-200 transition-colors">
-          <CheckCircle2 className="h-5 w-5 text-green-600" />
-        </div>
-      )
-    }
-    
-    if (platformStatus === 'failed') {
-      // Extract error details from platformStatus
-      const platformStatusObj = post.platformStatus?.[platform as keyof typeof post.platformStatus]
-      let errorMessage = 'Failed to publish'
-      let actionableAdvice = ''
-      
-      if (typeof platformStatusObj === 'object' && platformStatusObj !== null && 'status' in platformStatusObj && platformStatusObj.status === 'failed') {
-        const errorDetails = platformStatusObj as PlatformError
-        errorMessage = errorDetails.errorMessage || 'Failed to publish'
-        actionableAdvice = errorDetails.actionableAdvice || ''
-      }
-      
-      const tooltipContent = actionableAdvice 
-        ? `${errorMessage}\n\n${actionableAdvice}`
-        : errorMessage
-      
-      return (
-        <TooltipProvider>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <div className="flex items-center justify-center w-8 h-8 rounded-full bg-red-100 group-hover:bg-red-200 transition-colors cursor-help">
-                <X className="h-5 w-5 text-red-600" />
-              </div>
-            </TooltipTrigger>
-            <TooltipContent 
-              side="right" 
-              className="max-w-xs bg-gray-900 text-white border-gray-700"
-            >
-              <div className="whitespace-pre-line text-xs">
-                {tooltipContent}
-              </div>
-            </TooltipContent>
-          </Tooltip>
-        </TooltipProvider>
-      )
-    }
-    
-    if (platformStatus === 'draft') {
-      return (
-        <div className="flex items-center justify-center w-8 h-8 rounded-full bg-gray-100 group-hover:bg-gray-200 transition-colors">
-          <FileText className="h-5 w-5 text-gray-600" />
-        </div>
-      )
-    }
-    
-    if (platformStatus === 'scheduled') {
-      return (
-        <div className="flex items-center justify-center w-8 h-8 rounded-full bg-blue-100 group-hover:bg-blue-200 transition-colors">
-          <Clock className="h-5 w-5 text-blue-600" />
-        </div>
-      )
-    }
-    
-    // For pending - show nothing or a neutral icon
-    return <div className="h-8 w-8" />
-  }
-
-  const getDateDisplay = (post: ScheduledPost) => {
-    if (post.status === 'draft') {
-      return `Last edited ${post.updatedAt.toLocaleDateString('en-US', { 
-        month: 'short', 
-        day: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit'
-      })}`
-    }
-    
-    return `${post.scheduledFor.toLocaleDateString('en-US', { 
-      month: 'short', 
-      day: 'numeric',
-      year: 'numeric'
-    })} at ${post.scheduledFor.toLocaleTimeString('en-US', { 
-      hour: '2-digit', 
-      minute: '2-digit' 
-    })}`
-  }
-
   if (!currentWorkspace) {
     return <BrandedLoading variant="inline" />
   }
 
   return (
     <div className="flex-1 overflow-auto bg-palette-cream">
-      <div className="max-w-[1600px] mx-auto p-6 md:p-8">
+      <div className="max-w-[1600px] mx-auto py-6 md:py-8">
         {/* Header */}
         <PageHeader
-          title="Posts"
-          subtitle={`Manage all posts across ${currentWorkspace.name}`}
+          title={viewMode === 'publications' ? 'Publications' : 'Posts'}
+          subtitle={
+            viewMode === 'publications' 
+              ? `Manage all platform publications across ${currentWorkspace.name}`
+              : `Manage all content pieces across ${currentWorkspace.name}`
+          }
           icon={FileText}
           action={
             <CorporateButton 
@@ -599,6 +395,34 @@ export default function PostsPage() {
             </CorporateButton>
           }
         />
+
+        {/* View Mode Toggle */}
+        <div className="mb-6 flex items-center justify-between">
+          <Tabs value={viewMode} onValueChange={(value) => setViewMode(value as 'publications' | 'posts')} className="w-auto">
+            <TabsList className="bg-white border border-gray-300">
+              <TabsTrigger value="posts" className="data-[state=active]:bg-palette-gold data-[state=active]:text-palette-navy">
+                Posts
+              </TabsTrigger>
+              <TabsTrigger value="publications" className="data-[state=active]:bg-palette-gold data-[state=active]:text-palette-navy">
+                Publications
+              </TabsTrigger>
+            </TabsList>
+          </Tabs>
+          <TooltipProvider delayDuration={200}>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Info className="h-4 w-4 text-gray-400 hover:text-gray-600 cursor-help" />
+              </TooltipTrigger>
+              <TooltipContent className="bg-gray-800 text-white max-w-xs">
+                <p>
+                  {viewMode === 'publications' 
+                    ? 'Publications: Shows each platform publication separately. One post published to 3 platforms = 3 rows.'
+                    : 'Posts: Shows unique content pieces. One post published to 3 platforms = 1 row with platform badges.'}
+                </p>
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
+        </div>
 
         {/* Stats Overview */}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
@@ -612,7 +436,9 @@ export default function PostsPage() {
                   <p className="text-2xl font-bold text-palette-navy">
                     {stats.drafts}
                   </p>
-                  <p className="text-sm text-gray-500">Drafts</p>
+                  <p className="text-sm text-gray-500">
+                    {viewMode === 'publications' ? 'Draft Publications' : 'Draft Posts'}
+                  </p>
                 </div>
               </div>
             </CardContent>
@@ -628,7 +454,9 @@ export default function PostsPage() {
                   <p className="text-2xl font-bold text-palette-navy">
                     {stats.scheduled}
                   </p>
-                  <p className="text-sm text-gray-500">Scheduled</p>
+                  <p className="text-sm text-gray-500">
+                    {viewMode === 'publications' ? 'Scheduled Publications' : 'Scheduled Posts'}
+                  </p>
                 </div>
               </div>
             </CardContent>
@@ -660,7 +488,9 @@ export default function PostsPage() {
                   <p className="text-2xl font-bold text-palette-navy">
                     {stats.failed}
                   </p>
-                  <p className="text-sm text-gray-500">Failed</p>
+                  <p className="text-sm text-gray-500">
+                    {viewMode === 'publications' ? 'Failed Publications' : 'Failed Posts'}
+                  </p>
                 </div>
               </div>
             </CardContent>
@@ -669,7 +499,7 @@ export default function PostsPage() {
 
         {/* Filters and Search */}
         <FiltersSearch
-          searchPlaceholder="Search posts by content..."
+          searchPlaceholder="Search publications by content..."
           searchValue={searchQuery}
           onSearchChange={setSearchQuery}
           statusFilter={{
@@ -719,291 +549,37 @@ export default function PostsPage() {
           className="mb-6"
         />
 
-        {/* Posts Table */}
+        {/* Table */}
         {(loading || campaignsLoading || sortedRows.length > 0) ? (
-          <Card className="border-gray-200 bg-white shadow-sm overflow-hidden">
-            <CardContent className="p-0">
-              <Table>
-                  <TableHeader>
-                    <TableRow className="border-b border-gray-200 bg-gradient-to-r from-gray-50 to-gray-50/80">
-                      <TableHead 
-                        className="w-[60px] pl-2 pr-2 py-3 cursor-pointer hover:bg-gray-100/70 transition-all duration-200 select-none font-semibold text-gray-700 text-xs uppercase tracking-wider"
-                        onClick={() => handleHeaderClick('status')}
-                      >
-                        <div className="flex items-center justify-center gap-2">
-                          <span>Status</span>
-                          {getSortIcon('status')}
-                        </div>
-                      </TableHead>
-                      <TableHead 
-                        className="w-[150px] px-5 py-3 cursor-pointer hover:bg-gray-100/70 transition-all duration-200 select-none font-semibold text-gray-700 text-xs uppercase tracking-wider"
-                        onClick={() => handleHeaderClick('platform')}
-                      >
-                        <div className="flex items-center gap-2">
-                          <span>Platform/Account</span>
-                          {getSortIcon('platform')}
-                        </div>
-                      </TableHead>
-                      <TableHead 
-                        className="w-[180px] px-5 py-3 cursor-pointer hover:bg-gray-100/70 transition-all duration-200 select-none font-semibold text-gray-700 text-xs uppercase tracking-wider"
-                        onClick={() => handleHeaderClick('date')}
-                      >
-                        <div className="flex items-center gap-2">
-                          <span>Date</span>
-                          {getSortIcon('date')}
-                        </div>
-                      </TableHead>
-                      <TableHead className="w-[250px] px-5 py-3 font-semibold text-gray-700 text-xs uppercase tracking-wider">Content</TableHead>
-                      <TableHead className="w-[120px] px-5 py-3 font-semibold text-gray-700 text-xs uppercase tracking-wider">Media</TableHead>
-                      <TableHead className="w-[150px] px-5 py-3 font-semibold text-gray-700 text-xs uppercase tracking-wider">Campaign</TableHead>
-                      <TableHead className="w-[200px] px-5 py-3 font-semibold text-gray-700 text-xs uppercase tracking-wider text-right">Actions</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {(loading || campaignsLoading) ? (
-                      // Skeleton loading rows
-                      Array.from({ length: 5 }).map((_, idx) => (
-                        <TableRow key={`skeleton-${idx}`} className="border-b border-gray-100">
-                          <TableCell className="pl-2 pr-2 py-2.5">
-                            <div className="flex items-center justify-center">
-                              <Skeleton className="h-8 w-8 rounded-full" />
-                            </div>
-                          </TableCell>
-                          <TableCell className="px-5 py-2.5">
-                            <div className="flex items-center gap-3">
-                              <Skeleton className="h-8 w-8 rounded-lg" />
-                              <div className="flex flex-col gap-1.5">
-                                <Skeleton className="h-4 w-20" />
-                                <Skeleton className="h-3 w-16" />
-                              </div>
-                            </div>
-                          </TableCell>
-                          <TableCell className="px-5 py-2.5">
-                            <Skeleton className="h-4 w-32" />
-                          </TableCell>
-                          <TableCell className="px-5 py-2.5">
-                            <Skeleton className="h-4 w-48" />
-                          </TableCell>
-                          <TableCell className="px-5 py-2.5">
-                            <div className="flex items-center gap-2">
-                              <Skeleton className="h-10 w-10 rounded" />
-                              <Skeleton className="h-10 w-10 rounded" />
-                            </div>
-                          </TableCell>
-                          <TableCell className="px-5 py-2.5">
-                            <Skeleton className="h-6 w-24 rounded-full" />
-                          </TableCell>
-                          <TableCell className="px-5 py-2.5">
-                            <div className="flex items-center justify-end gap-1.5">
-                              <Skeleton className="h-8 w-8 rounded-md" />
-                              <Skeleton className="h-8 w-8 rounded-md" />
-                              <Skeleton className="h-8 w-8 rounded-md" />
-                            </div>
-                          </TableCell>
-                        </TableRow>
-                      ))
-                    ) : (
-                      paginatedRows.map((row) => {
-                      const { post, platform, account } = row
-                      const campaign = workspaceCampaigns.find(c => c.id === post.campaignId)
-                      const logoPath = getPlatformLogo(platform)
-                      const displayName = getPlatformDisplayName(platform)
-                      
-                      // Check if this post has multiple platforms/accounts
-                      const platformCount = postPlatformCounts.get(post.id) || 1
-                      const hasMultiplePlatforms = platformCount > 1
-                      
-                      // Build className - only add colored left border for posts with multiple platforms
-                      let rowClassName = 'border-b border-gray-100 hover:bg-gradient-to-r hover:from-blue-50/30 hover:to-purple-50/20 transition-all duration-200 group'
-                      
-                      if (hasMultiplePlatforms) {
-                        const postColor = postColorMap.get(post.id) || 'border-l-gray-400'
-                        rowClassName += ` border-l-4 ${postColor}`
-                      }
-                      
-                      return (
-                        <TableRow 
-                          key={`${post.id}-${platform}-${account?.id || 'no-account'}`}
-                          className={rowClassName}
-                        >
-                          <TableCell className="pl-2 pr-2 py-2.5">
-                            <div className="flex items-center justify-center">
-                              {getStatusIcon(row)}
-                            </div>
-                          </TableCell>
-                          <TableCell className="px-5 py-2.5">
-                            <div className="flex items-center gap-3">
-                              {logoPath && (
-                                <div className="flex-shrink-0 w-8 h-8 rounded-lg bg-gray-50 flex items-center justify-center border border-gray-200 group-hover:border-gray-300 transition-colors">
-                                  <Image
-                                    src={logoPath}
-                                    alt={displayName}
-                                    width={18}
-                                    height={18}
-                                    className="object-contain"
-                                  />
-                                </div>
-                              )}
-                              <div className="flex flex-col min-w-0">
-                                <span className="text-sm font-semibold text-gray-900 truncate">{displayName}</span>
-                                {account && (
-                                  <span className="text-xs text-gray-500 truncate">{account.accountName}</span>
-                                )}
-                              </div>
-                            </div>
-                          </TableCell>
-                          <TableCell className="px-5 py-2.5">
-                            <div className="text-sm text-gray-700 font-medium">
-                              {getDateDisplay(post)}
-                            </div>
-                          </TableCell>
-                          <TableCell className="px-5 py-2.5">
-                            <div className="text-sm text-gray-700 line-clamp-2 max-w-[250px]">
-                              {post.content.text || (
-                                <span className="text-gray-400 italic">No content</span>
-                              )}
-                            </div>
-                          </TableCell>
-                          <TableCell className="px-5 py-2.5">
-                            {post.content.mediaUrls && post.content.mediaUrls.length > 0 ? (
-                              <div className="flex items-center gap-2">
-                                <div className="flex -space-x-2">
-                                  {post.content.mediaUrls.slice(0, 3).map((url, idx) => {
-                                    const isVideo = isVideoUrl(url)
-                                    return (
-                                      <div
-                                        key={idx}
-                                        className="w-10 h-10 rounded border-2 border-white bg-gray-100 overflow-hidden relative group"
-                                      >
-                                        {isVideo ? (
-                                          <>
-                                            <video
-                                              src={url}
-                                              className="w-full h-full object-cover"
-                                              preload="metadata"
-                                              muted
-                                              playsInline
-                                              onError={(e) => {
-                                                const target = e.target as HTMLVideoElement
-                                                target.style.display = 'none'
-                                              }}
-                                            />
-                                            <div className="absolute inset-0 flex items-center justify-center bg-black/20 group-hover:bg-black/30 transition-colors">
-                                              <div className="w-4 h-4 bg-white/90 rounded-full flex items-center justify-center">
-                                                <Play className="h-2.5 w-2.5 text-gray-900 ml-0.5" fill="currentColor" />
-                                              </div>
-                                            </div>
-                                          </>
-                                        ) : (
-                                          <Image
-                                            src={url}
-                                            alt={`Media ${idx + 1}`}
-                                            width={40}
-                                            height={40}
-                                            className="w-full h-full object-cover"
-                                            onError={(e) => {
-                                              const target = e.target as HTMLImageElement
-                                              target.style.display = 'none'
-                                            }}
-                                          />
-                                        )}
-                                      </div>
-                                    )
-                                  })}
-                                </div>
-                                {post.content.mediaUrls.length > 3 && (
-                                  <span className="text-xs text-gray-500 font-medium">
-                                    +{post.content.mediaUrls.length - 3}
-                                  </span>
-                                )}
-                              </div>
-                            ) : (
-                              <span className="text-sm text-gray-400">—</span>
-                            )}
-                          </TableCell>
-                          <TableCell className="px-5 py-2.5">
-                            {campaign ? (
-                              <Badge variant="outline" className="text-xs px-2.5 py-1 bg-purple-50 text-purple-700 border-purple-200 hover:bg-purple-100/70 transition-colors font-medium">
-                                {campaign.name}
-                              </Badge>
-                            ) : (
-                              <span className="text-sm text-gray-400">—</span>
-                            )}
-                          </TableCell>
-                          <TableCell className="px-5 py-2.5" onClick={(e) => e.stopPropagation()}>
-                            <div className="flex items-center justify-end gap-1.5">
-                              {/* Post Preview */}
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-blue-50 hover:text-blue-600 rounded-md"
-                                onClick={(e) => handlePreviewClick(row, e)}
-                                title="Preview Post"
-                              >
-                                <Eye className="h-4 w-4" />
-                              </Button>
-
-                              {/* Full Post View */}
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-gray-100 hover:text-gray-700 rounded-md"
-                                onClick={(e) => handleViewPost(post, e)}
-                                title="View Full Post"
-                              >
-                                <FileText className="h-4 w-4" />
-                              </Button>
-
-                              {/* Live Post URL */}
-                              {getPublishedUrl(row) && (
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-green-50 hover:text-green-600 rounded-md"
-                                  onClick={(e) => handleLiveUrlClick(row, e)}
-                                  title="View Live Post"
-                                >
-                                  <ExternalLink className="h-4 w-4" />
-                                </Button>
-                              )}
-
-                              {/* Edit Post */}
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-purple-50 hover:text-purple-600 rounded-md"
-                                onClick={(e) => {
-                                  e.stopPropagation()
-                                  handleEditPost(post)
-                                }}
-                                title="Edit Post"
-                              >
-                                <Edit className="h-4 w-4" />
-                              </Button>
-
-                              {/* Delete Post */}
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-red-50 hover:text-red-600 rounded-md"
-                                onClick={(e) => {
-                                  e.stopPropagation()
-                                  handleDeletePost(post)
-                                }}
-                                title="Delete Post"
-                              >
-                                <Trash2 className="h-4 w-4" />
-                              </Button>
-                            </div>
-                          </TableCell>
-                        </TableRow>
-                      )
-                      })
-                    )}
-                  </TableBody>
-                </Table>
-            </CardContent>
-          </Card>
+          viewMode === 'publications' ? (
+            <PublicationsTable
+              rows={paginatedRows as PostPlatformRow[]}
+              campaigns={workspaceCampaigns}
+              socialAccounts={socialAccounts}
+              loading={loading || campaignsLoading}
+              sortBy={sortBy}
+              sortOrder={sortOrder}
+              onSortChange={handleSortChange}
+              onPreviewClick={handlePreviewClick}
+              onEditPost={handleEditPost}
+              onDeletePost={handleDeletePost}
+              postPlatformCounts={postPlatformCounts}
+              postColorMap={postColorMap}
+            />
+          ) : (
+            <PostsTableView
+              rows={paginatedRows as (PostPlatformRow & { platformAccounts: Array<{ platform: string; account: SocialAccount | null }> })[]}
+              campaigns={workspaceCampaigns}
+              loading={loading || campaignsLoading}
+              sortBy={sortBy}
+              sortOrder={sortOrder}
+              onSortChange={handleSortChange}
+              onPreviewClick={handlePreviewClick}
+              onViewPost={handleViewPost}
+              onEditPost={handleEditPost}
+              onDeletePost={handleDeletePost}
+            />
+          )
         ) : (
           <EmptyState
             icon={FileText}
@@ -1165,12 +741,14 @@ export default function PostsPage() {
           post={mobilePreviewPost}
           platform={mobilePreviewPlatform}
           account={mobilePreviewAccount}
+          platformAccounts={mobilePreviewPlatformAccounts || undefined}
           open={!!mobilePreviewPost}
           onOpenChange={(open) => {
             if (!open) {
               setMobilePreviewPost(null)
               setMobilePreviewPlatform(null)
               setMobilePreviewAccount(null)
+              setMobilePreviewPlatformAccounts(null)
             }
           }}
         />

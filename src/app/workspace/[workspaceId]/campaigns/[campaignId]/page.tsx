@@ -4,8 +4,7 @@ import React from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useAuth } from '@/components/auth/auth-context'
-import { useIsMobile } from '@/hooks/use-mobile'
-import { ArrowLeft, Calendar, CalendarDays, Repeat, FileText, Clock, CheckCircle2, AlertCircle, ChevronDown, ChevronUp, Target, Sparkles, Edit, Trash2, MoreVertical } from 'lucide-react'
+import { ArrowLeft, Calendar, CalendarDays, Repeat, FileText, Clock, CheckCircle2, AlertCircle, Target, Sparkles, Edit, Trash2, MoreVertical } from 'lucide-react'
 import Image from 'next/image'
 import { FiltersSearch } from '@/components/ui/filters-search'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
@@ -14,10 +13,15 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { PostPreviewDialog } from '@/components/posts/post-preview-dialog'
-import { PostsTable } from '@/components/posts/posts-table'
+import { PostsTableView } from '@/components/posts/posts-table-view'
 import { BrandedLoading } from '@/components/ui/branded-loading'
+import { 
+  PostPlatformRow,
+  getPostPlatformAccounts,
+  getPostOverallStatus
+} from '@/components/posts/table-utils'
 import { EmptyState } from '@/components/ui/empty-state'
-import { ScheduledPost } from '@/types/database'
+import { ScheduledPost, SocialAccount } from '@/types/database'
 import { POST_STATUS_COLORS } from '@/lib/status-constants'
 import { DeletePostConfirmationDialog } from '@/components/posts/delete-post-confirmation-dialog'
 import {
@@ -56,7 +60,6 @@ export default function CampaignDetailsPage() {
   
   const { user } = useAuth()
   const { socialAccounts } = useSocialAccounts()
-  const isMobile = useIsMobile()
   const [selectedPost, setSelectedPost] = React.useState<ScheduledPost | null>(null)
   const [postToDelete, setPostToDelete] = React.useState<ScheduledPost | null>(null)
   const [showDeleteConfirmation, setShowDeleteConfirmation] = React.useState(false)
@@ -64,19 +67,8 @@ export default function CampaignDetailsPage() {
   const [searchQuery, setSearchQuery] = React.useState('')
   const [statusFilter, setStatusFilter] = React.useState<string[]>([])
   const [platformFilter, setPlatformFilter] = React.useState<string[]>([])
-  const [sortBy, setSortBy] = React.useState<'date' | 'status'>('date')
+  const [sortBy, setSortBy] = React.useState<'date' | 'status' | 'platform'>('date')
   const [sortOrder, setSortOrder] = React.useState<'asc' | 'desc'>('desc')
-  const [collapsedGroups, setCollapsedGroups] = React.useState<{
-    scheduled: boolean
-    published: boolean
-    draft: boolean
-    failed: boolean
-  }>({
-    scheduled: false,
-    published: false,
-    draft: false,
-    failed: false
-  })
   
   const [showDeleteCampaignDialog, setShowDeleteCampaignDialog] = React.useState(false)
   const [isDeletingCampaign, setIsDeletingCampaign] = React.useState(false)
@@ -91,13 +83,6 @@ export default function CampaignDetailsPage() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [workspaceLoading, campaignsLoading, campaigns.length, campaign, router, workspaceId])
-  
-  const toggleGroup = (group: 'scheduled' | 'published' | 'draft' | 'failed') => {
-    setCollapsedGroups(prev => ({
-      ...prev,
-      [group]: !prev[group]
-    }))
-  }
   
   // Reset local state when workspace changes
   React.useEffect(() => {
@@ -183,58 +168,6 @@ export default function CampaignDetailsPage() {
 
   const filteredPosts = getFilteredPosts()
 
-  // Group posts by status (always group, even with filters)
-  const groupedPosts = React.useMemo(() => {
-    const now = new Date()
-    const groups: {
-      scheduled: ScheduledPost[]
-      published: ScheduledPost[]
-      draft: ScheduledPost[]
-      failed: ScheduledPost[]
-    } = {
-      scheduled: [],
-      published: [],
-      draft: [],
-      failed: []
-    }
-
-    filteredPosts.forEach(post => {
-      // Handle scheduled posts that are past their scheduled time
-      if (post.status === 'scheduled' && post.scheduledFor > now) {
-        groups.scheduled.push(post)
-      } else if (post.status === 'published' || (post.status === 'scheduled' && post.scheduledFor <= now)) {
-        groups.published.push(post)
-      } else if (post.status === 'draft') {
-        groups.draft.push(post)
-      } else if (post.status === 'failed') {
-        groups.failed.push(post)
-      }
-    })
-
-    // Sort each group by date
-    // Scheduled: closest date first (ascending)
-    groups.scheduled.sort((a, b) => {
-      return a.scheduledFor.getTime() - b.scheduledFor.getTime()
-    })
-    
-    // Published, Draft, Failed: newest first (descending)
-    groups.published.sort((a, b) => {
-      const dateA = a.publishedAt?.getTime() || a.scheduledFor.getTime()
-      const dateB = b.publishedAt?.getTime() || b.scheduledFor.getTime()
-      return dateB - dateA
-    })
-    
-    groups.draft.sort((a, b) => {
-      return b.updatedAt.getTime() - a.updatedAt.getTime()
-    })
-    
-    groups.failed.sort((a, b) => {
-      return b.scheduledFor.getTime() - a.scheduledFor.getTime()
-    })
-
-    return groups
-  }, [filteredPosts])
-
   // Get unique platforms from campaign posts (must be before early return)
   const getUniquePlatforms = React.useMemo(() => {
     const platformSet = new Set<string>()
@@ -285,13 +218,15 @@ export default function CampaignDetailsPage() {
     )
   }
 
-  const handlePostClick = (post: ScheduledPost) => {
-    // On mobile, navigate to post detail page; on desktop, show preview dialog
-    if (isMobile) {
-      router.push(`/workspace/${workspaceId}/posts/${post.id}`)
-    } else {
-      setSelectedPost(post)
-    }
+  const handlePreviewClick = (row: PostPlatformRow, e: React.MouseEvent) => {
+    e.stopPropagation()
+    // For campaign view, we'll just show the post preview
+    setSelectedPost(row.post)
+  }
+
+  const handleViewPost = (post: ScheduledPost, e: React.MouseEvent) => {
+    e.stopPropagation()
+    router.push(`/workspace/${workspaceId}/posts/${post.id}`)
   }
 
   const handleEditPost = (post: ScheduledPost) => {
@@ -301,6 +236,31 @@ export default function CampaignDetailsPage() {
   const handleDeletePost = (post: ScheduledPost) => {
     setPostToDelete(post)
     setShowDeleteConfirmation(true)
+  }
+
+  const handleSortChange = (column: 'date' | 'status' | 'platform') => {
+    if (sortBy === column) {
+      setSortOrder(sortOrder === 'asc' ? 'desc' : 'asc')
+    } else {
+      setSortBy(column)
+      setSortOrder('asc')
+    }
+  }
+
+  // Convert posts to PostsTableView format
+  const convertPostsToRows = (posts: ScheduledPost[]) => {
+    return posts.map(post => {
+      const platformAccounts = getPostPlatformAccounts(post, socialAccounts)
+      const overallStatus = getPostOverallStatus(post)
+      
+      return {
+        post,
+        platform: 'multiple',
+        account: null,
+        platformStatus: overallStatus,
+        platformAccounts
+      } as PostPlatformRow & { platformAccounts: Array<{ platform: string; account: SocialAccount | null }> }
+    })
   }
 
   const handleDeleteConfirm = async () => {
@@ -404,7 +364,7 @@ export default function CampaignDetailsPage() {
 
   return (
     <div className="flex-1 overflow-auto bg-palette-cream">
-      <div className="max-w-7xl mx-auto p-6 md:p-8">
+      <div className="max-w-[1600px] mx-auto p-6 md:p-8">
         {/* Header with Back Button */}
         <div className="mb-8">
           <div className="flex items-center gap-2 mb-4">
@@ -663,9 +623,37 @@ export default function CampaignDetailsPage() {
           </CardContent>
         </Card>
 
-        {/* Filters and Actions */}
-        {filteredPosts.length > 0 && (
-          <div className="mb-6 space-y-4">
+        {/* Posts Table with Integrated Filters */}
+        {filteredPosts.length === 0 ? (
+          <EmptyState
+            icon={FileText}
+            title="No posts yet"
+            description={
+              campaignStatus.status === 'in_review' 
+                ? "Review and approve your generated posts" 
+                : campaignStatus.status === 'planning'
+                ? "View your campaign plan to manage posts"
+                : "Schedule your first post for this campaign to get started"
+            }
+            action={
+              campaignStatus.status === 'in_review' || campaignStatus.status === 'planning'
+                ? {
+                    label: campaignStatus.status === 'in_review' ? 'View Campaign Review' : 'View Campaign Plan',
+                    onClick: () => {
+                      if (campaignStatus.status === 'in_review') {
+                        router.push(`/workspace/${workspaceId}/campaigns/${campaignId}/review`)
+                      } else {
+                        router.push(`/workspace/${workspaceId}/campaigns/${campaignId}/plan`)
+                      }
+                    },
+                    icon: Sparkles,
+                  }
+                : undefined
+            }
+          />
+        ) : (
+          <>
+            {/* Filters Section */}
             <FiltersSearch
               searchPlaceholder="Search posts by content..."
               searchValue={searchQuery}
@@ -714,157 +702,22 @@ export default function CampaignDetailsPage() {
                 setSortBy('date')
                 setSortOrder('desc')
               }}
-              className="mb-4"
+              className="mb-6"
             />
-          </div>
-        )}
 
-        {/* Filtered Posts */}
-        {filteredPosts.length === 0 ? (
-          <EmptyState
-            icon={FileText}
-            title="No posts yet"
-            description={
-              campaignStatus.status === 'in_review' 
-                ? "Review and approve your generated posts" 
-                : campaignStatus.status === 'planning'
-                ? "View your campaign plan to manage posts"
-                : "Schedule your first post for this campaign to get started"
-            }
-            action={
-              campaignStatus.status === 'in_review' || campaignStatus.status === 'planning'
-                ? {
-                    label: campaignStatus.status === 'in_review' ? 'View Campaign Review' : 'View Campaign Plan',
-                    onClick: () => {
-                      if (campaignStatus.status === 'in_review') {
-                        router.push(`/workspace/${workspaceId}/campaigns/${campaignId}/review`)
-                      } else {
-                        router.push(`/workspace/${workspaceId}/campaigns/${campaignId}/plan`)
-                      }
-                    },
-                    icon: Sparkles,
-                  }
-                : undefined
-            }
-          />
-        ) : (
-          <div className="space-y-8">
-            {/* Scheduled Posts */}
-            {groupedPosts.scheduled.length > 0 && (
-              <div>
-                <button
-                  onClick={() => toggleGroup('scheduled')}
-                  className="mb-4 flex items-center gap-2 w-full text-left hover:opacity-80 transition-opacity"
-                >
-                  <Clock className="h-5 w-5 text-blue-600" />
-                  <h2 className="text-lg font-semibold text-palette-navy flex-1">
-                    Scheduled ({groupedPosts.scheduled.length})
-                  </h2>
-                  {collapsedGroups.scheduled ? (
-                    <ChevronDown className="h-5 w-5 text-palette-navy/60" />
-                  ) : (
-                    <ChevronUp className="h-5 w-5 text-palette-navy/60" />
-                  )}
-                </button>
-                {!collapsedGroups.scheduled && (
-                  <PostsTable
-                    posts={groupedPosts.scheduled}
-                    campaigns={[campaign]}
-                    onPostClick={handlePostClick}
-                    onEditPost={handleEditPost}
-                    onDeletePost={handleDeletePost}
-                  />
-                )}
-              </div>
-            )}
-
-            {/* Published Posts */}
-            {groupedPosts.published.length > 0 && (
-              <div>
-                <button
-                  onClick={() => toggleGroup('published')}
-                  className="mb-4 flex items-center gap-2 w-full text-left hover:opacity-80 transition-opacity"
-                >
-                  <CheckCircle2 className="h-5 w-5 text-green-600" />
-                  <h2 className="text-lg font-semibold text-palette-navy flex-1">
-                    Published ({groupedPosts.published.length})
-                  </h2>
-                  {collapsedGroups.published ? (
-                    <ChevronDown className="h-5 w-5 text-palette-navy/60" />
-                  ) : (
-                    <ChevronUp className="h-5 w-5 text-palette-navy/60" />
-                  )}
-                </button>
-                {!collapsedGroups.published && (
-                  <PostsTable
-                    posts={groupedPosts.published}
-                    campaigns={[campaign]}
-                    onPostClick={handlePostClick}
-                    onEditPost={handleEditPost}
-                    onDeletePost={handleDeletePost}
-                  />
-                )}
-              </div>
-            )}
-
-            {/* Draft Posts */}
-            {groupedPosts.draft.length > 0 && (
-              <div>
-                <button
-                  onClick={() => toggleGroup('draft')}
-                  className="mb-4 flex items-center gap-2 w-full text-left hover:opacity-80 transition-opacity"
-                >
-                  <FileText className="h-5 w-5 text-gray-600" />
-                  <h2 className="text-lg font-semibold text-palette-navy flex-1">
-                    Drafts ({groupedPosts.draft.length})
-                  </h2>
-                  {collapsedGroups.draft ? (
-                    <ChevronDown className="h-5 w-5 text-palette-navy/60" />
-                  ) : (
-                    <ChevronUp className="h-5 w-5 text-palette-navy/60" />
-                  )}
-                </button>
-                {!collapsedGroups.draft && (
-                  <PostsTable
-                    posts={groupedPosts.draft}
-                    campaigns={[campaign]}
-                    onPostClick={handlePostClick}
-                    onEditPost={handleEditPost}
-                    onDeletePost={handleDeletePost}
-                  />
-                )}
-              </div>
-            )}
-
-            {/* Failed Posts */}
-            {groupedPosts.failed.length > 0 && (
-              <div>
-                <button
-                  onClick={() => toggleGroup('failed')}
-                  className="mb-4 flex items-center gap-2 w-full text-left hover:opacity-80 transition-opacity"
-                >
-                  <AlertCircle className="h-5 w-5 text-red-600" />
-                  <h2 className="text-lg font-semibold text-palette-navy flex-1">
-                    Failed ({groupedPosts.failed.length})
-                  </h2>
-                  {collapsedGroups.failed ? (
-                    <ChevronDown className="h-5 w-5 text-palette-navy/60" />
-                  ) : (
-                    <ChevronUp className="h-5 w-5 text-palette-navy/60" />
-                  )}
-                </button>
-                {!collapsedGroups.failed && (
-          <PostsTable
-                    posts={groupedPosts.failed}
-            campaigns={[campaign]}
-            onPostClick={handlePostClick}
-            onEditPost={handleEditPost}
-            onDeletePost={handleDeletePost}
-                  />
-                )}
-              </div>
-            )}
-          </div>
+            {/* Table Section */}
+            <PostsTableView
+              rows={convertPostsToRows(filteredPosts)}
+              campaigns={[campaign]}
+              sortBy={sortBy}
+              sortOrder={sortOrder}
+              onSortChange={handleSortChange}
+              onPreviewClick={handlePreviewClick}
+              onViewPost={handleViewPost}
+              onEditPost={handleEditPost}
+              onDeletePost={handleDeletePost}
+            />
+          </>
         )}
 
       </div>

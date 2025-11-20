@@ -14,6 +14,58 @@ const vertexAI = new VertexAI({
   location: LOCATION,
 });
 
+/**
+ * Format business context data for prompt from BrandDNA structure
+ */
+function formatBusinessContextForPrompt(brandDna: BrandDNA): string {
+  const parts: string[] = []
+  const brandIdentity = brandDna.brandIdentity
+
+  if (!brandIdentity) return ''
+
+  // Products & Services
+  if (brandIdentity.products && brandIdentity.products.length > 0) {
+    const productsList = brandIdentity.products.map((p, idx) => {
+      const features = Array.isArray(p.keyFeatures) ? p.keyFeatures.join(', ') : p.keyFeatures || ''
+      const benefits = Array.isArray(p.benefits) ? p.benefits.join(', ') : p.benefits || ''
+      return `${idx + 1}. ${p.name}: ${p.description}${features ? ` | Features: ${features}` : ''}${benefits ? ` | Benefits: ${benefits}` : ''}${p.pricing ? ` | Pricing: ${p.pricing}` : ''}`
+    }).join('\n')
+    parts.push(`PRODUCTS/SERVICES:\n${productsList}`)
+  }
+
+  // Case Studies
+  if (brandIdentity.caseStudies && brandIdentity.caseStudies.length > 0) {
+    const caseStudiesList = brandIdentity.caseStudies.map((cs, idx) => {
+      return `${idx + 1}. ${cs.customerName} (${cs.industry}): Problem - ${cs.problem} | Solution - ${cs.solution} | Results - ${cs.results}`
+    }).join('\n')
+    parts.push(`CUSTOMER SUCCESS STORIES:\n${caseStudiesList}`)
+  }
+
+  // Metrics
+  if (brandIdentity.metrics && brandIdentity.metrics.length > 0) {
+    const metricsList = brandIdentity.metrics.map(m => m.description).join(', ')
+    parts.push(`KEY METRICS: ${metricsList}`)
+  }
+
+  // Recent News
+  if (brandIdentity.recentNews && brandIdentity.recentNews.length > 0) {
+    const newsList = brandIdentity.recentNews.map((n, idx) => {
+      return `${idx + 1}. [${n.date}] ${n.headline}: ${n.details}`
+    }).join('\n')
+    parts.push(`RECENT NEWS & MILESTONES:\n${newsList}`)
+  }
+
+  // Content Assets
+  if (brandIdentity.contentAssets && brandIdentity.contentAssets.length > 0) {
+    const assetsList = brandIdentity.contentAssets.map((a, idx) => {
+      return `${idx + 1}. [${a.type.toUpperCase()}] ${a.title}: ${a.summary}${a.url ? ` | URL: ${a.url}` : ''}`
+    }).join('\n')
+    parts.push(`CONTENT ASSETS TO REFERENCE:\n${assetsList}`)
+  }
+
+  return parts.length > 0 ? parts.join('\n\n') : ''
+}
+
 interface PlannedPost {
   scheduledFor: string; // ISO date string
   suggestedTime: string; // e.g., "09:00"
@@ -278,6 +330,9 @@ export async function POST(
       keyMessages: brandDna.contentGuidelines?.keyMessages || '',
     };
 
+    // Format business context
+    const businessContext = formatBusinessContextForPrompt(brandDna)
+
     // Generate plan using Vertex AI (same as posts/generate route)
     const model = vertexAI.getGenerativeModel({
       model: 'gemini-2.5-flash',
@@ -318,6 +373,8 @@ BRAND CONTEXT:
 - Values: ${brandContext.values}
 - Tone: ${brandContext.tone}
 - Key Messages: ${brandContext.keyMessages}
+
+${businessContext ? `BUSINESS CONTEXT (USE THIS REAL DATA TO GROUND CAMPAIGN THEMES AND POST STRUCTURES - REFERENCE SPECIFIC PRODUCTS, CUSTOMERS, METRICS, AND NEWS):\n${businessContext}\n` : ''}
 
 POSTING DATES (${postingDates.length} dates):
 ${postingDates.map((date, idx) => `${idx + 1}. ${date.toISOString()}`).join('\n')}
@@ -365,6 +422,7 @@ IMPORTANT REQUIREMENTS:
 - Create EXACTLY ${campaignContext.numberOfPosts} posts (one for each posting date)
 - Each post should ONLY have labels/chips - NO descriptions or content
 - Use ALL the provided information: demographics, content guidelines, key messages, and topics to avoid
+${businessContext ? '- CRITICAL: When selecting themes like "Customer Stories" or "Case Studies", prioritize using REAL customer success stories from the Business Context section. When selecting "Product Education", reference ACTUAL products/services listed above. DO NOT make up or fabricate information.' : ''}
 - Distribute themes and purposes evenly across the campaign
 - Vary posting times based on platform best practices
 - Vary targetAudience segments to reach different parts of the main target audience

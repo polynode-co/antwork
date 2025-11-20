@@ -40,7 +40,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { FixedActionButton } from '@/components/ui/fixed-action-button'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
 import { ConnectedSocialAccount } from '@/components/socials/connected-social-account'
-import { XPreview, LinkedInPreview, FacebookPreview, ThreadsPreview, RedditPreview, GenericPreview, InstagramPreview, YouTubePreview, PinterestPreview } from '@/components/posts/platform-previews'
+import { XPreview, LinkedInPreview, FacebookPreview, ThreadsPreview, RedditPreview, InstagramPreview, YouTubePreview, PinterestPreview, TikTokPreview } from '@/components/posts/platform-previews'
 import { MobilePhoneFrame } from '@/components/posts/platform-previews/mobile-phone-frame'
 import { MediaFile } from '@/components/ui/media-upload'
 import { StorageService } from '@/services/storage-service'
@@ -51,7 +51,7 @@ import {
   type MediaType,
 } from '@/lib/platforms/client'
 import Image from 'next/image'
-import { Image as ImageIcon, X as XIcon, Play, Plus } from 'lucide-react'
+import { Image as ImageIcon, X as XIcon,   Play, Plus } from 'lucide-react'
 
 // Small monthly calendar showing expected publish dates
 function ScheduleOverviewCalendar({ posts, campaigns, campaignId, className = '', onOpenPost }: { posts: ScheduledPost[]; campaigns: Campaign[]; campaignId: string; className?: string; onOpenPost: (post: ScheduledPost) => void }) {
@@ -346,8 +346,12 @@ export default function CampaignReviewPage() {
           return <YouTubePreview post={post} account={account} mediaTypes={mediaTypesMap} theme={previewTheme} />
         case 'pinterest':
           return <PinterestPreview post={post} account={account} mediaTypes={mediaTypesMap} theme={previewTheme} />
+        case 'tiktok':
+          return <TikTokPreview post={post} account={account} mediaTypes={mediaTypesMap} theme={previewTheme} />
         default:
-          return <GenericPreview post={post} account={account} mediaTypes={mediaTypesMap} theme={previewTheme} />
+          // All supported platforms should have dedicated previews
+          console.warn(`No preview component found for platform: ${currentPlatform}`)
+          return <div className="p-4 text-center text-gray-500">Preview not available for this platform</div>
       }
     }
 

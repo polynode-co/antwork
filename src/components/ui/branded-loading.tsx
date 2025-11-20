@@ -102,7 +102,7 @@ export function BrandedLoading({
   if (variant === 'overlay') {
     return (
       <div className={cn(
-        'fixed inset-0 z-[9999] bg-palette-cream flex items-center justify-center backdrop-blur-sm',
+        'fixed inset-0 z-[9999] bg-palette-cream flex items-center justify-center backdrop-blur-sm overflow-hidden',
         className
       )}>
         <div className="text-center space-y-6">

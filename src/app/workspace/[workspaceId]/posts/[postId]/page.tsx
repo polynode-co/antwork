@@ -34,10 +34,10 @@ import {
   LinkedInPreview, 
   FacebookPreview, 
   ThreadsPreview, 
-  GenericPreview,
   InstagramPreview,
   YouTubePreview,
-  PinterestPreview
+  PinterestPreview,
+  TikTokPreview
 } from '@/components/posts/platform-previews'
 import { MobilePhoneFrame } from '@/components/posts/platform-previews/mobile-phone-frame'
 import { getStatusColor, getStatusIconColor, POST_STATUS_COLORS, type PostStatus } from '@/lib/status-constants'
@@ -435,8 +435,12 @@ export default function PostDetailPage() {
           return <YouTubePreview post={post} account={account} mediaTypes={mediaTypesMap} theme={previewTheme} />
         case 'pinterest':
           return <PinterestPreview post={post} account={account} mediaTypes={mediaTypesMap} theme={previewTheme} />
+        case 'tiktok':
+          return <TikTokPreview post={post} account={account} mediaTypes={mediaTypesMap} theme={previewTheme} />
         default:
-          return <GenericPreview post={post} account={account} mediaTypes={mediaTypesMap} theme={previewTheme} />
+          // All supported platforms should have dedicated previews
+          console.warn(`No preview component found for platform: ${account.platform}`)
+          return <div className="p-4 text-center text-gray-500">Preview not available for this platform</div>
       }
     }
 

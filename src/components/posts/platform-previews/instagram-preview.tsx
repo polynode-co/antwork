@@ -23,7 +23,6 @@ import { RedditPreview } from './reddit-preview'
 import { YouTubePreview } from './youtube-preview'
 import { PinterestPreview } from './pinterest-preview'
 import { TikTokPreview } from './tiktok-preview'
-import { GenericPreview } from './generic-preview'
 import { getMockContent, MOCK_FEED_POSTS, getAvatarColor } from './mock-content'
 
 interface InstagramPreviewProps {
@@ -713,7 +712,9 @@ export function InstagramPreview({
           </div>
         )
       default:
-        return <GenericPreview post={post} account={currentPlatformAccount} mediaTypes={mediaTypes} theme={theme} />
+        // All supported platforms should have dedicated previews
+        console.warn(`No preview component found for platform: ${currentPlatformAccount.platform}`)
+        return <div className="p-4 text-center text-gray-500">Preview not available for this platform</div>
     }
   }
 

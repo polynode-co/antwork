@@ -20,7 +20,7 @@ export function CampaignGenerationOverlay({ open, totalPosts, currentCount, mess
 
   return (
     <div 
-      className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/40"
+      className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/40 overflow-hidden"
       style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0 }}
     >
       <div className="w-full max-w-xl mx-4 rounded-lg bg-white border border-gray-300 shadow-lg">

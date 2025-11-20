@@ -23,7 +23,6 @@ import { Save, Globe, Building2, Heart, Users, FileText, Target, Briefcase, Tag,
 import { FixedActionButton } from '@/components/ui/fixed-action-button'
 import { BrandedLoading } from '@/components/ui/branded-loading'
 import { StorageService } from '@/services/storage-service'
-import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import Image from 'next/image'
 import { TargetAudienceForm, type TargetAudienceFormData } from '@/components/forms/brand-dna/target-audience-form'
 import { ContentGuidelinesForm, type ContentGuidelinesFormData } from '@/components/forms/brand-dna/content-guidelines-form'
@@ -969,6 +968,13 @@ export default function BrandProfilePage() {
           ...brandIdentity.branding
         }
       }
+      
+      // Preserve business context data (managed in Knowledge Base page)
+      if (brandDna.brandIdentity?.products) brandIdentity.products = brandDna.brandIdentity.products
+      if (brandDna.brandIdentity?.caseStudies) brandIdentity.caseStudies = brandDna.brandIdentity.caseStudies
+      if (brandDna.brandIdentity?.metrics) brandIdentity.metrics = brandDna.brandIdentity.metrics
+      if (brandDna.brandIdentity?.recentNews) brandIdentity.recentNews = brandDna.brandIdentity.recentNews
+      if (brandDna.brandIdentity?.contentAssets) brandIdentity.contentAssets = brandDna.brandIdentity.contentAssets
 
       // Build Target Audience block from form data
       const targetAudienceFields: Partial<TargetAudience> = {
@@ -1166,8 +1172,8 @@ export default function BrandProfilePage() {
   }
 
   return (
-    <div className="flex-1 overflow-auto p-6 bg-sidebar relative">
-      <div className="max-w-7xl mx-auto space-y-8">
+    <div className="flex-1 overflow-auto px-8 xl:px-12 2xl:px-16 py-6 bg-sidebar relative">
+      <div className="max-w-[1600px] mx-auto space-y-8">
         {/* Tabs Layout */}
         <Tabs defaultValue="brand-identity" className="w-full">
           <TabsList className="bg-white border border-gray-200 rounded-lg p-1 h-auto shadow-sm mb-6">
@@ -1199,105 +1205,116 @@ export default function BrandProfilePage() {
 
           {/* Brand Identity Tab */}
           <TabsContent value="brand-identity" className="mt-0">
-            <div className="space-y-12">
-              {/* Brand Identity */}
-            <div className="space-y-5">
-              <div className="flex items-center gap-3 pb-2 border-b border-gray-200/60">
-              <div className="w-9 h-9 bg-gradient-to-br from-red-500 to-red-600 rounded-lg flex items-center justify-center">
-                <Heart className="h-5 w-5 text-white" />
-                </div>
-                <div>
-                <h3 className="text-palette-navy text-lg font-semibold">Brand Identity</h3>
-                <p className="text-xs text-gray-500 mt-0.5">What your brand stands for</p>
-                </div>
-              </div>
-              <div className="space-y-5">
-              {/* Brand Logo - Always visible */}
-              <div className="space-y-2.5">
-                <Label className="text-palette-navy flex items-center gap-2 text-sm font-semibold">
-                    <ImageIcon className="h-4 w-4 text-black" />
-                  Brand Logo
-                </Label>
-                <div className="flex items-center gap-4">
-                  <input
-                    ref={fileInputRef}
-                    type="file"
-                    accept="image/*"
-                    onChange={handleFileSelect}
-                    className="hidden"
-                    id="brand-logo-upload"
-                  />
-                  <div 
-                    className="relative cursor-pointer group"
-                    onClick={() => fileInputRef.current?.click()}
-                  >
-                    {logoPreview ? (
-                    <div className="relative w-24 h-24 rounded-lg overflow-hidden bg-white shadow-md hover:shadow-lg transition-all group-hover:opacity-90">
-                        {/* Use proxy endpoint for Firebase Storage URLs, direct URL for external images */}
-                        {(() => {
-                          // Check if it's a Firebase Storage URL
-                          const isFirebaseStorage = logoPreview.includes('firebasestorage.googleapis.com');
-                          if (isFirebaseStorage) {
-                            // Firebase Storage URL - use proxy endpoint to handle authentication
-                            const proxyUrl = `/api/image/proxy?url=${encodeURIComponent(logoPreview)}`;
-                            return (
-                              <Image
-                                src={proxyUrl}
-                                alt="Brand logo"
-                                fill
-                                className="object-contain"
-                                unoptimized
-                                onError={(e) => {
-                                  // Fallback if image fails to load
-                                  const target = e.target as HTMLImageElement;
-                                  target.style.display = 'none';
-                                }}
-                              />
-                            );
-                          } else {
-                            // External URL (from brand extraction) - use Next.js Image with unoptimized for external URLs
-                            return (
-                              <Image
-                                src={logoPreview}
-                                alt="Brand logo"
-                                fill
-                                className="object-contain"
-                                unoptimized
-                                onError={(e) => {
-                                  // Fallback if image fails to load
-                                  const target = e.target as HTMLImageElement;
-                                  target.style.display = 'none';
-                                }}
-                              />
-                            );
-                          }
-                        })()}
-                        <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors flex items-center justify-center">
-                          <Camera className="w-6 h-6 text-white opacity-0 group-hover:opacity-100 transition-opacity" />
+            <div className="space-y-8">
+              {/* Brand Logo Section - Card Style */}
+              <div className="bg-white border border-gray-200 rounded-xl p-6 shadow-sm hover:shadow-md transition-shadow">
+                <div className="space-y-4">
+                  <div className="flex items-center gap-2 mb-4">
+                    <div className="p-2 bg-gradient-to-br from-red-50 to-red-100 rounded-lg">
+                      <ImageIcon className="h-5 w-5 text-red-600" />
+                    </div>
+                    <Label className="text-palette-navy text-base font-semibold">
+                      Brand Logo
+                    </Label>
+                  </div>
+                  <div className="flex items-start gap-6">
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept="image/*"
+                      onChange={handleFileSelect}
+                      className="hidden"
+                      id="brand-logo-upload"
+                    />
+                    <div 
+                      className="relative cursor-pointer group"
+                      onClick={() => fileInputRef.current?.click()}
+                    >
+                      {logoPreview ? (
+                        <div className="relative w-32 h-32 rounded-xl overflow-hidden bg-gradient-to-br from-gray-50 to-gray-100 shadow-lg hover:shadow-xl transition-all group-hover:scale-105 ring-2 ring-gray-200 group-hover:ring-gray-300">
+                          {/* Use proxy endpoint for Firebase Storage URLs, direct URL for external images */}
+                          {(() => {
+                            // Check if it's a Firebase Storage URL
+                            const isFirebaseStorage = logoPreview.includes('firebasestorage.googleapis.com');
+                            if (isFirebaseStorage) {
+                              // Firebase Storage URL - use proxy endpoint to handle authentication
+                              const proxyUrl = `/api/image/proxy?url=${encodeURIComponent(logoPreview)}`;
+                              return (
+                                <Image
+                                  src={proxyUrl}
+                                  alt="Brand logo"
+                                  fill
+                                  className="object-contain p-2"
+                                  unoptimized
+                                  onError={(e) => {
+                                    // Fallback if image fails to load
+                                    const target = e.target as HTMLImageElement;
+                                    target.style.display = 'none';
+                                  }}
+                                />
+                              );
+                            } else {
+                              // External URL (from brand extraction) - use Next.js Image with unoptimized for external URLs
+                              return (
+                                <Image
+                                  src={logoPreview}
+                                  alt="Brand logo"
+                                  fill
+                                  className="object-contain p-2"
+                                  unoptimized
+                                  onError={(e) => {
+                                    // Fallback if image fails to load
+                                    const target = e.target as HTMLImageElement;
+                                    target.style.display = 'none';
+                                  }}
+                                />
+                              );
+                            }
+                          })()}
+                          <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors flex items-center justify-center">
+                            <div className="bg-white/90 backdrop-blur-sm rounded-full p-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                              <Camera className="w-5 h-5 text-gray-700" />
+                            </div>
+                          </div>
                         </div>
-                      </div>
-                    ) : (
-                    <Avatar className="w-24 h-24 border border-gray-300/50 hover:border-gray-400/70 transition-colors cursor-pointer shadow-sm bg-white">
-                      <AvatarFallback className="bg-white text-gray-400 hover:text-gray-500 border border-dashed border-gray-300/50">
-                          <Camera className="w-8 h-8" />
-                        </AvatarFallback>
-                      </Avatar>
-                    )}
+                      ) : (
+                        <div className="w-32 h-32 rounded-xl border-2 border-dashed border-gray-300 hover:border-gray-400 transition-colors cursor-pointer bg-gradient-to-br from-gray-50 to-white flex items-center justify-center group">
+                          <div className="text-center">
+                            <div className="p-3 bg-gray-100 rounded-lg mx-auto mb-2 group-hover:bg-gray-200 transition-colors w-fit">
+                              <Camera className="w-6 h-6 text-gray-500" />
+                            </div>
+                            <p className="text-xs text-gray-500 font-medium">Upload Logo</p>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                    <div className="flex-1 pt-2">
+                      <p className="text-sm text-gray-600 mb-2">
+                        Your brand logo helps establish visual identity across all content.
+                      </p>
+                      <p className="text-xs text-gray-500">
+                        Square image recommended, max 5MB. PNG or JPG format.
+                      </p>
+                    </div>
                   </div>
                 </div>
-                <p className="text-xs text-gray-500">
-                  Click to upload. Square image, max 5MB, PNG or JPG.
-                </p>
               </div>
 
-              {/* Text-based Questions */}
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+              {/* Basic Information Section */}
+              <div className="bg-white border border-gray-200 rounded-xl p-6 shadow-sm">
+                <div className="flex items-center gap-2 mb-6">
+                  <div className="p-2 bg-gradient-to-br from-blue-50 to-blue-100 rounded-lg">
+                    <Building2 className="h-5 w-5 text-blue-600" />
+                  </div>
+                  <h3 className="text-lg font-semibold text-palette-navy">Basic Information</h3>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-5 xl:gap-4 2xl:gap-3">
                 {/* Website URL */}
-                <div className="space-y-2.5">
+                <div className="space-y-2.5 md:col-span-2 lg:col-span-3 xl:col-span-4 2xl:col-span-5">
                   <Label htmlFor="website" className="text-palette-navy flex items-center gap-2 text-sm font-semibold">
-                    <Globe className="h-4 w-4 text-black" />
+                    <Globe className="h-4 w-4 text-gray-600" />
                     Website URL
-                    <Badge variant="outline" className="ml-auto text-xs bg-white/50 text-gray-500 border-gray-200/50 font-normal">
+                    <Badge variant="outline" className="ml-auto text-xs bg-gray-50 text-gray-500 border-gray-200 font-normal">
                       Optional
                     </Badge>
                   </Label>
@@ -1305,8 +1322,8 @@ export default function BrandProfilePage() {
                     {/* Globe icon */}
                     <div className={`absolute left-3 top-1/2 -translate-y-1/2 flex items-center pointer-events-none z-10 transition-colors ${
                       websiteError 
-                        ? 'text-red-400' 
-                        : 'text-palette-navy'
+                        ? 'text-red-500' 
+                        : 'text-gray-500'
                     }`}>
                       <Globe className="w-4 h-4" />
                     </div>
@@ -1315,8 +1332,8 @@ export default function BrandProfilePage() {
                     <div className="absolute left-10 top-1/2 -translate-y-1/2 flex items-center pointer-events-none z-10">
                       <span className={`text-sm font-medium transition-colors ${
                         websiteError 
-                          ? 'text-red-400' 
-                          : 'text-palette-navy'
+                          ? 'text-red-500' 
+                          : 'text-gray-600'
                       }`}>
                         https://
                       </span>
@@ -1343,10 +1360,10 @@ export default function BrandProfilePage() {
                         setWebsiteError(error);
                       }}
                       placeholder="example.com"
-                      className={`bg-white/60 border-2 transition-all duration-200 h-11 pl-24 pr-12 text-base shadow-sm hover:shadow-md focus:shadow-lg ${
+                      className={`bg-white border-2 transition-all duration-200 h-11 pl-24 pr-12 text-base ${
                         websiteError 
-                          ? 'border-red-300 focus:border-red-400 focus:ring-2 focus:ring-red-400/20' 
-                          : 'border-gray-200/60 hover:border-gray-300/80 focus:border-gray-400 focus:ring-2 focus:ring-gray-400/20'
+                          ? 'border-red-300 focus:border-red-500 focus:ring-2 focus:ring-red-500/20' 
+                          : 'border-gray-200 hover:border-gray-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20'
                       } ${
                         brandDna.brandIdentity?.website 
                           ? 'font-semibold text-palette-navy' 
@@ -1357,22 +1374,22 @@ export default function BrandProfilePage() {
                     {/* Status icon on the right */}
                     {websiteError && (
                       <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none animate-in fade-in">
-                        <div className="flex items-center justify-center w-5 h-5 rounded-full bg-red-100">
-                          <AlertCircle className="w-3.5 h-3.5 text-black" />
+                        <div className="flex items-center justify-center w-6 h-6 rounded-full bg-red-100">
+                          <AlertCircle className="w-4 h-4 text-red-600" />
                         </div>
                       </div>
                     )}
                     {!websiteError && brandDna.brandIdentity?.website && (
                       <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none animate-in fade-in">
-                        <div className="flex items-center justify-center w-5 h-5 rounded-full bg-green-100">
-                          <CheckCircle2 className="w-3.5 h-3.5 text-black" />
+                        <div className="flex items-center justify-center w-6 h-6 rounded-full bg-green-100">
+                          <CheckCircle2 className="w-4 h-4 text-green-600" />
                         </div>
                       </div>
                     )}
                   </div>
                   
                   {websiteError && (
-                    <div className="flex items-start gap-2 p-3 bg-red-50 border-2 border-red-200 rounded-lg shadow-sm animate-in fade-in slide-in-from-top-1">
+                    <div className="flex items-start gap-2 p-3 bg-red-50 border-2 border-red-200 rounded-lg animate-in fade-in slide-in-from-top-1">
                       <div className="flex-shrink-0 mt-0.5">
                         <AlertCircle className="w-4 h-4 text-red-600" />
                       </div>
@@ -1386,29 +1403,31 @@ export default function BrandProfilePage() {
                 {/* Brand Name */}
                 <div className="space-y-2.5">
                   <Label htmlFor="brandName" className="text-palette-navy flex items-center gap-2 text-sm font-semibold">
-                    <Building2 className="h-4 w-4 text-black" />
+                    <Building2 className="h-4 w-4 text-gray-600" />
                     Brand Name
+                    <span className="text-red-500 font-semibold">*</span>
                   </Label>
                   <Input
                     id="brandName"
                     value={brandDna.brandIdentity?.brandName || ''}
                     onChange={(e) => handleChange('brandName', e.target.value)}
                     placeholder="e.g., Acme Corp"
-                    className="bg-white/60 border-gray-200/60 hover:border-gray-300/80 focus:border-gray-400 focus:ring-2 focus:ring-gray-400/20 placeholder:text-gray-400 transition-all shadow-sm"
+                    className="bg-white border-2 border-gray-200 hover:border-gray-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 placeholder:text-gray-400 transition-all h-11"
                   />
                 </div>
 
                 {/* Brand Type */}
                 <div className="space-y-2.5">
                   <Label htmlFor="brandType" className="text-palette-navy flex items-center gap-2 text-sm font-semibold">
-                    <User className="h-4 w-4 text-black" />
+                    <User className="h-4 w-4 text-gray-600" />
                     Brand Type
+                    <span className="text-red-500 font-semibold">*</span>
                   </Label>
                   <Select
                     value={brandDna.brandIdentity?.brandType || ''}
                     onValueChange={(value) => handleChange('brandType', value)}
                   >
-                    <SelectTrigger className="bg-white/60 border-gray-200/60 hover:border-gray-300/80 focus:border-gray-400 focus:ring-2 focus:ring-gray-400/20 shadow-sm transition-all">
+                    <SelectTrigger className="bg-white border-2 border-gray-200 hover:border-gray-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 h-11 transition-all">
                       <SelectValue placeholder="Select brand type" />
                     </SelectTrigger>
                     <SelectContent>
@@ -1421,14 +1440,15 @@ export default function BrandProfilePage() {
                 {/* Industry */}
                 <div className="space-y-2.5">
                   <Label htmlFor="industry" className="text-palette-navy flex items-center gap-2 text-sm font-semibold">
-                    <Briefcase className="h-4 w-4 text-black" />
+                    <Briefcase className="h-4 w-4 text-gray-600" />
                     Industry
+                    <span className="text-red-500 font-semibold">*</span>
                   </Label>
                   <Select
                     value={INDUSTRY_OPTIONS.includes(brandDna.brandIdentity?.industry || '') ? (brandDna.brandIdentity?.industry || '') : brandDna.brandIdentity?.industry ? 'Other' : ''}
                     onValueChange={handleIndustryChange}
                   >
-                    <SelectTrigger className="bg-white/60 border-gray-200/60 hover:border-gray-300/80 focus:border-gray-400 focus:ring-2 focus:ring-gray-400/20 shadow-sm transition-all">
+                    <SelectTrigger className="bg-white border-2 border-gray-200 hover:border-gray-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 h-11 transition-all">
                       <SelectValue placeholder="Select your industry" />
                     </SelectTrigger>
                     <SelectContent>
@@ -1446,7 +1466,7 @@ export default function BrandProfilePage() {
                       value={industryOtherValue || ''}
                       onChange={(e) => handleIndustryOtherChange(e.target.value)}
                       placeholder="Specify your industry..."
-                      className="bg-transparent border-0 hover:border-0 focus:border-0 focus:ring-0 placeholder:text-gray-400 text-sm transition-all shadow-none"
+                      className="bg-white border-2 border-gray-200 hover:border-gray-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 mt-2 h-10"
                     />
                   )}
                 </div>
@@ -1454,9 +1474,9 @@ export default function BrandProfilePage() {
                 {/* Tagline / Slogan */}
                 <div className="space-y-2.5 md:col-span-2 lg:col-span-1">
                   <Label htmlFor="tagline" className="text-palette-navy flex items-center gap-2 text-sm font-semibold">
-                    <Tag className="h-4 w-4 text-black" />
+                    <Tag className="h-4 w-4 text-gray-600" />
                     Tagline / Slogan
-                    <Badge variant="outline" className="ml-auto text-xs bg-white/50 text-gray-500 border-gray-200/50 font-normal">
+                    <Badge variant="outline" className="ml-auto text-xs bg-gray-50 text-gray-500 border-gray-200 font-normal">
                       Optional
                     </Badge>
                   </Label>
@@ -1465,102 +1485,103 @@ export default function BrandProfilePage() {
                     value={brandDna.brandIdentity?.tagline || ''}
                     onChange={(e) => handleChange('tagline', e.target.value)}
                     placeholder="e.g., Innovation that inspires"
-                    className="bg-white/60 border-gray-200/60 hover:border-gray-300/80 focus:border-gray-400 focus:ring-2 focus:ring-gray-400/20 placeholder:text-gray-400 transition-all shadow-sm"
+                    className="bg-white border-2 border-gray-200 hover:border-gray-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 placeholder:text-gray-400 transition-all h-11"
                   />
+                </div>
                 </div>
               </div>
 
-              {/* Colors */}
-              <div className="space-y-2.5">
-                <Label className="text-palette-navy flex items-center gap-2 text-sm font-semibold">
-                  <Palette className="h-4 w-4 text-black" />
-                  Color Palette
-                </Label>
-                <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2">
+              {/* Colors Section */}
+              <div className="bg-white border border-gray-200 rounded-xl p-6 shadow-sm">
+                <div className="flex items-center gap-2 mb-6">
+                  <div className="p-2 bg-gradient-to-br from-purple-50 to-purple-100 rounded-lg">
+                    <Palette className="h-5 w-5 text-purple-600" />
+                  </div>
+                  <h3 className="text-lg font-semibold text-palette-navy">Color Palette</h3>
+                </div>
+                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-4">
                   {['primary', 'secondary', 'accent', 'background', 'textPrimary', 'textSecondary'].map((colorKey) => {
                     const hex = brandDna.brandIdentity?.branding?.colors?.[colorKey as keyof typeof brandDna.brandIdentity.branding.colors] || '';
                     const label = colorKey === 'textPrimary' ? 'Text Primary' : colorKey === 'textSecondary' ? 'Text Secondary' : colorKey.charAt(0).toUpperCase() + colorKey.slice(1);
                       return (
-                      <div key={colorKey} className="flex items-center gap-2 p-2 rounded-lg hover:bg-gray-50/50 transition-colors">
-                        <div className="relative group">
-                          <input
-                            type="color"
-                            value={hex || '#000000'}
-                            onChange={(e) => {
-                              const newValue = e.target.value;
-                              updateBranding((prev) => ({
-                                ...(prev || {}),
-                                colors: {
-                                  ...(prev?.colors || {}),
-                                  [colorKey]: newValue,
-                                },
-                              }));
-                            }}
-                            className="w-8 h-8 rounded-lg shadow-sm cursor-pointer [&::-webkit-color-swatch-wrapper]:p-0 [&::-webkit-color-swatch]:border-0 [&::-webkit-color-swatch]:rounded-lg [&::-moz-color-swatch]:border-0 [&::-moz-color-swatch]:rounded-lg"
-                            style={{ 
-                              backgroundColor: hex || '#000000',
-                              border: 'none',
-                              outline: 'none',
-                              padding: 0,
-                              WebkitAppearance: 'none',
-                              MozAppearance: 'none',
-                              appearance: 'none'
-                            }}
-                            title={`Edit ${label}`}
-                          />
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleCopyHex(hex);
-                            }}
-                            className="absolute -top-1 -right-1 w-5 h-5 bg-white rounded-full shadow-sm border border-gray-200 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity hover:bg-gray-50"
-                            title="Copy hex"
-                          >
-                            {copiedHex === hex && hex ? (
-                              <Check className="w-3 h-3 text-gray-700" />
-                            ) : (
-                              <Copy className="w-3 h-3 text-gray-500" />
-                            )}
-                          </button>
+                      <div key={colorKey} className="flex flex-col gap-3 p-4 rounded-lg border-2 border-gray-100 hover:border-gray-200 bg-gradient-to-br from-gray-50/50 to-white transition-all hover:shadow-md">
+                        <div className="flex items-center gap-3">
+                          <div className="relative group">
+                            <input
+                              type="color"
+                              value={hex || '#000000'}
+                              onChange={(e) => {
+                                const newValue = e.target.value;
+                                updateBranding((prev) => ({
+                                  ...(prev || {}),
+                                  colors: {
+                                    ...(prev?.colors || {}),
+                                    [colorKey]: newValue,
+                                  },
+                                }));
+                              }}
+                              className="w-12 h-12 rounded-lg shadow-md cursor-pointer border-2 border-white ring-2 ring-gray-200 hover:ring-gray-300 transition-all [&::-webkit-color-swatch-wrapper]:p-0 [&::-webkit-color-swatch]:border-0 [&::-webkit-color-swatch]:rounded-lg [&::-moz-color-swatch]:border-0 [&::-moz-color-swatch]:rounded-lg"
+                              style={{ 
+                                backgroundColor: hex || '#000000',
+                                outline: 'none',
+                                padding: 0,
+                                WebkitAppearance: 'none',
+                                MozAppearance: 'none',
+                                appearance: 'none'
+                              }}
+                              title={`Edit ${label}`}
+                            />
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleCopyHex(hex);
+                              }}
+                              className="absolute -top-1 -right-1 w-6 h-6 bg-white rounded-full shadow-md border-2 border-gray-200 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity hover:bg-gray-50 hover:scale-110"
+                              title="Copy hex"
+                            >
+                              {copiedHex === hex && hex ? (
+                                <Check className="w-3.5 h-3.5 text-green-600" />
+                              ) : (
+                                <Copy className="w-3.5 h-3.5 text-gray-600" />
+                              )}
+                            </button>
                           </div>
                           <div className="flex-1 min-w-0">
-                          <p className="text-xs font-medium text-gray-700 truncate">{label}</p>
-                          <input
-                            type="text"
-                            value={hex || ''}
-                            onChange={(e) => {
-                              const newValue = e.target.value;
-                              updateBranding((prev) => ({
-                                ...(prev || {}),
-                                colors: {
-                                  ...(prev?.colors || {}),
-                                  [colorKey]: newValue,
-                                },
-                              }));
-                            }}
-                            placeholder="#000000"
-                            className="h-5 text-xs px-1.5 py-0.5 w-full bg-white/60 rounded"
-                            style={{
-                              border: 'none',
-                              outline: 'none',
-                              boxShadow: 'none'
-                            }}
-                            pattern="^#[0-9A-Fa-f]{6}$"
-                          />
+                            <p className="text-sm font-semibold text-gray-800 truncate">{label}</p>
+                            <input
+                              type="text"
+                              value={hex || ''}
+                              onChange={(e) => {
+                                const newValue = e.target.value;
+                                updateBranding((prev) => ({
+                                  ...(prev || {}),
+                                  colors: {
+                                    ...(prev?.colors || {}),
+                                    [colorKey]: newValue,
+                                  },
+                                }));
+                              }}
+                              placeholder="#000000"
+                              className="h-8 text-sm px-2 py-1 w-full bg-white border border-gray-200 rounded-md focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition-all font-mono"
+                              pattern="^#[0-9A-Fa-f]{6}$"
+                            />
                           </div>
                         </div>
+                      </div>
                       );
                   })}
-                            </div>
-                          </div>
+                </div>
+              </div>
 
-              {/* Fonts */}
-              <div className="space-y-2.5">
-                <Label className="text-palette-navy flex items-center gap-2 text-sm font-semibold">
-                  <FileText className="h-4 w-4 text-black" />
-                  Fonts
-                </Label>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {/* Fonts Section */}
+              <div className="bg-white border border-gray-200 rounded-xl p-6 shadow-sm">
+                <div className="flex items-center gap-2 mb-6">
+                  <div className="p-2 bg-gradient-to-br from-indigo-50 to-indigo-100 rounded-lg">
+                    <FileText className="h-5 w-5 text-indigo-600" />
+                  </div>
+                  <h3 className="text-lg font-semibold text-palette-navy">Typography</h3>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-5">
                   {['primary', 'heading'].map((typographyKey) => {
                     const fontValue = brandDna.brandIdentity?.branding?.typography?.fontFamilies?.[typographyKey as keyof typeof brandDna.brandIdentity.branding.typography.fontFamilies] || '';
                     const label = typographyKey.charAt(0).toUpperCase() + typographyKey.slice(1) + ' font';
@@ -1578,18 +1599,15 @@ export default function BrandProfilePage() {
                     ].filter((f): f is string => !!f && f !== fontValue);
                     
                     return (
-                      <div key={typographyKey} className="space-y-2">
-                        <Label className="text-xs text-gray-600 font-medium">{label}</Label>
+                      <div key={typographyKey} className="space-y-3 p-4 rounded-lg border-2 border-gray-100 hover:border-gray-200 bg-gradient-to-br from-gray-50/50 to-white transition-all">
+                        <Label className="text-sm font-semibold text-gray-700">{label}</Label>
                         <div>
                           {showChip ? (
-                            <Badge
-                              variant="outline"
-                              className="bg-white/60 border-gray-300 text-palette-navy px-3 py-1.5 text-sm font-medium w-full justify-between"
-                              style={{ fontFamily: fontValue }}
-                            >
-                              <span>{fontValue}</span>
-                              <X 
-                                className="ml-1.5 h-3.5 w-3.5 inline-flex items-center cursor-pointer hover:text-red-500 transition-colors" 
+                            <div className="flex items-center gap-2 p-3 bg-white border-2 border-gray-200 rounded-lg hover:border-gray-300 transition-all">
+                              <span className="flex-1 text-sm font-medium text-palette-navy" style={{ fontFamily: fontValue }}>
+                                {fontValue}
+                              </span>
+                              <button
                                 onClick={(e) => {
                                   e.stopPropagation();
                                   updateBranding((prev) => ({
@@ -1609,8 +1627,11 @@ export default function BrandProfilePage() {
                                   });
                                   setHasUnsavedChanges(true);
                                 }}
-                              />
-                            </Badge>
+                                className="p-1 rounded-md hover:bg-red-50 transition-colors group"
+                              >
+                                <X className="h-4 w-4 text-gray-400 group-hover:text-red-500 transition-colors" />
+                              </button>
+                            </div>
                           ) : (
                             <FontInputWithSuggestions
                               value={inputValue}
@@ -1660,157 +1681,156 @@ export default function BrandProfilePage() {
                 </div>
               </div>
 
-              {/* Mission Statement and What Makes You Unique - Same Row */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                {/* Mission Statement */}
-              <div className="space-y-2.5">
-                <Label htmlFor="mission" className="text-palette-navy flex items-center gap-2 text-sm font-semibold">
-                  <Target className="h-4 w-4 text-black" />
-                  Mission Statement
-                </Label>
-                <Textarea
-                  id="mission"
-                  value={brandDna.brandIdentity?.mission || ''}
-                  onChange={(e) => handleChange('mission', e.target.value)}
-                  placeholder="Describe your brand's purpose and what you aim to achieve"
-                    className="bg-white/60 border-gray-200/60 hover:border-gray-300/80 focus:border-gray-400 focus:ring-2 focus:ring-gray-400/20 min-h-[100px] placeholder:text-gray-400 transition-all resize-y shadow-sm"
-                />
-              </div>
+              {/* Brand Story Section */}
+              <div className="bg-white border border-gray-200 rounded-xl p-6 shadow-sm">
+                <div className="flex items-center gap-2 mb-6">
+                  <div className="p-2 bg-gradient-to-br from-green-50 to-green-100 rounded-lg">
+                    <Target className="h-5 w-5 text-green-600" />
+                  </div>
+                  <h3 className="text-lg font-semibold text-palette-navy">Brand Story</h3>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  {/* Mission Statement */}
+                  <div className="space-y-3">
+                    <Label htmlFor="mission" className="text-palette-navy flex items-center gap-2 text-sm font-semibold">
+                      <Target className="h-4 w-4 text-gray-600" />
+                      Mission Statement
+                      <span className="text-red-500 font-semibold">*</span>
+                    </Label>
+                    <Textarea
+                      id="mission"
+                      value={brandDna.brandIdentity?.mission || ''}
+                      onChange={(e) => handleChange('mission', e.target.value)}
+                      placeholder="Describe your brand's purpose and what you aim to achieve"
+                      className="bg-white border-2 border-gray-200 hover:border-gray-300 focus:border-green-500 focus:ring-2 focus:ring-green-500/20 min-h-[120px] placeholder:text-gray-400 transition-all resize-y"
+                    />
+                  </div>
 
-                {/* What Makes You Unique */}
-                <div className="space-y-2.5">
-                  <Label htmlFor="competitiveDifferentiators" className="text-palette-navy flex items-center gap-2 text-sm font-semibold">
-                    <Lightbulb className="h-4 w-4 text-black" />
-                    What Makes You Unique?
-                  </Label>
-                  <Textarea
-                    id="competitiveDifferentiators"
-                    value={brandDna.brandIdentity?.competitiveDifferentiators || ''}
-                    onChange={(e) => handleChange('competitiveDifferentiators', e.target.value)}
-                    placeholder="Describe what sets your brand apart from competitors"
-                    className="bg-white/60 border-gray-200/60 hover:border-gray-300/80 focus:border-gray-400 focus:ring-2 focus:ring-gray-400/20 min-h-[100px] placeholder:text-gray-400 transition-all resize-y shadow-sm"
-                  />
+                  {/* What Makes You Unique */}
+                  <div className="space-y-3">
+                    <Label htmlFor="competitiveDifferentiators" className="text-palette-navy flex items-center gap-2 text-sm font-semibold">
+                      <Lightbulb className="h-4 w-4 text-gray-600" />
+                      What Makes You Unique?
+                      <span className="text-red-500 font-semibold">*</span>
+                    </Label>
+                    <Textarea
+                      id="competitiveDifferentiators"
+                      value={brandDna.brandIdentity?.competitiveDifferentiators || ''}
+                      onChange={(e) => handleChange('competitiveDifferentiators', e.target.value)}
+                      placeholder="Describe what sets your brand apart from competitors"
+                      className="bg-white border-2 border-gray-200 hover:border-gray-300 focus:border-green-500 focus:ring-2 focus:ring-green-500/20 min-h-[120px] placeholder:text-gray-400 transition-all resize-y"
+                    />
+                  </div>
                 </div>
               </div>
 
-              {/* Brand Personality Fields from Branding Scrape */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                {/* Tone */}
-                <div className="space-y-2.5">
-                  <Label htmlFor="tone" className="text-palette-navy flex items-center gap-2 text-sm font-semibold">
-                    <Megaphone className="h-4 w-4 text-black" />
-                    Tone
-                  </Label>
-                  <Textarea
-                    id="tone"
-                    value={brandDna.brandIdentity?.tone || ''}
-                    onChange={(e) => handleChange('tone', e.target.value)}
-                    placeholder="Brand tone (e.g., Professional, Casual, Friendly)"
-                    className="bg-white/60 border-gray-200/60 hover:border-gray-300/80 focus:border-gray-400 focus:ring-2 focus:ring-gray-400/20 min-h-[80px] placeholder:text-gray-400 transition-all resize-y shadow-sm"
-                  />
+              {/* Brand Personality Section */}
+              <div className="bg-white border border-gray-200 rounded-xl p-6 shadow-sm">
+                <div className="flex items-center gap-2 mb-6">
+                  <div className="p-2 bg-gradient-to-br from-orange-50 to-orange-100 rounded-lg">
+                    <Brain className="h-5 w-5 text-orange-600" />
+                  </div>
+                  <h3 className="text-lg font-semibold text-palette-navy">Brand Personality</h3>
                 </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  {/* Tone */}
+                  <div className="space-y-3">
+                    <Label htmlFor="tone" className="text-palette-navy flex items-center gap-2 text-sm font-semibold">
+                      <Megaphone className="h-4 w-4 text-gray-600" />
+                      Tone
+                      <span className="text-red-500 font-semibold">*</span>
+                    </Label>
+                    <Textarea
+                      id="tone"
+                      value={brandDna.brandIdentity?.tone || ''}
+                      onChange={(e) => handleChange('tone', e.target.value)}
+                      placeholder="Brand tone (e.g., Professional, Casual, Friendly)"
+                      className="bg-white border-2 border-gray-200 hover:border-gray-300 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 min-h-[100px] placeholder:text-gray-400 transition-all resize-y"
+                    />
+                  </div>
 
-                {/* Energy */}
-                <div className="space-y-2.5">
-                  <Label htmlFor="energy" className="text-palette-navy flex items-center gap-2 text-sm font-semibold">
-                    <Brain className="h-4 w-4 text-black" />
-                    Energy
-                  </Label>
-                  <Textarea
-                    id="energy"
-                    value={brandDna.brandIdentity?.energy || ''}
-                    onChange={(e) => handleChange('energy', e.target.value)}
-                    placeholder="Brand energy (e.g., Energetic, Calm, Professional, Playful)"
-                    className="bg-white/60 border-gray-200/60 hover:border-gray-300/80 focus:border-gray-400 focus:ring-2 focus:ring-gray-400/20 min-h-[80px] placeholder:text-gray-400 transition-all resize-y shadow-sm"
-                  />
+                  {/* Energy */}
+                  <div className="space-y-3">
+                    <Label htmlFor="energy" className="text-palette-navy flex items-center gap-2 text-sm font-semibold">
+                      <Brain className="h-4 w-4 text-gray-600" />
+                      Energy
+                      <span className="text-red-500 font-semibold">*</span>
+                    </Label>
+                    <Textarea
+                      id="energy"
+                      value={brandDna.brandIdentity?.energy || ''}
+                      onChange={(e) => handleChange('energy', e.target.value)}
+                      placeholder="Brand energy (e.g., Energetic, Calm, Professional, Playful)"
+                      className="bg-white border-2 border-gray-200 hover:border-gray-300 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20 min-h-[100px] placeholder:text-gray-400 transition-all resize-y"
+                    />
+                  </div>
                 </div>
               </div>
 
-              {/* Chip-based Questions */}
-              {/* Core Values */}
-              <div className="space-y-2.5">
-                <Label htmlFor="values" className="text-palette-navy flex items-center gap-2 text-sm font-semibold">
-                  <Shield className="h-4 w-4 text-black" />
-                  Core Values <span className="text-xs text-gray-500 font-normal">{selectedValues.length} / {MAX_CHIP_SELECTIONS}</span>
-                </Label>
+              {/* Core Values Section */}
+              <div className="bg-white border border-gray-200 rounded-xl p-6 shadow-sm">
+                <div className="flex items-center gap-2 mb-6">
+                  <div className="p-2 bg-gradient-to-br from-amber-50 to-amber-100 rounded-lg">
+                    <Shield className="h-5 w-5 text-amber-600" />
+                  </div>
+                  <div className="flex-1">
+                    <h3 className="text-lg font-semibold text-palette-navy flex items-center gap-2">
+                      Core Values
+                      <span className="text-red-500 font-semibold">*</span>
+                    </h3>
+                    <p className="text-xs text-gray-500 mt-1">Select up to {MAX_CHIP_SELECTIONS} values that represent your brand</p>
+                  </div>
+                  <Badge variant="outline" className="text-sm font-medium border-gray-300 bg-gray-50">
+                    {selectedValues.length} / {MAX_CHIP_SELECTIONS}
+                  </Badge>
+                </div>
+                <div className="space-y-4">
                   <MultiSelectChips
                     options={VALUES_OPTIONS}
                     selected={selectedValues}
                     onChange={handleValuesChipsChange}
                     colorClass="bg-palette-navy"
                   />
-                <Input
-                  id="values"
-                  value={valuesInput}
-                  onChange={(e) => setValuesInput(e.target.value)}
-                  onKeyDown={handleAddValueChip}
-                  placeholder="Type and press Enter to add a custom value..."
-                  className="bg-transparent border-0 hover:border-0 focus:border-0 focus:ring-0 placeholder:text-gray-400 text-sm transition-all shadow-none"
-                />
+                  <div className="pt-2 border-t border-gray-100">
+                    <Input
+                      id="values"
+                      value={valuesInput}
+                      onChange={(e) => setValuesInput(e.target.value)}
+                      onKeyDown={handleAddValueChip}
+                      placeholder="Type and press Enter to add a custom value..."
+                      className="bg-white border-2 border-gray-200 hover:border-gray-300 focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 placeholder:text-gray-400 transition-all h-10"
+                    />
+                  </div>
+                </div>
               </div>
-            </div>
-            </div>
             </div>
           </TabsContent>
 
           {/* Target Audience Tab */}
           <TabsContent value="target-audience" className="mt-0">
-            <div className="space-y-12">
-              {/* Target Audience & Voice */}
-            <div className="space-y-5">
-              <div className="flex items-center gap-3 pb-2 border-b border-gray-200/60">
-              <div className="w-9 h-9 bg-gradient-to-br from-green-500 to-green-600 rounded-lg flex items-center justify-center">
-                <Users className="h-5 w-5 text-white" />
-                </div>
-                <div>
-                <h3 className="text-palette-navy text-lg font-semibold">Target Audience</h3>
-                <p className="text-xs text-gray-500 mt-0.5">Who you&apos;re speaking to</p>
-                </div>
-              </div>
-            
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-              {/* Target Audience - Using Form Component */}
-              <div className="space-y-6 md:col-span-2">
-                <TargetAudienceForm
-                  data={targetAudienceFormData}
-                  onChange={(data) => {
-                    setTargetAudienceFormData(data)
-                      setHasUnsavedChanges(true)
-                    }}
-                  showFullForm={true}
-                  />
-                </div>
-              </div>
-            </div>
-            </div>
+            <TargetAudienceForm
+              data={targetAudienceFormData}
+              onChange={(data) => {
+                setTargetAudienceFormData(data)
+                setHasUnsavedChanges(true)
+              }}
+              showFullForm={true}
+            />
           </TabsContent>
 
           {/* Content Guidelines Tab */}
           <TabsContent value="content-guidelines" className="mt-0">
-            <div className="space-y-12">
-              {/* Content Guidelines */}
-            <div className="space-y-5">
-              <div className="flex items-center gap-3 pb-2 border-b border-gray-200/60">
-              <div className="w-9 h-9 bg-gradient-to-br from-purple-500 to-purple-600 rounded-lg flex items-center justify-center">
-                <FileText className="h-5 w-5 text-white" />
-                </div>
-                <div>
-                <h3 className="text-palette-navy text-lg font-semibold">Content Guidelines</h3>
-                <p className="text-xs text-gray-500 mt-0.5">Guide AI content generation for social media platforms</p>
-                </div>
-              </div>
-              <ContentGuidelinesForm
-                data={contentGuidelinesFormData}
-                onChange={(data) => {
-                  setContentGuidelinesFormData(data)
-                      setHasUnsavedChanges(true)
-                    }}
-                showFullForm={true}
-                showCampaignFields={false}
-                />
-            </div>
-            </div>
+            <ContentGuidelinesForm
+              data={contentGuidelinesFormData}
+              onChange={(data) => {
+                setContentGuidelinesFormData(data)
+                setHasUnsavedChanges(true)
+              }}
+              showFullForm={true}
+              showCampaignFields={false}
+            />
           </TabsContent>
+
         </Tabs>
       </div>
 

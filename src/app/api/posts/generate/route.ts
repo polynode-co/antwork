@@ -6,6 +6,58 @@ import { BrandDNA } from '@/types/database';
 const adminDb = getAdminDb();
 
 /**
+ * Format business context data for prompt from BrandDNA structure
+ */
+function formatBusinessContextForPrompt(brandDna: BrandDNA): string {
+  const parts: string[] = []
+  const brandIdentity = brandDna.brandIdentity
+
+  if (!brandIdentity) return ''
+
+  // Products & Services
+  if (brandIdentity.products && brandIdentity.products.length > 0) {
+    const productsList = brandIdentity.products.map((p, idx) => {
+      const features = Array.isArray(p.keyFeatures) ? p.keyFeatures.join(', ') : p.keyFeatures || ''
+      const benefits = Array.isArray(p.benefits) ? p.benefits.join(', ') : p.benefits || ''
+      return `${idx + 1}. ${p.name}: ${p.description}${features ? ` | Features: ${features}` : ''}${benefits ? ` | Benefits: ${benefits}` : ''}${p.pricing ? ` | Pricing: ${p.pricing}` : ''}`
+    }).join('\n')
+    parts.push(`PRODUCTS/SERVICES:\n${productsList}`)
+  }
+
+  // Case Studies
+  if (brandIdentity.caseStudies && brandIdentity.caseStudies.length > 0) {
+    const caseStudiesList = brandIdentity.caseStudies.map((cs, idx) => {
+      return `${idx + 1}. ${cs.customerName} (${cs.industry}): Problem - ${cs.problem} | Solution - ${cs.solution} | Results - ${cs.results}`
+    }).join('\n')
+    parts.push(`CUSTOMER SUCCESS STORIES:\n${caseStudiesList}`)
+  }
+
+  // Metrics
+  if (brandIdentity.metrics && brandIdentity.metrics.length > 0) {
+    const metricsList = brandIdentity.metrics.map(m => m.description).join(', ')
+    parts.push(`KEY METRICS: ${metricsList}`)
+  }
+
+  // Recent News
+  if (brandIdentity.recentNews && brandIdentity.recentNews.length > 0) {
+    const newsList = brandIdentity.recentNews.map((n, idx) => {
+      return `${idx + 1}. [${n.date}] ${n.headline}: ${n.details}`
+    }).join('\n')
+    parts.push(`RECENT NEWS & MILESTONES:\n${newsList}`)
+  }
+
+  // Content Assets
+  if (brandIdentity.contentAssets && brandIdentity.contentAssets.length > 0) {
+    const assetsList = brandIdentity.contentAssets.map((a, idx) => {
+      return `${idx + 1}. [${a.type.toUpperCase()}] ${a.title}: ${a.summary}${a.url ? ` | URL: ${a.url}` : ''}`
+    }).join('\n')
+    parts.push(`CONTENT ASSETS TO REFERENCE:\n${assetsList}`)
+  }
+
+  return parts.length > 0 ? parts.join('\n\n') : ''
+}
+
+/**
  * Format target audience data for prompt from BrandDNA structure
  */
 function formatTargetAudienceForPrompt(brandDna: BrandDNA, fallbackAudience?: string): string {
@@ -169,6 +221,9 @@ export async function POST(req: NextRequest) {
     const contentAngle = CONTENT_ANGLES[randomIndex];
     const hookStyle = HOOK_STYLES[randomIndex];
 
+    // Format business context
+    const businessContext = formatBusinessContextForPrompt(brandDna)
+
     // Build the prompt with brand context and variety instructions
     const prompt = `You are a social media content creator. Generate a unique social media post based on the following:
 
@@ -186,6 +241,8 @@ BRAND PROFILE:
 ${brandDna.contentGuidelines?.doNotMention ? `- DO NOT MENTION: ${brandDna.contentGuidelines.doNotMention}` : ''}
 ${brandDna.brandIdentity?.website ? `- Website: ${brandDna.brandIdentity.website}` : ''}
 
+${businessContext ? `BUSINESS CONTEXT (USE THIS REAL DATA TO GROUND YOUR CONTENT - REFERENCE SPECIFIC PRODUCTS, CUSTOMERS, METRICS, AND NEWS):\n${businessContext}\n` : ''}
+
 CAMPAIGN:
 - Name: ${campaign?.name || 'General Content'}
 - Description: ${campaign?.description || 'N/A'}
@@ -201,6 +258,7 @@ ${length && length.trim() ? `- Length: ${length} (strictly adhere to this length
 ${contentTheme && contentTheme.trim() ? `- Content Theme: ${contentTheme} (focus on this theme)` : ''}
 - Make this post UNIQUE and DIFFERENT from others in the campaign
 - Match the brand's values (${Array.isArray(brandDna.brandIdentity?.values) ? brandDna.brandIdentity.values.join(', ') : (brandDna.brandIdentity?.values || 'N/A')})
+${businessContext ? '- CRITICAL: Use REAL data from the Business Context section above. Reference specific products, customer stories, metrics, or news when relevant. DO NOT make up or fabricate information.' : ''}
 ${includeHashtags === 'never' ? '- DO NOT include any hashtags in this post' : includeHashtags === 'always' ? '- MUST include relevant hashtags at the end of the post' : '- Include relevant hashtags if appropriate'}
 - IMPORTANT: Write a COMPLETE, FINISHED post - do not cut off mid-sentence
 - Complete all thoughts and ideas - never truncate the message
