@@ -1,6 +1,6 @@
 'use client'
 
-import React from 'react'
+import React, { useState } from 'react'
 import Image from 'next/image'
 import { 
   FileText,
@@ -32,6 +32,8 @@ import {
   isVideoUrl,
   getPostPlatformAccounts
 } from './table-utils'
+import { canEditOrDeletePost } from '@/lib/utils'
+import { MediaPreviewDialog } from './media-preview-dialog'
 
 interface PublicationsTableProps {
   rows: PostPlatformRow[]
@@ -139,14 +141,25 @@ export function PublicationsTable({
   postPlatformCounts,
   postColorMap
 }: PublicationsTableProps) {
+  const [previewMedia, setPreviewMedia] = useState<{ urls: string[]; initialIndex: number } | null>(null)
+
   const handleHeaderClick = (column: 'date' | 'status' | 'platform') => {
     onSortChange(column)
   }
 
+  const handleMediaClick = (e: React.MouseEvent, mediaUrls: string[], clickedIndex: number) => {
+    e.preventDefault()
+    e.stopPropagation()
+    if (mediaUrls && mediaUrls.length > 0) {
+      setPreviewMedia({ urls: mediaUrls, initialIndex: Math.min(clickedIndex, mediaUrls.length - 1) })
+    }
+  }
+
   return (
-    <Card className="border-gray-200 bg-white shadow-sm overflow-hidden">
-      <CardContent className="p-0">
-        <Table>
+    <>
+      <Card className="border-gray-200 bg-white shadow-sm overflow-hidden">
+        <CardContent className="p-0">
+          <Table>
           <TableHeader>
             <TableRow className="border-b border-gray-200 bg-gradient-to-r from-gray-50 to-gray-50/80">
               <TableHead 
@@ -303,15 +316,21 @@ export function PublicationsTable({
                             {post.content.mediaUrls.slice(0, 3).map((url, idx) => {
                               const isVideo = isVideoUrl(url)
                               return (
-                                <div
+                                <button
                                   key={idx}
-                                  className="w-10 h-10 rounded border-2 border-white bg-gray-100 overflow-hidden relative group"
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.preventDefault()
+                                    e.stopPropagation()
+                                    handleMediaClick(e, post.content.mediaUrls!, idx)
+                                  }}
+                                  className="w-10 h-10 rounded border-2 border-white bg-gray-100 overflow-hidden relative group cursor-pointer hover:scale-105 transition-transform"
                                 >
                                   {isVideo ? (
                                     <>
                                       <video
                                         src={url}
-                                        className="w-full h-full object-cover"
+                                        className="w-full h-full object-cover pointer-events-none"
                                         preload="metadata"
                                         muted
                                         playsInline
@@ -320,7 +339,7 @@ export function PublicationsTable({
                                           target.style.display = 'none'
                                         }}
                                       />
-                                      <div className="absolute inset-0 flex items-center justify-center bg-black/20 group-hover:bg-black/30 transition-colors">
+                                      <div className="absolute inset-0 flex items-center justify-center bg-black/20 group-hover:bg-black/30 transition-colors pointer-events-none">
                                         <div className="w-4 h-4 bg-white/90 rounded-full flex items-center justify-center">
                                           <Play className="h-2.5 w-2.5 text-gray-900 ml-0.5" fill="currentColor" />
                                         </div>
@@ -332,21 +351,29 @@ export function PublicationsTable({
                                       alt={`Media ${idx + 1}`}
                                       width={40}
                                       height={40}
-                                      className="w-full h-full object-cover"
+                                      className="w-full h-full object-cover pointer-events-none"
                                       onError={(e) => {
                                         const target = e.target as HTMLImageElement
                                         target.style.display = 'none'
                                       }}
                                     />
                                   )}
-                                </div>
+                                </button>
                               )
                             })}
                           </div>
                           {post.content.mediaUrls.length > 3 && (
-                            <span className="text-xs text-gray-500 font-medium">
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.preventDefault()
+                                e.stopPropagation()
+                                handleMediaClick(e, post.content.mediaUrls!, 3)
+                              }}
+                              className="text-xs text-gray-500 font-medium hover:text-gray-700 cursor-pointer"
+                            >
                               +{post.content.mediaUrls.length - 3}
-                            </span>
+                            </button>
                           )}
                         </div>
                       ) : (
@@ -400,32 +427,52 @@ export function PublicationsTable({
                         )}
 
                         {/* Edit Post */}
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-purple-50 hover:text-purple-600 rounded-md"
-                          onClick={(e) => {
-                            e.stopPropagation()
-                            onEditPost(post)
-                          }}
-                          title="Edit Post"
-                        >
-                          <Edit className="h-4 w-4" />
-                        </Button>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-purple-50 hover:text-purple-600 rounded-md disabled:opacity-30 disabled:cursor-not-allowed"
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                if (canEditOrDeletePost(post)) {
+                                  onEditPost(post)
+                                }
+                              }}
+                              disabled={!canEditOrDeletePost(post)}
+                              title={canEditOrDeletePost(post) ? "Edit Post" : "Cannot edit published or failed posts"}
+                            >
+                              <Edit className="h-4 w-4" />
+                            </Button>
+                          </TooltipTrigger>
+                          <TooltipContent>
+                            <p>{canEditOrDeletePost(post) ? "Edit Post" : "Cannot edit published or failed posts"}</p>
+                          </TooltipContent>
+                        </Tooltip>
 
                         {/* Delete Post */}
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-red-50 hover:text-red-600 rounded-md"
-                          onClick={(e) => {
-                            e.stopPropagation()
-                            onDeletePost(post)
-                          }}
-                          title="Delete Post"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-red-50 hover:text-red-600 rounded-md disabled:opacity-30 disabled:cursor-not-allowed"
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                if (canEditOrDeletePost(post)) {
+                                  onDeletePost(post)
+                                }
+                              }}
+                              disabled={!canEditOrDeletePost(post)}
+                              title={canEditOrDeletePost(post) ? "Delete Post" : "Cannot delete published or failed posts"}
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          </TooltipTrigger>
+                          <TooltipContent>
+                            <p>{canEditOrDeletePost(post) ? "Delete Post" : "Cannot delete published or failed posts"}</p>
+                          </TooltipContent>
+                        </Tooltip>
                       </div>
                     </TableCell>
                   </TableRow>
@@ -436,6 +483,17 @@ export function PublicationsTable({
         </Table>
       </CardContent>
     </Card>
+    
+    {/* Media Preview Dialog - rendered outside Card to avoid overflow issues */}
+    {previewMedia && (
+      <MediaPreviewDialog
+        mediaUrls={previewMedia.urls}
+        initialIndex={previewMedia.initialIndex}
+        open={!!previewMedia}
+        onOpenChange={(open) => !open && setPreviewMedia(null)}
+      />
+    )}
+    </>
   )
 }
 

@@ -75,7 +75,9 @@ const nextConfig = {
       'i.pinimg.com',
       'cdn.discordapp.com',
       'images.unsplash.com',
-      'commondatastorage.googleapis.com'
+      'commondatastorage.googleapis.com',
+      'localhost',
+      '127.0.0.1',
     ],
     remotePatterns: [
       {
@@ -177,6 +179,26 @@ const nextConfig = {
       {
         protocol: 'https',
         hostname: 'commondatastorage.googleapis.com',
+      },
+      {
+        protocol: 'https',
+        hostname: '*.ngrok-free.dev',
+      },
+      {
+        protocol: 'https',
+        hostname: '*.ngrok.io',
+      },
+      {
+        protocol: 'https',
+        hostname: '*.ngrok.app',
+      },
+      {
+        protocol: 'http',
+        hostname: 'localhost',
+      },
+      {
+        protocol: 'http',
+        hostname: '127.0.0.1',
       },
     ],
   },

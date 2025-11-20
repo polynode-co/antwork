@@ -1,22 +1,342 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { VertexAI } from '@google-cloud/vertexai';
 import { getAdminDb } from '@/lib/firebase-admin';
-import { BrandDNA } from '@/types/database';
+import { BrandDNA, ProductService, CaseStudy, BusinessMetric, RecentNews, ContentAsset } from '@/types/database';
 
 const adminDb = getAdminDb();
 
 /**
- * Format business context data for prompt from BrandDNA structure
+ * Retrieve relevant knowledge base items using semantic RAG based on post context
  */
-function formatBusinessContextForPrompt(brandDna: BrandDNA): string {
-  const parts: string[] = []
-  const brandIdentity = brandDna.brandIdentity
+async function retrieveRelevantKnowledgeBase(
+  brandDna: BrandDNA,
+  context: {
+    theme?: string;
+    primaryPurpose?: string;
+    contentTheme?: string;
+    campaignDescription?: string;
+  }
+): Promise<{
+  products: ProductService[];
+  caseStudies: CaseStudy[];
+  metrics: BusinessMetric[];
+  recentNews: RecentNews[];
+  contentAssets: ContentAsset[];
+}> {
+  const brandIdentity = brandDna.brandIdentity;
+  if (!brandIdentity) {
+    return {
+      products: [],
+      caseStudies: [],
+      metrics: [],
+      recentNews: [],
+      contentAssets: [],
+    };
+  }
 
-  if (!brandIdentity) return ''
+  // If no knowledge base data exists, return empty
+  const hasKnowledgeBase = 
+    (brandIdentity.products && brandIdentity.products.length > 0) ||
+    (brandIdentity.caseStudies && brandIdentity.caseStudies.length > 0) ||
+    (brandIdentity.metrics && brandIdentity.metrics.length > 0) ||
+    (brandIdentity.recentNews && brandIdentity.recentNews.length > 0) ||
+    (brandIdentity.contentAssets && brandIdentity.contentAssets.length > 0);
+
+  if (!hasKnowledgeBase) {
+    return {
+      products: brandIdentity.products || [],
+      caseStudies: brandIdentity.caseStudies || [],
+      metrics: brandIdentity.metrics || [],
+      recentNews: brandIdentity.recentNews || [],
+      contentAssets: brandIdentity.contentAssets || [],
+    };
+  }
+
+  // Build context string for semantic matching
+  const contextString = [
+    context.theme && `Theme: ${context.theme}`,
+    context.primaryPurpose && `Purpose: ${context.primaryPurpose}`,
+    context.contentTheme && `Content Theme: ${context.contentTheme}`,
+    context.campaignDescription && `Campaign: ${context.campaignDescription}`,
+  ].filter(Boolean).join(', ');
+
+  // If no specific context provided, return all knowledge base data
+  if (!contextString) {
+    return {
+      products: brandIdentity.products || [],
+      caseStudies: brandIdentity.caseStudies || [],
+      metrics: brandIdentity.metrics || [],
+      recentNews: brandIdentity.recentNews || [],
+      contentAssets: brandIdentity.contentAssets || [],
+    };
+  }
+
+  try {
+    const model = vertexAI.getGenerativeModel({
+      model: 'gemini-2.5-flash',
+    });
+
+    // Prepare all knowledge base items for semantic matching
+    const allItems = {
+      products: (brandIdentity.products || []).map((p, idx) => ({
+        index: idx,
+        text: `${p.name}: ${p.description} ${Array.isArray(p.keyFeatures) ? p.keyFeatures.join(', ') : ''} ${Array.isArray(p.benefits) ? p.benefits.join(', ') : ''}`,
+        item: p,
+      })),
+      caseStudies: (brandIdentity.caseStudies || []).map((cs, idx) => ({
+        index: idx,
+        text: `${cs.customerName} (${cs.industry}): ${cs.problem} ${cs.solution} ${cs.results}`,
+        item: cs,
+      })),
+      metrics: (brandIdentity.metrics || []).map((m, idx) => ({
+        index: idx,
+        text: m.description,
+        item: m,
+      })),
+      recentNews: (brandIdentity.recentNews || []).map((n, idx) => ({
+        index: idx,
+        text: `${n.headline}: ${n.details}`,
+        item: n,
+      })),
+      contentAssets: (brandIdentity.contentAssets || []).map((a, idx) => ({
+        index: idx,
+        text: `${a.title}: ${a.summary}`,
+        item: a,
+      })),
+    };
+
+    // Build prompt for semantic retrieval
+    const retrievalPrompt = `You are a semantic search system. Given the post context and available knowledge base items, select the MOST RELEVANT items that would help create grounded, accurate content.
+
+POST CONTEXT:
+${contextString}
+
+AVAILABLE KNOWLEDGE BASE ITEMS:
+
+PRODUCTS/SERVICES:
+${allItems.products.map((p, idx) => `${idx}: ${p.text}`).join('\n') || 'None'}
+
+CUSTOMER SUCCESS STORIES:
+${allItems.caseStudies.map((cs, idx) => `${idx}: ${cs.text}`).join('\n') || 'None'}
+
+METRICS:
+${allItems.metrics.map((m, idx) => `${idx}: ${m.text}`).join('\n') || 'None'}
+
+RECENT NEWS:
+${allItems.recentNews.map((n, idx) => `${idx}: ${n.text}`).join('\n') || 'None'}
+
+CONTENT ASSETS:
+${allItems.contentAssets.map((a, idx) => `${idx}: ${a.text}`).join('\n') || 'None'}
+
+Select the MOST RELEVANT items that directly relate to the post context. Prioritize:
+- Items that match the theme/purpose
+- Items that provide concrete examples or proof points
+- Items that are recent or timely
+- Items that would make the post more credible and grounded
+
+CRITICAL: Return ONLY valid JSON with no extra text, comments, or markdown. Use this exact format:
+{
+  "products": [0, 2],
+  "caseStudies": [1],
+  "metrics": [0],
+  "recentNews": [0, 1],
+  "contentAssets": []
+}
+
+If no items are relevant, return empty arrays. Ensure all strings are properly quoted and all brackets/braces are closed.`;
+
+    const result = await model.generateContent({
+      contents: [{
+        role: 'user',
+        parts: [{ text: retrievalPrompt }]
+      }],
+      generationConfig: {
+        temperature: 0.1, // Low temperature for consistent retrieval
+        maxOutputTokens: 1024,
+        topP: 0.95,
+        topK: 40,
+        responseMimeType: 'application/json', // Force JSON response format
+      },
+    });
+
+    const response = result.response;
+    const generatedText = response.candidates?.[0]?.content?.parts?.[0]?.text || '';
+    
+    if (!generatedText) {
+      console.warn('No response from semantic retrieval, using all knowledge base items');
+      return {
+        products: brandIdentity.products || [],
+        caseStudies: brandIdentity.caseStudies || [],
+        metrics: brandIdentity.metrics || [],
+        recentNews: brandIdentity.recentNews || [],
+        contentAssets: brandIdentity.contentAssets || [],
+      };
+    }
+
+    // Parse JSON response (may have markdown code blocks)
+    let parsed: {
+      products?: number[];
+      caseStudies?: number[];
+      metrics?: number[];
+      recentNews?: number[];
+      contentAssets?: number[];
+    } = {};
+
+    try {
+      // Clean and extract JSON from response
+      let jsonText = generatedText.trim();
+      
+      // Remove markdown code blocks
+      jsonText = jsonText.replace(/```json\s*/gi, '').replace(/```\s*$/g, '').trim();
+      
+      // Try to find JSON object boundaries if there's extra text
+      const jsonMatch = jsonText.match(/\{[\s\S]*\}/);
+      if (jsonMatch) {
+        jsonText = jsonMatch[0];
+      }
+      
+      // Fix common JSON issues
+      // 1. Remove any text before the first {
+      const firstBrace = jsonText.indexOf('{');
+      if (firstBrace > 0) {
+        jsonText = jsonText.substring(firstBrace);
+      }
+      
+      // 2. Remove any text after the last }
+      const lastBrace = jsonText.lastIndexOf('}');
+      if (lastBrace !== -1 && lastBrace < jsonText.length - 1) {
+        jsonText = jsonText.substring(0, lastBrace + 1);
+      }
+      
+      // 3. Fix unterminated strings by finding and closing them
+      let fixedText = '';
+      let inString = false;
+      let escapeNext = false;
+      
+      for (let i = 0; i < jsonText.length; i++) {
+        const char = jsonText[i];
+        
+        if (escapeNext) {
+          fixedText += char;
+          escapeNext = false;
+          continue;
+        }
+        
+        if (char === '\\') {
+          fixedText += char;
+          escapeNext = true;
+          continue;
+        }
+        
+        if (char === '"') {
+          inString = !inString;
+          fixedText += char;
+          continue;
+        }
+        
+        fixedText += char;
+      }
+      
+      // If we ended in a string, close it
+      if (inString) {
+        fixedText += '"';
+      }
+      
+      jsonText = fixedText;
+      
+      // 4. Fix incomplete arrays/objects
+      const openBraces = (jsonText.match(/\{/g) || []).length;
+      const closeBraces = (jsonText.match(/\}/g) || []).length;
+      const openBrackets = (jsonText.match(/\[/g) || []).length;
+      const closeBrackets = (jsonText.match(/\]/g) || []).length;
+      
+      // Close unclosed arrays first (they're inside objects)
+      for (let i = 0; i < (openBrackets - closeBrackets); i++) {
+        jsonText += ']';
+      }
+      
+      // Close unclosed objects
+      for (let i = 0; i < (openBraces - closeBraces); i++) {
+        jsonText += '}';
+      }
+      
+      // 5. Fix trailing commas before closing brackets/braces
+      jsonText = jsonText.replace(/,(\s*[}\]])/g, '$1');
+      
+      // 6. Remove any trailing incomplete property names (e.g., "products": [)
+      jsonText = jsonText.replace(/,\s*"[^"]*"\s*:\s*$/, '');
+      jsonText = jsonText.replace(/,\s*"[^"]*"\s*:\s*\[?\s*$/, '');
+      
+      // Try parsing
+      parsed = JSON.parse(jsonText);
+      
+      // Validate parsed structure
+      if (typeof parsed !== 'object' || parsed === null) {
+        throw new Error('Parsed result is not an object');
+      }
+      
+    } catch (error) {
+      console.warn('Failed to parse semantic retrieval response, using all knowledge base items:', error);
+      console.warn('Raw response:', generatedText.substring(0, 500)); // Log first 500 chars for debugging
+      return {
+        products: brandIdentity.products || [],
+        caseStudies: brandIdentity.caseStudies || [],
+        metrics: brandIdentity.metrics || [],
+        recentNews: brandIdentity.recentNews || [],
+        contentAssets: brandIdentity.contentAssets || [],
+      };
+    }
+
+    // Retrieve selected items
+    const selected = {
+      products: (parsed.products || []).map((idx: number) => allItems.products[idx]?.item).filter(Boolean) as ProductService[],
+      caseStudies: (parsed.caseStudies || []).map((idx: number) => allItems.caseStudies[idx]?.item).filter(Boolean) as CaseStudy[],
+      metrics: (parsed.metrics || []).map((idx: number) => allItems.metrics[idx]?.item).filter(Boolean) as BusinessMetric[],
+      recentNews: (parsed.recentNews || []).map((idx: number) => allItems.recentNews[idx]?.item).filter(Boolean) as RecentNews[],
+      contentAssets: (parsed.contentAssets || []).map((idx: number) => allItems.contentAssets[idx]?.item).filter(Boolean) as ContentAsset[],
+    };
+
+    console.log('📚 Semantic RAG retrieval:', {
+      theme: context.theme,
+      purpose: context.primaryPurpose,
+      selected: {
+        products: selected.products.length,
+        caseStudies: selected.caseStudies.length,
+        metrics: selected.metrics.length,
+        recentNews: selected.recentNews.length,
+        contentAssets: selected.contentAssets.length,
+      },
+    });
+
+    return selected;
+  } catch (error) {
+    console.error('Error in semantic RAG retrieval, falling back to all knowledge base items:', error);
+    // Fallback to all items if retrieval fails
+    return {
+      products: brandIdentity.products || [],
+      caseStudies: brandIdentity.caseStudies || [],
+      metrics: brandIdentity.metrics || [],
+      recentNews: brandIdentity.recentNews || [],
+      contentAssets: brandIdentity.contentAssets || [],
+    };
+  }
+}
+
+/**
+ * Format business context data for prompt from retrieved knowledge base items
+ */
+function formatBusinessContextForPrompt(kbItems: {
+  products: ProductService[];
+  caseStudies: CaseStudy[];
+  metrics: BusinessMetric[];
+  recentNews: RecentNews[];
+  contentAssets: ContentAsset[];
+}): string {
+  const parts: string[] = []
 
   // Products & Services
-  if (brandIdentity.products && brandIdentity.products.length > 0) {
-    const productsList = brandIdentity.products.map((p, idx) => {
+  if (kbItems.products && kbItems.products.length > 0) {
+    const productsList = kbItems.products.map((p, idx) => {
       const features = Array.isArray(p.keyFeatures) ? p.keyFeatures.join(', ') : p.keyFeatures || ''
       const benefits = Array.isArray(p.benefits) ? p.benefits.join(', ') : p.benefits || ''
       return `${idx + 1}. ${p.name}: ${p.description}${features ? ` | Features: ${features}` : ''}${benefits ? ` | Benefits: ${benefits}` : ''}${p.pricing ? ` | Pricing: ${p.pricing}` : ''}`
@@ -25,30 +345,30 @@ function formatBusinessContextForPrompt(brandDna: BrandDNA): string {
   }
 
   // Case Studies
-  if (brandIdentity.caseStudies && brandIdentity.caseStudies.length > 0) {
-    const caseStudiesList = brandIdentity.caseStudies.map((cs, idx) => {
+  if (kbItems.caseStudies && kbItems.caseStudies.length > 0) {
+    const caseStudiesList = kbItems.caseStudies.map((cs, idx) => {
       return `${idx + 1}. ${cs.customerName} (${cs.industry}): Problem - ${cs.problem} | Solution - ${cs.solution} | Results - ${cs.results}`
     }).join('\n')
     parts.push(`CUSTOMER SUCCESS STORIES:\n${caseStudiesList}`)
   }
 
   // Metrics
-  if (brandIdentity.metrics && brandIdentity.metrics.length > 0) {
-    const metricsList = brandIdentity.metrics.map(m => m.description).join(', ')
+  if (kbItems.metrics && kbItems.metrics.length > 0) {
+    const metricsList = kbItems.metrics.map(m => m.description).join(', ')
     parts.push(`KEY METRICS: ${metricsList}`)
   }
 
   // Recent News
-  if (brandIdentity.recentNews && brandIdentity.recentNews.length > 0) {
-    const newsList = brandIdentity.recentNews.map((n, idx) => {
+  if (kbItems.recentNews && kbItems.recentNews.length > 0) {
+    const newsList = kbItems.recentNews.map((n, idx) => {
       return `${idx + 1}. [${n.date}] ${n.headline}: ${n.details}`
     }).join('\n')
     parts.push(`RECENT NEWS & MILESTONES:\n${newsList}`)
   }
 
   // Content Assets
-  if (brandIdentity.contentAssets && brandIdentity.contentAssets.length > 0) {
-    const assetsList = brandIdentity.contentAssets.map((a, idx) => {
+  if (kbItems.contentAssets && kbItems.contentAssets.length > 0) {
+    const assetsList = kbItems.contentAssets.map((a, idx) => {
       return `${idx + 1}. [${a.type.toUpperCase()}] ${a.title}: ${a.summary}${a.url ? ` | URL: ${a.url}` : ''}`
     }).join('\n')
     parts.push(`CONTENT ASSETS TO REFERENCE:\n${assetsList}`)
@@ -171,7 +491,8 @@ export async function POST(req: NextRequest) {
       primaryPurpose,
       toneOfVoice,
       length,
-      includeHashtags
+      includeHashtags,
+      format // Array of formats like ['Text', 'Image']
     } = body;
 
     console.log('Gemini API Request:', { 
@@ -221,8 +542,21 @@ export async function POST(req: NextRequest) {
     const contentAngle = CONTENT_ANGLES[randomIndex];
     const hookStyle = HOOK_STYLES[randomIndex];
 
-    // Format business context
-    const businessContext = formatBusinessContextForPrompt(brandDna)
+    // Retrieve relevant knowledge base items using semantic RAG
+    const relevantKBItems = await retrieveRelevantKnowledgeBase(brandDna, {
+      theme: contentTheme,
+      primaryPurpose,
+      contentTheme,
+      campaignDescription: campaign?.description,
+    });
+
+    // Format business context from retrieved knowledge base items
+    const businessContext = formatBusinessContextForPrompt(relevantKBItems)
+
+    // Check content format - support both old format names and new format names
+    const formats = Array.isArray(format) ? format : format ? [format] : ['Text-only'];
+    const needsImage = formats.includes('Text+Image') || formats.includes('Image') || formats.some(f => f.toLowerCase().includes('image'));
+    const needsText = formats.includes('Text-only') || formats.includes('Text+Image') || formats.includes('Text') || formats.length === 0;
 
     // Build the prompt with brand context and variety instructions
     const prompt = `You are a social media content creator. Generate a unique social media post based on the following:
@@ -241,7 +575,19 @@ BRAND PROFILE:
 ${brandDna.contentGuidelines?.doNotMention ? `- DO NOT MENTION: ${brandDna.contentGuidelines.doNotMention}` : ''}
 ${brandDna.brandIdentity?.website ? `- Website: ${brandDna.brandIdentity.website}` : ''}
 
-${businessContext ? `BUSINESS CONTEXT (USE THIS REAL DATA TO GROUND YOUR CONTENT - REFERENCE SPECIFIC PRODUCTS, CUSTOMERS, METRICS, AND NEWS):\n${businessContext}\n` : ''}
+${businessContext ? `KNOWLEDGE BASE CONTEXT (RAG-RETRIEVED RELEVANT DATA - USE THIS REAL DATA TO GROUND YOUR CONTENT):
+${businessContext}
+
+CRITICAL INSTRUCTIONS FOR USING KNOWLEDGE BASE DATA:
+- These items were specifically selected because they are RELEVANT to this post's theme and purpose
+- You MUST reference specific products, customer stories, metrics, or news from the Knowledge Base Context above
+- Use REAL names, facts, and details from the Knowledge Base - DO NOT make up or fabricate information
+- When the theme is "Customer Stories" or "Case Studies", prioritize using the actual customer success stories listed above
+- When the theme is "Product Education", reference the specific products/services listed above
+- When the purpose is to "Educate", use concrete metrics and facts from the Knowledge Base
+- Ground your content in these real examples to make it credible and authentic
+
+` : ''}
 
 CAMPAIGN:
 - Name: ${campaign?.name || 'General Content'}
@@ -256,9 +602,10 @@ ${primaryPurpose && primaryPurpose.trim() ? `- Primary Purpose: ${primaryPurpose
 ${toneOfVoice && toneOfVoice.trim() ? `- Tone of Voice: ${toneOfVoice} (use this specific tone throughout)` : `- Match the brand's tone (${Array.isArray(brandDna.contentGuidelines?.toneOfVoice) ? brandDna.contentGuidelines.toneOfVoice.join(', ') : (brandDna.contentGuidelines?.toneOfVoice || 'Professional')})`}
 ${length && length.trim() ? `- Length: ${length} (strictly adhere to this length requirement)` : '- Keep it concise and engaging (ideal for social media)'}
 ${contentTheme && contentTheme.trim() ? `- Content Theme: ${contentTheme} (focus on this theme)` : ''}
+${needsImage ? '- CRITICAL: This post will include an image. Write the text so it either: (1) describes or references what the image shows, (2) provides context for the image, or (3) complements the image content. The text and image should work together to tell a cohesive story.' : ''}
 - Make this post UNIQUE and DIFFERENT from others in the campaign
 - Match the brand's values (${Array.isArray(brandDna.brandIdentity?.values) ? brandDna.brandIdentity.values.join(', ') : (brandDna.brandIdentity?.values || 'N/A')})
-${businessContext ? '- CRITICAL: Use REAL data from the Business Context section above. Reference specific products, customer stories, metrics, or news when relevant. DO NOT make up or fabricate information.' : ''}
+${businessContext ? '- CRITICAL: The Knowledge Base Context above contains RAG-retrieved relevant data. You MUST use this real data to ground your content. Reference specific products, customer stories, metrics, or news from that section. DO NOT make up or fabricate information - only use what is provided in the Knowledge Base Context.' : ''}
 ${includeHashtags === 'never' ? '- DO NOT include any hashtags in this post' : includeHashtags === 'always' ? '- MUST include relevant hashtags at the end of the post' : '- Include relevant hashtags if appropriate'}
 - IMPORTANT: Write a COMPLETE, FINISHED post - do not cut off mid-sentence
 - Complete all thoughts and ideas - never truncate the message
@@ -272,68 +619,191 @@ ${includeHashtags === 'never' ? '- DO NOT include any hashtags in this post' : i
 
 Generate the COMPLETE social media post:`;
 
-    // Initialize Gemini model
-    const model = vertexAI.getGenerativeModel({
+    // Initialize Gemini model for text generation
+    const textModel = vertexAI.getGenerativeModel({
       model: 'gemini-2.5-flash',
     });
 
-    // Generate content with variety
-    const result = await model.generateContent({
-      contents: [{
-        role: 'user',
-        parts: [{ text: prompt }]
-      }],
-      generationConfig: {
-        temperature: 0.9, // Higher temperature for more creativity and variety
-        maxOutputTokens: 8192, // Allow for complete posts (4 chars per token = ~32,000 chars max)
-        topP: 0.95,
-        topK: 40,
-      },
-    });
+    let generatedText = '';
+    let textTokenUsage = { promptTokens: 0, outputTokens: 0, totalTokens: 0, creditsUsed: 0 };
+    let generatedImage: { base64Data?: string; mimeType?: string } | null = null;
+    let imageTokenUsage = { promptTokens: 0, outputTokens: 0, totalTokens: 0, creditsUsed: 0 };
 
-    const response = result.response;
-    const generatedText = response.candidates?.[0]?.content?.parts?.[0]?.text || '';
-    const finishReason = response.candidates?.[0]?.finishReason;
+    // Generate text content if needed
+    if (needsText) {
+      const textResult = await textModel.generateContent({
+        contents: [{
+          role: 'user',
+          parts: [{ text: prompt }]
+        }],
+        generationConfig: {
+          temperature: 0.9, // Higher temperature for more creativity and variety
+          maxOutputTokens: 8192, // Allow for complete posts (4 chars per token = ~32,000 chars max)
+          topP: 0.95,
+          topK: 40,
+        },
+      });
 
-    if (!generatedText) {
-      throw new Error('No content generated from Gemini');
+      const textResponse = textResult.response;
+      generatedText = textResponse.candidates?.[0]?.content?.parts?.[0]?.text || '';
+      const finishReason = textResponse.candidates?.[0]?.finishReason;
+
+      if (!generatedText && needsText) {
+        throw new Error('No text content generated from Gemini');
+      }
+
+      // Extract token usage from the response
+      const usageMetadata = textResponse.usageMetadata;
+      textTokenUsage = {
+        promptTokens: usageMetadata?.promptTokenCount || 0,
+        outputTokens: usageMetadata?.candidatesTokenCount || 0,
+        totalTokens: usageMetadata?.totalTokenCount || (usageMetadata?.promptTokenCount || 0) + (usageMetadata?.candidatesTokenCount || 0),
+        creditsUsed: 0,
+      };
+
+      // Calculate AI credits used for text
+      const { calculateCreditsFromTokens } = await import('@/lib/ai-credits');
+      textTokenUsage.creditsUsed = calculateCreditsFromTokens(textTokenUsage.promptTokens, textTokenUsage.outputTokens);
+
+      // Check if response was truncated
+      if (finishReason === 'MAX_TOKENS') {
+        console.warn(`⚠️ Text response truncated! Generated ${generatedText.length} chars. Consider increasing maxOutputTokens.`);
+      }
+
+      console.log('Gemini Text Response:', generatedText.substring(0, 100) + '...');
     }
 
-    // Extract token usage from the response
-    const usageMetadata = response.usageMetadata;
-    const promptTokens = usageMetadata?.promptTokenCount || 0;
-    const outputTokens = usageMetadata?.candidatesTokenCount || 0;
-    const totalTokens = usageMetadata?.totalTokenCount || promptTokens + outputTokens;
+    // Generate image if needed (only after text is generated for Text+Image format)
+    if (needsImage) {
+      try {
+        // For Text+Image format, we need the text first to create a related image
+        if (!generatedText && needsText) {
+          throw new Error('Text content must be generated first for Text+Image format');
+        }
 
-    // Calculate AI credits used
-    const { calculateCreditsFromTokens } = await import('@/lib/ai-credits');
-    const creditsUsed = calculateCreditsFromTokens(promptTokens, outputTokens);
+        // Initialize Gemini model for image generation
+        const imageModel = vertexAI.getGenerativeModel({
+          model: 'gemini-2.5-flash-image',
+        });
 
-    // Check if response was truncated
-    if (finishReason === 'MAX_TOKENS') {
-      console.warn(`⚠️ Response truncated! Generated ${generatedText.length} chars. Consider increasing maxOutputTokens.`);
+        // Helper function to format brand colors
+        const formatBrandColors = (colors?: { primary?: string; secondary?: string; accent?: string; background?: string; textPrimary?: string; textSecondary?: string }): string => {
+          if (!colors) return 'Professional and modern colors';
+          
+          const colorValues: string[] = [];
+          if (colors.primary) colorValues.push(`Primary: ${colors.primary}`);
+          if (colors.secondary) colorValues.push(`Secondary: ${colors.secondary}`);
+          if (colors.accent) colorValues.push(`Accent: ${colors.accent}`);
+          if (colors.background) colorValues.push(`Background: ${colors.background}`);
+          
+          return colorValues.length > 0 ? colorValues.join(', ') : 'Professional and modern colors';
+        };
+
+        // Build image generation prompt that ensures the image relates to the text content
+        const imagePrompt = `Create a high-quality, engaging social media image that DIRECTLY RELATES to and complements this post:
+
+POST TEXT CONTENT (the image MUST relate to this):
+${generatedText ? generatedText.substring(0, 1000) : 'No text content available'}
+
+BRAND CONTEXT:
+- Brand Name: ${brandDna.brandIdentity?.brandName || 'N/A'}
+- Industry: ${brandDna.brandIdentity?.industry || 'N/A'}
+- Brand Colors: ${formatBrandColors(brandDna.brandIdentity?.branding?.colors)}
+- Brand Tone: ${brandDna.brandIdentity?.tone || 'Professional'}
+
+POST CONTEXT:
+- Theme: ${contentTheme || 'General'}
+- Purpose: ${primaryPurpose || 'Engage'}
+- Target Audience: ${targetAudience || 'General audience'}
+
+CRITICAL REQUIREMENTS:
+- The image MUST directly relate to, illustrate, or complement the post text content above
+- If the text mentions specific products, concepts, or ideas, the image should visually represent them
+- The image should enhance understanding of the text or provide visual context
+- Use brand-appropriate colors and style that match the brand identity
+- Make it suitable for social media (optimized for mobile viewing, typically 1080x1080 or 1200x630)
+- Professional and on-brand design
+- High quality and engaging visual
+- The image should make sense when viewed alongside the text - they should tell a cohesive story`;
+
+        const imageResult = await imageModel.generateContent({
+          contents: [{
+            role: 'user',
+            parts: [{ text: imagePrompt }]
+          }],
+          generationConfig: {
+            temperature: 0.7,
+            maxOutputTokens: 8192,
+            topP: 0.95,
+            topK: 40,
+          },
+        });
+
+        const imageResponse = imageResult.response;
+        
+        // Extract image data from response
+        // Gemini 2.5 Flash Image returns image data in the response
+        const imageParts = imageResponse.candidates?.[0]?.content?.parts || [];
+        
+        for (const part of imageParts) {
+          if (part.inlineData) {
+            generatedImage = {
+              base64Data: part.inlineData.data,
+              mimeType: part.inlineData.mimeType || 'image/png',
+            };
+            break;
+          }
+        }
+
+        // Extract token usage for image generation
+        const imageUsageMetadata = imageResponse.usageMetadata;
+        imageTokenUsage = {
+          promptTokens: imageUsageMetadata?.promptTokenCount || 0,
+          outputTokens: imageUsageMetadata?.candidatesTokenCount || 0,
+          totalTokens: imageUsageMetadata?.totalTokenCount || (imageUsageMetadata?.promptTokenCount || 0) + (imageUsageMetadata?.candidatesTokenCount || 0),
+          creditsUsed: 0,
+        };
+
+        // Calculate AI credits used for image (images consume ~1,290 output tokens)
+        const { calculateCreditsFromTokens } = await import('@/lib/ai-credits');
+        imageTokenUsage.creditsUsed = calculateCreditsFromTokens(imageTokenUsage.promptTokens, imageTokenUsage.outputTokens);
+
+        console.log('Gemini Image Generated:', {
+          hasImage: !!generatedImage,
+          mimeType: generatedImage?.mimeType,
+          imageTokenUsage,
+        });
+
+        if (!generatedImage) {
+          console.warn('⚠️ Image generation completed but no image data found in response');
+        }
+      } catch (imageError) {
+        console.error('Error generating image:', imageError);
+        // Don't fail the entire request if image generation fails
+        // Just log the error and continue without image
+      }
     }
 
-    console.log('Gemini Response:', generatedText.substring(0, 100) + '...');
-    console.log('Token Usage:', {
-      promptTokens,
-      outputTokens,
-      totalTokens,
-      creditsUsed,
-      finishReason
-    });
+    // Combine token usage
+    const totalTokenUsage = {
+      promptTokens: textTokenUsage.promptTokens + imageTokenUsage.promptTokens,
+      outputTokens: textTokenUsage.outputTokens + imageTokenUsage.outputTokens,
+      totalTokens: textTokenUsage.totalTokens + imageTokenUsage.totalTokens,
+      creditsUsed: textTokenUsage.creditsUsed + imageTokenUsage.creditsUsed,
+    };
+
+    console.log('Total Token Usage:', totalTokenUsage);
 
     return NextResponse.json({
       success: true,
       content: generatedText.trim(),
+      image: generatedImage ? {
+        base64Data: generatedImage.base64Data,
+        mimeType: generatedImage.mimeType,
+      } : undefined,
       contentAngle,
       hookStyle,
-      tokenUsage: {
-        promptTokens,
-        outputTokens,
-        totalTokens,
-        creditsUsed,
-      },
+      tokenUsage: totalTokenUsage,
     });
 
   } catch (error) {

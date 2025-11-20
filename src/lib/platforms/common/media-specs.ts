@@ -812,3 +812,37 @@ export function resolvePlatformContentType(
   return resolveMediaContentType(existingContentType, extension, isVideo);
 }
 
+/**
+ * Extract Firebase Storage URL from a media URL
+ * Handles both direct Firebase Storage URLs and proxy URLs
+ * @param mediaUrl - Media URL (can be direct Firebase Storage URL or proxy URL)
+ * @returns Direct Firebase Storage URL, or null if extraction fails
+ */
+export function extractFirebaseStorageUrl(mediaUrl: string): string | null {
+  // If it's already a direct Firebase Storage URL, return it
+  if (mediaUrl.includes('firebasestorage.googleapis.com') && 
+      !mediaUrl.includes('/api/image/proxy')) {
+    return mediaUrl;
+  }
+  
+  // If it's a proxy URL, extract the Firebase Storage URL from the query parameter
+  if (mediaUrl.includes('/api/image/proxy')) {
+    try {
+      const url = new URL(mediaUrl);
+      const proxyUrl = url.searchParams.get('url');
+      if (proxyUrl) {
+        // Decode the URL parameter
+        const decodedUrl = decodeURIComponent(proxyUrl);
+        // Verify it's a Firebase Storage URL
+        if (decodedUrl.includes('firebasestorage.googleapis.com')) {
+          return decodedUrl;
+        }
+      }
+    } catch (error) {
+      console.warn('Failed to extract Firebase Storage URL from proxy URL:', error);
+    }
+  }
+  
+  return null;
+}
+

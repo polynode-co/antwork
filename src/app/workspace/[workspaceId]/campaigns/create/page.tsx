@@ -1324,6 +1324,7 @@ export default function CreateCampaignPage() {
                   onSelectedPlatformsChange={(accountIds) => setFormData({ ...formData, selectedPlatforms: accountIds })}
                   mode="detailed"
                   size="sm"
+                  contentFormats={formData.contentFormats}
                 />
               )}
             </div>

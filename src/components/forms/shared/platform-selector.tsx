@@ -17,6 +17,7 @@ interface PlatformSelectorProps {
   size?: 'sm' | 'md' | 'lg'
   mediaFiles?: MediaFile[]
   isContentEmpty?: boolean
+  contentFormats?: string[] // Content formats like ['Text-only', 'Text+Image']
 }
 
 export function PlatformSelector({
@@ -26,6 +27,7 @@ export function PlatformSelector({
   size = 'md',
   mediaFiles = [],
   isContentEmpty = false,
+  contentFormats = [],
 }: PlatformSelectorProps) {
   const { user } = useAuth()
   const { currentWorkspace } = useWorkspace()
@@ -97,6 +99,9 @@ export function PlatformSelector({
   const hasImageFiles = mediaFiles.some(file => file.type === 'image')
   const hasImageOrVideoFiles = hasImageFiles || hasVideoFiles
 
+  // Check if Text+Image format is selected (images will be generated)
+  const hasTextImageFormat = contentFormats.includes('Text+Image') || contentFormats.some(f => f.toLowerCase().includes('image'))
+
   const isPlatformDisabled = (platform: string): { disabled: boolean; reason?: string } => {
     // If content is empty, disable all platforms
     if (isContentEmpty) {
@@ -111,9 +116,13 @@ export function PlatformSelector({
     const requiredTypes = getRequiredMediaTypes(platformLower)
     
     if (requiredTypes.length > 0) {
+      // For platforms that require media, check if we have media files OR if Text+Image format is selected
       const hasRequiredMedia = requiredTypes.some(type => {
         if (type === 'video') return hasVideoFiles
-        if (type === 'image') return hasImageOrVideoFiles
+        if (type === 'image') {
+          // If Text+Image format is selected, images will be generated, so enable the platform
+          return hasImageOrVideoFiles || hasTextImageFormat
+        }
         return false
       })
       

@@ -38,7 +38,7 @@ const CONTENT_LENGTH_OPTIONS = [
   'Short (2-3 sentences)',
   'Medium (1-2 paragraphs)',
   'Long (3+ paragraphs)',
-  'Varies by platform'
+  'Mix'
 ]
 
 const POSTING_FREQUENCY_OPTIONS = [

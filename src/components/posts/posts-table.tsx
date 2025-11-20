@@ -1,6 +1,6 @@
 'use client'
 
-import React from 'react'
+import React, { useState } from 'react'
 import Image from 'next/image'
 import { 
   Calendar, 
@@ -25,7 +25,8 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { ScheduledPost, Campaign, SocialAccount } from '@/types/database'
 import { POST_STATUS_COLORS } from '@/lib/status-constants'
-import { renderBoldText } from '@/lib/utils'
+import { renderBoldText, canEditOrDeletePost } from '@/lib/utils'
+import { MediaPreviewDialog } from './media-preview-dialog'
 
 // Helper function to get platform status
 const getPlatformStatus = (post: ScheduledPost, platform: string): 'success' | 'failed' | null => {
@@ -179,9 +180,19 @@ export function PostsTable({
   showActions = true,
   title
 }: PostsTableProps) {
+  const [previewMedia, setPreviewMedia] = useState<{ urls: string[]; initialIndex: number } | null>(null)
   const allSelected = posts.length > 0 && selectedPosts.size === posts.length
 
+  const handleMediaClick = (e: React.MouseEvent, mediaUrls: string[]) => {
+    e.preventDefault()
+    e.stopPropagation()
+    if (mediaUrls && mediaUrls.length > 0) {
+      setPreviewMedia({ urls: mediaUrls, initialIndex: 0 })
+    }
+  }
+
   return (
+    <>
     <Card className="border-0 bg-white shadow-sm">
       {(title || showCheckboxes) && (
         <CardHeader className="border-b border-gray-200 bg-gray-50/50">
@@ -376,7 +387,12 @@ export function PostsTable({
                           {post.content.mediaUrls && post.content.mediaUrls.length > 0 && (
                             <Badge
                               variant="outline"
-                              className="text-xs font-medium px-2 py-0.5 border bg-gray-50 text-gray-700 border-gray-200"
+                              onClick={(e) => {
+                                e.preventDefault()
+                                e.stopPropagation()
+                                handleMediaClick(e, post.content.mediaUrls!)
+                              }}
+                              className="text-xs font-medium px-2 py-0.5 border bg-gray-50 text-gray-700 border-gray-200 cursor-pointer hover:bg-gray-100 transition-colors"
                             >
                               <ImageIcon className="h-3 w-3 mr-1" />
                               {post.content.mediaUrls.length} {post.content.mediaUrls.length === 1 ? 'media' : 'media'}
@@ -424,24 +440,30 @@ export function PostsTable({
                             <DropdownMenuItem 
                               onClick={(e) => {
                                 e.stopPropagation()
-                                onEditPost(post)
+                                if (canEditOrDeletePost(post)) {
+                                  onEditPost(post)
+                                }
                               }}
-                              className="cursor-pointer"
+                              disabled={!canEditOrDeletePost(post)}
+                              className="cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                             >
                               <Edit className="h-4 w-4 mr-2" />
-                              View/Edit Post
+                              {canEditOrDeletePost(post) ? 'View/Edit Post' : 'Cannot edit published/failed posts'}
                             </DropdownMenuItem>
                           )}
                           {onDeletePost && (
                             <DropdownMenuItem 
                               onClick={(e) => {
                                 e.stopPropagation()
-                                onDeletePost(post)
+                                if (canEditOrDeletePost(post)) {
+                                  onDeletePost(post)
+                                }
                               }}
-                              className="text-red-600 cursor-pointer focus:text-red-600"
+                              disabled={!canEditOrDeletePost(post)}
+                              className="text-red-600 cursor-pointer focus:text-red-600 disabled:opacity-50 disabled:cursor-not-allowed"
                             >
                               <Trash2 className="h-4 w-4 mr-2" />
-                              Delete Post
+                              {canEditOrDeletePost(post) ? 'Delete Post' : 'Cannot delete published/failed posts'}
                             </DropdownMenuItem>
                           )}
                         </DropdownMenuContent>
@@ -455,6 +477,17 @@ export function PostsTable({
         </div>
       </CardContent>
     </Card>
+    
+    {/* Media Preview Dialog - rendered outside Card to avoid overflow issues */}
+    {previewMedia && (
+      <MediaPreviewDialog
+        mediaUrls={previewMedia.urls}
+        initialIndex={previewMedia.initialIndex}
+        open={!!previewMedia}
+        onOpenChange={(open) => !open && setPreviewMedia(null)}
+      />
+    )}
+    </>
   )
 }
 

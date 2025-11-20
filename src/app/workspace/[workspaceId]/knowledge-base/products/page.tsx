@@ -20,11 +20,16 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { Package, Plus, Edit, Trash2, ArrowUp, ArrowDown, ArrowUpDown, RefreshCw } from 'lucide-react'
+import { Package, Plus, Edit, Trash2, ArrowUp, ArrowDown, ArrowUpDown, RefreshCw, Check, X } from 'lucide-react'
 import { useAuth } from '@/components/auth/auth-context'
 
 type SortColumn = 'name' | 'description'
 type SortOrder = 'asc' | 'desc'
+
+interface ProvisionalProduct extends ProductService {
+  _provisional?: boolean
+  _provisionalId?: string
+}
 
 export default function ProductsPage() {
   const { currentWorkspace } = useWorkspace()
@@ -34,6 +39,7 @@ export default function ProductsPage() {
   const [isSyncing, setIsSyncing] = useState(false)
   const [websiteUrl, setWebsiteUrl] = useState<string>('')
   const [products, setProducts] = useState<ProductService[]>([])
+  const [provisionalProducts, setProvisionalProducts] = useState<ProvisionalProduct[]>([])
   const [sortBy, setSortBy] = useState<SortColumn>('name')
   const [sortOrder, setSortOrder] = useState<SortOrder>('asc')
   const [dialogOpen, setDialogOpen] = useState(false)
@@ -110,19 +116,30 @@ export default function ProductsPage() {
         return
       }
 
-      // Merge with existing products (don't overwrite duplicates)
+      // Check for duplicates against both existing and provisional products
       const existingProductNames = new Set(products.map(p => p.name.toLowerCase()))
-      const newProducts = extractedProducts.filter((p: ProductService) => !existingProductNames.has(p.name.toLowerCase()))
+      const provisionalProductNames = new Set(provisionalProducts.map(p => p.name.toLowerCase()))
+      const allExistingNames = new Set([...Array.from(existingProductNames), ...Array.from(provisionalProductNames)])
+      
+      const newProducts = extractedProducts.filter((p: ProductService) => 
+        !allExistingNames.has(p.name.toLowerCase())
+      )
 
       if (newProducts.length === 0) {
         toast.info('All products from your website already exist in your knowledge base')
         return
       }
 
-      setProducts([...products, ...newProducts])
-      await handleSave()
+      // Add new products as provisional (pending user review)
+      const provisionalItems: ProvisionalProduct[] = newProducts.map((p: ProductService) => ({
+        ...p,
+        _provisional: true,
+        _provisionalId: `provisional-${Date.now()}-${Math.random()}`
+      }))
       
-      toast.success(`Added ${newProducts.length} new product${newProducts.length > 1 ? 's' : ''} from your website`)
+      setProvisionalProducts([...provisionalItems, ...provisionalProducts])
+      
+      toast.success(`Found ${newProducts.length} new product${newProducts.length > 1 ? 's' : ''}. Review and accept them below.`)
     } catch (error) {
       console.error('Error syncing products:', error)
       toast.error(error instanceof Error ? error.message : 'Failed to sync products')
@@ -131,36 +148,79 @@ export default function ProductsPage() {
     }
   }
 
+  // Accept a provisional product (move to permanent list)
+  const handleAcceptProvisional = async (provisionalId: string) => {
+    const product = provisionalProducts.find(p => p._provisionalId === provisionalId)
+    if (!product) return
+
+    try {
+      // Remove provisional marker
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      const { _provisional, _provisionalId, ...cleanProduct } = product
+      
+      // Add to permanent products
+      const updatedProducts = [cleanProduct, ...products]
+      setProducts(updatedProducts)
+      
+      // Remove from provisional
+      setProvisionalProducts(provisionalProducts.filter(p => p._provisionalId !== provisionalId))
+      
+      // Save to database
+      await saveProducts(updatedProducts)
+      
+      toast.success(`Added "${cleanProduct.name}" to your products`)
+    } catch (error) {
+      console.error('Error accepting provisional product:', error)
+      toast.error('Failed to add product')
+    }
+  }
+
+  // Discard a provisional product
+  const handleDiscardProvisional = (provisionalId: string) => {
+    const product = provisionalProducts.find(p => p._provisionalId === provisionalId)
+    setProvisionalProducts(provisionalProducts.filter(p => p._provisionalId !== provisionalId))
+    
+    if (product) {
+      toast.success(`Discarded "${product.name}"`)
+    }
+  }
+
+  // Save products to database (separated from handleSave for reusability)
+  const saveProducts = async (productsToSave: ProductService[]) => {
+    if (!currentWorkspace) return
+
+    const brandDnaDoc = await DatabaseService.getDoc(
+      `brand_dna/${currentWorkspace.id}`
+    )
+    
+    let brandDna: Partial<BrandDNA> = {
+      workspaceId: currentWorkspace.id,
+      updatedAt: new Date(),
+    }
+
+    if (brandDnaDoc.exists()) {
+      brandDna = brandDnaDoc.data() as BrandDNA
+    }
+
+    if (!brandDna.brandIdentity) {
+      brandDna.brandIdentity = {}
+    }
+
+    if (productsToSave.length > 0) brandDna.brandIdentity.products = productsToSave
+    else delete brandDna.brandIdentity.products
+
+    await DatabaseService.setDoc(
+      `brand_dna/${currentWorkspace.id}`,
+      brandDna as unknown as Record<string, unknown>
+    )
+  }
+
   const handleSave = async () => {
     if (!currentWorkspace) return
 
     setIsSaving(true)
     try {
-      const brandDnaDoc = await DatabaseService.getDoc(
-        `brand_dna/${currentWorkspace.id}`
-      )
-      
-      let brandDna: Partial<BrandDNA> = {
-        workspaceId: currentWorkspace.id,
-        updatedAt: new Date(),
-      }
-
-      if (brandDnaDoc.exists()) {
-        brandDna = brandDnaDoc.data() as BrandDNA
-      }
-
-      if (!brandDna.brandIdentity) {
-        brandDna.brandIdentity = {}
-      }
-
-      if (products.length > 0) brandDna.brandIdentity.products = products
-      else delete brandDna.brandIdentity.products
-
-      await DatabaseService.setDoc(
-        `brand_dna/${currentWorkspace.id}`,
-        brandDna as unknown as Record<string, unknown>
-      )
-
+      await saveProducts(products)
       toast.success('Products saved successfully!')
     } catch (error) {
       console.error('Error saving products:', error)
@@ -261,6 +321,19 @@ export default function ProductsPage() {
 
   return (
     <div className="flex-1 overflow-auto px-8 xl:px-12 2xl:px-16 py-6 bg-sidebar relative">
+      <style jsx global>{`
+        @keyframes pulse-subtle {
+          0%, 100% {
+            opacity: 1;
+          }
+          50% {
+            opacity: 0.95;
+          }
+        }
+        .animate-pulse-subtle {
+          animation: pulse-subtle 2s ease-in-out infinite;
+        }
+      `}</style>
       <div className="max-w-[1600px] mx-auto space-y-8">
         {/* Header */}
         <div className="bg-white border border-gray-200 rounded-xl p-6 shadow-sm">
@@ -339,25 +412,42 @@ export default function ProductsPage() {
         {/* Products Table */}
         <Card className="border-gray-200 bg-white shadow-sm overflow-hidden">
           <CardContent className="p-0">
-            <div className="p-6 border-b border-gray-200 flex items-center justify-between">
-              <h2 className="text-lg font-semibold text-palette-navy">All Products</h2>
-              <div className="flex items-center gap-2">
-                {websiteUrl && (
-                  <Button 
-                    onClick={handleSyncFromWebsite} 
-                    disabled={isSyncing}
-                    variant="outline"
-                    className="gap-2"
-                  >
-                    <RefreshCw className={`h-4 w-4 ${isSyncing ? 'animate-spin' : ''}`} />
-                    {isSyncing ? 'Syncing...' : 'Sync from Website'}
+            <div className="p-6 border-b border-gray-200">
+              <div className="flex items-center justify-between mb-3">
+                <h2 className="text-lg font-semibold text-palette-navy">All Products</h2>
+                <div className="flex items-center gap-2">
+                  {websiteUrl && (
+                    <Button 
+                      onClick={handleSyncFromWebsite} 
+                      disabled={isSyncing}
+                      variant="outline"
+                      className="gap-2"
+                    >
+                      <RefreshCw className={`h-4 w-4 ${isSyncing ? 'animate-spin' : ''}`} />
+                      {isSyncing ? 'Syncing...' : 'Sync from Website'}
+                    </Button>
+                  )}
+                  <Button onClick={handleOpenAddDialog} className="gap-2">
+                    <Plus className="h-4 w-4" />
+                    Add Product
                   </Button>
-                )}
-                <Button onClick={handleOpenAddDialog} className="gap-2">
-                  <Plus className="h-4 w-4" />
-                  Add Product
-                </Button>
+                </div>
               </div>
+              {provisionalProducts.length > 0 && (
+                <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-3 flex items-start gap-3">
+                  <div className="bg-yellow-100 rounded-full p-1.5 mt-0.5">
+                    <Package className="h-4 w-4 text-yellow-700" />
+                  </div>
+                  <div className="flex-1">
+                    <p className="text-sm font-medium text-yellow-900">
+                      {provisionalProducts.length} new product{provisionalProducts.length > 1 ? 's' : ''} pending review
+                    </p>
+                    <p className="text-xs text-yellow-700 mt-0.5">
+                      Review the highlighted items below and click the check mark to add them or the X to discard them.
+                    </p>
+                  </div>
+                </div>
+              )}
             </div>
             <Table>
               <TableHeader>
@@ -386,7 +476,85 @@ export default function ProductsPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {sortedProducts.length === 0 ? (
+                {/* Provisional Products (Pending Review) */}
+                {provisionalProducts.map((product) => (
+                  <TableRow 
+                    key={product._provisionalId}
+                    className="border-b border-yellow-300 bg-gradient-to-r from-yellow-50 via-yellow-100/50 to-yellow-50 animate-pulse-subtle group"
+                  >
+                    <TableCell className="px-5 py-3">
+                      <div className="flex items-center gap-2">
+                        <Badge variant="secondary" className="bg-yellow-200 text-yellow-800 text-xs font-semibold">
+                          NEW
+                        </Badge>
+                        <div className="text-sm font-medium text-gray-900">
+                          {product.name}
+                        </div>
+                      </div>
+                    </TableCell>
+                    <TableCell className="px-5 py-3">
+                      <div className="text-sm text-gray-700 line-clamp-2 max-w-[400px]">
+                        {product.description || (
+                          <span className="text-gray-400 italic">No description</span>
+                        )}
+                      </div>
+                    </TableCell>
+                    <TableCell className="px-5 py-3">
+                      <div className="flex flex-wrap gap-1">
+                        {Array.isArray(product.keyFeatures) && product.keyFeatures.length > 0 ? (
+                          product.keyFeatures.slice(0, 3).map((feature, idx) => (
+                            <Badge key={idx} variant="outline" className="text-xs">
+                              {feature}
+                            </Badge>
+                          ))
+                        ) : (
+                          <span className="text-sm text-gray-400">—</span>
+                        )}
+                        {Array.isArray(product.keyFeatures) && product.keyFeatures.length > 3 && (
+                          <Badge variant="outline" className="text-xs">
+                            +{product.keyFeatures.length - 3}
+                          </Badge>
+                        )}
+                      </div>
+                    </TableCell>
+                    <TableCell className="px-5 py-3">
+                      <div className="text-sm text-gray-600">
+                        {product.pricing || <span className="text-gray-400">—</span>}
+                      </div>
+                    </TableCell>
+                    <TableCell className="px-5 py-3" onClick={(e) => e.stopPropagation()}>
+                      <div className="flex items-center justify-end gap-2">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-9 w-9 p-0 bg-green-50 hover:bg-green-100 text-green-600 hover:text-green-700 rounded-md border-2 border-green-200 hover:border-green-300 transition-all"
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            handleAcceptProvisional(product._provisionalId!)
+                          }}
+                          title="Accept and Add Product"
+                        >
+                          <Check className="h-5 w-5" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-9 w-9 p-0 bg-red-50 hover:bg-red-100 text-red-600 hover:text-red-700 rounded-md border-2 border-red-200 hover:border-red-300 transition-all"
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            handleDiscardProvisional(product._provisionalId!)
+                          }}
+                          title="Discard Product"
+                        >
+                          <X className="h-5 w-5" />
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))}
+                
+                {/* Regular Products */}
+                {sortedProducts.length === 0 && provisionalProducts.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={5} className="text-center py-12 text-gray-500">
                       No products yet. Click &quot;Add Product&quot; to get started.

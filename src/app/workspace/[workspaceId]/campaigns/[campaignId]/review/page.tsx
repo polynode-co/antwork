@@ -32,11 +32,12 @@ import { ScheduledPost, Campaign, SocialAccount } from '@/types/database'
 import { PostPreviewDialog } from '@/components/posts/post-preview-dialog'
 import { Textarea } from '@/components/ui/textarea'
 import { Input } from '@/components/ui/input'
-import { renderBoldText } from '@/lib/utils'
+import { renderBoldText, canEditOrDeletePost as canEditOrDeletePostUtil } from '@/lib/utils'
 import { PostHoverPreviewWrapper } from '@/components/posts/post-hover-preview'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { MultiPlatformPreview } from '@/components/posts/multi-platform-preview'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { MediaPreviewDialog } from '@/components/posts/media-preview-dialog'
 import { FixedActionButton } from '@/components/ui/fixed-action-button'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
 import { ConnectedSocialAccount } from '@/components/socials/connected-social-account'
@@ -236,9 +237,8 @@ export default function CampaignReviewPage() {
   const [selectedAvailablePlatforms, setSelectedAvailablePlatforms] = React.useState<string[]>([])
   const [selectedPostForPreview, setSelectedPostForPreview] = React.useState<ScheduledPost | null>(null)
   const [previewPost, setPreviewPost] = React.useState<ScheduledPost | null>(null)
-  const [editingDateTime, setEditingDateTime] = React.useState<{ postId: string; field: 'date' | 'time' } | null>(null)
-  const [editDateTimeDate, setEditDateTimeDate] = React.useState('')
-  const [editDateTimeTime, setEditDateTimeTime] = React.useState('')
+  const [selectedMediaUrls, setSelectedMediaUrls] = React.useState<string[] | null>(null)
+  const [selectedMediaIndex, setSelectedMediaIndex] = React.useState<number>(0)
   const [plan, setPlan] = React.useState<{
     posts?: Array<{
       scheduledFor: string;
@@ -248,6 +248,9 @@ export default function CampaignReviewPage() {
       primaryPurpose?: string | string[];
       toneOfVoice?: string | string[];
       length?: string;
+      format?: string | string[];
+      targetAudience?: string | string[];
+      includeHashtags?: boolean;
     }>;
   } | null>(null)
   
@@ -266,8 +269,11 @@ export default function CampaignReviewPage() {
         const response = await fetch(`/api/campaigns/${campaignId}/plan`)
         if (response.ok) {
           const data = await response.json()
-          setPlan(data.plan)
+          if (data.plan && data.plan.posts) {
+            setPlan(data.plan)
+          }
         }
+        // Silently handle errors - plan might not exist yet or might be approved
       } catch (error) {
         console.error('Error fetching plan:', error)
       }
@@ -278,16 +284,22 @@ export default function CampaignReviewPage() {
     }
   }, [campaignId])
   
-  // Helper function to get account for a platform
-  const getAccountForPlatform = (platform: string) => {
-    return socialAccounts.find(account => account.platform === platform && account.isActive)
+  // Helper function to get account for a platform or account ID
+  const getAccountForPlatform = (platformOrId: string) => {
+    // First check if it's an account ID
+    const accountById = socialAccounts.find(account => account.id === platformOrId && account.isActive)
+    if (accountById) {
+      return accountById
+    }
+    // Otherwise, treat it as a platform name
+    return socialAccounts.find(account => account.platform === platformOrId && account.isActive)
   }
 
   // Helper function to render a single mobile preview with platform switching
   const renderSingleMobilePreview = (post: ScheduledPost) => {
-    // Get the currently selected platform for this post, default to first platform
-    const currentPlatform = selectedPlatforms.get(post.id) || post.platforms[0]
-    const account = getAccountForPlatform(currentPlatform)
+    // Get the currently selected account for this post, default to first account/platform
+    const currentPlatformOrId = selectedPlatforms.get(post.id) || post.platforms[0]
+    const account = getAccountForPlatform(currentPlatformOrId)
     
     if (!account) {
       return (
@@ -329,7 +341,8 @@ export default function CampaignReviewPage() {
     }
 
     const renderContent = () => {
-      switch (currentPlatform) {
+      const platform = account.platform
+      switch (platform) {
         case 'x':
           return <XPreview post={post} account={account} mediaTypes={mediaTypesMap} theme={previewTheme} />
         case 'linkedin':
@@ -350,15 +363,29 @@ export default function CampaignReviewPage() {
           return <TikTokPreview post={post} account={account} mediaTypes={mediaTypesMap} theme={previewTheme} />
         default:
           // All supported platforms should have dedicated previews
-          console.warn(`No preview component found for platform: ${currentPlatform}`)
+          console.warn(`No preview component found for platform: ${platform}`)
           return <div className="p-4 text-center text-gray-500">Preview not available for this platform</div>
       }
     }
 
-    // Get all accounts for all platforms in this post (for platform switching)
-    const allPlatformAccounts = post.platforms
-      .map(platform => getAccountForPlatform(platform))
-      .filter((acc): acc is NonNullable<typeof acc> => acc !== undefined)
+    // Get all accounts for all platforms/account IDs in this post (for platform switching)
+    // Handle both account IDs and platform names, ensuring all accounts are included
+    const accountMap = new Map<string, SocialAccount>()
+    post.platforms.forEach(platformOrId => {
+      // First try to find by account ID
+      const accountById = socialAccounts.find(account => account.id === platformOrId && account.isActive)
+      if (accountById) {
+        accountMap.set(accountById.id, accountById)
+      } else {
+        // If not found by ID, it might be a platform name
+        // Find ALL accounts for this platform (not just the first one)
+        const accountsForPlatform = socialAccounts.filter(account => account.platform === platformOrId && account.isActive)
+        accountsForPlatform.forEach(account => {
+          accountMap.set(account.id, account)
+        })
+      }
+    })
+    const allPlatformAccounts = Array.from(accountMap.values())
 
     const handleToggleTheme = () => {
       setPreviewTheme(prev => prev === 'light' ? 'dark' : 'light')
@@ -400,35 +427,54 @@ export default function CampaignReviewPage() {
 
   // Helper function to match a post to a plan entry
   const getPostPlanDetails = (post: ScheduledPost) => {
-    if (!plan || !plan.posts) return null
-    
-    // Match by scheduled date/time (within 1 hour tolerance)
-    const postDate = new Date(post.scheduledFor)
-    const postTime = postDate.getHours() * 60 + postDate.getMinutes()
-    
-    const matchedPlanPost = plan.posts.find((planPost: {
-      scheduledFor: string;
-      suggestedTime?: string;
-      postStructure?: string | string[];
-      theme?: string | string[];
-      primaryPurpose?: string | string[];
-      toneOfVoice?: string | string[];
-      length?: string;
-    }) => {
-      const planDate = new Date(planPost.scheduledFor)
-      if (planPost.suggestedTime) {
-        const [hours, minutes] = planPost.suggestedTime.split(':')
-        planDate.setHours(parseInt(hours || '9'), parseInt(minutes || '0'), 0, 0)
-      }
-      const planTime = planDate.getHours() * 60 + planDate.getMinutes()
+    // First, try to get plan details from the fetched plan
+    if (plan && plan.posts && plan.posts.length > 0) {
+      // Match by scheduled date/time (within 2 hours tolerance)
+      const postDate = new Date(post.scheduledFor)
+      const postTime = postDate.getHours() * 60 + postDate.getMinutes()
       
-      // Match if same date and time is within 1 hour
-      const sameDate = planDate.toDateString() === postDate.toDateString()
-      const timeDiff = Math.abs(planTime - postTime)
-      return sameDate && timeDiff <= 60
-    })
+      const matchedPlanPost = plan.posts.find((planPost: {
+        scheduledFor: string;
+        suggestedTime?: string;
+        postStructure?: string | string[];
+        theme?: string | string[];
+        primaryPurpose?: string | string[];
+        toneOfVoice?: string | string[];
+        length?: string;
+        format?: string | string[];
+        targetAudience?: string | string[];
+        includeHashtags?: boolean;
+      }) => {
+        const planDate = new Date(planPost.scheduledFor)
+        if (planPost.suggestedTime) {
+          const [hours, minutes] = planPost.suggestedTime.split(':')
+          planDate.setHours(parseInt(hours || '9'), parseInt(minutes || '0'), 0, 0)
+        }
+        const planTime = planDate.getHours() * 60 + planDate.getMinutes()
+        
+        // Match if same date and time is within 2 hours (more flexible matching)
+        const sameDate = planDate.toDateString() === postDate.toDateString()
+        const timeDiff = Math.abs(planTime - postTime)
+        return sameDate && timeDiff <= 120 // 2 hours tolerance
+      })
+      
+      if (matchedPlanPost) {
+        return matchedPlanPost
+      }
+    }
     
-    return matchedPlanPost
+    // Fallback: Check if post has plan data stored directly (from when it was generated)
+    // This handles cases where plan might not be available but post has the metadata
+    if (post.primaryPurpose || post.postStructure || post.theme || post.toneOfVoice) {
+      return {
+        primaryPurpose: post.primaryPurpose ? (typeof post.primaryPurpose === 'string' ? [post.primaryPurpose] : [post.primaryPurpose]) : undefined,
+        postStructure: post.postStructure ? (typeof post.postStructure === 'string' ? [post.postStructure] : [post.postStructure]) : undefined,
+        theme: post.theme ? (typeof post.theme === 'string' ? [post.theme] : [post.theme]) : undefined,
+        toneOfVoice: post.toneOfVoice ? (typeof post.toneOfVoice === 'string' ? [post.toneOfVoice] : [post.toneOfVoice]) : undefined,
+      }
+    }
+    
+    return null
   }
   
   // Check if review has already been completed - redirect if so (without toast)
@@ -709,12 +755,48 @@ export default function CampaignReviewPage() {
     }
   }
 
+  // Use the utility function to check if a post can be edited or deleted
+  const canEditOrDeletePost = (post: ScheduledPost): boolean => {
+    return canEditOrDeletePostUtil(post)
+  }
+
   const handleEditPost = (post: ScheduledPost) => {
+    if (!canEditOrDeletePost(post)) {
+      toast.error('Cannot edit posts that have been published or failed')
+      return
+    }
+    
     setEditingPost(post)
     setEditContent(post.content.text)
     setKeptMediaUrls(post.content.mediaUrls || [])
     setNewMediaFiles([])
-    setEditPlatforms([...post.platforms])
+    
+    // Normalize platforms: convert platform names to account IDs
+    // This ensures all accounts for a platform are included, not just one
+    const normalizedPlatforms: string[] = []
+    const accountIdSet = new Set<string>()
+    
+    post.platforms.forEach(platformOrId => {
+      // First check if it's already an account ID
+      const accountById = socialAccounts.find(account => account.id === platformOrId && account.isActive)
+      if (accountById) {
+        if (!accountIdSet.has(accountById.id)) {
+          normalizedPlatforms.push(accountById.id)
+          accountIdSet.add(accountById.id)
+        }
+      } else {
+        // It's a platform name - add ALL accounts for this platform
+        const accountsForPlatform = socialAccounts.filter(account => account.platform === platformOrId && account.isActive)
+        accountsForPlatform.forEach(account => {
+          if (!accountIdSet.has(account.id)) {
+            normalizedPlatforms.push(account.id)
+            accountIdSet.add(account.id)
+          }
+        })
+      }
+    })
+    
+    setEditPlatforms(normalizedPlatforms)
     setShowAvailablePlatforms(false)
     setSelectedAvailablePlatforms([])
     
@@ -726,49 +808,6 @@ export default function CampaignReviewPage() {
     setEditTime(timeStr)
   }
 
-  const handleEditDateTime = (post: ScheduledPost, field: 'date' | 'time') => {
-    const date = new Date(post.scheduledFor)
-    setEditingDateTime({ postId: post.id, field })
-    setEditDateTimeDate(date.toISOString().split('T')[0])
-    setEditDateTimeTime(date.toTimeString().slice(0, 5))
-  }
-
-  const handleSaveDateTime = async (postId: string) => {
-    if (!editDateTimeDate || !editDateTimeTime) return
-
-    setIsSavingEdit(true)
-    try {
-      const scheduledDateTime = new Date(`${editDateTimeDate}T${editDateTimeTime}`)
-      
-      if (scheduledDateTime <= new Date()) { setIsSavingEdit(false); return }
-
-      const post = reviewPosts.find(p => p.id === postId)
-      if (!post) return
-
-      const response = await fetch('/api/posts/update', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          postId,
-          content: { text: post.content.text },
-          scheduledFor: scheduledDateTime.toISOString(),
-          userId: user?.uid
-        })
-      })
-
-      if (response.ok) {
-        setEditingDateTime(null)
-        await refreshPosts()
-      } else {
-        // Silent failure for date/time updates
-        await response.json().catch(() => null)
-      }
-    } catch (error) {
-      console.error('Error updating date and time:', error)
-    } finally {
-      setIsSavingEdit(false)
-    }
-  }
 
   const handleSaveEdit = async () => {
     if (!editingPost || !user?.uid || !workspaceId) return
@@ -1138,35 +1177,20 @@ export default function CampaignReviewPage() {
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between gap-2 mb-3">
                         <div className="flex items-center gap-2">
-                          {/* Date chip or input */}
-                          {editingDateTime && editingDateTime.postId === post.id && editingDateTime.field === 'date' ? (
+                          {/* Date - Show input when editing, otherwise show chip */}
+                          {editingPost?.id === post.id ? (
                             <div className="relative">
                               <Calendar className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-600" />
                               <Input
                                 type="date"
-                                value={editDateTimeDate}
-                                onChange={(e) => setEditDateTimeDate(e.target.value)}
-                                onBlur={() => handleSaveDateTime(post.id)}
-                                onKeyDown={(e) => {
-                                  if (e.key === 'Enter') handleSaveDateTime(post.id)
-                                  if (e.key === 'Escape') setEditingDateTime(null)
-                                }}
+                                value={editDate}
+                                onChange={(e) => setEditDate(e.target.value)}
                                 className="hide-picker border-gray-300 bg-gray-100 h-7 text-xs w-auto rounded-full pl-7 pr-3 focus:ring-0 focus-visible:ring-0"
                                 disabled={isSavingEdit}
-                                autoFocus
                               />
                             </div>
                           ) : (
-                            <button
-                              onClick={() => handleEditDateTime(post, 'date')}
-                              disabled={!!decision}
-                              className={`flex items-center gap-2 text-sm rounded-full px-3 py-1 transition-colors border bg-gray-100 ${
-                                decision 
-                                  ? 'text-gray-600 border-gray-200 cursor-default' 
-                                  : 'text-gray-700 border-gray-200 hover:bg-gray-200 hover:border-gray-300'
-                              }`}
-                              title={decision ? 'Cannot edit date after decision' : 'Click to edit date'}
-                            >
+                            <div className="flex items-center gap-2 text-sm rounded-full px-3 py-1 border bg-gray-100 text-gray-700 border-gray-200">
                               <Calendar className="h-4 w-4" />
                               <span>
                                 {post.scheduledFor.toLocaleDateString('en-US', { 
@@ -1176,38 +1200,23 @@ export default function CampaignReviewPage() {
                                   year: 'numeric'
                                 })}
                               </span>
-                            </button>
+                            </div>
                           )}
 
-                          {/* Time chip or input */}
-                          {editingDateTime && editingDateTime.postId === post.id && editingDateTime.field === 'time' ? (
+                          {/* Time - Show input when editing, otherwise show chip */}
+                          {editingPost?.id === post.id ? (
                             <div className="relative">
                               <Clock className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-600" />
                               <Input
                                 type="time"
-                                value={editDateTimeTime}
-                                onChange={(e) => setEditDateTimeTime(e.target.value)}
-                                onBlur={() => handleSaveDateTime(post.id)}
-                                onKeyDown={(e) => {
-                                  if (e.key === 'Enter') handleSaveDateTime(post.id)
-                                  if (e.key === 'Escape') setEditingDateTime(null)
-                                }}
+                                value={editTime}
+                                onChange={(e) => setEditTime(e.target.value)}
                                 className="hide-picker border-gray-300 bg-gray-100 h-7 text-xs w-auto rounded-full pl-7 pr-3 focus:ring-0 focus-visible:ring-0"
                                 disabled={isSavingEdit}
-                                autoFocus
                               />
                             </div>
                           ) : (
-                            <button
-                              onClick={() => handleEditDateTime(post, 'time')}
-                              disabled={!!decision}
-                              className={`flex items-center gap-2 text-sm rounded-full px-3 py-1 transition-colors border bg-gray-100 ${
-                                decision 
-                                  ? 'text-gray-600 border-gray-200 cursor-default' 
-                                  : 'text-gray-700 border-gray-200 hover:bg-gray-200 hover:border-gray-300'
-                              }`}
-                              title={decision ? 'Cannot edit time after decision' : 'Click to edit time'}
-                            >
+                            <div className="flex items-center gap-2 text-sm rounded-full px-3 py-1 border bg-gray-100 text-gray-700 border-gray-200">
                               <Clock className="h-4 w-4" />
                               <span>
                                 {post.scheduledFor.toLocaleTimeString('en-US', { 
@@ -1215,7 +1224,7 @@ export default function CampaignReviewPage() {
                                   minute: '2-digit' 
                                 })}
                               </span>
-                            </button>
+                            </div>
                           )}
                         </div>
 
@@ -1277,13 +1286,14 @@ export default function CampaignReviewPage() {
                                     size="icon"
                                     variant="outline"
                                     onClick={() => handleEditPost(post)}
-                                    className="border-gray-300 bg-white hover:bg-gray-50 h-9 w-9"
+                                    disabled={!canEditOrDeletePost(post)}
+                                    className="border-gray-300 bg-white hover:bg-gray-50 h-9 w-9 disabled:opacity-50 disabled:cursor-not-allowed"
                                   >
                                     <Edit className="h-5 w-5" />
                                   </Button>
                                 </TooltipTrigger>
                                 <TooltipContent className="bg-gray-800 text-white">
-                                  <p>Edit</p>
+                                  <p>{canEditOrDeletePost(post) ? 'Edit' : 'Cannot edit published or failed posts'}</p>
                                 </TooltipContent>
                               </Tooltip>
                               <Tooltip>
@@ -1338,58 +1348,59 @@ export default function CampaignReviewPage() {
                         const planDetails = getPostPlanDetails(post)
                         if (!planDetails) return null
                         
+                        // Check if we have any plan data to display
+                        const hasAnyPlanData = 
+                          planDetails.toneOfVoice || 
+                          planDetails.postStructure || 
+                          planDetails.primaryPurpose || 
+                          planDetails.theme || 
+                          ('format' in planDetails && planDetails.format) || 
+                          ('targetAudience' in planDetails && planDetails.targetAudience) || 
+                          ('includeHashtags' in planDetails && planDetails.includeHashtags !== undefined) ||
+                          ('length' in planDetails && planDetails.length)
+                        
+                        if (!hasAnyPlanData) return null
+                        
+                        // Helper function to render chips for array values
+                        const renderArrayChips = (
+                          values: string[] | string | undefined,
+                          icon: React.ReactNode,
+                          colorScheme: 'orange' | 'purple' | 'blue' | 'green' | 'teal' | 'pink',
+                          tooltipText: string
+                        ) => {
+                          if (!values) return null
+                          const items = Array.isArray(values) ? values : [values]
+                          
+                          const colorClasses = {
+                            orange: 'bg-orange-50 text-orange-700 border-orange-200 hover:bg-orange-100 hover:border-orange-300',
+                            purple: 'bg-purple-50 text-purple-700 border-purple-200 hover:bg-purple-100 hover:border-purple-300',
+                            blue: 'bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100 hover:border-blue-300',
+                            green: 'bg-green-50 text-green-700 border-green-200 hover:bg-green-100 hover:border-green-300',
+                            teal: 'bg-teal-50 text-teal-700 border-teal-200 hover:bg-teal-100 hover:border-teal-300',
+                            pink: 'bg-pink-50 text-pink-700 border-pink-200 hover:bg-pink-100 hover:border-pink-300',
+                          }
+                          
+                          return items.map((item, idx) => (
+                            <TooltipProvider key={`${item}-${idx}`} delayDuration={200}>
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <span className={`px-2 py-1 ${colorClasses[colorScheme]} rounded text-xs font-medium border flex items-center gap-1.5 transition-colors cursor-default`}>
+                                    {icon}
+                                    {item}
+                                  </span>
+                                </TooltipTrigger>
+                                <TooltipContent className="bg-gray-800 text-white">
+                                  <p>{tooltipText}</p>
+                                </TooltipContent>
+                              </Tooltip>
+                            </TooltipProvider>
+                          ))
+                        }
+                        
                         return (
                           <div className="flex flex-wrap gap-1.5 mb-3">
-                            {/* Purpose */}
-                            {planDetails.primaryPurpose && (
-                              <TooltipProvider delayDuration={200}>
-                                <Tooltip>
-                                  <TooltipTrigger asChild>
-                                    <span className="px-2 py-1 bg-blue-50 text-blue-700 rounded text-xs font-medium border border-blue-200 flex items-center gap-1.5 hover:bg-blue-100 hover:border-blue-300 transition-colors cursor-default">
-                                      <Target className="h-3 w-3" />
-                                      {Array.isArray(planDetails.primaryPurpose) ? planDetails.primaryPurpose[0] : planDetails.primaryPurpose}
-                                    </span>
-                                  </TooltipTrigger>
-                                  <TooltipContent className="bg-gray-800 text-white">
-                                    <p>Primary Purpose: The main goal this post aims to achieve</p>
-                                  </TooltipContent>
-                                </Tooltip>
-                              </TooltipProvider>
-                            )}
-                            {/* Structure */}
-                            {planDetails.postStructure && (
-                              <TooltipProvider delayDuration={200}>
-                                <Tooltip>
-                                  <TooltipTrigger asChild>
-                                    <span className="px-2 py-1 bg-purple-50 text-purple-700 rounded text-xs font-medium border border-purple-200 flex items-center gap-1.5 hover:bg-purple-100 hover:border-purple-300 transition-colors cursor-default">
-                                      <Layout className="h-3 w-3" />
-                                      {Array.isArray(planDetails.postStructure) ? planDetails.postStructure[0] : planDetails.postStructure}
-                                    </span>
-                                  </TooltipTrigger>
-                                  <TooltipContent className="bg-gray-800 text-white">
-                                    <p>Post Structure: The format and flow of the post content</p>
-                                  </TooltipContent>
-                                </Tooltip>
-                              </TooltipProvider>
-                            )}
-                            {/* Theme */}
-                            {planDetails.theme && (
-                              <TooltipProvider delayDuration={200}>
-                                <Tooltip>
-                                  <TooltipTrigger asChild>
-                                    <span className="px-2 py-1 bg-green-50 text-green-700 rounded text-xs font-medium border border-green-200 flex items-center gap-1.5 hover:bg-green-100 hover:border-green-300 transition-colors cursor-default">
-                                      <Palette className="h-3 w-3" />
-                                      {Array.isArray(planDetails.theme) ? planDetails.theme[0] : planDetails.theme}
-                                    </span>
-                                  </TooltipTrigger>
-                                  <TooltipContent className="bg-gray-800 text-white">
-                                    <p>Theme: The main topic or subject of the post</p>
-                                  </TooltipContent>
-                                </Tooltip>
-                              </TooltipProvider>
-                            )}
                             {/* Length */}
-                            {planDetails.length && (
+                            {'length' in planDetails && planDetails.length && (
                               <TooltipProvider delayDuration={200}>
                                 <Tooltip>
                                   <TooltipTrigger asChild>
@@ -1404,18 +1415,64 @@ export default function CampaignReviewPage() {
                                 </Tooltip>
                               </TooltipProvider>
                             )}
-                            {/* Tone */}
-                            {planDetails.toneOfVoice && (
+                            {/* Tone of Voice - Show all items */}
+                            {renderArrayChips(
+                              planDetails.toneOfVoice,
+                              <MessageSquare className="h-3 w-3" />,
+                              'orange',
+                              'Tone of Voice: The style and personality of the communication'
+                            )}
+                            {/* Structure - Show all items */}
+                            {renderArrayChips(
+                              planDetails.postStructure,
+                              <Layout className="h-3 w-3" />,
+                              'purple',
+                              'Post Structure: The format and flow of the post content'
+                            )}
+                            {/* Objective/Primary Purpose - Show all items */}
+                            {renderArrayChips(
+                              planDetails.primaryPurpose,
+                              <Target className="h-3 w-3" />,
+                              'blue',
+                              'Primary Purpose: The main goal this post aims to achieve'
+                            )}
+                            {/* Theme - Show all items */}
+                            {renderArrayChips(
+                              planDetails.theme,
+                              <Palette className="h-3 w-3" />,
+                              'green',
+                              'Theme: The main topic or subject of the post'
+                            )}
+                            {/* Format - Show all items */}
+                            {'format' in planDetails && renderArrayChips(
+                              planDetails.format,
+                              <FileText className="h-3 w-3" />,
+                              'teal',
+                              'Format: The content format type'
+                            )}
+                            {/* Target Audience - Show all items */}
+                            {'targetAudience' in planDetails && renderArrayChips(
+                              planDetails.targetAudience,
+                              <Target className="h-3 w-3" />,
+                              'pink',
+                              'Target Audience: The specific audience segment for this post'
+                            )}
+                            {/* Include Hashtags */}
+                            {'includeHashtags' in planDetails && planDetails.includeHashtags !== undefined && (
                               <TooltipProvider delayDuration={200}>
                                 <Tooltip>
                                   <TooltipTrigger asChild>
-                                    <span className="px-2 py-1 bg-orange-50 text-orange-700 rounded text-xs font-medium border border-orange-200 flex items-center gap-1.5 hover:bg-orange-100 hover:border-orange-300 transition-colors cursor-default">
+                                    <span className={`px-2 py-1 rounded text-xs font-medium border flex items-center gap-1.5 transition-colors cursor-default ${
+                                      planDetails.includeHashtags
+                                        ? 'bg-cyan-50 text-cyan-700 border-cyan-200 hover:bg-cyan-100 hover:border-cyan-300'
+                                        : 'bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100 hover:border-gray-300'
+                                    }`}>
                                       <MessageSquare className="h-3 w-3" />
-                                      {Array.isArray(planDetails.toneOfVoice) ? planDetails.toneOfVoice[0] : planDetails.toneOfVoice}
+                                      {planDetails.includeHashtags ? 'Hashtags' : 'No Hashtags'}
                                     </span>
                                   </TooltipTrigger>
                                   <TooltipContent className="bg-gray-800 text-white">
-                                    <p>Tone of Voice: The style and personality of the communication</p>
+                                    <p>Hashtags: {planDetails.includeHashtags ? 'Include hashtags in this post' : 'Do not include hashtags'}</p>
                                   </TooltipContent>
                                 </Tooltip>
                               </TooltipProvider>
@@ -1616,7 +1673,22 @@ export default function CampaignReviewPage() {
                                         const files = (e.target as HTMLInputElement).files
                                         if (!files || files.length === 0) return
                                         
-                                        const selectedPlatformNames = new Set(post.platforms)
+                                        // Convert platform IDs to platform names for validation
+                                        const supportedPlatforms = ['x', 'linkedin', 'facebook', 'threads', 'youtube', 'instagram', 'reddit', 'tiktok', 'pinterest']
+                                        const selectedPlatformNames = new Set<string>()
+                                        for (const platformOrId of post.platforms) {
+                                          // Check if it's already a platform name
+                                          if (supportedPlatforms.includes(platformOrId)) {
+                                            selectedPlatformNames.add(platformOrId)
+                                          } else {
+                                            // Otherwise, treat it as an account ID and look it up
+                                            const account = socialAccounts.find(acc => acc.id === platformOrId)
+                                            if (account && account.platform) {
+                                              selectedPlatformNames.add(account.platform)
+                                            }
+                                          }
+                                        }
+                                        
                                         const validationErrors: string[] = []
                                         const newMediaFilesToAdd: MediaFile[] = []
                                         
@@ -1735,10 +1807,27 @@ export default function CampaignReviewPage() {
                                 </div>
                                 <div className="flex items-center gap-2 flex-wrap">
                                   {/* Selected Platforms */}
-                                  {editPlatforms.map((platform) => {
-                                    const account = getAccountForPlatform(platform)
-                                    if (!account) return null
-                                    return (
+                                  {(() => {
+                                    // Get all unique accounts for editPlatforms
+                                    // Handle both account IDs and platform names
+                                    const accountMap = new Map<string, SocialAccount>()
+                                    
+                                    editPlatforms.forEach(platformOrId => {
+                                      // First try to find by account ID
+                                      const accountById = socialAccounts.find(account => account.id === platformOrId && account.isActive)
+                                      if (accountById) {
+                                        accountMap.set(accountById.id, accountById)
+                                      } else {
+                                        // If not found by ID, it might be a platform name
+                                        // Find ALL accounts for this platform (not just the first one)
+                                        const accountsForPlatform = socialAccounts.filter(account => account.platform === platformOrId && account.isActive)
+                                        accountsForPlatform.forEach(account => {
+                                          accountMap.set(account.id, account)
+                                        })
+                                      }
+                                    })
+                                    
+                                    return Array.from(accountMap.values()).map((account) => (
                                       <div key={account.id} className="relative group">
                                         <ConnectedSocialAccount
                                           account={account}
@@ -1748,8 +1837,9 @@ export default function CampaignReviewPage() {
                                         />
                                         <button
                                           onClick={() => {
-                                            if (editPlatforms.length > 1) {
-                                              setEditPlatforms(prev => prev.filter(p => p !== platform))
+                                            if (accountMap.size > 1) {
+                                              // Remove account ID from editPlatforms
+                                              setEditPlatforms(prev => prev.filter(p => p !== account.id && p !== account.platform))
                                             } else {
                                               toast.error('At least one platform is required')
                                             }
@@ -1760,43 +1850,51 @@ export default function CampaignReviewPage() {
                                           <XIcon className="h-3 w-3" />
                                         </button>
                                       </div>
-                                    )
-                                  })}
+                                    ))
+                                  })()}
                                   
                                   {/* Available Platforms (shown when + is clicked) - to the RIGHT of selected ones */}
                                   {showAvailablePlatforms && (() => {
-                                    // Get unique platforms that are not already added
-                                    const availablePlatforms = new Map<string, SocialAccount>()
-                                    socialAccounts.forEach(account => {
-                                      if (!editPlatforms.includes(account.platform)) {
-                                        // Use first account of each platform
-                                        if (!availablePlatforms.has(account.platform)) {
-                                          availablePlatforms.set(account.platform, account)
-                                        }
+                                    // Get accounts that are not already added (check both account ID and platform name)
+                                    const availableAccounts = socialAccounts.filter(account => {
+                                      // Check if account ID is already in editPlatforms
+                                      if (editPlatforms.includes(account.id)) {
+                                        return false
                                       }
+                                      // Check if platform name is already in editPlatforms (backward compatibility)
+                                      if (editPlatforms.includes(account.platform)) {
+                                        return false
+                                      }
+                                      return true
                                     })
                                     
-                                    const platformsArray = Array.from(availablePlatforms.values())
-                                    
-                                    if (platformsArray.length === 0) {
+                                    if (availableAccounts.length === 0) {
                                       return null
                                     }
                                     
-                                    return platformsArray.map((account) => {
-                                      const isSelected = selectedAvailablePlatforms.includes(account.platform)
+                                    return availableAccounts.map((account) => {
+                                      const isSelected = editPlatforms.includes(account.id) || selectedAvailablePlatforms.includes(account.id)
                                       return (
                                         <button
                                           key={account.id}
                                           onClick={() => {
-                                            // Toggle selection
+                                            // Add account ID directly to editPlatforms
                                             if (isSelected) {
-                                              setSelectedAvailablePlatforms(prev => prev.filter(p => p !== account.platform))
+                                              // Remove from both editPlatforms and selectedAvailablePlatforms
+                                              setEditPlatforms(prev => prev.filter(p => p !== account.id && p !== account.platform))
+                                              setSelectedAvailablePlatforms(prev => prev.filter(p => p !== account.id))
                                             } else {
-                                              setSelectedAvailablePlatforms(prev => [...prev, account.platform])
+                                              // Add account ID to editPlatforms
+                                              setEditPlatforms(prev => {
+                                                // Remove platform name if present (backward compatibility)
+                                                const filtered = prev.filter(p => p !== account.platform)
+                                                return [...filtered, account.id]
+                                              })
+                                              setSelectedAvailablePlatforms(prev => [...prev, account.id])
                                             }
                                           }}
-                                          className={`relative transition-opacity ${isSelected ? 'opacity-100' : 'opacity-50 hover:opacity-75'}`}
-                                          title={`${isSelected ? 'Deselect' : 'Select'} ${account.accountName || account.platform}`}
+                                          className={`relative transition-opacity ${isSelected ? 'opacity-100 ring-2 ring-palette-gold' : 'opacity-50 hover:opacity-75'}`}
+                                          title={`${isSelected ? 'Remove' : 'Add'} ${account.accountName || account.platform}`}
                                         >
                                           <ConnectedSocialAccount
                                             account={account}
@@ -1812,19 +1910,20 @@ export default function CampaignReviewPage() {
                                   
                                   {/* Add Platform Button - Rounded + icon (hidden when showing available platforms) */}
                                   {!showAvailablePlatforms && (() => {
-                                    // Get unique platforms that are not already added
-                                    const availablePlatforms = new Map<string, SocialAccount>()
-                                    socialAccounts.forEach(account => {
-                                      if (!editPlatforms.includes(account.platform)) {
-                                        if (!availablePlatforms.has(account.platform)) {
-                                          availablePlatforms.set(account.platform, account)
-                                        }
+                                    // Get accounts that are not already added (check both account ID and platform name)
+                                    const availableAccounts = socialAccounts.filter(account => {
+                                      // Check if account ID is already in editPlatforms
+                                      if (editPlatforms.includes(account.id)) {
+                                        return false
                                       }
+                                      // Check if platform name is already in editPlatforms (backward compatibility)
+                                      if (editPlatforms.includes(account.platform)) {
+                                        return false
+                                      }
+                                      return true
                                     })
                                     
-                                    const hasAvailablePlatforms = availablePlatforms.size > 0
-                                    
-                                    if (!hasAvailablePlatforms) return null
+                                    if (availableAccounts.length === 0) return null
                                     
                                     return (
                                       <button
@@ -1892,14 +1991,31 @@ export default function CampaignReviewPage() {
                                 <div className="mb-3 flex flex-wrap gap-2">
                                   {post.content.mediaUrls.map((url, index) => {
                                     // Determine media type from URL
-                                    const pathMatch = url.match(/\/o\/(.+?)(\?|$)/)
+                                    // Handle both Firebase Storage and Google Cloud Storage URLs
+                                    const pathMatch = url.match(/\/o\/(.+?)(\?|$)/) || url.match(/storage\.googleapis\.com\/(.+?)(\?|$)/)
                                     const path = pathMatch ? decodeURIComponent(pathMatch[1]) : url
-                                    const isImage = /\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i.test(path) || url.includes('image')
-                                    const isVideo = /\.(mp4|mov|avi|wmv|flv|webm|mkv|m4v|3gp)$/i.test(path) || url.includes('video')
+                                    // Check for image extensions in path or URL
+                                    const isImage = /\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i.test(path) || 
+                                                   /\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i.test(url) || 
+                                                   url.includes('image') ||
+                                                   url.includes('generated-image')
+                                    // Check for video extensions in path or URL
+                                    const isVideo = /\.(mp4|mov|avi|wmv|flv|webm|mkv|m4v|3gp)$/i.test(path) || 
+                                                   /\.(mp4|mov|avi|wmv|flv|webm|mkv|m4v|3gp)$/i.test(url) || 
+                                                   url.includes('video')
                                     
                                     return (
                                       <div key={index} className="relative">
-                                        <div className="w-24 h-24 rounded-lg border border-gray-300 bg-gray-50 overflow-hidden flex items-center justify-center">
+                                        <div 
+                                          className="w-24 h-24 rounded-lg border border-gray-300 bg-gray-50 overflow-hidden flex items-center justify-center cursor-pointer hover:opacity-80 transition-opacity"
+                                          onClick={() => {
+                                            if (post.content.mediaUrls) {
+                                              const clickedIndex = post.content.mediaUrls.indexOf(url)
+                                              setSelectedMediaUrls(post.content.mediaUrls)
+                                              setSelectedMediaIndex(clickedIndex >= 0 ? clickedIndex : 0)
+                                            }
+                                          }}
+                                        >
                                           {isImage ? (
                                             <Image
                                               src={url}
@@ -1907,16 +2023,32 @@ export default function CampaignReviewPage() {
                                               width={96}
                                               height={96}
                                               className="object-cover w-full h-full"
+                                              unoptimized={url.includes('storage.googleapis.com') || url.includes('firebasestorage.googleapis.com') || url.includes('/api/image/proxy')}
+                                              onError={(e) => {
+                                                // Fallback if image fails to load
+                                                const target = e.target as HTMLImageElement
+                                                target.style.display = 'none'
+                                                const parent = target.parentElement
+                                                if (parent) {
+                                                  parent.innerHTML = `
+                                                    <div class="flex flex-col items-center justify-center p-2">
+                                                      <svg class="h-8 w-8 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                                                      </svg>
+                                                      <span class="text-xs text-gray-500 mt-1">Image</span>
+                                                    </div>
+                                                  `
+                                                }
+                                              }}
                                             />
                                           ) : isVideo ? (
                                             <div className="relative w-full h-full group cursor-pointer" onClick={(e) => {
-                                              const video = e.currentTarget.querySelector('video') as HTMLVideoElement
-                                              if (video) {
-                                                if (video.paused) {
-                                                  video.play()
-                                                } else {
-                                                  video.pause()
-                                                }
+                                              e.stopPropagation()
+                                              // Open preview dialog instead of playing/pausing
+                                              if (post.content.mediaUrls) {
+                                                const clickedIndex = post.content.mediaUrls.indexOf(url)
+                                                setSelectedMediaUrls(post.content.mediaUrls)
+                                                setSelectedMediaIndex(clickedIndex >= 0 ? clickedIndex : 0)
                                               }
                                             }}>
                                               <video
@@ -1974,10 +2106,27 @@ export default function CampaignReviewPage() {
                               )}
                               
                               <div className="flex items-center gap-2">
-                                {post.platforms.map((platform) => {
-                                  const account = getAccountForPlatform(platform)
-                                  if (!account) return null
-                                  return (
+                                {(() => {
+                                  // Get all unique accounts for this post
+                                  // Handle both account IDs and platform names
+                                  const accountMap = new Map<string, SocialAccount>()
+                                  
+                                  post.platforms.forEach(platformOrId => {
+                                    // First try to find by account ID
+                                    const accountById = socialAccounts.find(account => account.id === platformOrId && account.isActive)
+                                    if (accountById) {
+                                      accountMap.set(accountById.id, accountById)
+                                    } else {
+                                      // If not found by ID, it might be a platform name
+                                      // Find ALL accounts for this platform (not just the first one)
+                                      const accountsForPlatform = socialAccounts.filter(account => account.platform === platformOrId && account.isActive)
+                                      accountsForPlatform.forEach(account => {
+                                        accountMap.set(account.id, account)
+                                      })
+                                    }
+                                  })
+                                  
+                                  return Array.from(accountMap.values()).map((account) => (
                                     <ConnectedSocialAccount
                                       key={account.id}
                                       account={account}
@@ -1985,8 +2134,8 @@ export default function CampaignReviewPage() {
                                       showConnectedDate={false}
                                       hideAccountInfo={true}
                                     />
-                                  )
-                                })}
+                                  ))
+                                })()}
                               </div>
                             </>
                           )}
@@ -2032,6 +2181,16 @@ export default function CampaignReviewPage() {
         </Dialog>
       )}
 
+      {/* Media Preview Dialog */}
+      {selectedMediaUrls && selectedMediaUrls.length > 0 && (
+        <MediaPreviewDialog
+          mediaUrls={selectedMediaUrls}
+          initialIndex={selectedMediaIndex}
+          open={!!selectedMediaUrls}
+          onOpenChange={(open) => !open && setSelectedMediaUrls(null)}
+        />
+      )}
+
       {/* Post Preview Dialog (for full edit mode) */}
       {selectedPostForPreview && (
         <PostPreviewDialog
@@ -2043,6 +2202,11 @@ export default function CampaignReviewPage() {
             await refreshPosts()
           }}
           onDelete={async () => {
+            if (!selectedPostForPreview) return
+            if (!canEditOrDeletePost(selectedPostForPreview)) {
+              toast.error('Cannot delete posts that have been published or failed')
+              return
+            }
             // Don't allow deletion from preview in review mode
             toast.info('Please approve or edit posts from the review screen')
           }}

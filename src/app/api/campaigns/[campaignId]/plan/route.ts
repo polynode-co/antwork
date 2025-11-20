@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDb, admin } from '@/lib/firebase-admin';
 import { Campaign, BrandDNA } from '@/types/database';
 import { VertexAI } from '@google-cloud/vertexai';
+import { getPlatformSpecs, isMediaRequired, getRequiredMediaTypes } from '@/lib/platforms/common/media-specs';
 
 const adminDb = getAdminDb();
 
@@ -66,6 +67,77 @@ function formatBusinessContextForPrompt(brandDna: BrandDNA): string {
   return parts.length > 0 ? parts.join('\n\n') : ''
 }
 
+/**
+ * Format platform media specifications for prompt
+ * This helps the AI understand what media types each platform accepts
+ */
+function formatPlatformMediaSpecsForPrompt(platforms: string[]): string {
+  const parts: string[] = []
+  
+  for (const platform of platforms) {
+    const specs = getPlatformSpecs(platform.toLowerCase())
+    if (!specs) continue
+    
+    const mediaTypes: string[] = []
+    const requiredTypes: string[] = []
+    
+    // Collect supported media types
+    if (specs.mediaTypes.image) {
+      mediaTypes.push('image')
+      if (specs.mediaTypes.image.required) {
+        requiredTypes.push('image')
+      }
+    }
+    if (specs.mediaTypes.video) {
+      mediaTypes.push('video')
+      if (specs.mediaTypes.video.required) {
+        requiredTypes.push('video')
+      }
+    }
+    if (specs.mediaTypes.document) {
+      mediaTypes.push('document')
+      if (specs.mediaTypes.document.required) {
+        requiredTypes.push('document')
+      }
+    }
+    if (specs.mediaTypes.gif) {
+      mediaTypes.push('gif')
+      if (specs.mediaTypes.gif.required) {
+        requiredTypes.push('gif')
+      }
+    }
+    
+    const platformInfo: string[] = []
+    platformInfo.push(`- ${specs.displayName} (${platform}):`)
+    
+    if (mediaTypes.length > 0) {
+      platformInfo.push(`  * Supported media types: ${mediaTypes.join(', ')}`)
+    } else {
+      platformInfo.push(`  * Supported media types: none (text-only)`)
+    }
+    
+    if (requiredTypes.length > 0) {
+      platformInfo.push(`  * REQUIRED media types: ${requiredTypes.join(', ')} (posts MUST include ${requiredTypes.join(' or ')})`)
+    } else {
+      platformInfo.push(`  * Media required: No (text-only posts are supported)`)
+    }
+    
+    // Add max items per post info
+    if (specs.maxTotalItems > 1) {
+      platformInfo.push(`  * Max media items per post: ${specs.maxTotalItems}`)
+    }
+    
+    // Add mixing capabilities
+    if (specs.canMixImageAndVideo) {
+      platformInfo.push(`  * Can mix images and videos: Yes`)
+    }
+    
+    parts.push(platformInfo.join('\n'))
+  }
+  
+  return parts.length > 0 ? parts.join('\n') : ''
+}
+
 interface PlannedPost {
   scheduledFor: string; // ISO date string
   suggestedTime: string; // e.g., "09:00"
@@ -77,6 +149,7 @@ interface PlannedPost {
   targetAudience: string[]; // Subset of main target audience
   primaryPurpose: string[]; // e.g., ["Educate", "Inspire"]
   toneOfVoice: string[]; // e.g., ["Professional", "Friendly"]
+  includeHashtags?: boolean; // Whether to include hashtags in the post
 }
 
 interface CampaignPlan {
@@ -239,32 +312,113 @@ export async function POST(
     });
 
     // Get available content formats from campaign settings
-    // Filter out disabled formats (Image, Video, Carousel) - only Text is supported for now
+    // Support both old format names (Text, Image) and new format names (Text-only, Text+Image)
     const rawFormats = Array.isArray(campaign.settings?.contentFormats) && campaign.settings.contentFormats.length > 0
       ? campaign.settings.contentFormats
-      : ['Text'] // Default to Text if no formats specified
+      : ['Text-only'] // Default to Text-only if no formats specified
     
-    // Only allow Text format for now (filter out Image, Video, Carousel)
-    const availableFormats = rawFormats.filter(f => f === 'Text')
+    // Normalize format names: convert old names to new names, filter out disabled formats
+    const normalizedFormats = rawFormats.map(f => {
+      // Convert old format names to new format names
+      if (f === 'Text') return 'Text-only';
+      if (f === 'Image') return 'Text+Image'; // Image alone becomes Text+Image
+      return f;
+    });
     
-    // If no Text format found after filtering, force Text
+    // Filter out disabled formats (Video) and only allow Text-only and Text+Image
+    const availableFormats = normalizedFormats.filter(f => 
+      f === 'Text-only' || f === 'Text+Image'
+    );
+    
+    // If no valid format found after filtering, default to Text-only
     if (availableFormats.length === 0) {
-      availableFormats.push('Text')
+      availableFormats.push('Text-only')
+    }
+
+    // Check if Text+Image format is selected
+    const hasTextImageFormat = availableFormats.includes('Text+Image')
+    const hasTextOnlyFormat = availableFormats.includes('Text-only')
+    
+    // Validate platform compatibility with content formats using media-specs.ts
+    const requestedPlatformsList = Array.isArray(requestedPlatforms) 
+      ? requestedPlatforms 
+      : (campaign.settings?.platforms || [])
+    
+    // Filter platforms based on format requirements
+    const compatiblePlatforms = requestedPlatformsList.filter((platform: string) => {
+      const platformLower = platform.toLowerCase()
+      const specs = getPlatformSpecs(platformLower)
+      
+      if (!specs) return false // Unknown platform, exclude it
+      
+      // If Text+Image format is selected, check if platform supports images
+      if (hasTextImageFormat) {
+        // Check if platform requires media and what type
+        const requiredTypes = getRequiredMediaTypes(platformLower)
+        
+        // If platform requires video only, it's not compatible with Text+Image
+        if (requiredTypes.length > 0 && requiredTypes.every(t => t === 'video')) {
+          return false // Platform requires video, but we're generating images
+        }
+        
+        // Platform supports images (or doesn't require media), so it's compatible
+        return true
+      }
+      
+      // For Text-only format, check if platform requires media
+      if (hasTextOnlyFormat) {
+        const requiresMedia = isMediaRequired(platformLower)
+        
+        // If platform requires media and we're only generating text, exclude it
+        if (requiresMedia) {
+          return false
+        }
+      }
+      
+      return true // Platform is compatible
+    })
+    
+    // If no compatible platforms found, use all requested platforms (fallback)
+    const finalPlatforms = compatiblePlatforms.length > 0 ? compatiblePlatforms : requestedPlatformsList
+    
+    // Log platform filtering for debugging
+    if (compatiblePlatforms.length !== requestedPlatformsList.length) {
+      console.log('Platform filtering based on content format:', {
+        requestedPlatforms: requestedPlatformsList,
+        compatiblePlatforms,
+        hasTextImageFormat,
+        hasTextOnlyFormat,
+        availableFormats
+      })
     }
     
-    // Get content length options (now an array) and filter out "Varies by platform" and "All lengths"
+    // Check if "Mix" is selected
+    const hasMix = Array.isArray(campaign.settings?.contentLength) 
+      ? campaign.settings.contentLength.includes('Mix')
+      : campaign.settings?.contentLength === 'Mix'
+    
+    // Get content length options (now an array) and filter out "Mix" and "All lengths"
     let contentLengthOptions = Array.isArray(campaign.settings?.contentLength) 
-      ? campaign.settings.contentLength.filter(l => l !== 'Varies by platform' && l !== 'All lengths')
-      : (campaign.settings?.contentLength && campaign.settings.contentLength !== 'Varies by platform' && campaign.settings.contentLength !== 'All lengths')
+      ? campaign.settings.contentLength.filter(l => l !== 'Mix' && l !== 'All lengths')
+      : (campaign.settings?.contentLength && campaign.settings.contentLength !== 'Mix' && campaign.settings.contentLength !== 'All lengths')
         ? [campaign.settings.contentLength]
         : ['Medium (1-2 paragraphs)']
+    
+    // If "Mix" is selected, use Short, Medium, Long as options
+    if (hasMix) {
+      contentLengthOptions = [
+        'Short (2-3 sentences)',
+        'Medium (1-2 paragraphs)',
+        'Long (3+ paragraphs)'
+      ]
+    }
     
     // If "All lengths" was selected (or if no valid options), use all available length options
     const hasAllLengths = Array.isArray(campaign.settings?.contentLength) 
       ? campaign.settings.contentLength.includes('All lengths')
       : campaign.settings?.contentLength === 'All lengths'
     
-    if (hasAllLengths || contentLengthOptions.length === 0) {
+    if (hasAllLengths || (!hasMix && contentLengthOptions.length === 0)) {
       // Use all available length options when "All lengths" is selected
       contentLengthOptions = [
         'Very Short (1-2 sentences)',
@@ -275,6 +429,7 @@ export async function POST(
     }
     
     // Function to randomly select a length from available options
+    // If "Mix" is selected, randomly choose from Short, Medium, or Long (excluding Very Short)
     const getRandomLength = () => {
       return contentLengthOptions[Math.floor(Math.random() * contentLengthOptions.length)]
     }
@@ -313,10 +468,12 @@ export async function POST(
         : campaign.settings?.postStructure || '',
       contentFormats: availableFormats.join(', '),
       availableFormats: availableFormats, // Keep as array for validation
-      contentLength: contentLengthOptions.join(', '), // Show all options in context
+      contentLength: hasMix 
+        ? 'Mix (randomly assign Short, Medium, or Long to each post)' 
+        : contentLengthOptions.join(', '), // Show all options in context
       contentLengthOptions: contentLengthOptions, // Keep as array for random selection
       postingFrequency: campaign.settings?.postingFrequency || campaign.postFrequency || 'weekly',
-      platforms: requestedPlatforms || campaign.settings?.platforms || [],
+      platforms: finalPlatforms.length > 0 ? finalPlatforms : (requestedPlatformsList || campaign.settings?.platforms || []),
       numberOfPosts: postingDates.length,
     };
 
@@ -333,6 +490,9 @@ export async function POST(
     // Format business context
     const businessContext = formatBusinessContextForPrompt(brandDna)
 
+    // Format platform media specs for prompt
+    const platformMediaSpecs = formatPlatformMediaSpecsForPrompt(finalPlatforms)
+
     // Generate plan using Vertex AI (same as posts/generate route)
     const model = vertexAI.getGenerativeModel({
       model: 'gemini-2.5-flash',
@@ -348,6 +508,9 @@ ${campaignContext.description ? `- Description: ${campaignContext.description}` 
 - Posting Frequency: ${campaignContext.postingFrequency}
 - Number of Posts: ${campaignContext.numberOfPosts}
 - Platforms: ${campaignContext.platforms.join(', ')}
+
+PLATFORM MEDIA SPECIFICATIONS (CRITICAL - Use this to determine platform distribution):
+${platformMediaSpecs}
 
 TARGET AUDIENCE:
 - Target Audience Description: ${campaignContext.targetAudience}
@@ -390,13 +553,18 @@ Create a strategic campaign plan with the following structure:
    - scheduledFor: ISO date string (must match one of the posting dates)
    - suggestedTime: HH:MM format (consider optimal posting times for each platform)
    - postStructure: Array of 1-3 post structures from: ${campaignContext.postStructure || 'Hook → Value → CTA, Story → Lesson → Invite, Problem → Solution → Benefit, Question → Insight → Call to Action, Fact → Explanation → Takeaway, Tip → Why it Works → CTA, Quote → Reflection → Engagement, Hook → Story → CTA, Problem → Agitation → Solution (PAS), Before → After → Bridge (BAB)'}
-   - format: Array of 1-2 content formats. CRITICAL: You MUST ONLY use "Text" format. Do NOT use "Image", "Video", "Carousel", or any other format. Only "Text" is currently supported. Use exactly: ${availableFormats.map(f => `"${f}"`).join(', ')}.
+   - format: Array of 1-2 content formats. CRITICAL: You MUST ONLY use formats from this list: ${availableFormats.map(f => `"${f}"`).join(', ')}. Do NOT use "Video", "Carousel", or any other format. Use exactly: ${availableFormats.map(f => `"${f}"`).join(' or ')}.
    - theme: Array of 1-2 themes from: ${campaignContext.contentTheme || 'Product Education, Industry Insights, Customer Stories, Behind-the-scenes, Tips & How-tos, Company News, Case Studies, Trends & Analysis'}
-   - platforms: Array of platform names from: ${campaignContext.platforms.join(', ')}
-   - length: Content length. MUST be one of: ${campaignContext.contentLengthOptions.map(l => `"${l}"`).join(', ')}. Randomly vary the length across posts to create diversity. Do NOT use "Varies by platform" or any other value.
+   - platforms: Array of platform names from: ${campaignContext.platforms.join(', ')}. CRITICAL: When assigning platforms to posts, you MUST use the Platform Media Specifications above to determine compatibility:
+     ${hasTextImageFormat ? '* For "Text+Image" format posts: Check the Platform Media Specifications above. Assign to platforms that support "image" media type. Do NOT assign to platforms that ONLY support "video" (like YouTube Shorts, TikTok).' : ''}
+     ${availableFormats.includes('Text-only') ? '* For "Text-only" format posts: Check the Platform Media Specifications above. ONLY assign to platforms where "Media required: No" (text-only posts are supported). DO NOT assign to platforms that have "REQUIRED media types" (like Instagram, Pinterest, YouTube Shorts, TikTok).' : ''}
+     * ALWAYS reference the Platform Media Specifications section above when making platform assignments
+     * Distribute posts across different platforms to maximize reach while respecting media type compatibility
+   - length: Content length. MUST be one of: ${campaignContext.contentLengthOptions.map(l => `"${l}"`).join(', ')}. ${hasMix ? 'CRITICAL: You MUST randomly assign different lengths to different posts. Each post should have a DIFFERENT length - vary between Short, Medium, and Long across all posts. Do NOT use the same length for all posts.' : 'Randomly vary the length across posts to create diversity.'} Do NOT use "Mix" or any other value.
    - targetAudience: Array of 1-2 specific audience segments (subset of main target audience, e.g., "Young professionals", "Small business owners", "Tech enthusiasts")
    - primaryPurpose: Array of 1-2 purposes from: ${campaignContext.contentPurpose || 'Educate, Inspire, Entertain, Sell, Build community, Build brand awareness, Generate leads, Showcase products'}
    - toneOfVoice: Array of 1-2 tones from: ${campaignContext.toneOfVoice || 'Professional, Casual, Friendly, Authoritative, Conversational, Playful, Inspirational, Educational, Empathetic, Bold'}
+   - includeHashtags: Boolean indicating whether to include hashtags in this post${campaign.settings?.includeHashtags === 'never' ? '. MUST be false' : campaign.settings?.includeHashtags === 'always' ? '. MUST be true' : '. Set to true or false based on whether hashtags are appropriate for this post'}
 
 Return your response as a JSON object with this exact structure:
 {
@@ -406,13 +574,14 @@ Return your response as a JSON object with this exact structure:
       "scheduledFor": "2024-01-15T09:00:00.000Z",
       "suggestedTime": "09:00",
       "postStructure": ["Hook → Value → CTA"],
-      "format": ["Text"],
+      "format": ["Text-only"],
       "theme": ["Product Education"],
       "platforms": ["x", "linkedin"],
       "length": "${getRandomLength()}",
       "targetAudience": ["Young professionals"],
       "primaryPurpose": ["Educate"],
-      "toneOfVoice": ["Professional"]
+      "toneOfVoice": ["Professional"],
+      "includeHashtags": true
     },
     ...
   ]
@@ -429,8 +598,8 @@ ${businessContext ? '- CRITICAL: When selecting themes like "Customer Stories" o
 - Each post must have a unique scheduledFor date matching one of the posting dates provided
 - All label arrays should have 1-2 items (except platforms which can have multiple)
 - Make sure each post has at least one platform assigned
-- CRITICAL FORMAT REQUIREMENT: The format field MUST ALWAYS be ["Text"] for EVERY post. You MUST NEVER use "Image", "Video", "Carousel", or any other format. These formats are not supported. Every single post must have format: ["Text"] and nothing else.
-- CRITICAL: length field MUST be one of: ${campaignContext.contentLengthOptions.map(l => `"${l}"`).join(', ')}. Randomly vary the length across different posts. Never use "Varies by platform" or any other value.`;
+- CRITICAL FORMAT REQUIREMENT: The format field MUST use one of these formats: ${availableFormats.map(f => `"${f}"`).join(' or ')}. You MUST NEVER use "Video", "Carousel", or any other format. These formats are not supported. Every single post must have format: ${availableFormats.length === 1 ? `["${availableFormats[0]}"]` : `one of ${availableFormats.map(f => `["${f}"]`).join(' or ')}`}.
+- CRITICAL: length field MUST be one of: ${campaignContext.contentLengthOptions.map(l => `"${l}"`).join(', ')}. ${hasMix ? 'YOU MUST assign DIFFERENT lengths to DIFFERENT posts. Vary between Short, Medium, and Long across all posts. Do NOT use the same length for multiple posts - ensure variety!' : 'Randomly vary the length across different posts.'} Never use "Mix" or any other value.`;
 
     // Generate content with Vertex AI
     const result = await model.generateContent({
@@ -524,7 +693,7 @@ ${businessContext ? '- CRITICAL: When selecting themes like "Customer Stories" o
           scheduledFor: date.toISOString(),
           suggestedTime: '09:00',
           postStructure: [defaultStructures[idx % defaultStructures.length]],
-          format: ['Text'], // Always use Text format only
+          format: availableFormats.length === 1 ? [availableFormats[0]] : ['Text-only'], // Use available formats or default to Text-only
           theme: [defaultThemes[idx % defaultThemes.length]],
           platforms: requestedPlatforms || campaign.settings?.platforms || ['x'],
           length: getRandomLength(),
@@ -590,8 +759,8 @@ ${businessContext ? '- CRITICAL: When selecting themes like "Customer Stories" o
       ? flattenedCustomTones
       : ['Professional', 'Friendly']
     
-    // Determine agreed platforms from campaign settings or request
-    const agreedPlatforms = requestedPlatforms || campaign.settings?.platforms || ['x']
+    // Determine agreed platforms from campaign settings or request (use filtered compatible platforms)
+    const agreedPlatforms = finalPlatforms.length > 0 ? finalPlatforms : (requestedPlatformsList || campaign.settings?.platforms || ['x'])
     
     if (!planJson.posts || !Array.isArray(planJson.posts)) {
       planJson.posts = postingDates.map((date, idx) => ({
@@ -610,18 +779,97 @@ ${businessContext ? '- CRITICAL: When selecting themes like "Customer Stories" o
 
     // Ensure all posts have required fields with proper structure
     planJson.posts = planJson.posts.map((post, idx) => {
-      // Filter post platforms to only include agreed platforms
+      // Get the format for this post
+      const postFormat = Array.isArray(post.format) && post.format.length > 0
+        ? post.format[0]
+        : availableFormats[0] || 'Text-only'
+      
+      const postHasTextImage = postFormat === 'Text+Image' || postFormat.toLowerCase().includes('image')
+      const postHasTextOnly = postFormat === 'Text-only' || postFormat.toLowerCase() === 'text'
+      
+      // Filter post platforms to only include agreed platforms AND validate format compatibility
       let postPlatforms: string[]
       if (Array.isArray(post.platforms) && post.platforms.length > 0) {
-        // Filter to only include platforms that were agreed upon
-        postPlatforms = post.platforms.filter(p => agreedPlatforms.includes(p))
-        // If filtering removed all platforms, use all agreed platforms
+        // Filter to only include platforms that were agreed upon AND are compatible with the post format
+        postPlatforms = post.platforms.filter(p => {
+          // Must be in agreed platforms
+          if (!agreedPlatforms.includes(p)) return false
+          
+          // Validate format compatibility using media-specs.ts
+          const platformLower = p.toLowerCase()
+          const specs = getPlatformSpecs(platformLower)
+          if (!specs) return false
+          
+          // If post has Text+Image format, check if platform supports images
+          if (postHasTextImage) {
+            const requiredTypes = getRequiredMediaTypes(platformLower)
+            // If platform requires video only, exclude it
+            if (requiredTypes.length > 0 && requiredTypes.every(t => t === 'video')) {
+              return false
+            }
+            return true // Platform supports images or doesn't require media
+          }
+          
+          // If post has Text-only format, check if platform requires media
+          if (postHasTextOnly) {
+            const requiresMedia = isMediaRequired(platformLower)
+            if (requiresMedia) {
+              return false // Platform requires media, but post is text-only
+            }
+            return true
+          }
+          
+          return true
+        })
+        
+        // If filtering removed all platforms, use compatible platforms from agreed platforms
+        if (postPlatforms.length === 0) {
+          // Filter agreed platforms based on post format
+          postPlatforms = agreedPlatforms.filter(p => {
+            const platformLower = p.toLowerCase()
+            const specs = getPlatformSpecs(platformLower)
+            if (!specs) return false
+            
+            if (postHasTextImage) {
+              const requiredTypes = getRequiredMediaTypes(platformLower)
+              return !(requiredTypes.length > 0 && requiredTypes.every(t => t === 'video'))
+            }
+            
+            if (postHasTextOnly) {
+              return !isMediaRequired(platformLower)
+            }
+            
+            return true
+          })
+          
+          // If still no platforms, use all agreed platforms as fallback
+          if (postPlatforms.length === 0) {
+            postPlatforms = agreedPlatforms
+          }
+        }
+      } else {
+        // No platforms specified, use compatible platforms from agreed platforms based on format
+        postPlatforms = agreedPlatforms.filter(p => {
+          const platformLower = p.toLowerCase()
+          const specs = getPlatformSpecs(platformLower)
+          if (!specs) return false
+          
+          if (postHasTextImage) {
+            const requiredTypes = getRequiredMediaTypes(platformLower)
+            return !(requiredTypes.length > 0 && requiredTypes.every(t => t === 'video'))
+          }
+          
+          if (postHasTextOnly) {
+            return !isMediaRequired(platformLower)
+          }
+          
+          return true
+        })
+        
+        // If no compatible platforms, use all agreed platforms as fallback
         if (postPlatforms.length === 0) {
           postPlatforms = agreedPlatforms
         }
-      } else {
-        // No platforms specified, use all agreed platforms
-        postPlatforms = agreedPlatforms
       }
       
       return {
@@ -635,48 +883,67 @@ ${businessContext ? '- CRITICAL: When selecting themes like "Customer Stories" o
             // Normalize format names to match available formats (case-insensitive, handle variations)
             const normalizedFormats = post.format.map(f => {
               const normalized = f.trim()
-              // Try exact match first - only allow Text
+              // Try exact match first for new format names
+              if (normalized === 'Text-only' || normalized === 'Text+Image') {
+                return normalized
+              }
+              // Try exact match for old format names and convert them
               if (normalized === 'Text') {
-                return 'Text'
+                return 'Text-only'
               }
-              // Try case-insensitive match - only for Text
-              if (normalized.toLowerCase() === 'text') {
-                return 'Text'
+              if (normalized === 'Image') {
+                return 'Text+Image'
               }
-              // Handle common variations - but only allow Text
-              const variations: Record<string, string> = {
-                'text': 'Text',
-                'text post': 'Text',
-              }
+              // Try case-insensitive match
               const lowerNormalized = normalized.toLowerCase()
-              if (variations[lowerNormalized] === 'Text') {
-                return 'Text'
+              if (lowerNormalized === 'text-only' || lowerNormalized === 'text+image') {
+                return normalized.charAt(0).toUpperCase() + normalized.slice(1).replace('text-only', 'Text-only').replace('text+image', 'Text+Image')
               }
-              // Reject any format that's not Text
-              if (normalized.toLowerCase().includes('image') || 
-                  normalized.toLowerCase().includes('video') || 
+              if (lowerNormalized === 'text') {
+                return 'Text-only'
+              }
+              if (lowerNormalized === 'image') {
+                return 'Text+Image'
+              }
+              // Handle common variations
+              const variations: Record<string, string> = {
+                'text': 'Text-only',
+                'text post': 'Text-only',
+                'text only': 'Text-only',
+                'text-only': 'Text-only',
+                'image': 'Text+Image',
+                'text image': 'Text+Image',
+                'text+image': 'Text+Image',
+                'text and image': 'Text+Image',
+              }
+              if (variations[lowerNormalized]) {
+                return variations[lowerNormalized]
+              }
+              // Reject any format that's not supported
+              if (normalized.toLowerCase().includes('video') || 
                   normalized.toLowerCase().includes('carousel')) {
-                return null // Reject non-Text formats
+                return null // Reject unsupported formats
               }
               return null
-            }).filter((f): f is 'Text' => f === 'Text')
+            }).filter((f): f is 'Text-only' | 'Text+Image' => f === 'Text-only' || f === 'Text+Image')
             
-            // If we have valid formats after normalization, use them (but only Text)
-            const textOnlyFormats = normalizedFormats.filter(f => f === 'Text')
-            if (textOnlyFormats.length > 0) {
-              return ['Text'] // Always return only Text
+            // If we have valid formats after normalization, use them
+            if (normalizedFormats.length > 0) {
+              // Use the first valid format (or both if both are present)
+              const uniqueFormats = Array.from(new Set(normalizedFormats))
+              return uniqueFormats.length > 0 ? uniqueFormats : ['Text-only']
             }
           }
-          // Fallback to Text only
-          return ['Text']
+          // Fallback to Text-only
+          return ['Text-only']
         })(),
         theme: Array.isArray(post.theme) && post.theme.length > 0
           ? post.theme
           : [defaultThemes[idx % defaultThemes.length]],
         platforms: postPlatforms,
-        length: (post.length && post.length !== 'Varies by platform' && contentLengthOptions.includes(post.length)) 
+        length: (post.length && post.length !== 'Mix' && contentLengthOptions.includes(post.length)) 
           ? post.length 
-          : getRandomLength(), // Randomly select from available options if not provided or invalid
+          : getRandomLength(), // Randomly select from available options if not provided or invalid (or if Mix is selected)
         targetAudience: Array.isArray(post.targetAudience) && post.targetAudience.length > 0
           ? post.targetAudience
           : [campaign.settings?.targetAudience || 'General audience'],
@@ -686,6 +953,13 @@ ${businessContext ? '- CRITICAL: When selecting themes like "Customer Stories" o
         toneOfVoice: Array.isArray(post.toneOfVoice) && post.toneOfVoice.length > 0
           ? post.toneOfVoice
           : [defaultTones[idx % defaultTones.length]],
+        includeHashtags: typeof post.includeHashtags === 'boolean' 
+          ? post.includeHashtags
+          : campaign.settings?.includeHashtags === 'never' 
+            ? false 
+            : campaign.settings?.includeHashtags === 'always'
+              ? true
+              : undefined,
       }
     });
 
@@ -732,11 +1006,24 @@ export async function GET(
     }
 
     const planData = planDoc.data();
+    
+    // Check if plan has been approved
+    if (planData?.planApprovedAt) {
+      return NextResponse.json(
+        { 
+          error: 'Plan has already been approved',
+          planApprovedAt: planData.planApprovedAt.toDate ? planData.planApprovedAt.toDate().toISOString() : planData.planApprovedAt,
+        },
+        { status: 403 }
+      );
+    }
+    
     return NextResponse.json({
       success: true,
       plan: planData?.plan,
       createdAt: planData?.createdAt?.toDate ? planData.createdAt.toDate().toISOString() : planData?.createdAt,
       updatedAt: planData?.updatedAt?.toDate ? planData.updatedAt.toDate().toISOString() : planData?.updatedAt,
+      planApprovedAt: planData?.planApprovedAt?.toDate ? planData.planApprovedAt.toDate().toISOString() : planData?.planApprovedAt,
     });
   } catch (error) {
     console.error('Error fetching campaign plan:', error);
@@ -760,6 +1047,15 @@ export async function PUT(
       return NextResponse.json(
         { error: 'Plan data is required' },
         { status: 400 }
+      );
+    }
+
+    // Check if plan has been approved - don't allow updates after approval
+    const planDoc = await adminDb.collection('campaign_plans').doc(campaignId).get();
+    if (planDoc.exists && planDoc.data()?.planApprovedAt) {
+      return NextResponse.json(
+        { error: 'Plan has already been approved and cannot be modified' },
+        { status: 403 }
       );
     }
 

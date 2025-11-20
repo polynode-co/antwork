@@ -2,7 +2,7 @@ import { getAdminDb, admin, canSignUrls } from '@/lib/firebase-admin';
 import type { ScheduledPost, SocialAccount } from '@/types/database';
 import { constructPlatformUrl } from '../common/url-constructor';
 import { refreshPinterestToken, getPinterestApiBaseUrl } from './token';
-import { isPathMediaType } from '../common/media-specs';
+import { isPathMediaType, extractFirebaseStorageUrl } from '../common/media-specs';
 
 const adminDb = getAdminDb();
 
@@ -77,10 +77,17 @@ export async function publishToPinterest(account: SocialAccount, post: Scheduled
 
   for (const mediaUrlItem of post.content.mediaUrls) {
     try {
-      // Extract the path from the Firebase Storage URL
-      const pathMatch = mediaUrlItem.match(/\/o\/(.+?)\?/);
-      if (!pathMatch || !pathMatch[1]) {
+      // Extract Firebase Storage URL (handles both direct URLs and proxy URLs)
+      const firebaseStorageUrl = extractFirebaseStorageUrl(mediaUrlItem);
+      if (!firebaseStorageUrl) {
         console.warn(`Invalid Firebase Storage URL format: ${mediaUrlItem}`);
+        continue;
+      }
+
+      // Extract the path from the Firebase Storage URL
+      const pathMatch = firebaseStorageUrl.match(/\/o\/(.+?)\?/);
+      if (!pathMatch || !pathMatch[1]) {
+        console.warn(`Invalid Firebase Storage URL format: ${firebaseStorageUrl}`);
         continue;
       }
 

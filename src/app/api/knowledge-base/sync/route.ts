@@ -1,7 +1,19 @@
 import { NextRequest, NextResponse } from 'next/server'
 import Firecrawl from '@mendable/firecrawl-js'
-import { adminAuth } from '@/lib/firebase-admin'
-import { ProductService, CaseStudy, BusinessMetric, RecentNews, ContentAsset } from '@/types/database'
+import { adminAuth, getAdminDb } from '@/lib/firebase-admin'
+import { ProductService, CaseStudy, BusinessMetric, RecentNews, ContentAsset, BrandDNA } from '@/types/database'
+import { VertexAI } from '@google-cloud/vertexai'
+
+const adminDb = getAdminDb()
+
+// Initialize Vertex AI
+const PROJECT_ID = process.env.NEXT_PUBLIC_PROJECT_ID || 'antwork-app-dev-01'
+const LOCATION = process.env.NEXT_PUBLIC_LOCATION || 'europe-west1'
+
+const vertexAI = new VertexAI({
+  project: PROJECT_ID,
+  location: LOCATION,
+})
 
 // Lazy-initialize Firecrawl client
 let firecrawlInstance: Firecrawl | null = null
@@ -657,6 +669,207 @@ Focus on what customers can actually purchase or use, not the business itself.`,
   }
 }
 
+/**
+ * Fetch existing products from the database
+ */
+async function getExistingProducts(workspaceId: string): Promise<ProductService[]> {
+  try {
+    const brandDnaDoc = await adminDb
+      .collection('brand_dna')
+      .doc(workspaceId)
+      .get()
+    
+    if (!brandDnaDoc.exists) {
+      return []
+    }
+    
+    const brandDna = brandDnaDoc.data() as BrandDNA
+    return brandDna.brandIdentity?.products || []
+  } catch (error) {
+    console.warn('[Knowledge Base Sync] Failed to fetch existing products:', error)
+    return []
+  }
+}
+
+/**
+ * Use LLM to determine if a new product is a duplicate of any existing products
+ */
+async function checkIfDuplicate(
+  newProduct: ProductService,
+  existingProducts: ProductService[]
+): Promise<{ isDuplicate: boolean; matchedProduct?: ProductService }> {
+  if (existingProducts.length === 0) {
+    return { isDuplicate: false }
+  }
+
+  try {
+    const model = vertexAI.getGenerativeModel({
+      model: 'gemini-2.5-flash',
+    })
+
+    const prompt = `Compare the NEW product with EXISTING products and determine if it's a duplicate.
+
+NEW: ${newProduct.name} (${newProduct.pricing || 'no pricing'})
+${newProduct.description}
+
+EXISTING:
+${existingProducts.map((p, idx) => `${idx + 1}. ${p.name} (${p.pricing || 'no pricing'})`).join('\n')}
+
+Rules:
+- "Agency Plan" = "Agency" (same product)
+- Same pricing + similar features = duplicate
+- Minor wording differences don't matter
+
+Return JSON only:
+{"isDuplicate": true, "matchIndex": 1, "reasoning": "same"}
+OR
+{"isDuplicate": false, "matchIndex": null, "reasoning": "different"}
+
+Keep reasoning SHORT (max 5 words). Return ONLY JSON.`
+
+    const result = await model.generateContent({
+      contents: [{
+        role: 'user',
+        parts: [{ text: prompt }]
+      }],
+      generationConfig: {
+        temperature: 0.1, // Low temperature for consistent, deterministic results
+        maxOutputTokens: 1024, // Increased to ensure complete responses
+        topP: 0.95,
+        topK: 40,
+      },
+    })
+
+    const response = result.response
+    const finishReason = response.candidates?.[0]?.finishReason
+    const generatedText = response.candidates?.[0]?.content?.parts?.[0]?.text || ''
+
+    if (!generatedText) {
+      console.warn('[Knowledge Base Sync] No response from LLM for duplicate detection')
+      return { isDuplicate: false }
+    }
+
+    // Check finish reason
+    if (finishReason && finishReason !== 'STOP') {
+      console.warn(`[Knowledge Base Sync] Unusual finish reason for "${newProduct.name}": ${finishReason}`)
+    }
+
+    // Log the FULL raw response for debugging
+    console.log(`[Knowledge Base Sync] LLM FULL response for "${newProduct.name}":`, JSON.stringify(generatedText))
+    console.log(`[Knowledge Base Sync] Response length:`, generatedText.length, 'chars')
+
+    // Parse JSON from response with extensive cleaning
+    let jsonText = generatedText.trim()
+    
+    // Remove markdown code blocks
+    if (jsonText.startsWith('```json')) {
+      jsonText = jsonText.replace(/```json\s*/g, '').replace(/```\s*$/g, '')
+    } else if (jsonText.startsWith('```')) {
+      jsonText = jsonText.replace(/```\s*/g, '').replace(/```\s*$/g, '')
+    }
+    
+    // Clean up common JSON issues
+    jsonText = jsonText.trim()
+    
+    // Try to find JSON object boundaries if there's extra text
+    const jsonMatch = jsonText.match(/\{[\s\S]*\}/)
+    if (jsonMatch) {
+      jsonText = jsonMatch[0]
+    }
+
+    // Try to fix incomplete JSON by closing open strings and objects
+    if (jsonText.includes('"reasoning"') && !jsonText.includes('"reasoning":')) {
+      // Incomplete reasoning field
+      console.warn('[Knowledge Base Sync] Detected incomplete reasoning field, attempting to fix')
+      jsonText = jsonText.replace(/"reasoning"\s*$/, '"reasoning": "incomplete"')
+    }
+    
+    // If JSON ends with an incomplete string, try to close it
+    if (jsonText.endsWith(': "') || jsonText.match(/"[^"]*$/)) {
+      console.warn('[Knowledge Base Sync] Detected incomplete string, attempting to close')
+      // Count opening braces vs closing braces
+      const openBraces = (jsonText.match(/\{/g) || []).length
+      const closeBraces = (jsonText.match(/\}/g) || []).length
+      const openQuotes = (jsonText.match(/"/g) || []).length
+      
+      // If we have an odd number of quotes, we have an unclosed string
+      if (openQuotes % 2 === 1) {
+        jsonText += '"'
+      }
+      
+      // Close any unclosed braces
+      for (let i = 0; i < (openBraces - closeBraces); i++) {
+        jsonText += '}'
+      }
+    }
+
+    let parsed
+    try {
+      parsed = JSON.parse(jsonText)
+    } catch (parseError) {
+      // If JSON parsing fails, try to extract values with regex as fallback
+      console.warn('[Knowledge Base Sync] JSON parse failed, attempting regex extraction')
+      const isDuplicateMatch = jsonText.match(/"isDuplicate"\s*:\s*(true|false)/)
+      const matchIndexMatch = jsonText.match(/"matchIndex"\s*:\s*(\d+|null)/)
+      
+      if (isDuplicateMatch) {
+        parsed = {
+          isDuplicate: isDuplicateMatch[1] === 'true',
+          matchIndex: matchIndexMatch ? (matchIndexMatch[1] === 'null' ? null : parseInt(matchIndexMatch[1])) : null,
+          reasoning: 'extracted from incomplete response'
+        }
+        console.log('[Knowledge Base Sync] Successfully extracted values via regex:', parsed)
+      } else {
+        throw parseError // Re-throw if we can't extract anything useful
+      }
+    }
+    
+    if (parsed.isDuplicate && parsed.matchIndex !== null) {
+      const matchIndex = parsed.matchIndex - 1 // Convert 1-based to 0-based
+      const matchedProduct = existingProducts[matchIndex]
+      console.log(`[Knowledge Base Sync] Duplicate detected: "${newProduct.name}" matches existing "${matchedProduct?.name}". Reasoning: ${parsed.reasoning}`)
+      return { isDuplicate: true, matchedProduct }
+    }
+
+    console.log(`[Knowledge Base Sync] Not a duplicate: "${newProduct.name}". Reasoning: ${parsed.reasoning}`)
+    return { isDuplicate: false }
+  } catch (error) {
+    console.error('[Knowledge Base Sync] Error in duplicate detection for', newProduct.name)
+    console.error('Error:', error)
+    if (error instanceof SyntaxError) {
+      console.error('Failed to parse JSON. Check the LLM response above.')
+    }
+    // On error, be conservative and assume it's not a duplicate
+    return { isDuplicate: false }
+  }
+}
+
+/**
+ * Deduplicate extracted products against existing products using LLM
+ */
+async function deduplicateProducts(
+  newProducts: ProductService[],
+  existingProducts: ProductService[]
+): Promise<ProductService[]> {
+  if (existingProducts.length === 0) {
+    return newProducts
+  }
+
+  const uniqueProducts: ProductService[] = []
+  
+  for (const newProduct of newProducts) {
+    const { isDuplicate } = await checkIfDuplicate(newProduct, existingProducts)
+    
+    if (!isDuplicate) {
+      uniqueProducts.push(newProduct)
+    }
+  }
+
+  console.log(`[Knowledge Base Sync] Deduplication complete: ${newProducts.length} new products -> ${uniqueProducts.length} unique products (${newProducts.length - uniqueProducts.length} duplicates removed)`)
+  
+  return uniqueProducts
+}
+
 export async function POST(request: NextRequest) {
   try {
     // Verify Firebase auth token
@@ -708,6 +921,17 @@ export async function POST(request: NextRequest) {
 
     // Extract knowledge base data
     const extractedData = await extractKnowledgeBaseData(website)
+
+    // Fetch existing products from database
+    console.log('[Knowledge Base Sync] Fetching existing products for deduplication...')
+    const existingProducts = await getExistingProducts(workspaceId)
+    console.log(`[Knowledge Base Sync] Found ${existingProducts.length} existing products`)
+
+    // Deduplicate products using LLM
+    if (extractedData.products.length > 0 && existingProducts.length > 0) {
+      console.log('[Knowledge Base Sync] Running LLM-based deduplication...')
+      extractedData.products = await deduplicateProducts(extractedData.products, existingProducts)
+    }
 
     return NextResponse.json({
       success: true,

@@ -1,7 +1,7 @@
 import { getAdminDb, admin } from '@/lib/firebase-admin';
 import type { ScheduledPost, SocialAccount } from '@/types/database';
 import { constructPlatformUrl } from '../common/url-constructor';
-import { resolveMediaContentType, ensureMediaFileName, isPathMediaType } from '../common/media-specs';
+import { resolveMediaContentType, ensureMediaFileName, isPathMediaType, extractFirebaseStorageUrl } from '../common/media-specs';
 
 const adminDb = getAdminDb();
 
@@ -35,7 +35,14 @@ export async function publishToFacebook(account: SocialAccount, post: ScheduledP
     // Find the first media file (prioritize video over image)
     for (const mediaUrl of post.content.mediaUrls) {
       try {
-        const pathMatch = mediaUrl.match(/\/o\/(.+?)\?/);
+        // Extract Firebase Storage URL (handles both direct URLs and proxy URLs)
+        const firebaseStorageUrl = extractFirebaseStorageUrl(mediaUrl);
+        if (!firebaseStorageUrl) {
+          continue;
+        }
+
+        // Extract the path from the Firebase Storage URL
+        const pathMatch = firebaseStorageUrl.match(/\/o\/(.+?)\?/);
         if (!pathMatch || !pathMatch[1]) {
           continue;
         }

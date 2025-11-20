@@ -33,6 +33,7 @@ export {
   getSupportedExtensions,
   isExtensionSupported,
   resolvePlatformContentType,
+  extractFirebaseStorageUrl,
 } from './common/media-specs';
 
 // Platform publishers (server-only - use firebase-admin)

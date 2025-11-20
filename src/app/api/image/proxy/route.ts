@@ -14,13 +14,31 @@ export async function GET(request: NextRequest) {
     initializeAdmin();
     
     const { searchParams } = new URL(request.url);
-    const imageUrl = searchParams.get('url');
+    let imageUrl = searchParams.get('url');
 
     if (!imageUrl) {
       return NextResponse.json(
         { error: 'Image URL is required' },
         { status: 400 }
       );
+    }
+
+    // Handle old proxy URLs that contain nested Firebase Storage URLs
+    // Example: https://ngrok.../api/image/proxy?url=https://firebasestorage.googleapis.com/...
+    if (imageUrl.includes('/api/image/proxy')) {
+      try {
+        const nestedUrl = new URL(imageUrl);
+        const nestedUrlParam = nestedUrl.searchParams.get('url');
+        if (nestedUrlParam) {
+          imageUrl = nestedUrlParam;
+        }
+      } catch {
+        // If URL parsing fails, try to extract Firebase Storage URL from the string
+        const firebaseUrlMatch = imageUrl.match(/https:\/\/firebasestorage\.googleapis\.com\/[^\s&]+/);
+        if (firebaseUrlMatch) {
+          imageUrl = firebaseUrlMatch[0];
+        }
+      }
     }
 
     // Extract the path from Firebase Storage URL

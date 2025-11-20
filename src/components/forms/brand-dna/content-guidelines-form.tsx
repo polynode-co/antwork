@@ -35,10 +35,9 @@ const POST_STRUCTURE_OPTIONS = [
 ]
 
 const CONTENT_FORMAT_OPTIONS = [
-  'Text',
-  'Image',
-  'Video',
-  'Carousel'
+  'Text-only',
+  'Text+Image',
+  'Video'
 ]
 
 const CONTENT_LENGTH_OPTIONS = [
@@ -46,7 +45,7 @@ const CONTENT_LENGTH_OPTIONS = [
   'Short (2-3 sentences)',
   'Medium (1-2 paragraphs)',
   'Long (3+ paragraphs)',
-  'Varies by platform'
+  'Mix'
 ]
 
 const MAX_CHIP_SELECTIONS = 5
@@ -261,9 +260,13 @@ export function ContentGuidelinesForm({ data, onChange, showCampaignFields = fal
             options={CONTENT_FORMAT_OPTIONS}
             selected={data.contentFormats}
             onChange={handleContentFormatsChange}
-            colorClass="bg-yellow-500"
+            colorClass="bg-palette-navy"
             bypassLimitOptions={CONTENT_FORMAT_OPTIONS}
+            disabledOptions={['Video']}
           />
+          <p className="text-xs text-gray-500 mt-2">
+            <strong>Text+Image:</strong> The image will relate to the post content, or the text will reference the image.
+          </p>
         </div>
       </div>
 

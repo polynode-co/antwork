@@ -126,29 +126,71 @@ export async function POST(
     
     // Check if platforms array contains account IDs
     const accountIdsFromPlatforms: string[] = [];
+    
+    console.log(`Determining accounts for platform ${platform}, post.platforms:`, post.platforms);
+    
     for (const platformOrId of post.platforms as string[]) {
+      // Skip if it's a platform name (not an account ID)
+      if (supportedPlatforms.includes(platformOrId as SupportedPlatform)) {
+        console.log(`Skipping platform name ${platformOrId} in post.platforms`);
+        continue;
+      }
+      
       try {
+        // Treat as account ID and look it up
         const accountSnap = await adminDb.collection('social_accounts').doc(platformOrId).get();
         if (accountSnap.exists) {
           const accountData = accountSnap.data();
           if (accountData && accountData.workspaceId === workspaceId && accountData.isActive && accountData.platform === platform) {
             accountIdsFromPlatforms.push(platformOrId);
+            console.log(`Found matching account ID ${platformOrId} for platform ${platform}`);
+          } else {
+            console.log(`Account ID ${platformOrId} exists but doesn't match (workspaceId: ${accountData?.workspaceId}, isActive: ${accountData?.isActive}, platform: ${accountData?.platform})`);
           }
+        } else {
+          console.log(`Account ID ${platformOrId} not found in social_accounts`);
         }
-        } catch {
-          // Ignore errors
-        }
+      } catch (error) {
+        console.error(`Error looking up account ID ${platformOrId}:`, error);
+        // Continue to next item
+      }
     }
+    
+    console.log(`Found ${accountIdsFromPlatforms.length} account IDs from post.platforms:`, accountIdsFromPlatforms);
     
     if (accountIdsFromPlatforms.length > 0) {
+      // Use the specific account IDs from the post
       validAccountIds = accountIdsFromPlatforms;
     } else {
-      // Try workspace settings
-      const accountIds = (selectedAccounts as Record<string, string[]>)[platform] || [];
-      validAccountIds = accountIds.filter(id => id && typeof id === 'string' && id.trim().length > 0);
+      // Check if post.platforms contains this platform name (indicating all accounts should be used)
+      const postHasPlatformName = (post.platforms as string[]).includes(platform);
+      
+      if (postHasPlatformName) {
+        // Post specifies platform name - find ALL active accounts for this platform
+        console.log(`Post specifies platform name ${platform}, finding all active accounts`);
+        const accountsRef = adminDb.collection('social_accounts');
+        const accountsQuery = await accountsRef
+          .where('workspaceId', '==', workspaceId)
+          .where('platform', '==', platform)
+          .where('isActive', '==', true)
+          .limit(10)
+          .get();
+        
+        if (!accountsQuery.empty) {
+          validAccountIds = accountsQuery.docs.map(doc => doc.id);
+          console.log(`Found ${validAccountIds.length} active accounts for platform ${platform} via query:`, validAccountIds);
+        }
+      }
+      
+      // If still no accounts, try workspace settings as fallback
+      if (validAccountIds.length === 0) {
+        const accountIds = (selectedAccounts as Record<string, string[]>)[platform] || [];
+        validAccountIds = accountIds.filter(id => id && typeof id === 'string' && id.trim().length > 0);
+        console.log(`Using workspace settings, found ${validAccountIds.length} accounts:`, validAccountIds);
+      }
     }
     
-    // If still no accounts, find any active account for this platform
+    // Final fallback: if still no accounts, find any active account for this platform
     if (validAccountIds.length === 0) {
       const accountsRef = adminDb.collection('social_accounts');
       const accountsQuery = await accountsRef
@@ -160,26 +202,35 @@ export async function POST(
       
       if (!accountsQuery.empty) {
         validAccountIds = accountsQuery.docs.map(doc => doc.id);
+        console.log(`Final fallback: Found ${validAccountIds.length} active accounts for platform ${platform} via query:`, validAccountIds);
       } else {
         throw new Error(`No active ${platform} accounts found for workspace. Please connect a ${platform} account first.`);
       }
     }
+    
+    console.log(`Final validAccountIds for platform ${platform}:`, validAccountIds);
 
     // Get social accounts
     const accountsRef = adminDb.collection('social_accounts');
     const accounts: SocialAccount[] = [];
     
+    console.log(`Fetching ${validAccountIds.length} accounts for platform ${platform}`);
     for (const id of validAccountIds) {
       const accountSnap = await accountsRef.doc(id).get();
       if (accountSnap.exists) {
         const accountData = accountSnap.data() as Omit<SocialAccount, 'id'>;
         accounts.push({ id: accountSnap.id, ...accountData });
+        console.log(`✓ Loaded account ${accountSnap.id} (${accountData.accountName}) for platform ${platform}`);
+      } else {
+        console.warn(`⚠️ Account ID ${id} not found in social_accounts`);
       }
     }
 
     if (accounts.length === 0) {
       throw new Error(`No valid accounts found for platform: ${platform}`);
     }
+    
+    console.log(`Publishing to ${accounts.length} account(s) for platform ${platform}:`, accounts.map(a => `${a.accountName} (${a.id})`));
 
       // Publish to all accounts for this platform
       const publishResults: Array<{ account: SocialAccount; result?: { postId?: string; publishedUrl?: string; subreddit?: string }; error?: Error }> = [];
@@ -188,7 +239,9 @@ export async function POST(
       let firstError: Error | undefined;
       
       // Publish to each account
+      console.log(`Starting publish loop for ${accounts.length} account(s)`);
       for (const account of accounts) {
+        console.log(`Publishing to account ${account.accountName} (${account.id}) for platform ${platform}`);
         try {
           let publishResult: { postId?: string; publishedUrl?: string; subreddit?: string } | undefined;
           
