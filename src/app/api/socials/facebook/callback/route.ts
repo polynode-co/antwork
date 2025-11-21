@@ -137,6 +137,7 @@ export async function GET(request: NextRequest) {
 
     // Store OAuth data temporarily in Firestore (expires in 10 minutes)
     const sessionData = {
+      platform: 'facebook',
       userId,
       workspaceId,
       accessToken: longLivedToken,
@@ -148,7 +149,7 @@ export async function GET(request: NextRequest) {
       expiresAtTimestamp: admin.firestore.Timestamp.fromDate(new Date(Date.now() + 10 * 60 * 1000)), // 10 minutes
     };
 
-    await adminDb.collection('facebook_oauth_sessions').doc(sessionId).set(sessionData);
+    await adminDb.collection('oauth_sessions').doc(sessionId).set(sessionData);
 
     // Redirect to account selection page
     const redirectPath = `/workspace/${workspaceId}/socials/facebook/select?sessionId=${sessionId}`;

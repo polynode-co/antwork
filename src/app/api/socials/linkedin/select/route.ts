@@ -4,6 +4,7 @@ import { getAdminDb, admin } from '@/lib/firebase-admin';
 const adminDb = getAdminDb();
 
 interface LinkedInSessionData {
+  platform: string;
   userId: string;
   workspaceId: string;
   accessToken: string;
@@ -33,7 +34,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Fetch session data
-    const sessionDoc = await adminDb.collection('linkedin_oauth_sessions').doc(sessionId).get();
+    const sessionDoc = await adminDb.collection('oauth_sessions').doc(sessionId).get();
 
     if (!sessionDoc.exists) {
       return NextResponse.json(
@@ -50,12 +51,20 @@ export async function POST(request: NextRequest) {
         { status: 400 }
       );
     }
+
+    // Verify platform matches
+    if (sessionData.platform !== 'linkedin') {
+      return NextResponse.json(
+        { error: 'Invalid session platform' },
+        { status: 400 }
+      );
+    }
     
     // Check if session has expired
     if (sessionData.expiresAtTimestamp) {
       const expiresAt = sessionData.expiresAtTimestamp.toDate();
       if (expiresAt < new Date()) {
-        await adminDb.collection('linkedin_oauth_sessions').doc(sessionId).delete();
+        await adminDb.collection('oauth_sessions').doc(sessionId).delete();
         return NextResponse.json(
           { error: 'Session expired. Please try connecting again.' },
           { status: 410 }
@@ -205,7 +214,7 @@ export async function POST(request: NextRequest) {
     });
 
     // Clean up session data
-    await adminDb.collection('linkedin_oauth_sessions').doc(sessionId).delete();
+    await adminDb.collection('oauth_sessions').doc(sessionId).delete();
 
     return NextResponse.json({
       success: true,
