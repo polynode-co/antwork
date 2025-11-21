@@ -240,27 +240,58 @@ function mapTargetAudienceToValidOptions(data: Record<string, unknown>): Partial
   }
   if (Array.isArray(data.favoritePlatforms)) {
     // Map platform names to valid options with exact capitalization
-    mapped.favoritePlatforms = data.favoritePlatforms
-      .map((item: unknown) => {
-        if (typeof item !== 'string') return null;
-        // First try exact match
-        const exactMatch = findExactOption(item, PLATFORM_OPTIONS);
-        if (exactMatch) return exactMatch;
-        
-        // Then try keyword matching for common variations
-        const itemLower = item.toLowerCase();
-        if (itemLower.includes('twitter') || itemLower.includes(' x')) return 'Twitter/X';
-        if (itemLower.includes('instagram')) return 'Instagram';
-        if (itemLower.includes('linkedin')) return 'LinkedIn';
-        if (itemLower.includes('tiktok')) return 'TikTok';
-        if (itemLower.includes('youtube')) return 'YouTube';
-        if (itemLower.includes('facebook')) return 'Facebook';
-        if (itemLower.includes('pinterest')) return 'Pinterest';
-        if (itemLower.includes('reddit')) return 'Reddit';
-        if (itemLower.includes('threads')) return 'Threads';
-        return null;
-      })
-      .filter((item): item is typeof PLATFORM_OPTIONS[number] => item !== null);
+    const mappedPlatforms: (typeof PLATFORM_OPTIONS[number])[] = [];
+    const platformSet = new Set(PLATFORM_OPTIONS);
+    
+    for (const item of data.favoritePlatforms) {
+      if (typeof item !== 'string') continue;
+      
+      const trimmedItem = item.trim();
+      
+      // First try exact match (case-sensitive)
+      if (platformSet.has(trimmedItem as typeof PLATFORM_OPTIONS[number])) {
+        mappedPlatforms.push(trimmedItem as typeof PLATFORM_OPTIONS[number]);
+        continue;
+      }
+      
+      // Then try case-insensitive match
+      const exactMatch = findExactOption(trimmedItem, PLATFORM_OPTIONS);
+      if (exactMatch && platformSet.has(exactMatch as typeof PLATFORM_OPTIONS[number])) {
+        mappedPlatforms.push(exactMatch as typeof PLATFORM_OPTIONS[number]);
+        continue;
+      }
+      
+      // Then try keyword matching for common variations
+      const itemLower = trimmedItem.toLowerCase();
+      let matchedPlatform: typeof PLATFORM_OPTIONS[number] | null = null;
+      
+      if (itemLower.includes('twitter') || itemLower.includes(' x') || itemLower === 'x') {
+        matchedPlatform = 'Twitter/X';
+      } else if (itemLower.includes('instagram')) {
+        matchedPlatform = 'Instagram';
+      } else if (itemLower.includes('linkedin')) {
+        matchedPlatform = 'LinkedIn';
+      } else if (itemLower.includes('tiktok')) {
+        matchedPlatform = 'TikTok';
+      } else if (itemLower.includes('youtube')) {
+        matchedPlatform = 'YouTube';
+      } else if (itemLower.includes('facebook')) {
+        matchedPlatform = 'Facebook';
+      } else if (itemLower.includes('pinterest')) {
+        matchedPlatform = 'Pinterest';
+      } else if (itemLower.includes('reddit')) {
+        matchedPlatform = 'Reddit';
+      } else if (itemLower.includes('threads')) {
+        matchedPlatform = 'Threads';
+      }
+      
+      if (matchedPlatform && platformSet.has(matchedPlatform)) {
+        mappedPlatforms.push(matchedPlatform);
+      }
+    }
+    if (mappedPlatforms.length > 0) {
+      mapped.favoritePlatforms = mappedPlatforms;
+    }
   }
   if (Array.isArray(data.brandPerception)) {
     mapped.brandPerception = data.brandPerception
@@ -703,11 +734,57 @@ IMPORTANT:
               const mappedData = mapTargetAudienceToValidOptions(extractedAudienceData as Record<string, unknown>);
               if (mappedData && Object.keys(mappedData).length > 0) {
                 try {
+                  // Ensure favoritePlatforms only contains valid enum values
+                  if (mappedData.favoritePlatforms && Array.isArray(mappedData.favoritePlatforms)) {
+                    mappedData.favoritePlatforms = mappedData.favoritePlatforms.filter((platform): platform is typeof PLATFORM_OPTIONS[number] => 
+                      PLATFORM_OPTIONS.includes(platform as typeof PLATFORM_OPTIONS[number])
+                    );
+                  }
+                  
                   const validatedData = targetAudienceSchema.parse(mappedData);
                   targetAudienceData = validatedData;
                   console.log('[Brand Extraction] Successfully mapped and validated target audience data');
-                } catch {
-                  console.warn('[Brand Extraction] Failed to validate mapped data, skipping target audience data');
+                } catch (validationError) {
+                  console.warn('[Brand Extraction] Failed to validate mapped data:', validationError);
+                  // Try to create a partial valid object by removing problematic fields
+                  const safeMappedData: Partial<TargetAudienceData> = {};
+                  if (mappedData.ageRange && Array.isArray(mappedData.ageRange)) {
+                    safeMappedData.ageRange = mappedData.ageRange.filter((age): age is typeof AGE_RANGE_OPTIONS[number] => 
+                      AGE_RANGE_OPTIONS.includes(age as typeof AGE_RANGE_OPTIONS[number])
+                    );
+                  }
+                  if (mappedData.gender && GENDER_OPTIONS.includes(mappedData.gender as typeof GENDER_OPTIONS[number])) {
+                    safeMappedData.gender = mappedData.gender as typeof GENDER_OPTIONS[number];
+                  }
+                  if (mappedData.location && Array.isArray(mappedData.location)) {
+                    safeMappedData.location = mappedData.location.filter((loc): loc is string => typeof loc === 'string');
+                  }
+                  if (mappedData.interests && Array.isArray(mappedData.interests)) {
+                    safeMappedData.interests = mappedData.interests.filter((int): int is string => typeof int === 'string');
+                  }
+                  if (mappedData.lifestyle && Array.isArray(mappedData.lifestyle)) {
+                    safeMappedData.lifestyle = mappedData.lifestyle.filter((life): life is string => typeof life === 'string');
+                  }
+                  if (mappedData.painPoints && typeof mappedData.painPoints === 'string') {
+                    safeMappedData.painPoints = mappedData.painPoints;
+                  }
+                  if (mappedData.goals && typeof mappedData.goals === 'string') {
+                    safeMappedData.goals = mappedData.goals;
+                  }
+                  if (mappedData.influencers && typeof mappedData.influencers === 'string') {
+                    safeMappedData.influencers = mappedData.influencers;
+                  }
+                  if (mappedData.favoritePlatforms && Array.isArray(mappedData.favoritePlatforms)) {
+                    safeMappedData.favoritePlatforms = mappedData.favoritePlatforms.filter((platform): platform is typeof PLATFORM_OPTIONS[number] => 
+                      PLATFORM_OPTIONS.includes(platform as typeof PLATFORM_OPTIONS[number])
+                    );
+                  }
+                  if (Object.keys(safeMappedData).length > 0) {
+                    targetAudienceData = safeMappedData as TargetAudienceData;
+                    console.log('[Brand Extraction] Created partial valid target audience data');
+                  } else {
+                    console.warn('[Brand Extraction] No valid target audience data could be extracted');
+                  }
                 }
               } else {
                 console.warn('[Brand Extraction] No mappable target audience data found');

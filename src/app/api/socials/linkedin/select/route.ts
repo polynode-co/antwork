@@ -81,10 +81,21 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Normalize all account IDs to strings for consistent comparison
+    const normalizedSelectedIds = selectedAccountIds.map(id => String(id));
+    const normalizedAccounts = accounts.map(acc => ({
+      ...acc,
+      id: String(acc.id), // Ensure ID is always a string
+    }));
+
     // Filter accounts to only selected ones
-    const selectedAccounts = accounts.filter((acc: { id: string }) => 
-      selectedAccountIds.includes(acc.id)
+    const selectedAccounts = normalizedAccounts.filter((acc) => 
+      normalizedSelectedIds.includes(acc.id)
     );
+
+    console.log('[LinkedIn Select] Selected account IDs:', normalizedSelectedIds);
+    console.log('[LinkedIn Select] Available accounts:', normalizedAccounts.map(a => ({ id: a.id, name: a.name, type: a.type })));
+    console.log('[LinkedIn Select] Filtered selected accounts:', selectedAccounts.map(a => ({ id: a.id, name: a.name, type: a.type })));
 
     if (selectedAccounts.length === 0) {
       return NextResponse.json(
@@ -144,8 +155,11 @@ export async function POST(request: NextRequest) {
         
         if (currentCount + newAccounts.length > limit) {
           const availableSlots = limit - currentCount;
+          const errorMessage = onboarding
+            ? `You have reached the limit of 5 social accounts during onboarding. You can connect more accounts after completing setup from your workspace settings.`
+            : `You can only connect ${availableSlots} more account${availableSlots === 1 ? '' : 's'}. Please deselect some accounts or upgrade your plan.`;
           return NextResponse.json(
-            { error: `You can only connect ${availableSlots} more account${availableSlots === 1 ? '' : 's'}. Please deselect some accounts or upgrade your plan.` },
+            { error: errorMessage },
             { status: 403 }
           );
         }
@@ -160,50 +174,63 @@ export async function POST(request: NextRequest) {
 
     // Sync selected accounts
     for (const account of selectedAccounts) {
-      const accountId = account.id;
+      const accountId = String(account.id); // Ensure ID is always a string
       const accountType = account.type;
 
-      // Check if account already exists
-      const existingAccounts = await adminDb.collection('social_accounts')
-        .where('workspaceId', '==', workspaceId)
-        .where('ownerId', '==', userId)
-        .where('platform', '==', 'linkedin')
-        .where('accountId', '==', accountId)
-        .limit(1)
-        .get();
+      console.log(`[LinkedIn Select] Processing account: ${accountId} (${account.name}, type: ${accountType})`);
 
-      const accountData: Record<string, unknown> = {
-        workspaceId,
-        accountName: account.name,
-        accountHandle: account.handle || account.name,
-        accountType,
-        profileImageUrl: account.profileImageUrl || null,
-        isActive: true,
-        lastSyncAt: admin.firestore.FieldValue.serverTimestamp(),
-        accessToken,
-        expiresAt,
-      };
+      try {
+        // Check if account already exists (normalize accountId to string for query)
+        const existingAccounts = await adminDb.collection('social_accounts')
+          .where('workspaceId', '==', workspaceId)
+          .where('ownerId', '==', userId)
+          .where('platform', '==', 'linkedin')
+          .where('accountId', '==', accountId)
+          .limit(1)
+          .get();
 
-      if (refreshToken) {
-        accountData.refreshToken = refreshToken;
-      }
-
-      if (!existingAccounts.empty) {
-        // Update existing account
-        await adminDb.collection('social_accounts').doc(existingAccounts.docs[0].id).update({
-          ...accountData,
-          connectedAt: admin.firestore.FieldValue.serverTimestamp(),
-        });
-      } else {
-        // Create new account
-        await adminDb.collection('social_accounts').add({
+        const accountData: Record<string, unknown> = {
           workspaceId,
-          ownerId: userId,
-          platform: 'linkedin',
-          accountId,
-          ...accountData,
-          connectedAt: admin.firestore.FieldValue.serverTimestamp(),
-        });
+          accountName: account.name,
+          accountHandle: account.handle || account.name,
+          accountType,
+          profileImageUrl: account.profileImageUrl || null,
+          isActive: true,
+          lastSyncAt: admin.firestore.FieldValue.serverTimestamp(),
+          accessToken,
+          expiresAt,
+        };
+
+        if (refreshToken) {
+          accountData.refreshToken = refreshToken;
+        }
+
+        if (!existingAccounts.empty) {
+          // Update existing account
+          const existingDocId = existingAccounts.docs[0].id;
+          console.log(`[LinkedIn Select] Updating existing account: ${existingDocId} (${accountId})`);
+          await adminDb.collection('social_accounts').doc(existingDocId).update({
+            ...accountData,
+            connectedAt: admin.firestore.FieldValue.serverTimestamp(),
+          });
+          console.log(`[LinkedIn Select] Successfully updated account: ${accountId}`);
+        } else {
+          // Create new account
+          console.log(`[LinkedIn Select] Creating new account: ${accountId}`);
+          const newAccountRef = await adminDb.collection('social_accounts').add({
+            workspaceId,
+            ownerId: userId,
+            platform: 'linkedin',
+            accountId, // Store as string
+            ...accountData,
+            connectedAt: admin.firestore.FieldValue.serverTimestamp(),
+          });
+          console.log(`[LinkedIn Select] Successfully created account: ${accountId} (doc ID: ${newAccountRef.id})`);
+        }
+      } catch (accountError) {
+        console.error(`[LinkedIn Select] Error processing account ${accountId}:`, accountError);
+        // Continue with other accounts even if one fails
+        throw accountError; // Re-throw to fail the whole operation
       }
     }
 

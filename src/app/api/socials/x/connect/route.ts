@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getAdminDb } from '@/lib/firebase-admin'
 
 function base64UrlEncode(buffer: ArrayBuffer): string {
   const bytes = Buffer.from(buffer)
@@ -19,6 +20,27 @@ export async function GET(request: NextRequest) {
 
   if (!workspaceId || !userId) {
     return NextResponse.json({ error: 'Missing workspaceId or userId' }, { status: 400 })
+  }
+
+  // Check account limit during onboarding (5 accounts max)
+  if (onboarding) {
+    try {
+      const adminDb = getAdminDb()
+      const activeAccountsSnapshot = await adminDb
+        .collection('social_accounts')
+        .where('workspaceId', '==', workspaceId)
+        .where('ownerId', '==', userId)
+        .where('isActive', '==', true)
+        .get()
+
+      if (activeAccountsSnapshot.size >= 5) {
+        const redirectUrl = `${process.env.NEXT_PUBLIC_APP_URL}/onboarding?error=account_limit_reached`
+        return NextResponse.redirect(redirectUrl)
+      }
+    } catch (error) {
+      console.error('Error checking account limit:', error)
+      // Continue with OAuth flow if check fails (fail open)
+    }
   }
 
   const clientId = process.env.X_CLIENT_ID

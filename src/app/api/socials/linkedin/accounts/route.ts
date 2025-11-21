@@ -56,10 +56,17 @@ export async function GET(request: NextRequest) {
       .where('isActive', '==', true)
       .get();
 
-    const connectedAccountIds = connectedAccountsQuery.docs.map(doc => doc.data().accountId);
+    // Normalize all account IDs to strings for consistent comparison
+    const connectedAccountIds = connectedAccountsQuery.docs.map(doc => String(doc.data().accountId));
+    
+    // Normalize account IDs in session data to strings
+    const normalizedAccounts = (sessionData?.accounts || []).map((acc: { id: string | number; [key: string]: unknown }) => ({
+      ...acc,
+      id: String(acc.id), // Ensure ID is always a string
+    }));
 
     return NextResponse.json({
-      accounts: sessionData?.accounts || [],
+      accounts: normalizedAccounts,
       connectedAccountIds,
       onboarding: sessionData?.onboarding || false,
     });

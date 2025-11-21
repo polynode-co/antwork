@@ -152,15 +152,18 @@ export interface BrandIdentity {
   energy?: string; // Brand energy from personality
   competitiveDifferentiators?: string;
   branding?: BrandingInfo; // Logo, colors, fonts, typography
-  
-  // Business Context - Products & Services
+}
+
+// Knowledge Base - separate collection for business context data
+export interface KnowledgeBase {
+  workspaceId: string;
   products?: ProductService[];
-  
-  // Business Context - Real Examples & Proof
   caseStudies?: CaseStudy[];
   metrics?: BusinessMetric[];
   recentNews?: RecentNews[];
   contentAssets?: ContentAsset[];
+  updatedAt?: Date;
+  createdAt?: Date;
 }
 
 // Brand DNA - new structure with three independent blocks

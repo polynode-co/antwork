@@ -145,8 +145,11 @@ export async function POST(request: NextRequest) {
         
         if (currentCount + newAccounts.length > limit) {
           const availableSlots = limit - currentCount;
+          const errorMessage = onboarding
+            ? `You have reached the limit of 5 social accounts during onboarding. You can connect more accounts after completing setup from your workspace settings.`
+            : `You can only connect ${availableSlots} more account${availableSlots === 1 ? '' : 's'}. Please deselect some accounts or upgrade your plan.`;
           return NextResponse.json(
-            { error: `You can only connect ${availableSlots} more account${availableSlots === 1 ? '' : 's'}. Please deselect some accounts or upgrade your plan.` },
+            { error: errorMessage },
             { status: 403 }
           );
         }

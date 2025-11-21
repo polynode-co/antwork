@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { VertexAI } from '@google-cloud/vertexai';
 import { getAdminDb } from '@/lib/firebase-admin';
-import { BrandDNA, ProductService, CaseStudy, BusinessMetric, RecentNews, ContentAsset } from '@/types/database';
+import { BrandDNA, KnowledgeBase, ProductService, CaseStudy, BusinessMetric, RecentNews, ContentAsset } from '@/types/database';
 
 const adminDb = getAdminDb();
 
@@ -9,7 +9,7 @@ const adminDb = getAdminDb();
  * Retrieve relevant knowledge base items using semantic RAG based on post context
  */
 async function retrieveRelevantKnowledgeBase(
-  brandDna: BrandDNA,
+  workspaceId: string,
   context: {
     theme?: string;
     primaryPurpose?: string;
@@ -23,8 +23,24 @@ async function retrieveRelevantKnowledgeBase(
   recentNews: RecentNews[];
   contentAssets: ContentAsset[];
 }> {
-  const brandIdentity = brandDna.brandIdentity;
-  if (!brandIdentity) {
+  // Load knowledge base from separate collection
+  const adminDb = getAdminDb();
+  let knowledgeBase: KnowledgeBase | null = null;
+  
+  try {
+    const kbDoc = await adminDb
+      .collection('knowledge_base')
+      .doc(workspaceId)
+      .get();
+    
+    if (kbDoc.exists) {
+      knowledgeBase = kbDoc.data() as KnowledgeBase;
+    }
+  } catch (error) {
+    console.warn('[Post Generation] Failed to load knowledge base:', error);
+  }
+
+  if (!knowledgeBase) {
     return {
       products: [],
       caseStudies: [],
@@ -36,19 +52,19 @@ async function retrieveRelevantKnowledgeBase(
 
   // If no knowledge base data exists, return empty
   const hasKnowledgeBase = 
-    (brandIdentity.products && brandIdentity.products.length > 0) ||
-    (brandIdentity.caseStudies && brandIdentity.caseStudies.length > 0) ||
-    (brandIdentity.metrics && brandIdentity.metrics.length > 0) ||
-    (brandIdentity.recentNews && brandIdentity.recentNews.length > 0) ||
-    (brandIdentity.contentAssets && brandIdentity.contentAssets.length > 0);
+    (knowledgeBase.products && knowledgeBase.products.length > 0) ||
+    (knowledgeBase.caseStudies && knowledgeBase.caseStudies.length > 0) ||
+    (knowledgeBase.metrics && knowledgeBase.metrics.length > 0) ||
+    (knowledgeBase.recentNews && knowledgeBase.recentNews.length > 0) ||
+    (knowledgeBase.contentAssets && knowledgeBase.contentAssets.length > 0);
 
   if (!hasKnowledgeBase) {
     return {
-      products: brandIdentity.products || [],
-      caseStudies: brandIdentity.caseStudies || [],
-      metrics: brandIdentity.metrics || [],
-      recentNews: brandIdentity.recentNews || [],
-      contentAssets: brandIdentity.contentAssets || [],
+      products: knowledgeBase.products || [],
+      caseStudies: knowledgeBase.caseStudies || [],
+      metrics: knowledgeBase.metrics || [],
+      recentNews: knowledgeBase.recentNews || [],
+      contentAssets: knowledgeBase.contentAssets || [],
     };
   }
 
@@ -63,11 +79,11 @@ async function retrieveRelevantKnowledgeBase(
   // If no specific context provided, return all knowledge base data
   if (!contextString) {
     return {
-      products: brandIdentity.products || [],
-      caseStudies: brandIdentity.caseStudies || [],
-      metrics: brandIdentity.metrics || [],
-      recentNews: brandIdentity.recentNews || [],
-      contentAssets: brandIdentity.contentAssets || [],
+      products: knowledgeBase.products || [],
+      caseStudies: knowledgeBase.caseStudies || [],
+      metrics: knowledgeBase.metrics || [],
+      recentNews: knowledgeBase.recentNews || [],
+      contentAssets: knowledgeBase.contentAssets || [],
     };
   }
 
@@ -78,27 +94,27 @@ async function retrieveRelevantKnowledgeBase(
 
     // Prepare all knowledge base items for semantic matching
     const allItems = {
-      products: (brandIdentity.products || []).map((p, idx) => ({
+      products: (knowledgeBase.products || []).map((p, idx) => ({
         index: idx,
         text: `${p.name}: ${p.description} ${Array.isArray(p.keyFeatures) ? p.keyFeatures.join(', ') : ''} ${Array.isArray(p.benefits) ? p.benefits.join(', ') : ''}`,
         item: p,
       })),
-      caseStudies: (brandIdentity.caseStudies || []).map((cs, idx) => ({
+      caseStudies: (knowledgeBase.caseStudies || []).map((cs, idx) => ({
         index: idx,
         text: `${cs.customerName} (${cs.industry}): ${cs.problem} ${cs.solution} ${cs.results}`,
         item: cs,
       })),
-      metrics: (brandIdentity.metrics || []).map((m, idx) => ({
+      metrics: (knowledgeBase.metrics || []).map((m, idx) => ({
         index: idx,
         text: m.description,
         item: m,
       })),
-      recentNews: (brandIdentity.recentNews || []).map((n, idx) => ({
+      recentNews: (knowledgeBase.recentNews || []).map((n, idx) => ({
         index: idx,
         text: `${n.headline}: ${n.details}`,
         item: n,
       })),
-      contentAssets: (brandIdentity.contentAssets || []).map((a, idx) => ({
+      contentAssets: (knowledgeBase.contentAssets || []).map((a, idx) => ({
         index: idx,
         text: `${a.title}: ${a.summary}`,
         item: a,
@@ -165,11 +181,11 @@ If no items are relevant, return empty arrays. Ensure all strings are properly q
     if (!generatedText) {
       console.warn('No response from semantic retrieval, using all knowledge base items');
       return {
-        products: brandIdentity.products || [],
-        caseStudies: brandIdentity.caseStudies || [],
-        metrics: brandIdentity.metrics || [],
-        recentNews: brandIdentity.recentNews || [],
-        contentAssets: brandIdentity.contentAssets || [],
+        products: knowledgeBase.products || [],
+        caseStudies: knowledgeBase.caseStudies || [],
+        metrics: knowledgeBase.metrics || [],
+        recentNews: knowledgeBase.recentNews || [],
+        contentAssets: knowledgeBase.contentAssets || [],
       };
     }
 
@@ -279,11 +295,11 @@ If no items are relevant, return empty arrays. Ensure all strings are properly q
       console.warn('Failed to parse semantic retrieval response, using all knowledge base items:', error);
       console.warn('Raw response:', generatedText.substring(0, 500)); // Log first 500 chars for debugging
       return {
-        products: brandIdentity.products || [],
-        caseStudies: brandIdentity.caseStudies || [],
-        metrics: brandIdentity.metrics || [],
-        recentNews: brandIdentity.recentNews || [],
-        contentAssets: brandIdentity.contentAssets || [],
+        products: knowledgeBase.products || [],
+        caseStudies: knowledgeBase.caseStudies || [],
+        metrics: knowledgeBase.metrics || [],
+        recentNews: knowledgeBase.recentNews || [],
+        contentAssets: knowledgeBase.contentAssets || [],
       };
     }
 
@@ -313,11 +329,11 @@ If no items are relevant, return empty arrays. Ensure all strings are properly q
     console.error('Error in semantic RAG retrieval, falling back to all knowledge base items:', error);
     // Fallback to all items if retrieval fails
     return {
-      products: brandIdentity.products || [],
-      caseStudies: brandIdentity.caseStudies || [],
-      metrics: brandIdentity.metrics || [],
-      recentNews: brandIdentity.recentNews || [],
-      contentAssets: brandIdentity.contentAssets || [],
+      products: knowledgeBase.products || [],
+      caseStudies: knowledgeBase.caseStudies || [],
+      metrics: knowledgeBase.metrics || [],
+      recentNews: knowledgeBase.recentNews || [],
+      contentAssets: knowledgeBase.contentAssets || [],
     };
   }
 }
@@ -543,7 +559,7 @@ export async function POST(req: NextRequest) {
     const hookStyle = HOOK_STYLES[randomIndex];
 
     // Retrieve relevant knowledge base items using semantic RAG
-    const relevantKBItems = await retrieveRelevantKnowledgeBase(brandDna, {
+    const relevantKBItems = await retrieveRelevantKnowledgeBase(workspaceId, {
       theme: contentTheme,
       primaryPurpose,
       contentTheme,
