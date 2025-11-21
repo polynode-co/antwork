@@ -11,6 +11,7 @@ import { useParams, useRouter, usePathname } from 'next/navigation'
 
 export default function WorkspaceLayout({ children }: { children: React.ReactNode }) {
   const [mounted, setMounted] = useState(false)
+  const [pathname, setPathname] = useState<string | null>(null)
   const { user, loading: authLoading } = useAuth()
   const { 
     workspaces,
@@ -20,12 +21,25 @@ export default function WorkspaceLayout({ children }: { children: React.ReactNod
   } = useWorkspace()
   const params = useParams()
   const router = useRouter()
-  const pathname = usePathname()
   const workspaceId = params.workspaceId as string
+
+  // Safely get pathname after mount to avoid SSR/ErrorBoundary issues
+  const pathnameHook = usePathname()
 
   useEffect(() => {
     setMounted(true)
-  }, [])
+    // Set pathname after mount to avoid issues during SSR or error recovery
+    if (pathnameHook) {
+      setPathname(pathnameHook)
+    }
+  }, [pathnameHook])
+
+  // Update pathname when it changes
+  useEffect(() => {
+    if (mounted && pathnameHook) {
+      setPathname(pathnameHook)
+    }
+  }, [mounted, pathnameHook])
 
   // Find the workspace
   const workspace = workspaces.find(w => w.id === workspaceId)

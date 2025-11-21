@@ -23,17 +23,45 @@ import {
 } from '@/components/ui/table'
 import { Card, CardContent } from '@/components/ui/card'
 import { ProductService, CaseStudy, BusinessMetric, RecentNews, ContentAsset } from '@/types/database'
-import { Plus, Package, Award, TrendingUp, Newspaper, FileText, Edit, Trash2, ArrowLeft, ArrowUp, ArrowDown, ArrowUpDown, RefreshCw } from 'lucide-react'
+import { Plus, Package, Award, TrendingUp, Newspaper, FileText, Edit, Trash2, ArrowLeft, ArrowUp, ArrowDown, ArrowUpDown, RefreshCw, Check, X } from 'lucide-react'
 import { toast } from 'sonner'
 import Image from 'next/image'
 
 type EntryType = 'product' | 'caseStudy' | 'metric' | 'news' | 'asset'
+
+// Provisional item types
+interface ProvisionalProduct extends ProductService {
+  _provisional?: boolean
+  _provisionalId?: string
+}
+
+interface ProvisionalCaseStudy extends CaseStudy {
+  _provisional?: boolean
+  _provisionalId?: string
+}
+
+interface ProvisionalMetric extends BusinessMetric {
+  _provisional?: boolean
+  _provisionalId?: string
+}
+
+interface ProvisionalNews extends RecentNews {
+  _provisional?: boolean
+  _provisionalId?: string
+}
+
+interface ProvisionalAsset extends ContentAsset {
+  _provisional?: boolean
+  _provisionalId?: string
+}
 
 interface UnifiedEntry {
   id: string
   type: EntryType
   data: ProductService | CaseStudy | BusinessMetric | RecentNews | ContentAsset
   originalIndex: number
+  isProvisional?: boolean
+  provisionalId?: string
 }
 
 interface BusinessContextFormProps {
@@ -42,12 +70,19 @@ interface BusinessContextFormProps {
   metrics: BusinessMetric[]
   recentNews: RecentNews[]
   contentAssets: ContentAsset[]
+  provisionalProducts?: ProvisionalProduct[]
+  provisionalCaseStudies?: ProvisionalCaseStudy[]
+  provisionalMetrics?: ProvisionalMetric[]
+  provisionalNews?: ProvisionalNews[]
+  provisionalAssets?: ProvisionalAsset[]
   onProductsChange: (products: ProductService[]) => void
   onCaseStudiesChange: (caseStudies: CaseStudy[]) => void
   onMetricsChange: (metrics: BusinessMetric[]) => void
   onRecentNewsChange: (news: RecentNews[]) => void
   onContentAssetsChange: (assets: ContentAsset[]) => void
-  onSave?: () => Promise<void>
+  onAcceptProvisional?: (type: EntryType, provisionalId: string) => Promise<void>
+  onDiscardProvisional?: (type: EntryType, provisionalId: string) => void
+  onSave?: (suppressToast?: boolean) => Promise<void>
   searchQuery?: string
   typeFilter?: string[]
   sortBy?: 'type' | 'title' | 'date'
@@ -65,11 +100,18 @@ export function BusinessContextForm({
   metrics,
   recentNews,
   contentAssets,
+  provisionalProducts = [],
+  provisionalCaseStudies = [],
+  provisionalMetrics = [],
+  provisionalNews = [],
+  provisionalAssets = [],
   onProductsChange,
   onCaseStudiesChange,
   onMetricsChange,
   onRecentNewsChange,
   onContentAssetsChange,
+  onAcceptProvisional,
+  onDiscardProvisional,
   onSave,
   searchQuery = '',
   typeFilter = [],
@@ -252,7 +294,7 @@ export function BusinessContextForm({
       }
 
       if (onSave) {
-        await onSave()
+        await onSave(true) // Suppress toast on delete
       }
       toast.success('Entry deleted successfully')
     } catch {
@@ -533,10 +575,67 @@ export function BusinessContextForm({
     }
   }
 
-  // Create unified entries array
+  // Create unified entries array (provisional items first, then regular items)
   const unifiedEntries = useMemo<UnifiedEntry[]>(() => {
     const entries: UnifiedEntry[] = []
     
+    // Add provisional items first (they appear at the top)
+    provisionalProducts.forEach((product) => {
+      entries.push({ 
+        id: product._provisionalId || `provisional-product-${Math.random()}`, 
+        type: 'product', 
+        data: product, 
+        originalIndex: -1,
+        isProvisional: true,
+        provisionalId: product._provisionalId
+      })
+    })
+    
+    provisionalCaseStudies.forEach((study) => {
+      entries.push({ 
+        id: study._provisionalId || `provisional-casestudy-${Math.random()}`, 
+        type: 'caseStudy', 
+        data: study, 
+        originalIndex: -1,
+        isProvisional: true,
+        provisionalId: study._provisionalId
+      })
+    })
+    
+    provisionalMetrics.forEach((metric) => {
+      entries.push({ 
+        id: metric._provisionalId || `provisional-metric-${Math.random()}`, 
+        type: 'metric', 
+        data: metric, 
+        originalIndex: -1,
+        isProvisional: true,
+        provisionalId: metric._provisionalId
+      })
+    })
+    
+    provisionalNews.forEach((news) => {
+      entries.push({ 
+        id: news._provisionalId || `provisional-news-${Math.random()}`, 
+        type: 'news', 
+        data: news, 
+        originalIndex: -1,
+        isProvisional: true,
+        provisionalId: news._provisionalId
+      })
+    })
+    
+    provisionalAssets.forEach((asset) => {
+      entries.push({ 
+        id: asset._provisionalId || `provisional-asset-${Math.random()}`, 
+        type: 'asset', 
+        data: asset, 
+        originalIndex: -1,
+        isProvisional: true,
+        provisionalId: asset._provisionalId
+      })
+    })
+    
+    // Add regular items
     products.forEach((product, index) => {
       entries.push({ id: `product-${index}`, type: 'product', data: product, originalIndex: index })
     })
@@ -558,7 +657,7 @@ export function BusinessContextForm({
     })
     
     return entries
-  }, [products, caseStudies, metrics, recentNews, contentAssets])
+  }, [products, caseStudies, metrics, recentNews, contentAssets, provisionalProducts, provisionalCaseStudies, provisionalMetrics, provisionalNews, provisionalAssets])
 
   // Helper functions for filtering
   const getTitle = (entry: UnifiedEntry) => {
@@ -824,7 +923,9 @@ export function BusinessContextForm({
                 {sortedEntries.map((entry) => (
                   <TableRow 
                     key={entry.id}
-                    className="border-b border-gray-100 hover:bg-gradient-to-r hover:from-blue-50/30 hover:to-purple-50/20 transition-all duration-200 group"
+                    className={`border-b border-gray-100 hover:bg-gradient-to-r hover:from-blue-50/30 hover:to-purple-50/20 transition-all duration-200 group ${
+                      entry.isProvisional ? 'bg-yellow-50/50 border-yellow-200' : ''
+                    }`}
                   >
                     <TableCell className="px-5 py-2.5">
                       <div className="flex items-center gap-2">
@@ -851,30 +952,71 @@ export function BusinessContextForm({
                     </TableCell>
                     <TableCell className="px-5 py-2.5" onClick={(e) => e.stopPropagation()}>
                       <div className="flex items-center justify-end gap-1.5">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-purple-50 hover:text-purple-600 rounded-md"
-                          onClick={(e) => {
-                            e.stopPropagation()
-                            handleOpenEditDialog(entry.type, entry.originalIndex)
-                          }}
-                          title="Edit Entry"
-                        >
-                          <Edit className="h-4 w-4" />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-red-50 hover:text-red-600 rounded-md"
-                          onClick={(e) => {
-                            e.stopPropagation()
-                            handleDelete(entry.type, entry.originalIndex)
-                          }}
-                          title="Delete Entry"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
+                        {entry.isProvisional ? (
+                          // Provisional items: show accept/discard buttons
+                          <>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="h-9 w-9 p-0 bg-green-50 hover:bg-green-100 text-green-600 hover:text-green-700 rounded-md border-2 border-green-200 hover:border-green-300 transition-all"
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                if (entry.provisionalId && onAcceptProvisional) {
+                                  onAcceptProvisional(entry.type, entry.provisionalId)
+                                }
+                              }}
+                              title="Accept and Add"
+                            >
+                              <Check className="h-5 w-5" />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="h-9 w-9 p-0 bg-red-50 hover:bg-red-100 text-red-600 hover:text-red-700 rounded-md border-2 border-red-200 hover:border-red-300 transition-all"
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                if (entry.provisionalId && onDiscardProvisional) {
+                                  onDiscardProvisional(entry.type, entry.provisionalId)
+                                }
+                              }}
+                              title="Discard"
+                            >
+                              <X className="h-5 w-5" />
+                            </Button>
+                          </>
+                        ) : (
+                          // Regular items: show edit/delete buttons
+                          <>
+                            {entry.originalIndex >= 0 && (
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-purple-50 hover:text-purple-600 rounded-md"
+                                onClick={(e) => {
+                                  e.stopPropagation()
+                                  handleOpenEditDialog(entry.type, entry.originalIndex)
+                                }}
+                                title="Edit Entry"
+                              >
+                                <Edit className="h-4 w-4" />
+                              </Button>
+                            )}
+                            {entry.originalIndex >= 0 && (
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-red-50 hover:text-red-600 rounded-md"
+                                onClick={(e) => {
+                                  e.stopPropagation()
+                                  handleDelete(entry.type, entry.originalIndex)
+                                }}
+                                title="Delete Entry"
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                            )}
+                          </>
+                        )}
                       </div>
                     </TableCell>
                   </TableRow>

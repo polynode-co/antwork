@@ -137,15 +137,26 @@ export const getPublishedUrl = (
   
   // Handle object status with publishedUrl or postId
   if (typeof platformStatus === 'object' && platformStatus !== null && 'status' in platformStatus && platformStatus.status === 'success') {
-    const successStatus = platformStatus as { publishedUrl?: string; postId?: string }
+    const successStatus = platformStatus as { publishedUrl?: string | null; postId?: string }
     
-    // If we have a publishedUrl, use it
-    if (successStatus.publishedUrl) {
-      return successStatus.publishedUrl
+    // If we have a publishedUrl, use it (even if null, respect it - means no URL available)
+    if (successStatus.publishedUrl !== undefined) {
+      // For TikTok, if publishedUrl is explicitly null, it means private post - don't try to construct
+      if (platform === 'tiktok' && successStatus.publishedUrl === null) {
+        return null
+      }
+      return successStatus.publishedUrl || null
     }
     
     // If we have a postId and account info, try to construct the URL
+    // BUT: For TikTok, if postId is in publishId format (v_pub_file~v2-1.xxx), it's a private post
+    // and we should NOT try to construct a URL
     if (successStatus.postId && account) {
+      // Check if this is a TikTok private post (publishId format, not actual video ID)
+      if (platform === 'tiktok' && successStatus.postId.startsWith('v_pub_file~v2-1.')) {
+        // This is a publishId, not a video ID - means private post, no URL available
+        return null
+      }
       const constructedUrl = constructPlatformUrl(platform, successStatus.postId, account)
       return constructedUrl || null
     }
@@ -186,32 +197,55 @@ export const getDateDisplay = (post: ScheduledPost): string => {
 // Helper function to get overall post status (for content pieces view)
 export const getPostOverallStatus = (post: ScheduledPost): 'success' | 'failed' | 'scheduled' | 'draft' => {
   if (post.status === 'draft') return 'draft'
-  if (post.status === 'failed') return 'failed'
-  if (post.status === 'published') return 'success'
   
-  // For scheduled posts, check if any platform has failed
-  if (post.platformStatus) {
-    const hasFailure = Object.values(post.platformStatus).some(status => {
-      if (typeof status === 'object' && status !== null && 'status' in status) {
-        return status.status === 'failed'
-      }
-      return status === 'failed'
-    })
-    if (hasFailure) return 'failed'
-    
-    // Check if all platforms are published
-    const allPublished = Object.values(post.platformStatus).every(status => {
-      if (typeof status === 'object' && status !== null && 'status' in status) {
-        return status.status === 'success'
-      }
-      return status === 'success'
-    })
-    if (allPublished) return 'success'
+  // Get all platforms that this post should be published to
+  const platformsToPublish = post.platforms || []
+  
+  // If no platforms, return scheduled
+  if (platformsToPublish.length === 0) {
+    return 'scheduled'
   }
   
   // Check if scheduled time has passed
-  if (post.scheduledFor <= new Date()) {
-    return 'success' // Assume published if past scheduled time
+  const isPastScheduledTime = post.scheduledFor <= new Date()
+  
+  // If we have platformStatus, check each platform
+  if (post.platformStatus && Object.keys(post.platformStatus).length > 0) {
+    // Get all platform statuses from platformStatus object
+    // platformStatus is keyed by platform name (e.g., 'x', 'linkedin', etc.)
+    const platformStatuses = Object.values(post.platformStatus).map(status => {
+      if (typeof status === 'object' && status !== null && 'status' in status) {
+        return status.status
+      }
+      return status
+    })
+    
+    // Check if any platform has failed
+    const hasFailure = platformStatuses.some(status => status === 'failed')
+    if (hasFailure) return 'failed'
+    
+    // Check if all platforms have succeeded
+    // IMPORTANT: Unless ALL platforms have 'success', the overall status should be 'failed'
+    const allSuccess = platformStatuses.every(status => status === 'success')
+    
+    if (!allSuccess) {
+      // Not all platforms succeeded - check if scheduled time has passed
+      if (isPastScheduledTime) {
+        // Time has passed but not all succeeded = failed
+        return 'failed'
+      }
+      // Still scheduled, some platforms may not have been published yet
+      return 'scheduled'
+    }
+    
+    // All platforms succeeded
+    return 'success'
+  } else {
+    // No platformStatus at all
+    // If scheduled time has passed, it means publishing should have happened but didn't
+    if (isPastScheduledTime) {
+      return 'failed'
+    }
   }
   
   return 'scheduled'
