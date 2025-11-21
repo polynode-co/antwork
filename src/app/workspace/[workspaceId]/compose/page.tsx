@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState, useEffect, useCallback } from 'react'
+import React, { useState, useEffect, useCallback, useMemo } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useAuth } from '@/components/auth/auth-context'
@@ -14,7 +14,6 @@ import { DatabaseService } from '@/services/database-service'
 import { StorageService } from '@/services/storage-service'
 import { ScheduledPost } from '@/types/database'
 import { toast } from 'sonner'
-import { Button } from '@/components/ui/button'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 
 export default function ComposePage() {
@@ -23,11 +22,14 @@ export default function ComposePage() {
   const workspaceId = params.workspaceId as string
   const { user } = useAuth()
   
-  const { campaigns, currentWorkspace, refreshPosts } = useWorkspace()
+  const { campaigns, currentWorkspace, refreshPosts, scheduledPosts } = useWorkspace()
   const { socialAccounts, loading: socialAccountsLoading } = useSocialAccounts()
 
   // Get workspace-specific campaigns
   const workspaceCampaigns = campaigns.filter(c => c.workspaceId === workspaceId)
+  
+  // Get workspace-specific posts (same source as posts page)
+  const workspacePosts = scheduledPosts.filter(p => p.workspaceId === workspaceId)
 
   // State for sidebar
   const [content, setContent] = useState('')
@@ -42,7 +44,7 @@ export default function ComposePage() {
   const [handlePublish, setHandlePublish] = useState<(() => void) | null>(null)
   const [isPublishing, setIsPublishing] = useState(false)
   const [canPublish, setCanPublish] = useState(false)
-  const [isFormCollapsed, setIsFormCollapsed] = useState(false)
+  const [formWidth, setFormWidth] = useState<'half' | 'full' | 'collapsed'>('full')
   
   // Memoize the callback to prevent recreating it on every render
   const handlePublishReady = useCallback((publishFn: () => void, publishing: boolean, canPublishState: boolean) => {
@@ -51,50 +53,104 @@ export default function ComposePage() {
     setCanPublish(canPublishState)
   }, [])
 
-  // Load existing draft post on mount
-  useEffect(() => {
-    const loadDraft = async () => {
-      if (!user?.uid || !workspaceId) return
+  // State for draft selector
+  const [availableDrafts, setAvailableDrafts] = useState<ScheduledPost[]>([])
+  const [isLoadingDrafts, setIsLoadingDrafts] = useState(false)
+  const [showDraftSelection, setShowDraftSelection] = useState(false)
 
-      try {
-        const draftPost = await DatabaseService.getDraftPost(user.uid, workspaceId)
-        
-        if (draftPost) {
-          setContent(draftPost.content.text || '')
-          setSelectedPlatforms(draftPost.platforms || [])
-          setSelectedCampaign(draftPost.campaignId || '')
-          setDraftId(draftPost.id)
-          
-          // Load media URLs if they exist
-          if (draftPost.content?.mediaUrls && draftPost.content.mediaUrls.length > 0) {
-            // Create MediaFile objects with preview URLs
-            const files: MediaFile[] = draftPost.content.mediaUrls.map((url) => ({
-              file: new File([], url.split('/').pop() || 'media'), // Placeholder file for existing media
-              preview: url,
-              type: url.includes('video') ? 'video' : 'image',
-              firebaseUrl: url // Store the Firebase URL
-            }))
-            setMediaFiles(files)
-          }
-          
-          if (draftPost.scheduledFor) {
-            const date = new Date(draftPost.scheduledFor)
-            setScheduledDate(date.toISOString().split('T')[0])
-            const hours = date.getHours().toString().padStart(2, '0')
-            const minutes = date.getMinutes().toString().padStart(2, '0')
-            setScheduledTime(`${hours}:${minutes}`)
-            setPublishMode('schedule')
-          } else {
-            setPublishMode('now')
-          }
-        }
-      } catch (error) {
-        console.error('Error loading draft:', error)
+  // Memoize draft IDs to detect changes without causing infinite loops
+  const draftIdsString = useMemo(() => {
+    return workspacePosts
+      .filter(post => post.status === 'draft')
+      .map(post => post.id)
+      .sort()
+      .join(',')
+  }, [workspacePosts])
+
+  // Load available drafts - use same source as posts page (scheduledPosts from workspace context)
+  const loadAvailableDrafts = useCallback(async (forceRefresh = false) => {
+    if (!workspaceId) return
+
+    setIsLoadingDrafts(true)
+    try {
+      let allDrafts: ScheduledPost[] = []
+      
+      // If force refresh, fetch directly from database to ensure we have latest data
+      if (forceRefresh) {
+        const draftsFromDb = await DatabaseService.getDraftPostsByWorkspace(workspaceId)
+        allDrafts = draftsFromDb
+        console.log('Loaded drafts from database (force refresh):', allDrafts.length, allDrafts)
+      } else {
+        // Use drafts from workspace context (same as posts page)
+        allDrafts = workspacePosts.filter(post => post.status === 'draft')
+        console.log('Loaded drafts from workspace context:', allDrafts.length, allDrafts)
       }
+      
+      // Exclude cleared drafts (same logic as posts table - show all workspace drafts)
+      const clearedDrafts = JSON.parse(sessionStorage.getItem('clearedDrafts') || '[]')
+      console.log('Cleared drafts:', clearedDrafts)
+      
+      const filteredDrafts = allDrafts
+        .filter(draft => !clearedDrafts.includes(draft.id))
+        .slice(0, 10) // Limit to 10 most recent
+      
+      console.log('Filtered drafts:', filteredDrafts.length, filteredDrafts)
+      setAvailableDrafts(filteredDrafts)
+    } catch (error) {
+      console.error('Error loading drafts:', error)
+      toast.error('Failed to load drafts')
+    } finally {
+      setIsLoadingDrafts(false)
     }
+  }, [workspaceId, workspacePosts])
 
-    loadDraft()
-  }, [user?.uid, workspaceId])
+  // Load a specific draft
+  const loadDraft = useCallback(async (draftPost: ScheduledPost) => {
+    try {
+      setContent(draftPost.content.text || '')
+      setSelectedPlatforms(draftPost.platforms || [])
+      setSelectedCampaign(draftPost.campaignId || '')
+      setDraftId(draftPost.id)
+      
+      // Load media URLs if they exist
+      if (draftPost.content?.mediaUrls && draftPost.content.mediaUrls.length > 0) {
+        const files: MediaFile[] = draftPost.content.mediaUrls.map((url) => ({
+          file: new File([], url.split('/').pop() || 'media'),
+          preview: url,
+          type: url.includes('video') ? 'video' : 'image',
+          firebaseUrl: url
+        }))
+        setMediaFiles(files)
+      } else {
+        setMediaFiles([])
+      }
+      
+      if (draftPost.scheduledFor) {
+        const date = new Date(draftPost.scheduledFor)
+        setScheduledDate(date.toISOString().split('T')[0])
+        const hours = date.getHours().toString().padStart(2, '0')
+        const minutes = date.getMinutes().toString().padStart(2, '0')
+        setScheduledTime(`${hours}:${minutes}`)
+        setPublishMode('schedule')
+      } else {
+        setPublishMode('now')
+        setScheduledDate('')
+        setScheduledTime('')
+      }
+      
+      setShowDraftSelection(false)
+      toast.success('Draft loaded')
+    } catch (error) {
+      console.error('Error loading draft:', error)
+      toast.error('Failed to load draft')
+    }
+  }, [setContent, setSelectedPlatforms, setSelectedCampaign, setDraftId, setMediaFiles, setScheduledDate, setScheduledTime, setPublishMode])
+
+  // Load drafts when component mounts or when draft IDs change (using string to avoid infinite loops)
+  useEffect(() => {
+    loadAvailableDrafts()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [workspaceId, draftIdsString]) // Only depend on draftIdsString, not loadAvailableDrafts to avoid loops
 
   // Manual save draft function
   const handleSaveDraft = async () => {
@@ -116,7 +172,6 @@ export default function ComposePage() {
       let finalMediaUrls: string[] = []
       if (mediaFiles.length > 0) {
         try {
-          toast.info('Uploading media files...')
           finalMediaUrls = await uploadMediaFiles(mediaFiles)
           
           // Update mediaFiles with Firebase URLs
@@ -166,6 +221,7 @@ export default function ComposePage() {
         scheduledFor.setMinutes(scheduledFor.getMinutes() + 1)
       }
 
+      // If we're working on an existing draft, update it. Otherwise, create a new one.
       const id = await DatabaseService.saveDraftPost(user.uid, workspaceId, {
         content: {
           text: content,
@@ -174,9 +230,32 @@ export default function ComposePage() {
         platforms: selectedPlatforms as ('x' | 'linkedin' | 'facebook' | 'threads')[],
         scheduledFor,
         campaignId: selectedCampaign || null
-      } as Partial<ScheduledPost>)
+      } as Partial<ScheduledPost>, draftId ? {
+        // Update existing draft if we have one
+        updateDraftId: draftId
+      } : {
+        // Create new draft if we don't have a draftId
+        createNew: true
+      })
       
       setDraftId(id)
+      
+      // Remove from cleared drafts list if it was there (user saved again after clearing)
+      try {
+        const clearedDrafts = JSON.parse(sessionStorage.getItem('clearedDrafts') || '[]')
+        const updatedClearedDrafts = clearedDrafts.filter((draftId: string) => draftId !== id)
+        sessionStorage.setItem('clearedDrafts', JSON.stringify(updatedClearedDrafts))
+      } catch (error) {
+        console.error('Error updating cleared drafts:', error)
+      }
+      
+      // Refresh workspace posts to get latest data from DB
+      await refreshPosts()
+      
+      // Refresh available drafts list - force refresh from DB to ensure we have latest data
+      // This avoids race condition where workspacePosts might not be updated yet
+      await loadAvailableDrafts(true)
+      
       toast.success('Draft saved successfully')
     } catch (error) {
       console.error('Error saving draft:', error)
@@ -252,11 +331,39 @@ export default function ComposePage() {
     setMediaFiles(newFiles)
   }, [])
 
+  // Delete draft function
+  const handleDeleteDraft = async () => {
+    if (draftId) {
+      try {
+        await DatabaseService.deleteScheduledPost(draftId)
+        await refreshPosts() // Refresh workspace posts
+        setDraftId(null)
+      } catch (error) {
+        console.error('Error deleting draft post:', error)
+      }
+    }
+  }
+
+  // Reset draft ID function (for when content is cleared but draft should remain)
+  const handleResetDraftId = useCallback(() => {
+    setDraftId(null)
+  }, [])
+
   // Clear draft after successful post
   const handleSuccess = async () => {
     if (draftId) {
       try {
         await DatabaseService.deleteScheduledPost(draftId)
+        
+        // Remove from cleared drafts list if it was there
+        try {
+          const clearedDrafts = JSON.parse(sessionStorage.getItem('clearedDrafts') || '[]')
+          const updatedClearedDrafts = clearedDrafts.filter((id: string) => id !== draftId)
+          sessionStorage.setItem('clearedDrafts', JSON.stringify(updatedClearedDrafts))
+        } catch (error) {
+          console.error('Error updating cleared drafts:', error)
+        }
+        
         setDraftId(null)
       } catch (error) {
         console.error('Error deleting draft post:', error)
@@ -347,17 +454,19 @@ export default function ComposePage() {
   }
 
   return (
-    <div className="flex-1 overflow-auto flex flex-col bg-palette-cream min-h-screen">
+    <div className="h-screen overflow-hidden flex flex-col bg-palette-cream">
       {/* Main Content Area - Side by Side Layout */}
       <div className="flex-1 overflow-hidden relative">
         <div className="w-full h-full py-3 sm:py-4 md:py-6 lg:py-8">
-          <div className={`flex items-start gap-6 h-full max-w-full relative transition-all duration-300 ${
-            isFormCollapsed ? 'lg:justify-center' : ''
+          <div className={`flex items-stretch gap-6 h-full max-w-full relative transition-all duration-300 ${
+            formWidth === 'collapsed' ? 'lg:justify-center' : ''
           }`}>
             {/* Left Column - Compose Form */}
-            <div className={`overflow-y-auto transition-all duration-300 flex-shrink-0 ${
-              isFormCollapsed 
+            <div className={`transition-all duration-300 flex-shrink-0 flex flex-col ${
+              formWidth === 'collapsed'
                 ? 'hidden lg:block lg:w-0 lg:overflow-hidden lg:opacity-0 lg:min-w-0' 
+                : formWidth === 'full'
+                ? 'w-full'
                 : 'w-full lg:w-1/2 lg:min-w-[400px]'
             }`}>
               <SimpleComposeForm
@@ -385,48 +494,95 @@ export default function ComposePage() {
                 canPublish={canPublish}
                 onPublishModeChange={setPublishMode}
                 socialAccounts={socialAccounts}
+                formWidth={formWidth}
+                draftId={draftId}
+                onDeleteDraft={handleDeleteDraft}
+                onResetDraftId={handleResetDraftId}
+                availableDrafts={availableDrafts}
+                isLoadingDrafts={isLoadingDrafts}
+                onLoadDraft={loadDraft}
+                onShowDraftSelection={async () => {
+                  await loadAvailableDrafts(false) // Use workspace context data for normal load
+                  setShowDraftSelection(true)
+                }}
+                onHideDraftSelection={() => {
+                  setShowDraftSelection(false)
+                }}
+                showDraftSelection={showDraftSelection}
               />
             </div>
 
-            {/* Toggle Button - Positioned between columns */}
-            {!isFormCollapsed && (
+            {/* Single Toggle Button - Split clickable areas */}
+            {formWidth === 'half' && (
               <div className="hidden lg:flex items-center justify-center absolute left-[calc(50%-1.5rem)] top-1/2 -translate-y-1/2 z-20">
-                <Button
-                  variant="outline"
-                  size="icon"
-                  onClick={() => setIsFormCollapsed(true)}
-                  className="h-10 w-10 rounded-full bg-white border-gray-300 shadow-lg hover:bg-gray-50 transition-all hover:scale-110"
-                  aria-label="Collapse form"
-                >
-                  <ChevronLeft className="h-5 w-5 text-gray-700" />
-                </Button>
+                <div className="relative h-10 w-10 rounded-full bg-white border-gray-300 shadow-lg overflow-hidden">
+                  <button
+                    onClick={() => setFormWidth('collapsed')}
+                    className="absolute left-0 top-0 w-1/2 h-full hover:bg-gray-50 transition-colors flex items-center justify-center"
+                    aria-label="Collapse form"
+                    title="Collapse form"
+                  >
+                    <ChevronLeft className="h-5 w-5 text-gray-700" />
+                  </button>
+                  <button
+                    onClick={() => setFormWidth('full')}
+                    className="absolute right-0 top-0 w-1/2 h-full hover:bg-gray-50 transition-colors flex items-center justify-center border-l border-gray-300"
+                    aria-label="Expand to full width"
+                    title="Expand to full width"
+                  >
+                    <ChevronRight className="h-5 w-5 text-gray-700" />
+                  </button>
+                </div>
               </div>
             )}
 
-            {/* Expand Button - Show when collapsed */}
-            {isFormCollapsed && (
+            {formWidth === 'full' && (
+              <div className="hidden lg:flex items-center justify-center absolute right-0 top-1/2 -translate-y-1/2 translate-x-1/2 z-20">
+                <div className="relative h-10 w-10 rounded-full bg-white border-gray-300 shadow-lg overflow-hidden">
+                  <button
+                    onClick={() => setFormWidth('half')}
+                    className="absolute left-0 top-0 w-1/2 h-full hover:bg-gray-50 transition-colors flex items-center justify-center"
+                    aria-label="Reduce to half width"
+                    title="Reduce to half width"
+                  >
+                    <ChevronLeft className="h-5 w-5 text-gray-700" />
+                  </button>
+                  <div className="absolute right-0 top-0 w-1/2 h-full flex items-center justify-center border-l border-gray-300 opacity-50">
+                    <ChevronRight className="h-5 w-5 text-gray-400" />
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {formWidth === 'collapsed' && (
               <div className="hidden lg:flex items-center justify-center fixed left-[calc(var(--sidebar-width,16rem)+1rem)] top-1/2 -translate-y-1/2 z-20 md:left-[calc(var(--sidebar-width,16rem)+1rem)]">
-                <Button
-                  variant="outline"
-                  size="icon"
-                  onClick={() => setIsFormCollapsed(false)}
-                  className="h-10 w-10 rounded-full bg-white border-gray-300 shadow-lg hover:bg-gray-50 transition-all hover:scale-110"
-                  aria-label="Expand form"
-                >
-                  <ChevronRight className="h-5 w-5 text-gray-700" />
-                </Button>
+                <div className="relative h-10 w-10 rounded-full bg-white border-gray-300 shadow-lg overflow-hidden">
+                  <div className="absolute left-0 top-0 w-1/2 h-full flex items-center justify-center opacity-50">
+                    <ChevronLeft className="h-5 w-5 text-gray-400" />
+                  </div>
+                  <button
+                    onClick={() => setFormWidth('half')}
+                    className="absolute right-0 top-0 w-1/2 h-full hover:bg-gray-50 transition-colors flex items-center justify-center border-l border-gray-300"
+                    aria-label="Expand form"
+                    title="Expand form"
+                  >
+                    <ChevronRight className="h-5 w-5 text-gray-700" />
+                  </button>
+                </div>
               </div>
             )}
 
             {/* Right Column - Preview */}
             <div className={`hidden lg:block transition-all duration-300 ${
-              isFormCollapsed 
+              formWidth === 'collapsed'
                 ? 'w-full min-w-0 flex-1' 
+                : formWidth === 'full'
+                ? 'w-0 overflow-hidden opacity-0'
                 : 'w-full lg:w-1/2 min-w-0 flex-1'
             }`}>
               <div>
                 {socialAccountsLoading ? (
-                  <div className={`${isFormCollapsed ? 'grid grid-cols-2 gap-6' : 'space-y-4'} animate-pulse`}>
+                  <div className={`${formWidth === 'collapsed' ? 'grid grid-cols-2 gap-6' : 'space-y-4'} animate-pulse`}>
                     <div className="h-4 bg-gray-200 rounded w-32"></div>
                     <div className="bg-white border border-gray-300 rounded-lg p-4">
                       <div className="flex gap-3">

@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { DatabaseService } from '@/services/database-service'
 import { BrandDNA, KnowledgeBase, ProductService } from '@/types/database'
@@ -50,6 +50,19 @@ export default function ProductsPage() {
     keyFeatures: [], 
     benefits: [] 
   })
+  
+  // Use refs to track current state for synchronous access
+  const productsRef = useRef<ProductService[]>([])
+  const provisionalProductsRef = useRef<ProvisionalProduct[]>([])
+  
+  // Keep refs in sync with state
+  useEffect(() => {
+    productsRef.current = products
+  }, [products])
+  
+  useEffect(() => {
+    provisionalProductsRef.current = provisionalProducts
+  }, [provisionalProducts])
 
   useEffect(() => {
     const loadProducts = async () => {
@@ -124,9 +137,12 @@ export default function ProductsPage() {
         return
       }
 
-      // Check for duplicates against both existing and provisional products
-      const existingProductNames = new Set(products.map(p => p.name.toLowerCase()))
-      const provisionalProductNames = new Set(provisionalProducts.map(p => p.name.toLowerCase()))
+      // Check for duplicates against both existing and provisional products using refs
+      const currentProducts = productsRef.current
+      const currentProvisional = provisionalProductsRef.current
+      
+      const existingProductNames = new Set(currentProducts.map(p => p.name.toLowerCase()))
+      const provisionalProductNames = new Set(currentProvisional.map(p => p.name.toLowerCase()))
       const allExistingNames = new Set([...Array.from(existingProductNames), ...Array.from(provisionalProductNames)])
       
       const newProducts = extractedProducts.filter((p: ProductService) => 
@@ -145,7 +161,8 @@ export default function ProductsPage() {
         _provisionalId: `provisional-${Date.now()}-${Math.random()}`
       }))
       
-      setProvisionalProducts([...provisionalItems, ...provisionalProducts])
+      // Use functional update to avoid stale closure
+      setProvisionalProducts(prev => [...provisionalItems, ...prev])
       
       toast.success(`Found ${newProducts.length} new product${newProducts.length > 1 ? 's' : ''}. Review and accept them below.`)
     } catch (error) {
@@ -158,28 +175,55 @@ export default function ProductsPage() {
 
   // Accept a provisional product (move to permanent list)
   const handleAcceptProvisional = async (provisionalId: string) => {
-    const product = provisionalProducts.find(p => p._provisionalId === provisionalId)
-    if (!product) return
+    // Find the item first (before state update)
+    const provisionalProduct = provisionalProducts.find(p => p._provisionalId === provisionalId)
+    if (!provisionalProduct) {
+      console.warn('[Products] Product not found in provisional list:', provisionalId)
+      return
+    }
+    
+    // Remove provisional properties
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const { _provisional, _provisionalId, ...productToAccept } = provisionalProduct
+    
+    // Capture current state for error recovery
+    const currentProductsState = products
+    const currentProvisionalState = provisionalProducts
+    
+    // Update state to add product and remove provisional item
+    setProducts([productToAccept, ...products])
+    setProvisionalProducts(provisionalProducts.filter(p => p._provisionalId !== provisionalId))
+
+    console.log('[Products] Accepting provisional product:', {
+      provisionalId,
+      productToAdd: productToAccept.name,
+      currentProductsCount: currentProductsState.length,
+      currentProducts: currentProductsState.map(p => p.name),
+      updatedProductsCount: currentProductsState.length + 1,
+      updatedProducts: [productToAccept.name, ...currentProductsState.map(p => p.name)]
+    })
 
     try {
-      // Remove provisional marker
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      const { _provisional, _provisionalId, ...cleanProduct } = product
+      // Calculate the final products list to save
+      const updatedProducts = [productToAccept, ...currentProductsState]
       
-      // Add to permanent products
-      const updatedProducts = [cleanProduct, ...products]
-      setProducts(updatedProducts)
+      console.log('[Products] Saving products to database:', {
+        count: updatedProducts.length,
+        products: updatedProducts.map(p => p.name)
+      })
       
-      // Remove from provisional
-      setProvisionalProducts(provisionalProducts.filter(p => p._provisionalId !== provisionalId))
-      
-      // Save to database
+      // Save to database with the calculated list
       await saveProducts(updatedProducts)
       
-      toast.success(`Added "${cleanProduct.name}" to your products`)
+      console.log('[Products] Successfully saved products to database')
+      toast.success(`Added "${productToAccept.name}" to your products`)
     } catch (error) {
-      console.error('Error accepting provisional product:', error)
+      console.error('[Products] Error accepting provisional product:', error)
       toast.error('Failed to add product')
+      
+      // Revert state changes on error
+      setProducts(currentProductsState)
+      setProvisionalProducts(currentProvisionalState)
     }
   }
 
@@ -195,31 +239,83 @@ export default function ProductsPage() {
 
   // Save products to knowledge_base collection
   const saveProducts = async (productsToSave: ProductService[]) => {
-    if (!currentWorkspace) return
+    if (!currentWorkspace) {
+      console.warn('[Products] Cannot save: no current workspace')
+      return
+    }
 
-    const kbDoc = await DatabaseService.getDoc(
-      `knowledge_base/${currentWorkspace.id}`
-    )
-    
-    let kb: Partial<KnowledgeBase> = {
+    console.log('[Products] saveProducts called:', {
       workspaceId: currentWorkspace.id,
-      updatedAt: new Date(),
+      productsCount: productsToSave.length,
+      products: productsToSave.map(p => p.name)
+    })
+
+    try {
+      const kbDoc = await DatabaseService.getDoc(
+        `knowledge_base/${currentWorkspace.id}`
+      )
+      
+      // Build the knowledge base object, preserving existing fields
+      const kb: Record<string, unknown> = {
+        workspaceId: currentWorkspace.id,
+      }
+
+      if (kbDoc.exists()) {
+        const existingData = kbDoc.data()
+        console.log('[Products] Existing knowledge base data:', {
+          hasProducts: !!existingData.products,
+          existingProductsCount: existingData.products?.length || 0,
+          existingProducts: existingData.products?.map((p: ProductService) => p.name) || [],
+          allKeys: Object.keys(existingData)
+        })
+        
+        // Preserve all existing fields except products (we'll update that)
+        Object.keys(existingData).forEach(key => {
+          if (key !== 'products' && key !== 'updatedAt') {
+            kb[key] = existingData[key]
+          }
+        })
+      } else {
+        kb.createdAt = new Date()
+        console.log('[Products] Creating new knowledge base document')
+      }
+
+      // Always set products (even if empty array, to ensure it's saved)
+      kb.products = productsToSave
+      console.log('[Products] Setting products in knowledge base:', {
+        count: productsToSave.length,
+        products: productsToSave.map(p => p.name)
+      })
+
+      console.log('[Products] Final knowledge base data to save:', {
+        workspaceId: kb.workspaceId,
+        productsCount: (kb.products as ProductService[])?.length || 0,
+        products: (kb.products as ProductService[])?.map(p => p.name) || [],
+        allKeys: Object.keys(kb)
+      })
+
+      await DatabaseService.setDoc(
+        `knowledge_base/${currentWorkspace.id}`,
+        kb
+      )
+      
+      console.log('[Products] Successfully saved to database')
+      
+      // Verify the save by reading back
+      const verifyDoc = await DatabaseService.getDoc(
+        `knowledge_base/${currentWorkspace.id}`
+      )
+      if (verifyDoc.exists()) {
+        const savedData = verifyDoc.data()
+        console.log('[Products] Verification - saved data:', {
+          productsCount: savedData.products?.length || 0,
+          products: savedData.products?.map((p: ProductService) => p.name) || []
+        })
+      }
+    } catch (error) {
+      console.error('[Products] Error in saveProducts:', error)
+      throw error
     }
-
-    if (kbDoc.exists()) {
-      kb = kbDoc.data() as KnowledgeBase
-      kb.updatedAt = new Date()
-    } else {
-      kb.createdAt = new Date()
-    }
-
-    if (productsToSave.length > 0) kb.products = productsToSave
-    else delete kb.products
-
-    await DatabaseService.setDoc(
-      `knowledge_base/${currentWorkspace.id}`,
-      kb as unknown as Record<string, unknown>
-    )
   }
 
   const handleSave = async () => {

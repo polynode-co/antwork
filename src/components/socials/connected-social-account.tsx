@@ -174,7 +174,7 @@ export function ConnectedSocialAccount({
       </div>
 
       {/* Account Info */}
-      {!hideAccountInfo && (
+      {!hideAccountInfo && !selectable && (
         <div className="mt-2 text-center w-full">
           <p className={cn('font-medium text-gray-900 truncate w-full mx-auto', sizes.name, sizes.maxWidth)}>
             {account.accountName}
@@ -184,7 +184,7 @@ export function ConnectedSocialAccount({
               {account.accountHandle}
             </p>
           )}
-          {!selectable && showConnectedDate && (
+          {showConnectedDate && (
             <p className="text-xs text-gray-400 mt-1">
               {account.connectedAt?.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
             </p>

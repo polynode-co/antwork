@@ -487,17 +487,12 @@ export class DatabaseService {
   }
 
   // Draft post operations (using posts collection with status='draft')
-  static async saveDraftPost(userId: string, workspaceId: string, draftData: Partial<ScheduledPost>): Promise<string> {
-    // Check if a draft post already exists for this user and workspace
-    const existingDraftQuery = query(
-      collection(db, 'posts'),
-      where('ownerId', '==', userId),
-      where('workspaceId', '==', workspaceId),
-      where('status', '==', 'draft')
-    );
-    
-    const existingDrafts = await getDocs(existingDraftQuery);
-    
+  static async saveDraftPost(
+    userId: string, 
+    workspaceId: string, 
+    draftData: Partial<ScheduledPost>,
+    options?: { createNew?: boolean; updateDraftId?: string }
+  ): Promise<string> {
     const now = Timestamp.now();
     const data = removeUndefined({
       ...draftData,
@@ -508,9 +503,55 @@ export class DatabaseService {
       updatedBy: userId
     });
 
+    // If explicitly creating a new draft, always create new
+    if (options?.createNew) {
+      const docData = {
+        ...data,
+        createdAt: now,
+        createdBy: userId
+      };
+      const docRef = await addDoc(collection(db, 'posts'), docData);
+      return docRef.id;
+    }
+
+    // If updating a specific draft ID, update that draft
+    if (options?.updateDraftId) {
+      const docRef = doc(db, 'posts', options.updateDraftId);
+      // Get existing draft to preserve createdBy if it exists
+      const existingDraft = await firestoreGetDoc(docRef);
+      const existingData = existingDraft.data();
+      
+      // Preserve createdBy if it exists, otherwise set it
+      const updateData = {
+        ...data,
+        createdBy: existingData?.createdBy || userId,
+        createdAt: existingData?.createdAt || now
+      };
+      
+      await updateDoc(docRef, removeUndefined(updateData));
+      return options.updateDraftId;
+    }
+
+    // Default behavior: Check if a draft post already exists for this user and workspace
+    // This maintains backward compatibility and handles auto-save scenarios
+    const existingDraftQuery = query(
+      collection(db, 'posts'),
+      where('ownerId', '==', userId),
+      where('workspaceId', '==', workspaceId),
+      where('status', '==', 'draft')
+    );
+    
+    const existingDrafts = await getDocs(existingDraftQuery);
+
     if (!existingDrafts.empty) {
-      // Update existing draft post
-      const draftId = existingDrafts.docs[0].id;
+      // Update the most recent draft post (for auto-save behavior)
+      // Sort by updatedAt descending to get the most recent
+      const sortedDrafts = existingDrafts.docs.sort((a, b) => {
+        const aUpdated = a.data().updatedAt?.toMillis() || 0;
+        const bUpdated = b.data().updatedAt?.toMillis() || 0;
+        return bUpdated - aUpdated;
+      });
+      const draftId = sortedDrafts[0].id;
       const docRef = doc(db, 'posts', draftId);
       await updateDoc(docRef, data);
       return draftId;
@@ -538,7 +579,14 @@ export class DatabaseService {
     
     if (snapshot.empty) return null;
     
-    const docSnap = snapshot.docs[0];
+    // Sort by updatedAt descending to get the most recent draft
+    const sortedDrafts = snapshot.docs.sort((a, b) => {
+      const aUpdated = a.data().updatedAt?.toMillis() || 0;
+      const bUpdated = b.data().updatedAt?.toMillis() || 0;
+      return bUpdated - aUpdated;
+    });
+    
+    const docSnap = sortedDrafts[0];
     const data = docSnap.data();
     
     return {

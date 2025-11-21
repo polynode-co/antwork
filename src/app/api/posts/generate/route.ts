@@ -508,7 +508,9 @@ export async function POST(req: NextRequest) {
       toneOfVoice,
       length,
       includeHashtags,
-      format // Array of formats like ['Text', 'Image']
+      format, // Array of formats like ['Text', 'Image']
+      existingContent, // For refinement: existing post content
+      refinementPrompt // For refinement: user's refinement instructions
     } = body;
 
     console.log('Gemini API Request:', { 
@@ -553,21 +555,31 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Select variety parameters randomly for content diversity
-    const randomIndex = Math.floor(Math.random() * CONTENT_ANGLES.length);
-    const contentAngle = CONTENT_ANGLES[randomIndex];
-    const hookStyle = HOOK_STYLES[randomIndex];
+    // Check if this is a refinement request
+    const isRefinement = existingContent && refinementPrompt;
 
-    // Retrieve relevant knowledge base items using semantic RAG
-    const relevantKBItems = await retrieveRelevantKnowledgeBase(workspaceId, {
-      theme: contentTheme,
-      primaryPurpose,
-      contentTheme,
-      campaignDescription: campaign?.description,
-    });
+    // For refinement, skip knowledge base retrieval and variety parameters
+    let contentAngle = '';
+    let hookStyle = '';
+    let businessContext = '';
+    
+    if (!isRefinement) {
+      // Select variety parameters randomly for content diversity
+      const randomIndex = Math.floor(Math.random() * CONTENT_ANGLES.length);
+      contentAngle = CONTENT_ANGLES[randomIndex];
+      hookStyle = HOOK_STYLES[randomIndex];
 
-    // Format business context from retrieved knowledge base items
-    const businessContext = formatBusinessContextForPrompt(relevantKBItems)
+      // Retrieve relevant knowledge base items using semantic RAG
+      const relevantKBItems = await retrieveRelevantKnowledgeBase(workspaceId, {
+        theme: contentTheme,
+        primaryPurpose,
+        contentTheme,
+        campaignDescription: campaign?.description,
+      });
+
+      // Format business context from retrieved knowledge base items
+      businessContext = formatBusinessContextForPrompt(relevantKBItems);
+    }
 
     // Check content format - support both old format names and new format names
     const formats = Array.isArray(format) ? format : format ? [format] : ['Text-only'];
@@ -575,7 +587,40 @@ export async function POST(req: NextRequest) {
     const needsText = formats.includes('Text-only') || formats.includes('Text+Image') || formats.includes('Text') || formats.length === 0;
 
     // Build the prompt with brand context and variety instructions
-    const prompt = `You are a social media content creator. Generate a unique social media post based on the following:
+    const prompt = isRefinement 
+      ? `You are a social media content creator. Refine and improve the following social media post based on the user's instructions.
+
+EXISTING POST CONTENT:
+${existingContent}
+
+USER'S REFINEMENT INSTRUCTIONS:
+${refinementPrompt}
+
+BRAND PROFILE:
+- Brand Name: ${brandDna.brandIdentity?.brandName || 'N/A'}
+- Tagline: ${brandDna.brandIdentity?.tagline || 'N/A'}
+- Mission: ${brandDna.brandIdentity?.mission || 'N/A'}
+- Industry: ${brandDna.brandIdentity?.industry || 'N/A'}
+- Tone of Voice: ${Array.isArray(brandDna.contentGuidelines?.toneOfVoice) ? brandDna.contentGuidelines.toneOfVoice.join(', ') : (brandDna.contentGuidelines?.toneOfVoice || 'Professional')}
+- Values: ${Array.isArray(brandDna.brandIdentity?.values) ? brandDna.brandIdentity.values.join(', ') : (brandDna.brandIdentity?.values || 'N/A')}
+- Target Audience: ${formatTargetAudienceForPrompt(brandDna, targetAudience)}
+- Key Messages: ${brandDna.contentGuidelines?.keyMessages || 'N/A'}
+- Content Themes: ${brandDna.contentGuidelines?.contentThemes || contentTheme || 'N/A'}
+
+INSTRUCTIONS:
+- Follow the user's refinement instructions carefully
+- Maintain the brand's tone and voice
+- Keep the core message and intent of the original post
+- Apply the requested changes while preserving what works well
+- Ensure the refined post is complete and ready to publish
+- DO NOT include explanations, preambles, or meta-commentary
+- DO NOT include placeholder links like "[Link to...]"
+- CRITICAL: DO NOT use any markdown formatting (no **bold**, *italic*, __underline__, etc.)
+- Social media platforms do not support rich text formatting - use plain text only
+- Return ONLY the refined post text in plain text format, ready to publish
+
+Generate the REFINED social media post:`
+      : `You are a social media content creator. Generate a unique social media post based on the following:
 
 BRAND PROFILE:
 - Brand Name: ${brandDna.brandIdentity?.brandName || 'N/A'}

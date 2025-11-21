@@ -26,7 +26,9 @@ async function generateAIContent(
 ): Promise<{ content: string; imageUrl?: string; tokenUsage: { creditsUsed: number } }> {
   try {
     const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
-    const response = await fetch(`${baseUrl}/api/posts/generate`, {
+    
+    // First generate the text content
+    const textResponse = await fetch(`${baseUrl}/api/posts/generate`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -45,128 +47,170 @@ async function generateAIContent(
         toneOfVoice: planDetails?.toneOfVoice,
         length: planDetails?.length,
         includeHashtags: includeHashtags || campaign.settings?.includeHashtags,
-        format: planDetails?.format || ['Text-only'],
+        format: ['Text-only'], // Always generate text first
       }),
     });
 
-    if (!response.ok) {
-      const errorText = await response.text();
-      throw new Error(`AI generation failed: ${response.statusText} - ${errorText}`);
+    if (!textResponse.ok) {
+      const errorText = await textResponse.text();
+      throw new Error(`AI generation failed: ${textResponse.statusText} - ${errorText}`);
     }
 
-    const data = await response.json();
+    const textData = await textResponse.json();
     
-    if (!data.success || (!data.content && !data.image)) {
+    if (!textData.success || !textData.content) {
       throw new Error('Invalid response from AI generation');
     }
 
     let imageUrl: string | undefined;
+    let imageTokenUsage = { creditsUsed: 0 };
     
-    // If image was generated, upload it to Firebase Storage using Admin SDK
-    if (data.image?.base64Data) {
+    // If image format is requested, generate image using centralized endpoint
+    const formats = planDetails?.format || ['Text-only'];
+    const needsImage = formats.includes('Text+Image') || formats.includes('Image') || formats.some(f => f.toLowerCase().includes('image'));
+    
+    if (needsImage && textData.content) {
       try {
-        const bucket = admin.storage().bucket();
-        
-        // Convert base64 to buffer
-        const imageBuffer = Buffer.from(data.image.base64Data, 'base64');
-        const fileName = `generated-image-${Date.now()}.png`;
-        const filePath = `workspaces/${brandContext.workspaceId}/media/${fileName}`;
-        
-        // Upload to Firebase Storage
-        const file = bucket.file(filePath);
-        await file.save(imageBuffer, {
-          metadata: {
-            contentType: data.image.mimeType || 'image/png',
-            metadata: {
-              generatedBy: 'gemini-2.5-flash-image',
-              workspaceId: brandContext.workspaceId,
-            },
+        const imageResponse = await fetch(`${baseUrl}/api/posts/generate-image`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
           },
+          body: JSON.stringify({
+            workspaceId: brandContext.workspaceId,
+            brandName: brandContext.brandName,
+            postText: textData.content,
+            contentTheme: planDetails?.theme || campaign.settings?.contentTheme,
+            primaryPurpose: planDetails?.primaryPurpose,
+            targetAudience: planDetails?.targetAudience?.[0] || campaign.settings?.targetAudience,
+          }),
         });
-        
-        // Try to make file publicly readable (for buckets without uniform access)
-        // If uniform bucket-level access is enabled, this will fail and we'll use signed URL or proxy
-        try {
-          await file.makePublic();
-          // Get public URL
-          imageUrl = `https://storage.googleapis.com/${bucket.name}/${encodeURIComponent(filePath)}`;
-          console.log('✅ Made image file public:', imageUrl);
-        } catch (publicError: unknown) {
-          // Check if it's a uniform bucket-level access error
-          const errorMessage = publicError instanceof Error ? publicError.message : String(publicError);
-          if (errorMessage.includes('uniform bucket-level access')) {
-            console.log('⚠️ Uniform bucket-level access enabled, trying signed URL or proxy');
+
+        if (imageResponse.ok) {
+          const imageData = await imageResponse.json();
+          
+          if (imageData.success && imageData.image?.base64Data) {
+            imageTokenUsage = imageData.tokenUsage || { creditsUsed: 0 };
             
-            // Try signed URL if credentials are available
-            if (canSignUrls()) {
-              try {
-                const [signedUrl] = await file.getSignedUrl({
-                  action: 'read',
-                  expires: Date.now() + (10 * 365 * 24 * 60 * 60 * 1000), // 10 years
-                });
-                imageUrl = signedUrl;
-                console.log('✅ Generated signed URL for image:', imageUrl);
-              } catch (signError: unknown) {
-                const signErrorMessage = signError instanceof Error ? signError.message : String(signError);
-                console.warn('⚠️ Failed to generate signed URL:', signErrorMessage);
-                // Fall through to use proxy endpoint
+            // Upload image to Firebase Storage using Admin SDK
+            try {
+              const bucket = admin.storage().bucket();
+              
+              // Clean base64 string (remove data URL prefix if present)
+              let base64Data = imageData.image.base64Data;
+              if (base64Data.includes(',')) {
+                base64Data = base64Data.split(',')[1];
               }
+              
+              // Convert base64 to buffer
+              const imageBuffer = Buffer.from(base64Data, 'base64');
+              const fileName = `generated-image-${Date.now()}.png`;
+              const filePath = `workspaces/${brandContext.workspaceId}/media/${fileName}`;
+              
+              // Upload to Firebase Storage
+              const file = bucket.file(filePath);
+              await file.save(imageBuffer, {
+                metadata: {
+                  contentType: imageData.image.mimeType || 'image/png',
+                  generatedBy: 'gemini-2.5-flash-image',
+                  workspaceId: brandContext.workspaceId,
+                },
+              });
+              
+              // Try to make file publicly readable (for buckets without uniform access)
+              // If uniform bucket-level access is enabled, this will fail and we'll use signed URL or proxy
+              try {
+                await file.makePublic();
+                // Get public URL
+                imageUrl = `https://storage.googleapis.com/${bucket.name}/${encodeURIComponent(filePath)}`;
+                console.log('✅ Made image file public:', imageUrl);
+              } catch (publicError: unknown) {
+                // Check if it's a uniform bucket-level access error
+                const errorMessage = publicError instanceof Error ? publicError.message : String(publicError);
+                if (errorMessage.includes('uniform bucket-level access')) {
+                  console.log('⚠️ Uniform bucket-level access enabled, trying signed URL or proxy');
+                  
+                  // Try signed URL if credentials are available
+                  if (canSignUrls()) {
+                    try {
+                      const [signedUrl] = await file.getSignedUrl({
+                        action: 'read',
+                        expires: Date.now() + (10 * 365 * 24 * 60 * 60 * 1000), // 10 years
+                      });
+                      imageUrl = signedUrl;
+                      console.log('✅ Generated signed URL for image:', imageUrl);
+                    } catch (signError: unknown) {
+                      const signErrorMessage = signError instanceof Error ? signError.message : String(signError);
+                      console.warn('⚠️ Failed to generate signed URL:', signErrorMessage);
+                      // Fall through to use proxy endpoint
+                    }
+                  }
+                  
+                  // If we still don't have a URL, use the direct Firebase Storage URL
+                  // Platform publishers need direct Firebase Storage URLs, not proxy URLs
+                  // The proxy endpoint is only used for frontend display, but posts need direct URLs for publishing
+                  if (!imageUrl) {
+                    const encodedPath = encodeURIComponent(filePath);
+                    // Always use direct Firebase Storage URL format for posts
+                    // Format: https://firebasestorage.googleapis.com/v0/b/BUCKET_NAME/o/PATH?alt=media
+                    // Platform publishers will handle downloading from this URL using Admin SDK
+                    imageUrl = `https://firebasestorage.googleapis.com/v0/b/${bucket.name}/o/${encodedPath}?alt=media`;
+                    console.log('✅ Using direct Firebase Storage URL for image:', imageUrl);
+                  }
+                } else {
+                  // Re-throw if it's a different error
+                  throw publicError;
+                }
+              }
+              
+              // Save metadata to Firestore media collection
+              const userId = (await adminDb.collection('brand_dna')
+                .where('workspaceId', '==', brandContext.workspaceId)
+                .limit(1)
+                .get()).docs[0]?.data()?.userId;
+              
+              if (userId) {
+                // Store the direct Firebase Storage URL (not the proxy URL)
+                // The proxy is only used for immediate response, but we save the direct URL
+                // so it can be properly accessed from the media page
+                const encodedPath = encodeURIComponent(filePath);
+                const directStorageUrl = `https://firebasestorage.googleapis.com/v0/b/${bucket.name}/o/${encodedPath}?alt=media`;
+                
+                await adminDb.collection('media').add({
+                  workspaceId: brandContext.workspaceId,
+                  url: directStorageUrl,
+                  name: fileName,
+                  type: 'image',
+                  size: imageBuffer.length,
+                  uploadedAt: new Date(),
+                  uploadedBy: userId,
+                  usedInPosts: 0,
+                  tags: ['ai-generated', 'campaign'],
+                }).catch(err => console.warn('Failed to save image metadata:', err));
+              }
+              
+              console.log('✅ Generated image uploaded to:', imageUrl);
+            } catch (imageUploadError) {
+              console.error('Error uploading generated image:', imageUploadError);
+              // Don't fail the entire request if image upload fails
             }
-            
-            // If we still don't have a URL, use the direct Firebase Storage URL
-            // Platform publishers need direct Firebase Storage URLs, not proxy URLs
-            // The proxy endpoint is only used for frontend display, but posts need direct URLs for publishing
-            if (!imageUrl) {
-              const encodedPath = encodeURIComponent(filePath);
-              // Always use direct Firebase Storage URL format for posts
-              // Format: https://firebasestorage.googleapis.com/v0/b/BUCKET_NAME/o/PATH?alt=media
-              // Platform publishers will handle downloading from this URL using Admin SDK
-              imageUrl = `https://firebasestorage.googleapis.com/v0/b/${bucket.name}/o/${encodedPath}?alt=media`;
-              console.log('✅ Using direct Firebase Storage URL for image:', imageUrl);
-            }
-          } else {
-            // Re-throw if it's a different error
-            throw publicError;
           }
         }
-        
-        // Save metadata to Firestore media collection
-        const userId = (await adminDb.collection('brand_dna')
-          .where('workspaceId', '==', brandContext.workspaceId)
-          .limit(1)
-          .get()).docs[0]?.data()?.userId;
-        
-        if (userId) {
-          // Store the direct Firebase Storage URL (not the proxy URL)
-          // The proxy is only used for immediate response, but we save the direct URL
-          // so it can be properly accessed from the media page
-          const encodedPath = encodeURIComponent(filePath);
-          const directStorageUrl = `https://firebasestorage.googleapis.com/v0/b/${bucket.name}/o/${encodedPath}?alt=media`;
-          
-          await adminDb.collection('media').add({
-            workspaceId: brandContext.workspaceId,
-            url: directStorageUrl,
-            name: fileName,
-            type: 'image',
-            size: imageBuffer.length,
-            uploadedAt: new Date(),
-            uploadedBy: userId,
-            usedInPosts: 0,
-            tags: ['ai-generated', 'campaign'],
-          }).catch(err => console.warn('Failed to save image metadata:', err));
-        }
-        
-        console.log('✅ Generated image uploaded to:', imageUrl);
       } catch (imageError) {
-        console.error('Error uploading generated image:', imageError);
-        // Don't fail the entire request if image upload fails
+        console.error('Error generating image:', imageError);
+        // Don't fail the entire request if image generation fails
       }
     }
 
+    // Combine token usage
+    const totalTokenUsage = {
+      creditsUsed: (textData.tokenUsage?.creditsUsed || 0) + imageTokenUsage.creditsUsed,
+    };
+
     return {
-      content: data.content || '',
+      content: textData.content || '',
       imageUrl,
-      tokenUsage: data.tokenUsage || { creditsUsed: 1 },
+      tokenUsage: totalTokenUsage,
     };
   } catch (error) {
     console.error('Error generating AI content:', error);

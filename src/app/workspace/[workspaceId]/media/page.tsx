@@ -894,7 +894,7 @@ export default function MediaPage() {
       <Dialog open={uploadDialogOpen} onOpenChange={setUploadDialogOpen}>
         <DialogContent className="bg-white border-gray-300">
           <DialogHeader>
-            <DialogTitle className="text-palette-navy">Upload Media Files</DialogTitle>
+            <DialogTitle className="text-palette-navy">Upload</DialogTitle>
             <DialogDescription>
               Upload images and videos to your media library (max 10MB per file)
             </DialogDescription>
