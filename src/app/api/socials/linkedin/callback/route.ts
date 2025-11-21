@@ -197,7 +197,7 @@ export async function GET(request: NextRequest) {
 
     // Add personal account
     accounts.push({
-      id: personId,
+      id: String(personId), // Ensure ID is always a string
       name: fullName || 'LinkedIn User',
       handle: emailAddress,
       type: 'personal',
@@ -209,7 +209,7 @@ export async function GET(request: NextRequest) {
       const organization = org['organization~'];
       if (!organization) continue;
       
-      const orgId = organization.id;
+      const orgId = String(organization.id); // Ensure ID is always a string
       const orgName = organization.localizedName || 'Unknown Organization';
       const orgVanityName = organization.vanityName;
       const orgLogo = organization.logoV2?.['original~']?.elements?.[0]?.identifiers?.[0]?.identifier;
@@ -229,6 +229,7 @@ export async function GET(request: NextRequest) {
 
     // Store OAuth data temporarily in Firestore (expires in 10 minutes)
     const sessionData = {
+      platform: 'linkedin',
       userId,
       workspaceId,
       accessToken: access_token,
@@ -241,10 +242,13 @@ export async function GET(request: NextRequest) {
       expiresAtTimestamp: admin.firestore.Timestamp.fromDate(new Date(Date.now() + 10 * 60 * 1000)), // 10 minutes
     };
 
-    await adminDb.collection('linkedin_oauth_sessions').doc(sessionId).set(sessionData);
+    await adminDb.collection('oauth_sessions').doc(sessionId).set(sessionData);
 
-    // Redirect to account selection page
-    const redirectPath = `/workspace/${workspaceId}/socials/linkedin/select?sessionId=${sessionId}`;
+    // Redirect to account selection page (onboarding or workspace)
+    const isOnboarding = stateData.onboarding || false;
+    const redirectPath = isOnboarding
+      ? `/onboarding/socials/linkedin/select?sessionId=${sessionId}`
+      : `/workspace/${workspaceId}/socials/linkedin/select?sessionId=${sessionId}`;
     return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}${redirectPath}`);
   } catch (error) {
     console.error('Error in LinkedIn OAuth callback:', error);
@@ -258,9 +262,22 @@ export async function GET(request: NextRequest) {
     } catch (err) {
       console.error('Failed to decode state in error handler:', err);
     }
-    const redirectUrl = workspaceId 
-      ? `${process.env.NEXT_PUBLIC_APP_URL}/workspace/${workspaceId}/socials?error=connection_failed`
-      : `${process.env.NEXT_PUBLIC_APP_URL}/home?error=connection_failed`;
+    // Try to get onboarding flag from state for better error redirect
+    let isOnboarding = false;
+    try {
+      if (state) {
+        const decoded = JSON.parse(Buffer.from(state, 'base64').toString('utf-8'));
+        isOnboarding = decoded.onboarding || false;
+      }
+    } catch (err) {
+      console.error('Failed to decode state in error handler:', err);
+    }
+    
+    const redirectUrl = isOnboarding
+      ? `${process.env.NEXT_PUBLIC_APP_URL}/onboarding?error=connection_failed`
+      : workspaceId 
+        ? `${process.env.NEXT_PUBLIC_APP_URL}/workspace/${workspaceId}/socials?error=connection_failed`
+        : `${process.env.NEXT_PUBLIC_APP_URL}/home?error=connection_failed`;
     return NextResponse.redirect(redirectUrl);
   }
 }

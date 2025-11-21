@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDb, admin } from '@/lib/firebase-admin';
-import { Campaign, BrandDNA } from '@/types/database';
+import { Campaign, BrandDNA, KnowledgeBase } from '@/types/database';
 import { VertexAI } from '@google-cloud/vertexai';
 import { getPlatformSpecs, isMediaRequired, getRequiredMediaTypes } from '@/lib/platforms/common/media-specs';
 
@@ -16,17 +16,16 @@ const vertexAI = new VertexAI({
 });
 
 /**
- * Format business context data for prompt from BrandDNA structure
+ * Format business context data for prompt from KnowledgeBase structure
  */
-function formatBusinessContextForPrompt(brandDna: BrandDNA): string {
+function formatBusinessContextForPrompt(knowledgeBase: KnowledgeBase | null): string {
   const parts: string[] = []
-  const brandIdentity = brandDna.brandIdentity
 
-  if (!brandIdentity) return ''
+  if (!knowledgeBase) return ''
 
   // Products & Services
-  if (brandIdentity.products && brandIdentity.products.length > 0) {
-    const productsList = brandIdentity.products.map((p, idx) => {
+  if (knowledgeBase.products && knowledgeBase.products.length > 0) {
+    const productsList = knowledgeBase.products.map((p, idx) => {
       const features = Array.isArray(p.keyFeatures) ? p.keyFeatures.join(', ') : p.keyFeatures || ''
       const benefits = Array.isArray(p.benefits) ? p.benefits.join(', ') : p.benefits || ''
       return `${idx + 1}. ${p.name}: ${p.description}${features ? ` | Features: ${features}` : ''}${benefits ? ` | Benefits: ${benefits}` : ''}${p.pricing ? ` | Pricing: ${p.pricing}` : ''}`
@@ -35,30 +34,30 @@ function formatBusinessContextForPrompt(brandDna: BrandDNA): string {
   }
 
   // Case Studies
-  if (brandIdentity.caseStudies && brandIdentity.caseStudies.length > 0) {
-    const caseStudiesList = brandIdentity.caseStudies.map((cs, idx) => {
+  if (knowledgeBase.caseStudies && knowledgeBase.caseStudies.length > 0) {
+    const caseStudiesList = knowledgeBase.caseStudies.map((cs, idx) => {
       return `${idx + 1}. ${cs.customerName} (${cs.industry}): Problem - ${cs.problem} | Solution - ${cs.solution} | Results - ${cs.results}`
     }).join('\n')
     parts.push(`CUSTOMER SUCCESS STORIES:\n${caseStudiesList}`)
   }
 
   // Metrics
-  if (brandIdentity.metrics && brandIdentity.metrics.length > 0) {
-    const metricsList = brandIdentity.metrics.map(m => m.description).join(', ')
+  if (knowledgeBase.metrics && knowledgeBase.metrics.length > 0) {
+    const metricsList = knowledgeBase.metrics.map(m => m.description).join(', ')
     parts.push(`KEY METRICS: ${metricsList}`)
   }
 
   // Recent News
-  if (brandIdentity.recentNews && brandIdentity.recentNews.length > 0) {
-    const newsList = brandIdentity.recentNews.map((n, idx) => {
+  if (knowledgeBase.recentNews && knowledgeBase.recentNews.length > 0) {
+    const newsList = knowledgeBase.recentNews.map((n, idx) => {
       return `${idx + 1}. [${n.date}] ${n.headline}: ${n.details}`
     }).join('\n')
     parts.push(`RECENT NEWS & MILESTONES:\n${newsList}`)
   }
 
   // Content Assets
-  if (brandIdentity.contentAssets && brandIdentity.contentAssets.length > 0) {
-    const assetsList = brandIdentity.contentAssets.map((a, idx) => {
+  if (knowledgeBase.contentAssets && knowledgeBase.contentAssets.length > 0) {
+    const assetsList = knowledgeBase.contentAssets.map((a, idx) => {
       return `${idx + 1}. [${a.type.toUpperCase()}] ${a.title}: ${a.summary}${a.url ? ` | URL: ${a.url}` : ''}`
     }).join('\n')
     parts.push(`CONTENT ASSETS TO REFERENCE:\n${assetsList}`)
@@ -288,6 +287,21 @@ export async function POST(
 
     const brandDna = brandDnaQuery.docs[0].data() as BrandDNA;
 
+    // Load knowledge base from separate collection
+    let knowledgeBase: KnowledgeBase | null = null;
+    try {
+      const kbDoc = await adminDb
+        .collection('knowledge_base')
+        .doc(workspaceId)
+        .get();
+      
+      if (kbDoc.exists) {
+        knowledgeBase = kbDoc.data() as KnowledgeBase;
+      }
+    } catch (error) {
+      console.warn('[Campaign Plan] Failed to load knowledge base:', error);
+    }
+
     // Calculate posting dates based on posting frequency from settings or postFrequency
     const postingFrequency = campaign.settings?.postingFrequency || campaign.postFrequency || 'weekly'
     const postingDates = calculatePostingDates(
@@ -487,8 +501,8 @@ export async function POST(
       keyMessages: brandDna.contentGuidelines?.keyMessages || '',
     };
 
-    // Format business context
-    const businessContext = formatBusinessContextForPrompt(brandDna)
+    // Format business context from knowledge base
+    const businessContext = formatBusinessContextForPrompt(knowledgeBase)
 
     // Format platform media specs for prompt
     const platformMediaSpecs = formatPlatformMediaSpecsForPrompt(finalPlatforms)

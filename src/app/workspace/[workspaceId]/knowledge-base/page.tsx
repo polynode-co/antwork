@@ -4,7 +4,7 @@ import React, { useState, useEffect, useMemo } from 'react'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useAuth } from '@/components/auth/auth-context'
 import { DatabaseService } from '@/services/database-service'
-import { BrandDNA, ProductService, CaseStudy, BusinessMetric, RecentNews, ContentAsset } from '@/types/database'
+import { BrandDNA, KnowledgeBase, ProductService, CaseStudy, BusinessMetric, RecentNews, ContentAsset } from '@/types/database'
 import { toast } from 'sonner'
 import { BrandedLoading } from '@/components/ui/branded-loading'
 import { BusinessContextForm } from '@/components/forms/brand-dna/business-context-form'
@@ -50,37 +50,61 @@ export default function KnowledgeBasePage() {
   const [sortBy, setSortBy] = useState<'type' | 'title' | 'date'>('type')
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc')
 
-  // Load business context data from Brand DNA
+  // Load knowledge base data from knowledge_base collection
   useEffect(() => {
     const loadKnowledgeBase = async () => {
       if (!currentWorkspace) return
       
       setIsLoading(true)
       try {
-        const brandDnaDoc = await DatabaseService.getDoc(
-          `brand_dna/${currentWorkspace.id}`
-        )
-        
-        if (brandDnaDoc.exists()) {
-          const brandDna = brandDnaDoc.data() as BrandDNA
+        // Load website URL from brand_dna (still stored there)
+        try {
+          const brandDnaDoc = await DatabaseService.getDoc(
+            `brand_dna/${currentWorkspace.id}`
+          )
           
-          // Load website URL
-          if (brandDna.brandIdentity?.website) {
-            setWebsiteUrl(brandDna.brandIdentity.website)
+          if (brandDnaDoc.exists()) {
+            const brandDna = brandDnaDoc.data() as BrandDNA
+            if (brandDna.brandIdentity?.website) {
+              setWebsiteUrl(brandDna.brandIdentity.website)
+            }
           }
+        } catch (error) {
+          // Brand DNA might not exist yet, that's okay
+          console.warn('Could not load brand DNA (this is okay if it doesn\'t exist yet):', error)
+        }
+
+        // Load knowledge base data from knowledge_base collection
+        // It's normal for this document not to exist yet - no error if missing
+        try {
+          const kbDoc = await DatabaseService.getDoc(
+            `knowledge_base/${currentWorkspace.id}`
+          )
           
-          // Load business context data
-          if (brandDna.brandIdentity) {
-            setProducts(Array.isArray(brandDna.brandIdentity.products) ? brandDna.brandIdentity.products : [])
-            setCaseStudies(Array.isArray(brandDna.brandIdentity.caseStudies) ? brandDna.brandIdentity.caseStudies : [])
-            setMetrics(Array.isArray(brandDna.brandIdentity.metrics) ? brandDna.brandIdentity.metrics : [])
-            setRecentNews(Array.isArray(brandDna.brandIdentity.recentNews) ? brandDna.brandIdentity.recentNews : [])
-            setContentAssets(Array.isArray(brandDna.brandIdentity.contentAssets) ? brandDna.brandIdentity.contentAssets : [])
+          if (kbDoc.exists()) {
+            const kb = kbDoc.data() as KnowledgeBase
+            setProducts(Array.isArray(kb.products) ? kb.products : [])
+            setCaseStudies(Array.isArray(kb.caseStudies) ? kb.caseStudies : [])
+            setMetrics(Array.isArray(kb.metrics) ? kb.metrics : [])
+            setRecentNews(Array.isArray(kb.recentNews) ? kb.recentNews : [])
+            setContentAssets(Array.isArray(kb.contentAssets) ? kb.contentAssets : [])
+          }
+          // If document doesn't exist, that's fine - just start with empty arrays
+        } catch (error) {
+          // Only log actual errors (permissions, network, etc.), not missing documents
+          console.error('Error loading knowledge base:', error)
+          // Check if it's a permission error vs missing document
+          if (error instanceof Error && error.message.includes('permission')) {
+            toast.error('Permission denied: Unable to access knowledge base')
+          } else {
+            // For other errors, show a warning but don't block the UI
+            console.warn('Could not load knowledge base (will start with empty data):', error)
           }
         }
       } catch (error) {
-        console.error('Error loading knowledge base:', error)
-        toast.error('Failed to load knowledge base')
+        // Catch-all for unexpected errors
+        console.error('Unexpected error loading knowledge base:', error)
+        // Don't show error toast - missing data is handled gracefully
       } finally {
         setIsLoading(false)
       }
@@ -132,101 +156,134 @@ export default function KnowledgeBasePage() {
     }
   }
 
-  // Apply synced data
-  const handleApplySyncData = () => {
-    if (!syncPreviewData) return
+  // Apply synced data and auto-save to knowledge_base collection
+  const handleApplySyncData = async () => {
+    if (!syncPreviewData || !currentWorkspace) return
 
-    // Merge with existing data (don't overwrite, add new items)
-    const existingProductNames = new Set(products.map(p => p.name.toLowerCase()))
-    const existingCaseStudyNames = new Set(caseStudies.map(cs => cs.customerName.toLowerCase()))
-    const existingMetrics = new Set(metrics.map(m => m.description.toLowerCase()))
-    const existingNewsHeadlines = new Set(recentNews.map(n => n.headline.toLowerCase()))
-    const existingAssetTitles = new Set(contentAssets.map(a => a.title.toLowerCase()))
+    setIsSaving(true)
+    try {
+      // Merge with existing data (don't overwrite, add new items)
+      const existingProductNames = new Set(products.map(p => p.name.toLowerCase()))
+      const existingCaseStudyNames = new Set(caseStudies.map(cs => cs.customerName.toLowerCase()))
+      const existingMetrics = new Set(metrics.map(m => m.description.toLowerCase()))
+      const existingNewsHeadlines = new Set(recentNews.map(n => n.headline.toLowerCase()))
+      const existingAssetTitles = new Set(contentAssets.map(a => a.title.toLowerCase()))
 
-    const newProducts = syncPreviewData.products.filter(p => !existingProductNames.has(p.name.toLowerCase()))
-    const newCaseStudies = syncPreviewData.caseStudies.filter(cs => !existingCaseStudyNames.has(cs.customerName.toLowerCase()))
-    const newMetrics = syncPreviewData.metrics.filter(m => !existingMetrics.has(m.description.toLowerCase()))
-    const newNews = syncPreviewData.recentNews.filter(n => !existingNewsHeadlines.has(n.headline.toLowerCase()))
-    const newAssets = syncPreviewData.contentAssets.filter(a => !existingAssetTitles.has(a.title.toLowerCase()))
+      const newProducts = syncPreviewData.products.filter(p => !existingProductNames.has(p.name.toLowerCase()))
+      const newCaseStudies = syncPreviewData.caseStudies.filter(cs => !existingCaseStudyNames.has(cs.customerName.toLowerCase()))
+      const newMetrics = syncPreviewData.metrics.filter(m => !existingMetrics.has(m.description.toLowerCase()))
+      const newNews = syncPreviewData.recentNews.filter(n => !existingNewsHeadlines.has(n.headline.toLowerCase()))
+      const newAssets = syncPreviewData.contentAssets.filter(a => !existingAssetTitles.has(a.title.toLowerCase()))
 
-    setProducts([...products, ...newProducts])
-    setCaseStudies([...caseStudies, ...newCaseStudies])
-    setMetrics([...metrics, ...newMetrics])
-    setRecentNews([...recentNews, ...newNews])
-    setContentAssets([...contentAssets, ...newAssets])
+      // Update state
+      const updatedProducts = [...products, ...newProducts]
+      const updatedCaseStudies = [...caseStudies, ...newCaseStudies]
+      const updatedMetrics = [...metrics, ...newMetrics]
+      const updatedNews = [...recentNews, ...newNews]
+      const updatedAssets = [...contentAssets, ...newAssets]
 
-    setSyncPreviewOpen(false)
-    setSyncPreviewData(null)
-    
-    toast.success(`Added ${newProducts.length} products, ${newCaseStudies.length} case studies, ${newMetrics.length} metrics, ${newNews.length} news items, and ${newAssets.length} assets`)
+      setProducts(updatedProducts)
+      setCaseStudies(updatedCaseStudies)
+      setMetrics(updatedMetrics)
+      setRecentNews(updatedNews)
+      setContentAssets(updatedAssets)
+
+      // Auto-save to knowledge_base collection
+      const kbDoc = await DatabaseService.getDoc(
+        `knowledge_base/${currentWorkspace.id}`
+      )
+      
+      let kb: Partial<KnowledgeBase> = {
+        workspaceId: currentWorkspace.id,
+        updatedAt: new Date(),
+      }
+
+      if (kbDoc.exists()) {
+        kb = kbDoc.data() as KnowledgeBase
+        kb.updatedAt = new Date()
+      } else {
+        kb.createdAt = new Date()
+      }
+
+      // Update knowledge base fields with merged data
+      if (updatedProducts.length > 0) kb.products = updatedProducts
+      else delete kb.products
+      
+      if (updatedCaseStudies.length > 0) kb.caseStudies = updatedCaseStudies
+      else delete kb.caseStudies
+      
+      if (updatedMetrics.length > 0) kb.metrics = updatedMetrics
+      else delete kb.metrics
+      
+      if (updatedNews.length > 0) kb.recentNews = updatedNews
+      else delete kb.recentNews
+      
+      if (updatedAssets.length > 0) kb.contentAssets = updatedAssets
+      else delete kb.contentAssets
+
+      // Save to knowledge_base collection
+      await DatabaseService.setDoc(
+        `knowledge_base/${currentWorkspace.id}`,
+        kb as unknown as Record<string, unknown>
+      )
+
+      setSyncPreviewOpen(false)
+      setSyncPreviewData(null)
+      
+      toast.success(`Added and saved ${newProducts.length} products, ${newCaseStudies.length} case studies, ${newMetrics.length} metrics, ${newNews.length} news items, and ${newAssets.length} assets`)
+    } catch (error) {
+      console.error('Error applying sync data:', error)
+      toast.error('Failed to save synced data')
+    } finally {
+      setIsSaving(false)
+    }
   }
 
-  // Save business context data to Brand DNA
+  // Save knowledge base data to knowledge_base collection
   const handleSave = async () => {
     if (!currentWorkspace) return
 
     setIsSaving(true)
     try {
-      // Load existing Brand DNA
-      const brandDnaDoc = await DatabaseService.getDoc(
-        `brand_dna/${currentWorkspace.id}`
+      // Load existing knowledge base
+      const kbDoc = await DatabaseService.getDoc(
+        `knowledge_base/${currentWorkspace.id}`
       )
       
-      let brandDna: Partial<BrandDNA> = {
+      let kb: Partial<KnowledgeBase> = {
         workspaceId: currentWorkspace.id,
         updatedAt: new Date(),
       }
 
-      if (brandDnaDoc.exists()) {
-        brandDna = brandDnaDoc.data() as BrandDNA
+      if (kbDoc.exists()) {
+        kb = kbDoc.data() as KnowledgeBase
+        kb.updatedAt = new Date()
+      } else {
+        kb.createdAt = new Date()
       }
 
-      // Update brand identity with business context
-      if (!brandDna.brandIdentity) {
-        brandDna.brandIdentity = {}
-      }
+      // Update knowledge base fields
+      if (products.length > 0) kb.products = products
+      else delete kb.products
+      
+      if (caseStudies.length > 0) kb.caseStudies = caseStudies
+      else delete kb.caseStudies
+      
+      if (metrics.length > 0) kb.metrics = metrics
+      else delete kb.metrics
+      
+      if (recentNews.length > 0) kb.recentNews = recentNews
+      else delete kb.recentNews
+      
+      if (contentAssets.length > 0) kb.contentAssets = contentAssets
+      else delete kb.contentAssets
 
-      // Update business context fields
-      if (products.length > 0) brandDna.brandIdentity.products = products
-      else delete brandDna.brandIdentity.products
-      
-      if (caseStudies.length > 0) brandDna.brandIdentity.caseStudies = caseStudies
-      else delete brandDna.brandIdentity.caseStudies
-      
-      if (metrics.length > 0) brandDna.brandIdentity.metrics = metrics
-      else delete brandDna.brandIdentity.metrics
-      
-      if (recentNews.length > 0) brandDna.brandIdentity.recentNews = recentNews
-      else delete brandDna.brandIdentity.recentNews
-      
-      if (contentAssets.length > 0) brandDna.brandIdentity.contentAssets = contentAssets
-      else delete brandDna.brandIdentity.contentAssets
-
-      // Save to Firestore
+      // Save to knowledge_base collection
       await DatabaseService.setDoc(
-        `brand_dna/${currentWorkspace.id}`,
-        brandDna as unknown as Record<string, unknown>
+        `knowledge_base/${currentWorkspace.id}`,
+        kb as unknown as Record<string, unknown>
       )
 
-      // Trigger document import to Discovery Engine for RAG
-      try {
-        const importResponse = await fetch('/api/import-documents', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-        })
-
-        if (!importResponse.ok) {
-          const errorData = await importResponse.json()
-          console.warn('Document import failed:', errorData.message)
-        } else {
-          console.log('Knowledge base data imported to Discovery Engine successfully')
-        }
-      } catch (importError) {
-        console.warn('Document import error:', importError)
-      }
-      
       toast.success('Knowledge base saved successfully!')
     } catch (error) {
       console.error('Error saving knowledge base:', error)

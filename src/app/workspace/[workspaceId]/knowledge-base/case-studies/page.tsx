@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { DatabaseService } from '@/services/database-service'
-import { BrandDNA, CaseStudy } from '@/types/database'
+import { BrandDNA, KnowledgeBase, CaseStudy } from '@/types/database'
 import { toast } from 'sonner'
 import { BrandedLoading } from '@/components/ui/branded-loading'
 import { Card, CardContent } from '@/components/ui/card'
@@ -51,18 +51,26 @@ export default function CaseStudiesPage() {
       
       setIsLoading(true)
       try {
+        // Load website URL from brand_dna
         const brandDnaDoc = await DatabaseService.getDoc(
           `brand_dna/${currentWorkspace.id}`
         )
         
         if (brandDnaDoc.exists()) {
           const brandDna = brandDnaDoc.data() as BrandDNA
-          setCaseStudies(Array.isArray(brandDna.brandIdentity?.caseStudies) ? brandDna.brandIdentity.caseStudies : [])
-          
-          // Load website URL
           if (brandDna.brandIdentity?.website) {
             setWebsiteUrl(brandDna.brandIdentity.website)
           }
+        }
+
+        // Load case studies from knowledge_base collection
+        const kbDoc = await DatabaseService.getDoc(
+          `knowledge_base/${currentWorkspace.id}`
+        )
+        
+        if (kbDoc.exists()) {
+          const kb = kbDoc.data() as KnowledgeBase
+          setCaseStudies(Array.isArray(kb.caseStudies) ? kb.caseStudies : [])
         }
       } catch (error) {
         console.error('Error loading case studies:', error)
@@ -136,29 +144,28 @@ export default function CaseStudiesPage() {
 
     setIsSaving(true)
     try {
-      const brandDnaDoc = await DatabaseService.getDoc(
-        `brand_dna/${currentWorkspace.id}`
+      const kbDoc = await DatabaseService.getDoc(
+        `knowledge_base/${currentWorkspace.id}`
       )
       
-      let brandDna: Partial<BrandDNA> = {
+      let kb: Partial<KnowledgeBase> = {
         workspaceId: currentWorkspace.id,
         updatedAt: new Date(),
       }
 
-      if (brandDnaDoc.exists()) {
-        brandDna = brandDnaDoc.data() as BrandDNA
+      if (kbDoc.exists()) {
+        kb = kbDoc.data() as KnowledgeBase
+        kb.updatedAt = new Date()
+      } else {
+        kb.createdAt = new Date()
       }
 
-      if (!brandDna.brandIdentity) {
-        brandDna.brandIdentity = {}
-      }
-
-      if (caseStudies.length > 0) brandDna.brandIdentity.caseStudies = caseStudies
-      else delete brandDna.brandIdentity.caseStudies
+      if (caseStudies.length > 0) kb.caseStudies = caseStudies
+      else delete kb.caseStudies
 
       await DatabaseService.setDoc(
-        `brand_dna/${currentWorkspace.id}`,
-        brandDna as unknown as Record<string, unknown>
+        `knowledge_base/${currentWorkspace.id}`,
+        kb as unknown as Record<string, unknown>
       )
 
       toast.success('Case studies saved successfully!')

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import Firecrawl from '@mendable/firecrawl-js'
 import { adminAuth, getAdminDb } from '@/lib/firebase-admin'
-import { ProductService, CaseStudy, BusinessMetric, RecentNews, ContentAsset, BrandDNA } from '@/types/database'
+import { ProductService, CaseStudy, BusinessMetric, RecentNews, ContentAsset, KnowledgeBase } from '@/types/database'
 import { VertexAI } from '@google-cloud/vertexai'
 
 const adminDb = getAdminDb()
@@ -14,6 +14,17 @@ const vertexAI = new VertexAI({
   project: PROJECT_ID,
   location: LOCATION,
 })
+
+// Cache Vertex AI model instance
+let cachedModel: ReturnType<typeof vertexAI.getGenerativeModel> | null = null
+function getVertexAIModel() {
+  if (!cachedModel) {
+    cachedModel = vertexAI.getGenerativeModel({
+      model: 'gemini-2.5-flash',
+    })
+  }
+  return cachedModel
+}
 
 // Lazy-initialize Firecrawl client
 let firecrawlInstance: Firecrawl | null = null
@@ -53,8 +64,10 @@ async function extractKnowledgeBaseData(websiteUrl: string) {
     
     try {
       console.log('[Knowledge Base Sync] Mapping website to discover pages...')
+      // Reduce page limit to control AI credit usage (configurable via env)
+      const maxPages = parseInt(process.env.KNOWLEDGE_BASE_MAX_PAGES || '30', 10)
       const siteMapResponse = await firecrawl.map(normalizedUrl, {
-        limit: 50, // Limit to 50 pages to avoid timeout
+        limit: maxPages, // Reduced from 50 to 30 by default to control costs
         timeout: 60000,
       }).catch((error) => {
         console.warn('[Knowledge Base Sync] Site map failed, falling back to scrape:', error)
@@ -127,14 +140,17 @@ async function extractKnowledgeBaseData(websiteUrl: string) {
       
       // Always supplement with link scraping to ensure we find all pages
       // (map might miss some pages that are linked but not in sitemap)
-      console.log('[Knowledge Base Sync] Supplementing with link scraping...')
-      const mainPageScrape = await firecrawl.scrape(normalizedUrl, {
+      // Run scrape in parallel with map processing for better performance
+      const mainPageScrapePromise = firecrawl.scrape(normalizedUrl, {
         formats: ['markdown', 'links'],
         timeout: 60000,
       }).catch((error) => {
         console.warn('[Knowledge Base Sync] Main page scrape failed:', error)
         return null
       })
+      
+      // Process map results first, then await scrape
+      const mainPageScrape = await mainPageScrapePromise
 
       if (mainPageScrape?.links && Array.isArray(mainPageScrape.links)) {
         const linkUrls = mainPageScrape.links
@@ -177,71 +193,118 @@ async function extractKnowledgeBaseData(websiteUrl: string) {
     const blogUrls: string[] = []
     const otherUrls: string[] = []
 
-    allUrls.forEach((url: string) => {
+    // Optimize URL categorization with early returns and single URL parsing
+    const categorizeUrl = (url: string): void => {
       try {
         const urlObj = new URL(url)
-        if (urlObj.origin !== baseUrl) return // Only same-domain URLs
+        if (urlObj.origin !== baseUrl) return
         
         const path = urlObj.pathname.toLowerCase()
         
+        // Use early returns for better performance
         if (path.includes('/product') || path.includes('/service') || path.includes('/pricing') || path.includes('/feature')) {
           productUrls.push(url)
-        } else if (path.includes('/case-study') || path.includes('/testimonial') || path.includes('/customer') || path.includes('/success') || path.includes('/story')) {
-          caseStudyUrls.push(url)
-        } else if (path.includes('/about') || path.includes('/company') || path.includes('/team') || path.includes('/mission')) {
-          aboutUrls.push(url)
-        } else if (path.includes('/blog') || path.includes('/news') || path.includes('/article') || path.includes('/post') || path.includes('/press')) {
-          blogUrls.push(url)
-        } else {
-          otherUrls.push(url)
+          return
         }
+        if (path.includes('/case-study') || path.includes('/testimonial') || path.includes('/customer') || path.includes('/success') || path.includes('/story')) {
+          caseStudyUrls.push(url)
+          return
+        }
+        if (path.includes('/about') || path.includes('/company') || path.includes('/team') || path.includes('/mission')) {
+          aboutUrls.push(url)
+          return
+        }
+        if (path.includes('/blog') || path.includes('/news') || path.includes('/article') || path.includes('/post') || path.includes('/press')) {
+          blogUrls.push(url)
+          return
+        }
+        otherUrls.push(url)
       } catch {
         // Skip invalid URLs
       }
-    })
-
-    // Build prioritized URL list
-    const urlsToScrape = [
-      normalizedUrl, // Always include main page first
-      ...productUrls.slice(0, 5),
-      ...caseStudyUrls.slice(0, 5),
-      ...aboutUrls.slice(0, 3),
-      ...blogUrls.slice(0, 10),
-      ...otherUrls.slice(0, 5), // Include some other pages too
-    ].filter((url, index, self) => self.indexOf(url) === index) // Remove duplicates
-
-    console.log('[Knowledge Base Sync] URLs to scrape:', urlsToScrape.length, {
-      products: productUrls.length,
-      caseStudies: caseStudyUrls.length,
-      about: aboutUrls.length,
-      blog: blogUrls.length,
-      other: otherUrls.length,
-    })
-
-    // Extract products using JSON schema for better structure
-    const productsSchema = {
-      type: "object",
-      properties: {
-        products: {
-          type: "array",
-          items: {
-            type: "object",
-            properties: {
-              name: { type: "string", description: "Specific product, plan, or service name (not the company name)" },
-              description: { type: "string", description: "What this specific offering does" },
-              keyFeatures: { type: "array", items: { type: "string" }, description: "Key features of this offering" },
-              benefits: { type: "array", items: { type: "string" }, description: "Benefits of this offering" },
-              pricing: { type: "string", description: "Pricing information if available" }
-            },
-            required: ["name", "description"]
-          }
-        }
-      },
-      required: ["products"]
     }
 
-    const productsResult = await firecrawl.extract({
-      urls: urlsToScrape,
+    allUrls.forEach(categorizeUrl)
+
+    // Build prioritized URL lists per extraction type to minimize AI credit usage
+    // Each extraction only processes relevant URLs instead of all URLs
+    const maxUrlsPerCategory = parseInt(process.env.KNOWLEDGE_BASE_MAX_URLS_PER_CATEGORY || '5', 10)
+    
+    // Products: homepage + product pages (most important)
+    const productExtractionUrls = [
+      normalizedUrl,
+      ...productUrls.slice(0, maxUrlsPerCategory)
+    ].filter((url, index, self) => self.indexOf(url) === index)
+    
+    // Case studies: homepage + case study pages
+    const caseStudyExtractionUrls = caseStudyUrls.length > 0
+      ? [normalizedUrl, ...caseStudyUrls.slice(0, maxUrlsPerCategory)].filter((url, index, self) => self.indexOf(url) === index)
+      : []
+    
+    // Metrics: homepage + about pages (metrics often on these pages)
+    const metricsExtractionUrls = [
+      normalizedUrl,
+      ...aboutUrls.slice(0, 3)
+    ].filter((url, index, self) => self.indexOf(url) === index)
+    
+    // News: homepage + blog/news pages
+    const newsExtractionUrls = blogUrls.length > 0
+      ? [normalizedUrl, ...blogUrls.slice(0, maxUrlsPerCategory)].filter((url, index, self) => self.indexOf(url) === index)
+      : []
+    
+    // Content assets: homepage + blog/news pages
+    const assetsExtractionUrls = blogUrls.length > 0
+      ? [normalizedUrl, ...blogUrls.slice(0, maxUrlsPerCategory)].filter((url, index, self) => self.indexOf(url) === index)
+      : []
+
+    console.log('[Knowledge Base Sync] URL distribution for extractions:', {
+      products: productExtractionUrls.length,
+      caseStudies: caseStudyExtractionUrls.length,
+      metrics: metricsExtractionUrls.length,
+      news: newsExtractionUrls.length,
+      assets: assetsExtractionUrls.length,
+      totalUnique: new Set([
+        ...productExtractionUrls,
+        ...caseStudyExtractionUrls,
+        ...metricsExtractionUrls,
+        ...newsExtractionUrls,
+        ...assetsExtractionUrls
+      ]).size
+    })
+
+    // Define extraction configs with URL filtering to minimize AI credit usage
+    // Only run extractions when relevant URLs exist
+    const extractionConfigs: Array<{
+      name: string
+      urls: string[]
+      schema: Record<string, unknown>
+      prompt: string
+    }> = []
+
+    // Products extraction - always run (most important)
+    extractionConfigs.push({
+      name: 'products',
+      urls: productExtractionUrls,
+      schema: {
+        type: "object",
+        properties: {
+          products: {
+            type: "array",
+            items: {
+              type: "object",
+              properties: {
+                name: { type: "string", description: "Specific product, plan, or service name (not the company name)" },
+                description: { type: "string", description: "What this specific offering does" },
+                keyFeatures: { type: "array", items: { type: "string" }, description: "Key features of this offering" },
+                benefits: { type: "array", items: { type: "string" }, description: "Benefits of this offering" },
+                pricing: { type: "string", description: "Pricing information if available" }
+              },
+              required: ["name", "description"]
+            }
+          }
+        },
+        required: ["products"]
+      },
       prompt: `Extract SPECIFIC products, services, pricing plans, or features offered by this business. 
 DO NOT include the company/platform name itself as a product.
 DO include:
@@ -250,369 +313,260 @@ DO include:
 - Specific services offered (e.g., "Custom Integration", "White Label Solution")
 - Add-ons or modules
 
-Focus on what customers can actually purchase or use, not the business itself.`,
-      schema: productsSchema,
-      timeout: 180000,
-    }).catch((error) => {
-      console.warn('[Knowledge Base Sync] Products extraction failed:', error)
-      return null
+Focus on what customers can actually purchase or use, not the business itself.`
     })
-    
-    console.log('[Knowledge Base Sync] Raw products result:', JSON.stringify(productsResult, null, 2))
 
-    // Extract case studies with schema
-    const caseStudiesSchema = {
-      type: "object",
-      properties: {
-        caseStudies: {
-          type: "array",
-          items: {
-            type: "object",
-            properties: {
-              customerName: { type: "string" },
-              industry: { type: "string" },
-              problem: { type: "string" },
-              solution: { type: "string" },
-              results: { type: "string" }
-            },
-            required: ["customerName", "problem", "solution"]
-          }
-        }
-      },
-      required: ["caseStudies"]
+    // Case studies - only if relevant URLs exist
+    if (caseStudyExtractionUrls.length > 0) {
+      extractionConfigs.push({
+        name: 'caseStudies',
+        urls: caseStudyExtractionUrls,
+        schema: {
+          type: "object",
+          properties: {
+            caseStudies: {
+              type: "array",
+              items: {
+                type: "object",
+                properties: {
+                  customerName: { type: "string" },
+                  industry: { type: "string" },
+                  problem: { type: "string" },
+                  solution: { type: "string" },
+                  results: { type: "string" }
+                },
+                required: ["customerName", "problem", "solution"]
+              }
+            }
+          },
+          required: ["caseStudies"]
+        },
+        prompt: "Extract customer success stories, case studies, or testimonials. Include customer names, their challenges, solutions used, and results achieved."
+      })
     }
 
-    const caseStudiesResult = await firecrawl.extract({
-      urls: urlsToScrape,
-      prompt: "Extract customer success stories, case studies, or testimonials. Include customer names, their challenges, solutions used, and results achieved.",
-      schema: caseStudiesSchema,
-      timeout: 180000,
-    }).catch((error) => {
-      console.warn('[Knowledge Base Sync] Case studies extraction failed:', error)
-      return null
+    // Metrics - always run (often on homepage/about)
+    extractionConfigs.push({
+      name: 'metrics',
+      urls: metricsExtractionUrls,
+      schema: {
+        type: "object",
+        properties: {
+          metrics: {
+            type: "array",
+            items: {
+              type: "object",
+              properties: {
+                description: { type: "string", description: "The metric or statistic (e.g., '10,000+ customers', '99.9% uptime')" }
+              },
+              required: ["description"]
+            }
+          }
+        },
+        required: ["metrics"]
+      },
+      prompt: "Extract business metrics, statistics, achievements, or impressive numbers. Include customer counts, performance metrics, growth stats, and business achievements."
     })
 
-    // Extract metrics with schema
-    const metricsSchema = {
-      type: "object",
-      properties: {
-        metrics: {
-          type: "array",
-          items: {
-            type: "object",
-            properties: {
-              description: { type: "string", description: "The metric or statistic (e.g., '10,000+ customers', '99.9% uptime')" }
-            },
-            required: ["description"]
-          }
-        }
-      },
-      required: ["metrics"]
+    // News - only if blog/news URLs exist
+    if (newsExtractionUrls.length > 0) {
+      extractionConfigs.push({
+        name: 'news',
+        urls: newsExtractionUrls,
+        schema: {
+          type: "object",
+          properties: {
+            news: {
+              type: "array",
+              items: {
+                type: "object",
+                properties: {
+                  date: { type: "string", description: "Date in YYYY-MM-DD format or empty string" },
+                  headline: { type: "string", description: "News headline or title" },
+                  details: { type: "string", description: "Details or summary" }
+                },
+                required: ["headline", "details"]
+              }
+            }
+          },
+          required: ["news"]
+        },
+        prompt: "Extract recent news, announcements, press releases, or company updates. Include dates if available."
+      })
     }
 
-    const metricsResult = await firecrawl.extract({
-      urls: urlsToScrape,
-      prompt: "Extract business metrics, statistics, achievements, or impressive numbers. Include customer counts, performance metrics, growth stats, and business achievements.",
-      schema: metricsSchema,
-      timeout: 180000,
-    }).catch((error) => {
-      console.warn('[Knowledge Base Sync] Metrics extraction failed:', error)
-      return null
-    })
-
-    // Extract news with schema
-    const newsSchema = {
-      type: "object",
-      properties: {
-        news: {
-          type: "array",
-          items: {
-            type: "object",
-            properties: {
-              date: { type: "string", description: "Date in YYYY-MM-DD format or empty string" },
-              headline: { type: "string", description: "News headline or title" },
-              details: { type: "string", description: "Details or summary" }
-            },
-            required: ["headline", "details"]
-          }
-        }
-      },
-      required: ["news"]
+    // Content assets - only if blog/news URLs exist
+    if (assetsExtractionUrls.length > 0) {
+      extractionConfigs.push({
+        name: 'contentAssets',
+        urls: assetsExtractionUrls,
+        schema: {
+          type: "object",
+          properties: {
+            contentAssets: {
+              type: "array",
+              items: {
+                type: "object",
+                properties: {
+                  type: { type: "string", enum: ["blog", "whitepaper", "video", "testimonial", "report", "other"] },
+                  title: { type: "string" },
+                  url: { type: "string" },
+                  summary: { type: "string" }
+                },
+                required: ["title", "summary"]
+              }
+            }
+          },
+          required: ["contentAssets"]
+        },
+        prompt: "Extract content assets like blog posts, articles, videos, whitepapers, reports, or guides. Include titles, URLs, and summaries."
+      })
     }
 
-    const newsResult = await firecrawl.extract({
-      urls: urlsToScrape,
-      prompt: "Extract recent news, announcements, press releases, or company updates. Include dates if available.",
-      schema: newsSchema,
-      timeout: 180000,
-    }).catch((error) => {
-      console.warn('[Knowledge Base Sync] News extraction failed:', error)
-      return null
+    // Run only necessary extractions in parallel (skip empty categories)
+    console.log(`[Knowledge Base Sync] Starting ${extractionConfigs.length} extractions (skipped ${5 - extractionConfigs.length} with no relevant URLs)...`)
+    const extractionResults = await Promise.allSettled(
+      extractionConfigs.map(config =>
+        firecrawl.extract({
+          urls: config.urls, // Use filtered URLs instead of all URLs
+          prompt: config.prompt,
+          schema: config.schema,
+          timeout: 180000,
+        }).catch((error) => {
+          console.warn(`[Knowledge Base Sync] ${config.name} extraction failed:`, error)
+          return null
+        })
+      )
+    )
+
+    // Map results to named variables (handle skipped extractions)
+    const resultsMap = new Map<string, unknown>()
+    extractionConfigs.forEach((config, index) => {
+      const result = extractionResults[index]
+      if (result.status === 'fulfilled' && result.value) {
+        resultsMap.set(config.name, result.value)
+      }
     })
 
-    // Extract content assets with schema
-    const assetsSchema = {
-      type: "object",
-      properties: {
-        contentAssets: {
-          type: "array",
-          items: {
-            type: "object",
-            properties: {
-              type: { type: "string", enum: ["blog", "whitepaper", "video", "testimonial", "report", "other"] },
-              title: { type: "string" },
-              url: { type: "string" },
-              summary: { type: "string" }
-            },
-            required: ["title", "summary"]
-          }
-        }
-      },
-      required: ["contentAssets"]
-    }
+    const productsResult = resultsMap.get('products') || null
+    const caseStudiesResult = resultsMap.get('caseStudies') || null
+    const metricsResult = resultsMap.get('metrics') || null
+    const newsResult = resultsMap.get('news') || null
+    const assetsResult = resultsMap.get('contentAssets') || null
 
-    const assetsResult = await firecrawl.extract({
-      urls: urlsToScrape,
-      prompt: "Extract content assets like blog posts, articles, videos, whitepapers, reports, or guides. Include titles, URLs, and summaries.",
-      schema: assetsSchema,
-      timeout: 180000,
-    }).catch((error) => {
-      console.warn('[Knowledge Base Sync] Assets extraction failed:', error)
-      return null
-    })
-
-    // Helper function to extract data from Firecrawl extract response
+    // Optimized helper function to extract data from Firecrawl extract response
     const extractDataFromResult = (result: unknown): unknown => {
       if (!result) return null
       
-      let extractedData: unknown = null
+      // Handle array responses
+      if (Array.isArray(result)) {
+        if (result.length === 0) return null
+        const firstResult = result[0]
+        if (firstResult && typeof firstResult === 'object') {
+          if ('data' in firstResult) return (firstResult as { data: unknown }).data
+          if ('extract' in firstResult) {
+            const extractValue = (firstResult as { extract: unknown }).extract
+            return typeof extractValue === 'string' ? tryParseJSON(extractValue) : extractValue
+          }
+        }
+        return firstResult
+      }
       
-      // Firecrawl V2 Extract API response format: { success: true, data: {...}, status: "completed" }
-      // The SDK should return this after polling is complete
+      // Handle object responses
       if (typeof result === 'object' && result !== null) {
         const resultObj = result as Record<string, unknown>
         
-        // Check for V2 API response with data property
         if ('data' in resultObj) {
-          // data can be the extracted object directly or contain arrays
-          extractedData = resultObj.data
-          
-          // If data is a string, try to parse it as JSON
-          if (typeof extractedData === 'string') {
-            try {
-              extractedData = JSON.parse(extractedData)
-            } catch {
-              // Not JSON, keep as is
-            }
-          }
+          const data = resultObj.data
+          return typeof data === 'string' ? tryParseJSON(data) : data
         }
-        // Check for extract property (older format)
-        else if ('extract' in resultObj) {
+        
+        if ('extract' in resultObj) {
           const extractValue = resultObj.extract
-          if (typeof extractValue === 'string') {
-            try {
-              extractedData = JSON.parse(extractValue)
-            } catch {
-              extractedData = extractValue
-            }
-          } else {
-            extractedData = extractValue
-          }
+          return typeof extractValue === 'string' ? tryParseJSON(extractValue) : extractValue
         }
-        // If it's an array, process first element
-        else if (Array.isArray(result)) {
-          if (result.length === 0) return null
-          const firstResult = result[0]
-          if (firstResult && typeof firstResult === 'object' && 'extract' in firstResult) {
-            const extractValue = (firstResult as { extract: unknown }).extract
-            if (typeof extractValue === 'string') {
-              try {
-                extractedData = JSON.parse(extractValue)
-              } catch {
-                extractedData = extractValue
-              }
-            } else {
-              extractedData = extractValue
-            }
-          } else if (firstResult && typeof firstResult === 'object' && 'data' in firstResult) {
-            extractedData = (firstResult as { data: unknown }).data
-          } else {
-            extractedData = firstResult
-          }
-        }
-        // Otherwise use the object itself
-        else {
-          extractedData = result
-        }
+        
+        return result
       }
       
-      return extractedData
+      return null
     }
 
-    // Parse results
-    let products: ProductService[] = []
-    let caseStudies: CaseStudy[] = []
-    let metrics: BusinessMetric[] = []
-    let recentNews: RecentNews[] = []
-    let contentAssets: ContentAsset[] = []
+    // Helper to safely parse JSON
+    const tryParseJSON = (str: string): unknown => {
+      try {
+        return JSON.parse(str)
+      } catch {
+        return str
+      }
+    }
 
-    try {
-      const extracted = extractDataFromResult(productsResult)
-      console.log('[Knowledge Base Sync] Extracted products data:', JSON.stringify(extracted, null, 2))
-      
-      if (extracted && typeof extracted === 'object') {
-        // Check if it has a products property (from schema)
-        if ('products' in extracted) {
-          const productsArray = (extracted as { products: unknown }).products
-          if (Array.isArray(productsArray)) {
-            products = productsArray as ProductService[]
+    // Optimized parser helper - extracts array from result based on schema key
+    const parseExtractedArray = <T>(
+      result: unknown,
+      schemaKey: string,
+      fallbackKey?: string
+    ): T[] => {
+      try {
+        const extracted = extractDataFromResult(result)
+        if (!extracted) return []
+        
+        if (Array.isArray(extracted)) {
+          return extracted as T[]
+        }
+        
+        if (typeof extracted === 'object' && extracted !== null) {
+          const obj = extracted as Record<string, unknown>
+          
+          // Try schema key first
+          if (schemaKey in obj && Array.isArray(obj[schemaKey])) {
+            return obj[schemaKey] as T[]
           }
-        }
-        // Fallback: check if it's an array directly
-        else if (Array.isArray(extracted)) {
-          products = extracted as ProductService[]
-        }
-        // Fallback: check for any array value in the object
-        else {
-          const values = Object.values(extracted)
-          const arrayValue = values.find(v => Array.isArray(v))
+          
+          // Try fallback key
+          if (fallbackKey && fallbackKey in obj && Array.isArray(obj[fallbackKey])) {
+            return obj[fallbackKey] as T[]
+          }
+          
+          // Find first array value
+          const arrayValue = Object.values(obj).find(v => Array.isArray(v))
           if (arrayValue) {
-            products = arrayValue as ProductService[]
+            return arrayValue as T[]
           }
         }
-      }
-      console.log('[Knowledge Base Sync] Parsed products count:', products.length)
-      if (products.length > 0) {
-        console.log('[Knowledge Base Sync] Product names:', products.map(p => p.name).join(', '))
-      }
-    } catch (error) {
-      console.warn('[Knowledge Base Sync] Failed to parse products:', error)
-    }
-
-    try {
-      const extracted = extractDataFromResult(caseStudiesResult)
-      if (extracted && typeof extracted === 'object') {
-        // Check for schema property
-        if ('caseStudies' in extracted) {
-          const array = (extracted as { caseStudies: unknown }).caseStudies
-          if (Array.isArray(array)) {
-            caseStudies = array as CaseStudy[]
-          }
-        }
-        // Fallback: check if it's an array
-        else if (Array.isArray(extracted)) {
-          caseStudies = extracted as CaseStudy[]
-        }
-        // Fallback: find any array value
-        else {
-          const values = Object.values(extracted)
-          const arrayValue = values.find(v => Array.isArray(v))
-          if (arrayValue) {
-            caseStudies = arrayValue as CaseStudy[]
-          }
-        }
-      }
-    } catch (error) {
-      console.warn('[Knowledge Base Sync] Failed to parse case studies:', error)
-    }
-
-    try {
-      const extracted = extractDataFromResult(metricsResult)
-      let metricsArray: unknown[] = []
-      
-      if (extracted && typeof extracted === 'object') {
-        // Check for schema property
-        if ('metrics' in extracted) {
-          const array = (extracted as { metrics: unknown }).metrics
-          if (Array.isArray(array)) {
-            metricsArray = array
-          }
-        }
-        // Fallback: check if it's an array
-        else if (Array.isArray(extracted)) {
-          metricsArray = extracted
-        }
-        // Fallback: find any array value
-        else {
-          const values = Object.values(extracted)
-          const arrayValue = values.find(v => Array.isArray(v))
-          if (arrayValue && Array.isArray(arrayValue)) {
-            metricsArray = arrayValue
-          }
-        }
+      } catch (error) {
+        console.warn(`[Knowledge Base Sync] Failed to parse ${schemaKey}:`, error)
       }
       
-      metrics = metricsArray.map((m: unknown) => {
-        if (typeof m === 'object' && m !== null && 'description' in m) {
-          return { description: (m as { description: unknown }).description || '' } as BusinessMetric
-        }
-        return { description: String(m) } as BusinessMetric
+      return []
+    }
+
+    // Parse all results in parallel (though parsing is fast, this keeps code clean)
+    const [products, caseStudies, metricsArray, recentNews, contentAssets] = await Promise.all([
+      Promise.resolve(parseExtractedArray<ProductService>(productsResult, 'products')),
+      Promise.resolve(parseExtractedArray<CaseStudy>(caseStudiesResult, 'caseStudies')),
+      Promise.resolve(parseExtractedArray<{ description: unknown }>(metricsResult, 'metrics')),
+      Promise.resolve(parseExtractedArray<RecentNews>(newsResult, 'news')),
+      Promise.resolve(parseExtractedArray<ContentAsset>(assetsResult, 'contentAssets'))
+    ])
+
+    // Transform metrics array
+    const metrics: BusinessMetric[] = metricsArray.map((m) => ({
+      description: (typeof m === 'object' && m !== null && 'description' in m)
+        ? String((m as { description: unknown }).description || '')
+        : String(m)
+    }))
+
+    // Only log if we have results (reduce noise)
+    if (products.length > 0 || caseStudies.length > 0 || metrics.length > 0 || recentNews.length > 0 || contentAssets.length > 0) {
+      console.log('[Knowledge Base Sync] Extraction complete:', {
+        products: products.length,
+        caseStudies: caseStudies.length,
+        metrics: metrics.length,
+        recentNews: recentNews.length,
+        contentAssets: contentAssets.length,
       })
-    } catch (error) {
-      console.warn('[Knowledge Base Sync] Failed to parse metrics:', error)
     }
-
-    try {
-      const extracted = extractDataFromResult(newsResult)
-      if (extracted && typeof extracted === 'object') {
-        // Check for schema property
-        if ('news' in extracted) {
-          const array = (extracted as { news: unknown }).news
-          if (Array.isArray(array)) {
-            recentNews = array as RecentNews[]
-          }
-        }
-        // Fallback: check if it's an array
-        else if (Array.isArray(extracted)) {
-          recentNews = extracted as RecentNews[]
-        }
-        // Fallback: find any array value
-        else {
-          const values = Object.values(extracted)
-          const arrayValue = values.find(v => Array.isArray(v))
-          if (arrayValue) {
-            recentNews = arrayValue as RecentNews[]
-          }
-        }
-      }
-    } catch (error) {
-      console.warn('[Knowledge Base Sync] Failed to parse news:', error)
-    }
-
-    try {
-      const extracted = extractDataFromResult(assetsResult)
-      if (extracted && typeof extracted === 'object') {
-        // Check for schema property
-        if ('contentAssets' in extracted) {
-          const array = (extracted as { contentAssets: unknown }).contentAssets
-          if (Array.isArray(array)) {
-            contentAssets = array as ContentAsset[]
-          }
-        }
-        // Fallback: check if it's an array
-        else if (Array.isArray(extracted)) {
-          contentAssets = extracted as ContentAsset[]
-        }
-        // Fallback: find any array value
-        else {
-          const values = Object.values(extracted)
-          const arrayValue = values.find(v => Array.isArray(v))
-          if (arrayValue) {
-            contentAssets = arrayValue as ContentAsset[]
-          }
-        }
-      }
-    } catch (error) {
-      console.warn('[Knowledge Base Sync] Failed to parse assets:', error)
-    }
-
-    console.log('[Knowledge Base Sync] Extraction complete:', {
-      products: products.length,
-      caseStudies: caseStudies.length,
-      metrics: metrics.length,
-      recentNews: recentNews.length,
-      contentAssets: contentAssets.length,
-    })
 
     // Extract company name from URL to filter it out from products
     const companyName = normalizedUrl
@@ -670,21 +624,21 @@ Focus on what customers can actually purchase or use, not the business itself.`,
 }
 
 /**
- * Fetch existing products from the database
+ * Fetch existing products from the knowledge_base collection
  */
 async function getExistingProducts(workspaceId: string): Promise<ProductService[]> {
   try {
-    const brandDnaDoc = await adminDb
-      .collection('brand_dna')
+    const kbDoc = await adminDb
+      .collection('knowledge_base')
       .doc(workspaceId)
       .get()
     
-    if (!brandDnaDoc.exists) {
+    if (!kbDoc.exists) {
       return []
     }
     
-    const brandDna = brandDnaDoc.data() as BrandDNA
-    return brandDna.brandIdentity?.products || []
+    const kb = kbDoc.data() as KnowledgeBase
+    return kb.products || []
   } catch (error) {
     console.warn('[Knowledge Base Sync] Failed to fetch existing products:', error)
     return []
@@ -692,27 +646,27 @@ async function getExistingProducts(workspaceId: string): Promise<ProductService[
 }
 
 /**
- * Use LLM to determine if a new product is a duplicate of any existing products
+ * Batch check multiple products for duplicates using a single LLM call
+ * This is much more efficient than checking one-by-one
  */
-async function checkIfDuplicate(
-  newProduct: ProductService,
+async function batchCheckDuplicates(
+  newProducts: ProductService[],
   existingProducts: ProductService[]
-): Promise<{ isDuplicate: boolean; matchedProduct?: ProductService }> {
-  if (existingProducts.length === 0) {
-    return { isDuplicate: false }
+): Promise<Map<number, { isDuplicate: boolean; matchedProduct?: ProductService }>> {
+  if (existingProducts.length === 0 || newProducts.length === 0) {
+    return new Map(newProducts.map((_, idx) => [idx, { isDuplicate: false }]))
   }
 
   try {
-    const model = vertexAI.getGenerativeModel({
-      model: 'gemini-2.5-flash',
-    })
+    const model = getVertexAIModel()
 
-    const prompt = `Compare the NEW product with EXISTING products and determine if it's a duplicate.
+    const prompt = `Compare NEW products with EXISTING products and determine which are duplicates.
 
-NEW: ${newProduct.name} (${newProduct.pricing || 'no pricing'})
-${newProduct.description}
+NEW PRODUCTS:
+${newProducts.map((p, idx) => `${idx + 1}. ${p.name} (${p.pricing || 'no pricing'})
+   Description: ${p.description}`).join('\n\n')}
 
-EXISTING:
+EXISTING PRODUCTS:
 ${existingProducts.map((p, idx) => `${idx + 1}. ${p.name} (${p.pricing || 'no pricing'})`).join('\n')}
 
 Rules:
@@ -720,12 +674,14 @@ Rules:
 - Same pricing + similar features = duplicate
 - Minor wording differences don't matter
 
-Return JSON only:
-{"isDuplicate": true, "matchIndex": 1, "reasoning": "same"}
-OR
-{"isDuplicate": false, "matchIndex": null, "reasoning": "different"}
+Return JSON array with one object per NEW product:
+[
+  {"newIndex": 1, "isDuplicate": true, "matchIndex": 2, "reasoning": "same"},
+  {"newIndex": 2, "isDuplicate": false, "matchIndex": null, "reasoning": "different"},
+  ...
+]
 
-Keep reasoning SHORT (max 5 words). Return ONLY JSON.`
+Keep reasoning SHORT (max 5 words). Return ONLY JSON array.`
 
     const result = await model.generateContent({
       contents: [{
@@ -733,136 +689,99 @@ Keep reasoning SHORT (max 5 words). Return ONLY JSON.`
         parts: [{ text: prompt }]
       }],
       generationConfig: {
-        temperature: 0.1, // Low temperature for consistent, deterministic results
-        maxOutputTokens: 1024, // Increased to ensure complete responses
+        temperature: 0.1,
+        maxOutputTokens: 2048, // Increased for batch responses
         topP: 0.95,
         topK: 40,
       },
     })
 
-    const response = result.response
-    const finishReason = response.candidates?.[0]?.finishReason
-    const generatedText = response.candidates?.[0]?.content?.parts?.[0]?.text || ''
-
+    const generatedText = result.response.candidates?.[0]?.content?.parts?.[0]?.text || ''
     if (!generatedText) {
-      console.warn('[Knowledge Base Sync] No response from LLM for duplicate detection')
-      return { isDuplicate: false }
+      console.warn('[Knowledge Base Sync] No response from LLM for batch duplicate detection')
+      return new Map(newProducts.map((_, idx) => [idx, { isDuplicate: false }]))
     }
 
-    // Check finish reason
-    if (finishReason && finishReason !== 'STOP') {
-      console.warn(`[Knowledge Base Sync] Unusual finish reason for "${newProduct.name}": ${finishReason}`)
-    }
-
-    // Log the FULL raw response for debugging
-    console.log(`[Knowledge Base Sync] LLM FULL response for "${newProduct.name}":`, JSON.stringify(generatedText))
-    console.log(`[Knowledge Base Sync] Response length:`, generatedText.length, 'chars')
-
-    // Parse JSON from response with extensive cleaning
+    // Clean and parse JSON
     let jsonText = generatedText.trim()
+      .replace(/```json\s*/g, '')
+      .replace(/```\s*/g, '')
+      .trim()
     
-    // Remove markdown code blocks
-    if (jsonText.startsWith('```json')) {
-      jsonText = jsonText.replace(/```json\s*/g, '').replace(/```\s*$/g, '')
-    } else if (jsonText.startsWith('```')) {
-      jsonText = jsonText.replace(/```\s*/g, '').replace(/```\s*$/g, '')
-    }
-    
-    // Clean up common JSON issues
-    jsonText = jsonText.trim()
-    
-    // Try to find JSON object boundaries if there's extra text
-    const jsonMatch = jsonText.match(/\{[\s\S]*\}/)
+    const jsonMatch = jsonText.match(/\[[\s\S]*\]/)
     if (jsonMatch) {
       jsonText = jsonMatch[0]
     }
 
-    // Try to fix incomplete JSON by closing open strings and objects
-    if (jsonText.includes('"reasoning"') && !jsonText.includes('"reasoning":')) {
-      // Incomplete reasoning field
-      console.warn('[Knowledge Base Sync] Detected incomplete reasoning field, attempting to fix')
-      jsonText = jsonText.replace(/"reasoning"\s*$/, '"reasoning": "incomplete"')
-    }
-    
-    // If JSON ends with an incomplete string, try to close it
-    if (jsonText.endsWith(': "') || jsonText.match(/"[^"]*$/)) {
-      console.warn('[Knowledge Base Sync] Detected incomplete string, attempting to close')
-      // Count opening braces vs closing braces
-      const openBraces = (jsonText.match(/\{/g) || []).length
-      const closeBraces = (jsonText.match(/\}/g) || []).length
-      const openQuotes = (jsonText.match(/"/g) || []).length
-      
-      // If we have an odd number of quotes, we have an unclosed string
-      if (openQuotes % 2 === 1) {
-        jsonText += '"'
-      }
-      
-      // Close any unclosed braces
-      for (let i = 0; i < (openBraces - closeBraces); i++) {
-        jsonText += '}'
-      }
-    }
-
-    let parsed
+    let parsed: Array<{ newIndex: number; isDuplicate: boolean; matchIndex: number | null; reasoning?: string }>
     try {
       parsed = JSON.parse(jsonText)
-    } catch (parseError) {
-      // If JSON parsing fails, try to extract values with regex as fallback
-      console.warn('[Knowledge Base Sync] JSON parse failed, attempting regex extraction')
-      const isDuplicateMatch = jsonText.match(/"isDuplicate"\s*:\s*(true|false)/)
-      const matchIndexMatch = jsonText.match(/"matchIndex"\s*:\s*(\d+|null)/)
-      
-      if (isDuplicateMatch) {
-        parsed = {
-          isDuplicate: isDuplicateMatch[1] === 'true',
-          matchIndex: matchIndexMatch ? (matchIndexMatch[1] === 'null' ? null : parseInt(matchIndexMatch[1])) : null,
-          reasoning: 'extracted from incomplete response'
-        }
-        console.log('[Knowledge Base Sync] Successfully extracted values via regex:', parsed)
-      } else {
-        throw parseError // Re-throw if we can't extract anything useful
+      if (!Array.isArray(parsed)) {
+        throw new Error('Response is not an array')
       }
-    }
-    
-    if (parsed.isDuplicate && parsed.matchIndex !== null) {
-      const matchIndex = parsed.matchIndex - 1 // Convert 1-based to 0-based
-      const matchedProduct = existingProducts[matchIndex]
-      console.log(`[Knowledge Base Sync] Duplicate detected: "${newProduct.name}" matches existing "${matchedProduct?.name}". Reasoning: ${parsed.reasoning}`)
-      return { isDuplicate: true, matchedProduct }
+    } catch (parseError) {
+      console.warn('[Knowledge Base Sync] Failed to parse batch duplicate detection response:', parseError)
+      return new Map(newProducts.map((_, idx) => [idx, { isDuplicate: false }]))
     }
 
-    console.log(`[Knowledge Base Sync] Not a duplicate: "${newProduct.name}". Reasoning: ${parsed.reasoning}`)
-    return { isDuplicate: false }
-  } catch (error) {
-    console.error('[Knowledge Base Sync] Error in duplicate detection for', newProduct.name)
-    console.error('Error:', error)
-    if (error instanceof SyntaxError) {
-      console.error('Failed to parse JSON. Check the LLM response above.')
+    // Build result map
+    const results = new Map<number, { isDuplicate: boolean; matchedProduct?: ProductService }>()
+    
+    for (const item of parsed) {
+      const newIndex = item.newIndex - 1 // Convert to 0-based
+      if (newIndex >= 0 && newIndex < newProducts.length) {
+        if (item.isDuplicate && item.matchIndex !== null) {
+          const matchIndex = item.matchIndex - 1 // Convert to 0-based
+          const matchedProduct = existingProducts[matchIndex]
+          results.set(newIndex, { isDuplicate: true, matchedProduct })
+        } else {
+          results.set(newIndex, { isDuplicate: false })
+        }
+      }
     }
-    // On error, be conservative and assume it's not a duplicate
-    return { isDuplicate: false }
+
+    // Fill in any missing results (conservative: assume not duplicate)
+    for (let i = 0; i < newProducts.length; i++) {
+      if (!results.has(i)) {
+        results.set(i, { isDuplicate: false })
+      }
+    }
+
+    return results
+  } catch (error) {
+    console.error('[Knowledge Base Sync] Error in batch duplicate detection:', error)
+    // On error, be conservative and assume none are duplicates
+    return new Map(newProducts.map((_, idx) => [idx, { isDuplicate: false }]))
   }
 }
 
 /**
- * Deduplicate extracted products against existing products using LLM
+ * Deduplicate extracted products against existing products using batched LLM calls
  */
 async function deduplicateProducts(
   newProducts: ProductService[],
   existingProducts: ProductService[]
 ): Promise<ProductService[]> {
-  if (existingProducts.length === 0) {
+  if (existingProducts.length === 0 || newProducts.length === 0) {
     return newProducts
   }
 
+  // Use batch checking for better performance
+  const batchSize = 10 // Process 10 products per batch to avoid token limits
   const uniqueProducts: ProductService[] = []
   
-  for (const newProduct of newProducts) {
-    const { isDuplicate } = await checkIfDuplicate(newProduct, existingProducts)
+  for (let i = 0; i < newProducts.length; i += batchSize) {
+    const batch = newProducts.slice(i, i + batchSize)
+    const batchResults = await batchCheckDuplicates(batch, existingProducts)
     
-    if (!isDuplicate) {
-      uniqueProducts.push(newProduct)
-    }
+    batch.forEach((product, batchIdx) => {
+      const result = batchResults.get(batchIdx)
+      if (!result?.isDuplicate) {
+        uniqueProducts.push(product)
+      } else if (result.matchedProduct) {
+        console.log(`[Knowledge Base Sync] Duplicate: "${product.name}" matches "${result.matchedProduct.name}"`)
+      }
+    })
   }
 
   console.log(`[Knowledge Base Sync] Deduplication complete: ${newProducts.length} new products -> ${uniqueProducts.length} unique products (${newProducts.length - uniqueProducts.length} duplicates removed)`)
@@ -919,17 +838,15 @@ export async function POST(request: NextRequest) {
 
     console.log(`🔍 Syncing knowledge base from website: ${website}, workspace: ${workspaceId}`)
 
-    // Extract knowledge base data
-    const extractedData = await extractKnowledgeBaseData(website)
+    // Run extraction and database fetch in parallel
+    const [extractedData, existingProducts] = await Promise.all([
+      extractKnowledgeBaseData(website),
+      getExistingProducts(workspaceId)
+    ])
 
-    // Fetch existing products from database
-    console.log('[Knowledge Base Sync] Fetching existing products for deduplication...')
-    const existingProducts = await getExistingProducts(workspaceId)
-    console.log(`[Knowledge Base Sync] Found ${existingProducts.length} existing products`)
-
-    // Deduplicate products using LLM
+    // Deduplicate products using batched LLM calls
     if (extractedData.products.length > 0 && existingProducts.length > 0) {
-      console.log('[Knowledge Base Sync] Running LLM-based deduplication...')
+      console.log(`[Knowledge Base Sync] Running batched LLM deduplication for ${extractedData.products.length} products against ${existingProducts.length} existing...`)
       extractedData.products = await deduplicateProducts(extractedData.products, existingProducts)
     }
 

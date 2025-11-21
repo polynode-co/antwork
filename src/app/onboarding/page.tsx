@@ -73,6 +73,7 @@ export default function OnboardingPage() {
   const searchParams = useSearchParams();
   const isRecoveryMode = searchParams.get('recovery') === 'true';
   const [currentStep, setCurrentStep] = useState(1);
+  const [visitedSteps, setVisitedSteps] = useState<Set<number>>(new Set([1])); // Track visited steps, start with step 1
   const [workspaceId, setWorkspaceId] = useState<string | null>(null);
   const [isCreatingWorkspace, setIsCreatingWorkspace] = useState(false);
   const [connectedAccounts, setConnectedAccounts] = useState<SocialAccount[]>([]);
@@ -308,6 +309,11 @@ export default function OnboardingPage() {
     }
   }, [workspaceId, currentStep, loadConnectedAccounts]);
 
+  // Track visited steps - mark current step as visited whenever it changes
+  useEffect(() => {
+    setVisitedSteps(prev => new Set([...Array.from(prev), currentStep]));
+  }, [currentStep]);
+
   // Check if returning from OAuth and restore step
   useEffect(() => {
     if (!user?.uid) return;
@@ -320,7 +326,9 @@ export default function OnboardingPage() {
     
     if (returnStep) {
       console.log('[Onboarding] Restoring to step:', returnStep);
-      setCurrentStep(parseInt(returnStep));
+      const stepNum = parseInt(returnStep);
+      setCurrentStep(stepNum);
+      setVisitedSteps(prev => new Set([...Array.from(prev), stepNum]));
       removeUserLocalStorage('onboarding_return_step');
     }
     
@@ -368,6 +376,7 @@ export default function OnboardingPage() {
         'connection_failed': 'Failed to connect social account. Please try again.',
         'missing_parameters': 'Invalid connection request. Please try again.',
         'social_limit_reached': 'You have reached the maximum number of social accounts allowed during onboarding. Please complete setup to upgrade your plan.',
+        'account_limit_reached': 'You have reached the limit of 5 social accounts during onboarding. You can connect more accounts after completing setup from your workspace settings.',
       };
       
       const errorMessage = errorMessages[error] || 'Failed to connect social account. Please try again.';
@@ -1068,6 +1077,12 @@ export default function OnboardingPage() {
       return;
     }
 
+    // Check account limit during onboarding (5 accounts max)
+    if (connectedAccounts.length >= 5) {
+      toast.error('You have reached the limit of 5 social accounts during onboarding. You can connect more accounts after completing setup from your workspace settings.');
+      return;
+    }
+
     // Create workspace if it doesn't exist
     let targetWorkspaceId = workspaceId;
     if (!targetWorkspaceId) {
@@ -1207,36 +1222,50 @@ export default function OnboardingPage() {
           <div className="mb-6">
             <h3 className="text-sm font-semibold mb-4 text-white/90">Setup Progress</h3>
             <div className="space-y-3">
-              {steps.map((step) => (
-                <div 
-                  key={step.number}
-                  className={`flex items-center gap-3 transition-all cursor-pointer hover:bg-white/5 rounded-lg p-2 -mx-2 ${
-                    currentStep === step.number ? 'bg-white/10' : ''
-                  }`}
-                  onClick={() => step.number < currentStep && setCurrentStep(step.number)}
-                >
-                  <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold transition-all ${
-                    currentStep === step.number 
-                      ? 'bg-palette-gold text-palette-navy' 
-                      : currentStep > step.number
-                      ? 'bg-palette-gold/30 text-palette-gold'
-                      : 'bg-white/10 text-white/50'
-                  }`}>
-                    {step.number}
-                  </div>
-                  <div className="flex-1">
-                    <div className={`text-sm font-medium transition-all ${
-                      currentStep === step.number 
-                        ? 'text-white' 
-                        : currentStep > step.number
-                        ? 'text-white/80'
-                        : 'text-white/50'
+              {steps.map((step) => {
+                const isVisited = visitedSteps.has(step.number);
+                const isCurrent = currentStep === step.number;
+                const isClickable = isVisited;
+                
+                return (
+                  <div 
+                    key={step.number}
+                    className={`flex items-center gap-3 transition-all rounded-lg p-2 -mx-2 ${
+                      isCurrent ? 'bg-white/10' : ''
+                    } ${
+                      isClickable 
+                        ? 'cursor-pointer hover:bg-white/5' 
+                        : 'cursor-not-allowed opacity-60'
+                    }`}
+                    onClick={() => {
+                      if (isClickable) {
+                        setCurrentStep(step.number);
+                      }
+                    }}
+                  >
+                    <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold transition-all ${
+                      isCurrent
+                        ? 'bg-palette-gold text-palette-navy' 
+                        : isVisited
+                        ? 'bg-palette-gold/30 text-palette-gold'
+                        : 'bg-white/10 text-white/50'
                     }`}>
-                      {step.title}
+                      {step.number}
+                    </div>
+                    <div className="flex-1">
+                      <div className={`text-sm font-medium transition-all ${
+                        isCurrent
+                          ? 'text-white' 
+                          : isVisited
+                          ? 'text-white/80'
+                          : 'text-white/50'
+                      }`}>
+                        {step.title}
+                      </div>
                     </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
 
@@ -1514,47 +1543,47 @@ export default function OnboardingPage() {
                   <SocialIconButton
                     platform="linkedin"
                     onConnect={() => handleConnectSocial('linkedin')}
-                    disabled={isCreatingWorkspace || loadingAccounts}
+                    disabled={isCreatingWorkspace || loadingAccounts || connectedAccounts.length >= 5}
                   />
                   <SocialIconButton
                     platform="youtube"
                     onConnect={() => handleConnectSocial('youtube')}
-                    disabled={isCreatingWorkspace || loadingAccounts}
+                    disabled={isCreatingWorkspace || loadingAccounts || connectedAccounts.length >= 5}
                   />
                   <SocialIconButton
                     platform="x"
                     onConnect={() => handleConnectSocial('twitter')}
-                    disabled={isCreatingWorkspace || loadingAccounts}
+                    disabled={isCreatingWorkspace || loadingAccounts || connectedAccounts.length >= 5}
                   />
                   <SocialIconButton
                     platform="facebook"
                     onConnect={() => handleConnectSocial('facebook')}
-                    disabled={isCreatingWorkspace || loadingAccounts}
+                    disabled={isCreatingWorkspace || loadingAccounts || connectedAccounts.length >= 5}
                   />
                   <SocialIconButton
                     platform="instagram"
                     onConnect={() => handleConnectSocial('instagram')}
-                    disabled={isCreatingWorkspace || loadingAccounts}
+                    disabled={isCreatingWorkspace || loadingAccounts || connectedAccounts.length >= 5}
                   />
                   <SocialIconButton
                     platform="reddit"
                     onConnect={() => handleConnectSocial('reddit')}
-                    disabled={isCreatingWorkspace || loadingAccounts}
+                    disabled={isCreatingWorkspace || loadingAccounts || connectedAccounts.length >= 5}
                   />
                   <SocialIconButton
                     platform="tiktok"
                     onConnect={() => handleConnectSocial('tiktok')}
-                    disabled={isCreatingWorkspace || loadingAccounts}
+                    disabled={isCreatingWorkspace || loadingAccounts || connectedAccounts.length >= 5}
                   />
                   <SocialIconButton
                     platform="pinterest"
                     onConnect={() => handleConnectSocial('pinterest')}
-                    disabled={isCreatingWorkspace || loadingAccounts}
+                    disabled={isCreatingWorkspace || loadingAccounts || connectedAccounts.length >= 5}
                   />
                   <SocialIconButton
                     platform="threads"
                     onConnect={() => handleConnectSocial('threads')}
-                    disabled={isCreatingWorkspace || loadingAccounts}
+                    disabled={isCreatingWorkspace || loadingAccounts || connectedAccounts.length >= 5}
                   />
                 </div>
 

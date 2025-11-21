@@ -393,9 +393,6 @@ export function TargetAudienceForm({ data, onChange, showFullForm = true }: Targ
                   Main Problems They Want Solved
                   <span className="text-red-500 font-semibold">*</span>
                 </Label>
-                <p className="text-xs text-gray-500 mb-2">
-                  Provide 3-5 ACTUAL problems your real customers have told you about. Use their exact words when possible. Include specific examples.
-                </p>
                 <Textarea
                   id="painPoints"
                   value={data.painPoints}

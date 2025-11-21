@@ -4,6 +4,7 @@ import { getAdminDb, admin } from '@/lib/firebase-admin';
 const adminDb = getAdminDb();
 
 interface FacebookSessionData {
+  platform: string;
   userId: string;
   workspaceId: string;
   accessToken: string;
@@ -34,7 +35,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Fetch session data
-    const sessionDoc = await adminDb.collection('facebook_oauth_sessions').doc(sessionId).get();
+    const sessionDoc = await adminDb.collection('oauth_sessions').doc(sessionId).get();
 
     if (!sessionDoc.exists) {
       return NextResponse.json(
@@ -51,12 +52,20 @@ export async function POST(request: NextRequest) {
         { status: 400 }
       );
     }
+
+    // Verify platform matches
+    if (sessionData.platform !== 'facebook') {
+      return NextResponse.json(
+        { error: 'Invalid session platform' },
+        { status: 400 }
+      );
+    }
     
     // Check if session has expired
     if (sessionData.expiresAtTimestamp) {
       const expiresAt = sessionData.expiresAtTimestamp.toDate();
       if (expiresAt < new Date()) {
-        await adminDb.collection('facebook_oauth_sessions').doc(sessionId).delete();
+        await adminDb.collection('oauth_sessions').doc(sessionId).delete();
         return NextResponse.json(
           { error: 'Session expired. Please try connecting again.' },
           { status: 410 }
@@ -136,8 +145,11 @@ export async function POST(request: NextRequest) {
         
         if (currentCount + newAccounts.length > limit) {
           const availableSlots = limit - currentCount;
+          const errorMessage = onboarding
+            ? `You have reached the limit of 5 social accounts during onboarding. You can connect more accounts after completing setup from your workspace settings.`
+            : `You can only connect ${availableSlots} more account${availableSlots === 1 ? '' : 's'}. Please deselect some accounts or upgrade your plan.`;
           return NextResponse.json(
-            { error: `You can only connect ${availableSlots} more account${availableSlots === 1 ? '' : 's'}. Please deselect some accounts or upgrade your plan.` },
+            { error: errorMessage },
             { status: 403 }
           );
         }
@@ -224,7 +236,7 @@ export async function POST(request: NextRequest) {
     });
 
     // Clean up session data
-    await adminDb.collection('facebook_oauth_sessions').doc(sessionId).delete();
+    await adminDb.collection('oauth_sessions').doc(sessionId).delete();
 
     return NextResponse.json({
       success: true,

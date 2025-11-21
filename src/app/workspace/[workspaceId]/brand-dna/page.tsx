@@ -970,11 +970,8 @@ export default function BrandProfilePage() {
       }
       
       // Preserve business context data (managed in Knowledge Base page)
-      if (brandDna.brandIdentity?.products) brandIdentity.products = brandDna.brandIdentity.products
-      if (brandDna.brandIdentity?.caseStudies) brandIdentity.caseStudies = brandDna.brandIdentity.caseStudies
-      if (brandDna.brandIdentity?.metrics) brandIdentity.metrics = brandDna.brandIdentity.metrics
-      if (brandDna.brandIdentity?.recentNews) brandIdentity.recentNews = brandDna.brandIdentity.recentNews
-      if (brandDna.brandIdentity?.contentAssets) brandIdentity.contentAssets = brandDna.brandIdentity.contentAssets
+      // Knowledge base fields (products, caseStudies, metrics, recentNews, contentAssets) 
+      // are now stored in the knowledge_base collection, not in brand_dna
 
       // Build Target Audience block from form data
       const targetAudienceFields: Partial<TargetAudience> = {
@@ -1070,27 +1067,6 @@ export default function BrandProfilePage() {
       
       setBrandDna(savedBrandDna)
       setInitialBrandDna(savedBrandDna)
-      
-      // Trigger document import to Discovery Engine
-      try {
-        const importResponse = await fetch('/api/import-documents', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-        })
-
-        if (!importResponse.ok) {
-          const errorData = await importResponse.json()
-          console.warn('Document import failed:', errorData.message)
-          // Don't fail the entire save operation if import fails
-        } else {
-          console.log('Document import completed successfully')
-        }
-      } catch (importError) {
-        console.warn('Document import error:', importError)
-        // Don't fail the entire save operation if import fails
-      }
       
       toast.success('Brand DNA saved successfully!')
       

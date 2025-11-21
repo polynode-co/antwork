@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { DatabaseService } from '@/services/database-service'
-import { BrandDNA, ProductService } from '@/types/database'
+import { BrandDNA, KnowledgeBase, ProductService } from '@/types/database'
 import { toast } from 'sonner'
 import { BrandedLoading } from '@/components/ui/branded-loading'
 import { Card, CardContent } from '@/components/ui/card'
@@ -57,18 +57,26 @@ export default function ProductsPage() {
       
       setIsLoading(true)
       try {
+        // Load website URL from brand_dna
         const brandDnaDoc = await DatabaseService.getDoc(
           `brand_dna/${currentWorkspace.id}`
         )
         
         if (brandDnaDoc.exists()) {
           const brandDna = brandDnaDoc.data() as BrandDNA
-          setProducts(Array.isArray(brandDna.brandIdentity?.products) ? brandDna.brandIdentity.products : [])
-          
-          // Load website URL
           if (brandDna.brandIdentity?.website) {
             setWebsiteUrl(brandDna.brandIdentity.website)
           }
+        }
+
+        // Load products from knowledge_base collection
+        const kbDoc = await DatabaseService.getDoc(
+          `knowledge_base/${currentWorkspace.id}`
+        )
+        
+        if (kbDoc.exists()) {
+          const kb = kbDoc.data() as KnowledgeBase
+          setProducts(Array.isArray(kb.products) ? kb.products : [])
         }
       } catch (error) {
         console.error('Error loading products:', error)
@@ -185,33 +193,32 @@ export default function ProductsPage() {
     }
   }
 
-  // Save products to database (separated from handleSave for reusability)
+  // Save products to knowledge_base collection
   const saveProducts = async (productsToSave: ProductService[]) => {
     if (!currentWorkspace) return
 
-    const brandDnaDoc = await DatabaseService.getDoc(
-      `brand_dna/${currentWorkspace.id}`
+    const kbDoc = await DatabaseService.getDoc(
+      `knowledge_base/${currentWorkspace.id}`
     )
     
-    let brandDna: Partial<BrandDNA> = {
+    let kb: Partial<KnowledgeBase> = {
       workspaceId: currentWorkspace.id,
       updatedAt: new Date(),
     }
 
-    if (brandDnaDoc.exists()) {
-      brandDna = brandDnaDoc.data() as BrandDNA
+    if (kbDoc.exists()) {
+      kb = kbDoc.data() as KnowledgeBase
+      kb.updatedAt = new Date()
+    } else {
+      kb.createdAt = new Date()
     }
 
-    if (!brandDna.brandIdentity) {
-      brandDna.brandIdentity = {}
-    }
-
-    if (productsToSave.length > 0) brandDna.brandIdentity.products = productsToSave
-    else delete brandDna.brandIdentity.products
+    if (productsToSave.length > 0) kb.products = productsToSave
+    else delete kb.products
 
     await DatabaseService.setDoc(
-      `brand_dna/${currentWorkspace.id}`,
-      brandDna as unknown as Record<string, unknown>
+      `knowledge_base/${currentWorkspace.id}`,
+      kb as unknown as Record<string, unknown>
     )
   }
 

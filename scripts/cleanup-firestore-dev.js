@@ -47,6 +47,7 @@ const COLLECTIONS = [
   'support_requests',
   'workspaces',
   'users',
+  'oauth_sessions',
 ];
 
 // Create readline interface for user input

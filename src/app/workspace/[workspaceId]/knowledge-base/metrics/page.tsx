@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { DatabaseService } from '@/services/database-service'
-import { BrandDNA, BusinessMetric } from '@/types/database'
+import { BrandDNA, KnowledgeBase, BusinessMetric } from '@/types/database'
 import { toast } from 'sonner'
 import { BrandedLoading } from '@/components/ui/branded-loading'
 import { Card, CardContent } from '@/components/ui/card'
@@ -44,18 +44,26 @@ export default function MetricsPage() {
       
       setIsLoading(true)
       try {
+        // Load website URL from brand_dna
         const brandDnaDoc = await DatabaseService.getDoc(
           `brand_dna/${currentWorkspace.id}`
         )
         
         if (brandDnaDoc.exists()) {
           const brandDna = brandDnaDoc.data() as BrandDNA
-          setMetrics(Array.isArray(brandDna.brandIdentity?.metrics) ? brandDna.brandIdentity.metrics : [])
-          
-          // Load website URL
           if (brandDna.brandIdentity?.website) {
             setWebsiteUrl(brandDna.brandIdentity.website)
           }
+        }
+
+        // Load metrics from knowledge_base collection
+        const kbDoc = await DatabaseService.getDoc(
+          `knowledge_base/${currentWorkspace.id}`
+        )
+        
+        if (kbDoc.exists()) {
+          const kb = kbDoc.data() as KnowledgeBase
+          setMetrics(Array.isArray(kb.metrics) ? kb.metrics : [])
         }
       } catch (error) {
         console.error('Error loading metrics:', error)
@@ -129,29 +137,28 @@ export default function MetricsPage() {
 
     setIsSaving(true)
     try {
-      const brandDnaDoc = await DatabaseService.getDoc(
-        `brand_dna/${currentWorkspace.id}`
+      const kbDoc = await DatabaseService.getDoc(
+        `knowledge_base/${currentWorkspace.id}`
       )
       
-      let brandDna: Partial<BrandDNA> = {
+      let kb: Partial<KnowledgeBase> = {
         workspaceId: currentWorkspace.id,
         updatedAt: new Date(),
       }
 
-      if (brandDnaDoc.exists()) {
-        brandDna = brandDnaDoc.data() as BrandDNA
+      if (kbDoc.exists()) {
+        kb = kbDoc.data() as KnowledgeBase
+        kb.updatedAt = new Date()
+      } else {
+        kb.createdAt = new Date()
       }
 
-      if (!brandDna.brandIdentity) {
-        brandDna.brandIdentity = {}
-      }
-
-      if (metrics.length > 0) brandDna.brandIdentity.metrics = metrics
-      else delete brandDna.brandIdentity.metrics
+      if (metrics.length > 0) kb.metrics = metrics
+      else delete kb.metrics
 
       await DatabaseService.setDoc(
-        `brand_dna/${currentWorkspace.id}`,
-        brandDna as unknown as Record<string, unknown>
+        `knowledge_base/${currentWorkspace.id}`,
+        kb as unknown as Record<string, unknown>
       )
 
       toast.success('Metrics saved successfully!')

@@ -15,7 +15,7 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const sessionDoc = await adminDb.collection('youtube_oauth_sessions').doc(sessionId).get();
+    const sessionDoc = await adminDb.collection('oauth_sessions').doc(sessionId).get();
 
     if (!sessionDoc.exists) {
       return NextResponse.json(
@@ -26,12 +26,20 @@ export async function GET(request: NextRequest) {
 
     const sessionData = sessionDoc.data();
     
+    // Verify platform matches
+    if (sessionData?.platform !== 'youtube') {
+      return NextResponse.json(
+        { error: 'Invalid session platform' },
+        { status: 400 }
+      );
+    }
+    
     // Check if session has expired
     if (sessionData?.expiresAtTimestamp) {
       const expiresAt = sessionData.expiresAtTimestamp.toDate();
       if (expiresAt < new Date()) {
         // Clean up expired session
-        await adminDb.collection('youtube_oauth_sessions').doc(sessionId).delete();
+        await adminDb.collection('oauth_sessions').doc(sessionId).delete();
         return NextResponse.json(
           { error: 'Session expired. Please try connecting again.' },
           { status: 410 }

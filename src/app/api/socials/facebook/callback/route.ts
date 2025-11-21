@@ -137,6 +137,7 @@ export async function GET(request: NextRequest) {
 
     // Store OAuth data temporarily in Firestore (expires in 10 minutes)
     const sessionData = {
+      platform: 'facebook',
       userId,
       workspaceId,
       accessToken: longLivedToken,
@@ -148,10 +149,13 @@ export async function GET(request: NextRequest) {
       expiresAtTimestamp: admin.firestore.Timestamp.fromDate(new Date(Date.now() + 10 * 60 * 1000)), // 10 minutes
     };
 
-    await adminDb.collection('facebook_oauth_sessions').doc(sessionId).set(sessionData);
+    await adminDb.collection('oauth_sessions').doc(sessionId).set(sessionData);
 
-    // Redirect to account selection page
-    const redirectPath = `/workspace/${workspaceId}/socials/facebook/select?sessionId=${sessionId}`;
+    // Redirect to account selection page (onboarding or workspace)
+    const isOnboarding = stateData.onboarding || false;
+    const redirectPath = isOnboarding
+      ? `/onboarding/socials/facebook/select?sessionId=${sessionId}`
+      : `/workspace/${workspaceId}/socials/facebook/select?sessionId=${sessionId}`;
     return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}${redirectPath}`);
   } catch (error) {
     console.error('Error in Facebook OAuth callback:', error);
@@ -165,9 +169,22 @@ export async function GET(request: NextRequest) {
     } catch (err) {
       console.error('Failed to decode state in error handler:', err);
     }
-    const redirectUrl = workspaceId 
-      ? `${process.env.NEXT_PUBLIC_APP_URL}/workspace/${workspaceId}/socials?error=connection_failed`
-      : `${process.env.NEXT_PUBLIC_APP_URL}/home?error=connection_failed`;
+    // Try to get onboarding flag from state for better error redirect
+    let isOnboarding = false;
+    try {
+      if (state) {
+        const decoded = JSON.parse(Buffer.from(state, 'base64').toString('utf-8'));
+        isOnboarding = decoded.onboarding || false;
+      }
+    } catch (err) {
+      console.error('Failed to decode state in error handler:', err);
+    }
+    
+    const redirectUrl = isOnboarding
+      ? `${process.env.NEXT_PUBLIC_APP_URL}/onboarding?error=connection_failed`
+      : workspaceId 
+        ? `${process.env.NEXT_PUBLIC_APP_URL}/workspace/${workspaceId}/socials?error=connection_failed`
+        : `${process.env.NEXT_PUBLIC_APP_URL}/home?error=connection_failed`;
     return NextResponse.redirect(redirectUrl);
   }
 }
