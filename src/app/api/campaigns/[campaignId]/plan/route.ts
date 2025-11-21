@@ -1035,6 +1035,7 @@ export async function GET(
     return NextResponse.json({
       success: true,
       plan: planData?.plan,
+      postDecisions: planData?.postDecisions || null,
       createdAt: planData?.createdAt?.toDate ? planData.createdAt.toDate().toISOString() : planData?.createdAt,
       updatedAt: planData?.updatedAt?.toDate ? planData.updatedAt.toDate().toISOString() : planData?.updatedAt,
       planApprovedAt: planData?.planApprovedAt?.toDate ? planData.planApprovedAt.toDate().toISOString() : planData?.planApprovedAt,
@@ -1054,7 +1055,7 @@ export async function PUT(
 ) {
   try {
     const body = await request.json();
-    const { plan } = body;
+    const { plan, postDecisions } = body;
     const campaignId = params.campaignId;
 
     if (!plan) {
@@ -1073,14 +1074,26 @@ export async function PUT(
       );
     }
 
-    await adminDb.collection('campaign_plans').doc(campaignId).set({
+    const updateData: {
+      plan: typeof plan;
+      updatedAt: admin.firestore.FieldValue;
+      postDecisions?: typeof postDecisions;
+    } = {
       plan,
       updatedAt: admin.firestore.FieldValue.serverTimestamp(),
-    }, { merge: true });
+    }
+
+    // Save postDecisions if provided
+    if (postDecisions) {
+      updateData.postDecisions = postDecisions
+    }
+
+    await adminDb.collection('campaign_plans').doc(campaignId).set(updateData, { merge: true });
 
     return NextResponse.json({
       success: true,
       plan,
+      postDecisions: postDecisions || null,
     });
   } catch (error) {
     console.error('Error updating campaign plan:', error);

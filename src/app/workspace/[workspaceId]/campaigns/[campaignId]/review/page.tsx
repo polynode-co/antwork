@@ -40,6 +40,14 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { MediaPreviewDialog } from '@/components/posts/media-preview-dialog'
 import { FixedActionButton } from '@/components/ui/fixed-action-button'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
+import {
+  Carousel,
+  CarouselContent,
+  CarouselItem,
+  CarouselNext,
+  CarouselPrevious,
+  type CarouselApi,
+} from '@/components/ui/carousel'
 import { ConnectedSocialAccount } from '@/components/socials/connected-social-account'
 import { XPreview, LinkedInPreview, FacebookPreview, ThreadsPreview, RedditPreview, InstagramPreview, YouTubePreview, PinterestPreview, TikTokPreview } from '@/components/posts/platform-previews'
 import { MobilePhoneFrame } from '@/components/posts/platform-previews/mobile-phone-frame'
@@ -214,7 +222,7 @@ export default function CampaignReviewPage() {
   const workspaceId = params.workspaceId as string
   const campaignId = params.campaignId as string
   
-  const { campaigns, scheduledPosts, refreshPosts, refreshData, currentWorkspace } = useWorkspace()
+  const { campaigns, scheduledPosts, refreshPosts, refreshData, currentWorkspace, campaignsLoading } = useWorkspace()
   const { user } = useAuth()
   const { socialAccounts } = useSocialAccounts()
   
@@ -259,14 +267,82 @@ export default function CampaignReviewPage() {
   const [collapsedPosts, setCollapsedPosts] = React.useState<Set<string>>(new Set()) // Posts with collapsed edit box
   const [previewTheme, setPreviewTheme] = React.useState<'light' | 'dark'>('light')
   const [selectedPlatforms, setSelectedPlatforms] = React.useState<Map<string, string>>(new Map()) // Post ID -> selected platform
+  const [carouselApi, setCarouselApi] = React.useState<CarouselApi>()
+  const [currentSlide, setCurrentSlide] = React.useState(0)
   
   const campaign = campaigns.find(c => c.id === campaignId)
   
+  // Track carousel slide changes
+  React.useEffect(() => {
+    if (!carouselApi) return
+
+    setCurrentSlide(carouselApi.selectedScrollSnap())
+
+    const onSelect = () => {
+      setCurrentSlide(carouselApi.selectedScrollSnap())
+    }
+
+    carouselApi.on('select', onSelect)
+
+    return () => {
+      carouselApi.off('select', onSelect)
+    }
+  }, [carouselApi])
+  
+  // Track if plan fetch is in progress to prevent duplicate calls (React StrictMode)
+  const planFetchControllerRef = React.useRef<AbortController | null>(null)
+  const fetchingCampaignIdRef = React.useRef<string | null>(null)
+  
   // Fetch plan to get post specifications
   React.useEffect(() => {
+    if (!campaignId) return
+    
+    // Wait for campaigns to load before making decision
+    if (campaignsLoading) return
+    
+    // Prevent duplicate calls for the same campaignId (handles React StrictMode double-invoke)
+    // Check this early, before any early returns, to prevent StrictMode from causing duplicate calls
+    if (fetchingCampaignIdRef.current === campaignId) {
+      return
+    }
+    
+    // Skip fetching plan if review is already completed or plan is approved
+    // The plan API returns 403 when planApprovedAt is set, and we have fallback
+    // data stored directly on posts, so this fetch is unnecessary in those cases
+    if (campaign?.reviewCompletedAt || (campaign && campaign.status !== 'in_review')) {
+      // Mark as "handled" to prevent StrictMode from retrying
+      fetchingCampaignIdRef.current = campaignId
+      return
+    }
+    
+    // If campaign doesn't exist yet (still loading or not found), don't fetch
+    // But mark as handled to prevent StrictMode from retrying
+    if (!campaign) {
+      fetchingCampaignIdRef.current = campaignId
+      return
+    }
+    
+    // Cancel any pending request for a different campaignId
+    if (planFetchControllerRef.current) {
+      planFetchControllerRef.current.abort()
+    }
+    
+    // Mark this campaignId as being fetched
+    fetchingCampaignIdRef.current = campaignId
+    
     const fetchPlan = async () => {
+      // Create new AbortController for this request
+      const abortController = new AbortController()
+      planFetchControllerRef.current = abortController
+      
       try {
-        const response = await fetch(`/api/campaigns/${campaignId}/plan`)
+        const response = await fetch(`/api/campaigns/${campaignId}/plan`, {
+          signal: abortController.signal
+        })
+        
+        // Check if request was aborted
+        if (abortController.signal.aborted) return
+        
         if (response.ok) {
           const data = await response.json()
           if (data.plan && data.plan.posts) {
@@ -275,14 +351,35 @@ export default function CampaignReviewPage() {
         }
         // Silently handle errors - plan might not exist yet or might be approved
       } catch (error) {
+        // Ignore abort errors
+        if (error instanceof Error && error.name === 'AbortError') {
+          return
+        }
         console.error('Error fetching plan:', error)
+      } finally {
+        // Clear controller ref only if this was the current request
+        if (planFetchControllerRef.current === abortController) {
+          planFetchControllerRef.current = null
+        }
+        // Don't clear fetchingCampaignIdRef here - keep it set to prevent duplicate calls
+        // It will be cleared when campaignId changes (in cleanup)
       }
     }
     
-    if (campaignId) {
-      fetchPlan()
+    fetchPlan()
+    
+    // Cleanup: abort request if component unmounts or campaignId changes
+    return () => {
+      // Only abort and clear refs if campaignId is actually changing (not just StrictMode cleanup)
+      if (fetchingCampaignIdRef.current !== campaignId) {
+        if (planFetchControllerRef.current) {
+          planFetchControllerRef.current.abort()
+          planFetchControllerRef.current = null
+        }
+        fetchingCampaignIdRef.current = null
+      }
     }
-  }, [campaignId])
+  }, [campaignId, campaign, campaignsLoading])
   
   // Helper function to get account for a platform or account ID
   const getAccountForPlatform = (platformOrId: string) => {
@@ -996,15 +1093,6 @@ export default function CampaignReviewPage() {
           </div>
         </div>
 
-        {/* Schedule Overview */}
-        <ScheduleOverviewCalendar 
-          posts={scheduledPosts} 
-          campaigns={campaigns}
-          campaignId={campaignId}
-          onOpenPost={(p) => setSelectedPostForPreview(p)}
-          className="mb-6" 
-        />
-
         {/* Action Buttons */}
         <div className="mb-6 flex items-center justify-between gap-4 flex-wrap">
           <div className="flex items-center gap-2">
@@ -1075,16 +1163,54 @@ export default function CampaignReviewPage() {
           </div>
         </div>
 
-        {/* Posts List */}
-        <div className="space-y-4">
-          {reviewPosts.map((post) => {
+        {/* Posts Carousel */}
+        {reviewPosts.length > 0 && (
+          <>
+            {/* Dot Navigation */}
+            <div className="flex items-center justify-center gap-2 px-12 pb-4">
+              {reviewPosts.map((post, index) => {
+                const decision = getPostReviewDecision(post.id)
+                const isActive = currentSlide === index
+                
+                return (
+                  <button
+                    key={post.id}
+                    onClick={() => carouselApi?.scrollTo(index)}
+                    className={`relative flex items-center justify-center transition-all ${
+                      isActive
+                        ? 'h-8 w-8'
+                        : 'h-2.5 w-2.5'
+                    }`}
+                    aria-label={`Go to post ${index + 1}`}
+                  >
+                    {decision === 'approve' ? (
+                      <CheckCircle2 className={`${isActive ? 'h-6 w-6' : 'h-3 w-3'} text-green-600`} />
+                    ) : decision === 'discard' ? (
+                      <XCircle className={`${isActive ? 'h-6 w-6' : 'h-3 w-3'} text-red-600`} />
+                    ) : decision === 'draft' ? (
+                      <FileText className={`${isActive ? 'h-6 w-6' : 'h-3 w-3'} text-blue-600`} />
+                    ) : (
+                      <div className={`h-2.5 w-2.5 rounded-full transition-all ${
+                        isActive
+                          ? 'bg-palette-gold w-8 h-2.5'
+                          : 'bg-gray-300 hover:bg-gray-400'
+                      }`} />
+                    )}
+                  </button>
+                )
+              })}
+            </div>
+            
+            <div className="relative w-full">
+              <Carousel className="w-full" setApi={setCarouselApi}>
+                <CarouselContent className="-ml-2 md:-ml-4">
+                  {reviewPosts.map((post) => {
             const isSelected = selectedPosts.has(post.id)
             const decision = getPostReviewDecision(post.id)
             const isMarkedForApproval = isPostMarkedForApproval(post.id)
             const isMarkedAsDraft = isPostMarkedAsDraft(post.id)
             const isMarkedForDiscard = isPostMarkedForDiscard(post.id)
             const isCollapsed = collapsedPosts.has(post.id)
-            const showPreview = previewMode || isCollapsed
             
             // Only show draft posts that don't have a decision yet
             if (post.status === 'scheduled') {
@@ -1094,34 +1220,22 @@ export default function CampaignReviewPage() {
             // When collapsed or in preview mode, show just the previews without card wrapper
             if ((isCollapsed && !previewMode) || previewMode) {
               return (
-                <div key={post.id} className="relative">
-                  {/* Expand Button - Show when collapsed (but not in preview mode) */}
-                  {isCollapsed && !previewMode && (
-                    <div className="absolute right-0 top-1/2 -translate-y-1/2 translate-x-1/2 z-20">
-                      <Button
-                        variant="outline"
-                        size="icon"
-                        onClick={() => togglePostCollapse(post.id)}
-                        className="h-10 w-10 rounded-full bg-white border-gray-300 shadow-lg hover:bg-gray-50 transition-all hover:scale-110"
-                        aria-label="Expand edit box"
-                      >
-                        <ChevronLeft className="h-5 w-5 text-gray-700" />
-                      </Button>
-                    </div>
-                  )}
+                <CarouselItem key={post.id} className="pl-6 md:pl-8 pt-4 basis-full">
+                  <div className="relative min-h-[600px]">
                   
                   {/* Show single mobile preview with platform switching */}
                   <div className="flex justify-center">
                     {renderSingleMobilePreview(post)}
                   </div>
-                </div>
+                  </div>
+                </CarouselItem>
               )
             }
             
             return (
-              <Card 
-                key={post.id} 
-                className={`border-gray-300 transition-all relative ${
+              <CarouselItem key={post.id} className="pl-6 md:pl-8 pt-4 basis-full">
+                <Card 
+                  className={`border-gray-300 transition-all relative min-h-[600px] flex flex-col ${
                   isMarkedForApproval 
                     ? 'bg-green-50 border-green-300' 
                     : isMarkedAsDraft
@@ -1131,20 +1245,6 @@ export default function CampaignReviewPage() {
                     : 'bg-white'
                 }`}
               >
-                {/* Collapse Button - Positioned on right border in the middle */}
-                {!showPreview && (
-                  <div className="absolute right-0 top-1/2 -translate-y-1/2 translate-x-1/2 z-20">
-                    <Button
-                      variant="outline"
-                      size="icon"
-                      onClick={() => togglePostCollapse(post.id)}
-                      className="h-10 w-10 rounded-full bg-white border-gray-300 shadow-lg hover:bg-gray-50 transition-all hover:scale-110"
-                      aria-label="Collapse edit box"
-                    >
-                      <ChevronRight className="h-5 w-5 text-gray-700" />
-                    </Button>
-                  </div>
-                )}
                 
                 {isSelected && (
                   <div className="absolute -top-2 -right-2 w-6 h-6 bg-palette-gold rounded-full border-2 border-white shadow-md flex items-center justify-center z-10">
@@ -1538,13 +1638,51 @@ export default function CampaignReviewPage() {
                                       <div key={index} className="relative group">
                                         <div className="w-24 h-24 rounded-lg border border-gray-300 bg-gray-50 overflow-hidden flex items-center justify-center">
                                           {isImage ? (
-                                            <Image
-                                              src={url}
-                                              alt={`Media ${index + 1}`}
-                                              width={96}
-                                              height={96}
-                                              className="object-cover w-full h-full"
-                                            />
+                                            (() => {
+                                              // Check if it's already a proxy URL (old records)
+                                              const isProxyUrl = url.includes('/api/image/proxy');
+                                              // Check if it's a Firebase Storage URL
+                                              const isFirebaseStorage = url.includes('firebasestorage.googleapis.com');
+                                              
+                                              let imageUrl: string;
+                                              if (isProxyUrl) {
+                                                // Old proxy URL - use as-is (proxy endpoint will handle nested URLs)
+                                                imageUrl = url.startsWith('http') ? url : `/${url}`;
+                                              } else if (isFirebaseStorage) {
+                                                // Direct Firebase Storage URL - wrap in proxy
+                                                imageUrl = `/api/image/proxy?url=${encodeURIComponent(url)}`;
+                                              } else {
+                                                // Other URL - use as-is
+                                                imageUrl = url;
+                                              }
+                                              
+                                              return (
+                                                <Image
+                                                  src={imageUrl}
+                                                  alt={`Media ${index + 1}`}
+                                                  width={96}
+                                                  height={96}
+                                                  className="object-cover w-full h-full"
+                                                  unoptimized
+                                                  onError={(e) => {
+                                                    // Fallback if image fails to load
+                                                    const target = e.target as HTMLImageElement;
+                                                    target.style.display = 'none';
+                                                    const parent = target.parentElement;
+                                                    if (parent) {
+                                                      parent.innerHTML = `
+                                                        <div class="flex flex-col items-center justify-center p-2">
+                                                          <svg class="h-8 w-8 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                                                          </svg>
+                                                          <span class="text-xs text-gray-500 mt-1">Image</span>
+                                                        </div>
+                                                      `;
+                                                    }
+                                                  }}
+                                                />
+                                              );
+                                            })()
                                           ) : isVideo ? (
                                             <div className="flex flex-col items-center justify-center p-2">
                                               <ImageIcon className="h-8 w-8 text-gray-400" />
@@ -2017,30 +2155,51 @@ export default function CampaignReviewPage() {
                                           }}
                                         >
                                           {isImage ? (
-                                            <Image
-                                              src={url}
-                                              alt={`Media ${index + 1}`}
-                                              width={96}
-                                              height={96}
-                                              className="object-cover w-full h-full"
-                                              unoptimized={url.includes('storage.googleapis.com') || url.includes('firebasestorage.googleapis.com') || url.includes('/api/image/proxy')}
-                                              onError={(e) => {
-                                                // Fallback if image fails to load
-                                                const target = e.target as HTMLImageElement
-                                                target.style.display = 'none'
-                                                const parent = target.parentElement
-                                                if (parent) {
-                                                  parent.innerHTML = `
-                                                    <div class="flex flex-col items-center justify-center p-2">
-                                                      <svg class="h-8 w-8 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                                                      </svg>
-                                                      <span class="text-xs text-gray-500 mt-1">Image</span>
-                                                    </div>
-                                                  `
-                                                }
-                                              }}
-                                            />
+                                            (() => {
+                                              // Check if it's already a proxy URL (old records)
+                                              const isProxyUrl = url.includes('/api/image/proxy');
+                                              // Check if it's a Firebase Storage URL
+                                              const isFirebaseStorage = url.includes('firebasestorage.googleapis.com');
+                                              
+                                              let imageUrl: string;
+                                              if (isProxyUrl) {
+                                                // Old proxy URL - use as-is (proxy endpoint will handle nested URLs)
+                                                imageUrl = url.startsWith('http') ? url : `/${url}`;
+                                              } else if (isFirebaseStorage) {
+                                                // Direct Firebase Storage URL - wrap in proxy
+                                                imageUrl = `/api/image/proxy?url=${encodeURIComponent(url)}`;
+                                              } else {
+                                                // Other URL - use as-is
+                                                imageUrl = url;
+                                              }
+                                              
+                                              return (
+                                                <Image
+                                                  src={imageUrl}
+                                                  alt={`Media ${index + 1}`}
+                                                  width={96}
+                                                  height={96}
+                                                  className="object-cover w-full h-full"
+                                                  unoptimized
+                                                  onError={(e) => {
+                                                    // Fallback if image fails to load
+                                                    const target = e.target as HTMLImageElement
+                                                    target.style.display = 'none'
+                                                    const parent = target.parentElement
+                                                    if (parent) {
+                                                      parent.innerHTML = `
+                                                        <div class="flex flex-col items-center justify-center p-2">
+                                                          <svg class="h-8 w-8 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                                                          </svg>
+                                                          <span class="text-xs text-gray-500 mt-1">Image</span>
+                                                        </div>
+                                                      `
+                                                    }
+                                                  }}
+                                                />
+                                              );
+                                            })()
                                           ) : isVideo ? (
                                             <div className="relative w-full h-full group cursor-pointer" onClick={(e) => {
                                               e.stopPropagation()
@@ -2145,9 +2304,29 @@ export default function CampaignReviewPage() {
                   </div>
                 </CardContent>
               </Card>
+              </CarouselItem>
             )
           })}
-        </div>
+                </CarouselContent>
+                {reviewPosts.length > 1 && (
+                  <>
+                    <CarouselPrevious className="-left-12 bg-white border-gray-300 hover:bg-gray-50 shadow-md" />
+                    <CarouselNext className="-right-12 bg-white border-gray-300 hover:bg-gray-50 shadow-md" />
+                  </>
+                )}
+              </Carousel>
+            </div>
+          </>
+        )}
+
+        {/* Schedule Overview - Moved to bottom */}
+        <ScheduleOverviewCalendar 
+          posts={scheduledPosts} 
+          campaigns={campaigns}
+          campaignId={campaignId}
+          onOpenPost={(p) => setSelectedPostForPreview(p)}
+          className="mt-6 mb-6" 
+        />
       </div>
 
       {/* Edit dialog removed in favor of inline editing */}
