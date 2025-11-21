@@ -18,6 +18,7 @@ interface PlatformSelectorProps {
   mediaFiles?: MediaFile[]
   isContentEmpty?: boolean
   contentFormats?: string[] // Content formats like ['Text-only', 'Text+Image']
+  allowWrap?: boolean // Allow wrapping into multiple rows instead of horizontal scroll
 }
 
 export function PlatformSelector({
@@ -28,6 +29,7 @@ export function PlatformSelector({
   mediaFiles = [],
   isContentEmpty = false,
   contentFormats = [],
+  allowWrap = false,
 }: PlatformSelectorProps) {
   const { user } = useAuth()
   const { currentWorkspace } = useWorkspace()
@@ -173,13 +175,15 @@ export function PlatformSelector({
   const accountSize = mode === 'compact' ? 'sm' : size
 
   // Use flex with nowrap for small size in detailed mode to fit all accounts in a single row
-  // Otherwise use grid layout
-  const useFlexRow = size === 'sm' && mode === 'detailed'
+  // Unless allowWrap is true, then use grid layout that wraps into 2 rows
+  const useFlexRow = size === 'sm' && mode === 'detailed' && !allowWrap
   
   const containerClass = useFlexRow
-    ? 'flex flex-nowrap gap-4 overflow-x-auto pb-2'
+    ? 'flex flex-nowrap gap-2 overflow-x-auto pb-1'
     : mode === 'compact'
     ? 'grid grid-cols-2 sm:grid-cols-3 gap-4 sm:gap-6'
+    : size === 'sm' && allowWrap
+    ? 'grid grid-cols-4 sm:grid-cols-5 gap-2 sm:gap-3' // Wrap into 2 rows for half width
     : size === 'sm'
     ? 'grid grid-cols-6 sm:grid-cols-7 lg:grid-cols-8 gap-2'
     : 'grid grid-cols-5 gap-4 sm:gap-6'

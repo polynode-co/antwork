@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useState, useEffect, useCallback, useRef } from 'react'
+import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react'
 import { useAuth } from '@/components/auth/auth-context'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { toast } from 'sonner'
@@ -10,8 +10,11 @@ import { StorageService } from '@/services/storage-service'
 import { DatabaseService } from '@/services/database-service'
 import { MediaFile } from '@/components/ui/media-upload'
 import Image from 'next/image'
+import { MediaPreviewDialog } from '@/components/posts/media-preview-dialog'
+import { MediaSelectionDialog } from '@/components/forms/posts/media-selection-dialog'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
+import { Skeleton } from '@/components/ui/skeleton'
 import { 
   Sparkles, 
   Image as ImageIcon,
@@ -20,26 +23,37 @@ import {
   Plus,
   Calendar,
   Save,
-  File
+  File as FileIcon,
+  Upload,
+  ChevronUp,
+  ChevronDown,
+  ArrowLeft
 } from 'lucide-react'
 import { Card } from '@/components/ui/card'
+import { PostsTableView } from '@/components/posts/posts-table-view'
+import { 
+  PostPlatformRow,
+  getPostPlatformAccounts,
+  getPostOverallStatus
+} from '@/components/posts/table-utils'
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover"
-import { Label } from '@/components/ui/label'
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip"
 import { Input } from '@/components/ui/input'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { PlatformSelector } from '@/components/forms/shared/platform-selector'
 import { Clock } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import {
   getPlatformSpecs,
-  validateMediaForPlatform,
-  validateImageDimensions,
   getRequiredMediaTypes,
-  type MediaType,
 } from '@/lib/platforms/client'
 
 interface SimpleComposeFormProps {
@@ -67,6 +81,16 @@ interface SimpleComposeFormProps {
   canPublish?: boolean
   onPublishModeChange?: (mode: 'now' | 'schedule') => void
   socialAccounts?: SocialAccount[]
+  formWidth?: 'half' | 'full' | 'collapsed'
+  draftId?: string | null
+  onDeleteDraft?: () => void
+  onResetDraftId?: () => void
+  availableDrafts?: ScheduledPost[]
+  isLoadingDrafts?: boolean
+  onLoadDraft?: (draft: ScheduledPost) => void
+  onShowDraftSelection?: () => void
+  onHideDraftSelection?: () => void
+  showDraftSelection?: boolean
 }
 
 export function SimpleComposeForm({ 
@@ -94,13 +118,30 @@ export function SimpleComposeForm({
   canPublish = true,
   onPublishModeChange,
   socialAccounts = [],
+  draftId,
+  onDeleteDraft,
+  onResetDraftId,
+  availableDrafts = [],
+  isLoadingDrafts = false,
+  onLoadDraft,
+  onShowDraftSelection,
+  onHideDraftSelection,
+  showDraftSelection = false,
 }: SimpleComposeFormProps) {
   const { user } = useAuth()
   const { currentWorkspace } = useWorkspace()
   
+  // State for draft selection sorting
+  const [draftSortBy, setDraftSortBy] = useState<'date' | 'status' | 'platform'>('date')
+  const [draftSortOrder, setDraftSortOrder] = useState<'asc' | 'desc'>('desc')
+  
   // Form state
   const [isGenerating, setIsGenerating] = useState(false)
+  const [isGeneratingText, setIsGeneratingText] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  
+  // Track which image index is being refined (for skeleton overlay)
+  const [refiningImageIndex, setRefiningImageIndex] = useState<number | null>(null)
   
   const [internalSelectedCampaign, setInternalSelectedCampaign] = useState('')
   
@@ -115,6 +156,10 @@ export function SimpleComposeForm({
   const scheduledDateRef = useRef(scheduledDate)
   const scheduledTimeRef = useRef(scheduledTime)
   const selectedCampaignRef = useRef(selectedCampaign)
+  
+  // Refs for textarea resizing
+  const textareaRef = useRef<HTMLTextAreaElement>(null)
+  const textareaContainerRef = useRef<HTMLDivElement>(null)
   
   // Keep refs in sync
   useEffect(() => {
@@ -182,11 +227,314 @@ export function SimpleComposeForm({
     }
   }, [content, mediaFiles, selectedPlatforms, socialAccounts, setSelectedPlatforms])
   
-  // AI Generation state
-  const [showAIOptions, setShowAIOptions] = useState(false)
-  const [aiTopic, setAiTopic] = useState('')
-  const [aiTone, setAiTone] = useState('professional')
-  const [aiLength, setAiLength] = useState('medium')
+  // Unified AI prompt state (for both generation and refinement)
+  const [aiPrompt, setAiPrompt] = useState('')
+  const [generateImage, setGenerateImage] = useState(false)
+  const [isGeneratingImage, setIsGeneratingImage] = useState(false)
+  const [placeholderIndex, setPlaceholderIndex] = useState(0)
+  const [accountsExpanded, setAccountsExpanded] = useState(true)
+  
+  // Refinement mode: 'text' | 'image' | 'both'
+  const [refinementMode, setRefinementMode] = useState<'text' | 'image' | 'both'>('text')
+  
+  // Track last saved state to detect changes
+  const [lastSavedState, setLastSavedState] = useState<{
+    content: string
+    mediaFilesCount: number
+    selectedPlatforms: string[]
+  } | null>(null)
+  
+  // Track if draft was explicitly saved (user clicked "Save Draft")
+  const [isExplicitlySaved, setIsExplicitlySaved] = useState(false)
+  
+  // Initialize last saved state when content is first loaded (handles draft loading)
+  // If draftId exists, it means a draft was loaded, so mark it as explicitly saved
+  useEffect(() => {
+    if (draftId && !isExplicitlySaved) {
+      setIsExplicitlySaved(true)
+    }
+  }, [draftId, isExplicitlySaved])
+  
+  useEffect(() => {
+    if (lastSavedState === null && (content.trim() || mediaFiles.length > 0)) {
+      setLastSavedState({
+        content: content,
+        mediaFilesCount: mediaFiles.length,
+        selectedPlatforms: [...selectedPlatforms],
+      })
+    }
+  }, [content, mediaFiles.length, selectedPlatforms, lastSavedState])
+  
+  
+  // Clear all content and media
+  const performClearContent = useCallback((showToast = true) => {
+    setContent('')
+    // Revoke blob URLs to free memory
+    mediaFiles.forEach(file => {
+      if (file.preview?.startsWith('blob:')) {
+        URL.revokeObjectURL(file.preview)
+      }
+    })
+    setMediaFiles([])
+    
+    // Reset refinement mode
+    setRefinementMode('text')
+    
+    // Only delete draft if it wasn't explicitly saved
+    // Explicitly saved drafts should remain in the database but mark as cleared
+    if (draftId) {
+      if (!isExplicitlySaved && onDeleteDraft) {
+        // Delete draft if it wasn't explicitly saved
+        onDeleteDraft()
+      } else if (isExplicitlySaved) {
+        // Mark explicitly saved draft as cleared in sessionStorage to prevent reload
+        // Use a key that includes workspaceId if available, otherwise just use draftId
+        try {
+          const clearedDrafts = JSON.parse(sessionStorage.getItem('clearedDrafts') || '[]')
+          if (!clearedDrafts.includes(draftId)) {
+            clearedDrafts.push(draftId)
+            sessionStorage.setItem('clearedDrafts', JSON.stringify(clearedDrafts))
+          }
+        } catch (error) {
+          console.error('Error storing cleared draft:', error)
+        }
+        // Reset draftId so new content creates a new draft
+        onResetDraftId?.()
+      } else {
+        // If draft wasn't explicitly saved but exists, reset draftId after clearing
+        onResetDraftId?.()
+      }
+    }
+    
+    if (showToast) {
+      toast.success('Content cleared')
+    }
+    // Reset saved state since we cleared everything
+    setLastSavedState(null)
+    setIsExplicitlySaved(false)
+  }, [mediaFiles, setContent, setMediaFiles, draftId, onDeleteDraft, onResetDraftId, isExplicitlySaved])
+  
+  // Media preview dialog state
+  const [previewDialogOpen, setPreviewDialogOpen] = useState(false)
+  const [previewIndex, setPreviewIndex] = useState(0)
+  
+  // Media selection dialog state
+  const [mediaSelectionDialogOpen, setMediaSelectionDialogOpen] = useState(false)
+
+  // Helper function to process base64 image data
+  const processBase64Image = (base64Data: string, mimeType: string): MediaFile => {
+    // Clean base64 string (remove data URL prefix if present and trim whitespace)
+    let cleanedBase64 = base64Data.trim()
+    if (cleanedBase64.includes(',')) {
+      cleanedBase64 = cleanedBase64.split(',')[1].trim()
+    }
+    
+    // Validate base64 string
+    if (!cleanedBase64 || cleanedBase64.length === 0) {
+      throw new Error('Empty base64 data')
+    }
+    
+    // Convert base64 to blob
+    const byteCharacters = atob(cleanedBase64)
+    const byteNumbers = new Array(byteCharacters.length)
+    for (let i = 0; i < byteCharacters.length; i++) {
+      byteNumbers[i] = byteCharacters.charCodeAt(i)
+    }
+    const byteArray = new Uint8Array(byteNumbers)
+    const blob = new Blob([byteArray], { type: mimeType || 'image/png' })
+    
+    // Validate blob
+    if (blob.size === 0) {
+      throw new Error('Generated blob is empty')
+    }
+    
+    // Create a File object
+    const fileName = `ai-generated-${Date.now()}.png`
+    const file = new File([blob], fileName, { type: mimeType || 'image/png' })
+    
+    // Create preview URL
+    const preview = URL.createObjectURL(blob)
+    
+    return {
+      file,
+      preview,
+      type: 'image',
+    }
+  }
+
+  // Helper function to convert image URL or File to base64
+  const imageToBase64 = async (mediaFile: MediaFile): Promise<string> => {
+    try {
+      console.log('🔄 Converting image to base64', {
+        hasFile: !!mediaFile.file,
+        fileType: mediaFile.file?.type,
+        fileSize: mediaFile.file?.size,
+        preview: mediaFile.preview?.substring(0, 50),
+        firebaseUrl: mediaFile.firebaseUrl?.substring(0, 50),
+        previewType: mediaFile.preview?.startsWith('blob:') ? 'blob' : mediaFile.preview?.startsWith('http') ? 'http' : 'other',
+      })
+      
+      // If we have the File object directly, use it (most reliable)
+      if (mediaFile.file && mediaFile.file instanceof File && mediaFile.file.size > 0) {
+        console.log('📁 Using File object directly', { size: mediaFile.file.size, type: mediaFile.file.type })
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader()
+          reader.onloadend = () => {
+            if (!reader.result || typeof reader.result !== 'string') {
+              reject(new Error('FileReader returned invalid result'))
+              return
+            }
+            const base64String = reader.result
+            // Remove data URL prefix
+            const base64 = base64String.includes(',') ? base64String.split(',')[1] : base64String
+            if (!base64 || base64.length === 0) {
+              reject(new Error('Empty base64 string after processing'))
+              return
+            }
+            console.log('✅ File converted to base64', { length: base64.length })
+            resolve(base64)
+          }
+          reader.onerror = (error) => {
+            console.error('❌ FileReader error:', error)
+            reject(new Error(`FileReader error: ${error}`))
+          }
+          reader.readAsDataURL(mediaFile.file!)
+        })
+      }
+      
+      // Fallback: convert from URL (prefer firebaseUrl if available, then preview)
+      const url = mediaFile.firebaseUrl || mediaFile.preview
+      if (!url) {
+        throw new Error('No image URL or file available')
+      }
+      
+      console.log('🌐 Converting from URL:', url.substring(0, 100))
+      
+      // Helper function to convert blob to base64
+      const blobToBase64 = (blob: Blob): Promise<string> => {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader()
+          reader.onloadend = () => {
+            if (!reader.result || typeof reader.result !== 'string') {
+              reject(new Error('FileReader returned invalid result'))
+              return
+            }
+            const base64String = reader.result
+            // Remove data URL prefix
+            const base64 = base64String.includes(',') ? base64String.split(',')[1] : base64String
+            if (!base64 || base64.length === 0) {
+              reject(new Error('Empty base64 string after processing'))
+              return
+            }
+            resolve(base64)
+          }
+          reader.onerror = (error) => {
+            console.error('❌ FileReader error:', error)
+            reject(new Error(`FileReader error: ${error}`))
+          }
+          reader.readAsDataURL(blob)
+        })
+      }
+      
+      // If it's a blob URL, fetch it directly
+      if (url.startsWith('blob:')) {
+        console.log('📦 Fetching blob URL')
+        const response = await fetch(url)
+        if (!response.ok) {
+          throw new Error(`Failed to fetch blob URL: ${response.statusText}`)
+        }
+        const blob = await response.blob()
+        const base64 = await blobToBase64(blob)
+        console.log('✅ Blob converted to base64', { length: base64.length })
+        return base64
+      }
+      
+      // If it's a Firebase Storage URL, use proxy endpoint
+      if (url.includes('firebasestorage.googleapis.com')) {
+        console.log('🔥 Fetching Firebase Storage URL via proxy')
+        const proxyUrl = `/api/image/proxy?url=${encodeURIComponent(url)}`
+        const response = await fetch(proxyUrl)
+        if (!response.ok) {
+          throw new Error(`Failed to fetch image via proxy: ${response.statusText}`)
+        }
+        const blob = await response.blob()
+        const base64 = await blobToBase64(blob)
+        console.log('✅ Firebase image converted to base64', { length: base64.length })
+        return base64
+      }
+      
+      // If it's another HTTP URL, fetch it directly
+      if (url.startsWith('http')) {
+        console.log('🌍 Fetching HTTP URL')
+        const response = await fetch(url)
+        if (!response.ok) {
+          throw new Error(`Failed to fetch image: ${response.statusText}`)
+        }
+        const blob = await response.blob()
+        const base64 = await blobToBase64(blob)
+        console.log('✅ HTTP image converted to base64', { length: base64.length })
+        return base64
+      }
+      
+      throw new Error(`Unsupported URL format: ${url.substring(0, 50)}`)
+    } catch (error) {
+      console.error('❌ Error converting image to base64:', error)
+      throw error
+    }
+  }
+
+  // Generate image from existing post content
+  const generateImageFromContent = async () => {
+    if (!currentWorkspace || !brandDna?.brandIdentity?.brandName) {
+      toast.error('Brand DNA not loaded')
+      return
+    }
+
+    if (!content.trim()) {
+      toast.error('Please enter some content first')
+      return
+    }
+
+    setIsGeneratingImage(true)
+    try {
+      const response = await fetch('/api/posts/generate-image', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          workspaceId: currentWorkspace.id,
+          brandName: brandDna.brandIdentity.brandName,
+          postText: content,
+        })
+      })
+
+      if (!response.ok) {
+        const errorData = await response.json()
+        throw new Error(errorData.error || errorData.details || 'Failed to generate image')
+      }
+
+      const result = await response.json()
+      
+      if (result.success && result.image?.base64Data) {
+        try {
+          const newMediaFile = processBase64Image(result.image.base64Data, result.image.mimeType || 'image/png')
+          setMediaFiles([...mediaFiles, newMediaFile])
+          toast.success('AI image generated and added to your post!')
+        } catch (imageError) {
+          console.error('Error processing generated image:', imageError)
+          toast.error(`Failed to process generated image: ${imageError instanceof Error ? imageError.message : 'Unknown error'}`)
+        }
+      } else {
+        throw new Error('No image generated')
+      }
+    } catch (error) {
+      console.error('Error generating image:', error)
+      toast.error(`Failed to generate image: ${error instanceof Error ? error.message : 'Unknown error'}`)
+    } finally {
+      setIsGeneratingImage(false)
+    }
+  }
   
   // Emoji state
   const [showEmojiPicker, setShowEmojiPicker] = useState(false)
@@ -234,6 +582,50 @@ export function SimpleComposeForm({
     }
   }, [campaigns, selectedCampaign, setSelectedCampaign])
 
+  // Dynamic placeholder suggestions
+  const generatePlaceholders = useMemo(() => [
+    "Write a post about our new product...",
+    "Create engaging content about...",
+    "Generate a post that highlights...",
+    "Write something about our brand...",
+    "Create content for our audience...",
+    "Generate a post with a call to action...",
+  ], [])
+
+  const refinePlaceholders = useMemo(() => [
+    "Make it more casual...",
+    "Add a call to action...",
+    "Make it shorter...",
+    "Add more energy...",
+    "Make it more professional...",
+    "Add emojis...",
+  ], [])
+
+  // Get current placeholder based on content state
+  const hasContent = content.trim()
+  const currentPlaceholders = hasContent ? refinePlaceholders : generatePlaceholders
+  const currentPlaceholder = currentPlaceholders[placeholderIndex % currentPlaceholders.length]
+  const [placeholderKey, setPlaceholderKey] = useState(0)
+
+  // Rotate placeholder every 4 seconds and reset when content changes
+  useEffect(() => {
+    // Reset index when content changes
+    setPlaceholderIndex(0)
+    setPlaceholderKey(0)
+    
+    const placeholders = hasContent ? refinePlaceholders : generatePlaceholders
+    const interval = setInterval(() => {
+      setPlaceholderIndex((prev) => {
+        const nextIndex = (prev + 1) % placeholders.length
+        // Trigger animation by updating key
+        setPlaceholderKey((k) => k + 1)
+        return nextIndex
+      })
+    }, 4000)
+
+    return () => clearInterval(interval)
+  }, [hasContent, generatePlaceholders, refinePlaceholders])
+
   // Set default date/time for scheduling
   useEffect(() => {
     if (publishMode === 'schedule' && !scheduledDate) {
@@ -244,60 +636,360 @@ export function SimpleComposeForm({
     }
   }, [publishMode, scheduledDate, setScheduledDate, setScheduledTime])
 
+  // Resize textarea based on available space
+  const resizeTextarea = useCallback(() => {
+    const textarea = textareaRef.current
+    const container = textareaContainerRef.current
+    if (!textarea || !container) return
+
+    // Reset height to auto to get accurate scrollHeight
+    textarea.style.height = 'auto'
+    
+    // Get available space in container
+    // The container already accounts for reserved media space via flexbox layout
+    const containerHeight = container.offsetHeight
+    const contentHeight = textarea.scrollHeight
+    
+    // Always fill available space, but allow content to expand beyond if needed
+    const minHeight = 200
+    const maxHeight = Math.max(minHeight, containerHeight)
+    
+    // Use the larger of available height or content height to fill space
+    const newHeight = Math.max(maxHeight, contentHeight)
+    
+    textarea.style.height = newHeight + 'px'
+  }, [])
+
+  // Resize textarea when content changes
+  useEffect(() => {
+    resizeTextarea()
+  }, [content, resizeTextarea])
+
+  // Use ResizeObserver to handle container size changes
+  useEffect(() => {
+    const container = textareaContainerRef.current
+    if (!container) return
+
+    const resizeObserver = new ResizeObserver(() => {
+      resizeTextarea()
+    })
+
+    resizeObserver.observe(container)
+
+    return () => {
+      resizeObserver.disconnect()
+    }
+  }, [resizeTextarea])
+
+  // Also handle window resize as fallback
+  useEffect(() => {
+    const handleResize = () => {
+      resizeTextarea()
+    }
+    window.addEventListener('resize', handleResize)
+    return () => window.removeEventListener('resize', handleResize)
+  }, [resizeTextarea])
+
+  // Resize textarea when switching back from draft selection view
+  useEffect(() => {
+    if (!showDraftSelection) {
+      // Use requestAnimationFrame to ensure the DOM has fully updated before resizing
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          resizeTextarea()
+        })
+      })
+    }
+  }, [showDraftSelection, resizeTextarea])
+
   const insertEmoji = (emoji: string) => {
     setContent(content + emoji)
     setShowEmojiPicker(false)
   }
 
-  const generateAIContent = async () => {
+  const handleAIPrompt = async () => {
     if (!currentWorkspace || !brandDna?.brandIdentity?.brandName) {
       toast.error('Brand DNA not loaded')
       return
     }
 
-    if (!aiTopic.trim()) {
-      toast.error('Please enter a topic')
+    if (!aiPrompt.trim()) {
+      toast.error('Please enter a prompt')
       return
     }
 
-    setIsGenerating(true)
+    const isRefinement = content.trim().length > 0
+    const hasExistingMedia = mediaFiles.length > 0
+    
+    // Determine what to refine based on refinement mode
+    // If no media exists, force text-only refinement
+    const effectiveRefinementMode = isRefinement && !hasExistingMedia ? 'text' : refinementMode
+    const refineText = isRefinement && (effectiveRefinementMode === 'text' || effectiveRefinementMode === 'both')
+    const refineImage = isRefinement && hasExistingMedia && (effectiveRefinementMode === 'image' || effectiveRefinementMode === 'both')
+    const generateNewImage = !isRefinement && generateImage
+
+    setIsGenerating(refineText || refineImage || generateNewImage)
+    setIsGeneratingText(refineText || (!isRefinement && !generateNewImage))
+    
+    // Set image generation state if generating or refining image
+    if (refineImage || generateNewImage) {
+      setIsGeneratingImage(true)
+      // Track which image is being refined (use first image index if refining)
+      if (refineImage && !generateNewImage && mediaFiles.length > 0) {
+        setRefiningImageIndex(0)
+      } else {
+        setRefiningImageIndex(null)
+      }
+    } else {
+      setRefiningImageIndex(null)
+    }
+
     try {
-      const response = await fetch('/api/posts/generate', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
+      // Refine text if needed
+      if (refineText) {
+        const response = await fetch('/api/posts/generate', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            workspaceId: currentWorkspace.id,
+            brandName: brandDna.brandIdentity.brandName,
+            existingContent: content,
+            refinementPrompt: aiPrompt,
+            format: ['Text-only'], // Always refine text separately, image is handled separately
+          })
+        })
+
+        if (!response.ok) {
+          const errorData = await response.json()
+          throw new Error(errorData.error || errorData.details || 'Failed to refine text')
+        }
+
+        const result = await response.json()
+        
+        if (result.success && result.content) {
+          setContent(result.content)
+          if (refinementMode === 'both') {
+            // Don't show success toast yet, wait for image refinement
+          } else {
+            toast.success('Text refined successfully!')
+          }
+        } else {
+          throw new Error('No content generated')
+        }
+      }
+
+      // Refine image separately if needed
+      if (refineImage && !refineText) {
+        // Only refine image, not text
+        // Convert existing image to base64 for the API
+        let existingImageBase64: string | undefined
+        let existingImageMimeType: string | undefined
+        
+        if (mediaFiles[0]) {
+          try {
+            existingImageBase64 = await imageToBase64(mediaFiles[0])
+            // Determine mime type from file or default to png
+            existingImageMimeType = mediaFiles[0].file?.type || 'image/png'
+            console.log('✅ Image converted to base64 for refinement', {
+              hasBase64: !!existingImageBase64,
+              base64Length: existingImageBase64?.length,
+              mimeType: existingImageMimeType,
+            })
+          } catch (error) {
+            console.error('Error converting image to base64:', error)
+            toast.error(`Failed to process existing image: ${error instanceof Error ? error.message : 'Unknown error'}. Refining without image reference.`)
+            // Continue without image reference - API will generate new image
+          }
+        } else {
+          console.warn('⚠️ No media file found for image refinement')
+        }
+        
+        const requestBody = {
           workspaceId: currentWorkspace.id,
           brandName: brandDna.brandIdentity.brandName,
-          campaign: {
-            name: 'General Content',
-            description: aiTopic,
-          },
-          postNumber: 1,
-          totalPosts: 1,
+          postText: content,
+          refinementPrompt: aiPrompt,
+          existingImageBase64, // Pass base64 image data
+          existingImageMimeType, // Pass mime type
+        }
+        
+        console.log('📤 Sending image refinement request', {
+          hasExistingImage: !!existingImageBase64,
+          imageSize: existingImageBase64?.length,
+          mimeType: existingImageMimeType,
         })
-      })
+        
+        const response = await fetch('/api/posts/generate-image', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(requestBody)
+        })
 
-      if (!response.ok) {
-        const errorData = await response.json()
-        throw new Error(errorData.details || 'Failed to generate content')
+        if (!response.ok) {
+          const errorData = await response.json()
+          throw new Error(errorData.error || errorData.details || 'Failed to refine image')
+        }
+
+        const result = await response.json()
+        
+        if (result.success && result.image?.base64Data) {
+          try {
+            const newMediaFile = processBase64Image(result.image.base64Data, result.image.mimeType || 'image/png')
+            // Replace the first image (assuming single image refinement)
+            const updatedMediaFiles = [...mediaFiles]
+            if (updatedMediaFiles.length > 0) {
+              // Revoke old blob URL if it exists
+              if (updatedMediaFiles[0].preview?.startsWith('blob:')) {
+                URL.revokeObjectURL(updatedMediaFiles[0].preview)
+              }
+              updatedMediaFiles[0] = newMediaFile
+            } else {
+              updatedMediaFiles.push(newMediaFile)
+            }
+            setMediaFiles(updatedMediaFiles)
+            setRefiningImageIndex(null)
+            toast.success('Image refined successfully!')
+          } catch (imageError) {
+            console.error('Error processing refined image:', imageError)
+            setRefiningImageIndex(null)
+            toast.error(`Failed to process refined image: ${imageError instanceof Error ? imageError.message : 'Unknown error'}`)
+          }
+        } else {
+          setRefiningImageIndex(null)
+          throw new Error('No image generated')
+        }
       }
 
-      const result = await response.json()
-      
-      if (result.success && result.content) {
-        setContent(result.content)
-        setShowAIOptions(false)
-        toast.success('AI content generated successfully!')
-      } else {
-        throw new Error('No content generated')
+      // Refine both text and image
+      if (refineText && refineImage && refinementMode === 'both') {
+        // Text refinement already handled above, now refine image using the refined content
+        // Convert existing image to base64 for the API
+        let existingImageBase64: string | undefined
+        let existingImageMimeType: string | undefined
+        
+        if (mediaFiles[0]) {
+          try {
+            existingImageBase64 = await imageToBase64(mediaFiles[0])
+            // Determine mime type from file or default to png
+            existingImageMimeType = mediaFiles[0].file?.type || 'image/png'
+          } catch (error) {
+            console.error('Error converting image to base64:', error)
+            toast.error(`Failed to process existing image: ${error instanceof Error ? error.message : 'Unknown error'}. Refining without image reference.`)
+            // Continue without image reference - API will generate new image
+          }
+        }
+        
+        const imageResponse = await fetch('/api/posts/generate-image', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            workspaceId: currentWorkspace.id,
+            brandName: brandDna.brandIdentity.brandName,
+            postText: content, // Use refined content
+            refinementPrompt: aiPrompt,
+            existingImageBase64, // Pass base64 image data
+            existingImageMimeType, // Pass mime type
+          })
+        })
+
+        if (!imageResponse.ok) {
+          const errorData = await imageResponse.json()
+          throw new Error(errorData.error || errorData.details || 'Failed to refine image')
+        }
+
+        const imageResult = await imageResponse.json()
+        
+        if (imageResult.success && imageResult.image?.base64Data) {
+          try {
+            const newMediaFile = processBase64Image(imageResult.image.base64Data, imageResult.image.mimeType || 'image/png')
+            // Replace existing images
+            const updatedMediaFiles = [...mediaFiles]
+            if (updatedMediaFiles.length > 0) {
+              if (updatedMediaFiles[0].preview?.startsWith('blob:')) {
+                URL.revokeObjectURL(updatedMediaFiles[0].preview)
+              }
+              updatedMediaFiles[0] = newMediaFile
+            } else {
+              updatedMediaFiles.push(newMediaFile)
+            }
+            setMediaFiles(updatedMediaFiles)
+            setRefiningImageIndex(null)
+            toast.success('Text and image refined successfully!')
+          } catch (imageError) {
+            console.error('Error processing refined image:', imageError)
+            setRefiningImageIndex(null)
+            toast.error(`Failed to process refined image: ${imageError instanceof Error ? imageError.message : 'Unknown error'}`)
+          }
+        } else {
+          setRefiningImageIndex(null)
+          throw new Error('No image generated')
+        }
+      }
+
+      // Generate new content (not refinement)
+      if (!isRefinement) {
+        const response = await fetch('/api/posts/generate', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            workspaceId: currentWorkspace.id,
+            brandName: brandDna.brandIdentity.brandName,
+            campaign: {
+              name: 'General Content',
+              description: aiPrompt,
+            },
+            format: generateNewImage ? ['Text+Image'] : ['Text-only'],
+          })
+        })
+
+        if (!response.ok) {
+          const errorData = await response.json()
+          throw new Error(errorData.error || errorData.details || 'Failed to process AI request')
+        }
+
+        const result = await response.json()
+        
+        if (result.success && result.content) {
+          setContent(result.content)
+          setAiPrompt('')
+          toast.success('AI content generated successfully!')
+          
+          // Handle generated image if present
+          if (result.image?.base64Data) {
+            try {
+              const newMediaFile = processBase64Image(result.image.base64Data, result.image.mimeType || 'image/png')
+              setMediaFiles([...mediaFiles, newMediaFile])
+              toast.success('AI image generated and added to your post!')
+            } catch (imageError) {
+              console.error('Error processing generated image:', imageError)
+              toast.error(`Failed to process generated image: ${imageError instanceof Error ? imageError.message : 'Unknown error'}`)
+            }
+          }
+        } else {
+          throw new Error('No content generated')
+        }
+      }
+
+      // Clear prompt after successful refinement/generation
+      if (refineText || !isRefinement) {
+        setAiPrompt('')
       }
     } catch (error) {
-      console.error('Error generating AI content:', error)
-      toast.error(`Failed to generate AI content: ${error instanceof Error ? error.message : 'Unknown error'}`)
+      console.error('Error processing AI request:', error)
+      toast.error(`Failed to process AI request: ${error instanceof Error ? error.message : 'Unknown error'}`)
     } finally {
       setIsGenerating(false)
+      setIsGeneratingText(false)
+      setIsGeneratingImage(false)
+      setRefiningImageIndex(null)
     }
   }
 
@@ -469,7 +1161,6 @@ export function SimpleComposeForm({
       // Reset form
       setContent('')
       setMediaFiles([])
-      setAiTopic('')
       setSelectedPlatforms([])
       if (campaigns.length > 1) {
         setSelectedCampaign('')
@@ -519,59 +1210,211 @@ export function SimpleComposeForm({
   }, [content, selectedPlatforms.length, isSubmitting])
 
   return (
-    <Card className="border-gray-300 bg-white p-4 sm:p-6">
-      <div className="space-y-3 sm:space-y-4">
-        {/* Header */}
-        <div className="flex items-center gap-2 sm:gap-3">
-          <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-palette-navy/10 flex items-center justify-center flex-shrink-0">
-            <Sparkles className="w-5 h-5 sm:w-6 sm:h-6 text-palette-navy" />
+    <Card className="border-gray-300 bg-white shadow-sm hover:shadow-md transition-shadow duration-300 p-5 sm:p-7 h-full flex flex-col overflow-hidden">
+      <div className="flex flex-col flex-1 min-h-0 overflow-hidden">
+        <div className="flex flex-col flex-1 min-h-0 space-y-4 sm:space-y-5 overflow-hidden">
+          {/* Header */}
+          <div className="flex items-center gap-3 sm:gap-4 pb-2 border-b border-gray-100 flex-shrink-0">
+          <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-xl bg-gradient-to-br from-purple-500/10 to-purple-600/10 flex items-center justify-center flex-shrink-0 shadow-sm ring-1 ring-purple-500/10">
+            <Sparkles className="w-6 h-6 sm:w-7 sm:h-7 text-purple-600" />
           </div>
-          <div className="min-w-0">
-            <h2 className="text-lg sm:text-xl font-semibold text-palette-navy">Create a post</h2>
-            <p className="text-xs sm:text-sm text-gray-500">Create a high-performing post to get your message across!</p>
+          <div className="min-w-0 flex-1">
+            <h2 className="text-xl sm:text-2xl font-bold text-gray-900 tracking-tight">Create a post</h2>
+            <p className="text-sm text-gray-500 mt-0.5">Craft engaging content that resonates with your audience</p>
           </div>
+          {showDraftSelection ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={onHideDraftSelection}
+              className="border-gray-300 bg-white hover:bg-gray-50"
+              disabled={!onHideDraftSelection}
+            >
+              <ArrowLeft className="w-4 h-4 mr-2" />
+              Go back
+            </Button>
+          ) : (
+            onShowDraftSelection && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={onShowDraftSelection}
+                className="border-gray-300 bg-white hover:bg-gray-50"
+                disabled={isLoadingDrafts}
+              >
+                <FileIcon className="w-4 h-4 mr-2" />
+                {isLoadingDrafts ? 'Loading...' : 'Load draft'}
+              </Button>
+            )
+          )}
         </div>
 
-        {/* Text Input */}
-        <Textarea
-          placeholder="What would you like to share?"
-          value={content}
-          onChange={(e) => setContent(e.target.value)}
-          rows={8}
-          maxLength={FORM_CONSTANTS.MAX_LENGTHS.POST_CONTENT}
-          className="border-gray-300 bg-gray-50 text-base sm:text-lg resize-none focus:ring-2 focus:ring-palette-navy/20 placeholder:text-gray-400 min-h-[150px] sm:min-h-[200px] w-full"
-          style={{
-            height: 'auto',
-            minHeight: '150px',
-            maxHeight: '400px',
-            overflow: 'auto'
-          }}
-          onInput={(e) => {
-            const target = e.target as HTMLTextAreaElement
-            target.style.height = 'auto'
-            const maxHeight = window.innerWidth < 640 ? 400 : 600
-            target.style.height = Math.min(target.scrollHeight, maxHeight) + 'px'
-          }}
-        />
+        {/* Draft Selection View */}
+        {showDraftSelection ? (
+          <div className="flex-1 overflow-y-auto">
+            {isLoadingDrafts ? (
+              <div className="flex items-center justify-center py-8">
+                <div className="text-gray-500">Loading drafts...</div>
+              </div>
+            ) : availableDrafts.length === 0 ? (
+              <div className="flex items-center justify-center py-8">
+                <div className="text-gray-500">No drafts available</div>
+                {process.env.NODE_ENV === 'development' && (
+                  <div className="mt-2 text-xs text-gray-400">
+                    Debug: availableDrafts.length = {availableDrafts.length}, isLoadingDrafts = {String(isLoadingDrafts)}
+                  </div>
+                )}
+              </div>
+            ) : (() => {
+              console.log('Rendering drafts:', availableDrafts.length, 'socialAccounts:', socialAccounts.length)
+              // Transform drafts into PostsTableView format - using same logic as posts page
+              const draftRows: (PostPlatformRow & { platformAccounts: Array<{ platform: string; account: SocialAccount | null }> })[] = availableDrafts.map(draft => {
+                const platformAccounts = getPostPlatformAccounts(draft, socialAccounts)
+                const overallStatus = getPostOverallStatus(draft)
+                
+                return {
+                  post: draft,
+                  platform: 'multiple', // Indicates multiple platforms
+                  account: null, // No single account for content pieces
+                  platformStatus: overallStatus,
+                  platformAccounts // Store all platforms for display
+                } as PostPlatformRow & { platformAccounts: Array<{ platform: string; account: SocialAccount | null }> }
+              })
 
-        {/* Character Count */}
-        <div className="flex justify-end">
-          <span className="text-sm text-gray-400">
-            {content.length}/{FORM_CONSTANTS.MAX_LENGTHS.POST_CONTENT}
-          </span>
+              // Sort drafts - using same logic as posts page
+              const sortedDraftRows = [...draftRows].sort((a, b) => {
+                let comparison = 0
+                
+                switch (draftSortBy) {
+                  case 'date':
+                    // Use scheduledFor if available, otherwise fall back to updatedAt (same as posts page)
+                    const dateA = a.post.scheduledFor?.getTime() || a.post.updatedAt.getTime()
+                    const dateB = b.post.scheduledFor?.getTime() || b.post.updatedAt.getTime()
+                    comparison = dateA - dateB
+                    break
+                  case 'status':
+                    comparison = a.platformStatus.localeCompare(b.platformStatus)
+                    break
+                  case 'platform':
+                    // For posts view, compare by number of platforms (same as posts page)
+                    const platformsA = a.platformAccounts?.length || 0
+                    const platformsB = b.platformAccounts?.length || 0
+                    comparison = platformsA - platformsB
+                    break
+                }
+                
+                return draftSortOrder === 'asc' ? comparison : -comparison
+              })
+
+              return (
+                <PostsTableView
+                  rows={sortedDraftRows}
+                  campaigns={campaigns}
+                  loading={isLoadingDrafts}
+                  sortBy={draftSortBy}
+                  sortOrder={draftSortOrder}
+                  onSortChange={(column) => {
+                    if (draftSortBy === column) {
+                      setDraftSortOrder(draftSortOrder === 'asc' ? 'desc' : 'asc')
+                    } else {
+                      setDraftSortBy(column)
+                      setDraftSortOrder('asc')
+                    }
+                  }}
+                  onPreviewClick={() => {}}
+                  onViewPost={(post, e) => {
+                    e.stopPropagation()
+                    onLoadDraft?.(post)
+                  }}
+                  onEditPost={(post) => {
+                    onLoadDraft?.(post)
+                  }}
+                  onDeletePost={() => {}}
+                  onRowClick={(post) => {
+                    onLoadDraft?.(post)
+                  }}
+                  hideCardWrapper={true}
+                />
+              )
+            })()}
+          </div>
+        ) : (
+          <>
+            {/* Text Input */}
+            <div ref={textareaContainerRef} className="relative flex-1 min-h-0 flex flex-col">
+          <Textarea
+            ref={textareaRef}
+            placeholder={isGenerating ? "" : "What would you like to share? Or use AI to generate content above."}
+            value={content}
+            onChange={(e) => {
+              setContent(e.target.value)
+              // Resize after state update
+              setTimeout(resizeTextarea, 0)
+            }}
+            rows={8}
+            maxLength={FORM_CONSTANTS.MAX_LENGTHS.POST_CONTENT}
+            className={cn(
+              "border-gray-300 bg-gray-100 hover:bg-gray-50 focus:bg-gray-100 focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20 text-base sm:text-lg resize-none placeholder:text-gray-500 min-h-[200px] w-full transition-all duration-200 rounded-lg px-4 py-3",
+              isGeneratingText && "text-transparent placeholder:opacity-0"
+            )}
+            style={{
+              overflow: 'hidden'
+            }}
+            onInput={resizeTextarea}
+            disabled={isGeneratingText}
+          />
+          {/* Skeleton Loading Effect */}
+          {isGeneratingText && (
+            <div className="absolute inset-0 px-4 py-3 flex flex-col gap-2.5 pointer-events-none overflow-hidden rounded-lg">
+              <Skeleton className="h-4 w-full bg-gray-300/70" />
+              <Skeleton className="h-4 w-full bg-gray-300/70" />
+              <Skeleton className="h-4 w-[92%] bg-gray-300/70" />
+              <Skeleton className="h-4 w-full bg-gray-300/70" />
+              <Skeleton className="h-4 w-[88%] bg-gray-300/70" />
+              <Skeleton className="h-4 w-full bg-gray-300/70" />
+              <Skeleton className="h-4 w-[95%] bg-gray-300/70" />
+              <Skeleton className="h-4 w-[82%] bg-gray-300/70" />
+              <Skeleton className="h-4 w-full bg-gray-300/70" />
+              <Skeleton className="h-4 w-[90%] bg-gray-300/70" />
+            </div>
+          )}
+          {/* Character Count */}
+          {!isGeneratingText && (
+            <div className="absolute bottom-3 right-3 flex items-center gap-1.5">
+              <span className={`text-xs font-medium px-2 py-0.5 rounded ${
+                content.length > FORM_CONSTANTS.MAX_LENGTHS.POST_CONTENT * 0.9
+                  ? 'text-red-500 bg-red-50'
+                  : content.length > FORM_CONSTANTS.MAX_LENGTHS.POST_CONTENT * 0.75
+                  ? 'text-orange-500 bg-orange-50'
+                  : 'text-gray-500 bg-gray-100'
+              }`}>
+                {content.length}/{FORM_CONSTANTS.MAX_LENGTHS.POST_CONTENT}
+              </span>
+            </div>
+          )}
         </div>
 
-        {/* Media Preview */}
-        {mediaFiles.length > 0 && (
-          <div className="flex flex-wrap gap-2">
+        {/* Media Preview - Reserved space for media files */}
+        <div className="min-h-[100px] flex-shrink-0">
+          <div className="flex flex-wrap gap-3">
+            {/* Display existing media files */}
             {mediaFiles.map((media, index) => (
-              <div key={index} className="relative group w-16 h-16 rounded overflow-hidden bg-gray-100">
+              <div 
+                key={`media-${index}`}
+                className="relative group w-20 h-20 rounded-lg overflow-hidden cursor-pointer hover:opacity-90 transition-opacity duration-200 border-2 border-gray-200"
+                onClick={() => {
+                  setPreviewIndex(index)
+                  setPreviewDialogOpen(true)
+                }}
+              >
                 {media.type === 'image' ? (
                   <Image
                     src={media.preview}
                     alt={`Upload ${index + 1}`}
-                    width={64}
-                    height={64}
+                    width={80}
+                    height={80}
                     className="w-full h-full object-cover"
                   />
                 ) : media.type === 'video' ? (
@@ -580,45 +1423,273 @@ export function SimpleComposeForm({
                     className="w-full h-full object-cover"
                   />
                 ) : media.type === 'pdf' ? (
-                  <div className="w-full h-full flex items-center justify-center bg-[#0A66C2]">
-                    <File className="w-6 h-6 text-white" />
+                  <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-blue-500 to-blue-600">
+                    <FileIcon className="w-7 h-7 text-white" />
                   </div>
                 ) : (
-                  <div className="w-full h-full flex items-center justify-center bg-gray-200">
-                    <File className="w-6 h-6 text-gray-500" />
+                  <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-gray-400 to-gray-500">
+                    <FileIcon className="w-7 h-7 text-white" />
+                  </div>
+                )}
+                {/* Skeleton overlay when refining this specific image */}
+                {refiningImageIndex === index && (
+                  <div className="absolute inset-0 bg-gray-300/70 flex items-center justify-center z-20">
+                    <Skeleton className="w-full h-full bg-gray-300/70" />
+                    <div className="absolute inset-0 flex items-center justify-center">
+                      <Loader2 className="h-5 w-5 text-gray-400 animate-spin" />
+                    </div>
                   </div>
                 )}
                 {/* Remove button */}
                 <button
-                  onClick={() => {
+                  onClick={(e) => {
+                    e.stopPropagation()
                     setMediaFiles(mediaFiles.filter((_, i) => i !== index))
                     URL.revokeObjectURL(media.preview)
                   }}
-                  className="absolute top-1 right-1 bg-black/60 hover:bg-black/80 text-white rounded-full p-0.5 opacity-0 group-hover:opacity-100 transition-opacity"
+                  className="absolute top-1.5 right-1.5 bg-black/70 hover:bg-red-600 text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition-all duration-200 shadow-lg hover:scale-110 z-10"
+                  aria-label="Remove media"
                 >
-                  <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                  <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M6 18L18 6M6 6l12 12" />
                   </svg>
                 </button>
               </div>
             ))}
+            
+            {/* Image Generation Skeleton - Only show when generating NEW image (not refining) */}
+            {isGeneratingImage && refiningImageIndex === null && (
+              <div className="relative w-20 h-20 rounded-lg overflow-hidden border-2 border-gray-200">
+                <Skeleton className="w-full h-full bg-gray-300/70" />
+                <div className="absolute inset-0 flex items-center justify-center">
+                  <Loader2 className="h-5 w-5 text-gray-400 animate-spin" />
+                </div>
+              </div>
+            )}
+            
+            {/* Single placeholder rectangle - only show when there's space and no image generating */}
+            {!isGeneratingImage && (
+              <button
+                onClick={() => setMediaSelectionDialogOpen(true)}
+                className="w-20 h-20 rounded-lg border-2 border-dashed border-gray-300 bg-gray-50 hover:border-purple-400 hover:bg-purple-50 transition-all duration-200 flex items-center justify-center group"
+                aria-label="Add media"
+              >
+                <Upload className="w-6 h-6 text-gray-400 group-hover:text-purple-500 transition-colors" />
+              </button>
+            )}
           </div>
+        </div>
+
+        {/* Media Preview Dialog */}
+        {mediaFiles.length > 0 && (
+          <MediaPreviewDialog
+            mediaUrls={mediaFiles.map(m => m.preview || '').filter(Boolean)}
+            initialIndex={previewIndex}
+            open={previewDialogOpen}
+            onOpenChange={setPreviewDialogOpen}
+          />
         )}
 
-        {/* Action Bar */}
-        <div className="pt-2 border-t border-gray-200">
-          <div className="flex items-center gap-1">
-            {/* Emoji */}
-            <Popover open={showEmojiPicker} onOpenChange={setShowEmojiPicker}>
-              <PopoverTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="text-gray-600 hover:bg-gray-100 p-2"
+        {/* Media Selection Dialog */}
+        {currentWorkspace && (
+          <MediaSelectionDialog
+            open={mediaSelectionDialogOpen}
+            onOpenChange={setMediaSelectionDialogOpen}
+            onSelectMedia={(newFiles) => {
+              // Check for mixing violations
+              const allMediaFiles = [...mediaFiles, ...newFiles]
+              const hasImages = allMediaFiles.some(f => f.type === 'image')
+              const hasVideos = allMediaFiles.some(f => f.type === 'video')
+
+              const selectedPlatformNames = new Set<string>()
+              selectedPlatforms.forEach(accountId => {
+                const account = socialAccounts.find(acc => acc.id === accountId)
+                if (account?.platform) {
+                  selectedPlatformNames.add(account.platform.toLowerCase())
+                }
+              })
+
+              let hasMixingViolation = false
+              selectedPlatformNames.forEach(platform => {
+                const specs = getPlatformSpecs(platform)
+                if (specs && hasImages && hasVideos && !specs.canMixImageAndVideo) {
+                  toast.error(`${specs.displayName} does not allow mixing images and videos in the same post.`)
+                  hasMixingViolation = true
+                }
+              })
+
+              if (!hasMixingViolation) {
+                setMediaFiles([...mediaFiles, ...newFiles])
+              }
+            }}
+            workspaceId={currentWorkspace.id}
+            selectedPlatforms={selectedPlatforms}
+            socialAccounts={socialAccounts}
+            existingMediaFiles={mediaFiles}
+            acceptTypes={(() => {
+              const selectedPlatformNames = new Set<string>()
+              selectedPlatforms.forEach(accountId => {
+                const account = socialAccounts.find(acc => acc.id === accountId)
+                if (account?.platform) {
+                  selectedPlatformNames.add(account.platform.toLowerCase())
+                }
+              })
+
+              const acceptTypes = new Set<string>()
+              selectedPlatformNames.forEach(platform => {
+                const specs = getPlatformSpecs(platform)
+                if (specs) {
+                  Object.values(specs.mediaTypes).forEach(typeSpec => {
+                    if (typeSpec) {
+                      typeSpec.mimeTypes.forEach(mime => {
+                        if (mime !== 'image/svg+xml' && mime !== 'image/webp') {
+                          acceptTypes.add(mime)
+                        }
+                      })
+                    }
+                  })
+                }
+              })
+
+              if (acceptTypes.size === 0) {
+                return 'image/jpeg,image/jpg,image/png,image/gif,image/avif,image/apng,video/*'
+              } else {
+                const filteredTypes = Array.from(acceptTypes).filter(type => type !== 'image/svg+xml' && type !== 'image/webp')
+                if (filteredTypes.includes('image/*')) {
+                  filteredTypes.splice(filteredTypes.indexOf('image/*'), 1)
+                  filteredTypes.push('image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/avif', 'image/apng')
+                }
+                return filteredTypes.join(',')
+              }
+            })()}
+          />
+        )}
+
+        {/* Unified AI Prompt Input */}
+        <div className="space-y-2.5">
+          {/* Refinement Mode Selector - Show when there's existing content */}
+          {content.trim() && (
+            <div className="flex items-center gap-2 text-xs text-gray-600 mb-1">
+              <span className="font-medium">Refine:</span>
+              <div className="flex gap-1">
+                <button
+                  onClick={() => setRefinementMode('text')}
+                  className={cn(
+                    "px-2.5 py-1 rounded-md transition-colors duration-200",
+                    refinementMode === 'text'
+                      ? "bg-purple-100 text-purple-700 font-medium"
+                      : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+                  )}
+                  disabled={isGenerating}
                 >
-                  <Smile className="w-5 h-5" />
-                </Button>
-              </PopoverTrigger>
+                  Text
+                </button>
+                {mediaFiles.length > 0 && (
+                  <>
+                    <button
+                      onClick={() => setRefinementMode('image')}
+                      className={cn(
+                        "px-2.5 py-1 rounded-md transition-colors duration-200",
+                        refinementMode === 'image'
+                          ? "bg-purple-100 text-purple-700 font-medium"
+                          : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+                      )}
+                      disabled={isGenerating}
+                    >
+                      Image
+                    </button>
+                    <button
+                      onClick={() => setRefinementMode('both')}
+                      className={cn(
+                        "px-2.5 py-1 rounded-md transition-colors duration-200",
+                        refinementMode === 'both'
+                          ? "bg-purple-100 text-purple-700 font-medium"
+                          : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+                      )}
+                      disabled={isGenerating}
+                    >
+                      Both
+                    </button>
+                  </>
+                )}
+              </div>
+            </div>
+          )}
+          <div className="flex gap-2.5">
+            <div className="flex-1 relative">
+              <Input
+                placeholder=" "
+                value={aiPrompt}
+                onChange={(e) => setAiPrompt(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && !e.shiftKey && !isGenerating) {
+                    e.preventDefault()
+                    handleAIPrompt()
+                  }
+                }}
+                className="border-gray-300 bg-gray-100 hover:bg-gray-50 focus:bg-white focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20 transition-all duration-200 h-11 pr-4 pl-4"
+                disabled={isGenerating}
+              />
+              {!aiPrompt && (
+                <div className="absolute left-4 top-0 h-11 flex items-center pointer-events-none overflow-hidden w-[calc(100%-2rem)]">
+                  <span
+                    key={placeholderKey}
+                    className="text-gray-500 animate-slide-up whitespace-nowrap block"
+                  >
+                    {currentPlaceholder}
+                  </span>
+                </div>
+              )}
+            </div>
+            <Button
+              onClick={handleAIPrompt}
+              disabled={isGenerating || !aiPrompt.trim()}
+              className="bg-palette-gold hover:bg-palette-gold/90 text-palette-navy whitespace-nowrap h-11 px-5 shadow-md hover:shadow-lg transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {isGenerating ? (
+                <>
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  {content.trim() 
+                    ? (refinementMode === 'both' && mediaFiles.length > 0 ? 'Refining both...' 
+                       : refinementMode === 'image' && mediaFiles.length > 0 ? 'Refining image...' 
+                       : 'Refining text...')
+                    : 'Generating...'}
+                </>
+              ) : (
+                <>
+                  <Sparkles className="h-4 w-4 mr-2" />
+                  {content.trim() 
+                    ? (refinementMode === 'both' && mediaFiles.length > 0 ? 'Refine Both' 
+                       : refinementMode === 'image' && mediaFiles.length > 0 ? 'Refine Image' 
+                       : 'Refine Text')
+                    : 'Generate'}
+                </>
+              )}
+            </Button>
+          </div>
+
+          {/* Action Bar */}
+          <div>
+          <TooltipProvider delayDuration={300}>
+            <div className="flex items-center gap-2">
+              {/* Emoji */}
+              <Popover open={showEmojiPicker} onOpenChange={setShowEmojiPicker}>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="text-gray-600 hover:text-purple-600 hover:bg-purple-50 p-2.5 rounded-lg transition-colors duration-200"
+                      >
+                        <Smile className="w-5 h-5" />
+                      </Button>
+                    </PopoverTrigger>
+                  </TooltipTrigger>
+                  <TooltipContent className="bg-gray-900 text-white">
+                    <p>Add emoji</p>
+                  </TooltipContent>
+                </Tooltip>
               <PopoverContent className="w-[calc(100vw-2rem)] sm:w-96 max-w-[400px] bg-white border-gray-300 p-0" align="start">
                 <div className="flex flex-col h-[300px] sm:h-[400px] max-h-[70vh]">
                   {/* Header */}
@@ -894,266 +1965,143 @@ export function SimpleComposeForm({
               </PopoverContent>
             </Popover>
 
-            {/* Media Upload Button */}
-            <Button
-              variant="ghost"
-              size="sm"
-              className="text-gray-600 hover:bg-gray-100 p-2"
-              onClick={() => {
-                // Trigger media upload
-                const input = document.createElement('input')
-                input.type = 'file'
-                input.multiple = true
-
-                // Determine accepted file types based on selected platforms
-                const selectedPlatformNames = new Set<string>()
-                selectedPlatforms.forEach(accountId => {
-                  const account = socialAccounts.find(acc => acc.id === accountId)
-                  if (account?.platform) {
-                    selectedPlatformNames.add(account.platform.toLowerCase())
-                  }
-                })
-
-                // Build accept string based on platform specs
-                const acceptTypes = new Set<string>()
-                selectedPlatformNames.forEach(platform => {
-                  const specs = getPlatformSpecs(platform)
-                  if (specs) {
-                    Object.values(specs.mediaTypes).forEach(typeSpec => {
-                      if (typeSpec) {
-                        typeSpec.mimeTypes.forEach(mime => {
-                          // Exclude SVG and WebP files
-                          if (mime !== 'image/svg+xml' && mime !== 'image/webp') {
-                            acceptTypes.add(mime)
-                          }
-                        })
-                      }
-                    })
-                  }
-                })
-
-                // If no platforms selected, allow common types (excluding SVG and WebP)
-                if (acceptTypes.size === 0) {
-                  // Use specific image types instead of image/* to exclude SVG and WebP
-                  input.accept = 'image/jpeg,image/jpg,image/png,image/gif,image/avif,image/apng,video/*'
-                } else {
-                  // Filter out image/* and replace with specific types if needed, or just join
-                  const filteredTypes = Array.from(acceptTypes).filter(type => type !== 'image/svg+xml' && type !== 'image/webp')
-                  // If we have image/*, replace it with specific image types excluding SVG and WebP
-                  if (filteredTypes.includes('image/*')) {
-                    filteredTypes.splice(filteredTypes.indexOf('image/*'), 1)
-                    filteredTypes.push('image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/avif', 'image/apng')
-                  }
-                  input.accept = filteredTypes.join(',')
-                }
-
-                input.onchange = (e) => {
-                  const files = (e.target as HTMLInputElement).files
-                  if (!files || files.length === 0) return
-
-                  // Process files asynchronously to validate image dimensions
-                  ;(async () => {
-                    const newMediaFiles: MediaFile[] = []
-                    const validationErrors: string[] = []
-
-                    // Process each file
-                    for (const file of Array.from(files)) {
-                      // Reject SVG files
-                      if (file.type === 'image/svg+xml' || file.name.toLowerCase().endsWith('.svg')) {
-                        validationErrors.push(`${file.name}: SVG files are not allowed`)
-                        continue
-                      }
-                      // Reject WebP files
-                      if (file.type === 'image/webp' || file.name.toLowerCase().endsWith('.webp')) {
-                        validationErrors.push(`${file.name}: WebP files are not allowed`)
-                        continue
-                      }
-
-                      // Determine media type
-                      let type: 'image' | 'video' | 'pdf' | 'other' = 'other'
-                      if (file.type.startsWith('image/')) {
-                        type = 'image'
-                      } else if (file.type.startsWith('video/')) {
-                        type = 'video'
-                      } else if (file.type === 'application/pdf') {
-                        type = 'pdf'
-                      }
-
-                      // Validate against all selected platforms
-                      let isValidForAtLeastOnePlatform = false
-                      const platformErrors: string[] = []
-
-                      // First, do basic validation
-                      for (const platform of Array.from(selectedPlatformNames)) {
-                        const existingMedia = mediaFiles.map(f => ({
-                          type: (f.type === 'pdf' ? 'document' : f.type) as MediaType
-                        }))
-                        
-                        const validation = validateMediaForPlatform(
-                          platform,
-                          file,
-                          existingMedia
-                        )
-
-                        if (validation.valid) {
-                          // For images, also check dimensions
-                          if (type === 'image') {
-                            const dimensionValidation = await validateImageDimensions(platform, file)
-                            if (!dimensionValidation.valid && dimensionValidation.error) {
-                              platformErrors.push(`${platform}: ${dimensionValidation.error}`)
-                            } else {
-                              isValidForAtLeastOnePlatform = true
-                            }
-                          } else {
-                            isValidForAtLeastOnePlatform = true
-                          }
-                        } else {
-                          const specs = getPlatformSpecs(platform)
-                          const platformName = specs?.displayName || platform
-                          platformErrors.push(`${platformName}: ${validation.errors.join(', ')}`)
-                        }
-                      }
-
-                      if (!isValidForAtLeastOnePlatform && selectedPlatformNames.size > 0) {
-                        validationErrors.push(`${file.name}: ${platformErrors.join('; ')}`)
-                      } else {
-                        newMediaFiles.push({
-                          file,
-                          preview: URL.createObjectURL(file),
-                          type
-                        })
-                      }
-                    }
-
-                    // Show errors if any
-                    if (validationErrors.length > 0) {
-                      validationErrors.forEach(error => toast.error(error))
-                    }
-
-                    // Check for mixing violations across platforms before adding files
-                    if (newMediaFiles.length > 0) {
-                      const allMediaFiles = [...mediaFiles, ...newMediaFiles]
-                      const hasImages = allMediaFiles.some(f => f.type === 'image')
-                      const hasVideos = allMediaFiles.some(f => f.type === 'video')
-
-                      // Check each platform for mixing violations
-                      let hasMixingViolation = false
-                      selectedPlatformNames.forEach(platform => {
-                        const specs = getPlatformSpecs(platform)
-                        if (specs && hasImages && hasVideos && !specs.canMixImageAndVideo) {
-                          toast.error(`${specs.displayName} does not allow mixing images and videos in the same post.`)
-                          hasMixingViolation = true
-                        }
-                      })
-
-                      // Add valid files only if no mixing violations
-                      if (!hasMixingViolation) {
-                        setMediaFiles([...mediaFiles, ...newMediaFiles])
-                      }
-                    }
-                  })()
-                }
-                input.click()
-              }}
-            >
-              <ImageIcon className="w-5 h-5" />
-            </Button>
-
-            {/* AI Generation */}
-            <Popover open={showAIOptions} onOpenChange={setShowAIOptions}>
-              <PopoverTrigger asChild>
+            {/* AI Image Generation Toggle */}
+            <Tooltip>
+              <TooltipTrigger asChild>
                 <Button
                   variant="ghost"
                   size="sm"
-                  className="text-purple-600 hover:bg-purple-50 p-2"
+                  onClick={() => setGenerateImage(!generateImage)}
+                  disabled={isGenerating}
+                  className={cn(
+                    "p-2.5 rounded-lg transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed",
+                    generateImage
+                      ? "text-purple-600 bg-purple-50 hover:bg-purple-100"
+                      : "text-gray-600 hover:text-purple-600 hover:bg-purple-50"
+                  )}
                 >
-                  <Sparkles className="w-5 h-5" />
+                  <ImageIcon className="w-5 h-5" />
                 </Button>
-              </PopoverTrigger>
-              <PopoverContent className="w-[calc(100vw-2rem)] sm:w-80 max-w-[400px] bg-white border-gray-300" align="start">
-                <div className="space-y-4">
-                  <div>
-                    <h3 className="font-semibold text-palette-navy mb-2">AI Content Generation</h3>
-                    <p className="text-sm text-gray-500">Generate content based on your Brand DNA</p>
-                  </div>
+              </TooltipTrigger>
+              <TooltipContent className="bg-gray-900 text-white">
+                <p>{generateImage ? "AI image generation enabled" : "Enable AI image generation"}</p>
+              </TooltipContent>
+            </Tooltip>
 
-                  <div className="space-y-3">
-                    <div>
-                      <Label htmlFor="ai-topic" className="text-sm">Topic or Theme</Label>
-                      <Input
-                        id="ai-topic"
-                        placeholder="e.g., Product launch, Industry insights..."
-                        value={aiTopic}
-                        onChange={(e) => setAiTopic(e.target.value)}
-                        className="mt-1 border-gray-300"
-                      />
-                    </div>
+            {/* Generate AI Image Button */}
+            {content.trim() && (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={generateImageFromContent}
+                    disabled={isGeneratingImage}
+                    className="text-gray-600 hover:text-purple-600 hover:bg-purple-50 p-2.5 rounded-lg transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    {isGeneratingImage ? (
+                      <Loader2 className="w-5 h-5 animate-spin" />
+                    ) : (
+                      <Sparkles className="w-5 h-5" />
+                    )}
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent className="bg-gray-900 text-white">
+                  <p>Generate AI image for this post</p>
+                </TooltipContent>
+              </Tooltip>
+            )}
 
-                    <div>
-                      <Label htmlFor="ai-tone" className="text-sm">Tone</Label>
-                      <Select value={aiTone} onValueChange={setAiTone}>
-                        <SelectTrigger className="mt-1 border-gray-300">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="professional">Professional</SelectItem>
-                          <SelectItem value="casual">Casual</SelectItem>
-                          <SelectItem value="formal">Formal</SelectItem>
-                          <SelectItem value="friendly">Friendly</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
 
-                    <div>
-                      <Label htmlFor="ai-length" className="text-sm">Length</Label>
-                      <Select value={aiLength} onValueChange={setAiLength}>
-                        <SelectTrigger className="mt-1 border-gray-300">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="short">Short</SelectItem>
-                          <SelectItem value="medium">Medium</SelectItem>
-                          <SelectItem value="long">Long</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-
-                    <Button
-                      onClick={generateAIContent}
-                      disabled={isGenerating || !aiTopic.trim()}
-                      className="w-full bg-purple-600 hover:bg-purple-700 text-white"
-                    >
-                      {isGenerating ? (
-                        <>
-                          <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                          Generating...
-                        </>
-                      ) : (
-                        <>
-                          <Sparkles className="h-4 w-4 mr-2" />
-                          Generate
-                        </>
-                      )}
-                    </Button>
-                  </div>
-                </div>
-              </PopoverContent>
-            </Popover>
+            {/* Save Draft Button - Saves and clears the form */}
+            {onSaveDraft && (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={async () => {
+                      if (onSaveDraft && content.trim()) {
+                        try {
+                          // Save the draft first
+                          onSaveDraft()
+                          // Mark as explicitly saved
+                          setIsExplicitlySaved(true)
+                          // Wait for save to complete, then clear the form
+                          await new Promise(resolve => setTimeout(resolve, 500))
+                          // Clear the form after saving (don't show toast, save already shows success)
+                          performClearContent(false)
+                        } catch (error) {
+                          console.error('Error saving draft:', error)
+                        }
+                      }
+                    }}
+                    disabled={isSavingDraft || !content.trim()}
+                    className="text-gray-600 hover:text-blue-600 hover:bg-blue-50 p-2.5 rounded-lg transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    {isSavingDraft ? (
+                      <Loader2 className="w-5 h-5 animate-spin" />
+                    ) : (
+                      <Save className="w-5 h-5" />
+                    )}
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent className="bg-gray-900 text-white">
+                  <p>Save as draft and clear</p>
+                </TooltipContent>
+              </Tooltip>
+            )}
+          </div>
+          </TooltipProvider>
           </div>
         </div>
 
+        {/* Select Accounts Section */}
+        <div className="relative pt-3">
+          <button
+            onClick={() => setAccountsExpanded(!accountsExpanded)}
+            className="text-[10px] font-bold text-palette-navy uppercase tracking-widest flex items-center gap-1.5 hover:opacity-80 transition-opacity cursor-pointer py-1 mb-2"
+          >
+            <div className="w-1 h-1 bg-palette-gold rounded-full" />
+            Select Accounts
+            <div className="w-1 h-1 bg-palette-gold rounded-full" />
+            {accountsExpanded ? (
+              <ChevronUp className="h-2.5 w-2.5 ml-0.5" />
+            ) : (
+              <ChevronDown className="h-2.5 w-2.5 ml-0.5" />
+            )}
+          </button>
+          
+          {accountsExpanded && (
+            <div className="pb-2">
+              <PlatformSelector
+                selectedPlatforms={selectedPlatforms}
+                onSelectedPlatformsChange={setSelectedPlatforms}
+                mode="detailed"
+                size="sm"
+                mediaFiles={mediaFiles}
+                isContentEmpty={!content.trim()}
+                allowWrap={false}
+              />
+            </div>
+          )}
+        </div>
+
         {/* Schedule Controls Section */}
-        <div className="space-y-4 pt-4 border-t border-gray-200">
-            {/* Schedule and Publish Mode Toggle */}
-            <div className="flex gap-3">
+        <div className="space-y-3 pt-3">
+            {/* Schedule and Publish Mode Toggle with Date/Time */}
+            <div className={cn(
+              "flex gap-3 items-center",
+              publishMode === 'schedule' ? "flex-wrap" : ""
+            )}>
               <Button
                 onClick={() => onPublishModeChange?.(publishMode === 'schedule' ? 'now' : 'schedule')}
                 size="sm"
                 className={cn(
-                  "flex-1 font-semibold transition-all duration-300",
+                  "font-semibold transition-all duration-300 h-9",
                   publishMode === 'schedule'
-                    ? "bg-palette-gold hover:bg-palette-gold/90 text-palette-navy border-2 border-palette-gold/50"
-                    : "bg-white text-gray-700 border-2 border-gray-300 hover:border-palette-gold/50 hover:bg-palette-cream/50"
+                    ? "bg-palette-gold hover:bg-palette-gold/90 text-palette-navy border-2 border-palette-gold/50 flex-shrink-0"
+                    : "bg-white text-gray-700 border-2 border-gray-300 hover:border-palette-gold/50 hover:bg-palette-cream/50 flex-1"
                 )}
               >
                 <Clock className={cn(
@@ -1162,6 +2110,28 @@ export function SimpleComposeForm({
                 )} />
                 Pick time
               </Button>
+
+              {/* Schedule Date & Time - shown on same row when schedule mode */}
+              {publishMode === 'schedule' && (
+                <>
+                  <Input
+                    id="scheduled-date"
+                    type="date"
+                    value={scheduledDate}
+                    onChange={(e) => setScheduledDate(e.target.value)}
+                    className="border-gray-300 bg-white hover:border-palette-gold/50 focus:border-palette-gold focus:ring-palette-gold/20 transition-colors h-9 text-sm flex-1 min-w-[140px]"
+                    aria-label="Scheduled date"
+                  />
+                  <Input
+                    id="scheduled-time"
+                    type="time"
+                    value={scheduledTime}
+                    onChange={(e) => setScheduledTime(e.target.value)}
+                    className="border-gray-300 bg-white hover:border-palette-gold/50 focus:border-palette-gold focus:ring-palette-gold/20 transition-colors h-9 text-sm flex-1 min-w-[140px]"
+                    aria-label="Scheduled time"
+                  />
+                </>
+              )}
               
               {/* Publish/Schedule Button */}
               {onPublish && !hidePublishButton && (
@@ -1170,9 +2140,10 @@ export function SimpleComposeForm({
                   disabled={!canPublish || isPublishing || isSubmitting}
                   size="sm"
                   className={cn(
-                    "flex-1 font-semibold transition-all duration-300",
+                    "font-semibold transition-all duration-300 h-9",
                     "bg-palette-gold hover:bg-palette-gold/90 text-palette-navy",
-                    (!canPublish || isPublishing || isSubmitting) && "opacity-50 cursor-not-allowed"
+                    (!canPublish || isPublishing || isSubmitting) && "opacity-50 cursor-not-allowed",
+                    publishMode === 'schedule' ? "flex-shrink-0" : "flex-1"
                   )}
                 >
                   {isPublishing || isSubmitting ? (
@@ -1198,112 +2169,36 @@ export function SimpleComposeForm({
                 </Button>
               )}
             </div>
+          </div>
 
-            {/* Schedule Date & Time */}
-            {publishMode === 'schedule' && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pb-4 border-b border-gray-200">
-                <div>
-                  <Label htmlFor="scheduled-date" className="text-sm font-semibold text-palette-navy mb-2 block">
-                    Date
-                  </Label>
-                  <Input
-                    id="scheduled-date"
-                    type="date"
-                    value={scheduledDate}
-                    onChange={(e) => setScheduledDate(e.target.value)}
-                    className="border-gray-300 bg-white hover:border-palette-gold/50 focus:border-palette-gold focus:ring-palette-gold/20 transition-colors"
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="scheduled-time" className="text-sm font-semibold text-palette-navy mb-2 block">
-                    Time
-                  </Label>
-                  <Input
-                    id="scheduled-time"
-                    type="time"
-                    value={scheduledTime}
-                    onChange={(e) => setScheduledTime(e.target.value)}
-                    className="border-gray-300 bg-white hover:border-palette-gold/50 focus:border-palette-gold focus:ring-palette-gold/20 transition-colors"
-                  />
-                </div>
-              </div>
-            )}
-
-            {/* Select Accounts Section */}
-            <div className="relative">
-              <div className="flex items-center gap-3 mb-4">
-                <div className="h-px flex-1 bg-gradient-to-r from-transparent via-gray-300 to-transparent" />
-                <h3 className="text-xs font-bold text-palette-navy uppercase tracking-widest flex items-center gap-2">
-                  <div className="w-1.5 h-1.5 bg-palette-gold rounded-full" />
-                  Select Accounts
-                  <div className="w-1.5 h-1.5 bg-palette-gold rounded-full" />
-                </h3>
-                <div className="h-px flex-1 bg-gradient-to-r from-transparent via-gray-300 to-transparent" />
-              </div>
-              
-              <PlatformSelector
-                selectedPlatforms={selectedPlatforms}
-                onSelectedPlatformsChange={setSelectedPlatforms}
-                mode="detailed"
-                size="md"
-                mediaFiles={mediaFiles}
-                isContentEmpty={!content.trim()}
-              />
+          {/* Fallback Submit Button - Only show if onPublish is not provided */}
+          {!onPublish && (
+            <div className="flex justify-end pt-4 border-t border-gray-200 flex-shrink-0">
+              <Button
+                onClick={handleSubmit}
+                disabled={!content.trim() || selectedPlatforms.length === 0 || isSubmitting}
+                className="bg-palette-gold hover:bg-palette-gold/90 text-palette-navy font-semibold text-sm sm:text-base"
+                size="sm"
+              >
+                {isSubmitting ? (
+                  <>
+                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                    <span className="hidden sm:inline">{publishMode === 'now' ? 'Publishing...' : 'Scheduling...'}</span>
+                    <span className="sm:hidden">{publishMode === 'now' ? 'Publishing...' : 'Scheduling...'}</span>
+                  </>
+                ) : (
+                  <>
+                    {publishMode === 'now' ? <Plus className="h-4 w-4 mr-2" /> : <Calendar className="h-4 w-4 mr-2" />}
+                    <span className="hidden sm:inline">{publishMode === 'now' ? 'Publish Now' : 'Schedule Post'}</span>
+                    <span className="sm:hidden">{publishMode === 'now' ? 'Publish' : 'Schedule'}</span>
+                  </>
+                )}
+              </Button>
             </div>
+          )}
+          </>
+        )}
         </div>
-
-        {/* Action Buttons - Save as Draft */}
-        {onSaveDraft && (
-          <div className="flex justify-end pt-4 border-t border-gray-200">
-            <Button
-              onClick={onSaveDraft}
-              disabled={isSavingDraft || !content.trim()}
-              variant="outline"
-              className="border-gray-300 bg-white hover:bg-gray-50 text-sm sm:text-base"
-              size="sm"
-            >
-              {isSavingDraft ? (
-                <>
-                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                  <span className="hidden sm:inline">Saving...</span>
-                  <span className="sm:hidden">Saving...</span>
-                </>
-              ) : (
-                <>
-                  <Save className="h-4 w-4 mr-2" />
-                  <span className="hidden sm:inline">Save as Draft</span>
-                  <span className="sm:hidden">Draft</span>
-                </>
-              )}
-            </Button>
-          </div>
-        )}
-        
-        {/* Fallback Submit Button - Only show if onPublish is not provided */}
-        {!onPublish && (
-          <div className="flex justify-end pt-4 border-t border-gray-200">
-            <Button
-              onClick={handleSubmit}
-              disabled={!content.trim() || selectedPlatforms.length === 0 || isSubmitting}
-              className="bg-palette-gold hover:bg-palette-gold/90 text-palette-navy font-semibold text-sm sm:text-base"
-              size="sm"
-            >
-              {isSubmitting ? (
-                <>
-                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                  <span className="hidden sm:inline">{publishMode === 'now' ? 'Publishing...' : 'Scheduling...'}</span>
-                  <span className="sm:hidden">{publishMode === 'now' ? 'Publishing...' : 'Scheduling...'}</span>
-                </>
-              ) : (
-                <>
-                  {publishMode === 'now' ? <Plus className="h-4 w-4 mr-2" /> : <Calendar className="h-4 w-4 mr-2" />}
-                  <span className="hidden sm:inline">{publishMode === 'now' ? 'Publish Now' : 'Schedule Post'}</span>
-                  <span className="sm:hidden">{publishMode === 'now' ? 'Publish' : 'Schedule'}</span>
-                </>
-              )}
-            </Button>
-          </div>
-        )}
       </div>
     </Card>
   )

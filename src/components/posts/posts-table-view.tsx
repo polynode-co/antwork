@@ -35,7 +35,7 @@ import {
   isVideoUrl,
   getPostOverallStatus
 } from './table-utils'
-import { canEditOrDeletePost } from '@/lib/utils'
+import { canEditOrDeletePost, cn } from '@/lib/utils'
 import { MediaPreviewDialog } from './media-preview-dialog'
 
 interface PostsTableViewProps {
@@ -50,6 +50,7 @@ interface PostsTableViewProps {
   onEditPost: (post: ScheduledPost) => void
   onDeletePost: (post: ScheduledPost) => void
   hideCardWrapper?: boolean
+  onRowClick?: (post: ScheduledPost) => void
 }
 
 const getStatusIcon = (post: ScheduledPost) => {
@@ -110,7 +111,8 @@ export function PostsTableView({
   onViewPost,
   onEditPost,
   onDeletePost,
-  hideCardWrapper = false
+  hideCardWrapper = false,
+  onRowClick
 }: PostsTableViewProps) {
   const [previewMedia, setPreviewMedia] = useState<{ urls: string[]; initialIndex: number } | null>(null)
 
@@ -215,7 +217,11 @@ export function PostsTableView({
                 return (
                   <TableRow 
                     key={post.id}
-                    className="border-b border-gray-100 hover:bg-gradient-to-r hover:from-blue-50/30 hover:to-purple-50/20 transition-all duration-200 group"
+                    className={cn(
+                      "border-b border-gray-100 hover:bg-gradient-to-r hover:from-blue-50/30 hover:to-purple-50/20 transition-all duration-200 group",
+                      onRowClick && "cursor-pointer"
+                    )}
+                    onClick={onRowClick ? () => onRowClick(post) : undefined}
                   >
                     <TableCell className="pl-2 pr-2 py-2.5">
                       <div className="flex items-center justify-center">

@@ -261,63 +261,221 @@ export default function KnowledgeBasePage() {
   ) => {
     try {
       if (type === 'product') {
-        const item = provisionalProducts.find(p => p._provisionalId === provisionalId)
-        if (!item) return
-
+        // Find the item first (before state update)
+        const provisionalItem = provisionalProducts.find(p => p._provisionalId === provisionalId)
+        if (!provisionalItem) {
+          console.warn('[Knowledge Base] Product not found in provisional list:', provisionalId)
+          return
+        }
+        
+        // Remove provisional properties
         // eslint-disable-next-line @typescript-eslint/no-unused-vars
-        const { _provisional, _provisionalId, ...cleanItem } = item
-        const updatedProducts = [cleanItem, ...products]
-        setProducts(updatedProducts)
-        setProvisionalProducts(provisionalProducts.filter(p => p._provisionalId !== provisionalId))
-        await handleSave(true)
-        toast.success(`Added "${cleanItem.name}" to your products`)
+        const { _provisional, _provisionalId, ...itemToAccept } = provisionalItem
+        
+        // Update state to remove the provisional item
+        setProvisionalProducts(prevProvisional => 
+          prevProvisional.filter(p => p._provisionalId !== provisionalId)
+        )
+        
+        // Load existing products from database to ensure we merge correctly
+        const kbDoc = await DatabaseService.getDoc(
+          `knowledge_base/${currentWorkspace!.id}`
+        )
+        
+        let existingProducts: ProductService[] = []
+        if (kbDoc.exists()) {
+          const existingData = kbDoc.data() as KnowledgeBase
+          existingProducts = existingData.products || []
+        }
+        
+        // Merge: existing products from DB + new product being accepted
+        const mergedProducts = [itemToAccept, ...existingProducts]
+        
+        // Update state
+        setProducts(mergedProducts)
+        
+        console.log('[Knowledge Base] Accepting product:', {
+          provisionalId,
+          productName: itemToAccept.name,
+          existingProductsFromDB: existingProducts.length,
+          existingProducts: existingProducts.map(p => p.name),
+          mergedProductsCount: mergedProducts.length,
+          mergedProducts: mergedProducts.map(p => p.name)
+        })
+        
+        // Save with the merged products list (existing + new)
+        await handleSaveWithState({
+          products: mergedProducts,
+          caseStudies,
+          metrics,
+          recentNews,
+          contentAssets
+        }, true)
+        
+        toast.success(`Added "${itemToAccept.name}" to your products`)
       } else if (type === 'caseStudy') {
-        const item = provisionalCaseStudies.find(cs => cs._provisionalId === provisionalId)
-        if (!item) return
-
+        // Find the item first (before state update)
+        const provisionalItem = provisionalCaseStudies.find(cs => cs._provisionalId === provisionalId)
+        if (!provisionalItem) {
+          console.warn('[Knowledge Base] Case study not found in provisional list:', provisionalId)
+          return
+        }
+        
+        // Remove provisional properties
         // eslint-disable-next-line @typescript-eslint/no-unused-vars
-        const { _provisional, _provisionalId, ...cleanItem } = item
-        const updatedCaseStudies = [cleanItem, ...caseStudies]
-        setCaseStudies(updatedCaseStudies)
-        setProvisionalCaseStudies(provisionalCaseStudies.filter(cs => cs._provisionalId !== provisionalId))
-        await handleSave(true)
-        toast.success(`Added "${cleanItem.customerName}" to your case studies`)
+        const { _provisional, _provisionalId, ...itemToAccept } = provisionalItem
+        
+        // Update state to remove the provisional item
+        setProvisionalCaseStudies(prevProvisional => 
+          prevProvisional.filter(cs => cs._provisionalId !== provisionalId)
+        )
+        
+        // Load existing case studies from database
+        const kbDoc = await DatabaseService.getDoc(
+          `knowledge_base/${currentWorkspace!.id}`
+        )
+        
+        let existingCaseStudies: CaseStudy[] = []
+        if (kbDoc.exists()) {
+          const existingData = kbDoc.data() as KnowledgeBase
+          existingCaseStudies = existingData.caseStudies || []
+        }
+        
+        const mergedCaseStudies = [itemToAccept, ...existingCaseStudies]
+        setCaseStudies(mergedCaseStudies)
+        
+        await handleSaveWithState({
+          products,
+          caseStudies: mergedCaseStudies,
+          metrics,
+          recentNews,
+          contentAssets
+        }, true)
+        
+        toast.success(`Added "${itemToAccept.customerName}" to your case studies`)
       } else if (type === 'metric') {
-        const item = provisionalMetrics.find(m => m._provisionalId === provisionalId)
-        if (!item) return
-
+        // Find the item first (before state update)
+        const provisionalItem = provisionalMetrics.find(m => m._provisionalId === provisionalId)
+        if (!provisionalItem) {
+          console.warn('[Knowledge Base] Metric not found in provisional list:', provisionalId)
+          return
+        }
+        
+        // Remove provisional properties
         // eslint-disable-next-line @typescript-eslint/no-unused-vars
-        const { _provisional, _provisionalId, ...cleanItem } = item
-        const updatedMetrics = [cleanItem, ...metrics]
-        setMetrics(updatedMetrics)
-        setProvisionalMetrics(provisionalMetrics.filter(m => m._provisionalId !== provisionalId))
-        await handleSave(true)
+        const { _provisional, _provisionalId, ...itemToAccept } = provisionalItem
+        
+        // Update state to remove the provisional item
+        setProvisionalMetrics(prevProvisional => 
+          prevProvisional.filter(m => m._provisionalId !== provisionalId)
+        )
+        
+        // Load existing metrics from database
+        const kbDoc = await DatabaseService.getDoc(
+          `knowledge_base/${currentWorkspace!.id}`
+        )
+        
+        let existingMetrics: BusinessMetric[] = []
+        if (kbDoc.exists()) {
+          const existingData = kbDoc.data() as KnowledgeBase
+          existingMetrics = existingData.metrics || []
+        }
+        
+        const mergedMetrics = [itemToAccept, ...existingMetrics]
+        setMetrics(mergedMetrics)
+        
+        await handleSaveWithState({
+          products,
+          caseStudies,
+          metrics: mergedMetrics,
+          recentNews,
+          contentAssets
+        }, true)
+        
         toast.success('Added metric to your knowledge base')
       } else if (type === 'news') {
-        const item = provisionalNews.find(n => n._provisionalId === provisionalId)
-        if (!item) return
-
+        // Find the item first (before state update)
+        const provisionalItem = provisionalNews.find(n => n._provisionalId === provisionalId)
+        if (!provisionalItem) {
+          console.warn('[Knowledge Base] News item not found in provisional list:', provisionalId)
+          return
+        }
+        
+        // Remove provisional properties
         // eslint-disable-next-line @typescript-eslint/no-unused-vars
-        const { _provisional, _provisionalId, ...cleanItem } = item
-        const updatedNews = [cleanItem, ...recentNews]
-        setRecentNews(updatedNews)
-        setProvisionalNews(provisionalNews.filter(n => n._provisionalId !== provisionalId))
-        await handleSave(true)
-        toast.success(`Added "${cleanItem.headline}" to your news`)
+        const { _provisional, _provisionalId, ...itemToAccept } = provisionalItem
+        
+        // Update state to remove the provisional item
+        setProvisionalNews(prevProvisional => 
+          prevProvisional.filter(n => n._provisionalId !== provisionalId)
+        )
+        
+        // Load existing news from database
+        const kbDoc = await DatabaseService.getDoc(
+          `knowledge_base/${currentWorkspace!.id}`
+        )
+        
+        let existingNews: RecentNews[] = []
+        if (kbDoc.exists()) {
+          const existingData = kbDoc.data() as KnowledgeBase
+          existingNews = existingData.recentNews || []
+        }
+        
+        const mergedNews = [itemToAccept, ...existingNews]
+        setRecentNews(mergedNews)
+        
+        await handleSaveWithState({
+          products,
+          caseStudies,
+          metrics,
+          recentNews: mergedNews,
+          contentAssets
+        }, true)
+        
+        toast.success(`Added "${itemToAccept.headline}" to your news`)
       } else if (type === 'asset') {
-        const item = provisionalAssets.find(a => a._provisionalId === provisionalId)
-        if (!item) return
-
+        // Find the item first (before state update)
+        const provisionalItem = provisionalAssets.find(a => a._provisionalId === provisionalId)
+        if (!provisionalItem) {
+          console.warn('[Knowledge Base] Content asset not found in provisional list:', provisionalId)
+          return
+        }
+        
+        // Remove provisional properties
         // eslint-disable-next-line @typescript-eslint/no-unused-vars
-        const { _provisional, _provisionalId, ...cleanItem } = item
-        const updatedAssets = [cleanItem, ...contentAssets]
-        setContentAssets(updatedAssets)
-        setProvisionalAssets(provisionalAssets.filter(a => a._provisionalId !== provisionalId))
-        await handleSave(true)
-        toast.success(`Added "${cleanItem.title}" to your content assets`)
+        const { _provisional, _provisionalId, ...itemToAccept } = provisionalItem
+        
+        // Update state to remove the provisional item
+        setProvisionalAssets(prevProvisional => 
+          prevProvisional.filter(a => a._provisionalId !== provisionalId)
+        )
+        
+        // Load existing assets from database
+        const kbDoc = await DatabaseService.getDoc(
+          `knowledge_base/${currentWorkspace!.id}`
+        )
+        
+        let existingAssets: ContentAsset[] = []
+        if (kbDoc.exists()) {
+          const existingData = kbDoc.data() as KnowledgeBase
+          existingAssets = existingData.contentAssets || []
+        }
+        
+        const mergedAssets = [itemToAccept, ...existingAssets]
+        setContentAssets(mergedAssets)
+        
+        await handleSaveWithState({
+          products,
+          caseStudies,
+          metrics,
+          recentNews,
+          contentAssets: mergedAssets
+        }, true)
+        
+        toast.success(`Added "${itemToAccept.title}" to your content assets`)
       }
     } catch (error) {
-      console.error('Error accepting provisional item:', error)
+      console.error('[Knowledge Base] Error accepting provisional item:', error)
       toast.error('Failed to add item')
     }
   }
@@ -350,60 +508,120 @@ export default function KnowledgeBasePage() {
     }
   }
 
-  // Save knowledge base data to knowledge_base collection
-  const handleSave = async (suppressToast?: boolean) => {
+  // Save knowledge base data with explicit state (avoids stale closures)
+  const handleSaveWithState = async (
+    state: {
+      products: ProductService[]
+      caseStudies: CaseStudy[]
+      metrics: BusinessMetric[]
+      recentNews: RecentNews[]
+      contentAssets: ContentAsset[]
+    },
+    suppressToast?: boolean
+  ) => {
     if (!currentWorkspace) return
 
     setIsSaving(true)
     try {
+      console.log('[Knowledge Base] Saving with state:', {
+        productsCount: state.products.length,
+        products: state.products.map(p => p.name),
+        caseStudiesCount: state.caseStudies.length,
+        metricsCount: state.metrics.length,
+        newsCount: state.recentNews.length,
+        assetsCount: state.contentAssets.length
+      })
+
       // Load existing knowledge base
       const kbDoc = await DatabaseService.getDoc(
         `knowledge_base/${currentWorkspace.id}`
       )
       
-      let kb: Partial<KnowledgeBase> = {
+      // Build the knowledge base object, preserving existing fields
+      const kb: Record<string, unknown> = {
         workspaceId: currentWorkspace.id,
-        updatedAt: new Date(),
       }
 
       if (kbDoc.exists()) {
-        kb = kbDoc.data() as KnowledgeBase
-        kb.updatedAt = new Date()
+        const existingData = kbDoc.data()
+        console.log('[Knowledge Base] Existing data:', {
+          hasProducts: !!existingData.products,
+          existingProductsCount: existingData.products?.length || 0,
+          existingProducts: existingData.products?.map((p: ProductService) => p.name) || []
+        })
+        
+        // Preserve all existing fields except the ones we're updating
+        Object.keys(existingData).forEach(key => {
+          if (key !== 'products' && key !== 'caseStudies' && key !== 'metrics' && 
+              key !== 'recentNews' && key !== 'contentAssets' && key !== 'updatedAt') {
+            kb[key] = existingData[key]
+          }
+        })
       } else {
         kb.createdAt = new Date()
+        console.log('[Knowledge Base] Creating new knowledge base document')
       }
 
-      // Update knowledge base fields
-      if (products.length > 0) kb.products = products
+      // Always set the arrays (even if empty, to ensure they're saved)
+      if (state.products.length > 0) kb.products = state.products
       else delete kb.products
       
-      if (caseStudies.length > 0) kb.caseStudies = caseStudies
+      if (state.caseStudies.length > 0) kb.caseStudies = state.caseStudies
       else delete kb.caseStudies
       
-      if (metrics.length > 0) kb.metrics = metrics
+      if (state.metrics.length > 0) kb.metrics = state.metrics
       else delete kb.metrics
       
-      if (recentNews.length > 0) kb.recentNews = recentNews
+      if (state.recentNews.length > 0) kb.recentNews = state.recentNews
       else delete kb.recentNews
       
-      if (contentAssets.length > 0) kb.contentAssets = contentAssets
+      if (state.contentAssets.length > 0) kb.contentAssets = state.contentAssets
       else delete kb.contentAssets
+
+      console.log('[Knowledge Base] Final data to save:', {
+        productsCount: (kb.products as ProductService[])?.length || 0,
+        products: (kb.products as ProductService[])?.map(p => p.name) || []
+      })
 
       // Save to knowledge_base collection
       await DatabaseService.setDoc(
         `knowledge_base/${currentWorkspace.id}`,
-        kb as unknown as Record<string, unknown>
+        kb
       )
+
+      // Verify the save
+      const verifyDoc = await DatabaseService.getDoc(
+        `knowledge_base/${currentWorkspace.id}`
+      )
+      if (verifyDoc.exists()) {
+        const savedData = verifyDoc.data()
+        console.log('[Knowledge Base] Verification - saved data:', {
+          productsCount: savedData.products?.length || 0,
+          products: savedData.products?.map((p: ProductService) => p.name) || []
+        })
+      }
 
       if (!suppressToast) {
         toast.success('Knowledge base saved successfully!')
       }
     } catch (error) {
-      console.error('Error saving knowledge base:', error)
+      console.error('[Knowledge Base] Error saving knowledge base:', error)
       toast.error('Failed to save knowledge base')
+      throw error
     } finally {
       setIsSaving(false)
     }
+  }
+
+  // Save knowledge base data to knowledge_base collection (uses current state)
+  const handleSave = async (suppressToast?: boolean) => {
+    await handleSaveWithState({
+      products,
+      caseStudies,
+      metrics,
+      recentNews,
+      contentAssets
+    }, suppressToast)
   }
 
   // Calculate statistics
