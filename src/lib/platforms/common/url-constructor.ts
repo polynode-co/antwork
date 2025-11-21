@@ -62,6 +62,11 @@ export function constructPlatformUrl(
     
     case 'tiktok':
       // TikTok URL format: https://www.tiktok.com/@username/video/{videoId}
+      // Don't construct URL if postId is a publishId (v_pub_file~v2-1.xxx format)
+      // This indicates a private post - TikTok API doesn't provide video ID for private posts
+      if (postId.startsWith('v_pub_file~v2-1.')) {
+        return undefined; // Private post, no URL available
+      }
       if (account.accountHandle) {
         const username = account.accountHandle.replace('@', '');
         return `https://www.tiktok.com/@${username}/video/${postId}`;
