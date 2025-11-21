@@ -8,18 +8,36 @@ import { BrandDNA, KnowledgeBase, ProductService, CaseStudy, BusinessMetric, Rec
 import { toast } from 'sonner'
 import { BrandedLoading } from '@/components/ui/branded-loading'
 import { BusinessContextForm } from '@/components/forms/brand-dna/business-context-form'
-import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { FiltersSearch } from '@/components/ui/filters-search'
 import { PageHeader } from '@/components/ui/page-header'
 import { Globe, Package, Award, TrendingUp, Newspaper, FileText, Database } from 'lucide-react'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
+
+// Provisional item types
+interface ProvisionalProduct extends ProductService {
+  _provisional?: boolean
+  _provisionalId?: string
+}
+
+interface ProvisionalCaseStudy extends CaseStudy {
+  _provisional?: boolean
+  _provisionalId?: string
+}
+
+interface ProvisionalMetric extends BusinessMetric {
+  _provisional?: boolean
+  _provisionalId?: string
+}
+
+interface ProvisionalNews extends RecentNews {
+  _provisional?: boolean
+  _provisionalId?: string
+}
+
+interface ProvisionalAsset extends ContentAsset {
+  _provisional?: boolean
+  _provisionalId?: string
+}
 
 export default function KnowledgeBasePage() {
   const { currentWorkspace } = useWorkspace()
@@ -27,14 +45,6 @@ export default function KnowledgeBasePage() {
   const [isLoading, setIsLoading] = useState(true)
   const [, setIsSaving] = useState(false)
   const [isSyncing, setIsSyncing] = useState(false)
-  const [syncPreviewOpen, setSyncPreviewOpen] = useState(false)
-  const [syncPreviewData, setSyncPreviewData] = useState<{
-    products: ProductService[]
-    caseStudies: CaseStudy[]
-    metrics: BusinessMetric[]
-    recentNews: RecentNews[]
-    contentAssets: ContentAsset[]
-  } | null>(null)
   const [websiteUrl, setWebsiteUrl] = useState<string>('')
   
   // Business Context form data
@@ -43,6 +53,13 @@ export default function KnowledgeBasePage() {
   const [metrics, setMetrics] = useState<BusinessMetric[]>([])
   const [recentNews, setRecentNews] = useState<RecentNews[]>([])
   const [contentAssets, setContentAssets] = useState<ContentAsset[]>([])
+
+  // Provisional items (pending review)
+  const [provisionalProducts, setProvisionalProducts] = useState<ProvisionalProduct[]>([])
+  const [provisionalCaseStudies, setProvisionalCaseStudies] = useState<ProvisionalCaseStudy[]>([])
+  const [provisionalMetrics, setProvisionalMetrics] = useState<ProvisionalMetric[]>([])
+  const [provisionalNews, setProvisionalNews] = useState<ProvisionalNews[]>([])
+  const [provisionalAssets, setProvisionalAssets] = useState<ProvisionalAsset[]>([])
 
   // Filter state
   const [searchQuery, setSearchQuery] = useState('')
@@ -143,11 +160,92 @@ export default function KnowledgeBasePage() {
       const result = await response.json()
       const extractedData = result.data
 
-      // Show preview dialog
-      setSyncPreviewData(extractedData)
-      setSyncPreviewOpen(true)
-      
-      toast.success(`Found ${extractedData.products.length} products, ${extractedData.caseStudies.length} case studies, ${extractedData.metrics.length} metrics, ${extractedData.recentNews.length} news items, and ${extractedData.contentAssets.length} assets`)
+      // Check for duplicates against both existing and provisional items
+      const existingProductNames = new Set([
+        ...products.map(p => p.name.toLowerCase()),
+        ...provisionalProducts.map(p => p.name.toLowerCase())
+      ])
+      const existingCaseStudyNames = new Set([
+        ...caseStudies.map(cs => cs.customerName.toLowerCase()),
+        ...provisionalCaseStudies.map(cs => cs.customerName.toLowerCase())
+      ])
+      const existingMetrics = new Set([
+        ...metrics.map(m => m.description.toLowerCase()),
+        ...provisionalMetrics.map(m => m.description.toLowerCase())
+      ])
+      const existingNewsHeadlines = new Set([
+        ...recentNews.map(n => n.headline.toLowerCase()),
+        ...provisionalNews.map(n => n.headline.toLowerCase())
+      ])
+      const existingAssetTitles = new Set([
+        ...contentAssets.map(a => a.title.toLowerCase()),
+        ...provisionalAssets.map(a => a.title.toLowerCase())
+      ])
+
+      // Filter out duplicates and create provisional items
+      const newProducts = extractedData.products
+        .filter((p: ProductService) => !existingProductNames.has(p.name.toLowerCase()))
+        .map((p: ProductService): ProvisionalProduct => ({
+          ...p,
+          _provisional: true,
+          _provisionalId: `provisional-product-${Date.now()}-${Math.random()}`
+        }))
+
+      const newCaseStudies = extractedData.caseStudies
+        .filter((cs: CaseStudy) => !existingCaseStudyNames.has(cs.customerName.toLowerCase()))
+        .map((cs: CaseStudy): ProvisionalCaseStudy => ({
+          ...cs,
+          _provisional: true,
+          _provisionalId: `provisional-casestudy-${Date.now()}-${Math.random()}`
+        }))
+
+      const newMetrics = extractedData.metrics
+        .filter((m: BusinessMetric) => !existingMetrics.has(m.description.toLowerCase()))
+        .map((m: BusinessMetric): ProvisionalMetric => ({
+          ...m,
+          _provisional: true,
+          _provisionalId: `provisional-metric-${Date.now()}-${Math.random()}`
+        }))
+
+      const newNews = extractedData.recentNews
+        .filter((n: RecentNews) => !existingNewsHeadlines.has(n.headline.toLowerCase()))
+        .map((n: RecentNews): ProvisionalNews => ({
+          ...n,
+          _provisional: true,
+          _provisionalId: `provisional-news-${Date.now()}-${Math.random()}`
+        }))
+
+      const newAssets = extractedData.contentAssets
+        .filter((a: ContentAsset) => !existingAssetTitles.has(a.title.toLowerCase()))
+        .map((a: ContentAsset): ProvisionalAsset => ({
+          ...a,
+          _provisional: true,
+          _provisionalId: `provisional-asset-${Date.now()}-${Math.random()}`
+        }))
+
+      // Add to provisional lists
+      if (newProducts.length > 0) {
+        setProvisionalProducts([...newProducts, ...provisionalProducts])
+      }
+      if (newCaseStudies.length > 0) {
+        setProvisionalCaseStudies([...newCaseStudies, ...provisionalCaseStudies])
+      }
+      if (newMetrics.length > 0) {
+        setProvisionalMetrics([...newMetrics, ...provisionalMetrics])
+      }
+      if (newNews.length > 0) {
+        setProvisionalNews([...newNews, ...provisionalNews])
+      }
+      if (newAssets.length > 0) {
+        setProvisionalAssets([...newAssets, ...provisionalAssets])
+      }
+
+      const totalNew = newProducts.length + newCaseStudies.length + newMetrics.length + newNews.length + newAssets.length
+      if (totalNew > 0) {
+        toast.success(`Found ${totalNew} new item${totalNew > 1 ? 's' : ''}. Review and accept them in the table below.`)
+      } else {
+        toast.info('All items from your website already exist in your knowledge base')
+      }
     } catch (error) {
       console.error('Error syncing knowledge base:', error)
       toast.error(error instanceof Error ? error.message : 'Failed to sync knowledge base')
@@ -156,91 +254,104 @@ export default function KnowledgeBasePage() {
     }
   }
 
-  // Apply synced data and auto-save to knowledge_base collection
-  const handleApplySyncData = async () => {
-    if (!syncPreviewData || !currentWorkspace) return
-
-    setIsSaving(true)
+  // Accept provisional items
+  const handleAcceptProvisional = async (
+    type: 'product' | 'caseStudy' | 'metric' | 'news' | 'asset',
+    provisionalId: string
+  ) => {
     try {
-      // Merge with existing data (don't overwrite, add new items)
-      const existingProductNames = new Set(products.map(p => p.name.toLowerCase()))
-      const existingCaseStudyNames = new Set(caseStudies.map(cs => cs.customerName.toLowerCase()))
-      const existingMetrics = new Set(metrics.map(m => m.description.toLowerCase()))
-      const existingNewsHeadlines = new Set(recentNews.map(n => n.headline.toLowerCase()))
-      const existingAssetTitles = new Set(contentAssets.map(a => a.title.toLowerCase()))
+      if (type === 'product') {
+        const item = provisionalProducts.find(p => p._provisionalId === provisionalId)
+        if (!item) return
 
-      const newProducts = syncPreviewData.products.filter(p => !existingProductNames.has(p.name.toLowerCase()))
-      const newCaseStudies = syncPreviewData.caseStudies.filter(cs => !existingCaseStudyNames.has(cs.customerName.toLowerCase()))
-      const newMetrics = syncPreviewData.metrics.filter(m => !existingMetrics.has(m.description.toLowerCase()))
-      const newNews = syncPreviewData.recentNews.filter(n => !existingNewsHeadlines.has(n.headline.toLowerCase()))
-      const newAssets = syncPreviewData.contentAssets.filter(a => !existingAssetTitles.has(a.title.toLowerCase()))
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
+        const { _provisional, _provisionalId, ...cleanItem } = item
+        const updatedProducts = [cleanItem, ...products]
+        setProducts(updatedProducts)
+        setProvisionalProducts(provisionalProducts.filter(p => p._provisionalId !== provisionalId))
+        await handleSave(true)
+        toast.success(`Added "${cleanItem.name}" to your products`)
+      } else if (type === 'caseStudy') {
+        const item = provisionalCaseStudies.find(cs => cs._provisionalId === provisionalId)
+        if (!item) return
 
-      // Update state
-      const updatedProducts = [...products, ...newProducts]
-      const updatedCaseStudies = [...caseStudies, ...newCaseStudies]
-      const updatedMetrics = [...metrics, ...newMetrics]
-      const updatedNews = [...recentNews, ...newNews]
-      const updatedAssets = [...contentAssets, ...newAssets]
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
+        const { _provisional, _provisionalId, ...cleanItem } = item
+        const updatedCaseStudies = [cleanItem, ...caseStudies]
+        setCaseStudies(updatedCaseStudies)
+        setProvisionalCaseStudies(provisionalCaseStudies.filter(cs => cs._provisionalId !== provisionalId))
+        await handleSave(true)
+        toast.success(`Added "${cleanItem.customerName}" to your case studies`)
+      } else if (type === 'metric') {
+        const item = provisionalMetrics.find(m => m._provisionalId === provisionalId)
+        if (!item) return
 
-      setProducts(updatedProducts)
-      setCaseStudies(updatedCaseStudies)
-      setMetrics(updatedMetrics)
-      setRecentNews(updatedNews)
-      setContentAssets(updatedAssets)
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
+        const { _provisional, _provisionalId, ...cleanItem } = item
+        const updatedMetrics = [cleanItem, ...metrics]
+        setMetrics(updatedMetrics)
+        setProvisionalMetrics(provisionalMetrics.filter(m => m._provisionalId !== provisionalId))
+        await handleSave(true)
+        toast.success('Added metric to your knowledge base')
+      } else if (type === 'news') {
+        const item = provisionalNews.find(n => n._provisionalId === provisionalId)
+        if (!item) return
 
-      // Auto-save to knowledge_base collection
-      const kbDoc = await DatabaseService.getDoc(
-        `knowledge_base/${currentWorkspace.id}`
-      )
-      
-      let kb: Partial<KnowledgeBase> = {
-        workspaceId: currentWorkspace.id,
-        updatedAt: new Date(),
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
+        const { _provisional, _provisionalId, ...cleanItem } = item
+        const updatedNews = [cleanItem, ...recentNews]
+        setRecentNews(updatedNews)
+        setProvisionalNews(provisionalNews.filter(n => n._provisionalId !== provisionalId))
+        await handleSave(true)
+        toast.success(`Added "${cleanItem.headline}" to your news`)
+      } else if (type === 'asset') {
+        const item = provisionalAssets.find(a => a._provisionalId === provisionalId)
+        if (!item) return
+
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
+        const { _provisional, _provisionalId, ...cleanItem } = item
+        const updatedAssets = [cleanItem, ...contentAssets]
+        setContentAssets(updatedAssets)
+        setProvisionalAssets(provisionalAssets.filter(a => a._provisionalId !== provisionalId))
+        await handleSave(true)
+        toast.success(`Added "${cleanItem.title}" to your content assets`)
       }
-
-      if (kbDoc.exists()) {
-        kb = kbDoc.data() as KnowledgeBase
-        kb.updatedAt = new Date()
-      } else {
-        kb.createdAt = new Date()
-      }
-
-      // Update knowledge base fields with merged data
-      if (updatedProducts.length > 0) kb.products = updatedProducts
-      else delete kb.products
-      
-      if (updatedCaseStudies.length > 0) kb.caseStudies = updatedCaseStudies
-      else delete kb.caseStudies
-      
-      if (updatedMetrics.length > 0) kb.metrics = updatedMetrics
-      else delete kb.metrics
-      
-      if (updatedNews.length > 0) kb.recentNews = updatedNews
-      else delete kb.recentNews
-      
-      if (updatedAssets.length > 0) kb.contentAssets = updatedAssets
-      else delete kb.contentAssets
-
-      // Save to knowledge_base collection
-      await DatabaseService.setDoc(
-        `knowledge_base/${currentWorkspace.id}`,
-        kb as unknown as Record<string, unknown>
-      )
-
-      setSyncPreviewOpen(false)
-      setSyncPreviewData(null)
-      
-      toast.success(`Added and saved ${newProducts.length} products, ${newCaseStudies.length} case studies, ${newMetrics.length} metrics, ${newNews.length} news items, and ${newAssets.length} assets`)
     } catch (error) {
-      console.error('Error applying sync data:', error)
-      toast.error('Failed to save synced data')
-    } finally {
-      setIsSaving(false)
+      console.error('Error accepting provisional item:', error)
+      toast.error('Failed to add item')
+    }
+  }
+
+  // Discard provisional items
+  const handleDiscardProvisional = (
+    type: 'product' | 'caseStudy' | 'metric' | 'news' | 'asset',
+    provisionalId: string
+  ) => {
+    if (type === 'product') {
+      const item = provisionalProducts.find(p => p._provisionalId === provisionalId)
+      setProvisionalProducts(provisionalProducts.filter(p => p._provisionalId !== provisionalId))
+      if (item) toast.success(`Discarded "${item.name}"`)
+    } else if (type === 'caseStudy') {
+      const item = provisionalCaseStudies.find(cs => cs._provisionalId === provisionalId)
+      setProvisionalCaseStudies(provisionalCaseStudies.filter(cs => cs._provisionalId !== provisionalId))
+      if (item) toast.success(`Discarded "${item.customerName}"`)
+    } else if (type === 'metric') {
+      const item = provisionalMetrics.find(m => m._provisionalId === provisionalId)
+      setProvisionalMetrics(provisionalMetrics.filter(m => m._provisionalId !== provisionalId))
+      if (item) toast.success('Discarded metric')
+    } else if (type === 'news') {
+      const item = provisionalNews.find(n => n._provisionalId === provisionalId)
+      setProvisionalNews(provisionalNews.filter(n => n._provisionalId !== provisionalId))
+      if (item) toast.success(`Discarded "${item.headline}"`)
+    } else if (type === 'asset') {
+      const item = provisionalAssets.find(a => a._provisionalId === provisionalId)
+      setProvisionalAssets(provisionalAssets.filter(a => a._provisionalId !== provisionalId))
+      if (item) toast.success(`Discarded "${item.title}"`)
     }
   }
 
   // Save knowledge base data to knowledge_base collection
-  const handleSave = async () => {
+  const handleSave = async (suppressToast?: boolean) => {
     if (!currentWorkspace) return
 
     setIsSaving(true)
@@ -284,7 +395,9 @@ export default function KnowledgeBasePage() {
         kb as unknown as Record<string, unknown>
       )
 
-      toast.success('Knowledge base saved successfully!')
+      if (!suppressToast) {
+        toast.success('Knowledge base saved successfully!')
+      }
     } catch (error) {
       console.error('Error saving knowledge base:', error)
       toast.error('Failed to save knowledge base')
@@ -455,6 +568,11 @@ export default function KnowledgeBasePage() {
           metrics={metrics}
           recentNews={recentNews}
           contentAssets={contentAssets}
+          provisionalProducts={provisionalProducts}
+          provisionalCaseStudies={provisionalCaseStudies}
+          provisionalMetrics={provisionalMetrics}
+          provisionalNews={provisionalNews}
+          provisionalAssets={provisionalAssets}
           onProductsChange={(newProducts) => {
             setProducts(newProducts)
           }}
@@ -470,6 +588,8 @@ export default function KnowledgeBasePage() {
           onContentAssetsChange={(newAssets) => {
             setContentAssets(newAssets)
           }}
+          onAcceptProvisional={handleAcceptProvisional}
+          onDiscardProvisional={handleDiscardProvisional}
           onSave={handleSave}
           searchQuery={searchQuery}
           typeFilter={typeFilter}
@@ -478,125 +598,6 @@ export default function KnowledgeBasePage() {
           onSyncFromWebsite={websiteUrl ? handleSyncFromWebsite : undefined}
           isSyncing={isSyncing}
         />
-
-        {/* Sync Preview Dialog */}
-        <Dialog open={syncPreviewOpen} onOpenChange={setSyncPreviewOpen}>
-          <DialogContent className="max-w-3xl max-h-[80vh] overflow-y-auto">
-            <DialogHeader>
-              <DialogTitle>Review Synced Data</DialogTitle>
-              <DialogDescription>
-                Review the data extracted from your website. New items will be added to your existing knowledge base.
-              </DialogDescription>
-            </DialogHeader>
-            {syncPreviewData && (
-              <div className="space-y-6 mt-4">
-                <div>
-                  <h3 className="font-semibold text-sm mb-2">Products ({syncPreviewData.products.length})</h3>
-                  {syncPreviewData.products.length > 0 ? (
-                    <div className="space-y-2 max-h-32 overflow-y-auto">
-                      {syncPreviewData.products.slice(0, 5).map((p, idx) => (
-                        <div key={idx} className="text-sm text-gray-700 p-2 bg-gray-50 rounded">
-                          <span className="font-medium">{p.name}</span>
-                          {p.description && <span className="text-gray-500 ml-2">- {p.description.substring(0, 50)}...</span>}
-                        </div>
-                      ))}
-                      {syncPreviewData.products.length > 5 && (
-                        <p className="text-xs text-gray-500">+{syncPreviewData.products.length - 5} more</p>
-                      )}
-                    </div>
-                  ) : (
-                    <p className="text-sm text-gray-500">No products found</p>
-                  )}
-                </div>
-
-                <div>
-                  <h3 className="font-semibold text-sm mb-2">Case Studies ({syncPreviewData.caseStudies.length})</h3>
-                  {syncPreviewData.caseStudies.length > 0 ? (
-                    <div className="space-y-2 max-h-32 overflow-y-auto">
-                      {syncPreviewData.caseStudies.slice(0, 5).map((cs, idx) => (
-                        <div key={idx} className="text-sm text-gray-700 p-2 bg-gray-50 rounded">
-                          <span className="font-medium">{cs.customerName}</span>
-                          {cs.industry && <span className="text-gray-500 ml-2">- {cs.industry}</span>}
-                        </div>
-                      ))}
-                      {syncPreviewData.caseStudies.length > 5 && (
-                        <p className="text-xs text-gray-500">+{syncPreviewData.caseStudies.length - 5} more</p>
-                      )}
-                    </div>
-                  ) : (
-                    <p className="text-sm text-gray-500">No case studies found</p>
-                  )}
-                </div>
-
-                <div>
-                  <h3 className="font-semibold text-sm mb-2">Metrics ({syncPreviewData.metrics.length})</h3>
-                  {syncPreviewData.metrics.length > 0 ? (
-                    <div className="space-y-2 max-h-32 overflow-y-auto">
-                      {syncPreviewData.metrics.slice(0, 5).map((m, idx) => (
-                        <div key={idx} className="text-sm text-gray-700 p-2 bg-gray-50 rounded">
-                          {m.description}
-                        </div>
-                      ))}
-                      {syncPreviewData.metrics.length > 5 && (
-                        <p className="text-xs text-gray-500">+{syncPreviewData.metrics.length - 5} more</p>
-                      )}
-                    </div>
-                  ) : (
-                    <p className="text-sm text-gray-500">No metrics found</p>
-                  )}
-                </div>
-
-                <div>
-                  <h3 className="font-semibold text-sm mb-2">News ({syncPreviewData.recentNews.length})</h3>
-                  {syncPreviewData.recentNews.length > 0 ? (
-                    <div className="space-y-2 max-h-32 overflow-y-auto">
-                      {syncPreviewData.recentNews.slice(0, 5).map((n, idx) => (
-                        <div key={idx} className="text-sm text-gray-700 p-2 bg-gray-50 rounded">
-                          <span className="font-medium">{n.headline}</span>
-                        </div>
-                      ))}
-                      {syncPreviewData.recentNews.length > 5 && (
-                        <p className="text-xs text-gray-500">+{syncPreviewData.recentNews.length - 5} more</p>
-                      )}
-                    </div>
-                  ) : (
-                    <p className="text-sm text-gray-500">No news found</p>
-                  )}
-                </div>
-
-                <div>
-                  <h3 className="font-semibold text-sm mb-2">Content Assets ({syncPreviewData.contentAssets.length})</h3>
-                  {syncPreviewData.contentAssets.length > 0 ? (
-                    <div className="space-y-2 max-h-32 overflow-y-auto">
-                      {syncPreviewData.contentAssets.slice(0, 5).map((a, idx) => (
-                        <div key={idx} className="text-sm text-gray-700 p-2 bg-gray-50 rounded">
-                          <span className="font-medium">{a.title}</span>
-                          <span className="text-gray-500 ml-2">({a.type})</span>
-                        </div>
-                      ))}
-                      {syncPreviewData.contentAssets.length > 5 && (
-                        <p className="text-xs text-gray-500">+{syncPreviewData.contentAssets.length - 5} more</p>
-                      )}
-                    </div>
-                  ) : (
-                    <p className="text-sm text-gray-500">No assets found</p>
-                  )}
-                </div>
-              </div>
-            )}
-            <div className="flex justify-end gap-2 mt-6">
-              <Button variant="outline" onClick={() => {
-                setSyncPreviewOpen(false)
-                setSyncPreviewData(null)
-              }}>
-                Cancel
-              </Button>
-              <Button onClick={handleApplySyncData}>
-                Apply Changes
-              </Button>
-            </div>
-          </DialogContent>
-        </Dialog>
       </div>
     </div>
   )
