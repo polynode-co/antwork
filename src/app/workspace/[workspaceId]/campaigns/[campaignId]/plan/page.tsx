@@ -26,7 +26,9 @@ import {
   Palette,
   MessageSquare,
   Users,
-  Hash
+  Hash,
+  CheckCircle2,
+  XCircle
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -42,6 +44,24 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/components/ui/textarea'
 import { FixedActionButton } from '@/components/ui/fixed-action-button'
 import { MultiSelect } from '@/components/ui/multi-select'
+import {
+  Carousel,
+  CarouselContent,
+  CarouselItem,
+  CarouselNext,
+  CarouselPrevious,
+  type CarouselApi,
+} from '@/components/ui/carousel'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
 
 interface PlannedPost {
   scheduledFor: string
@@ -302,7 +322,6 @@ export default function CampaignPlanPage() {
   const { user } = useAuth()
   
   const [loading, setLoading] = useState(true)
-  const [generating, setGenerating] = useState(false)
   const [saving, setSaving] = useState(false)
   const [plan, setPlan] = useState<CampaignPlan | null>(null)
   const [campaign, setCampaign] = useState<Campaign | null>(null)
@@ -312,6 +331,13 @@ export default function CampaignPlanPage() {
   const [generationProgress, setGenerationProgress] = useState({ current: 0, total: 0 })
   const [planApproved, setPlanApproved] = useState(false)
   const hasLoadedPlan = React.useRef(false)
+  const [carouselApi, setCarouselApi] = useState<CarouselApi>()
+  const [currentSlide, setCurrentSlide] = useState(0)
+  const [postDecisions, setPostDecisions] = useState<Map<number, 'accept' | 'discard'>>(new Map())
+  const [savedPostDecisions, setSavedPostDecisions] = useState<Map<number, 'accept' | 'discard'>>(new Map())
+  const [savedDescription, setSavedDescription] = useState<string>('')
+  const [showUnsavedChangesDialog, setShowUnsavedChangesDialog] = useState(false)
+  const [pendingNavigation, setPendingNavigation] = useState<string | null>(null)
   
   // Get connected social accounts
   const { socialAccounts: allSocialAccounts } = useSocialAccounts()
@@ -387,74 +413,11 @@ export default function CampaignPlanPage() {
       setCampaign(foundCampaign)
     } else if (campaigns.length > 0) {
       // Only redirect if we've loaded campaigns and didn't find it
+      // Don't check unsaved changes for this redirect as it's automatic
       router.push(`/workspace/${workspaceId}/campaigns`)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [campaignId, workspaceId, campaigns, workspaceLoading])
-
-  const generatePlan = React.useCallback(async () => {
-    if (!campaign || !user) return
-
-    try {
-      setGenerating(true)
-      
-      // Get platforms from campaign settings or default
-      const platforms = (campaign.settings?.platforms as string[] | undefined) || ['x', 'linkedin']
-      
-      const response = await fetch(`/api/campaigns/${campaignId}/plan`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          userId: user.uid,
-          workspaceId,
-          platforms,
-        }),
-      })
-
-      if (!response.ok) {
-        const error = await response.json()
-        throw new Error(error.error || 'Failed to generate plan')
-      }
-
-      const data = await response.json()
-      // Normalize plan data: convert arrays to single values for single-selection fields
-      const normalizedPlan = {
-        ...data.plan,
-        // Handle backward compatibility: use description if available, fallback to strategy
-        description: data.plan.description || data.plan.strategy || '',
-        posts: data.plan.posts.map((post: {
-          scheduledFor: string;
-          suggestedTime?: string;
-          postStructure?: string | string[];
-          theme?: string | string[];
-          primaryPurpose?: string | string[];
-          toneOfVoice?: string | string[];
-          platforms?: string[];
-          format?: string[];
-          length?: string;
-          targetAudience?: string | string[];
-          includeHashtags?: boolean;
-        }) => ({
-          ...post,
-          postStructure: Array.isArray(post.postStructure) ? post.postStructure[0] || '' : post.postStructure || '',
-          theme: Array.isArray(post.theme) ? post.theme[0] || '' : post.theme || '',
-          primaryPurpose: Array.isArray(post.primaryPurpose) ? post.primaryPurpose[0] || '' : post.primaryPurpose || '',
-          toneOfVoice: Array.isArray(post.toneOfVoice) ? post.toneOfVoice[0] || '' : post.toneOfVoice || '',
-          includeHashtags: typeof post.includeHashtags === 'boolean' ? post.includeHashtags : undefined,
-        }))
-      }
-      setPlan(normalizedPlan)
-      toast.success('Campaign plan generated successfully')
-    } catch (error) {
-      console.error('Error generating plan:', error)
-      toast.error(error instanceof Error ? error.message : 'Failed to generate campaign plan')
-    } finally {
-      setGenerating(false)
-      setLoading(false)
-    }
-  }, [campaign, campaignId, user, workspaceId])
 
   // Load or generate plan
   useEffect(() => {
@@ -489,7 +452,6 @@ export default function CampaignPlanPage() {
           // Plan has been approved - block access
           setPlanApproved(true)
           setLoading(false)
-          setGenerating(false)
           return
         }
         if (response.ok) {
@@ -522,8 +484,19 @@ export default function CampaignPlanPage() {
               }))
             }
             setPlan(normalizedPlan)
+            // Load saved postDecisions if they exist
+            if (data.postDecisions) {
+              const decisionsMap = new Map<number, 'accept' | 'discard'>()
+              Object.entries(data.postDecisions).forEach(([index, decision]) => {
+                decisionsMap.set(parseInt(index), decision as 'accept' | 'discard')
+              })
+              setPostDecisions(decisionsMap)
+              setSavedPostDecisions(decisionsMap)
+            } else {
+              setSavedPostDecisions(new Map())
+            }
+            setSavedDescription(normalizedPlan.description)
             setLoading(false)
-            setGenerating(false)
             return
           }
         } else {
@@ -537,7 +510,7 @@ export default function CampaignPlanPage() {
           // Get platforms from campaign settings or default
           const platforms = (campaign.settings?.platforms as string[] | undefined) || ['x', 'linkedin']
           
-          setGenerating(true)
+          setLoading(true)
           const generateResponse = await fetch(`/api/campaigns/${campaignId}/plan`, {
             method: 'POST',
             headers: {
@@ -579,8 +552,8 @@ export default function CampaignPlanPage() {
               }))
             }
             setPlan(normalizedPlan)
+            setSavedDescription(normalizedPlan.description)
             setLoading(false)
-            setGenerating(false)
             toast.success('Campaign plan generated successfully')
             return
           } else {
@@ -591,13 +564,11 @@ export default function CampaignPlanPage() {
           // Campaign doesn't have postFrequency - can't generate plan
           console.warn('Campaign does not have postFrequency, cannot generate plan')
           setLoading(false)
-          setGenerating(false)
         }
       } catch (error) {
         console.error('Error loading plan:', error)
         toast.error(error instanceof Error ? error.message : 'Failed to load campaign plan')
         setLoading(false)
-        setGenerating(false)
         // Reset flag on error so user can retry
         hasLoadedPlan.current = false
       }
@@ -607,12 +578,100 @@ export default function CampaignPlanPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [campaignId, user?.uid, workspaceId, campaign, workspaceLoading])
 
-  // Update loading state when generating changes
+  // Track carousel slide changes
   useEffect(() => {
-    if (generating) {
-      setLoading(true)
+    if (!carouselApi) {
+      return
     }
-  }, [generating])
+
+    setCurrentSlide(carouselApi.selectedScrollSnap())
+
+    carouselApi.on('select', () => {
+      setCurrentSlide(carouselApi.selectedScrollSnap())
+    })
+  }, [carouselApi])
+
+  // Check if there are unsaved changes
+  const hasUnsavedChanges = React.useMemo(() => {
+    if (!plan) return false
+    
+    // Check if description changed
+    if (plan.description !== savedDescription) return true
+    
+    // Check if postDecisions changed
+    if (postDecisions.size !== savedPostDecisions.size) return true
+    
+    for (const [index, decision] of Array.from(postDecisions.entries())) {
+      if (savedPostDecisions.get(index) !== decision) return true
+    }
+    
+    return false
+  }, [plan, postDecisions, savedPostDecisions, savedDescription])
+
+  // Navigation handler that checks for unsaved changes
+  const handleNavigation = (url: string) => {
+    if (hasUnsavedChanges) {
+      setPendingNavigation(url)
+      setShowUnsavedChangesDialog(true)
+    } else {
+      router.push(url)
+    }
+  }
+
+  const handleSaveAndNavigate = async () => {
+    try {
+      await savePlan()
+      setShowUnsavedChangesDialog(false)
+      if (pendingNavigation) {
+        router.push(pendingNavigation)
+        setPendingNavigation(null)
+      }
+    } catch {
+      // Error already handled in savePlan
+    }
+  }
+
+  const handleDiscardAndNavigate = () => {
+    setShowUnsavedChangesDialog(false)
+    if (pendingNavigation) {
+      router.push(pendingNavigation)
+      setPendingNavigation(null)
+    }
+  }
+
+  // Handle browser navigation warning
+  useEffect(() => {
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (hasUnsavedChanges) {
+        e.preventDefault()
+        e.returnValue = 'You have unsaved changes. Are you sure you want to leave?'
+        return e.returnValue
+      }
+    }
+
+    window.addEventListener('beforeunload', handleBeforeUnload)
+    return () => {
+      window.removeEventListener('beforeunload', handleBeforeUnload)
+    }
+  }, [hasUnsavedChanges])
+
+  const handleAcceptPost = (index: number) => {
+    const newDecisions = new Map(postDecisions)
+    newDecisions.set(index, 'accept')
+    setPostDecisions(newDecisions)
+  }
+
+  const handleDiscardPost = (index: number) => {
+    const newDecisions = new Map(postDecisions)
+    newDecisions.set(index, 'discard')
+    setPostDecisions(newDecisions)
+  }
+
+  const handleClearDecision = (index: number) => {
+    const newDecisions = new Map(postDecisions)
+    newDecisions.delete(index)
+    setPostDecisions(newDecisions)
+  }
 
   const savePlan = async (showToast = true) => {
     if (!plan) return
@@ -620,17 +679,30 @@ export default function CampaignPlanPage() {
     try {
       setSaving(true)
       
+      // Convert postDecisions Map to object for storage
+      const postDecisionsObj: Record<string, 'accept' | 'discard'> = {}
+      postDecisions.forEach((decision, index) => {
+        postDecisionsObj[index.toString()] = decision
+      })
+      
       const response = await fetch(`/api/campaigns/${campaignId}/plan`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ plan }),
+        body: JSON.stringify({ 
+          plan,
+          postDecisions: postDecisionsObj,
+        }),
       })
 
       if (!response.ok) {
         throw new Error('Failed to save plan')
       }
+
+      // Update saved state after successful save
+      setSavedPostDecisions(new Map(postDecisions))
+      setSavedDescription(plan.description)
 
       if (showToast) {
         toast.success('Plan saved successfully')
@@ -673,6 +745,20 @@ export default function CampaignPlanPage() {
     
     const updatedPosts = plan.posts.filter((_, i) => i !== index)
     setPlan({ ...plan, posts: updatedPosts, estimatedPosts: updatedPosts.length })
+    
+    // Clear decision for deleted post and reindex remaining decisions
+    const newDecisions = new Map<number, 'accept' | 'discard'>()
+    postDecisions.forEach((decision, oldIndex) => {
+      if (oldIndex < index) {
+        // Keep decisions for posts before the deleted one
+        newDecisions.set(oldIndex, decision)
+      } else if (oldIndex > index) {
+        // Shift decisions for posts after the deleted one
+        newDecisions.set(oldIndex - 1, decision)
+      }
+      // Skip the deleted post's decision
+    })
+    setPostDecisions(newDecisions)
   }
 
   const addPost = () => {
@@ -693,6 +779,15 @@ export default function CampaignPlanPage() {
     }
     
     setPlan({ ...plan, posts: [...plan.posts, newPost], estimatedPosts: plan.posts.length + 1 })
+  }
+
+  // Check if all posts have been resolved (either accepted or discarded)
+  const areAllPostsResolved = (): boolean => {
+    if (!plan || plan.posts.length === 0) return false
+    return plan.posts.every((_, index) => {
+      const decision = postDecisions.get(index)
+      return decision === 'accept' || decision === 'discard'
+    })
   }
 
   // Validate that all posts have all required fields filled
@@ -752,7 +847,20 @@ export default function CampaignPlanPage() {
     try {
       setSaving(true)
       setGeneratingPosts(true)
-      setGenerationProgress({ current: 0, total: plan.posts.length })
+      
+      // Filter to only include accepted posts (exclude discarded ones)
+      const acceptedPosts = plan.posts
+        .map((planPost, index) => ({ planPost, index }))
+        .filter(({ index }) => postDecisions.get(index) === 'accept')
+      
+      if (acceptedPosts.length === 0) {
+        toast.error('No posts to generate. Please accept at least one post.')
+        setSaving(false)
+        setGeneratingPosts(false)
+        return
+      }
+      
+      setGenerationProgress({ current: 0, total: acceptedPosts.length })
       
       // Save plan first (without toast)
       await savePlan(false)
@@ -769,8 +877,8 @@ export default function CampaignPlanPage() {
       const progressRef = { completed: 0, success: 0, errors: 0 }
       const errors: string[] = []
 
-      // Create all generation promises
-      const generationPromises = plan.posts.map(async (planPost, index) => {
+      // Create generation promises only for accepted posts
+      const generationPromises = acceptedPosts.map(async ({ planPost, index }) => {
         try {
           // Log what we're sending for debugging
           console.log(`📤 Sending planPost ${index + 1}:`, {
@@ -804,7 +912,7 @@ export default function CampaignPlanPage() {
           // Update progress as each post completes
           progressRef.completed++
           progressRef.success++
-          setGenerationProgress({ current: progressRef.completed, total: plan.posts.length })
+          setGenerationProgress({ current: progressRef.completed, total: acceptedPosts.length })
           
           return { success: true, index }
         } catch (error) {
@@ -812,7 +920,7 @@ export default function CampaignPlanPage() {
           progressRef.completed++
           progressRef.errors++
           errors.push(`Post ${index + 1}: ${error instanceof Error ? error.message : 'Unknown error'}`)
-          setGenerationProgress({ current: progressRef.completed, total: plan.posts.length })
+          setGenerationProgress({ current: progressRef.completed, total: acceptedPosts.length })
           console.error(`Error generating post ${index + 1}:`, error)
           return { success: false, index, error }
         }
@@ -825,14 +933,14 @@ export default function CampaignPlanPage() {
       const errorCount = progressRef.errors
 
       // Final progress update
-      setGenerationProgress({ current: plan.posts.length, total: plan.posts.length })
+      setGenerationProgress({ current: acceptedPosts.length, total: acceptedPosts.length })
       
       setGeneratingPosts(false)
       
       if (successCount > 0) {
-        const successMessage = successCount === plan.posts.length
-          ? `Successfully generated all ${successCount} posts!`
-          : `Generated ${successCount} out of ${plan.posts.length} posts${errorCount > 0 ? ` (${errorCount} failed)` : ''}`
+        const successMessage = successCount === acceptedPosts.length
+          ? `Successfully generated all ${successCount} accepted posts!`
+          : `Generated ${successCount} out of ${acceptedPosts.length} accepted posts${errorCount > 0 ? ` (${errorCount} failed)` : ''}`
         
         toast.success(successMessage)
         
@@ -852,7 +960,7 @@ export default function CampaignPlanPage() {
         // Small delay to show final progress
         await new Promise(resolve => setTimeout(resolve, 500))
         
-        // Redirect to review page
+        // Redirect to review page (no unsaved changes check needed as we just saved)
         router.push(`/workspace/${workspaceId}/campaigns/${campaignId}/review`)
       } else {
         // Show all errors if all posts failed
@@ -877,7 +985,7 @@ export default function CampaignPlanPage() {
       <div className="container mx-auto px-4 py-8">
         <Button
           variant="ghost"
-          onClick={() => router.push(`/workspace/${workspaceId}/campaigns`)}
+          onClick={() => handleNavigation(`/workspace/${workspaceId}/campaigns`)}
           className="mb-4"
         >
           <ArrowLeft className="h-4 w-4 mr-2" />
@@ -895,7 +1003,7 @@ export default function CampaignPlanPage() {
                 If you need to create a new campaign plan, please create a new campaign.
               </p>
               <Button
-                onClick={() => router.push(`/workspace/${workspaceId}/campaigns/create`)}
+                onClick={() => handleNavigation(`/workspace/${workspaceId}/campaigns/create`)}
                 className="bg-palette-gold text-palette-navy hover:bg-palette-gold/90"
               >
                 Create New Campaign
@@ -907,11 +1015,8 @@ export default function CampaignPlanPage() {
     )
   }
 
-  if (loading || generating || workspaceLoading || !campaign) {
-    const loadingMessage = generating 
-      ? 'Generating campaign plan with AI... This may take a few moments while we analyze your campaign details and Brand DNA'
-      : 'Loading campaign plan...'
-    return <BrandedLoading message={loadingMessage} />
+  if (loading || workspaceLoading || !campaign) {
+    return <BrandedLoading message="Loading campaign plan..." />
   }
 
   if (!plan || !campaign) {
@@ -919,7 +1024,7 @@ export default function CampaignPlanPage() {
       <div className="container mx-auto px-4 py-8">
         <Button
           variant="ghost"
-          onClick={() => router.push(`/workspace/${workspaceId}/campaigns/${campaignId}`)}
+          onClick={() => handleNavigation(`/workspace/${workspaceId}/campaigns/${campaignId}`)}
           className="mb-4"
         >
           <ArrowLeft className="h-4 w-4 mr-2" />
@@ -940,7 +1045,7 @@ export default function CampaignPlanPage() {
       <div className="mb-6">
         <Button
           variant="ghost"
-          onClick={() => router.push(`/workspace/${workspaceId}/campaigns/${campaignId}`)}
+          onClick={() => handleNavigation(`/workspace/${workspaceId}/campaigns/${campaignId}`)}
           className="mb-4"
         >
           <ArrowLeft className="h-4 w-4 mr-2" />
@@ -952,23 +1057,6 @@ export default function CampaignPlanPage() {
             <p className="text-gray-600">{campaign.name}</p>
           </div>
           <div className="flex gap-2">
-            <Button
-              onClick={generatePlan}
-              disabled={generating}
-              className="bg-palette-gold text-palette-navy hover:bg-palette-gold/90 font-semibold shadow-sm hover:shadow-md transition-all"
-            >
-              {generating ? (
-                <>
-                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                  Regenerating...
-                </>
-              ) : (
-                <>
-                  <Sparkles className="h-4 w-4 mr-2" />
-                  Regenerate Plan
-                </>
-              )}
-            </Button>
             <Button
               onClick={() => savePlan()}
               disabled={saving}
@@ -989,15 +1077,6 @@ export default function CampaignPlanPage() {
           </div>
         </div>
       </div>
-
-      {/* Calendar View - Moved to Top */}
-      <ScheduleOverviewCalendar
-        posts={scheduledPosts.filter(p => p.workspaceId === workspaceId)}
-        plannedPosts={plan.posts}
-        campaigns={campaigns.filter(c => c.workspaceId === workspaceId)}
-        campaignId={campaignId}
-        className="mb-6"
-      />
 
       <div className="space-y-1">
         {/* Campaign Description - First Row */}
@@ -1195,11 +1274,52 @@ export default function CampaignPlanPage() {
                 </Button>
               </div>
             </CardHeader>
-            <CardContent className="space-y-4">
-              {plan.posts.map((post, index) => (
-                <Card key={index} className="border-2 border-gray-200 bg-gradient-to-br from-white to-gray-50/50 shadow-md hover:shadow-lg transition-all duration-200 hover:border-palette-gold/30 relative">
+            {/* Dot Navigation */}
+            {plan.posts.length > 0 && (
+              <div className="flex items-center justify-center gap-2 px-12 pb-4">
+                {plan.posts.map((_, index) => {
+                  const decision = postDecisions.get(index)
+                  const isActive = currentSlide === index
+                  
+                  return (
+                    <button
+                      key={index}
+                      onClick={() => carouselApi?.scrollTo(index)}
+                      className={`relative flex items-center justify-center transition-all ${
+                        isActive
+                          ? 'h-8 w-8'
+                          : 'h-2.5 w-2.5'
+                      }`}
+                      aria-label={`Go to post ${index + 1}`}
+                    >
+                      {decision === 'accept' ? (
+                        <CheckCircle2 className={`${isActive ? 'h-6 w-6' : 'h-3 w-3'} text-green-600`} />
+                      ) : decision === 'discard' ? (
+                        <XCircle className={`${isActive ? 'h-6 w-6' : 'h-3 w-3'} text-red-600`} />
+                      ) : (
+                        <div className={`h-2.5 w-2.5 rounded-full transition-all ${
+                          isActive
+                            ? 'bg-palette-gold w-8 h-2.5'
+                            : 'bg-gray-300 hover:bg-gray-400'
+                        }`} />
+                      )}
+                    </button>
+                  )
+                })}
+              </div>
+            )}
+            <CardContent className="px-12">
+              <Carousel className="w-full" setApi={setCarouselApi}>
+                <CarouselContent className="-ml-2 md:-ml-4">
+                  {plan.posts.map((post, index) => {
+                    const isAccepted = postDecisions.get(index) === 'accept'
+                    const isDiscarded = postDecisions.get(index) === 'discard'
+                    const isBlocked = isAccepted || isDiscarded
+                    return (
+                    <CarouselItem key={index} className="pl-6 md:pl-8 pt-4 basis-full">
+                      <Card className={`border-2 ${isAccepted ? 'border-green-200' : isDiscarded ? 'border-red-200' : 'border-gray-200 bg-gradient-to-br from-white to-gray-50/50'} shadow-md hover:shadow-lg transition-all duration-200 ${isBlocked ? '' : 'hover:border-palette-gold/30'} relative`}>
                   {/* Post Number Badge */}
-                  <div className="absolute -top-3 -left-3 bg-palette-gold text-palette-navy rounded-full w-8 h-8 flex items-center justify-center font-bold text-sm shadow-md border-2 border-white">
+                  <div className="absolute -top-3 -left-3 bg-palette-gold text-palette-navy rounded-full min-w-[2rem] h-8 px-2 flex items-center justify-center font-bold text-sm shadow-md border-2 border-white z-10">
                     {index + 1}
                   </div>
                   <CardContent className="py-4 px-5">
@@ -1236,18 +1356,22 @@ export default function CampaignPlanPage() {
                             }}
                             className="hide-picker border-gray-300 bg-gray-100 h-7 text-xs w-auto rounded-full pl-7 pr-3 focus:ring-0 focus-visible:ring-0"
                             autoFocus
+                            disabled={isBlocked}
                           />
                         </div>
                       ) : (
                         <button
                           onClick={() => {
-                            setEditDateTimeValue(new Date(post.scheduledFor).toISOString().split('T')[0])
-                            setEditingDateTime({ postIndex: index, field: 'date' })
+                            if (!isBlocked) {
+                              setEditDateTimeValue(new Date(post.scheduledFor).toISOString().split('T')[0])
+                              setEditingDateTime({ postIndex: index, field: 'date' })
+                            }
                           }}
-                          className="flex items-center gap-2 text-sm font-semibold rounded-lg px-4 py-2 transition-all border-2 bg-palette-gold/10 text-palette-navy border-palette-gold/30 hover:bg-palette-gold/20 hover:border-palette-gold/50 hover:shadow-sm"
-                          title="Click to edit date"
+                          disabled={isBlocked}
+                          className={`flex items-center gap-2 text-sm font-semibold rounded-lg px-4 py-2 transition-all border-2 ${isBlocked ? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed' : 'bg-palette-gold/10 text-palette-navy border-palette-gold/30 hover:bg-palette-gold/20 hover:border-palette-gold/50 hover:shadow-sm'}`}
+                          title={isBlocked ? (isAccepted ? "Post is accepted - clear to edit" : "Post is discarded - clear to edit") : "Click to edit date"}
                         >
-                          <Calendar className="h-4 w-4 text-palette-gold" />
+                          <Calendar className={`h-4 w-4 ${isAccepted ? 'text-gray-400' : 'text-palette-gold'}`} />
                           <span>
                             {new Date(post.scheduledFor).toLocaleDateString('en-US', { 
                               weekday: 'short',
@@ -1296,18 +1420,22 @@ export default function CampaignPlanPage() {
                             }}
                             className="hide-picker border-gray-300 bg-gray-100 h-7 text-xs w-auto rounded-full pl-7 pr-3 focus:ring-0 focus-visible:ring-0"
                             autoFocus
+                            disabled={isBlocked}
                           />
                         </div>
                       ) : (
                         <button
                           onClick={() => {
-                            setEditDateTimeValue(post.suggestedTime || '09:00')
-                            setEditingDateTime({ postIndex: index, field: 'time' })
+                            if (!isBlocked) {
+                              setEditDateTimeValue(post.suggestedTime || '09:00')
+                              setEditingDateTime({ postIndex: index, field: 'time' })
+                            }
                           }}
-                          className="flex items-center gap-2 text-sm font-semibold rounded-lg px-4 py-2 transition-all border-2 bg-white text-palette-navy border-gray-300 hover:bg-gray-50 hover:border-gray-400 hover:shadow-sm"
-                          title="Click to edit time"
+                          disabled={isBlocked}
+                          className={`flex items-center gap-2 text-sm font-semibold rounded-lg px-4 py-2 transition-all border-2 ${isBlocked ? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed' : 'bg-white text-palette-navy border-gray-300 hover:bg-gray-50 hover:border-gray-400 hover:shadow-sm'}`}
+                          title={isBlocked ? (isAccepted ? "Post is accepted - clear to edit" : "Post is discarded - clear to edit") : "Click to edit time"}
                         >
-                          <Clock className="h-4 w-4" />
+                          <Clock className={`h-4 w-4 ${isAccepted ? 'text-gray-400' : ''}`} />
                           <span>
                             {new Date(post.scheduledFor).toLocaleTimeString('en-US', { 
                               hour: '2-digit', 
@@ -1318,7 +1446,7 @@ export default function CampaignPlanPage() {
                       )}
 
                       {/* Platforms in Header - Selectable compact view */}
-                      <div className="flex items-center gap-2.5 ml-2">
+                      <div className={`flex items-center gap-2.5 ml-2 ${isBlocked ? 'pointer-events-none' : ''}`}>
                         {socialAccounts.map(account => {
                           // Check if this specific account is selected (by ID)
                           // Also check for backward compatibility with platform names
@@ -1327,6 +1455,7 @@ export default function CampaignPlanPage() {
                           const isSelected = isSelectedById || isSelectedByPlatform
                           
                           const handleToggle = (accountId: string) => {
+                            if (isBlocked) return
                             let platforms = [...post.platforms]
                             
                             if (isSelected) {
@@ -1372,7 +1501,7 @@ export default function CampaignPlanPage() {
                             updatePost(index, { platforms })
                           }
                           return (
-                            <div key={account.id} className="cursor-pointer">
+                            <div key={account.id} className={isBlocked ? "cursor-not-allowed" : "cursor-pointer"}>
                               <ConnectedSocialAccount
                                 account={account}
                                 selectable={true}
@@ -1381,24 +1510,71 @@ export default function CampaignPlanPage() {
                                 size="sm"
                                 showConnectedDate={false}
                                 hideAccountInfo={true}
+                                disabled={isBlocked}
                               />
                             </div>
                           )
                         })}
                       </div>
 
-                      <Button
-                        size="icon"
-                        variant="ghost"
-                        onClick={() => deletePost(index)}
-                        className="bg-red-50 hover:bg-red-100 h-8 w-8 ml-auto border border-red-200 hover:border-red-300 rounded-lg transition-all"
-                      >
-                        <Trash2 className="h-4 w-4 text-red-600" />
-                      </Button>
+                      <div className="flex items-center gap-2 ml-auto">
+                        {postDecisions.get(index) === 'accept' ? (
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            onClick={() => handleClearDecision(index)}
+                            className="bg-green-50 hover:bg-green-100 h-8 w-8 border border-green-200 hover:border-green-300 rounded-lg transition-all"
+                            title="Clear accept"
+                          >
+                            <CheckCircle2 className="h-4 w-4 text-green-600" />
+                          </Button>
+                        ) : postDecisions.get(index) === 'discard' ? (
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            onClick={() => handleClearDecision(index)}
+                            className="bg-red-50 hover:bg-red-100 h-8 w-8 border border-red-200 hover:border-red-300 rounded-lg transition-all"
+                            title="Clear discard"
+                          >
+                            <XCircle className="h-4 w-4 text-red-600" />
+                          </Button>
+                        ) : (
+                          <>
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              onClick={() => handleAcceptPost(index)}
+                              className="bg-green-50 hover:bg-green-100 h-8 w-8 border border-green-200 hover:border-green-300 rounded-lg transition-all"
+                              title="Accept post"
+                            >
+                              <CheckCircle2 className="h-4 w-4 text-green-600" />
+                            </Button>
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              onClick={() => handleDiscardPost(index)}
+                              className="bg-red-50 hover:bg-red-100 h-8 w-8 border border-red-200 hover:border-red-300 rounded-lg transition-all"
+                              title="Discard post"
+                            >
+                              <XCircle className="h-4 w-4 text-red-600" />
+                            </Button>
+                          </>
+                        )}
+                        <Button
+                          size="icon"
+                          variant="ghost"
+                          onClick={() => deletePost(index)}
+                          disabled={isBlocked}
+                          className={`h-8 w-8 border rounded-lg transition-all ${isBlocked ? 'bg-gray-100 border-gray-200 cursor-not-allowed' : 'bg-red-50 hover:bg-red-100 border-red-200 hover:border-red-300'}`}
+                          title={isBlocked ? (isAccepted ? "Post is accepted - clear to delete" : "Post is discarded - clear to delete") : "Delete post"}
+                        >
+                          <Trash2 className={`h-4 w-4 ${isBlocked ? 'text-gray-400' : 'text-red-600'}`} />
+                        </Button>
+                      </div>
                     </div>
 
                     {/* Grid Layout: 2 columns for better space utilization */}
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className={`grid grid-cols-1 md:grid-cols-2 gap-4 ${isBlocked ? 'pointer-events-none' : ''}`}>
                       {/* Left Column */}
                       <div className="space-y-3">
                         {/* Structure */}
@@ -1410,8 +1586,9 @@ export default function CampaignPlanPage() {
                           <Select
                             value={Array.isArray(post.postStructure) ? post.postStructure[0] || '' : post.postStructure || ''}
                             onValueChange={(value) => updatePost(index, { postStructure: value })}
+                            disabled={isBlocked}
                           >
-                            <SelectTrigger className="flex-1 h-9 text-xs bg-white border-gray-300 hover:border-gray-400 focus:border-gray-500">
+                            <SelectTrigger className="flex-1 h-9 text-xs bg-white border-gray-300 hover:border-gray-400 focus:border-gray-500" disabled={isBlocked}>
                               <SelectValue placeholder="Select structure..." />
                             </SelectTrigger>
                             <SelectContent>
@@ -1435,6 +1612,7 @@ export default function CampaignPlanPage() {
                             placeholder="Select formats..."
                             className="flex-1"
                             disabledOptions={DISABLED_CONTENT_FORMATS}
+                            disabled={isBlocked}
                           />
                         </div>
 
@@ -1447,8 +1625,9 @@ export default function CampaignPlanPage() {
                           <Select
                             value={Array.isArray(post.theme) ? post.theme[0] || '' : post.theme || ''}
                             onValueChange={(value) => updatePost(index, { theme: value })}
+                            disabled={isBlocked}
                           >
-                            <SelectTrigger className="flex-1 h-9 text-xs bg-white border-gray-300 hover:border-gray-400 focus:border-gray-500">
+                            <SelectTrigger className="flex-1 h-9 text-xs bg-white border-gray-300 hover:border-gray-400 focus:border-gray-500" disabled={isBlocked}>
                               <SelectValue placeholder="Select theme..." />
                             </SelectTrigger>
                             <SelectContent>
@@ -1468,8 +1647,9 @@ export default function CampaignPlanPage() {
                           <Select
                             value={post.length}
                             onValueChange={(value) => updatePost(index, { length: value })}
+                            disabled={isBlocked}
                           >
-                            <SelectTrigger className="flex-1 h-9 text-xs bg-white border-gray-300 hover:border-gray-400 focus:border-gray-500">
+                            <SelectTrigger className="flex-1 h-9 text-xs bg-white border-gray-300 hover:border-gray-400 focus:border-gray-500" disabled={isBlocked}>
                               <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
@@ -1492,8 +1672,9 @@ export default function CampaignPlanPage() {
                           <Select
                             value={Array.isArray(post.primaryPurpose) ? post.primaryPurpose[0] || '' : post.primaryPurpose || ''}
                             onValueChange={(value) => updatePost(index, { primaryPurpose: value })}
+                            disabled={isBlocked}
                           >
-                            <SelectTrigger className="flex-1 h-9 text-xs bg-white border-gray-300 hover:border-gray-400 focus:border-gray-500">
+                            <SelectTrigger className="flex-1 h-9 text-xs bg-white border-gray-300 hover:border-gray-400 focus:border-gray-500" disabled={isBlocked}>
                               <SelectValue placeholder="Select purpose..." />
                             </SelectTrigger>
                             <SelectContent>
@@ -1513,8 +1694,9 @@ export default function CampaignPlanPage() {
                           <Select
                             value={Array.isArray(post.toneOfVoice) ? post.toneOfVoice[0] || '' : post.toneOfVoice || ''}
                             onValueChange={(value) => updatePost(index, { toneOfVoice: value })}
+                            disabled={isBlocked}
                           >
-                            <SelectTrigger className="flex-1 h-9 text-xs bg-white border-gray-300 hover:border-gray-400 focus:border-gray-500">
+                            <SelectTrigger className="flex-1 h-9 text-xs bg-white border-gray-300 hover:border-gray-400 focus:border-gray-500" disabled={isBlocked}>
                               <SelectValue placeholder="Select tone..." />
                             </SelectTrigger>
                             <SelectContent>
@@ -1539,6 +1721,7 @@ export default function CampaignPlanPage() {
                             }}
                             placeholder="Enter audience segments..."
                             className="flex-1 h-9 text-xs bg-white border-gray-300 hover:border-gray-400 focus:border-gray-500"
+                            disabled={isBlocked}
                           />
                         </div>
 
@@ -1553,8 +1736,9 @@ export default function CampaignPlanPage() {
                             onValueChange={(value) => {
                               updatePost(index, { includeHashtags: value === 'yes' })
                             }}
+                            disabled={isBlocked}
                           >
-                            <SelectTrigger className="flex-1 h-9 text-xs bg-white border-gray-300 hover:border-gray-400 focus:border-gray-500">
+                            <SelectTrigger className="flex-1 h-9 text-xs bg-white border-gray-300 hover:border-gray-400 focus:border-gray-500" disabled={isBlocked}>
                               <SelectValue placeholder="Select..." />
                             </SelectTrigger>
                             <SelectContent>
@@ -1566,22 +1750,43 @@ export default function CampaignPlanPage() {
                       </div>
                     </div>
                   </CardContent>
-                </Card>
-              ))}
+                      </Card>
+                    </CarouselItem>
+                  )
+                  })}
+                </CarouselContent>
+                <CarouselPrevious className="-left-12 bg-white border-gray-300 hover:bg-gray-50 shadow-md" />
+                <CarouselNext className="-right-12 bg-white border-gray-300 hover:bg-gray-50 shadow-md" />
+              </Carousel>
             </CardContent>
           </Card>
       </div>
 
+      {/* Calendar View */}
+      <ScheduleOverviewCalendar
+        posts={scheduledPosts.filter(p => p.workspaceId === workspaceId && p.campaignId !== campaignId)}
+        plannedPosts={plan.posts.filter((_, index) => postDecisions.get(index) === 'accept')}
+        campaigns={campaigns.filter(c => c.workspaceId === workspaceId)}
+        campaignId={campaignId}
+        className="mt-6"
+      />
+
       {/* Fixed Action Button */}
-      <FixedActionButton
-        onClick={approveAndGenerate}
-        disabled={saving || plan.posts.length === 0 || !isPlanValid()}
-        loading={saving}
-        icon={<CheckCheck className="h-6 w-6" />}
-        title={!isPlanValid() ? "Please fill in all required fields for all posts" : "Approve plan and generate posts"}
-      >
-        {saving ? 'Processing...' : `Approve Plan & Generate Posts (${plan.posts.length})`}
-      </FixedActionButton>
+      {areAllPostsResolved() && (
+        <FixedActionButton
+          onClick={approveAndGenerate}
+          disabled={saving || plan.posts.length === 0 || !isPlanValid()}
+          loading={saving}
+          icon={<CheckCheck className="h-6 w-6" />}
+          title={
+            !isPlanValid() 
+              ? "Please fill in all required fields for all posts" 
+              : "Approve plan and generate posts"
+          }
+        >
+          {saving ? 'Processing...' : `Approve Plan & Generate Posts (${plan.posts.filter((_, index) => postDecisions.get(index) === 'accept').length})`}
+        </FixedActionButton>
+      )}
 
       {/* Generating Posts Modal */}
       <CampaignGenerationOverlay
@@ -1590,6 +1795,26 @@ export default function CampaignPlanPage() {
         currentCount={generationProgress.current}
         message={`Generating post ${generationProgress.current + 1} of ${generationProgress.total}...`}
       />
+
+      {/* Unsaved Changes Warning Dialog */}
+      <AlertDialog open={showUnsavedChangesDialog} onOpenChange={setShowUnsavedChangesDialog}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Unsaved Changes</AlertDialogTitle>
+            <AlertDialogDescription>
+              You have unsaved changes to your campaign plan. Would you like to save them before leaving?
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={handleDiscardAndNavigate}>
+              Discard Changes
+            </AlertDialogCancel>
+            <AlertDialogAction onClick={handleSaveAndNavigate} className="bg-palette-gold text-palette-navy hover:bg-palette-gold/90">
+              Save Changes
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }

@@ -13,6 +13,7 @@ interface MultiSelectProps {
   placeholder?: string;
   className?: string;
   disabledOptions?: string[];
+  disabled?: boolean;
 }
 
 export function MultiSelect({ 
@@ -21,7 +22,8 @@ export function MultiSelect({
   onChange, 
   placeholder = "Select options...", 
   className,
-  disabledOptions = []
+  disabledOptions = [],
+  disabled = false
 }: MultiSelectProps) {
   const [isOpen, setIsOpen] = React.useState(false);
   const dropdownRef = React.useRef<HTMLDivElement>(null);
@@ -56,10 +58,12 @@ export function MultiSelect({
       <Button
         type="button"
         variant="outline"
-        onClick={() => setIsOpen(!isOpen)}
+        onClick={() => !disabled && setIsOpen(!isOpen)}
+        disabled={disabled}
         className={cn(
           "w-full justify-between h-auto min-h-[32px] bg-white/60 border-palette-navy/20 hover:bg-white/60 hover:text-inherit focus:border-palette-navy/20 focus:ring-1 focus:ring-palette-navy/20 focus:outline-none py-1 px-2",
-          value.length === 0 && "text-palette-navy/40"
+          value.length === 0 && "text-palette-navy/40",
+          disabled && "opacity-50 cursor-not-allowed"
         )}
       >
         <div className="flex flex-wrap gap-1 flex-1 text-left">
@@ -90,7 +94,7 @@ export function MultiSelect({
         <ChevronDown className="h-3 w-3 opacity-50" />
       </Button>
 
-      {isOpen && (
+      {isOpen && !disabled && (
         <div className="absolute z-50 w-full mt-1 bg-white border border-palette-navy/20 rounded-md shadow-lg max-h-60 overflow-y-auto">
           {options.map((option) => {
             const isDisabled = disabledOptions.includes(option);
