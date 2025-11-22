@@ -245,16 +245,45 @@ export function CampaignPostsSidebar({
 
         {/* Footer Stats */}
         <div className="mt-auto pt-4 border-t border-white/10">
+          {(() => {
+            const approvedCount = Array.from(reviewDecisions.values()).filter(d => d === 'approve').length
+            const discardedCount = Array.from(reviewDecisions.values()).filter(d => d === 'discard').length
+            const draftCount = Array.from(reviewDecisions.values()).filter(d => d === 'draft').length
+            
+            return (
+              <div className="mb-3 space-y-2">
+                <div className="flex items-center justify-between text-sm">
+                  <div className="flex items-center gap-2">
+                    <CheckCircle2 className="h-4 w-4 text-green-400" />
+                    <span className="text-white/70">Approved</span>
+                  </div>
+                  <span className="font-semibold text-white">{approvedCount}</span>
+                </div>
+                <div className="flex items-center justify-between text-sm">
+                  <div className="flex items-center gap-2">
+                    <XCircle className="h-4 w-4 text-red-400" />
+                    <span className="text-white/70">Discarded</span>
+                  </div>
+                  <span className="font-semibold text-white">{discardedCount}</span>
+                </div>
+                <div className="flex items-center justify-between text-sm">
+                  <div className="flex items-center gap-2">
+                    <FileText className="h-4 w-4 text-blue-400" />
+                    <span className="text-white/70">Marked as Draft</span>
+                  </div>
+                  <span className="font-semibold text-white">{draftCount}</span>
+                </div>
+              </div>
+            )
+          })()}
+          <div className="flex items-center justify-between text-sm mb-2">
+            <span className="text-white/70">Pending Review</span>
+            <span className="font-semibold text-white">{Math.max(0, totalDraftPosts - reviewDecisions.size)}</span>
+          </div>
           <div className="flex items-center justify-between text-sm">
             <span className="text-white/70">Total Posts</span>
             <span className="font-semibold text-white">{posts.length}</span>
           </div>
-          {reviewDecisions.size > 0 && (
-            <div className="flex items-center justify-between text-sm mt-2">
-              <span className="text-white/70">Reviewed</span>
-              <span className="font-semibold text-white">{reviewDecisions.size}</span>
-            </div>
-          )}
         </div>
       </div>
     </div>

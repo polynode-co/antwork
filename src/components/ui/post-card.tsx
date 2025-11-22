@@ -3,6 +3,7 @@
 import React from 'react';
 import Image from 'next/image';
 import { ScheduledPost } from '@/types/database';
+import { getImageUrl } from '@/lib/image-utils';
 
 interface PostCardProps {
   post: ScheduledPost;
@@ -89,15 +90,23 @@ export function PostCard({ post, onClick, className = '' }: PostCardProps) {
               const isImage = /\.(jpg|jpeg|png|gif|webp)$/i.test(url);
               const isVideo = /\.(mp4|mov|avi|webm)$/i.test(url);
               
+              // Use proxy endpoint for Firebase Storage URLs
+              const imageUrl = isImage ? getImageUrl(url) || url : url;
+              
               return (
                 <div key={index} className="relative">
                   {isImage ? (
                     <Image
-                      src={url}
+                      src={imageUrl}
                       alt={`Media ${index + 1}`}
                       width={40}
                       height={40}
                       className="rounded object-cover border border-gray-300"
+                      unoptimized
+                      onError={(e) => {
+                        const target = e.target as HTMLImageElement;
+                        target.style.display = 'none';
+                      }}
                     />
                   ) : isVideo ? (
                     <div className="w-10 h-10 bg-gray-200 rounded flex items-center justify-center border border-gray-300">

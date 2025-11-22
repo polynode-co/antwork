@@ -5,6 +5,7 @@ import { ScheduledPost, SocialAccount } from '@/types/database'
 import { renderBoldText } from '@/lib/utils'
 import Image from 'next/image'
 import { Calendar, Clock, Target, ExternalLink, FileText } from 'lucide-react'
+import { getImageUrl } from '@/lib/image-utils'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
 import { useRouter } from 'next/navigation'
 import { useWorkspace } from '@/contexts/workspace-context'
@@ -265,6 +266,9 @@ export function PostHoverPreview({ post, campaignName, className = '' }: PostHov
                     const isVideo = /\.(mp4|mov|avi|wmv|flv|webm|mkv|m4v|3gp)$/i.test(urlLower)
                     const isImage = /\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i.test(urlLower)
                     
+                    // Use proxy endpoint for Firebase Storage URLs
+                    const imageUrl = isImage ? getImageUrl(url) || url : url
+                    
                     return (
                       <div key={index} className="relative bg-gray-100 aspect-square">
                         {isVideo ? (
@@ -276,11 +280,16 @@ export function PostHoverPreview({ post, campaignName, className = '' }: PostHov
                           />
                         ) : isImage ? (
                           <Image
-                            src={url}
+                            src={imageUrl}
                             alt={`Post media ${index + 1}`}
                             fill
                             className="object-cover"
                             sizes="(max-width: 320px) 160px, 160px"
+                            unoptimized
+                            onError={(e) => {
+                              const target = e.target as HTMLImageElement;
+                              target.style.display = 'none';
+                            }}
                           />
                         ) : (
                           <div className="w-full h-full flex items-center justify-center text-gray-400">
@@ -529,6 +538,9 @@ export function PostHoverPreviewWrapper({
                     const isVideo = /\.(mp4|mov|avi|wmv|flv|webm|mkv|m4v|3gp)$/i.test(urlLower)
                     const isImage = /\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i.test(urlLower)
                     
+                    // Use proxy endpoint for Firebase Storage URLs
+                    const imageUrl = isImage ? getImageUrl(url) || url : url
+                    
                     return (
                       <div key={index} className="relative bg-gray-100 aspect-square">
                         {isVideo ? (
@@ -540,11 +552,16 @@ export function PostHoverPreviewWrapper({
                           />
                         ) : isImage ? (
                           <Image
-                            src={url}
+                            src={imageUrl}
                             alt={`Post media ${index + 1}`}
                             fill
                             className="object-cover"
                             sizes="(max-width: 320px) 160px, 160px"
+                            unoptimized
+                            onError={(e) => {
+                              const target = e.target as HTMLImageElement;
+                              target.style.display = 'none';
+                            }}
                           />
                         ) : (
                           <div className="w-full h-full flex items-center justify-center text-gray-400">
