@@ -6,6 +6,7 @@ import { Home, Search, Plus, MessageCircle, MoreHorizontal, PenLine, Play } from
 import { ScheduledPost, SocialAccount } from '@/types/database'
 import { MOCK_FEED_POSTS, getAvatarColor } from './mock-content'
 import { useVideoHandling } from './use-video-handling'
+import { getImageUrl } from '@/lib/image-utils'
 
 interface PinterestPreviewProps {
   post: ScheduledPost
@@ -145,7 +146,7 @@ export function PinterestPreview({ post, account, mediaTypes, theme = 'dark' }: 
                     ) : (
                       // Image element
                       <Image
-                        src={mediaUrl}
+                        src={getImageUrl(mediaUrl) || mediaUrl}
                         alt="Pin"
                         fill
                         className="object-cover"

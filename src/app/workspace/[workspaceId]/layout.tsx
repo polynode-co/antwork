@@ -72,12 +72,18 @@ export default function WorkspaceLayout({ children }: { children: React.ReactNod
   // Check if current route needs full width (calendar only - compose now uses normal flow)
   const isCalendarPage = pathname?.includes('/calendar') || false
   
+  // Check if current route uses campaign posts sidebar (plan or review pages)
+  const isCampaignPlanOrReviewPage = pathname?.includes('/campaigns/') && (pathname?.includes('/plan') || pathname?.includes('/review')) || false
+  
   return (
     <SidebarProvider>
-      <AppSidebar variant="inset" />
+      {!isCampaignPlanOrReviewPage && <AppSidebar variant="inset" />}
       <SidebarInset>
         <div className={`flex flex-1 flex-col ${isCalendarPage ? 'overflow-hidden h-screen' : 'overflow-auto'} w-full pb-16 md:pb-0`}>
           {isCalendarPage ? (
+            children
+          ) : isCampaignPlanOrReviewPage ? (
+            // Campaign plan/review pages have their own sidebar, so no extra padding
             children
           ) : (
             <div className="px-16 xl:px-20 2xl:px-24 w-full h-full">
@@ -86,7 +92,7 @@ export default function WorkspaceLayout({ children }: { children: React.ReactNod
           )}
         </div>
       </SidebarInset>
-      <MobileBottomNav />
+      {!isCampaignPlanOrReviewPage && <MobileBottomNav />}
     </SidebarProvider>
   )
 }

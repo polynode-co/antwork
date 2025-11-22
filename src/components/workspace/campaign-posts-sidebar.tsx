@@ -1,0 +1,263 @@
+'use client'
+
+import React from 'react'
+import { Calendar, CheckCircle2, XCircle, FileText, CheckCheck, Eye, ArrowLeft } from 'lucide-react'
+import { ScheduledPost } from '@/types/database'
+import { Button } from '@/components/ui/button'
+
+export interface PostReviewDecision {
+  postId: string
+  decision: 'approve' | 'draft' | 'discard' | null
+}
+
+export interface CampaignPostsSidebarProps {
+  posts: ScheduledPost[]
+  selectedPostId: string | null
+  onPostSelect: (postId: string | null) => void
+  onCalendarSelect: () => void
+  showCalendar?: boolean
+  reviewDecisions?: Map<string, 'approve' | 'draft' | 'discard'>
+  title?: string
+  subtitle?: string
+  // Optional props for select all and preview functionality
+  onSelectAll?: () => void
+  selectedPostsCount?: number
+  totalDraftPosts?: number
+  onTogglePreviewMode?: () => void
+  previewMode?: boolean
+  // Optional back button
+  onBack?: () => void
+  backLabel?: string
+}
+
+export function CampaignPostsSidebar({
+  posts,
+  selectedPostId,
+  onPostSelect,
+  onCalendarSelect,
+  showCalendar = true,
+  reviewDecisions = new Map(),
+  title = 'Campaign Posts',
+  subtitle,
+  onSelectAll,
+  selectedPostsCount = 0,
+  totalDraftPosts = 0,
+  onTogglePreviewMode,
+  previewMode = false,
+  onBack,
+  backLabel = 'Back to Campaign',
+}: CampaignPostsSidebarProps) {
+  const sortedPosts = [...posts].sort((a, b) => a.scheduledFor.getTime() - b.scheduledFor.getTime())
+
+  const getPostDecision = (postId: string): 'approve' | 'draft' | 'discard' | null => {
+    return reviewDecisions.get(postId) || null
+  }
+
+  const formatPostDate = (date: Date) => {
+    return date.toLocaleDateString('en-US', {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+    })
+  }
+
+  const formatPostTime = (date: Date) => {
+    return date.toLocaleTimeString('en-US', {
+      hour: '2-digit',
+      minute: '2-digit',
+    })
+  }
+
+  const truncateText = (text: string, maxLength: number = 50) => {
+    if (text.length <= maxLength) return text
+    return text.slice(0, maxLength) + '...'
+  }
+
+  return (
+    <div className="hidden md:flex w-[320px] bg-palette-navy text-white p-8 flex-col relative overflow-hidden">
+      {/* Decorative background pattern */}
+      <div className="absolute inset-0 opacity-5">
+        <div className="absolute top-0 left-0 w-64 h-64 bg-palette-gold rounded-full -translate-x-1/2 -translate-y-1/2"></div>
+        <div className="absolute bottom-0 right-0 w-96 h-96 bg-palette-blue rounded-full translate-x-1/3 translate-y-1/3"></div>
+      </div>
+
+      <div className="relative z-10 flex flex-col h-full">
+        {/* Back Button */}
+        {onBack && (
+          <div className="mb-4">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={onBack}
+              className="text-white hover:bg-white/10 hover:text-white w-full justify-start"
+            >
+              <ArrowLeft className="h-4 w-4 mr-2" />
+              {backLabel}
+            </Button>
+          </div>
+        )}
+
+        {/* Header */}
+        <div className="mb-8">
+          <h1 className="text-2xl font-bold mb-2">{title}</h1>
+          {subtitle && (
+            <p className="text-white/70 text-sm">
+              {subtitle}
+            </p>
+          )}
+        </div>
+
+        {/* Action Buttons */}
+        {(onSelectAll || onTogglePreviewMode) && (
+          <div className="mb-4 flex flex-row gap-2">
+            {onSelectAll && (
+              <Button
+                variant="outline"
+                onClick={onSelectAll}
+                className={`flex-1 border-2 transition-all ${
+                  selectedPostsCount === totalDraftPosts && totalDraftPosts > 0
+                    ? 'bg-palette-gold border-palette-gold text-palette-navy hover:bg-palette-gold/90'
+                    : 'border-white/20 bg-white/10 text-white hover:bg-white/20'
+                }`}
+                size="sm"
+              >
+                <CheckCheck className={`h-4 w-4 mr-2 ${selectedPostsCount === totalDraftPosts && totalDraftPosts > 0 ? 'text-palette-navy' : 'text-white'}`} />
+                {selectedPostsCount > 0 
+                  ? `${selectedPostsCount} selected` 
+                  : 'Select All'}
+              </Button>
+            )}
+            
+            {onTogglePreviewMode && (
+              <Button
+                variant="outline"
+                onClick={onTogglePreviewMode}
+                className={`flex-1 border-2 transition-all ${
+                  previewMode
+                    ? 'bg-blue-500/20 border-blue-400 text-white hover:bg-blue-500/30'
+                    : 'border-white/20 bg-white/10 text-white hover:bg-white/20'
+                }`}
+                size="sm"
+              >
+                {previewMode ? (
+                  <>
+                    <FileText className="h-4 w-4 mr-2" />
+                    Review All
+                  </>
+                ) : (
+                  <>
+                    <Eye className="h-4 w-4 mr-2" />
+                    Preview All
+                  </>
+                )}
+              </Button>
+            )}
+          </div>
+        )}
+
+        {/* Calendar Entry */}
+        {showCalendar && (
+          <div className="mb-4">
+            <div 
+              onClick={onCalendarSelect}
+              className={`flex items-center gap-3 transition-all rounded-lg p-2 -mx-2 cursor-pointer ${
+                selectedPostId === null ? 'bg-white/10' : ''
+              } hover:bg-white/5`}
+            >
+              <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold transition-all ${
+                selectedPostId === null
+                  ? 'bg-palette-gold text-palette-navy' 
+                  : 'bg-white/10 text-white/70'
+              }`}>
+                <Calendar className="h-4 w-4" />
+              </div>
+              <div className="flex-1">
+                <div className={`text-sm font-medium transition-all ${
+                  selectedPostId === null
+                    ? 'text-white' 
+                    : 'text-white/80'
+                }`}>
+                  Calendar View
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Posts List */}
+        <div className="flex-1 overflow-hidden mb-6">
+          <h3 className="text-sm font-semibold mb-4 text-white/90">Posts</h3>
+          <div className="space-y-2">
+            {/* Post Entries */}
+            {sortedPosts.map((post, index) => {
+              const decision = getPostDecision(post.id)
+              const isSelected = selectedPostId === post.id
+              const postText = post.content?.text || 'No content'
+              
+              return (
+                <div 
+                  key={post.id}
+                  onClick={() => onPostSelect(post.id)}
+                  className={`flex items-center gap-2 transition-all rounded-lg p-2 -mx-2 cursor-pointer ${
+                    isSelected ? 'bg-white/10' : ''
+                  } hover:bg-white/5`}
+                >
+                  <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold transition-all flex-shrink-0 ${
+                    isSelected
+                      ? 'bg-palette-gold text-palette-navy' 
+                      : decision === 'approve'
+                      ? 'bg-green-500/30 text-green-300'
+                      : decision === 'discard'
+                      ? 'bg-red-500/30 text-red-300'
+                      : decision === 'draft'
+                      ? 'bg-blue-500/30 text-blue-300'
+                      : 'bg-white/10 text-white/50'
+                  }`}>
+                    {decision === 'approve' ? (
+                      <CheckCircle2 className="h-3 w-3" />
+                    ) : decision === 'discard' ? (
+                      <XCircle className="h-3 w-3" />
+                    ) : decision === 'draft' ? (
+                      <FileText className="h-3 w-3" />
+                    ) : (
+                      index + 1
+                    )}
+                  </div>
+                  <div className="flex-1 min-w-0 flex items-center gap-2">
+                    <div className={`text-xs font-medium transition-all truncate ${
+                      isSelected
+                        ? 'text-white' 
+                        : 'text-white/80'
+                    }`}>
+                      {truncateText(postText, 30)}
+                    </div>
+                    <div className="text-xs text-white/60 flex items-center gap-1 flex-shrink-0">
+                      <span>{formatPostDate(post.scheduledFor)}</span>
+                      <span>•</span>
+                      <span>{formatPostTime(post.scheduledFor)}</span>
+                    </div>
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        </div>
+
+        {/* Footer Stats */}
+        <div className="mt-auto pt-4 border-t border-white/10">
+          <div className="flex items-center justify-between text-sm">
+            <span className="text-white/70">Total Posts</span>
+            <span className="font-semibold text-white">{posts.length}</span>
+          </div>
+          {reviewDecisions.size > 0 && (
+            <div className="flex items-center justify-between text-sm mt-2">
+              <span className="text-white/70">Reviewed</span>
+              <span className="font-semibold text-white">{reviewDecisions.size}</span>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}
+

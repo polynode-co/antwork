@@ -8,6 +8,7 @@ import { ThumbsUp, MessageCircle, Repeat2, Send, Globe, MoreHorizontal, ChevronD
 import { useAuth } from '@/components/auth/auth-context'
 import { useVideoHandling } from './use-video-handling'
 import { getMockContent, MOCK_FEED_POSTS, getAvatarColor } from './mock-content'
+import { getImageUrl } from '@/lib/image-utils'
 
 interface LinkMetadata {
   title?: string
@@ -475,11 +476,12 @@ export function LinkedInPreview({ post, account, mediaTypes, theme = 'light' }: 
               return (
                 <div className="relative bg-gray-100 w-full" style={containerStyle}>
                   <Image
-                    src={imageUrls[0]}
+                    src={getImageUrl(imageUrls[0]) || imageUrls[0]}
                     alt=""
                     fill
                     className="object-cover"
                     sizes="(max-width: 600px) 500px, 500px"
+                    unoptimized
                   />
                 </div>
               )
@@ -489,17 +491,21 @@ export function LinkedInPreview({ post, account, mediaTypes, theme = 'light' }: 
             if (totalImages === 2) {
               return (
                 <div className="grid grid-cols-2 gap-0.5 w-full" style={containerStyle}>
-                  {imageUrls.map((url, index) => (
+                  {imageUrls.map((url, index) => {
+                    const imageUrl = getImageUrl(url) || url
+                    return (
                     <div key={`img-${index}`} className="relative bg-gray-100 w-full h-full">
                       <Image
-                        src={url}
+                        src={imageUrl}
                         alt=""
                         fill
                         className="object-cover"
                         sizes="(max-width: 600px) 250px, 300px"
+                        unoptimized
                       />
                     </div>
-                  ))}
+                    )
+                  })}
                 </div>
               )
             }
@@ -510,24 +516,29 @@ export function LinkedInPreview({ post, account, mediaTypes, theme = 'light' }: 
                 <div className="grid grid-cols-2 gap-0.5 w-full" style={{ ...containerStyle, gridTemplateRows: '1fr 1fr' }}>
                   <div className="relative bg-gray-100 row-span-2 w-full h-full">
                     <Image
-                      src={imageUrls[0]}
+                      src={getImageUrl(imageUrls[0]) || imageUrls[0]}
                       alt=""
                       fill
                       className="object-cover"
                       sizes="(max-width: 600px) 300px, 300px"
+                      unoptimized
                     />
                   </div>
-                  {imageUrls.slice(1, 3).map((url, index) => (
+                  {imageUrls.slice(1, 3).map((url, index) => {
+                    const imageUrl = getImageUrl(url) || url
+                    return (
                     <div key={`img-${index + 1}`} className="relative bg-gray-100 w-full h-full">
                       <Image
-                        src={url}
+                        src={imageUrl}
                         alt=""
                         fill
                         className="object-cover"
                         sizes="(max-width: 600px) 250px, 300px"
+                        unoptimized
                       />
                     </div>
-                  ))}
+                    )
+                  })}
                 </div>
               )
             }
@@ -538,24 +549,29 @@ export function LinkedInPreview({ post, account, mediaTypes, theme = 'light' }: 
                 <div className="grid grid-cols-2 gap-0.5 w-full" style={{ ...containerStyle, gridTemplateRows: '1fr 1fr 1fr' }}>
                   <div className="relative bg-gray-100 row-span-3 w-full h-full">
                     <Image
-                      src={imageUrls[0]}
+                      src={getImageUrl(imageUrls[0]) || imageUrls[0]}
                       alt=""
                       fill
                       className="object-cover"
                       sizes="(max-width: 600px) 300px, 300px"
+                      unoptimized
                     />
                   </div>
-                  {imageUrls.slice(1, 4).map((url, index) => (
+                  {imageUrls.slice(1, 4).map((url, index) => {
+                    const imageUrl = getImageUrl(url) || url
+                    return (
                     <div key={`img-${index + 1}`} className="relative bg-gray-100 w-full h-full">
                       <Image
-                        src={url}
+                        src={imageUrl}
                         alt=""
                         fill
                         className="object-cover"
                         sizes="(max-width: 600px) 250px, 300px"
+                        unoptimized
                       />
                     </div>
-                  ))}
+                    )
+                  })}
                 </div>
               )
             }
@@ -565,25 +581,28 @@ export function LinkedInPreview({ post, account, mediaTypes, theme = 'light' }: 
               <div className="grid grid-cols-2 gap-0.5 w-full" style={{ ...containerStyle, gridTemplateRows: '1fr 1fr 1fr' }}>
                 <div className="relative bg-gray-100 row-span-3 w-full h-full">
                   <Image
-                    src={imageUrls[0]}
+                    src={getImageUrl(imageUrls[0]) || imageUrls[0]}
                     alt=""
                     fill
                     className="object-cover"
                     sizes="(max-width: 600px) 300px, 300px"
+                    unoptimized
                   />
                 </div>
                 {imageUrls.slice(1, 4).map((url, index) => {
                   const isLast = index === 2 && totalImages > 4
                   const remainingCount = totalImages - 4
+                  const imageUrl = getImageUrl(url) || url
                   
                   return (
                     <div key={`img-${index + 1}`} className="relative bg-gray-100 w-full h-full">
                       <Image
-                        src={url}
+                        src={imageUrl}
                         alt=""
                         fill
                         className="object-cover"
                         sizes="(max-width: 600px) 250px, 300px"
+                        unoptimized
                       />
                       {isLast && (
                         <div className="absolute inset-0 bg-black/60 flex items-center justify-center">

@@ -8,6 +8,7 @@ import { ScheduledPost, SocialAccount } from '@/types/database'
 import { useVideoHandling } from './use-video-handling'
 import { renderTextWithLinks } from './render-text-with-links'
 import { getMockContent, MOCK_FEED_POSTS, getAvatarColor } from './mock-content'
+import { getImageUrl } from '@/lib/image-utils'
 
 interface LinkMetadata {
   title?: string
@@ -124,14 +125,17 @@ function VideoThumbnail({ url, videoUrl, isVideo, isLoading, isSingleItem }: Vid
     )
   }
 
+  const imageUrl = getImageUrl(url) || url
+  
   return (
     <div className={`${containerClass} ${isSingleItem ? 'aspect-video' : ''}`}>
       <Image
-        src={url}
+        src={imageUrl}
         alt=""
         fill
         className="object-cover"
         sizes={isSingleItem ? "(max-width: 600px) 100vw, 500px" : "200px"}
+        unoptimized
       />
     </div>
   )

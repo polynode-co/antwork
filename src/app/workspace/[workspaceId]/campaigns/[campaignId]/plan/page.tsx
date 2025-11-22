@@ -44,6 +44,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/components/ui/textarea'
 import { FixedActionButton } from '@/components/ui/fixed-action-button'
 import { MultiSelect } from '@/components/ui/multi-select'
+import { CampaignPostsSidebar } from '@/components/workspace/campaign-posts-sidebar'
 import {
   Carousel,
   CarouselContent,
@@ -1040,8 +1041,47 @@ export default function CampaignPlanPage() {
   }
 
 
+  // Convert planned posts to a format compatible with sidebar
+  // For plan page, we'll show planned posts with their specifications
+  const plannedPostsForSidebar = plan?.posts?.map((post, index) => ({
+    id: `planned-${index}`,
+    scheduledFor: new Date(post.scheduledFor + 'T' + (post.suggestedTime || '09:00')),
+    content: {
+      text: `${post.postStructure || 'Post'} - ${post.theme || 'Theme'} - ${post.primaryPurpose || 'Purpose'}`,
+    },
+  })) || []
+
+  // Handle sidebar post selection
+  const [selectedPostIndex, setSelectedPostIndex] = React.useState<number | null>(null)
+  const handlePostSelect = (postId: string | null) => {
+    if (postId && postId.startsWith('planned-')) {
+      const index = parseInt(postId.replace('planned-', ''))
+      setSelectedPostIndex(index)
+    } else {
+      setSelectedPostIndex(null)
+    }
+  }
+
+  const handleCalendarSelect = () => {
+    setSelectedPostIndex(null)
+  }
+
   return (
-    <div className="container mx-auto px-4 py-8 pb-32 max-w-7xl">
+    <div className="flex-1 overflow-auto bg-palette-cream flex flex-col md:flex-row min-h-screen">
+      {/* Sidebar */}
+      <CampaignPostsSidebar
+        posts={plannedPostsForSidebar as any}
+        selectedPostId={selectedPostIndex !== null ? `planned-${selectedPostIndex}` : null}
+        onPostSelect={handlePostSelect}
+        onCalendarSelect={handleCalendarSelect}
+        showCalendar={true}
+        title="Campaign Plan"
+        subtitle={`${campaign?.name || 'Campaign'} • ${plan?.posts?.length || 0} planned posts`}
+      />
+
+      {/* Main Content */}
+      <div className="flex-1 overflow-auto">
+        <div className="container mx-auto px-4 py-8 pb-32 max-w-7xl">
       <div className="mb-6">
         <Button
           variant="ghost"
@@ -1815,6 +1855,8 @@ export default function CampaignPlanPage() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+        </div>
+      </div>
     </div>
   )
 }

@@ -12,7 +12,6 @@ import {
   Clock,
   Sparkles,
   CheckCheck,
-  Eye,
   Loader2,
   XCircle,
   FileText,
@@ -40,14 +39,6 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { MediaPreviewDialog } from '@/components/posts/media-preview-dialog'
 import { FixedActionButton } from '@/components/ui/fixed-action-button'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
-import {
-  Carousel,
-  CarouselContent,
-  CarouselItem,
-  CarouselNext,
-  CarouselPrevious,
-  type CarouselApi,
-} from '@/components/ui/carousel'
 import { ConnectedSocialAccount } from '@/components/socials/connected-social-account'
 import { XPreview, LinkedInPreview, FacebookPreview, ThreadsPreview, RedditPreview, InstagramPreview, YouTubePreview, PinterestPreview, TikTokPreview } from '@/components/posts/platform-previews'
 import { MobilePhoneFrame } from '@/components/posts/platform-previews/mobile-phone-frame'
@@ -61,6 +52,7 @@ import {
 } from '@/lib/platforms/client'
 import Image from 'next/image'
 import { Image as ImageIcon, X as XIcon,   Play, Plus } from 'lucide-react'
+import { CampaignPostsSidebar } from '@/components/workspace/campaign-posts-sidebar'
 
 // Small monthly calendar showing expected publish dates
 function ScheduleOverviewCalendar({ posts, campaigns, campaignId, className = '', onOpenPost }: { posts: ScheduledPost[]; campaigns: Campaign[]; campaignId: string; className?: string; onOpenPost: (post: ScheduledPost) => void }) {
@@ -267,27 +259,9 @@ export default function CampaignReviewPage() {
   const [collapsedPosts, setCollapsedPosts] = React.useState<Set<string>>(new Set()) // Posts with collapsed edit box
   const [previewTheme, setPreviewTheme] = React.useState<'light' | 'dark'>('light')
   const [selectedPlatforms, setSelectedPlatforms] = React.useState<Map<string, string>>(new Map()) // Post ID -> selected platform
-  const [carouselApi, setCarouselApi] = React.useState<CarouselApi>()
-  const [currentSlide, setCurrentSlide] = React.useState(0)
+  const [selectedPostId, setSelectedPostId] = React.useState<string | null>(null) // null = calendar, string = post ID
   
   const campaign = campaigns.find(c => c.id === campaignId)
-  
-  // Track carousel slide changes
-  React.useEffect(() => {
-    if (!carouselApi) return
-
-    setCurrentSlide(carouselApi.selectedScrollSnap())
-
-    const onSelect = () => {
-      setCurrentSlide(carouselApi.selectedScrollSnap())
-    }
-
-    carouselApi.on('select', onSelect)
-
-    return () => {
-      carouselApi.off('select', onSelect)
-    }
-  }, [carouselApi])
   
   // Track if plan fetch is in progress to prevent duplicate calls (React StrictMode)
   const planFetchControllerRef = React.useRef<AbortController | null>(null)
@@ -394,8 +368,19 @@ export default function CampaignReviewPage() {
 
   // Helper function to render a single mobile preview with platform switching
   const renderSingleMobilePreview = (post: ScheduledPost) => {
-    // Get the currently selected account for this post, default to first account/platform
-    const currentPlatformOrId = selectedPlatforms.get(post.id) || post.platforms[0]
+    // Get the currently selected account for this post
+    // First check if we have a stored selection (account ID or platform name)
+    let currentPlatformOrId = selectedPlatforms.get(post.id)
+    
+    // If no stored selection, default to first account ID if available, otherwise first platform name
+    if (!currentPlatformOrId) {
+      // Try to find the first account ID in post.platforms
+      const firstAccountId = post.platforms.find(platformOrId => {
+        return socialAccounts.some(account => account.id === platformOrId && account.isActive)
+      })
+      currentPlatformOrId = firstAccountId || post.platforms[0]
+    }
+    
     const account = getAccountForPlatform(currentPlatformOrId)
     
     if (!account) {
@@ -437,34 +422,6 @@ export default function CampaignReviewPage() {
       })
     }
 
-    const renderContent = () => {
-      const platform = account.platform
-      switch (platform) {
-        case 'x':
-          return <XPreview post={post} account={account} mediaTypes={mediaTypesMap} theme={previewTheme} />
-        case 'linkedin':
-          return <LinkedInPreview post={post} account={account} mediaTypes={mediaTypesMap} theme={previewTheme} />
-        case 'facebook':
-          return <FacebookPreview post={post} account={account} mediaTypes={mediaTypesMap} theme={previewTheme} />
-        case 'threads':
-          return <ThreadsPreview post={post} account={account} mediaTypes={mediaTypesMap} theme={previewTheme} />
-        case 'reddit':
-          return <RedditPreview post={post} account={account} mediaTypes={mediaTypesMap} theme={previewTheme} />
-        case 'instagram':
-          return <InstagramPreview post={post} account={account} mediaTypes={mediaTypesMap} theme={previewTheme} />
-        case 'youtube':
-          return <YouTubePreview post={post} account={account} mediaTypes={mediaTypesMap} theme={previewTheme} />
-        case 'pinterest':
-          return <PinterestPreview post={post} account={account} mediaTypes={mediaTypesMap} theme={previewTheme} />
-        case 'tiktok':
-          return <TikTokPreview post={post} account={account} mediaTypes={mediaTypesMap} theme={previewTheme} />
-        default:
-          // All supported platforms should have dedicated previews
-          console.warn(`No preview component found for platform: ${platform}`)
-          return <div className="p-4 text-center text-gray-500">Preview not available for this platform</div>
-      }
-    }
-
     // Get all accounts for all platforms/account IDs in this post (for platform switching)
     // Handle both account IDs and platform names, ensuring all accounts are included
     const accountMap = new Map<string, SocialAccount>()
@@ -491,9 +448,51 @@ export default function CampaignReviewPage() {
     const handlePlatformChange = (newAccount: typeof account) => {
       setSelectedPlatforms(prev => {
         const updated = new Map(prev)
-        updated.set(post.id, newAccount.platform)
+        // Use account ID instead of platform name to support multiple accounts of the same platform
+        updated.set(post.id, newAccount.id)
         return updated
       })
+    }
+
+    // Instagram preview includes its own MobilePhoneFrame, so render it separately
+    if (account.platform === 'instagram') {
+      return (
+        <InstagramPreview
+          post={post}
+          account={account}
+          mediaTypes={mediaTypesMap}
+          theme={previewTheme}
+          selectedAccounts={allPlatformAccounts.length > 1 ? allPlatformAccounts : []}
+          onPlatformChange={handlePlatformChange}
+          toggleTheme={handleToggleTheme}
+        />
+      )
+    }
+
+    const renderContent = () => {
+      const platform = account.platform
+      switch (platform) {
+        case 'x':
+          return <XPreview post={post} account={account} mediaTypes={mediaTypesMap} theme={previewTheme} />
+        case 'linkedin':
+          return <LinkedInPreview post={post} account={account} mediaTypes={mediaTypesMap} theme={previewTheme} />
+        case 'facebook':
+          return <FacebookPreview post={post} account={account} mediaTypes={mediaTypesMap} theme={previewTheme} />
+        case 'threads':
+          return <ThreadsPreview post={post} account={account} mediaTypes={mediaTypesMap} theme={previewTheme} />
+        case 'reddit':
+          return <RedditPreview post={post} account={account} mediaTypes={mediaTypesMap} theme={previewTheme} />
+        case 'youtube':
+          return <YouTubePreview post={post} account={account} mediaTypes={mediaTypesMap} theme={previewTheme} />
+        case 'pinterest':
+          return <PinterestPreview post={post} account={account} mediaTypes={mediaTypesMap} theme={previewTheme} />
+        case 'tiktok':
+          return <TikTokPreview post={post} account={account} mediaTypes={mediaTypesMap} theme={previewTheme} />
+        default:
+          // All supported platforms should have dedicated previews
+          console.warn(`No preview component found for platform: ${platform}`)
+          return <div className="p-4 text-center text-gray-500">Preview not available for this platform</div>
+      }
     }
 
     return (
@@ -587,6 +586,14 @@ export default function CampaignReviewPage() {
     .sort((a, b) => a.scheduledFor.getTime() - b.scheduledFor.getTime())
   
   const draftPosts = reviewPosts.filter(post => post.status === 'draft')
+
+  // Initialize selection to first post if available, otherwise calendar
+  React.useEffect(() => {
+    if (selectedPostId === null && reviewPosts.length > 0) {
+      setSelectedPostId(reviewPosts[0].id)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reviewPosts.length]) // Only run when posts are loaded
   
   // Calculate pending decisions count and unresolved posts
   const pendingDecisionsCount = reviewDecisions.size
@@ -1013,6 +1020,69 @@ export default function CampaignReviewPage() {
     }
   }
 
+  // Handle sidebar post selection
+  const handlePostSelect = (postId: string | null) => {
+    setSelectedPostId(postId)
+  }
+
+  // Handle calendar selection
+  const handleCalendarSelect = () => {
+    setSelectedPostId(null)
+  }
+
+  // Get the currently selected post
+  const selectedPost = selectedPostId ? reviewPosts.find(p => p.id === selectedPostId) : null
+
+  // Auto-initialize editing when a post is selected
+  React.useEffect(() => {
+    if (selectedPost && canEditOrDeletePost(selectedPost)) {
+      // Only initialize if not already editing this post
+      if (editingPost?.id !== selectedPost.id) {
+        setEditingPost(selectedPost)
+        setEditContent(selectedPost.content.text)
+        setKeptMediaUrls(selectedPost.content.mediaUrls || [])
+        setNewMediaFiles([])
+        
+        // Normalize platforms: convert platform names to account IDs
+        const normalizedPlatforms: string[] = []
+        const accountIdSet = new Set<string>()
+        
+        selectedPost.platforms.forEach(platformOrId => {
+          const accountById = socialAccounts.find(account => account.id === platformOrId && account.isActive)
+          if (accountById) {
+            if (!accountIdSet.has(accountById.id)) {
+              normalizedPlatforms.push(accountById.id)
+              accountIdSet.add(accountById.id)
+            }
+          } else {
+            const accountsForPlatform = socialAccounts.filter(account => account.platform === platformOrId && account.isActive)
+            accountsForPlatform.forEach(account => {
+              if (!accountIdSet.has(account.id)) {
+                normalizedPlatforms.push(account.id)
+                accountIdSet.add(account.id)
+              }
+            })
+          }
+        })
+        
+        setEditPlatforms(normalizedPlatforms)
+        setShowAvailablePlatforms(false)
+        setSelectedAvailablePlatforms([])
+        
+        const date = new Date(selectedPost.scheduledFor)
+        const dateStr = date.toISOString().split('T')[0]
+        const timeStr = date.toTimeString().slice(0, 5)
+        
+        setEditDate(dateStr)
+        setEditTime(timeStr)
+      }
+    } else if (!selectedPost) {
+      // Clear editing when no post is selected
+      setEditingPost(null)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedPost?.id, socialAccounts.length])
+
   if (reviewPosts.length === 0) {
     return (
       <div className="flex-1 overflow-auto bg-palette-cream">
@@ -1052,88 +1122,31 @@ export default function CampaignReviewPage() {
   }
 
   return (
-    <div className="flex-1 overflow-auto bg-palette-cream">
+    <div className="flex-1 overflow-auto bg-palette-cream flex flex-col md:flex-row min-h-screen">
+      {/* Sidebar */}
+      <CampaignPostsSidebar
+        posts={reviewPosts}
+        selectedPostId={selectedPostId}
+        onPostSelect={handlePostSelect}
+        onCalendarSelect={handleCalendarSelect}
+        showCalendar={true}
+        reviewDecisions={reviewDecisions}
+        title="Review & Approve"
+        subtitle={`${campaign?.name || 'Campaign'} • ${reviewPosts.length} posts`}
+        onSelectAll={handleSelectAll}
+        selectedPostsCount={selectedPosts.size}
+        totalDraftPosts={draftPosts.length}
+        onTogglePreviewMode={() => setPreviewMode(!previewMode)}
+        previewMode={previewMode}
+        onBack={() => router.push(`/workspace/${workspaceId}/campaigns/${campaignId}`)}
+        backLabel="Back to Campaign"
+      />
+
+      {/* Main Content */}
+      <div className="flex-1 overflow-auto">
       <div className="max-w-7xl mx-auto p-6 md:p-8">
-        {/* Header */}
-        <div className="mb-8">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => router.push(`/workspace/${workspaceId}/campaigns/${campaignId}`)}
-            className="mb-4 text-palette-navy hover:bg-palette-gold/10"
-          >
-            <ArrowLeft className="h-4 w-4 mr-2" />
-            Back to Campaign
-          </Button>
-
-          <div className="flex items-start justify-between">
-            <div className="flex-1">
-              <div className="flex items-center gap-3 mb-2">
-                <div className="p-2 rounded-lg bg-palette-gold/10">
-                  <Sparkles className="w-8 h-8 text-palette-gold" />
-                </div>
-                <div>
-                  <h1 className="text-4xl font-bold text-palette-navy">Review & Approve Posts</h1>
-                  <p className="text-lg text-palette-navy/70">
-                    {campaign.name} • {reviewPosts.length} total posts
-                    {unresolvedPosts.length > 0 && (
-                      <span className="ml-2 px-2 py-1 bg-amber-100 text-amber-800 rounded text-sm font-medium">
-                        {unresolvedPosts.length} unresolved
-                      </span>
-                    )}
-                    {allPostsResolved && (
-                      <span className="ml-2 px-2 py-1 bg-green-100 text-green-800 rounded text-sm font-medium">
-                        All posts resolved - Ready to finish review
-                      </span>
-                    )}
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
         {/* Action Buttons */}
-        <div className="mb-6 flex items-center justify-between gap-4 flex-wrap">
-          <div className="flex items-center gap-2">
-            <Button
-              variant="outline"
-              onClick={handleSelectAll}
-              className={`border-2 transition-all ${
-                selectedPosts.size === draftPosts.length && draftPosts.length > 0
-                  ? 'bg-palette-gold border-palette-gold text-palette-navy hover:bg-palette-gold/90'
-                  : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50'
-              }`}
-            >
-              <CheckCheck className={`h-4 w-4 mr-2 ${selectedPosts.size === draftPosts.length && draftPosts.length > 0 ? 'text-palette-navy' : 'text-gray-600'}`} />
-              {selectedPosts.size > 0 
-                ? `${selectedPosts.size} selected` 
-                : 'Select All'}
-            </Button>
-            
-            <Button
-              variant="outline"
-              onClick={() => setPreviewMode(!previewMode)}
-              className={`border-2 transition-all ${
-                previewMode
-                  ? 'bg-blue-50 border-blue-300 text-blue-700 hover:bg-blue-100'
-                  : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50'
-              }`}
-            >
-              {previewMode ? (
-                <>
-                  <FileText className="h-4 w-4 mr-2" />
-                  Review All
-                </>
-              ) : (
-                <>
-                  <Eye className="h-4 w-4 mr-2" />
-                  Preview All
-                </>
-              )}
-            </Button>
-          </div>
-          
+        <div className="mb-6 flex items-center justify-end gap-4 flex-wrap">
           <div className="flex gap-2 flex-wrap">
             {selectedPosts.size > 0 && (
               <>
@@ -1163,48 +1176,30 @@ export default function CampaignReviewPage() {
           </div>
         </div>
 
-        {/* Posts Carousel */}
-        {reviewPosts.length > 0 && (
-          <>
-            {/* Dot Navigation */}
-            <div className="flex items-center justify-center gap-2 px-12 pb-4">
-              {reviewPosts.map((post, index) => {
-                const decision = getPostReviewDecision(post.id)
-                const isActive = currentSlide === index
-                
-                return (
-                  <button
-                    key={post.id}
-                    onClick={() => carouselApi?.scrollTo(index)}
-                    className={`relative flex items-center justify-center transition-all ${
-                      isActive
-                        ? 'h-8 w-8'
-                        : 'h-2.5 w-2.5'
-                    }`}
-                    aria-label={`Go to post ${index + 1}`}
-                  >
-                    {decision === 'approve' ? (
-                      <CheckCircle2 className={`${isActive ? 'h-6 w-6' : 'h-3 w-3'} text-green-600`} />
-                    ) : decision === 'discard' ? (
-                      <XCircle className={`${isActive ? 'h-6 w-6' : 'h-3 w-3'} text-red-600`} />
-                    ) : decision === 'draft' ? (
-                      <FileText className={`${isActive ? 'h-6 w-6' : 'h-3 w-3'} text-blue-600`} />
-                    ) : (
-                      <div className={`h-2.5 w-2.5 rounded-full transition-all ${
-                        isActive
-                          ? 'bg-palette-gold w-8 h-2.5'
-                          : 'bg-gray-300 hover:bg-gray-400'
-                      }`} />
-                    )}
-                  </button>
-                )
-              })}
+        {/* Show Calendar or Selected Post */}
+        {selectedPostId === null ? (
+          /* Calendar View */
+          <div className="mb-6">
+            <ScheduleOverviewCalendar 
+              posts={scheduledPosts} 
+              campaigns={campaigns}
+              campaignId={campaignId}
+              onOpenPost={(p) => {
+                setSelectedPostForPreview(p)
+                // Also select the post in sidebar
+                const postIndex = reviewPosts.findIndex(post => post.id === p.id)
+                if (postIndex >= 0) {
+                  handlePostSelect(p.id)
+                }
+              }}
+              className="mt-6 mb-6" 
+            />
             </div>
-            
-            <div className="relative w-full">
-              <Carousel className="w-full" setApi={setCarouselApi}>
-                <CarouselContent className="-ml-2 md:-ml-4">
-                  {reviewPosts.map((post) => {
+        ) : selectedPost ? (
+          /* Single Post View */
+          <div className="mb-6 -mr-6 md:-mr-8 lg:-mr-12">
+            {(() => {
+              const post = selectedPost
             const isSelected = selectedPosts.has(post.id)
             const decision = getPostReviewDecision(post.id)
             const isMarkedForApproval = isPostMarkedForApproval(post.id)
@@ -1212,40 +1207,33 @@ export default function CampaignReviewPage() {
             const isMarkedForDiscard = isPostMarkedForDiscard(post.id)
             const isCollapsed = collapsedPosts.has(post.id)
             
-            // Only show draft posts that don't have a decision yet
-            if (post.status === 'scheduled') {
-              return null
-            }
-            
             // When collapsed or in preview mode, show just the previews without card wrapper
             if ((isCollapsed && !previewMode) || previewMode) {
               return (
-                <CarouselItem key={post.id} className="pl-6 md:pl-8 pt-4 basis-full">
                   <div className="relative min-h-[600px]">
-                  
-                  {/* Show single mobile preview with platform switching */}
                   <div className="flex justify-center">
                     {renderSingleMobilePreview(post)}
                   </div>
                   </div>
-                </CarouselItem>
               )
             }
             
+            // Default: Two-column layout with post card on left and preview on right
             return (
-              <CarouselItem key={post.id} className="pl-6 md:pl-8 pt-4 basis-full">
-                <Card 
-                  className={`border-gray-300 transition-all relative min-h-[600px] flex flex-col ${
-                  isMarkedForApproval 
-                    ? 'bg-green-50 border-green-300' 
-                    : isMarkedAsDraft
-                    ? 'bg-blue-50 border-blue-300'
-                    : isMarkedForDiscard
-                    ? 'bg-red-50 border-red-300'
-                    : 'bg-white'
-                }`}
-              >
-                
+              <div className="flex gap-16 items-start">
+                {/* Left Column: Post Card */}
+                <div className="flex-1 min-w-0 -ml-16 md:-ml-24">
+                  <Card 
+                    className={`border-gray-300 transition-all relative flex flex-col ${
+                    isMarkedForApproval 
+                      ? 'bg-green-50 border-green-300' 
+                      : isMarkedAsDraft
+                      ? 'bg-blue-50 border-blue-300'
+                      : isMarkedForDiscard
+                      ? 'bg-red-50 border-red-300'
+                      : 'bg-white'
+                  }`}
+                  >
                 {isSelected && (
                   <div className="absolute -top-2 -right-2 w-6 h-6 bg-palette-gold rounded-full border-2 border-white shadow-md flex items-center justify-center z-10">
                     <CheckCheck className="h-4 w-4 text-palette-navy" />
@@ -1364,42 +1352,6 @@ export default function CampaignReviewPage() {
                                 <TooltipTrigger asChild>
                                   <Button
                                     size="icon"
-                                    variant="outline"
-                                    onClick={() => {
-                                      // Collapse the card and show preview
-                                      if (!isCollapsed) {
-                                        togglePostCollapse(post.id)
-                                      }
-                                    }}
-                                    className="border-gray-300 bg-white hover:bg-gray-50 h-9 w-9"
-                                  >
-                                    <Eye className="h-5 w-5" />
-                                  </Button>
-                                </TooltipTrigger>
-                                <TooltipContent className="bg-gray-800 text-white">
-                                  <p>Preview</p>
-                                </TooltipContent>
-                              </Tooltip>
-                              <Tooltip>
-                                <TooltipTrigger asChild>
-                                  <Button
-                                    size="icon"
-                                    variant="outline"
-                                    onClick={() => handleEditPost(post)}
-                                    disabled={!canEditOrDeletePost(post)}
-                                    className="border-gray-300 bg-white hover:bg-gray-50 h-9 w-9 disabled:opacity-50 disabled:cursor-not-allowed"
-                                  >
-                                    <Edit className="h-5 w-5" />
-                                  </Button>
-                                </TooltipTrigger>
-                                <TooltipContent className="bg-gray-800 text-white">
-                                  <p>{canEditOrDeletePost(post) ? 'Edit' : 'Cannot edit published or failed posts'}</p>
-                                </TooltipContent>
-                              </Tooltip>
-                              <Tooltip>
-                                <TooltipTrigger asChild>
-                                  <Button
-                                    size="icon"
                                     onClick={() => handleMarkPostForApproval(post.id)}
                                     className="bg-green-600 hover:bg-green-700 text-white h-9 w-9"
                                   >
@@ -1448,211 +1400,86 @@ export default function CampaignReviewPage() {
                         const planDetails = getPostPlanDetails(post)
                         if (!planDetails) return null
                         
-                        // Check if we have any plan data to display
-                        const hasAnyPlanData = 
-                          planDetails.toneOfVoice || 
-                          planDetails.postStructure || 
-                          planDetails.primaryPurpose || 
-                          planDetails.theme || 
-                          ('format' in planDetails && planDetails.format) || 
-                          ('targetAudience' in planDetails && planDetails.targetAudience) || 
-                          ('includeHashtags' in planDetails && planDetails.includeHashtags !== undefined) ||
-                          ('length' in planDetails && planDetails.length)
-                        
-                        if (!hasAnyPlanData) return null
-                        
-                        // Helper function to render chips for array values
-                        const renderArrayChips = (
-                          values: string[] | string | undefined,
-                          icon: React.ReactNode,
-                          colorScheme: 'orange' | 'purple' | 'blue' | 'green' | 'teal' | 'pink',
-                          tooltipText: string
-                        ) => {
-                          if (!values) return null
-                          const items = Array.isArray(values) ? values : [values]
-                          
-                          const colorClasses = {
-                            orange: 'bg-orange-50 text-orange-700 border-orange-200 hover:bg-orange-100 hover:border-orange-300',
-                            purple: 'bg-purple-50 text-purple-700 border-purple-200 hover:bg-purple-100 hover:border-purple-300',
-                            blue: 'bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100 hover:border-blue-300',
-                            green: 'bg-green-50 text-green-700 border-green-200 hover:bg-green-100 hover:border-green-300',
-                            teal: 'bg-teal-50 text-teal-700 border-teal-200 hover:bg-teal-100 hover:border-teal-300',
-                            pink: 'bg-pink-50 text-pink-700 border-pink-200 hover:bg-pink-100 hover:border-pink-300',
+                          const labels: string[] = []
+                          if (planDetails.primaryPurpose) {
+                            const purpose = Array.isArray(planDetails.primaryPurpose) ? planDetails.primaryPurpose[0] : planDetails.primaryPurpose
+                            if (purpose) labels.push(purpose)
+                          }
+                          if (planDetails.postStructure) {
+                            const structure = Array.isArray(planDetails.postStructure) ? planDetails.postStructure[0] : planDetails.postStructure
+                            if (structure) labels.push(structure)
+                          }
+                          if (planDetails.theme) {
+                            const theme = Array.isArray(planDetails.theme) ? planDetails.theme[0] : planDetails.theme
+                            if (theme) labels.push(theme)
+                          }
+                          if (planDetails.toneOfVoice) {
+                            const tone = Array.isArray(planDetails.toneOfVoice) ? planDetails.toneOfVoice[0] : planDetails.toneOfVoice
+                            if (tone) labels.push(tone)
                           }
                           
-                          return items.map((item, idx) => (
-                            <TooltipProvider key={`${item}-${idx}`} delayDuration={200}>
-                              <Tooltip>
-                                <TooltipTrigger asChild>
-                                  <span className={`px-2 py-1 ${colorClasses[colorScheme]} rounded text-xs font-medium border flex items-center gap-1.5 transition-colors cursor-default`}>
-                                    {icon}
-                                    {item}
-                                  </span>
-                                </TooltipTrigger>
-                                <TooltipContent className="bg-gray-800 text-white">
-                                  <p>{tooltipText}</p>
-                                </TooltipContent>
-                              </Tooltip>
-                            </TooltipProvider>
-                          ))
-                        }
+                          if (labels.length === 0) return null
                         
                         return (
                           <div className="flex flex-wrap gap-1.5 mb-3">
-                            {/* Length */}
-                            {'length' in planDetails && planDetails.length && (
-                              <TooltipProvider delayDuration={200}>
-                                <Tooltip>
-                                  <TooltipTrigger asChild>
-                                    <span className="px-2 py-1 bg-indigo-50 text-indigo-700 rounded text-xs font-medium border border-indigo-200 flex items-center gap-1.5 hover:bg-indigo-100 hover:border-indigo-300 transition-colors cursor-default">
-                                      <Ruler className="h-3 w-3" />
-                                      {planDetails.length}
+                              {labels.map((label, idx) => (
+                                <span
+                                  key={idx}
+                                  className="text-xs px-2 py-0.5 rounded-full bg-palette-gold/10 text-palette-navy border border-palette-gold/20"
+                                >
+                                  {label}
                                     </span>
-                                  </TooltipTrigger>
-                                  <TooltipContent className="bg-gray-800 text-white">
-                                    <p>Length: The expected word count or paragraph length</p>
-                                  </TooltipContent>
-                                </Tooltip>
-                              </TooltipProvider>
-                            )}
-                            {/* Tone of Voice - Show all items */}
-                            {renderArrayChips(
-                              planDetails.toneOfVoice,
-                              <MessageSquare className="h-3 w-3" />,
-                              'orange',
-                              'Tone of Voice: The style and personality of the communication'
-                            )}
-                            {/* Structure - Show all items */}
-                            {renderArrayChips(
-                              planDetails.postStructure,
-                              <Layout className="h-3 w-3" />,
-                              'purple',
-                              'Post Structure: The format and flow of the post content'
-                            )}
-                            {/* Objective/Primary Purpose - Show all items */}
-                            {renderArrayChips(
-                              planDetails.primaryPurpose,
-                              <Target className="h-3 w-3" />,
-                              'blue',
-                              'Primary Purpose: The main goal this post aims to achieve'
-                            )}
-                            {/* Theme - Show all items */}
-                            {renderArrayChips(
-                              planDetails.theme,
-                              <Palette className="h-3 w-3" />,
-                              'green',
-                              'Theme: The main topic or subject of the post'
-                            )}
-                            {/* Format - Show all items */}
-                            {'format' in planDetails && renderArrayChips(
-                              planDetails.format,
-                              <FileText className="h-3 w-3" />,
-                              'teal',
-                              'Format: The content format type'
-                            )}
-                            {/* Target Audience - Show all items */}
-                            {'targetAudience' in planDetails && renderArrayChips(
-                              planDetails.targetAudience,
-                              <Target className="h-3 w-3" />,
-                              'pink',
-                              'Target Audience: The specific audience segment for this post'
-                            )}
-                            {/* Include Hashtags */}
-                            {'includeHashtags' in planDetails && planDetails.includeHashtags !== undefined && (
-                              <TooltipProvider delayDuration={200}>
-                                <Tooltip>
-                                  <TooltipTrigger asChild>
-                                    <span className={`px-2 py-1 rounded text-xs font-medium border flex items-center gap-1.5 transition-colors cursor-default ${
-                                      planDetails.includeHashtags
-                                        ? 'bg-cyan-50 text-cyan-700 border-cyan-200 hover:bg-cyan-100 hover:border-cyan-300'
-                                        : 'bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100 hover:border-gray-300'
-                                    }`}>
-                                      <MessageSquare className="h-3 w-3" />
-                                      {planDetails.includeHashtags ? 'Hashtags' : 'No Hashtags'}
-                                    </span>
-                                  </TooltipTrigger>
-                                  <TooltipContent className="bg-gray-800 text-white">
-                                    <p>Hashtags: {planDetails.includeHashtags ? 'Include hashtags in this post' : 'Do not include hashtags'}</p>
-                                  </TooltipContent>
-                                </Tooltip>
-                              </TooltipProvider>
-                            )}
+                              ))}
                           </div>
                         )
                       })()}
                       
-                      {/* Show previews when in preview mode */}
-                      {previewMode ? (
-                        <div className="flex justify-center">
-                          {renderSingleMobilePreview(post)}
-                        </div>
-                      ) : (
-                        <>
+                        {/* Post Content */}
                           {editingPost?.id === post.id ? (
                             <>
                               <Textarea
-                                id={`content-${post.id}`}
                                 value={editContent}
                                 onChange={(e) => setEditContent(e.target.value)}
-                                className="mb-3 text-palette-navy whitespace-pre-wrap resize-none border-0 bg-transparent p-0 focus:ring-0 focus-visible:ring-0 focus-visible:ring-offset-0"
-                                rows={Math.max(6, Math.ceil(editContent.split('\n').length * 1.5))}
-                                style={{ 
-                                  fontFamily: 'inherit',
-                                  fontSize: 'inherit',
-                                  lineHeight: 'inherit',
-                                  boxShadow: 'none',
-                                  overflow: 'hidden'
-                                }}
-                                ref={(el) => {
-                                  if (el) {
-                                    // Set initial height to match content after render
-                                    requestAnimationFrame(() => {
-                                      el.style.height = 'auto'
-                                      el.style.height = `${el.scrollHeight}px`
-                                    })
-                                  }
-                                }}
-                                onInput={(e) => {
-                                  const target = e.target as HTMLTextAreaElement
-                                  target.style.height = 'auto'
-                                  target.style.height = `${target.scrollHeight}px`
-                                }}
-                                autoFocus
-                              />
-                              
-                              {/* Media Upload Section */}
+                              className="mb-3 border-0 bg-transparent text-palette-navy whitespace-pre-wrap resize-none min-h-0 p-0 focus-visible:ring-0 focus-visible:ring-offset-0"
+                              placeholder="Post content..."
+                              disabled={isSavingEdit}
+                              style={{ height: 'auto' }}
+                              onInput={(e) => {
+                                const target = e.target as HTMLTextAreaElement
+                                target.style.height = 'auto'
+                                target.style.height = target.scrollHeight + 'px'
+                              }}
+                            />
+                            
+                            {/* Media Management */}
+                            {keptMediaUrls.length > 0 && (
                               <div className="mb-3">
-                                <div className="text-sm text-gray-600 font-medium mb-2">
-                                  Media Files
-                                </div>
                                 <div className="flex flex-wrap gap-2">
-                                  {/* Existing Media Thumbnails */}
                                   {keptMediaUrls.map((url, index) => {
-                                    // Determine media type from URL
-                                    const pathMatch = url.match(/\/o\/(.+?)(\?|$)/)
+                                    const pathMatch = url.match(/\/o\/(.+?)(\?|$)/) || url.match(/storage\.googleapis\.com\/(.+?)(\?|$)/)
                                     const path = pathMatch ? decodeURIComponent(pathMatch[1]) : url
-                                    const isImage = /\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i.test(path) || url.includes('image')
-                                    const isVideo = /\.(mp4|mov|avi|wmv|flv|webm|mkv|m4v|3gp)$/i.test(path) || url.includes('video')
+                                    const isImage = /\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i.test(path) || 
+                                                   /\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i.test(url) || 
+                                                   url.includes('image') ||
+                                                   url.includes('generated-image')
+                                    const isVideo = /\.(mp4|mov|avi|wmv|flv|webm|mkv|m4v|3gp)$/i.test(path) || 
+                                                   /\.(mp4|mov|avi|wmv|flv|webm|mkv|m4v|3gp)$/i.test(url) || 
+                                                   url.includes('video')
                                     
                                     return (
                                       <div key={index} className="relative group">
                                         <div className="w-24 h-24 rounded-lg border border-gray-300 bg-gray-50 overflow-hidden flex items-center justify-center">
                                           {isImage ? (
                                             (() => {
-                                              // Check if it's already a proxy URL (old records)
                                               const isProxyUrl = url.includes('/api/image/proxy');
-                                              // Check if it's a Firebase Storage URL
                                               const isFirebaseStorage = url.includes('firebasestorage.googleapis.com');
                                               
                                               let imageUrl: string;
                                               if (isProxyUrl) {
-                                                // Old proxy URL - use as-is (proxy endpoint will handle nested URLs)
                                                 imageUrl = url.startsWith('http') ? url : `/${url}`;
                                               } else if (isFirebaseStorage) {
-                                                // Direct Firebase Storage URL - wrap in proxy
                                                 imageUrl = `/api/image/proxy?url=${encodeURIComponent(url)}`;
                                               } else {
-                                                // Other URL - use as-is
                                                 imageUrl = url;
                                               }
                                               
@@ -1665,10 +1492,9 @@ export default function CampaignReviewPage() {
                                                   className="object-cover w-full h-full"
                                                   unoptimized
                                                   onError={(e) => {
-                                                    // Fallback if image fails to load
-                                                    const target = e.target as HTMLImageElement;
-                                                    target.style.display = 'none';
-                                                    const parent = target.parentElement;
+                                                    const target = e.target as HTMLImageElement
+                                                    target.style.display = 'none'
+                                                    const parent = target.parentElement
                                                     if (parent) {
                                                       parent.innerHTML = `
                                                         <div class="flex flex-col items-center justify-center p-2">
@@ -1677,16 +1503,26 @@ export default function CampaignReviewPage() {
                                                           </svg>
                                                           <span class="text-xs text-gray-500 mt-1">Image</span>
                                                         </div>
-                                                      `;
+                                                      `
                                                     }
                                                   }}
                                                 />
                                               );
                                             })()
                                           ) : isVideo ? (
-                                            <div className="flex flex-col items-center justify-center p-2">
-                                              <ImageIcon className="h-8 w-8 text-gray-400" />
-                                              <span className="text-xs text-gray-500 mt-1">Video</span>
+                                            <div className="relative w-full h-full">
+                                              <video
+                                                src={url}
+                                                className="w-full h-full object-cover"
+                                                preload="metadata"
+                                                muted
+                                                playsInline
+                                              />
+                                              <div className="absolute inset-0 flex items-center justify-center bg-black/20">
+                                                <div className="bg-black/50 rounded-full p-2">
+                                                  <Play className="w-6 h-6 text-white fill-white" />
+                                                </div>
+                                              </div>
                                             </div>
                                           ) : (
                                             <div className="flex flex-col items-center justify-center p-2">
@@ -1699,307 +1535,117 @@ export default function CampaignReviewPage() {
                                           onClick={() => {
                                             setKeptMediaUrls(prev => prev.filter((_, i) => i !== index))
                                           }}
-                                          className="absolute -top-2 -right-2 bg-red-500 hover:bg-red-600 text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity"
+                                          className="absolute -top-2 -right-2 w-5 h-5 bg-red-500 text-white rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity text-xs"
+                                          disabled={isSavingEdit}
                                           title="Remove media"
                                         >
-                                          <XIcon className="h-4 w-4" />
+                                          <XIcon className="h-3 w-3" />
                                         </button>
                                       </div>
                                     )
                                   })}
-                                  
-                                  {/* New Media Previews */}
-                                  {newMediaFiles.map((mediaFile, index) => (
-                                    <div key={`new-${index}`} className="relative group">
-                                      <div className="w-24 h-24 rounded-lg border border-gray-300 bg-gray-50 overflow-hidden flex items-center justify-center">
-                                        {mediaFile.type === 'image' ? (
+                                </div>
+                              </div>
+                            )}
+                            
+                            {/* New Media Upload */}
+                            {(newMediaFiles.length > 0 || keptMediaUrls.length === 0) && (
+                              <div className="mb-3">
+                                <div className="flex flex-wrap gap-2">
+                                {newMediaFiles.map((file, index) => (
+                                  <div key={index} className="relative group">
+                                    <div className="w-24 h-24 rounded-lg border border-gray-300 bg-gray-50 overflow-hidden">
+                                      {file.preview ? (
                                           <Image
-                                            src={mediaFile.preview || ''}
-                                            alt={mediaFile.file.name}
+                                          src={file.preview}
+                                          alt={`New media ${index + 1}`}
                                             width={96}
                                             height={96}
                                             className="object-cover w-full h-full"
-                                          />
-                                          ) : mediaFile.type === 'video' ? (
-                                            <div className="relative w-full h-full group cursor-pointer" onClick={(e) => {
-                                              const video = e.currentTarget.querySelector('video') as HTMLVideoElement
-                                              if (video) {
-                                                if (video.paused) {
-                                                  video.play()
-                                                } else {
-                                                  video.pause()
-                                                }
-                                              }
-                                            }}>
-                                              <video
-                                                src={mediaFile.preview || ''}
-                                                className="w-full h-full object-cover"
-                                                preload="metadata"
-                                                muted
-                                                playsInline
-                                                onError={(e) => {
-                                                  // Fallback to icon if video fails to load
-                                                  const target = e.target as HTMLVideoElement
-                                                  target.style.display = 'none'
-                                                  const parent = target.parentElement
-                                                  if (parent) {
-                                                    parent.innerHTML = `
-                                                      <div class="flex flex-col items-center justify-center p-2">
-                                                        <svg class="h-8 w-8 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
-                                                        </svg>
-                                                        <span class="text-xs text-gray-500 mt-1 truncate max-w-[80px]">${mediaFile.file.name}</span>
-                                                      </div>
-                                                    `
-                                                  }
-                                                }}
-                                                onPlay={(e) => {
-                                                  const playIcon = e.currentTarget.parentElement?.querySelector('.play-icon-overlay')
-                                                  if (playIcon) {
-                                                    (playIcon as HTMLElement).style.display = 'none'
-                                                  }
-                                                }}
-                                                onPause={(e) => {
-                                                  const playIcon = e.currentTarget.parentElement?.querySelector('.play-icon-overlay')
-                                                  if (playIcon) {
-                                                    (playIcon as HTMLElement).style.display = 'flex'
-                                                  }
-                                                }}
-                                              />
-                                              <div className="play-icon-overlay absolute inset-0 flex items-center justify-center bg-black/20 group-hover:bg-black/30 transition-colors">
-                                                <div className="bg-black/50 rounded-full p-2">
-                                                  <Play className="w-6 h-6 text-white fill-white" />
-                                                </div>
-                                              </div>
-                                            </div>
-                                          ) : (
-                                          <div className="flex flex-col items-center justify-center p-2">
-                                            <FileText className="h-8 w-8 text-gray-400" />
-                                            <span className="text-xs text-gray-500 mt-1 truncate max-w-[80px]">{mediaFile.file.name}</span>
+                                          unoptimized
+                                        />
+                                      ) : (
+                                        <div className="flex items-center justify-center h-full">
+                                          <ImageIcon className="h-8 w-8 text-gray-400" />
                                           </div>
                                         )}
                                       </div>
                                       <button
                                         onClick={() => {
-                                          setNewMediaFiles(prev => {
-                                            const updated = [...prev]
-                                            updated.splice(index, 1)
-                                            // Revoke object URL to prevent memory leak
-                                            if (mediaFile.preview) {
-                                              URL.revokeObjectURL(mediaFile.preview)
-                                            }
-                                            return updated
-                                          })
-                                        }}
-                                        className="absolute -top-2 -right-2 bg-red-500 hover:bg-red-600 text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity"
-                                        title="Remove media"
+                                        if (file.preview) {
+                                          URL.revokeObjectURL(file.preview)
+                                        }
+                                        setNewMediaFiles(prev => prev.filter((_, i) => i !== index))
+                                      }}
+                                      className="absolute -top-2 -right-2 w-6 h-6 bg-red-500 text-white rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                                      disabled={isSavingEdit}
                                       >
                                         <XIcon className="h-4 w-4" />
                                       </button>
                                     </div>
                                   ))}
-                                  
-                                  {/* Upload Button - Always visible, inline with media */}
-                                  <button
-                                    onClick={() => {
-                                      const input = document.createElement('input')
-                                      input.type = 'file'
-                                      input.multiple = true
-                                      input.accept = 'image/*,video/*,application/pdf'
-                                      
-                                      input.onchange = async (e) => {
-                                        const files = (e.target as HTMLInputElement).files
-                                        if (!files || files.length === 0) return
-                                        
-                                        // Convert platform IDs to platform names for validation
-                                        const supportedPlatforms = ['x', 'linkedin', 'facebook', 'threads', 'youtube', 'instagram', 'reddit', 'tiktok', 'pinterest']
-                                        const selectedPlatformNames = new Set<string>()
-                                        for (const platformOrId of post.platforms) {
-                                          // Check if it's already a platform name
-                                          if (supportedPlatforms.includes(platformOrId)) {
-                                            selectedPlatformNames.add(platformOrId)
-                                          } else {
-                                            // Otherwise, treat it as an account ID and look it up
-                                            const account = socialAccounts.find(acc => acc.id === platformOrId)
-                                            if (account && account.platform) {
-                                              selectedPlatformNames.add(account.platform)
-                                            }
-                                          }
-                                        }
-                                        
-                                        const validationErrors: string[] = []
-                                        const newMediaFilesToAdd: MediaFile[] = []
-                                        
-                                        // Process files asynchronously to validate
-                                        for (const file of Array.from(files)) {
-                                          // Reject SVG and WebP files
-                                          if (file.type === 'image/svg+xml' || file.name.toLowerCase().endsWith('.svg')) {
-                                            validationErrors.push(`${file.name}: SVG files are not allowed`)
-                                            continue
-                                          }
-                                          if (file.type === 'image/webp' || file.name.toLowerCase().endsWith('.webp')) {
-                                            validationErrors.push(`${file.name}: WebP files are not allowed`)
-                                            continue
-                                          }
-                                          
-                                          // Determine file type
-                                          let type: 'image' | 'video' | 'pdf' | 'other' = 'other'
-                                          if (file.type.startsWith('image/')) {
-                                            type = 'image'
-                                          } else if (file.type.startsWith('video/')) {
-                                            type = 'video'
-                                          } else if (file.type === 'application/pdf') {
-                                            type = 'pdf'
-                                          }
-                                          
-                                          // Validate for each platform
-                                          let isValidForAtLeastOnePlatform = false
-                                          const platformErrors: string[] = []
-                                          
-                                          // Combine existing media (kept + new) for validation
-                                          // Determine media type from kept URLs
-                                          const keptMediaTypes: MediaType[] = keptMediaUrls.map(url => {
-                                            const pathMatch = url.match(/\/o\/(.+?)(\?|$)/)
-                                            const path = pathMatch ? decodeURIComponent(pathMatch[1]) : url
-                                            if (/\.(mp4|mov|avi|wmv|flv|webm|mkv|m4v|3gp)$/i.test(path)) {
-                                              return 'video'
-                                            } else if (/\.pdf$/i.test(path)) {
-                                              return 'document'
-                                            } else if (/\.(gif)$/i.test(path)) {
-                                              return 'gif'
-                                            }
-                                            return 'image'
-                                          })
-                                          
-                                          const existingMedia = [
-                                            ...keptMediaTypes.map(type => ({ type })),
-                                            ...newMediaFiles.map(f => ({ type: (f.type === 'pdf' ? 'document' : f.type) as MediaType })),
-                                            ...newMediaFilesToAdd.map(f => ({ type: (f.type === 'pdf' ? 'document' : f.type) as MediaType }))
-                                          ]
-                                          
-                                          for (const platform of Array.from(selectedPlatformNames)) {
-                                            const validation = validateMediaForPlatform(
-                                              platform,
+                                <label
+                                  htmlFor={`media-upload-${post.id}`}
+                                  className="w-24 h-24 rounded-lg border-2 border-dashed border-gray-300 bg-gray-50 hover:bg-gray-100 flex items-center justify-center cursor-pointer transition-colors"
+                                >
+                                  <Plus className="h-6 w-6 text-gray-400" />
+                                  <input
+                                    id={`media-upload-${post.id}`}
+                                    type="file"
+                                    multiple
+                                    accept="image/*,video/*"
+                                    className="hidden"
+                                    onChange={(e) => {
+                                      const files = Array.from(e.target.files || [])
+                                      const newFiles: MediaFile[] = files.map(file => ({
                                               file,
-                                              existingMedia
-                                            )
-                                            
-                                            if (validation.valid) {
-                                              // For images, also check dimensions
-                                              if (type === 'image') {
-                                                const dimensionValidation = await validateImageDimensions(platform, file)
-                                                if (!dimensionValidation.valid && dimensionValidation.error) {
-                                                  platformErrors.push(`${platform}: ${dimensionValidation.error}`)
-                                                } else {
-                                                  isValidForAtLeastOnePlatform = true
-                                                }
-                                              } else {
-                                                isValidForAtLeastOnePlatform = true
-                                              }
-                                            } else {
-                                              const specs = getPlatformSpecs(platform)
-                                              const platformName = specs?.displayName || platform
-                                              platformErrors.push(`${platformName}: ${validation.errors.join(', ')}`)
-                                            }
-                                          }
-                                          
-                                          if (!isValidForAtLeastOnePlatform && selectedPlatformNames.size > 0) {
-                                            validationErrors.push(`${file.name}: ${platformErrors.join('; ')}`)
-                                          } else {
-                                            newMediaFilesToAdd.push({
-                                              file,
-                                              preview: URL.createObjectURL(file),
-                                              type
-                                            })
-                                          }
-                                        }
-                                        
-                                        if (validationErrors.length > 0) {
-                                          toast.error(`Validation errors:\n${validationErrors.join('\n')}`)
-                                        }
-                                        
-                                        if (newMediaFilesToAdd.length > 0) {
-                                          setNewMediaFiles(prev => [...prev, ...newMediaFilesToAdd])
-                                          toast.success(`Added ${newMediaFilesToAdd.length} file(s)`)
-                                        }
-                                        
-                                        // Clean up input
-                                        input.remove()
-                                      }
-                                      
-                                      input.click()
+                                        preview: file.type.startsWith('image/') ? URL.createObjectURL(file) : undefined,
+                                      }))
+                                      setNewMediaFiles(prev => [...prev, ...newFiles])
                                     }}
-                                    className="w-24 h-24 rounded-lg border-2 border-dashed border-gray-300 hover:border-palette-gold bg-gray-50 hover:bg-gray-100 flex flex-col items-center justify-center transition-colors cursor-pointer"
-                                    title="Add media files"
-                                  >
-                                    <ImageIcon className="h-6 w-6 text-gray-400 mb-1" />
-                                    <span className="text-xs text-gray-500">Add</span>
-                                  </button>
+                                    disabled={isSavingEdit}
+                                  />
+                                </label>
                                 </div>
                               </div>
+                            )}
                               
-                              {/* Platforms - Editable */}
-                              <div className="mb-3 space-y-2">
-                                <div className="text-sm text-gray-600 font-medium">
-                                  Platforms ({editPlatforms.length})
-                                </div>
-                                <div className="flex items-center gap-2 flex-wrap">
-                                  {/* Selected Platforms */}
-                                  {(() => {
-                                    // Get all unique accounts for editPlatforms
-                                    // Handle both account IDs and platform names
-                                    const accountMap = new Map<string, SocialAccount>()
-                                    
-                                    editPlatforms.forEach(platformOrId => {
-                                      // First try to find by account ID
-                                      const accountById = socialAccounts.find(account => account.id === platformOrId && account.isActive)
-                                      if (accountById) {
-                                        accountMap.set(accountById.id, accountById)
-                                      } else {
-                                        // If not found by ID, it might be a platform name
-                                        // Find ALL accounts for this platform (not just the first one)
-                                        const accountsForPlatform = socialAccounts.filter(account => account.platform === platformOrId && account.isActive)
-                                        accountsForPlatform.forEach(account => {
-                                          accountMap.set(account.id, account)
-                                        })
-                                      }
-                                    })
-                                    
-                                    return Array.from(accountMap.values()).map((account) => (
-                                      <div key={account.id} className="relative group">
+                            {/* Platform Selection */}
+                            <div className="mb-3">
+                              <div className="flex flex-wrap gap-2 items-center">
+                                {editPlatforms.map((platformOrId) => {
+                                  const account = socialAccounts.find(acc => acc.id === platformOrId || acc.platform === platformOrId)
+                                  if (!account) return null
+                                  
+                                  return (
+                                    <div key={account.id} className="relative group">
                                         <ConnectedSocialAccount
                                           account={account}
                                           size="sm"
                                           showConnectedDate={false}
                                           hideAccountInfo={true}
+                                        selectable={false}
                                         />
                                         <button
                                           onClick={() => {
-                                            if (accountMap.size > 1) {
-                                              // Remove account ID from editPlatforms
-                                              setEditPlatforms(prev => prev.filter(p => p !== account.id && p !== account.platform))
-                                            } else {
-                                              toast.error('At least one platform is required')
-                                            }
-                                          }}
-                                          className="absolute -top-1 -right-1 bg-red-500 hover:bg-red-600 text-white rounded-full p-0.5 opacity-0 group-hover:opacity-100 transition-opacity"
-                                          title="Remove platform"
-                                        >
-                                          <XIcon className="h-3 w-3" />
+                                          setEditPlatforms(prev => prev.filter(p => p !== platformOrId && p !== account.platform))
+                                        }}
+                                        className="absolute -top-1 -right-1 w-4 h-4 bg-red-500 text-white rounded-full flex items-center justify-center text-xs opacity-0 group-hover:opacity-100 transition-opacity"
+                                        disabled={isSavingEdit}
+                                        title="Remove platform"
+                                      >
+                                        ×
                                         </button>
                                       </div>
-                                    ))
-                                  })()}
+                                  )
+                                })}
                                   
-                                  {/* Available Platforms (shown when + is clicked) - to the RIGHT of selected ones */}
+                                {/* Show available platforms when toggled */}
                                   {showAvailablePlatforms && (() => {
-                                    // Get accounts that are not already added (check both account ID and platform name)
                                     const availableAccounts = socialAccounts.filter(account => {
-                                      // Check if account ID is already in editPlatforms
                                       if (editPlatforms.includes(account.id)) {
                                         return false
                                       }
-                                      // Check if platform name is already in editPlatforms (backward compatibility)
                                       if (editPlatforms.includes(account.platform)) {
                                         return false
                                       }
@@ -2016,15 +1662,11 @@ export default function CampaignReviewPage() {
                                         <button
                                           key={account.id}
                                           onClick={() => {
-                                            // Add account ID directly to editPlatforms
                                             if (isSelected) {
-                                              // Remove from both editPlatforms and selectedAvailablePlatforms
                                               setEditPlatforms(prev => prev.filter(p => p !== account.id && p !== account.platform))
                                               setSelectedAvailablePlatforms(prev => prev.filter(p => p !== account.id))
                                             } else {
-                                              // Add account ID to editPlatforms
                                               setEditPlatforms(prev => {
-                                                // Remove platform name if present (backward compatibility)
                                                 const filtered = prev.filter(p => p !== account.platform)
                                                 return [...filtered, account.id]
                                               })
@@ -2046,15 +1688,12 @@ export default function CampaignReviewPage() {
                                     })
                                   })()}
                                   
-                                  {/* Add Platform Button - Rounded + icon (hidden when showing available platforms) */}
+                                {/* Add Platform Button */}
                                   {!showAvailablePlatforms && (() => {
-                                    // Get accounts that are not already added (check both account ID and platform name)
                                     const availableAccounts = socialAccounts.filter(account => {
-                                      // Check if account ID is already in editPlatforms
                                       if (editPlatforms.includes(account.id)) {
                                         return false
                                       }
-                                      // Check if platform name is already in editPlatforms (backward compatibility)
                                       if (editPlatforms.includes(account.platform)) {
                                         return false
                                       }
@@ -2066,7 +1705,6 @@ export default function CampaignReviewPage() {
                                     return (
                                       <button
                                         onClick={() => {
-                                          // Opening: show available platforms
                                           setShowAvailablePlatforms(true)
                                           setSelectedAvailablePlatforms([])
                                         }}
@@ -2079,41 +1717,46 @@ export default function CampaignReviewPage() {
                                   })()}
                                 </div>
                               </div>
-                              <div className="flex gap-2 mt-3 pt-3 border-t border-gray-200">
+                              <div className="flex gap-2 mt-2 justify-end">
                                 <Button
-                                  variant="outline"
+                                  variant="ghost"
                                   size="sm"
                                   onClick={() => {
-                                    // Clean up object URLs to prevent memory leaks
                                     newMediaFiles.forEach(file => {
                                       if (file.preview) {
                                         URL.revokeObjectURL(file.preview)
                                       }
                                     })
-                                    setEditingPost(null)
-                                    setKeptMediaUrls([])
+                                    // Reset to post's original values
+                                    if (selectedPost) {
+                                      setEditContent(selectedPost.content.text)
+                                      setKeptMediaUrls(selectedPost.content.mediaUrls || [])
+                                      const date = new Date(selectedPost.scheduledFor)
+                                      setEditDate(date.toISOString().split('T')[0])
+                                      setEditTime(date.toTimeString().slice(0, 5))
+                                    }
                                     setNewMediaFiles([])
-                                    setEditPlatforms([])
                                     setShowAvailablePlatforms(false)
                                     setSelectedAvailablePlatforms([])
                                   }}
-                                  className="border-gray-300 bg-white hover:bg-gray-50"
+                                  className="text-xs text-gray-500 hover:text-gray-700 h-7 px-2"
+                                  disabled={isSavingEdit}
                                 >
-                                  Cancel
+                                  Reset
                                 </Button>
                                 <Button
                                   size="sm"
                                   onClick={handleSaveEdit}
                                   disabled={isSavingEdit}
-                                  className="bg-palette-gold hover:bg-palette-gold/90 text-palette-navy"
+                                  className="bg-palette-gold hover:bg-palette-gold/90 text-palette-navy h-7 px-3 text-xs"
                                 >
                                   {isSavingEdit ? (
                                     <>
-                                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                                      <Loader2 className="h-3 w-3 mr-1 animate-spin" />
                                       Saving...
                                     </>
                                   ) : (
-                                    'Save Changes'
+                                    'Save'
                                   )}
                                 </Button>
                               </div>
@@ -2128,16 +1771,12 @@ export default function CampaignReviewPage() {
                               {post.content.mediaUrls && post.content.mediaUrls.length > 0 && (
                                 <div className="mb-3 flex flex-wrap gap-2">
                                   {post.content.mediaUrls.map((url, index) => {
-                                    // Determine media type from URL
-                                    // Handle both Firebase Storage and Google Cloud Storage URLs
                                     const pathMatch = url.match(/\/o\/(.+?)(\?|$)/) || url.match(/storage\.googleapis\.com\/(.+?)(\?|$)/)
                                     const path = pathMatch ? decodeURIComponent(pathMatch[1]) : url
-                                    // Check for image extensions in path or URL
                                     const isImage = /\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i.test(path) || 
                                                    /\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i.test(url) || 
                                                    url.includes('image') ||
                                                    url.includes('generated-image')
-                                    // Check for video extensions in path or URL
                                     const isVideo = /\.(mp4|mov|avi|wmv|flv|webm|mkv|m4v|3gp)$/i.test(path) || 
                                                    /\.(mp4|mov|avi|wmv|flv|webm|mkv|m4v|3gp)$/i.test(url) || 
                                                    url.includes('video')
@@ -2156,20 +1795,15 @@ export default function CampaignReviewPage() {
                                         >
                                           {isImage ? (
                                             (() => {
-                                              // Check if it's already a proxy URL (old records)
                                               const isProxyUrl = url.includes('/api/image/proxy');
-                                              // Check if it's a Firebase Storage URL
                                               const isFirebaseStorage = url.includes('firebasestorage.googleapis.com');
                                               
                                               let imageUrl: string;
                                               if (isProxyUrl) {
-                                                // Old proxy URL - use as-is (proxy endpoint will handle nested URLs)
                                                 imageUrl = url.startsWith('http') ? url : `/${url}`;
                                               } else if (isFirebaseStorage) {
-                                                // Direct Firebase Storage URL - wrap in proxy
                                                 imageUrl = `/api/image/proxy?url=${encodeURIComponent(url)}`;
                                               } else {
-                                                // Other URL - use as-is
                                                 imageUrl = url;
                                               }
                                               
@@ -2182,7 +1816,6 @@ export default function CampaignReviewPage() {
                                                   className="object-cover w-full h-full"
                                                   unoptimized
                                                   onError={(e) => {
-                                                    // Fallback if image fails to load
                                                     const target = e.target as HTMLImageElement
                                                     target.style.display = 'none'
                                                     const parent = target.parentElement
@@ -2203,7 +1836,6 @@ export default function CampaignReviewPage() {
                                           ) : isVideo ? (
                                             <div className="relative w-full h-full group cursor-pointer" onClick={(e) => {
                                               e.stopPropagation()
-                                              // Open preview dialog instead of playing/pausing
                                               if (post.content.mediaUrls) {
                                                 const clickedIndex = post.content.mediaUrls.indexOf(url)
                                                 setSelectedMediaUrls(post.content.mediaUrls)
@@ -2216,34 +1848,6 @@ export default function CampaignReviewPage() {
                                                 preload="metadata"
                                                 muted
                                                 playsInline
-                                                onError={(e) => {
-                                                  // Fallback to icon if video fails to load
-                                                  const target = e.target as HTMLVideoElement
-                                                  target.style.display = 'none'
-                                                  const parent = target.parentElement
-                                                  if (parent) {
-                                                    parent.innerHTML = `
-                                                      <div class="flex flex-col items-center justify-center p-2">
-                                                        <svg class="h-8 w-8 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
-                                                        </svg>
-                                                        <span class="text-xs text-gray-500 mt-1">Video</span>
-                                                      </div>
-                                                    `
-                                                  }
-                                                }}
-                                                onPlay={(e) => {
-                                                  const playIcon = e.currentTarget.parentElement?.querySelector('.play-icon-overlay')
-                                                  if (playIcon) {
-                                                    (playIcon as HTMLElement).style.display = 'none'
-                                                  }
-                                                }}
-                                                onPause={(e) => {
-                                                  const playIcon = e.currentTarget.parentElement?.querySelector('.play-icon-overlay')
-                                                  if (playIcon) {
-                                                    (playIcon as HTMLElement).style.display = 'flex'
-                                                  }
-                                                }}
                                               />
                                               <div className="play-icon-overlay absolute inset-0 flex items-center justify-center bg-black/20 group-hover:bg-black/30 transition-colors">
                                                 <div className="bg-black/50 rounded-full p-2">
@@ -2266,18 +1870,13 @@ export default function CampaignReviewPage() {
                               
                               <div className="flex items-center gap-2">
                                 {(() => {
-                                  // Get all unique accounts for this post
-                                  // Handle both account IDs and platform names
                                   const accountMap = new Map<string, SocialAccount>()
                                   
                                   post.platforms.forEach(platformOrId => {
-                                    // First try to find by account ID
                                     const accountById = socialAccounts.find(account => account.id === platformOrId && account.isActive)
                                     if (accountById) {
                                       accountMap.set(accountById.id, accountById)
                                     } else {
-                                      // If not found by ID, it might be a platform name
-                                      // Find ALL accounts for this platform (not just the first one)
                                       const accountsForPlatform = socialAccounts.filter(account => account.platform === platformOrId && account.isActive)
                                       accountsForPlatform.forEach(account => {
                                         accountMap.set(account.id, account)
@@ -2296,39 +1895,25 @@ export default function CampaignReviewPage() {
                                   ))
                                 })()}
                               </div>
-                            </>
-                          )}
                         </>
                       )}
                     </div>
                   </div>
                 </CardContent>
               </Card>
-              </CarouselItem>
-            )
-          })}
-                </CarouselContent>
-                {reviewPosts.length > 1 && (
-                  <>
-                    <CarouselPrevious className="-left-12 bg-white border-gray-300 hover:bg-gray-50 shadow-md" />
-                    <CarouselNext className="-right-12 bg-white border-gray-300 hover:bg-gray-50 shadow-md" />
-                  </>
-                )}
-              </Carousel>
+                </div>
+                
+                {/* Right Column: Mobile Preview */}
+                <div className="flex-shrink-0 sticky top-6 -mr-0">
+                  <div className="flex justify-end">
+                    {renderSingleMobilePreview(post)}
+                  </div>
+                </div>
+              </div>
+              )
+            })()}
             </div>
-          </>
-        )}
-
-        {/* Schedule Overview - Moved to bottom */}
-        <ScheduleOverviewCalendar 
-          posts={scheduledPosts} 
-          campaigns={campaigns}
-          campaignId={campaignId}
-          onOpenPost={(p) => setSelectedPostForPreview(p)}
-          className="mt-6 mb-6" 
-        />
-      </div>
-
+        ) : null}
       {/* Edit dialog removed in favor of inline editing */}
 
       {/* Hide native picker icons so chips keep a single left icon */}
@@ -2405,7 +1990,10 @@ export default function CampaignReviewPage() {
           {isFinishingReview ? 'Processing...' : `Finish Review (${pendingDecisionsCount} decision${pendingDecisionsCount === 1 ? '' : 's'})`}
         </FixedActionButton>
       )}
+        </div>
+      </div>
     </div>
   )
 }
+
 
