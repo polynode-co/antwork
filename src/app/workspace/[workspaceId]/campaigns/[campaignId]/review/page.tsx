@@ -971,6 +971,13 @@ export default function CampaignReviewPage() {
 
     setIsSavingEdit(true)
     try {
+      // Validate character limit
+      if (editContent.length > 3000) {
+        toast.error('Post content cannot exceed 3000 characters')
+        setIsSavingEdit(false)
+        return
+      }
+      
       // Validate at least one platform is selected
       if (editPlatforms.length === 0) {
         toast.error('At least one platform is required')
@@ -1437,20 +1444,26 @@ export default function CampaignReviewPage() {
                         {/* Post Content */}
                           {editingPost?.id === post.id ? (
                             <>
-                              <Textarea
-                                value={editContent}
-                                onChange={(e) => setEditContent(e.target.value)}
-                              className="mb-3 border-0 bg-transparent text-palette-navy whitespace-pre-wrap resize-none min-h-[400px] p-0 focus-visible:ring-0 focus-visible:ring-offset-0"
-                              placeholder="Post content..."
-                              disabled={isSavingEdit}
-                              style={{ height: 'auto', minHeight: '400px' }}
-                              onInput={(e) => {
-                                const target = e.target as HTMLTextAreaElement
-                                target.style.height = 'auto'
-                                const newHeight = Math.max(400, target.scrollHeight)
-                                target.style.height = newHeight + 'px'
-                              }}
-                            />
+                              <div className="mb-3 border border-gray-300 bg-gray-100 rounded-lg p-4">
+                                <Textarea
+                                  value={editContent}
+                                  onChange={(e) => {
+                                    const newValue = e.target.value
+                                    if (newValue.length <= 3000) {
+                                      setEditContent(newValue)
+                                    }
+                                  }}
+                                  maxLength={3000}
+                                  className="border-0 bg-transparent text-palette-navy whitespace-pre-wrap resize-none min-h-[400px] max-h-[400px] overflow-y-auto p-0 focus-visible:ring-0 focus-visible:ring-offset-0"
+                                  placeholder="Post content..."
+                                  disabled={isSavingEdit}
+                                />
+                                <div className="mt-2 text-right text-sm text-gray-600">
+                                  <span className={editContent.length > 3000 ? 'text-red-600' : ''}>
+                                    {editContent.length} / 3000
+                                  </span>
+                                </div>
+                              </div>
                             
                             {/* Media Management */}
                             {keptMediaUrls.length > 0 && (
@@ -1777,9 +1790,18 @@ export default function CampaignReviewPage() {
                             </>
                           ) : (
                             <>
-                              <p className="mb-3 text-palette-navy whitespace-pre-wrap min-h-[400px] leading-relaxed">
-                                {renderBoldText(post.content.text)}
-                              </p>
+                              <div className="mb-3 border border-gray-300 bg-gray-100 rounded-lg p-4">
+                                <div className="min-h-[400px] max-h-[400px] overflow-y-auto">
+                                  <p className="text-palette-navy whitespace-pre-wrap leading-relaxed">
+                                    {renderBoldText(post.content.text)}
+                                  </p>
+                                </div>
+                                <div className="mt-2 text-right text-sm text-gray-600">
+                                  <span className={post.content.text.length > 3000 ? 'text-red-600' : ''}>
+                                    {post.content.text.length} / 3000
+                                  </span>
+                                </div>
+                              </div>
                               
                               {/* Media Display */}
                               {post.content.mediaUrls && post.content.mediaUrls.length > 0 && (
