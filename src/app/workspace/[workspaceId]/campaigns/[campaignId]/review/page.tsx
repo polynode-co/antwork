@@ -8,26 +8,18 @@ import {
   ArrowLeft, 
   Calendar,
   CheckCircle2,
-  Edit,
   Clock,
-  Sparkles,
   CheckCheck,
   Loader2,
   XCircle,
   FileText,
   ChevronLeft,
-  ChevronRight,
-  Layout,
-  Palette,
-  Target,
-  MessageSquare,
-  Ruler
+  ChevronRight
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { BrandedLoading } from '@/components/ui/branded-loading'
-import { Skeleton } from '@/components/ui/skeleton'
 import { ScheduledPost, Campaign, SocialAccount, BrandDNA } from '@/types/database'
 import { DatabaseService } from '@/services/database-service'
 import { PostPreviewDialog } from '@/components/posts/post-preview-dialog'
@@ -48,10 +40,7 @@ import { MobilePhoneFrame } from '@/components/posts/platform-previews/mobile-ph
 import { MediaFile } from '@/components/ui/media-upload'
 import { StorageService } from '@/services/storage-service'
 import { 
-  validateMediaForPlatform,
-  validateImageDimensions,
-  getPlatformSpecs,
-  type MediaType,
+  getPlatformSpecs
 } from '@/lib/platforms/client'
 import Image from 'next/image'
 import { Image as ImageIcon, X as XIcon,   Play, Plus, Upload, Send, Check, Eye, CheckCircle } from 'lucide-react'
@@ -85,88 +74,163 @@ type TextChunk = {
   accepted?: boolean
 }
 
+// Helper function to add spacing between chunks if needed
+// Preserves paragraph breaks (newlines) and adds spaces after punctuation
+// Only adds spacing if it's missing - doesn't duplicate existing spacing
+function addSpacingBetweenChunks(prevText: string, nextText: string): string {
+  if (!prevText || !nextText) return ''
+  
+  const prevEnd = prevText.trimEnd()
+  const nextStart = nextText.trimStart()
+  
+  // Check if previous already ends with whitespace (including newlines)
+  const prevEndsWithWhitespace = /\s$/.test(prevText)
+  // Check if next already starts with whitespace (including newlines)
+  const nextStartsWithWhitespace = /^\s/.test(nextText)
+  
+  // If either side already has whitespace, don't add any (to avoid duplication)
+  if (prevEndsWithWhitespace || nextStartsWithWhitespace) {
+    return ''
+  }
+  
+  // If previous ends with punctuation (.!?) and next doesn't start with space, add space
+  const endsWithPunctuation = /[.!?]$/.test(prevEnd)
+  if (endsWithPunctuation) {
+    return ' '
+  }
+  
+  // If previous ends with a word character and next starts with a word character, add space
+  if (/\w$/.test(prevEnd) && /^\w/.test(nextStart)) {
+    return ' '
+  }
+  
+  return ''
+}
+
 // Diff utility function to compare original and refined text using sentence-based comparison
+// Preserves spacing and paragraph breaks
 function createTextDiff(original: string, refined: string): TextChunk[] {
   const chunks: TextChunk[] = []
   let chunkId = 0
   
-  // Split into sentences (split by periods, exclamation marks, question marks, and newlines)
-  const sentenceRegex = /([.!?]\s+|\n+)/g
-  const originalSentences = original.split(sentenceRegex).filter(s => s.trim())
-  const refinedSentences = refined.split(sentenceRegex).filter(s => s.trim())
+  // Split into sentences while preserving delimiters (spaces, newlines, punctuation)
+  // This regex captures: sentence content, punctuation + following whitespace/newlines
+  const sentenceRegex = /([.!?][\s\n]*|\n+)/g
   
-  // Create a map of sentence positions for faster lookup
+  // Split and keep delimiters by using capturing groups
+  const splitWithDelimiters = (text: string): Array<{ content: string; delimiter: string }> => {
+    const parts: Array<{ content: string; delimiter: string }> = []
+    let lastIndex = 0
+    let match
+    
+    // Reset regex
+    sentenceRegex.lastIndex = 0
+    
+    while ((match = sentenceRegex.exec(text)) !== null) {
+      // Content before the delimiter
+      const content = text.substring(lastIndex, match.index)
+      // The delimiter (punctuation + whitespace/newlines)
+      const delimiter = match[0]
+      
+      if (content || delimiter) {
+        parts.push({ content, delimiter })
+      }
+      lastIndex = sentenceRegex.lastIndex
+    }
+    
+    // Add remaining text
+    if (lastIndex < text.length) {
+      parts.push({ content: text.substring(lastIndex), delimiter: '' })
+    }
+    
+    return parts
+  }
+  
+  const originalParts = splitWithDelimiters(original)
+  const refinedParts = splitWithDelimiters(refined)
+  
+  // Create maps for faster lookup (normalize content for comparison)
   const origMap = new Map<string, number[]>()
-  originalSentences.forEach((sent, idx) => {
-    const normalized = sent.trim().toLowerCase()
-    if (!origMap.has(normalized)) {
+  originalParts.forEach((part, idx) => {
+    const normalized = part.content.trim().toLowerCase()
+    if (normalized && !origMap.has(normalized)) {
       origMap.set(normalized, [])
     }
-    origMap.get(normalized)!.push(idx)
+    if (normalized) {
+      origMap.get(normalized)!.push(idx)
+    }
   })
   
   let origIdx = 0
   let refIdx = 0
   
-  while (origIdx < originalSentences.length || refIdx < refinedSentences.length) {
-    if (origIdx >= originalSentences.length) {
-      // Only refined sentences remain
-      const remaining = refinedSentences.slice(refIdx).join('')
-      if (remaining.trim()) {
-        chunks.push({ type: 'added', text: remaining, id: `chunk-${chunkId++}` })
+  while (origIdx < originalParts.length || refIdx < refinedParts.length) {
+    if (origIdx >= originalParts.length) {
+      // Only refined parts remain
+      const remaining = refinedParts.slice(refIdx)
+      const remainingText = remaining.map(p => p.content + p.delimiter).join('')
+      if (remainingText.trim()) {
+        chunks.push({ type: 'added', text: remainingText, id: `chunk-${chunkId++}` })
       }
       break
     }
     
-    if (refIdx >= refinedSentences.length) {
-      // Only original sentences remain (should be removed)
-      const remaining = originalSentences.slice(origIdx).join('')
-      if (remaining.trim()) {
-        chunks.push({ type: 'removed', text: remaining, id: `chunk-${chunkId++}` })
+    if (refIdx >= refinedParts.length) {
+      // Only original parts remain (should be removed)
+      const remaining = originalParts.slice(origIdx)
+      const remainingText = remaining.map(p => p.content + p.delimiter).join('')
+      if (remainingText.trim()) {
+        chunks.push({ type: 'removed', text: remainingText, id: `chunk-${chunkId++}` })
       }
       break
     }
     
-    const origSent = originalSentences[origIdx].trim()
-    const refSent = refinedSentences[refIdx].trim()
-    const normalizedOrig = origSent.toLowerCase()
-    const normalizedRef = refSent.toLowerCase()
+    const origPart = originalParts[origIdx]
+    const refPart = refinedParts[refIdx]
+    const normalizedOrig = origPart.content.trim().toLowerCase()
+    const normalizedRef = refPart.content.trim().toLowerCase()
     
-    if (normalizedOrig === normalizedRef) {
-      // Exact match
-      chunks.push({ type: 'unchanged', text: origSent, id: `chunk-${chunkId++}` })
+    // Build full text with delimiter for each part
+    const origText = origPart.content + origPart.delimiter
+    const refText = refPart.content + refPart.delimiter
+    
+    if (normalizedOrig === normalizedRef && normalizedOrig) {
+      // Exact match - preserve original text with its spacing
+      chunks.push({ type: 'unchanged', text: origText, id: `chunk-${chunkId++}` })
       origIdx++
       refIdx++
     } else {
-      // Look for the refined sentence in remaining original sentences
+      // Look for the refined content in remaining original parts
       const origPositions = origMap.get(normalizedRef)
-      const foundInOrig = origPositions && origPositions.some(pos => pos > origIdx)
+      const foundInOrig = normalizedRef && origPositions && origPositions.some(pos => pos > origIdx)
       
       if (foundInOrig) {
-        // Original sentence was removed
-        chunks.push({ type: 'removed', text: origSent, id: `chunk-${chunkId++}` })
+        // Original part was removed - preserve its delimiter/spacing
+        chunks.push({ type: 'removed', text: origText, id: `chunk-${chunkId++}` })
         origIdx++
       } else {
-        // Check if original sentence appears later in refined
+        // Check if original content appears later in refined
         const refMap = new Map<string, number[]>()
-        refinedSentences.forEach((sent, idx) => {
-          const normalized = sent.trim().toLowerCase()
-          if (!refMap.has(normalized)) {
+        refinedParts.forEach((part, idx) => {
+          const normalized = part.content.trim().toLowerCase()
+          if (normalized && !refMap.has(normalized)) {
             refMap.set(normalized, [])
           }
-          refMap.get(normalized)!.push(idx)
+          if (normalized) {
+            refMap.get(normalized)!.push(idx)
+          }
         })
-        const refPositions = refMap.get(normalizedOrig)
-        const foundInRef = refPositions && refPositions.some(pos => pos > refIdx)
+        const refPositions = normalizedOrig ? refMap.get(normalizedOrig) : undefined
+        const foundInRef = normalizedOrig && refPositions && refPositions.some(pos => pos > refIdx)
         
         if (foundInRef) {
-          // New sentence was added
-          chunks.push({ type: 'added', text: refSent, id: `chunk-${chunkId++}` })
+          // New part was added - preserve its delimiter/spacing
+          chunks.push({ type: 'added', text: refText, id: `chunk-${chunkId++}` })
           refIdx++
         } else {
-          // Sentence was modified - show as removed + added
-          chunks.push({ type: 'removed', text: origSent, id: `chunk-${chunkId++}` })
-          chunks.push({ type: 'added', text: refSent, id: `chunk-${chunkId++}` })
+          // Part was modified - show as removed + added, preserving delimiters
+          chunks.push({ type: 'removed', text: origText, id: `chunk-${chunkId++}` })
+          chunks.push({ type: 'added', text: refText, id: `chunk-${chunkId++}` })
           origIdx++
           refIdx++
         }
@@ -174,7 +238,8 @@ function createTextDiff(original: string, refined: string): TextChunk[] {
     }
   }
   
-  // Merge adjacent chunks of the same type for better display
+  // Merge adjacent chunks of the same type, preserving spacing
+  // Since chunks already include their delimiters, we just concatenate them
   const merged: TextChunk[] = []
   for (let i = 0; i < chunks.length; i++) {
     const current = chunks[i]
@@ -182,7 +247,13 @@ function createTextDiff(original: string, refined: string): TextChunk[] {
     
     if (last && last.type === current.type && current.type !== 'unchanged') {
       // Merge with previous chunk of same type
-      last.text += (last.text && !last.text.endsWith(' ') ? ' ' : '') + current.text
+      // Chunks already include delimiters, so just concatenate
+      // Only add spacing if there's a gap (no whitespace on either side)
+      let spacing = ''
+      if (!/\s$/.test(last.text) && !/^\s/.test(current.text)) {
+        spacing = addSpacingBetweenChunks(last.text, current.text)
+      }
+      last.text = last.text + spacing + current.text
     } else {
       merged.push({ ...current })
     }
@@ -598,7 +669,6 @@ export default function CampaignReviewPage() {
   
   // Preview mode state
   const [previewMode, setPreviewMode] = React.useState(false) // true = Preview All, false = Review All
-  const [collapsedPosts, setCollapsedPosts] = React.useState<Set<string>>(new Set()) // Posts with collapsed edit box
   const [previewTheme, setPreviewTheme] = React.useState<'light' | 'dark'>('light')
   const [selectedPlatforms, setSelectedPlatforms] = React.useState<Map<string, string>>(new Map()) // Post ID -> selected platform
   const [selectedPostId, setSelectedPostId] = React.useState<string | null>(null) // null = calendar, string = post ID
@@ -893,16 +963,6 @@ export default function CampaignReviewPage() {
     )
   }
 
-  // Helper function to toggle post collapse
-  const togglePostCollapse = (postId: string) => {
-    const newCollapsed = new Set(collapsedPosts)
-    if (newCollapsed.has(postId)) {
-      newCollapsed.delete(postId)
-    } else {
-      newCollapsed.add(postId)
-    }
-    setCollapsedPosts(newCollapsed)
-  }
 
   // Helper function to match a post to a plan entry
   const getPostPlanDetails = (post: ScheduledPost) => {
@@ -1147,7 +1207,6 @@ export default function CampaignReviewPage() {
       const generateNewImage = !isRefinement
 
       let refinedText = post.content.text
-      let refinedImageUrl: string | undefined
       let newMediaFile: MediaFile | undefined
 
       // Refine or generate text
@@ -1471,7 +1530,7 @@ export default function CampaignReviewPage() {
         return newMap
       })
     }
-  }, [currentWorkspace, user?.uid, workspaceId, campaign, reviewPosts, refreshPosts, processBase64Image, imageUrlToBase64])
+  }, [currentWorkspace, user?.uid, workspaceId, campaign, reviewPosts, refreshPosts, processBase64Image, imageUrlToBase64, editingPost?.id, refinementModes, selectedImageForRefinement])
 
   // Debug: Log when refinementModes changes
   React.useEffect(() => {
@@ -1687,38 +1746,27 @@ export default function CampaignReviewPage() {
 
     // Rebuild text from chunks, including all added chunks (both accepted and pending)
     // This matches what's displayed visually (proposed + accepted + unchanged, but not removed)
+    // Chunks already include delimiters (spacing/newlines), so we just concatenate them
     let editableText = ''
-    for (const chunk of suggestions.chunks) {
+    for (let i = 0; i < suggestions.chunks.length; i++) {
+      const chunk = suggestions.chunks[i]
       if (chunk.type === 'unchanged') {
+        // Only add spacing if there's a gap (no whitespace on either side)
+        if (i > 0 && editableText && !/\s$/.test(editableText) && !/^\s/.test(chunk.text)) {
+          editableText += addSpacingBetweenChunks(editableText, chunk.text)
+        }
         editableText += chunk.text
       } else if (chunk.type === 'added') {
         // Include all added chunks (both accepted and pending) - this is what user sees and edits
+        // Only add spacing if there's a gap (no whitespace on either side)
+        if (i > 0 && editableText && !/\s$/.test(editableText) && !/^\s/.test(chunk.text)) {
+          editableText += addSpacingBetweenChunks(editableText, chunk.text)
+        }
         editableText += chunk.text
       }
       // Removed chunks are always excluded - they're shown visually but not editable
     }
     return editableText
-  }, [textSuggestions])
-
-  // Apply accepted text suggestions and rebuild final text
-  const applyTextSuggestions = React.useCallback((postId: string) => {
-    const suggestions = textSuggestions.get(postId)
-    if (!suggestions) return ''
-
-    // Rebuild text from chunks, including only accepted additions and excluding removals
-    let finalText = ''
-    for (const chunk of suggestions.chunks) {
-      if (chunk.type === 'unchanged') {
-        finalText += chunk.text
-      } else if (chunk.type === 'added') {
-        // Include if accepted (or not yet decided, treat as accepted)
-        if (chunk.accepted !== false) {
-          finalText += chunk.text
-        }
-      }
-      // Removed chunks are always excluded (no buttons, always removed)
-    }
-    return finalText
   }, [textSuggestions])
 
   // Autosave function with debouncing
@@ -1996,10 +2044,16 @@ export default function CampaignReviewPage() {
       
       // Merge adjacent unchanged chunks by creating a new merged chunk
       if (last && last.type === 'unchanged' && current.type === 'unchanged') {
+        // Chunks already include delimiters, so just concatenate
+        // Only add spacing if there's a gap (no whitespace on either side)
+        let spacing = ''
+        if (!/\s$/.test(last.text) && !/^\s/.test(current.text)) {
+          spacing = addSpacingBetweenChunks(last.text, current.text)
+        }
         // Replace the last chunk with a merged version
         consolidated[consolidated.length - 1] = {
           ...last,
-          text: last.text + current.text
+          text: last.text + spacing + current.text
         }
       } else {
         consolidated.push({ ...current })
@@ -2009,13 +2063,25 @@ export default function CampaignReviewPage() {
   }, [])
 
   // Helper function to rebuild text from chunks (matches buildEditableText logic)
+  // Chunks already include their delimiters (spacing/newlines), so we just concatenate them
   const rebuildTextFromChunks = React.useCallback((chunks: Array<{ type: string; text: string; accepted?: boolean }>) => {
     let rebuiltText = ''
-    for (const chunk of chunks) {
+    for (let i = 0; i < chunks.length; i++) {
+      const chunk = chunks[i]
       if (chunk.type === 'unchanged') {
+        // Chunks already include delimiters, so just concatenate
+        // Only add spacing if there's a gap (no whitespace on either side)
+        if (i > 0 && rebuiltText && !/\s$/.test(rebuiltText) && !/^\s/.test(chunk.text)) {
+          rebuiltText += addSpacingBetweenChunks(rebuiltText, chunk.text)
+        }
         rebuiltText += chunk.text
       } else if (chunk.type === 'added') {
         // Include all added chunks (both accepted and pending)
+        // Chunks already include delimiters, so just concatenate
+        // Only add spacing if there's a gap (no whitespace on either side)
+        if (i > 0 && rebuiltText && !/\s$/.test(rebuiltText) && !/^\s/.test(chunk.text)) {
+          rebuiltText += addSpacingBetweenChunks(rebuiltText, chunk.text)
+        }
         rebuiltText += chunk.text
       }
       // Removed chunks are always excluded
@@ -2056,14 +2122,6 @@ export default function CampaignReviewPage() {
     )
   }
 
-  const handleSelectAll = () => {
-    // Only select draft posts (not already approved)
-    if (selectedPosts.size === draftPosts.length) {
-      setSelectedPosts(new Set())
-    } else {
-      setSelectedPosts(new Set(draftPosts.map(post => post.id)))
-    }
-  }
   
   // Check if a post has a review decision
   const getPostReviewDecision = (postId: string): 'approve' | 'draft' | 'discard' | null => {
@@ -2139,69 +2197,9 @@ export default function CampaignReviewPage() {
     setReviewDecisions(newDecisions)
   }
 
-  const handleMarkSelectedForApproval = () => {
-    if (selectedPosts.size === 0) {
-      toast.error('Please select at least one post')
-      return
-    }
-
-    const selectedCount = selectedPosts.size
-    const newDecisions = new Map(reviewDecisions)
-    selectedPosts.forEach(postId => {
-      newDecisions.set(postId, 'approve')
-      // Clear editing if this post is being edited
-      if (editingPost?.id === postId) {
-        setEditingPost(null)
-      }
-    })
-    setReviewDecisions(newDecisions)
-    setSelectedPosts(new Set())
-    
-    toast.success(`Marked ${selectedCount} post(s) for approval`)
-  }
 
 
-  const handleMarkSelectedAsDraft = () => {
-    if (selectedPosts.size === 0) {
-      toast.error('Please select at least one post')
-      return
-    }
 
-    const selectedCount = selectedPosts.size
-    const newDecisions = new Map(reviewDecisions)
-    selectedPosts.forEach(postId => {
-      newDecisions.set(postId, 'draft')
-      // Clear editing if this post is being edited
-      if (editingPost?.id === postId) {
-        setEditingPost(null)
-      }
-    })
-    setReviewDecisions(newDecisions)
-    setSelectedPosts(new Set())
-    
-    toast.success(`Marked ${selectedCount} post(s) to save as draft`)
-  }
-
-  const handleMarkSelectedForDiscard = () => {
-    if (selectedPosts.size === 0) {
-      toast.error('Please select at least one post')
-      return
-    }
-
-    const selectedCount = selectedPosts.size
-    const newDecisions = new Map(reviewDecisions)
-    selectedPosts.forEach(postId => {
-      newDecisions.set(postId, 'discard')
-      // Clear editing if this post is being edited
-      if (editingPost?.id === postId) {
-        setEditingPost(null)
-      }
-    })
-    setReviewDecisions(newDecisions)
-    setSelectedPosts(new Set())
-    
-    toast.success(`Marked ${selectedCount} post(s) for discard`)
-  }
 
   // Helper function to check if two posts have similar content
   const arePostsSimilar = (post1: ScheduledPost, post2: ScheduledPost): boolean => {
@@ -2335,63 +2333,6 @@ export default function CampaignReviewPage() {
     }
   }
 
-  const handleEditPost = (post: ScheduledPost) => {
-    if (!canEditOrDeletePost(post)) {
-      toast.error('Cannot edit posts that have been published or failed')
-      return
-    }
-    
-    // Check if post has a review decision - if so, don't allow editing
-    const hasDecision = reviewDecisions.has(post.id)
-    if (hasDecision) {
-      toast.error('Cannot edit posts with a review decision. Please clear the decision first.')
-      return
-    }
-    
-    setEditingPost(post)
-    // Check if there are text suggestions - if so, use editable text (includes proposed changes)
-    // Otherwise use original text
-    const editableText = buildEditableText(post.id)
-    setEditContent(editableText ?? post.content.text)
-    setKeptMediaUrls(post.content.mediaUrls || [])
-    setNewMediaFiles([])
-    
-    // Normalize platforms: convert platform names to account IDs
-    // This ensures all accounts for a platform are included, not just one
-    const normalizedPlatforms: string[] = []
-    const accountIdSet = new Set<string>()
-    
-    post.platforms.forEach(platformOrId => {
-      // First check if it's already an account ID
-      const accountById = socialAccounts.find(account => account.id === platformOrId && account.isActive)
-      if (accountById) {
-        if (!accountIdSet.has(accountById.id)) {
-          normalizedPlatforms.push(accountById.id)
-          accountIdSet.add(accountById.id)
-        }
-      } else {
-        // It's a platform name - add ALL accounts for this platform
-        const accountsForPlatform = socialAccounts.filter(account => account.platform === platformOrId && account.isActive)
-        accountsForPlatform.forEach(account => {
-          if (!accountIdSet.has(account.id)) {
-            normalizedPlatforms.push(account.id)
-            accountIdSet.add(account.id)
-          }
-        })
-      }
-    })
-    
-    setEditPlatforms(normalizedPlatforms)
-    setShowAvailablePlatforms(false)
-    setSelectedAvailablePlatforms([])
-    
-    const date = new Date(post.scheduledFor)
-    const dateStr = date.toISOString().split('T')[0]
-    const timeStr = date.toTimeString().slice(0, 5)
-    
-    setEditDate(dateStr)
-    setEditTime(timeStr)
-  }
 
   // Handle sidebar post selection
   const handlePostSelect = (postId: string | null) => {
@@ -2492,10 +2433,9 @@ export default function CampaignReviewPage() {
             const isMarkedForApproval = isPostMarkedForApproval(post.id)
             const isMarkedAsDraft = isPostMarkedAsDraft(post.id)
             const isMarkedForDiscard = isPostMarkedForDiscard(post.id)
-            const isCollapsed = collapsedPosts.has(post.id)
             
-            // When collapsed or in preview mode, show just the previews without card wrapper
-            if ((isCollapsed && !previewMode) || previewMode) {
+            // When in preview mode, show just the previews without card wrapper
+            if (previewMode) {
               return (
                   <div className="relative min-h-[600px]">
                   <div className="flex justify-center">
@@ -2765,9 +2705,6 @@ export default function CampaignReviewPage() {
                                   const suggestionsKey = `${post.id}-${textSuggestionsSerialized}`
                                   // Show overlay if there are pending changes OR if transitioning (to keep buttons visible)
                                   if (suggestions && suggestions.chunks.length > 0 && (hasPendingChanges || isTransitioning)) {
-                                    const editableText = buildEditableText(post.id) ?? editContent
-                                    const finalText = applyTextSuggestions(post.id)
-                                    
                                     return (
                                       <>
                                         <div className="post-textarea-scrollbar min-h-[400px] max-h-[400px] overflow-y-auto pr-6 py-2 relative" key={`suggestions-${post.id}-${suggestionsKey}`}>
@@ -3196,7 +3133,30 @@ export default function CampaignReviewPage() {
                                           <div className="mt-2 flex gap-2">
                                             <Button
                                               onClick={async () => {
-                                                const finalText = applyTextSuggestions(post.id)
+                                                const current = textSuggestions.get(post.id)
+                                                if (!current) return
+                                                
+                                                // Build final text by accepting all pending chunks
+                                                let finalText = ''
+                                                for (let i = 0; i < current.chunks.length; i++) {
+                                                  const chunk = current.chunks[i]
+                                                  if (chunk.type === 'unchanged') {
+                                                    // Only add spacing if there's a gap (no whitespace on either side)
+                                                    if (i > 0 && finalText && !/\s$/.test(finalText) && !/^\s/.test(chunk.text)) {
+                                                      finalText += addSpacingBetweenChunks(finalText, chunk.text)
+                                                    }
+                                                    finalText += chunk.text
+                                                  } else if (chunk.type === 'added') {
+                                                    // Accept all added chunks (including pending ones)
+                                                    // Only add spacing if there's a gap (no whitespace on either side)
+                                                    if (i > 0 && finalText && !/\s$/.test(finalText) && !/^\s/.test(chunk.text)) {
+                                                      finalText += addSpacingBetweenChunks(finalText, chunk.text)
+                                                    }
+                                                    finalText += chunk.text
+                                                  }
+                                                  // Removed chunks are always excluded
+                                                }
+                                                
                                                 setEditContent(finalText)
                                                 
                                                 // Save the changes
@@ -3211,6 +3171,7 @@ export default function CampaignReviewPage() {
                                                     },
                                                     scheduledFor: post.scheduledFor.toISOString(),
                                                     platforms: post.platforms,
+                                                    textSuggestions: null,
                                                     userId: user?.uid
                                                   })
                                                 })
@@ -3232,14 +3193,46 @@ export default function CampaignReviewPage() {
                                               Apply All Changes
                                             </Button>
                                             <Button
-                                              onClick={() => {
+                                              onClick={async () => {
+                                                const suggestions = textSuggestions.get(post.id)
+                                                const originalText = suggestions?.original || post.content.text
+                                                
+                                                // Mark as removed to prevent reloading from database
+                                                removedSuggestionsRef.current.add(post.id)
+                                                
+                                                // Clear suggestions from state immediately
                                                 setTextSuggestions(prev => {
                                                   const newMap = new Map(prev)
                                                   newMap.delete(post.id)
                                                   return newMap
                                                 })
-                                                setEditContent(post.content.text)
-                                                toast.info('Suggestions discarded')
+                                                setEditContent(originalText)
+                                                
+                                                // Save to database to persist the discard
+                                                const updateResponse = await fetch('/api/posts/update', {
+                                                  method: 'PUT',
+                                                  headers: { 'Content-Type': 'application/json' },
+                                                  body: JSON.stringify({
+                                                    postId: post.id,
+                                                    content: {
+                                                      text: originalText,
+                                                      ...(post.content.mediaUrls && post.content.mediaUrls.length > 0 && { mediaUrls: post.content.mediaUrls })
+                                                    },
+                                                    scheduledFor: post.scheduledFor.toISOString(),
+                                                    platforms: post.platforms,
+                                                    textSuggestions: null,
+                                                    userId: user?.uid
+                                                  })
+                                                })
+                                                
+                                                if (updateResponse.ok) {
+                                                  await refreshPosts()
+                                                  toast.success('All changes discarded')
+                                                } else {
+                                                  toast.error('Failed to discard changes')
+                                                  // Revert the removed flag if save failed
+                                                  removedSuggestionsRef.current.delete(post.id)
+                                                }
                                               }}
                                               className="text-sm px-3 py-1 bg-gray-500 hover:bg-gray-600 text-white"
                                             >
@@ -3687,7 +3680,7 @@ export default function CampaignReviewPage() {
                                         })
                                         
                                         // Filter to only images, excluding refined image (it will be rendered separately)
-                                        let imageUrls = keptMediaUrls.filter(url => {
+                                        const imageUrls = keptMediaUrls.filter(url => {
                                           // Exclude refined image from the main array - it will be rendered separately
                                           if (refinedImageUrl && url === refinedImageUrl) {
                                             return false
@@ -4110,13 +4103,6 @@ export default function CampaignReviewPage() {
                                         >
                                           <SortableContext items={keptMediaUrls} strategy={horizontalListSortingStrategy}>
                                             {keptMediaUrls.map((url, index) => {
-                                              const pathMatch = url.match(/\/o\/(.+?)(\?|$)/) || url.match(/storage\.googleapis\.com\/(.+?)(\?|$)/)
-                                              const path = pathMatch ? decodeURIComponent(pathMatch[1]) : url
-                                              const isImage = /\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i.test(path) || 
-                                                             /\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i.test(url) || 
-                                                             url.includes('image') ||
-                                                             url.includes('generated-image')
-                                              
                                               return (
                                                 <SortableMediaItem
                                                   key={url}

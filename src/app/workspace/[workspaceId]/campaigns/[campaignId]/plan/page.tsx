@@ -1085,7 +1085,7 @@ export default function CampaignPlanPage() {
     <div className="flex-1 overflow-auto bg-palette-cream flex flex-col md:flex-row min-h-screen">
       {/* Sidebar */}
       <CampaignPostsSidebar
-        posts={plannedPostsForSidebar as any}
+        posts={plannedPostsForSidebar as Partial<ScheduledPost>[] as ScheduledPost[]}
         selectedPostId={selectedPostIndex !== null ? `planned-${selectedPostIndex}` : null}
         onPostSelect={handlePostSelect}
         onCalendarSelect={handleCalendarSelect}

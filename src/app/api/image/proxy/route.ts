@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { initializeAdmin, admin, canSignUrls } from '@/lib/firebase-admin';
+import { initializeAdmin, admin } from '@/lib/firebase-admin';
 
 export const dynamic = 'force-dynamic';
 
