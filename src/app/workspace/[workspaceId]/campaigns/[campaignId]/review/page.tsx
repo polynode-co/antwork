@@ -272,13 +272,14 @@ function SortableMediaItem({
   return (
     <div ref={setNodeRef} style={style} className="relative group">
       <div className="w-24 h-24 rounded-lg border border-gray-300 bg-gray-50 overflow-hidden flex items-center justify-center">
-        {/* Drag handle */}
+        {/* Drag handle - always visible when isEditing is true, even if post has review decision */}
         {isEditing && (
           <div
             {...attributes}
             {...listeners}
-            className="absolute top-0 left-0 z-10 w-6 h-6 bg-gray-800/70 hover:bg-gray-800 flex items-center justify-center cursor-grab active:cursor-grabbing rounded-br-lg"
+            className="absolute top-0 left-0 z-20 w-6 h-6 bg-gray-800/70 hover:bg-gray-800 flex items-center justify-center cursor-grab active:cursor-grabbing rounded-br-lg pointer-events-auto"
             title="Drag to reorder"
+            style={{ touchAction: 'none' }}
           >
             <GripVertical className="h-3 w-3 text-white" />
           </div>
@@ -1590,6 +1591,14 @@ export default function CampaignReviewPage() {
                           {/* Decision status and Clear button */}
                           {decision && (
                             <div className="flex items-center gap-2 px-3 py-1.5 rounded-full text-sm font-medium">
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => handleClearDecision(post.id)}
+                                className="h-6 px-2 text-xs hover:bg-gray-200"
+                              >
+                                Clear
+                              </Button>
                               {isMarkedForApproval && (
                                 <span className="text-green-700 bg-green-100 px-2 py-1 rounded-full">
                                   ✓ Marked for Approval
@@ -1605,14 +1614,6 @@ export default function CampaignReviewPage() {
                                   🗑️ Marked for Discard
                                 </span>
                               )}
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => handleClearDecision(post.id)}
-                                className="h-6 px-2 text-xs hover:bg-gray-200"
-                              >
-                                Clear
-                              </Button>
                             </div>
                           )}
                           
@@ -1959,73 +1960,84 @@ export default function CampaignReviewPage() {
                                       </SortableContext>
                                     </DndContext>
                                   ) : (
-                                    // Show sortable media when not editing (allows reordering)
-                                    <DndContext
-                                      sensors={sensors}
-                                      collisionDetection={closestCenter}
-                                      onDragEnd={(event) => {
-                                        const currentUrls = [...(post.content.mediaUrls || [])]
-                                        const { active, over } = event
-
-                                        if (over && active.id !== over.id) {
-                                          const oldIndex = currentUrls.indexOf(active.id as string)
-                                          const newIndex = currentUrls.indexOf(over.id as string)
-
-                                          if (oldIndex !== -1 && newIndex !== -1) {
-                                            const newOrder = arrayMove(currentUrls, oldIndex, newIndex)
-                                            
-                                            // Save the order immediately
-                                            const updatePostMediaOrder = async () => {
-                                              try {
-                                                const response = await fetch('/api/posts/update', {
-                                                  method: 'PUT',
-                                                  headers: { 'Content-Type': 'application/json' },
-                                                  body: JSON.stringify({
-                                                    postId: post.id,
-                                                    content: {
-                                                      ...post.content,
-                                                      mediaUrls: newOrder
-                                                    },
-                                                    scheduledFor: post.scheduledFor.toISOString(),
-                                                    platforms: post.platforms,
-                                                    userId: user?.uid
-                                                  })
-                                                })
-
-                                                if (response.ok) {
-                                                  await refreshPosts()
-                                                  toast.success('Media order updated')
-                                                } else {
-                                                  const data = await response.json()
-                                                  console.error('Failed to update media order:', data.error)
-                                                  toast.error('Failed to update media order')
-                                                }
-                                              } catch (error) {
-                                                console.error('Error updating media order:', error)
-                                                toast.error('Failed to update media order')
-                                              }
-                                            }
-                                            updatePostMediaOrder()
-                                          }
-                                        }
-                                      }}
-                                    >
-                                      <SortableContext items={post.content.mediaUrls} strategy={horizontalListSortingStrategy}>
-                                        {post.content.mediaUrls.map((url, index) => (
-                                          <SortableMediaItem
-                                            key={url}
-                                            url={url}
-                                            index={index}
-                                            isEditing={true}
+                                    // Show non-sortable media when not editing (read-only view)
+                                    post.content.mediaUrls.map((url, index) => {
+                                      const pathMatch = url.match(/\/o\/(.+?)(\?|$)/) || url.match(/storage\.googleapis\.com\/(.+?)(\?|$)/)
+                                      const path = pathMatch ? decodeURIComponent(pathMatch[1]) : url
+                                      const isImage = /\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i.test(path) || 
+                                                     /\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i.test(url) || 
+                                                     url.includes('image') ||
+                                                     url.includes('generated-image')
+                                      const isVideo = /\.(mp4|mov|avi|wmv|flv|webm|mkv|m4v|3gp)$/i.test(path) || 
+                                                     /\.(mp4|mov|avi|wmv|flv|webm|mkv|m4v|3gp)$/i.test(url) || 
+                                                     url.includes('video')
+                                      
+                                      const imageUrl = isImage ? (getImageUrl(url) || url) : url
+                                      
+                                      return (
+                                        <div key={url} className="relative">
+                                          <div 
+                                            className="w-24 h-24 rounded-lg border border-gray-300 bg-gray-50 overflow-hidden flex items-center justify-center cursor-pointer hover:opacity-80 transition-opacity"
                                             onClick={() => {
                                               const clickedIndex = post.content.mediaUrls!.indexOf(url)
                                               setSelectedMediaUrls(post.content.mediaUrls!)
                                               setSelectedMediaIndex(clickedIndex >= 0 ? clickedIndex : 0)
                                             }}
-                                          />
-                                        ))}
-                                      </SortableContext>
-                                    </DndContext>
+                                          >
+                                            {isImage ? (
+                                              <Image
+                                                src={imageUrl}
+                                                alt={`Media ${index + 1}`}
+                                                width={96}
+                                                height={96}
+                                                className="object-cover w-full h-full"
+                                                unoptimized
+                                                onError={(e) => {
+                                                  const target = e.target as HTMLImageElement
+                                                  target.style.display = 'none'
+                                                  const parent = target.parentElement
+                                                  if (parent) {
+                                                    parent.innerHTML = `
+                                                      <div class="flex flex-col items-center justify-center p-2">
+                                                        <svg class="h-8 w-8 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                                                        </svg>
+                                                        <span class="text-xs text-gray-500 mt-1">Image</span>
+                                                      </div>
+                                                    `
+                                                  }
+                                                }}
+                                              />
+                                            ) : isVideo ? (
+                                              <div className="relative w-full h-full group cursor-pointer" onClick={(e) => {
+                                                e.stopPropagation()
+                                                const clickedIndex = post.content.mediaUrls!.indexOf(url)
+                                                setSelectedMediaUrls(post.content.mediaUrls!)
+                                                setSelectedMediaIndex(clickedIndex >= 0 ? clickedIndex : 0)
+                                              }}>
+                                                <video
+                                                  src={url}
+                                                  className="w-full h-full object-cover"
+                                                  preload="metadata"
+                                                  muted
+                                                  playsInline
+                                                />
+                                                <div className="play-icon-overlay absolute inset-0 flex items-center justify-center bg-black/20 group-hover:bg-black/30 transition-colors">
+                                                  <div className="bg-black/50 rounded-full p-2">
+                                                    <Play className="w-6 h-6 text-white fill-white" />
+                                                  </div>
+                                                </div>
+                                              </div>
+                                            ) : (
+                                              <div className="flex flex-col items-center justify-center p-2">
+                                                <FileText className="h-8 w-8 text-gray-400" />
+                                                <span className="text-xs text-gray-500 mt-1">File</span>
+                                              </div>
+                                            )}
+                                          </div>
+                                        </div>
+                                      )
+                                    })
                                   )}
                                 </div>
                               )}
