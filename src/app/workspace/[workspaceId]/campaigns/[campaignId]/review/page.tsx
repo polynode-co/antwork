@@ -51,8 +51,9 @@ import {
   type MediaType,
 } from '@/lib/platforms/client'
 import Image from 'next/image'
-import { Image as ImageIcon, X as XIcon,   Play, Plus } from 'lucide-react'
+import { Image as ImageIcon, X as XIcon,   Play, Plus, Upload } from 'lucide-react'
 import { CampaignPostsSidebar } from '@/components/workspace/campaign-posts-sidebar'
+import { MediaSelectionDialog } from '@/components/forms/posts/media-selection-dialog'
 
 // Small monthly calendar showing expected publish dates
 function ScheduleOverviewCalendar({ posts, campaigns, campaignId, className = '', onOpenPost }: { posts: ScheduledPost[]; campaigns: Campaign[]; campaignId: string; className?: string; onOpenPost: (post: ScheduledPost) => void }) {
@@ -239,6 +240,7 @@ export default function CampaignReviewPage() {
   const [previewPost, setPreviewPost] = React.useState<ScheduledPost | null>(null)
   const [selectedMediaUrls, setSelectedMediaUrls] = React.useState<string[] | null>(null)
   const [selectedMediaIndex, setSelectedMediaIndex] = React.useState<number>(0)
+  const [mediaSelectionDialogOpen, setMediaSelectionDialogOpen] = React.useState(false)
   const [plan, setPlan] = React.useState<{
     posts?: Array<{
       scheduledFor: string;
@@ -1466,126 +1468,120 @@ export default function CampaignReviewPage() {
                               </div>
                             
                             {/* Media Management */}
-                            {keptMediaUrls.length > 0 && (
-                              <div className="mb-3">
-                                <div className="flex flex-wrap gap-2">
-                                  {keptMediaUrls.map((url, index) => {
-                                    const pathMatch = url.match(/\/o\/(.+?)(\?|$)/) || url.match(/storage\.googleapis\.com\/(.+?)(\?|$)/)
-                                    const path = pathMatch ? decodeURIComponent(pathMatch[1]) : url
-                                    const isImage = /\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i.test(path) || 
-                                                   /\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i.test(url) || 
-                                                   url.includes('image') ||
-                                                   url.includes('generated-image')
-                                    const isVideo = /\.(mp4|mov|avi|wmv|flv|webm|mkv|m4v|3gp)$/i.test(path) || 
-                                                   /\.(mp4|mov|avi|wmv|flv|webm|mkv|m4v|3gp)$/i.test(url) || 
-                                                   url.includes('video')
-                                    
-                                    return (
-                                      <div key={index} className="relative group">
-                                        <div className="w-24 h-24 rounded-lg border border-gray-300 bg-gray-50 overflow-hidden flex items-center justify-center">
-                                          {isImage ? (
-                                            (() => {
-                                              const isProxyUrl = url.includes('/api/image/proxy');
-                                              const isFirebaseStorage = url.includes('firebasestorage.googleapis.com');
-                                              
-                                              let imageUrl: string;
-                                              if (isProxyUrl) {
-                                                imageUrl = url.startsWith('http') ? url : `/${url}`;
-                                              } else if (isFirebaseStorage) {
-                                                imageUrl = `/api/image/proxy?url=${encodeURIComponent(url)}`;
-                                              } else {
-                                                imageUrl = url;
-                                              }
-                                              
-                                              return (
-                                                <Image
-                                                  src={imageUrl}
-                                                  alt={`Media ${index + 1}`}
-                                                  width={96}
-                                                  height={96}
-                                                  className="object-cover w-full h-full"
-                                                  unoptimized
-                                                  onError={(e) => {
-                                                    const target = e.target as HTMLImageElement
-                                                    target.style.display = 'none'
-                                                    const parent = target.parentElement
-                                                    if (parent) {
-                                                      parent.innerHTML = `
-                                                        <div class="flex flex-col items-center justify-center p-2">
-                                                          <svg class="h-8 w-8 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                                                          </svg>
-                                                          <span class="text-xs text-gray-500 mt-1">Image</span>
-                                                        </div>
-                                                      `
-                                                    }
-                                                  }}
-                                                />
-                                              );
-                                            })()
-                                          ) : isVideo ? (
-                                            <div className="relative w-full h-full">
-                                              <video
-                                                src={url}
-                                                className="w-full h-full object-cover"
-                                                preload="metadata"
-                                                muted
-                                                playsInline
+                            <div className="mb-3">
+                              <div className="flex flex-wrap gap-2 items-center">
+                                {/* Existing Media (keptMediaUrls) */}
+                                {keptMediaUrls.map((url, index) => {
+                                  const pathMatch = url.match(/\/o\/(.+?)(\?|$)/) || url.match(/storage\.googleapis\.com\/(.+?)(\?|$)/)
+                                  const path = pathMatch ? decodeURIComponent(pathMatch[1]) : url
+                                  const isImage = /\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i.test(path) || 
+                                                 /\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i.test(url) || 
+                                                 url.includes('image') ||
+                                                 url.includes('generated-image')
+                                  const isVideo = /\.(mp4|mov|avi|wmv|flv|webm|mkv|m4v|3gp)$/i.test(path) || 
+                                                 /\.(mp4|mov|avi|wmv|flv|webm|mkv|m4v|3gp)$/i.test(url) || 
+                                                 url.includes('video')
+                                  
+                                  return (
+                                    <div key={index} className="relative group">
+                                      <div className="w-24 h-24 rounded-lg border border-gray-300 bg-gray-50 overflow-hidden flex items-center justify-center">
+                                        {isImage ? (
+                                          (() => {
+                                            const isProxyUrl = url.includes('/api/image/proxy');
+                                            const isFirebaseStorage = url.includes('firebasestorage.googleapis.com');
+                                            
+                                            let imageUrl: string;
+                                            if (isProxyUrl) {
+                                              imageUrl = url.startsWith('http') ? url : `/${url}`;
+                                            } else if (isFirebaseStorage) {
+                                              imageUrl = `/api/image/proxy?url=${encodeURIComponent(url)}`;
+                                            } else {
+                                              imageUrl = url;
+                                            }
+                                            
+                                            return (
+                                              <Image
+                                                src={imageUrl}
+                                                alt={`Media ${index + 1}`}
+                                                width={96}
+                                                height={96}
+                                                className="object-cover w-full h-full"
+                                                unoptimized
+                                                onError={(e) => {
+                                                  const target = e.target as HTMLImageElement
+                                                  target.style.display = 'none'
+                                                  const parent = target.parentElement
+                                                  if (parent) {
+                                                    parent.innerHTML = `
+                                                      <div class="flex flex-col items-center justify-center p-2">
+                                                        <svg class="h-8 w-8 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                                                        </svg>
+                                                        <span class="text-xs text-gray-500 mt-1">Image</span>
+                                                      </div>
+                                                    `
+                                                  }
+                                                }}
                                               />
-                                              <div className="absolute inset-0 flex items-center justify-center bg-black/20">
-                                                <div className="bg-black/50 rounded-full p-2">
-                                                  <Play className="w-6 h-6 text-white fill-white" />
-                                                </div>
+                                            );
+                                          })()
+                                        ) : isVideo ? (
+                                          <div className="relative w-full h-full">
+                                            <video
+                                              src={url}
+                                              className="w-full h-full object-cover"
+                                              preload="metadata"
+                                              muted
+                                              playsInline
+                                            />
+                                            <div className="absolute inset-0 flex items-center justify-center bg-black/20">
+                                              <div className="bg-black/50 rounded-full p-2">
+                                                <Play className="w-6 h-6 text-white fill-white" />
                                               </div>
                                             </div>
-                                          ) : (
-                                            <div className="flex flex-col items-center justify-center p-2">
-                                              <FileText className="h-8 w-8 text-gray-400" />
-                                              <span className="text-xs text-gray-500 mt-1">File</span>
-                                            </div>
-                                          )}
-                                        </div>
-                                        <button
-                                          onClick={() => {
-                                            setKeptMediaUrls(prev => prev.filter((_, i) => i !== index))
-                                          }}
-                                          className="absolute -top-2 -right-2 w-5 h-5 bg-red-500 text-white rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity text-xs"
-                                          disabled={isSavingEdit}
-                                          title="Remove media"
-                                        >
-                                          <XIcon className="h-3 w-3" />
-                                        </button>
-                                      </div>
-                                    )
-                                  })}
-                                </div>
-                              </div>
-                            )}
-                            
-                            {/* New Media Upload */}
-                            {(newMediaFiles.length > 0 || keptMediaUrls.length === 0) && (
-                              <div className="mb-3">
-                                <div className="flex flex-wrap gap-2">
-                                {newMediaFiles.map((file, index) => (
-                                  <div key={index} className="relative group">
-                                    <div className="w-24 h-24 rounded-lg border border-gray-300 bg-gray-50 overflow-hidden">
-                                      {file.preview ? (
-                                          <Image
-                                          src={file.preview}
-                                          alt={`New media ${index + 1}`}
-                                            width={96}
-                                            height={96}
-                                            className="object-cover w-full h-full"
-                                          unoptimized
-                                        />
-                                      ) : (
-                                        <div className="flex items-center justify-center h-full">
-                                          <ImageIcon className="h-8 w-8 text-gray-400" />
+                                          </div>
+                                        ) : (
+                                          <div className="flex flex-col items-center justify-center p-2">
+                                            <FileText className="h-8 w-8 text-gray-400" />
+                                            <span className="text-xs text-gray-500 mt-1">File</span>
                                           </div>
                                         )}
                                       </div>
                                       <button
                                         onClick={() => {
+                                          setKeptMediaUrls(prev => prev.filter((_, i) => i !== index))
+                                        }}
+                                        className="absolute -top-2 -right-2 w-5 h-5 bg-red-500 text-white rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity text-xs"
+                                        disabled={isSavingEdit}
+                                        title="Remove media"
+                                      >
+                                        <XIcon className="h-3 w-3" />
+                                      </button>
+                                    </div>
+                                  )
+                                })}
+                                
+                                {/* New Media Files */}
+                                {newMediaFiles.map((file, index) => (
+                                  <div key={`new-${index}`} className="relative group">
+                                    <div className="w-24 h-24 rounded-lg border border-gray-300 bg-gray-50 overflow-hidden">
+                                      {file.preview ? (
+                                        <Image
+                                          src={file.preview}
+                                          alt={`New media ${index + 1}`}
+                                          width={96}
+                                          height={96}
+                                          className="object-cover w-full h-full"
+                                          unoptimized
+                                        />
+                                      ) : (
+                                        <div className="flex items-center justify-center h-full">
+                                          <ImageIcon className="h-8 w-8 text-gray-400" />
+                                        </div>
+                                      )}
+                                    </div>
+                                    <button
+                                      onClick={() => {
                                         if (file.preview) {
                                           URL.revokeObjectURL(file.preview)
                                         }
@@ -1593,49 +1589,23 @@ export default function CampaignReviewPage() {
                                       }}
                                       className="absolute -top-2 -right-2 w-6 h-6 bg-red-500 text-white rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
                                       disabled={isSavingEdit}
-                                      >
-                                        <XIcon className="h-4 w-4" />
-                                      </button>
-                                    </div>
-                                  ))}
-                                <label
-                                  htmlFor={`media-upload-${post.id}`}
-                                  className="w-24 h-24 rounded-lg border-2 border-dashed border-gray-300 bg-gray-50 hover:bg-gray-100 flex items-center justify-center cursor-pointer transition-colors"
+                                    >
+                                      <XIcon className="h-4 w-4" />
+                                    </button>
+                                  </div>
+                                ))}
+                                
+                                {/* Upload Button - Always on the right */}
+                                <button
+                                  onClick={() => setMediaSelectionDialogOpen(true)}
+                                  className="w-24 h-24 rounded-lg border-2 border-dashed border-gray-300 bg-gray-50 hover:border-purple-400 hover:bg-purple-50 transition-all duration-200 flex items-center justify-center group"
+                                  aria-label="Add media"
+                                  disabled={isSavingEdit}
                                 >
-                                  <Plus className="h-6 w-6 text-gray-400" />
-                                  <input
-                                    id={`media-upload-${post.id}`}
-                                    type="file"
-                                    multiple
-                                    accept="image/*,video/*"
-                                    className="hidden"
-                                    onChange={(e) => {
-                                      const files = Array.from(e.target.files || [])
-                                      const newFiles: MediaFile[] = files.map(file => {
-                                        // Determine file type
-                                        let type: 'image' | 'video' | 'pdf' | 'other' = 'other'
-                                        if (file.type.startsWith('image/')) {
-                                          type = 'image'
-                                        } else if (file.type.startsWith('video/')) {
-                                          type = 'video'
-                                        } else if (file.type === 'application/pdf') {
-                                          type = 'pdf'
-                                        }
-                                        
-                                        return {
-                                          file,
-                                          preview: file.type.startsWith('image/') ? URL.createObjectURL(file) : '',
-                                          type
-                                        }
-                                      })
-                                      setNewMediaFiles(prev => [...prev, ...newFiles])
-                                    }}
-                                    disabled={isSavingEdit}
-                                  />
-                                </label>
-                                </div>
+                                  <Upload className="w-6 h-6 text-gray-400 group-hover:text-purple-500 transition-colors" />
+                                </button>
                               </div>
-                            )}
+                            </div>
                               
                             {/* Platform Selection */}
                             <div className="mb-3">
@@ -2012,6 +1982,81 @@ export default function CampaignReviewPage() {
           initialIndex={selectedMediaIndex}
           open={!!selectedMediaUrls}
           onOpenChange={(open) => !open && setSelectedMediaUrls(null)}
+        />
+      )}
+
+      {/* Media Selection Dialog */}
+      {currentWorkspace && editingPost && (
+        <MediaSelectionDialog
+          open={mediaSelectionDialogOpen}
+          onOpenChange={setMediaSelectionDialogOpen}
+          onSelectMedia={(newFiles) => {
+            // Check for mixing violations
+            const allMediaFiles = [...newMediaFiles, ...newFiles]
+            const hasImages = allMediaFiles.some(f => f.type === 'image')
+            const hasVideos = allMediaFiles.some(f => f.type === 'video')
+
+            const selectedPlatformNames = new Set<string>()
+            editPlatforms.forEach(accountId => {
+              const account = socialAccounts.find(acc => acc.id === accountId)
+              if (account?.platform) {
+                selectedPlatformNames.add(account.platform.toLowerCase())
+              }
+            })
+
+            let hasMixingViolation = false
+            selectedPlatformNames.forEach(platform => {
+              const specs = getPlatformSpecs(platform)
+              if (specs && hasImages && hasVideos && !specs.canMixImageAndVideo) {
+                toast.error(`${specs.displayName} does not allow mixing images and videos in the same post.`)
+                hasMixingViolation = true
+              }
+            })
+
+            if (!hasMixingViolation) {
+              setNewMediaFiles([...newMediaFiles, ...newFiles])
+            }
+          }}
+          workspaceId={currentWorkspace.id}
+          selectedPlatforms={editPlatforms}
+          socialAccounts={socialAccounts}
+          existingMediaFiles={newMediaFiles}
+          acceptTypes={(() => {
+            const selectedPlatformNames = new Set<string>()
+            editPlatforms.forEach(accountId => {
+              const account = socialAccounts.find(acc => acc.id === accountId)
+              if (account?.platform) {
+                selectedPlatformNames.add(account.platform.toLowerCase())
+              }
+            })
+
+            const acceptTypes = new Set<string>()
+            selectedPlatformNames.forEach(platform => {
+              const specs = getPlatformSpecs(platform)
+              if (specs) {
+                Object.values(specs.mediaTypes).forEach(typeSpec => {
+                  if (typeSpec) {
+                    typeSpec.mimeTypes.forEach(mime => {
+                      if (mime !== 'image/svg+xml' && mime !== 'image/webp') {
+                        acceptTypes.add(mime)
+                      }
+                    })
+                  }
+                })
+              }
+            })
+
+            if (acceptTypes.size === 0) {
+              return 'image/jpeg,image/jpg,image/png,image/gif,image/avif,image/apng,video/*'
+            } else {
+              const filteredTypes = Array.from(acceptTypes).filter(type => type !== 'image/svg+xml' && type !== 'image/webp')
+              if (filteredTypes.includes('image/*')) {
+                filteredTypes.splice(filteredTypes.indexOf('image/*'), 1)
+                filteredTypes.push('image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/avif', 'image/apng')
+              }
+              return filteredTypes.join(',')
+            }
+          })()}
         />
       )}
 
