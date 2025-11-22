@@ -27,11 +27,12 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { BrandedLoading } from '@/components/ui/branded-loading'
-import { ScheduledPost, Campaign, SocialAccount } from '@/types/database'
+import { ScheduledPost, Campaign, SocialAccount, BrandDNA } from '@/types/database'
+import { DatabaseService } from '@/services/database-service'
 import { PostPreviewDialog } from '@/components/posts/post-preview-dialog'
 import { Textarea } from '@/components/ui/textarea'
 import { Input } from '@/components/ui/input'
-import { renderBoldText, canEditOrDeletePost as canEditOrDeletePostUtil } from '@/lib/utils'
+import { renderBoldText, canEditOrDeletePost as canEditOrDeletePostUtil, cn } from '@/lib/utils'
 import { getImageUrl } from '@/lib/image-utils'
 import { PostHoverPreviewWrapper } from '@/components/posts/post-hover-preview'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
@@ -52,7 +53,7 @@ import {
   type MediaType,
 } from '@/lib/platforms/client'
 import Image from 'next/image'
-import { Image as ImageIcon, X as XIcon,   Play, Plus, Upload } from 'lucide-react'
+import { Image as ImageIcon, X as XIcon,   Play, Plus, Upload, Send, Check } from 'lucide-react'
 import { CampaignPostsSidebar } from '@/components/workspace/campaign-posts-sidebar'
 import { MediaSelectionDialog } from '@/components/forms/posts/media-selection-dialog'
 import {
@@ -234,13 +235,19 @@ function SortableMediaItem({
   index, 
   isEditing = false,
   onRemove,
-  onClick
+  onClick,
+  isImageRefinementMode = false,
+  isSelectedForRefinement = false,
+  onSelectForRefinement
 }: { 
   url: string
   index: number
   isEditing?: boolean
   onRemove?: () => void
   onClick?: () => void
+  isImageRefinementMode?: boolean
+  isSelectedForRefinement?: boolean
+  onSelectForRefinement?: () => void
 }) {
   const {
     attributes,
@@ -269,32 +276,98 @@ function SortableMediaItem({
   
   const imageUrl = isImage ? (getImageUrl(url) || url) : url
 
+  console.log('SortableMediaItem render:', {
+    url: url.substring(0, 50),
+    isImage,
+    isImageRefinementMode,
+    isSelectedForRefinement,
+    hasOnSelectForRefinement: !!onSelectForRefinement
+  })
+
   return (
     <div ref={setNodeRef} style={style} className="relative group">
-      <div className="w-24 h-24 rounded-lg border border-gray-300 bg-gray-50 overflow-hidden flex items-center justify-center">
-        {/* Drag handle - always visible when isEditing is true, even if post has review decision */}
-        {isEditing && (
-          <div
-            {...attributes}
-            {...listeners}
-            className="absolute top-0 left-0 z-20 w-6 h-6 bg-gray-800/70 hover:bg-gray-800 flex items-center justify-center cursor-grab active:cursor-grabbing rounded-br-lg pointer-events-auto"
-            title="Drag to reorder"
-            style={{ touchAction: 'none' }}
-          >
-            <GripVertical className="h-3 w-3 text-white" />
-          </div>
-        )}
-        
-        {isImage ? (
+      {isImageRefinementMode && isImage ? (
+        <button
+          type="button"
+          className={cn(
+            "relative w-24 h-24 rounded-lg border bg-gray-50 overflow-hidden flex items-center justify-center transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-palette-gold/50 z-10",
+            isSelectedForRefinement
+              ? "border-2 border-palette-gold shadow-md ring-2 ring-palette-gold/20 bg-palette-gold/5"
+              : "border-2 border-gray-300 hover:border-gray-400 hover:bg-gray-100"
+          )}
+          onClick={(e) => {
+            e.preventDefault()
+            e.stopPropagation()
+            console.log('Image refinement button clicked', { url, isImageRefinementMode, isImage, onSelectForRefinement: !!onSelectForRefinement })
+            if (onSelectForRefinement) {
+              onSelectForRefinement()
+            }
+          }}
+        >
           <Image
             src={imageUrl}
             alt={`Media ${index + 1}`}
             width={96}
             height={96}
-            className="object-cover w-full h-full"
+            className="object-cover w-full h-full pointer-events-none"
             unoptimized
-            onClick={onClick}
             onError={(e) => {
+              const target = e.target as HTMLImageElement
+              target.style.display = 'none'
+              const parent = target.parentElement
+              if (parent) {
+                parent.innerHTML = `
+                  <div class="flex flex-col items-center justify-center p-2">
+                    <svg class="h-8 w-8 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                    </svg>
+                    <span class="text-xs text-gray-500 mt-1">Image</span>
+                  </div>
+                `
+              }
+            }}
+          />
+          {isSelectedForRefinement && (
+            <div className="absolute inset-0 bg-palette-gold/20 flex items-center justify-center pointer-events-none z-20">
+              <div className="bg-palette-gold rounded-full p-1.5">
+                <Check className="w-4 h-4 text-white" />
+              </div>
+            </div>
+          )}
+        </button>
+      ) : (
+        <div 
+          className={cn(
+            "w-24 h-24 rounded-lg border border-gray-300 bg-gray-50 overflow-hidden flex items-center justify-center",
+            isImage && onClick ? "cursor-pointer" : ""
+          )}
+          onClick={onClick}
+        >
+          {/* Drag handle - always visible when isEditing is true, even if post has review decision */}
+          {isEditing && !isImageRefinementMode && (
+            <div
+              {...attributes}
+              {...listeners}
+              className="absolute top-0 left-0 z-20 w-6 h-6 bg-gray-800/70 hover:bg-gray-800 flex items-center justify-center cursor-grab active:cursor-grabbing rounded-br-lg pointer-events-auto"
+              title="Drag to reorder"
+              style={{ touchAction: 'none' }}
+              onClick={(e) => {
+                e.stopPropagation()
+              }}
+            >
+              <GripVertical className="h-3 w-3 text-white" />
+            </div>
+          )}
+          
+          {isImage ? (
+            <Image
+              src={imageUrl}
+              alt={`Media ${index + 1}`}
+              width={96}
+              height={96}
+              className="object-cover w-full h-full pointer-events-none"
+              unoptimized
+              onError={(e) => {
               const target = e.target as HTMLImageElement
               target.style.display = 'none'
               const parent = target.parentElement
@@ -331,8 +404,9 @@ function SortableMediaItem({
             <span className="text-xs text-gray-500 mt-1">File</span>
           </div>
         )}
-      </div>
-      {isEditing && onRemove && (
+        </div>
+      )}
+      {isEditing && onRemove && !isImageRefinementMode && (
         <button
           onClick={(e) => {
             e.stopPropagation()
@@ -404,6 +478,11 @@ export default function CampaignReviewPage() {
   const [previewTheme, setPreviewTheme] = React.useState<'light' | 'dark'>('light')
   const [selectedPlatforms, setSelectedPlatforms] = React.useState<Map<string, string>>(new Map()) // Post ID -> selected platform
   const [selectedPostId, setSelectedPostId] = React.useState<string | null>(null) // null = calendar, string = post ID
+  const [aiPrompts, setAiPrompts] = React.useState<Map<string, string>>(new Map()) // Post ID -> AI prompt
+  const [isGeneratingAI, setIsGeneratingAI] = React.useState<Map<string, boolean>>(new Map()) // Post ID -> is generating
+  const [refinementModes, setRefinementModes] = React.useState<Map<string, 'text' | 'image'>>(new Map()) // Post ID -> refinement mode
+  const [selectedImageForRefinement, setSelectedImageForRefinement] = React.useState<Map<string, string>>(new Map()) // Post ID -> selected image URL for refinement
+
   
   // Drag and drop sensors
   const sensors = useSensors(
@@ -757,6 +836,462 @@ export default function CampaignReviewPage() {
     .sort((a, b) => a.scheduledFor.getTime() - b.scheduledFor.getTime())
   
   const draftPosts = reviewPosts.filter(post => post.status === 'draft')
+
+  // Helper function to process base64 image into MediaFile
+  const processBase64Image = React.useCallback((base64Data: string, mimeType: string): MediaFile => {
+    // Clean base64 string (remove data URL prefix if present and trim whitespace)
+    let cleanedBase64 = base64Data.trim()
+    if (cleanedBase64.includes(',')) {
+      cleanedBase64 = cleanedBase64.split(',')[1].trim()
+    }
+    
+    // Validate base64 string
+    if (!cleanedBase64 || cleanedBase64.length === 0) {
+      throw new Error('Empty base64 data')
+    }
+    
+    // Convert base64 to blob
+    const byteCharacters = atob(cleanedBase64)
+    const byteNumbers = new Array(byteCharacters.length)
+    for (let i = 0; i < byteCharacters.length; i++) {
+      byteNumbers[i] = byteCharacters.charCodeAt(i)
+    }
+    const byteArray = new Uint8Array(byteNumbers)
+    const blob = new Blob([byteArray], { type: mimeType || 'image/png' })
+    
+    // Validate blob
+    if (blob.size === 0) {
+      throw new Error('Generated blob is empty')
+    }
+    
+    // Create a File object
+    const fileName = `ai-generated-${Date.now()}.png`
+    const file = new File([blob], fileName, { type: mimeType || 'image/png' })
+    
+    // Create preview URL
+    const preview = URL.createObjectURL(blob)
+    
+    return {
+      file,
+      preview,
+      type: 'image',
+    }
+  }, [])
+
+  // Helper function to convert image URL to base64 (matches composer implementation)
+  const imageUrlToBase64 = React.useCallback(async (imageUrl: string): Promise<string> => {
+    try {
+      // Helper function to convert blob to base64
+      const blobToBase64 = (blob: Blob): Promise<string> => {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader()
+          reader.onloadend = () => {
+            if (!reader.result || typeof reader.result !== 'string') {
+              reject(new Error('FileReader returned invalid result'))
+              return
+            }
+            const base64String = reader.result
+            // Remove data URL prefix
+            const base64 = base64String.includes(',') ? base64String.split(',')[1] : base64String
+            if (!base64 || base64.length === 0) {
+              reject(new Error('Empty base64 string after processing'))
+              return
+            }
+            resolve(base64)
+          }
+          reader.onerror = (error) => {
+            reject(new Error(`FileReader error: ${error}`))
+          }
+          reader.readAsDataURL(blob)
+        })
+      }
+
+      // If it's a blob URL, fetch it directly
+      if (imageUrl.startsWith('blob:')) {
+        const response = await fetch(imageUrl)
+        if (!response.ok) {
+          throw new Error(`Failed to fetch blob URL: ${response.statusText}`)
+        }
+        const blob = await response.blob()
+        return await blobToBase64(blob)
+      }
+
+      // If it's a Firebase Storage URL, use proxy endpoint
+      if (imageUrl.includes('firebasestorage.googleapis.com')) {
+        const proxyUrl = `/api/image/proxy?url=${encodeURIComponent(imageUrl)}`
+        const response = await fetch(proxyUrl)
+        if (!response.ok) {
+          throw new Error(`Failed to fetch image via proxy: ${response.statusText}`)
+        }
+        const blob = await response.blob()
+        return await blobToBase64(blob)
+      }
+
+      // For other URLs, try direct fetch
+      const response = await fetch(imageUrl)
+      if (!response.ok) {
+        throw new Error(`Failed to fetch image: ${response.statusText}`)
+      }
+      const blob = await response.blob()
+      return await blobToBase64(blob)
+    } catch (error) {
+      throw new Error(`Failed to convert image to base64: ${error instanceof Error ? error.message : 'Unknown error'}`)
+    }
+  }, [])
+
+  // Handle AI prompt submission
+  const handleAIPrompt = React.useCallback(async (postId: string, prompt: string) => {
+    if (!prompt.trim() || !currentWorkspace || !user?.uid) {
+      return
+    }
+
+    const post = reviewPosts.find(p => p.id === postId)
+    if (!post) {
+      toast.error('Post not found')
+      return
+    }
+
+    setIsGeneratingAI(prev => {
+      const newMap = new Map(prev)
+      newMap.set(postId, true)
+      return newMap
+    })
+
+    try {
+      // Get brand DNA to get brand name
+      let brandDna: BrandDNA | null = null
+      try {
+        const brandDnaDoc = await DatabaseService.getDoc(
+          `brand_dna/${currentWorkspace.id}`
+        )
+        
+        if (brandDnaDoc.exists()) {
+          brandDna = brandDnaDoc.data() as BrandDNA
+        } else {
+          // Fallback to workspace name if brand DNA doesn't exist
+          brandDna = {
+            workspaceId: currentWorkspace.id,
+            brandIdentity: {
+              brandName: currentWorkspace.name || 'Brand'
+            },
+            targetAudience: {},
+            contentGuidelines: {}
+          }
+        }
+      } catch (error) {
+        console.error('Error loading brand DNA:', error)
+        // Fallback to workspace name
+        brandDna = {
+          workspaceId: currentWorkspace.id,
+          brandIdentity: {
+            brandName: currentWorkspace.name || 'Brand'
+          },
+          targetAudience: {},
+          contentGuidelines: {}
+        }
+      }
+
+      const brandName = brandDna?.brandIdentity?.brandName || currentWorkspace.name || 'Brand'
+
+      if (!brandName) {
+        throw new Error('Brand name not found')
+      }
+
+      const isRefinement = post.content.text.trim().length > 0
+      const hasExistingMedia = post.content.mediaUrls && post.content.mediaUrls.length > 0
+      const hasExistingImages = hasExistingMedia && post.content.mediaUrls!.some(url => {
+        const urlLower = url.toLowerCase()
+        return urlLower.includes('.jpg') || urlLower.includes('.jpeg') || urlLower.includes('.png') || urlLower.includes('.webp') || urlLower.includes('image')
+      })
+
+      // Get refinement mode for this post (default to 'text' if not set)
+      const refinementMode = refinementModes.get(postId) || 'text'
+      
+      // Determine what to refine/generate based on refinement mode
+      const effectiveRefinementMode = isRefinement && !hasExistingImages ? 'text' : refinementMode
+      const refineText = isRefinement && effectiveRefinementMode === 'text'
+      const refineImage = isRefinement && hasExistingImages && effectiveRefinementMode === 'image'
+      const generateNewImage = !isRefinement
+
+      let refinedText = post.content.text
+      let refinedImageUrl: string | undefined
+      let newMediaFile: MediaFile | undefined
+
+      // Refine or generate text
+      if (refineText || !isRefinement) {
+        const response = await fetch('/api/posts/generate', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            workspaceId: currentWorkspace.id,
+            brandName: brandName,
+            campaign: {
+              name: campaign?.name || 'General Content',
+              description: campaign?.description || '',
+            },
+            existingContent: isRefinement ? post.content.text : undefined,
+            refinementPrompt: isRefinement ? prompt : undefined,
+            format: generateNewImage ? ['Text+Image'] : ['Text-only'],
+          })
+        })
+
+        if (!response.ok) {
+          const errorData = await response.json()
+          throw new Error(errorData.error || errorData.details || 'Failed to process AI request')
+        }
+
+        const result = await response.json()
+
+        if (result.success && result.content) {
+          refinedText = result.content
+
+          // Handle generated image if present (for new content generation)
+          if (result.image?.base64Data && generateNewImage) {
+            try {
+              newMediaFile = processBase64Image(result.image.base64Data, result.image.mimeType || 'image/png')
+            } catch (imageError) {
+              console.error('Error processing generated image:', imageError)
+              toast.error(`Failed to process generated image: ${imageError instanceof Error ? imageError.message : 'Unknown error'}`)
+            }
+          }
+        } else {
+          throw new Error('No content generated')
+        }
+      }
+
+      // Refine existing image separately if needed (only image, not text)
+      if (refineImage && !refineText && hasExistingImages && post.content.mediaUrls) {
+        try {
+          // Get selected image URL or fallback to first image
+          const selectedImageUrl = selectedImageForRefinement.get(postId)
+          const imageUrlToRefine = selectedImageUrl || post.content.mediaUrls.find(url => {
+            const urlLower = url.toLowerCase()
+            return urlLower.includes('.jpg') || urlLower.includes('.jpeg') || urlLower.includes('.png') || urlLower.includes('.webp') || urlLower.includes('image')
+          })
+
+          if (imageUrlToRefine) {
+            // Convert existing image to base64
+            let existingImageBase64: string | undefined
+            let existingImageMimeType = 'image/png'
+
+            try {
+              existingImageBase64 = await imageUrlToBase64(imageUrlToRefine)
+              // Determine mime type from URL
+              if (imageUrlToRefine.includes('.jpg') || imageUrlToRefine.includes('.jpeg')) {
+                existingImageMimeType = 'image/jpeg'
+              } else if (imageUrlToRefine.includes('.png')) {
+                existingImageMimeType = 'image/png'
+              } else if (imageUrlToRefine.includes('.webp')) {
+                existingImageMimeType = 'image/webp'
+              }
+            } catch (error) {
+              console.error('Error converting image to base64:', error)
+              toast.error(`Failed to process existing image: ${error instanceof Error ? error.message : 'Unknown error'}. Refining without image reference.`)
+            }
+
+            // Call image refinement API
+            const imageResponse = await fetch('/api/posts/generate-image', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+              },
+              body: JSON.stringify({
+                workspaceId: currentWorkspace.id,
+                brandName: brandName,
+                postText: refinedText, // Use refined text
+                refinementPrompt: prompt,
+                existingImageBase64,
+                existingImageMimeType,
+              })
+            })
+
+            if (!imageResponse.ok) {
+              const errorData = await imageResponse.json()
+              throw new Error(errorData.error || errorData.details || 'Failed to refine image')
+            }
+
+            const imageResult = await imageResponse.json()
+
+            if (imageResult.success && imageResult.image?.base64Data) {
+              try {
+                newMediaFile = processBase64Image(imageResult.image.base64Data, imageResult.image.mimeType || 'image/png')
+              } catch (imageError) {
+                console.error('Error processing refined image:', imageError)
+                throw new Error(`Failed to process refined image: ${imageError instanceof Error ? imageError.message : 'Unknown error'}`)
+              }
+            } else {
+              throw new Error('No image generated')
+            }
+          }
+        } catch (error) {
+          console.error('Error refining image:', error)
+          // Continue with text update even if image refinement fails
+          toast.error(`Image refinement failed: ${error instanceof Error ? error.message : 'Unknown error'}. Text has been updated.`)
+        }
+      }
+
+      // Upload new media file if generated/refined
+      let finalMediaUrls = post.content.mediaUrls || []
+      if (newMediaFile) {
+        try {
+          // Upload the new media file
+          const uploadedUrl = await StorageService.uploadWorkspaceMedia(workspaceId, newMediaFile.file)
+          
+          // Determine file type
+          let fileType: 'image' | 'video' | 'other' = 'other'
+          if (newMediaFile.file.type.startsWith('image/')) {
+            fileType = 'image'
+          } else if (newMediaFile.file.type.startsWith('video/')) {
+            fileType = 'video'
+          }
+          
+          // Save metadata to Firestore media collection
+          await fetch(`/api/workspace/${workspaceId}/media`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              url: uploadedUrl,
+              name: newMediaFile.file.name,
+              type: fileType,
+              size: newMediaFile.file.size,
+              userId: user.uid,
+              tags: ['campaign-review', 'ai-generated']
+            })
+          })
+
+          // Replace selected image URL if refining, otherwise add to array
+          if (refineImage && finalMediaUrls.length > 0) {
+            // Find and replace the selected image URL (or first image if none selected)
+            const selectedImageUrl = selectedImageForRefinement.get(postId)
+            const imageIndex = selectedImageUrl 
+              ? finalMediaUrls.indexOf(selectedImageUrl)
+              : finalMediaUrls.findIndex(url => {
+                  const urlLower = url.toLowerCase()
+                  return urlLower.includes('.jpg') || urlLower.includes('.jpeg') || urlLower.includes('.png') || urlLower.includes('.webp') || urlLower.includes('image')
+                })
+            if (imageIndex >= 0) {
+              finalMediaUrls[imageIndex] = uploadedUrl
+            } else {
+              finalMediaUrls[0] = uploadedUrl
+            }
+          } else {
+            finalMediaUrls = [uploadedUrl, ...finalMediaUrls.filter(url => {
+              // Keep non-image URLs when adding new image
+              const urlLower = url.toLowerCase()
+              return !urlLower.includes('.jpg') && !urlLower.includes('.jpeg') && !urlLower.includes('.png') && !urlLower.includes('.webp') && !urlLower.includes('image')
+            })]
+          }
+
+          // Clean up preview URL
+          if (newMediaFile.preview?.startsWith('blob:')) {
+            URL.revokeObjectURL(newMediaFile.preview)
+          }
+        } catch (uploadError) {
+          console.error('Error uploading media file:', uploadError)
+          toast.error(`Failed to upload image: ${uploadError instanceof Error ? uploadError.message : 'Unknown error'}. Text has been updated.`)
+        }
+      }
+
+      // Update the post with refined text and media
+      const updateResponse = await fetch('/api/posts/update', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          postId: post.id,
+          content: {
+            text: refinedText,
+            ...(finalMediaUrls.length > 0 && { mediaUrls: finalMediaUrls })
+          },
+          scheduledFor: post.scheduledFor.toISOString(),
+          platforms: post.platforms,
+          userId: user.uid
+        })
+      })
+
+      if (updateResponse.ok) {
+        await refreshPosts()
+        setAiPrompts(prev => {
+          const newMap = new Map(prev)
+          newMap.delete(postId)
+          return newMap
+        })
+        
+        // Clear refinement mode after successful completion
+        setRefinementModes(prev => {
+          const newModes = new Map(prev)
+          newModes.delete(postId)
+          return newModes
+        })
+        
+        if (refineImage && newMediaFile) {
+          toast.success('Image refined successfully!')
+        } else if (newMediaFile) {
+          toast.success('Content and image generated successfully!')
+        } else if (refineText) {
+          toast.success('Text refined successfully!')
+        } else {
+          toast.success('Post content updated with AI refinement!')
+        }
+      } else {
+        throw new Error('Failed to update post')
+      }
+    } catch (error) {
+      console.error('Error processing AI request:', error)
+      toast.error(`Failed to process AI request: ${error instanceof Error ? error.message : 'Unknown error'}`)
+    } finally {
+      setIsGeneratingAI(prev => {
+        const newMap = new Map(prev)
+        newMap.set(postId, false)
+        return newMap
+      })
+    }
+  }, [currentWorkspace, user?.uid, workspaceId, campaign, reviewPosts, refreshPosts, processBase64Image, imageUrlToBase64])
+
+  // Debug: Log when refinementModes changes
+  React.useEffect(() => {
+    console.log('Refinement modes changed:', Array.from(refinementModes.entries()))
+  }, [refinementModes])
+
+  // Auto-select first image when entering image refinement mode
+  React.useEffect(() => {
+    reviewPosts.forEach(post => {
+      if (refinementModes.get(post.id) === 'image') {
+        console.log('Auto-selecting image for post in refinement mode', { postId: post.id })
+        // Check if image is already selected for this post
+        setSelectedImageForRefinement(prev => {
+          if (prev.get(post.id)) {
+            return prev // Already has selection, don't change
+          }
+          
+          // No selection, find first image and set it - check keptMediaUrls if editing
+          const mediaUrlsToCheck = editingPost?.id === post.id && keptMediaUrls.length > 0 
+            ? keptMediaUrls 
+            : post.content.mediaUrls || []
+          
+          if (mediaUrlsToCheck.length > 0) {
+            const firstImageUrl = mediaUrlsToCheck.find(url => {
+              const pathMatch = url.match(/\/o\/(.+?)(\?|$)/) || url.match(/storage\.googleapis\.com\/(.+?)(\?|$)/)
+              const path = pathMatch ? decodeURIComponent(pathMatch[1]) : url
+              return /\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i.test(path) || 
+                     /\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i.test(url) || 
+                     url.includes('image') ||
+                     url.includes('generated-image')
+            })
+            if (firstImageUrl) {
+              const newMap = new Map(prev)
+              newMap.set(post.id, firstImageUrl)
+              console.log('Auto-selected image in useEffect', { postId: post.id, imageUrl: firstImageUrl.substring(0, 50) })
+              return newMap
+            }
+          }
+          return prev
+        })
+      }
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [refinementModes, reviewPosts.length, editingPost?.id, keptMediaUrls.length]) // Include editingPost and keptMediaUrls
 
   // Initialize selection to first post if available, otherwise calendar
   React.useEffect(() => {
@@ -1503,7 +2038,7 @@ export default function CampaignReviewPage() {
             
             // Default: Two-column layout with post card on left and preview on right
             return (
-              <div className="flex gap-16 items-start">
+              <div className="flex gap-16 items-end">
                 {/* Left Column: Post Card */}
                 <div className="flex-1 min-w-0 -ml-16 md:-ml-24">
                   <Card 
@@ -1743,27 +2278,103 @@ export default function CampaignReviewPage() {
                             <div className="mb-3">
                               <div className="flex flex-wrap gap-2 items-center">
                                 {/* Existing Media (keptMediaUrls) */}
-                                {keptMediaUrls.length > 0 && (
-                                  <DndContext
-                                    sensors={sensors}
-                                    collisionDetection={closestCenter}
-                                    onDragEnd={(event) => handleMediaDragEnd(event, keptMediaUrls, setKeptMediaUrls)}
-                                  >
-                                    <SortableContext items={keptMediaUrls} strategy={horizontalListSortingStrategy}>
-                                      {keptMediaUrls.map((url, index) => (
-                                        <SortableMediaItem
-                                          key={url}
-                                          url={url}
-                                          index={index}
-                                          isEditing={true}
-                                          onRemove={() => {
-                                            setKeptMediaUrls(prev => prev.filter((_, i) => i !== index))
-                                          }}
-                                        />
-                                      ))}
-                                    </SortableContext>
-                                  </DndContext>
-                                )}
+                                {keptMediaUrls.length > 0 && (() => {
+                                  // Check if we're in image refinement mode for this post
+                                  const currentRefinementMode = refinementModes.get(post.id)
+                                  const isImageRefinementMode = currentRefinementMode === 'image'
+                                  const selectedImageUrl = selectedImageForRefinement.get(post.id)
+                                  
+                                  console.log('🔍 Media Management section check:', {
+                                    postId: post.id,
+                                    isImageRefinementMode,
+                                    refinementMode: currentRefinementMode,
+                                    keptMediaUrlsCount: keptMediaUrls.length
+                                  })
+                                  
+                                  // If in image refinement mode, render selectable buttons instead of DndContext
+                                  if (isImageRefinementMode) {
+                                    console.log('✅ Media Management: Rendering in refinement mode - drag disabled')
+                                    const imageUrls = keptMediaUrls.filter(url => {
+                                      const pathMatch = url.match(/\/o\/(.+?)(\?|$)/) || url.match(/storage\.googleapis\.com\/(.+?)(\?|$)/)
+                                      const path = pathMatch ? decodeURIComponent(pathMatch[1]) : url
+                                      return /\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i.test(path) || 
+                                             /\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i.test(url) || 
+                                             url.includes('image') ||
+                                             url.includes('generated-image')
+                                    })
+                                    
+                                    return (
+                                      <>
+                                        {imageUrls.map((url, index) => {
+                                          const isSelected = url === selectedImageUrl
+                                          return (
+                                            <div
+                                              key={url}
+                                              role="button"
+                                              tabIndex={0}
+                                              draggable={false}
+                                              className={cn(
+                                                "relative w-24 h-24 rounded-lg border-2 cursor-pointer",
+                                                isSelected ? "border-palette-gold bg-palette-gold/5" : "border-gray-300"
+                                              )}
+                                              onClick={(e) => {
+                                                e.preventDefault()
+                                                e.stopPropagation()
+                                                const newSelection = new Map(selectedImageForRefinement)
+                                                newSelection.set(post.id, url)
+                                                setSelectedImageForRefinement(newSelection)
+                                                toast.success('Image selected for refinement')
+                                              }}
+                                              onDragStart={(e) => e.preventDefault()}
+                                              style={{ touchAction: 'manipulation' }}
+                                            >
+                                              <Image
+                                                src={getImageUrl(url) || url}
+                                                alt={`Media ${index + 1}`}
+                                                width={96}
+                                                height={96}
+                                                className="object-cover w-full h-full pointer-events-none"
+                                                unoptimized
+                                                draggable={false}
+                                              />
+                                              {isSelected && (
+                                                <div className="absolute inset-0 bg-palette-gold/20 flex items-center justify-center pointer-events-none z-20">
+                                                  <div className="bg-palette-gold rounded-full p-1.5">
+                                                    <Check className="w-4 h-4 text-white" />
+                                                  </div>
+                                                </div>
+                                              )}
+                                            </div>
+                                          )
+                                        })}
+                                      </>
+                                    )
+                                  }
+                                  
+                                  // Normal editing mode with drag and drop
+                                  return (
+                                    <DndContext
+                                      sensors={sensors}
+                                      collisionDetection={closestCenter}
+                                      onDragEnd={(event) => handleMediaDragEnd(event, keptMediaUrls, setKeptMediaUrls)}
+                                    >
+                                      <SortableContext items={keptMediaUrls} strategy={horizontalListSortingStrategy}>
+                                        {keptMediaUrls.map((url, index) => (
+                                          <SortableMediaItem
+                                            key={url}
+                                            url={url}
+                                            index={index}
+                                            isEditing={true}
+                                            isImageRefinementMode={false}
+                                            onRemove={() => {
+                                              setKeptMediaUrls(prev => prev.filter((_, i) => i !== index))
+                                            }}
+                                          />
+                                        ))}
+                                      </SortableContext>
+                                    </DndContext>
+                                  )
+                                })()}
                                 
                                 {/* New Media Files */}
                                 {newMediaFiles.map((file, index) => (
@@ -1935,109 +2546,378 @@ export default function CampaignReviewPage() {
                               
                               {/* Media Display */}
                               {post.content.mediaUrls && post.content.mediaUrls.length > 0 && (
-                                <div className="mb-3 flex flex-wrap gap-2">
+                                <div 
+                                  key={`media-${post.id}-${refinementModes.get(post.id) || 'none'}`}
+                                  className="mb-3 flex flex-wrap gap-2"
+                                >
                                   {editingPost?.id === post.id && keptMediaUrls.length > 0 ? (
                                     // Show sortable media when editing this post (uses keptMediaUrls)
-                                    <DndContext
-                                      sensors={sensors}
-                                      collisionDetection={closestCenter}
-                                      onDragEnd={(event) => handleMediaDragEnd(event, keptMediaUrls, setKeptMediaUrls)}
-                                    >
-                                      <SortableContext items={keptMediaUrls} strategy={horizontalListSortingStrategy}>
-                                        {keptMediaUrls.map((url, index) => (
-                                          <SortableMediaItem
-                                            key={url}
-                                            url={url}
-                                            index={index}
-                                            isEditing={true}
-                                            onClick={() => {
-                                              const clickedIndex = keptMediaUrls.indexOf(url)
-                                              setSelectedMediaUrls(keptMediaUrls)
-                                              setSelectedMediaIndex(clickedIndex >= 0 ? clickedIndex : 0)
+                                    (() => {
+                                      const currentRefinementMode = refinementModes.get(post.id)
+                                      const isImageRefinementMode = currentRefinementMode === 'image'
+                                      const selectedImageUrl = selectedImageForRefinement.get(post.id)
+                                      
+                                      // Debug: Log refinement mode state
+                                      console.log('🔍 Media display check:', {
+                                        postId: post.id,
+                                        isEditing: editingPost?.id === post.id,
+                                        keptMediaUrlsCount: keptMediaUrls.length,
+                                        currentRefinementMode,
+                                        refinementModeCheck: refinementModes.get(post.id),
+                                        isImageRefinementMode,
+                                        refinementModesMap: Array.from(refinementModes.entries()),
+                                        refinementModesSize: refinementModes.size,
+                                        allRefinementModes: JSON.stringify(Array.from(refinementModes.entries()))
+                                      })
+                                      
+                                      // Force check refinement mode directly from state - do this FIRST before any other logic
+                                      const directRefinementModeCheck = refinementModes.get(post.id) === 'image'
+                                      const finalRefinementModeCheck = isImageRefinementMode || directRefinementModeCheck
+                                      
+                                      console.log('🔍 Direct refinement mode check:', {
+                                        postId: post.id,
+                                        isImageRefinementMode,
+                                        directCheck: directRefinementModeCheck,
+                                        finalCheck: finalRefinementModeCheck,
+                                        modeValue: refinementModes.get(post.id),
+                                        refinementModesEntries: Array.from(refinementModes.entries())
+                                      })
+                                      
+                                      // When in image refinement mode, don't use DndContext to avoid blocking clicks
+                                      // MUST check this FIRST before any DndContext rendering
+                                      if (finalRefinementModeCheck) {
+                                        console.log('✅ Rendering in image refinement mode - drag and drop DISABLED', {
+                                          postId: post.id,
+                                          refinementMode: currentRefinementMode,
+                                          isImageRefinementMode,
+                                          directRefinementModeCheck,
+                                          finalRefinementModeCheck,
+                                          keptMediaUrlsCount: keptMediaUrls.length,
+                                          refinementModesState: Array.from(refinementModes.entries())
+                                        })
+                                        
+                                        // Filter to only images
+                                        const imageUrls = keptMediaUrls.filter(url => {
+                                          const pathMatch = url.match(/\/o\/(.+?)(\?|$)/) || url.match(/storage\.googleapis\.com\/(.+?)(\?|$)/)
+                                          const path = pathMatch ? decodeURIComponent(pathMatch[1]) : url
+                                          return /\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i.test(path) || 
+                                                 /\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i.test(url) || 
+                                                 url.includes('image') ||
+                                                 url.includes('generated-image')
+                                        })
+                                        
+                                        if (imageUrls.length === 0) {
+                                          return (
+                                            <div className="text-sm text-gray-500">
+                                              No images available for refinement
+                                            </div>
+                                          )
+                                        }
+                                        
+                                        return (
+                                          <div 
+                                            className="flex flex-wrap gap-2" 
+                                            data-refinement-mode="image"
+                                            style={{ touchAction: 'pan-y' }}
+                                            onDragStart={(e) => {
+                                              e.preventDefault()
+                                              e.stopPropagation()
+                                              return false
                                             }}
-                                          />
-                                        ))}
-                                      </SortableContext>
-                                    </DndContext>
+                                            onDragOver={(e) => {
+                                              e.preventDefault()
+                                              e.stopPropagation()
+                                              return false
+                                            }}
+                                            onDrop={(e) => {
+                                              e.preventDefault()
+                                              e.stopPropagation()
+                                              return false
+                                            }}
+                                          >
+                                            {imageUrls.map((url, index) => {
+                                              const isSelectedForRefinement = url === selectedImageUrl
+                                              const imageUrl = getImageUrl(url) || url
+                                              
+                                              return (
+                                                <div
+                                                  key={url}
+                                                  role="button"
+                                                  tabIndex={0}
+                                                  data-refinement-image="true"
+                                                  draggable={false}
+                                                  className={cn(
+                                                    "relative w-24 h-24 rounded-lg border bg-gray-50 overflow-hidden flex items-center justify-center transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-palette-gold/50 cursor-pointer",
+                                                    isSelectedForRefinement
+                                                      ? "border-2 border-palette-gold shadow-md ring-2 ring-palette-gold/20 bg-palette-gold/5"
+                                                      : "border-2 border-gray-300 hover:border-gray-400 hover:bg-gray-100"
+                                                  )}
+                                                  onDragStart={(e) => {
+                                                    console.log('Drag start prevented on refinement image')
+                                                    e.preventDefault()
+                                                    e.stopPropagation()
+                                                    return false
+                                                  }}
+                                                  onDrag={(e) => {
+                                                    e.preventDefault()
+                                                    e.stopPropagation()
+                                                    return false
+                                                  }}
+                                                  onDragEnd={(e) => {
+                                                    e.preventDefault()
+                                                    e.stopPropagation()
+                                                    return false
+                                                  }}
+                                                  onMouseDown={(e) => {
+                                                    // Prevent drag initiation
+                                                    e.preventDefault()
+                                                    e.stopPropagation()
+                                                  }}
+                                                  onPointerDown={(e) => {
+                                                    e.preventDefault()
+                                                    e.stopPropagation()
+                                                  }}
+                                                  onTouchStart={(e) => {
+                                                    e.preventDefault()
+                                                    e.stopPropagation()
+                                                  }}
+                                                  onKeyDown={(e) => {
+                                                    if (e.key === 'Enter' || e.key === ' ') {
+                                                      e.preventDefault()
+                                                      const newSelection = new Map(selectedImageForRefinement)
+                                                      newSelection.set(post.id, url)
+                                                      setSelectedImageForRefinement(newSelection)
+                                                      toast.success('Image selected for refinement')
+                                                    }
+                                                  }}
+                                                  onClick={(e) => {
+                                                    e.preventDefault()
+                                                    e.stopPropagation()
+                                                    console.log('✅ Image clicked in refinement mode', { 
+                                                      postId: post.id, 
+                                                      url: url.substring(0, 50),
+                                                      eventType: e.type,
+                                                      target: e.target,
+                                                      currentTarget: e.currentTarget
+                                                    })
+                                                    const newSelection = new Map(selectedImageForRefinement)
+                                                    newSelection.set(post.id, url)
+                                                    setSelectedImageForRefinement(newSelection)
+                                                    toast.success('Image selected for refinement')
+                                                  }}
+                                                  style={{ 
+                                                    touchAction: 'manipulation',
+                                                    userSelect: 'none',
+                                                    WebkitUserSelect: 'none',
+                                                    WebkitTouchCallout: 'none'
+                                                  }}
+                                                >
+                                                  <Image
+                                                    src={imageUrl}
+                                                    alt={`Media ${index + 1}`}
+                                                    width={96}
+                                                    height={96}
+                                                    className="object-cover w-full h-full pointer-events-none"
+                                                    unoptimized
+                                                    draggable={false}
+                                                  />
+                                                  {isSelectedForRefinement && (
+                                                    <div className="absolute inset-0 bg-palette-gold/20 flex items-center justify-center pointer-events-none z-20">
+                                                      <div className="bg-palette-gold rounded-full p-1.5">
+                                                        <Check className="w-4 h-4 text-white" />
+                                                      </div>
+                                                    </div>
+                                                  )}
+                                                </div>
+                                              )
+                                            })}
+                                          </div>
+                                        )
+                                      }
+                                      
+                                      // Normal editing mode with drag and drop enabled
+                                      // IMPORTANT: Double-check we're NOT in refinement mode before rendering DndContext
+                                      const doubleCheckRefinementMode = refinementModes.get(post.id) === 'image'
+                                      
+                                      console.log('🔍 About to check if should use DndContext:', {
+                                        postId: post.id,
+                                        doubleCheckRefinementMode,
+                                        finalRefinementModeCheck,
+                                        refinementMode: refinementModes.get(post.id),
+                                        willUseDndContext: !doubleCheckRefinementMode
+                                      })
+                                      
+                                      if (doubleCheckRefinementMode) {
+                                        console.error('❌ ERROR: Should not reach DndContext path when in refinement mode! Rendering refinement UI instead.', {
+                                          postId: post.id,
+                                          refinementMode: refinementModes.get(post.id)
+                                        })
+                                        // Fallback: render refinement mode UI
+                                        const imageUrls = keptMediaUrls.filter(url => {
+                                          const pathMatch = url.match(/\/o\/(.+?)(\?|$)/) || url.match(/storage\.googleapis\.com\/(.+?)(\?|$)/)
+                                          const path = pathMatch ? decodeURIComponent(pathMatch[1]) : url
+                                          return /\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i.test(path) || 
+                                                 /\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i.test(url) || 
+                                                 url.includes('image') ||
+                                                 url.includes('generated-image')
+                                        })
+                                        return (
+                                          <div className="flex flex-wrap gap-2">
+                                            {imageUrls.map((url) => {
+                                              const isSelected = url === selectedImageUrl
+                                              return (
+                                                <div
+                                                  key={url}
+                                                  role="button"
+                                                  onClick={() => {
+                                                    const newSelection = new Map(selectedImageForRefinement)
+                                                    newSelection.set(post.id, url)
+                                                    setSelectedImageForRefinement(newSelection)
+                                                    toast.success('Image selected for refinement')
+                                                  }}
+                                                  className={cn(
+                                                    "relative w-24 h-24 rounded-lg border-2 cursor-pointer",
+                                                    isSelected ? "border-palette-gold" : "border-gray-300"
+                                                  )}
+                                                >
+                                                  <Image
+                                                    src={getImageUrl(url) || url}
+                                                    alt="Media"
+                                                    width={96}
+                                                    height={96}
+                                                    className="object-cover w-full h-full"
+                                                    unoptimized
+                                                    draggable={false}
+                                                  />
+                                                </div>
+                                              )
+                                            })}
+                                          </div>
+                                        )
+                                      }
+                                      
+                                      console.log('✅ Using DndContext (normal editing mode, NOT in refinement mode)', {
+                                        postId: post.id,
+                                        refinementMode: refinementModes.get(post.id)
+                                      })
+                                      
+                                      return (
+                                        <DndContext
+                                          sensors={sensors}
+                                          collisionDetection={closestCenter}
+                                          onDragEnd={(event) => handleMediaDragEnd(event, keptMediaUrls, setKeptMediaUrls)}
+                                        >
+                                          <SortableContext items={keptMediaUrls} strategy={horizontalListSortingStrategy}>
+                                            {keptMediaUrls.map((url, index) => {
+                                              const pathMatch = url.match(/\/o\/(.+?)(\?|$)/) || url.match(/storage\.googleapis\.com\/(.+?)(\?|$)/)
+                                              const path = pathMatch ? decodeURIComponent(pathMatch[1]) : url
+                                              const isImage = /\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i.test(path) || 
+                                                             /\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i.test(url) || 
+                                                             url.includes('image') ||
+                                                             url.includes('generated-image')
+                                              
+                                              return (
+                                                <SortableMediaItem
+                                                  key={url}
+                                                  url={url}
+                                                  index={index}
+                                                  isEditing={true}
+                                                  isImageRefinementMode={false}
+                                                  onClick={() => {
+                                                    const clickedIndex = keptMediaUrls.indexOf(url)
+                                                    setSelectedMediaUrls(keptMediaUrls)
+                                                    setSelectedMediaIndex(clickedIndex >= 0 ? clickedIndex : 0)
+                                                  }}
+                                                  onRemove={() => {
+                                                    setKeptMediaUrls(prev => prev.filter((_, i) => i !== index))
+                                                  }}
+                                                />
+                                              )
+                                            })}
+                                          </SortableContext>
+                                        </DndContext>
+                                      )
+                                    })()
                                   ) : (
                                     // Show non-sortable media when not editing (read-only view)
                                     post.content.mediaUrls.map((url, index) => {
-                                      const pathMatch = url.match(/\/o\/(.+?)(\?|$)/) || url.match(/storage\.googleapis\.com\/(.+?)(\?|$)/)
-                                      const path = pathMatch ? decodeURIComponent(pathMatch[1]) : url
-                                      const isImage = /\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i.test(path) || 
-                                                     /\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i.test(url) || 
-                                                     url.includes('image') ||
-                                                     url.includes('generated-image')
-                                      const isVideo = /\.(mp4|mov|avi|wmv|flv|webm|mkv|m4v|3gp)$/i.test(path) || 
-                                                     /\.(mp4|mov|avi|wmv|flv|webm|mkv|m4v|3gp)$/i.test(url) || 
-                                                     url.includes('video')
-                                      
-                                      const imageUrl = isImage ? (getImageUrl(url) || url) : url
-                                      
-                                      return (
-                                        <div key={url} className="relative">
-                                          <div 
-                                            className="w-24 h-24 rounded-lg border border-gray-300 bg-gray-50 overflow-hidden flex items-center justify-center cursor-pointer hover:opacity-80 transition-opacity"
-                                            onClick={() => {
-                                              const clickedIndex = post.content.mediaUrls!.indexOf(url)
-                                              setSelectedMediaUrls(post.content.mediaUrls!)
-                                              setSelectedMediaIndex(clickedIndex >= 0 ? clickedIndex : 0)
-                                            }}
-                                          >
-                                            {isImage ? (
-                                              <Image
-                                                src={imageUrl}
-                                                alt={`Media ${index + 1}`}
-                                                width={96}
-                                                height={96}
-                                                className="object-cover w-full h-full"
-                                                unoptimized
-                                                onError={(e) => {
-                                                  const target = e.target as HTMLImageElement
-                                                  target.style.display = 'none'
-                                                  const parent = target.parentElement
-                                                  if (parent) {
-                                                    parent.innerHTML = `
-                                                      <div class="flex flex-col items-center justify-center p-2">
-                                                        <svg class="h-8 w-8 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                                                        </svg>
-                                                        <span class="text-xs text-gray-500 mt-1">Image</span>
-                                                      </div>
-                                                    `
-                                                  }
-                                                }}
-                                              />
-                                            ) : isVideo ? (
-                                              <div className="relative w-full h-full group cursor-pointer" onClick={(e) => {
-                                                e.stopPropagation()
+                                        const pathMatch = url.match(/\/o\/(.+?)(\?|$)/) || url.match(/storage\.googleapis\.com\/(.+?)(\?|$)/)
+                                        const path = pathMatch ? decodeURIComponent(pathMatch[1]) : url
+                                        const isImage = /\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i.test(path) || 
+                                                       /\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i.test(url) || 
+                                                       url.includes('image') ||
+                                                       url.includes('generated-image')
+                                        const isVideo = /\.(mp4|mov|avi|wmv|flv|webm|mkv|m4v|3gp)$/i.test(path) || 
+                                                       /\.(mp4|mov|avi|wmv|flv|webm|mkv|m4v|3gp)$/i.test(url) || 
+                                                       url.includes('video')
+                                        
+                                        const imageUrl = isImage ? (getImageUrl(url) || url) : url
+                                        
+                                        return (
+                                          <div key={url} className="relative">
+                                            <div 
+                                              className="w-24 h-24 rounded-lg border border-gray-300 bg-gray-50 overflow-hidden flex items-center justify-center cursor-pointer hover:opacity-80 transition-opacity"
+                                              onClick={() => {
+                                                // Open media preview
                                                 const clickedIndex = post.content.mediaUrls!.indexOf(url)
                                                 setSelectedMediaUrls(post.content.mediaUrls!)
                                                 setSelectedMediaIndex(clickedIndex >= 0 ? clickedIndex : 0)
-                                              }}>
-                                                <video
-                                                  src={url}
-                                                  className="w-full h-full object-cover"
-                                                  preload="metadata"
-                                                  muted
-                                                  playsInline
+                                              }}
+                                            >
+                                              {isImage ? (
+                                                <Image
+                                                  src={imageUrl}
+                                                  alt={`Media ${index + 1}`}
+                                                  width={96}
+                                                  height={96}
+                                                  className="object-cover w-full h-full"
+                                                  unoptimized
+                                                  onError={(e) => {
+                                                    const target = e.target as HTMLImageElement
+                                                    target.style.display = 'none'
+                                                    const parent = target.parentElement
+                                                    if (parent) {
+                                                      parent.innerHTML = `
+                                                        <div class="flex flex-col items-center justify-center p-2">
+                                                          <svg class="h-8 w-8 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                                                          </svg>
+                                                          <span class="text-xs text-gray-500 mt-1">Image</span>
+                                                        </div>
+                                                      `
+                                                    }
+                                                  }}
                                                 />
-                                                <div className="play-icon-overlay absolute inset-0 flex items-center justify-center bg-black/20 group-hover:bg-black/30 transition-colors">
-                                                  <div className="bg-black/50 rounded-full p-2">
-                                                    <Play className="w-6 h-6 text-white fill-white" />
+                                              ) : isVideo ? (
+                                                <div className="relative w-full h-full group cursor-pointer" onClick={(e) => {
+                                                  e.stopPropagation()
+                                                  const clickedIndex = post.content.mediaUrls!.indexOf(url)
+                                                  setSelectedMediaUrls(post.content.mediaUrls!)
+                                                  setSelectedMediaIndex(clickedIndex >= 0 ? clickedIndex : 0)
+                                                }}>
+                                                  <video
+                                                    src={url}
+                                                    className="w-full h-full object-cover"
+                                                    preload="metadata"
+                                                    muted
+                                                    playsInline
+                                                  />
+                                                  <div className="play-icon-overlay absolute inset-0 flex items-center justify-center bg-black/20 group-hover:bg-black/30 transition-colors">
+                                                    <div className="bg-black/50 rounded-full p-2">
+                                                      <Play className="w-6 h-6 text-white fill-white" />
+                                                    </div>
                                                   </div>
                                                 </div>
-                                              </div>
-                                            ) : (
-                                              <div className="flex flex-col items-center justify-center p-2">
-                                                <FileText className="h-8 w-8 text-gray-400" />
-                                                <span className="text-xs text-gray-500 mt-1">File</span>
-                                              </div>
-                                            )}
+                                              ) : (
+                                                <div className="flex flex-col items-center justify-center p-2">
+                                                  <FileText className="h-8 w-8 text-gray-400" />
+                                                  <span className="text-xs text-gray-500 mt-1">File</span>
+                                                </div>
+                                              )}
+                                            </div>
                                           </div>
-                                        </div>
-                                      )
-                                    })
+                                        )
+                                      })
                                   )}
                                 </div>
                               )}
@@ -2075,6 +2955,133 @@ export default function CampaignReviewPage() {
                   </div>
                 </CardContent>
               </Card>
+              
+              {/* AI Prompt Input Component */}
+              <div className="mt-4">
+                <div className="flex flex-col gap-3">
+                  {/* Refinement Mode Selector - Show when there's existing content */}
+                  {post.content.text.trim() && (
+                    <div className="flex items-center gap-2 text-xs text-gray-600">
+                      <span className="font-medium">Refine:</span>
+                      <div className="flex gap-1">
+                        <button
+                          onClick={() => {
+                            const newModes = new Map(refinementModes)
+                            newModes.set(post.id, 'text')
+                            setRefinementModes(newModes)
+                            
+                            // Clear image selection when switching to text mode
+                            if (selectedImageForRefinement.has(post.id)) {
+                              const newSelection = new Map(selectedImageForRefinement)
+                              newSelection.delete(post.id)
+                              setSelectedImageForRefinement(newSelection)
+                            }
+                          }}
+                          className={cn(
+                            "px-2.5 py-1 rounded-md transition-colors duration-200",
+                            (refinementModes.get(post.id) || 'text') === 'text'
+                              ? "bg-purple-100 text-purple-700 font-medium"
+                              : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+                          )}
+                          disabled={isGeneratingAI.get(post.id) || false}
+                        >
+                          Text
+                        </button>
+                        {post.content.mediaUrls && post.content.mediaUrls.some(url => {
+                          const urlLower = url.toLowerCase()
+                          return urlLower.includes('.jpg') || urlLower.includes('.jpeg') || urlLower.includes('.png') || urlLower.includes('.webp') || urlLower.includes('image')
+                        }) && (
+                          <>
+                        <button
+                          onClick={() => {
+                            console.log('Image refinement button clicked', { postId: post.id, currentMode: refinementModes.get(post.id) })
+                            const newModes = new Map(refinementModes)
+                            newModes.set(post.id, 'image')
+                            setRefinementModes(newModes)
+                            console.log('Refinement mode set to image', { postId: post.id, newModes: Array.from(newModes.entries()) })
+                            
+                            // Auto-select first image if none selected - use keptMediaUrls if editing, otherwise post.content.mediaUrls
+                            const mediaUrlsToCheck = editingPost?.id === post.id && keptMediaUrls.length > 0 
+                              ? keptMediaUrls 
+                              : post.content.mediaUrls || []
+                            
+                            if (!selectedImageForRefinement.get(post.id) && mediaUrlsToCheck.length > 0) {
+                              const firstImageUrl = mediaUrlsToCheck.find(url => {
+                                const pathMatch = url.match(/\/o\/(.+?)(\?|$)/) || url.match(/storage\.googleapis\.com\/(.+?)(\?|$)/)
+                                const path = pathMatch ? decodeURIComponent(pathMatch[1]) : url
+                                return /\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i.test(path) || 
+                                       /\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i.test(url) || 
+                                       url.includes('image') ||
+                                       url.includes('generated-image')
+                              })
+                              if (firstImageUrl) {
+                                const newSelection = new Map(selectedImageForRefinement)
+                                newSelection.set(post.id, firstImageUrl)
+                                setSelectedImageForRefinement(newSelection)
+                                console.log('Auto-selected first image', { postId: post.id, imageUrl: firstImageUrl.substring(0, 50) })
+                              }
+                            }
+                          }}
+                          className={cn(
+                            "px-2.5 py-1 rounded-md transition-colors duration-200",
+                            refinementModes.get(post.id) === 'image'
+                              ? "bg-purple-100 text-purple-700 font-medium"
+                              : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+                          )}
+                          disabled={isGeneratingAI.get(post.id) || false}
+                        >
+                          Image
+                        </button>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                  
+                  {/* Image Selection Hint - Show when refinement mode is 'image' */}
+                  {refinementModes.get(post.id) === 'image' && post.content.mediaUrls && post.content.mediaUrls.some(url => {
+                    const urlLower = url.toLowerCase()
+                    return urlLower.includes('.jpg') || urlLower.includes('.jpeg') || urlLower.includes('.png') || urlLower.includes('.webp') || urlLower.includes('image')
+                  }) && (
+                    <div className="mb-2">
+                      <div className="text-xs text-gray-600 font-medium">
+                        Click an image above to select it for refinement
+                      </div>
+                    </div>
+                  )}
+                  
+                  <div className="relative group">
+                    <div className="absolute inset-0 bg-gradient-to-r from-palette-gold/5 via-transparent to-transparent rounded-lg opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none" />
+                    <Textarea
+                      placeholder="Enter a prompt to refine or regenerate this post content..."
+                      value={aiPrompts.get(post.id) || ''}
+                      onChange={(e) => {
+                        const newPrompts = new Map(aiPrompts)
+                        newPrompts.set(post.id, e.target.value)
+                        setAiPrompts(newPrompts)
+                      }}
+                      className="min-h-[100px] resize-none border-2 border-gray-200 pr-14 bg-gray-50/50 focus:bg-white focus:border-palette-gold/50 rounded-lg shadow-sm transition-all duration-200 placeholder:text-gray-400 text-gray-900 focus:ring-2 focus:ring-palette-gold/20"
+                      disabled={isGeneratingAI.get(post.id) || false}
+                    />
+                    <Button
+                      onClick={() => {
+                        const prompt = aiPrompts.get(post.id) || ''
+                        if (prompt.trim()) {
+                          handleAIPrompt(post.id, prompt)
+                        }
+                      }}
+                      disabled={!aiPrompts.get(post.id)?.trim() || isGeneratingAI.get(post.id) || false}
+                      className="absolute right-3 bottom-3 h-9 w-9 rounded-full bg-gradient-to-br from-palette-gold to-palette-gold/90 hover:from-palette-gold/90 hover:to-palette-gold text-white border-0 p-0 flex items-center justify-center shadow-md hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 hover:scale-105 active:scale-95"
+                    >
+                      {isGeneratingAI.get(post.id) ? (
+                        <Loader2 className="h-4 w-4 animate-spin text-white" />
+                      ) : (
+                        <Send className="h-4 w-4 text-white" />
+                      )}
+                    </Button>
+                  </div>
+                </div>
+              </div>
                 </div>
                 
                 {/* Right Column: Mobile Preview */}
