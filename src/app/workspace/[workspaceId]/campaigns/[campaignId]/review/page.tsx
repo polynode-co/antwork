@@ -668,8 +668,9 @@ export default function CampaignReviewPage() {
   } | null>(null)
   
   // Preview mode state
-  const [previewMode, setPreviewMode] = React.useState(false) // true = Preview All, false = Review All
+  const previewMode = false // true = Preview All, false = Review All
   const [previewTheme, setPreviewTheme] = React.useState<'light' | 'dark'>('light')
+  const [previewVisible, setPreviewVisible] = React.useState(true) // true = preview visible, false = preview hidden
   const [selectedPlatforms, setSelectedPlatforms] = React.useState<Map<string, string>>(new Map()) // Post ID -> selected platform
   const [selectedPostId, setSelectedPostId] = React.useState<string | null>(null) // null = calendar, string = post ID
   const [aiPrompts, setAiPrompts] = React.useState<Map<string, string>>(new Map()) // Post ID -> AI prompt
@@ -2384,22 +2385,22 @@ export default function CampaignReviewPage() {
 
   return (
     <div className="flex-1 overflow-auto bg-palette-cream flex flex-col md:flex-row min-h-screen">
-      {/* Sidebar */}
-      <CampaignPostsSidebar
-        posts={reviewPosts}
-        selectedPostId={selectedPostId}
-        onPostSelect={handlePostSelect}
-        onCalendarSelect={handleCalendarSelect}
-        showCalendar={true}
-        reviewDecisions={reviewDecisions}
-        title="Review & Approve"
-        subtitle={`${campaign?.name || 'Campaign'} • ${reviewPosts.length} posts`}
-        totalDraftPosts={draftPosts.length}
-        onTogglePreviewMode={() => setPreviewMode(!previewMode)}
-        previewMode={previewMode}
-        onBack={() => router.push(`/workspace/${workspaceId}/campaigns/${campaignId}`)}
-        backLabel="Back to Campaign"
-      />
+      {/* Sidebar - Always visible */}
+      <div className="w-full md:w-[320px] flex-shrink-0 h-screen">
+        <CampaignPostsSidebar
+          posts={reviewPosts}
+          selectedPostId={selectedPostId}
+          onPostSelect={handlePostSelect}
+          onCalendarSelect={handleCalendarSelect}
+          showCalendar={true}
+          reviewDecisions={reviewDecisions}
+          title="Review & Approve"
+          subtitle={`${campaign?.name || 'Campaign'} • ${reviewPosts.length} posts`}
+          totalDraftPosts={draftPosts.length}
+          onBack={() => router.push(`/workspace/${workspaceId}/campaigns/${campaignId}`)}
+          backLabel="Back to Campaign"
+        />
+      </div>
 
       {/* Main Content */}
       <div className="flex-1 overflow-auto">
@@ -2449,7 +2450,40 @@ export default function CampaignReviewPage() {
             return (
               <div className="flex gap-16 items-end">
                 {/* Left Column: Post Card */}
-                <div className="flex-1 min-w-0 -ml-16 md:-ml-24">
+                <div className={`transition-all duration-300 -ml-16 md:-ml-24 relative ${
+                  previewVisible
+                    ? 'flex-1 min-w-0 flex-shrink-0'
+                    : 'flex-1 min-w-0'
+                }`}>
+                  {/* Toggle Button - Only right chevron to hide/show preview */}
+                  {previewVisible ? (
+                    <div className="hidden lg:flex items-center justify-center absolute right-0 top-1/2 -translate-y-1/2 translate-x-1/2 z-20">
+                      <div className="relative h-10 w-10 rounded-full bg-white border-gray-300 shadow-lg overflow-hidden">
+                        <button
+                          onClick={() => setPreviewVisible(false)}
+                          className="w-full h-full hover:bg-gray-50 transition-colors flex items-center justify-center"
+                          aria-label="Hide preview"
+                          title="Hide preview"
+                        >
+                          <ChevronRight className="h-5 w-5 text-gray-700" />
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="hidden lg:flex items-center justify-center absolute right-0 top-1/2 -translate-y-1/2 translate-x-1/2 z-20">
+                      <div className="relative h-10 w-10 rounded-full bg-white border-gray-300 shadow-lg overflow-hidden">
+                        <button
+                          onClick={() => setPreviewVisible(true)}
+                          className="w-full h-full hover:bg-gray-50 transition-colors flex items-center justify-center"
+                          aria-label="Show preview"
+                          title="Show preview"
+                        >
+                          <ChevronLeft className="h-5 w-5 text-gray-700" />
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
                   <Card 
                     className={`border-gray-300 transition-all relative flex flex-col ${
                     isMarkedForApproval 
@@ -4329,9 +4363,28 @@ export default function CampaignReviewPage() {
                   <div className="relative group">
                     {/* Block overlay when not in editing mode */}
                     {editingPost?.id !== post.id && (
-                      <div className="absolute inset-0 bg-white/90 backdrop-blur-sm rounded-lg z-10 flex items-center justify-center border-2 border-gray-200">
-                        <div className="text-sm text-gray-600 font-medium">
-                          Edit the post to use AI refinement
+                      <div className="absolute inset-0 bg-white/90 backdrop-blur-sm rounded-lg z-10 flex items-center justify-center border-2 border-gray-200 overflow-hidden">
+                        {/* Diagonal cross lines pattern */}
+                        <div className="absolute inset-0 opacity-20">
+                          <div className="absolute inset-0" style={{
+                            backgroundImage: `repeating-linear-gradient(
+                              45deg,
+                              transparent,
+                              transparent 10px,
+                              rgba(156, 163, 175, 0.3) 10px,
+                              rgba(156, 163, 175, 0.3) 11px
+                            ),
+                            repeating-linear-gradient(
+                              -45deg,
+                              transparent,
+                              transparent 10px,
+                              rgba(156, 163, 175, 0.3) 10px,
+                              rgba(156, 163, 175, 0.3) 11px
+                            )`
+                          }} />
+                        </div>
+                        <div className="text-sm text-gray-600 font-medium relative z-10">
+                          AI refinement is only available when editing the post.
                         </div>
                       </div>
                     )}
@@ -4353,7 +4406,17 @@ export default function CampaignReviewPage() {
                         newPrompts.set(post.id, e.target.value)
                         setAiPrompts(newPrompts)
                       }}
-                      className="min-h-[100px] resize-none border-2 border-gray-200 pr-14 bg-gray-50/50 focus:bg-white focus:border-palette-gold/50 rounded-lg shadow-sm transition-all duration-200 placeholder:text-gray-400 text-gray-900 focus:ring-2 focus:ring-palette-gold/20"
+                      onKeyDown={(e) => {
+                        // Submit on Enter (without Shift), prevent default newline
+                        if (e.key === 'Enter' && !e.shiftKey) {
+                          e.preventDefault()
+                          const prompt = aiPrompts.get(post.id) || ''
+                          if (prompt.trim() && !isGeneratingAI.get(post.id)) {
+                            handleAIPrompt(post.id, prompt)
+                          }
+                        }
+                      }}
+                      className="min-h-[100px] resize-none border-2 border-gray-200 pr-14 bg-gray-100 focus:bg-gray-50 focus:border-palette-gold/60 rounded-xl shadow-md hover:shadow-lg focus:shadow-xl transition-all duration-300 placeholder:text-gray-400 placeholder:font-normal text-gray-900 focus:ring-4 focus:ring-palette-gold/15 focus:ring-offset-0 backdrop-blur-sm"
                       disabled={editingPost?.id !== post.id || isGeneratingAI.get(post.id) || false || (refinementModes.get(post.id) === 'image' && !selectedImageForRefinement.get(post.id)?.original)}
                     />
                     <Button
@@ -4364,12 +4427,12 @@ export default function CampaignReviewPage() {
                         }
                       }}
                       disabled={editingPost?.id !== post.id || !aiPrompts.get(post.id)?.trim() || isGeneratingAI.get(post.id) || false || (refinementModes.get(post.id) === 'image' && !selectedImageForRefinement.get(post.id))}
-                      className="absolute right-3 bottom-3 h-9 w-9 rounded-full bg-gradient-to-br from-palette-gold to-palette-gold/90 hover:from-palette-gold/90 hover:to-palette-gold text-white border-0 p-0 flex items-center justify-center shadow-md hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 hover:scale-105 active:scale-95"
+                      className="group absolute right-3 bottom-3 h-10 w-10 rounded-full bg-gradient-to-br from-palette-gold via-palette-gold to-amber-600 hover:from-palette-gold/95 hover:via-palette-gold/95 hover:to-amber-600/95 text-white border-0 p-0 flex items-center justify-center shadow-lg hover:shadow-xl hover:shadow-palette-gold/30 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-300 hover:scale-110 active:scale-100 ring-2 ring-palette-gold/20 hover:ring-palette-gold/40"
                     >
                       {isGeneratingAI.get(post.id) ? (
                         <Loader2 className="h-4 w-4 animate-spin text-white" />
                       ) : (
-                        <Send className="h-4 w-4 text-white" />
+                        <Send className="h-4 w-4 text-white transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                       )}
                     </Button>
                   </div>
@@ -4378,11 +4441,13 @@ export default function CampaignReviewPage() {
                 </div>
                 
                 {/* Right Column: Mobile Preview */}
-                <div className="flex-shrink-0 sticky top-6 -mr-0">
-                  <div className="flex justify-end">
-                    {renderSingleMobilePreview(post)}
+                {previewVisible && (
+                  <div className="hidden lg:block flex-shrink-0 sticky top-6 -mr-0 transition-all duration-300">
+                    <div className="flex justify-end">
+                      {renderSingleMobilePreview(post)}
+                    </div>
                   </div>
-                </div>
+                )}
               </div>
               )
             })()}

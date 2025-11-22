@@ -1,7 +1,7 @@
 'use client'
 
 import React from 'react'
-import { Calendar, CheckCircle2, XCircle, FileText, CheckCheck, Eye, ArrowLeft } from 'lucide-react'
+import { Calendar, CheckCircle2, XCircle, FileText, CheckCheck, ArrowLeft } from 'lucide-react'
 import { ScheduledPost } from '@/types/database'
 import { Button } from '@/components/ui/button'
 
@@ -19,12 +19,10 @@ export interface CampaignPostsSidebarProps {
   reviewDecisions?: Map<string, 'approve' | 'draft' | 'discard'>
   title?: string
   subtitle?: string
-  // Optional props for select all and preview functionality
+  // Optional props for select all functionality
   onSelectAll?: () => void
   selectedPostsCount?: number
   totalDraftPosts?: number
-  onTogglePreviewMode?: () => void
-  previewMode?: boolean
   // Optional back button
   onBack?: () => void
   backLabel?: string
@@ -42,8 +40,6 @@ export function CampaignPostsSidebar({
   onSelectAll,
   selectedPostsCount = 0,
   totalDraftPosts = 0,
-  onTogglePreviewMode,
-  previewMode = false,
   onBack,
   backLabel = 'Back to Campaign',
 }: CampaignPostsSidebarProps) {
@@ -74,7 +70,7 @@ export function CampaignPostsSidebar({
   }
 
   return (
-    <div className="hidden md:flex w-[320px] bg-palette-navy text-white p-8 flex-col relative overflow-hidden">
+    <div className="hidden md:flex w-[320px] h-screen bg-palette-navy text-white p-8 flex-col relative overflow-hidden">
       {/* Decorative background pattern */}
       <div className="absolute inset-0 opacity-5">
         <div className="absolute top-0 left-0 w-64 h-64 bg-palette-gold rounded-full -translate-x-1/2 -translate-y-1/2"></div>
@@ -108,50 +104,23 @@ export function CampaignPostsSidebar({
         </div>
 
         {/* Action Buttons */}
-        {(onSelectAll || onTogglePreviewMode) && (
+        {onSelectAll && (
           <div className="mb-4 flex flex-row gap-2">
-            {onSelectAll && (
-              <Button
-                variant="outline"
-                onClick={onSelectAll}
-                className={`flex-1 border-2 transition-all ${
-                  selectedPostsCount === totalDraftPosts && totalDraftPosts > 0
-                    ? 'bg-palette-gold border-palette-gold text-palette-navy hover:bg-palette-gold/90'
-                    : 'border-white/20 bg-white/10 text-white hover:bg-white/20'
-                }`}
-                size="sm"
-              >
-                <CheckCheck className={`h-4 w-4 mr-2 ${selectedPostsCount === totalDraftPosts && totalDraftPosts > 0 ? 'text-palette-navy' : 'text-white'}`} />
-                {selectedPostsCount > 0 
-                  ? `${selectedPostsCount} selected` 
-                  : 'Select All'}
-              </Button>
-            )}
-            
-            {onTogglePreviewMode && (
-              <Button
-                variant="outline"
-                onClick={onTogglePreviewMode}
-                className={`flex-1 border-2 transition-all ${
-                  previewMode
-                    ? 'bg-blue-500/20 border-blue-400 text-white hover:bg-blue-500/30'
-                    : 'border-white/20 bg-white/10 text-white hover:bg-white/20'
-                }`}
-                size="sm"
-              >
-                {previewMode ? (
-                  <>
-                    <FileText className="h-4 w-4 mr-2" />
-                    Review All
-                  </>
-                ) : (
-                  <>
-                    <Eye className="h-4 w-4 mr-2" />
-                    Preview All
-                  </>
-                )}
-              </Button>
-            )}
+            <Button
+              variant="outline"
+              onClick={onSelectAll}
+              className={`flex-1 border-2 transition-all ${
+                selectedPostsCount === totalDraftPosts && totalDraftPosts > 0
+                  ? 'bg-palette-gold border-palette-gold text-palette-navy hover:bg-palette-gold/90'
+                  : 'border-white/20 bg-white/10 text-white hover:bg-white/20'
+              }`}
+              size="sm"
+            >
+              <CheckCheck className={`h-4 w-4 mr-2 ${selectedPostsCount === totalDraftPosts && totalDraftPosts > 0 ? 'text-palette-navy' : 'text-white'}`} />
+              {selectedPostsCount > 0 
+                ? `${selectedPostsCount} selected` 
+                : 'Select All'}
+            </Button>
           </div>
         )}
 
