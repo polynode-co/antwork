@@ -53,7 +53,7 @@ import {
   type MediaType,
 } from '@/lib/platforms/client'
 import Image from 'next/image'
-import { Image as ImageIcon, X as XIcon,   Play, Plus, Upload, Send, Check } from 'lucide-react'
+import { Image as ImageIcon, X as XIcon,   Play, Plus, Upload, Send, Check, Eye } from 'lucide-react'
 import { CampaignPostsSidebar } from '@/components/workspace/campaign-posts-sidebar'
 import { MediaSelectionDialog } from '@/components/forms/posts/media-selection-dialog'
 import {
@@ -338,16 +338,24 @@ function SortableMediaItem({
       ) : (
         <div 
           className={cn(
-            "w-24 h-24 rounded-lg border border-gray-300 bg-gray-50 overflow-hidden flex items-center justify-center",
+            "w-24 h-24 rounded-lg border border-gray-300 bg-gray-50 overflow-visible flex items-center justify-center relative",
             isImage && onClick ? "cursor-pointer" : ""
           )}
-          onClick={onClick}
+          onClick={(e) => {
+            // Only trigger preview if clicking on the image area (not the drag handle)
+            if (isImage && onClick && !(e.target as HTMLElement).closest('[data-drag-handle]')) {
+              e.preventDefault()
+              e.stopPropagation()
+              onClick()
+            }
+          }}
         >
           {/* Drag handle - always visible when isEditing is true, even if post has review decision */}
           {isEditing && !isImageRefinementMode && (
             <div
               {...attributes}
               {...listeners}
+              data-drag-handle
               className="absolute top-0 left-0 z-20 w-6 h-6 bg-gray-800/70 hover:bg-gray-800 flex items-center justify-center cursor-grab active:cursor-grabbing rounded-br-lg pointer-events-auto"
               title="Drag to reorder"
               style={{ touchAction: 'none' }}
@@ -368,22 +376,22 @@ function SortableMediaItem({
               className="object-cover w-full h-full pointer-events-none"
               unoptimized
               onError={(e) => {
-              const target = e.target as HTMLImageElement
-              target.style.display = 'none'
-              const parent = target.parentElement
-              if (parent) {
-                parent.innerHTML = `
-                  <div class="flex flex-col items-center justify-center p-2">
-                    <svg class="h-8 w-8 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                    </svg>
-                    <span class="text-xs text-gray-500 mt-1">Image</span>
-                  </div>
-                `
-              }
-            }}
-          />
-        ) : isVideo ? (
+                const target = e.target as HTMLImageElement
+                target.style.display = 'none'
+                const parent = target.parentElement
+                if (parent) {
+                  parent.innerHTML = `
+                    <div class="flex flex-col items-center justify-center p-2">
+                      <svg class="h-8 w-8 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                      </svg>
+                      <span class="text-xs text-gray-500 mt-1">Image</span>
+                    </div>
+                  `
+                }
+              }}
+            />
+          ) : isVideo ? (
           <div className="relative w-full h-full" onClick={onClick}>
             <video
               src={url}
@@ -2337,6 +2345,20 @@ export default function CampaignReviewPage() {
                                                 unoptimized
                                                 draggable={false}
                                               />
+                                              {/* Preview icon button */}
+                                              <button
+                                                type="button"
+                                                className="absolute top-1 right-1 w-6 h-6 rounded-full bg-black/60 hover:bg-black/80 flex items-center justify-center z-30 transition-colors"
+                                                onClick={(e) => {
+                                                  e.preventDefault()
+                                                  e.stopPropagation()
+                                                  setSelectedMediaUrls(imageUrls)
+                                                  setSelectedMediaIndex(index)
+                                                }}
+                                                title="Preview image"
+                                              >
+                                                <Eye className="w-3.5 h-3.5 text-white" />
+                                              </button>
                                               {isSelected && (
                                                 <div className="absolute inset-0 bg-palette-gold/20 flex items-center justify-center pointer-events-none z-20">
                                                   <div className="bg-palette-gold rounded-full p-1.5">
@@ -2366,6 +2388,11 @@ export default function CampaignReviewPage() {
                                             index={index}
                                             isEditing={true}
                                             isImageRefinementMode={false}
+                                            onClick={() => {
+                                              const clickedIndex = keptMediaUrls.indexOf(url)
+                                              setSelectedMediaUrls(keptMediaUrls)
+                                              setSelectedMediaIndex(clickedIndex >= 0 ? clickedIndex : 0)
+                                            }}
                                             onRemove={() => {
                                               setKeptMediaUrls(prev => prev.filter((_, i) => i !== index))
                                             }}
@@ -2721,6 +2748,20 @@ export default function CampaignReviewPage() {
                                                     unoptimized
                                                     draggable={false}
                                                   />
+                                                  {/* Preview icon button */}
+                                                  <button
+                                                    type="button"
+                                                    className="absolute top-1 right-1 w-6 h-6 rounded-full bg-black/60 hover:bg-black/80 flex items-center justify-center z-30 transition-colors"
+                                                    onClick={(e) => {
+                                                      e.preventDefault()
+                                                      e.stopPropagation()
+                                                      setSelectedMediaUrls(imageUrls)
+                                                      setSelectedMediaIndex(index)
+                                                    }}
+                                                    title="Preview image"
+                                                  >
+                                                    <Eye className="w-3.5 h-3.5 text-white" />
+                                                  </button>
                                                   {isSelectedForRefinement && (
                                                     <div className="absolute inset-0 bg-palette-gold/20 flex items-center justify-center pointer-events-none z-20">
                                                       <div className="bg-palette-gold rounded-full p-1.5">
@@ -3038,19 +3079,16 @@ export default function CampaignReviewPage() {
                     </div>
                   )}
                   
-                  {/* Image Selection Hint - Show when refinement mode is 'image' */}
-                  {refinementModes.get(post.id) === 'image' && post.content.mediaUrls && post.content.mediaUrls.some(url => {
-                    const urlLower = url.toLowerCase()
-                    return urlLower.includes('.jpg') || urlLower.includes('.jpeg') || urlLower.includes('.png') || urlLower.includes('.webp') || urlLower.includes('image')
-                  }) && (
-                    <div className="mb-2">
-                      <div className="text-xs text-gray-600 font-medium">
-                        Click an image above to select it for refinement
-                      </div>
-                    </div>
-                  )}
-                  
                   <div className="relative group">
+                    {/* Block overlay when in image refinement mode and no image is selected */}
+                    {refinementModes.get(post.id) === 'image' && !selectedImageForRefinement.get(post.id) && (
+                      <div className="absolute inset-0 bg-white/90 backdrop-blur-sm rounded-lg z-10 flex items-center justify-center border-2 border-gray-200">
+                        <div className="text-sm text-gray-600 font-medium">
+                          Click an image above to select it for refinement
+                        </div>
+                      </div>
+                    )}
+                    
                     <div className="absolute inset-0 bg-gradient-to-r from-palette-gold/5 via-transparent to-transparent rounded-lg opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none" />
                     <Textarea
                       placeholder="Enter a prompt to refine or regenerate this post content..."
@@ -3061,7 +3099,7 @@ export default function CampaignReviewPage() {
                         setAiPrompts(newPrompts)
                       }}
                       className="min-h-[100px] resize-none border-2 border-gray-200 pr-14 bg-gray-50/50 focus:bg-white focus:border-palette-gold/50 rounded-lg shadow-sm transition-all duration-200 placeholder:text-gray-400 text-gray-900 focus:ring-2 focus:ring-palette-gold/20"
-                      disabled={isGeneratingAI.get(post.id) || false}
+                      disabled={isGeneratingAI.get(post.id) || false || (refinementModes.get(post.id) === 'image' && !selectedImageForRefinement.get(post.id))}
                     />
                     <Button
                       onClick={() => {
@@ -3070,7 +3108,7 @@ export default function CampaignReviewPage() {
                           handleAIPrompt(post.id, prompt)
                         }
                       }}
-                      disabled={!aiPrompts.get(post.id)?.trim() || isGeneratingAI.get(post.id) || false}
+                      disabled={!aiPrompts.get(post.id)?.trim() || isGeneratingAI.get(post.id) || false || (refinementModes.get(post.id) === 'image' && !selectedImageForRefinement.get(post.id))}
                       className="absolute right-3 bottom-3 h-9 w-9 rounded-full bg-gradient-to-br from-palette-gold to-palette-gold/90 hover:from-palette-gold/90 hover:to-palette-gold text-white border-0 p-0 flex items-center justify-center shadow-md hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 hover:scale-105 active:scale-95"
                     >
                       {isGeneratingAI.get(post.id) ? (
