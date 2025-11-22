@@ -1444,7 +1444,7 @@ export default function CampaignReviewPage() {
                         {/* Post Content */}
                           {editingPost?.id === post.id ? (
                             <>
-                              <div className="mb-3 border border-gray-300 bg-gray-100 rounded-lg p-4">
+                              <div className="mb-3 border border-gray-300 bg-gray-100 rounded-lg p-4 pr-0 relative">
                                 <Textarea
                                   value={editContent}
                                   onChange={(e) => {
@@ -1454,11 +1454,11 @@ export default function CampaignReviewPage() {
                                     }
                                   }}
                                   maxLength={3000}
-                                  className="border-0 bg-transparent text-palette-navy whitespace-pre-wrap resize-none min-h-[400px] max-h-[400px] overflow-y-auto p-0 focus-visible:ring-0 focus-visible:ring-offset-0"
+                                  className="post-textarea-scrollbar border-0 bg-transparent text-palette-navy whitespace-pre-wrap resize-none min-h-[400px] max-h-[400px] overflow-y-auto p-0 pr-6 focus-visible:ring-0 focus-visible:ring-offset-0"
                                   placeholder="Post content..."
                                   disabled={isSavingEdit}
                                 />
-                                <div className="mt-2 text-right text-sm text-gray-600">
+                                <div className="absolute bottom-0 right-0 text-sm text-gray-600 pr-1 bg-gray-100 px-1">
                                   <span className={editContent.length > 3000 ? 'text-red-600' : ''}>
                                     {editContent.length} / 3000
                                   </span>
@@ -1790,13 +1790,13 @@ export default function CampaignReviewPage() {
                             </>
                           ) : (
                             <>
-                              <div className="mb-3 border border-gray-300 bg-gray-100 rounded-lg p-4">
-                                <div className="min-h-[400px] max-h-[400px] overflow-y-auto">
+                              <div className="mb-3 border border-gray-300 bg-gray-100 rounded-lg p-4 pr-0 relative">
+                                <div className="post-textarea-scrollbar min-h-[400px] max-h-[400px] overflow-y-auto pr-6">
                                   <p className="text-palette-navy whitespace-pre-wrap leading-relaxed">
                                     {renderBoldText(post.content.text)}
                                   </p>
                                 </div>
-                                <div className="mt-2 text-right text-sm text-gray-600">
+                                <div className="absolute bottom-0 right-0 text-sm text-gray-600 pr-1 bg-gray-100 px-1">
                                   <span className={post.content.text.length > 3000 ? 'text-red-600' : ''}>
                                     {post.content.text.length} / 3000
                                   </span>
@@ -1958,6 +1958,30 @@ export default function CampaignReviewPage() {
         .hide-picker::-webkit-inner-spin-button { display: none; }
         .hide-picker::-webkit-clear-button { display: none; }
         .hide-picker { -moz-appearance: textfield; }
+        
+        /* Custom scrollbar styling for post text areas */
+        .post-textarea-scrollbar {
+          scrollbar-width: thin;
+          scrollbar-color: rgba(156, 163, 175, 0.5) transparent;
+          padding-right: 0 !important;
+        }
+        
+        .post-textarea-scrollbar::-webkit-scrollbar {
+          width: 4px;
+        }
+        
+        .post-textarea-scrollbar::-webkit-scrollbar-track {
+          background: transparent;
+        }
+        
+        .post-textarea-scrollbar::-webkit-scrollbar-thumb {
+          background-color: rgba(156, 163, 175, 0.5);
+          border-radius: 2px;
+        }
+        
+        .post-textarea-scrollbar::-webkit-scrollbar-thumb:hover {
+          background-color: rgba(156, 163, 175, 0.7);
+        }
       `}</style>
 
       {/* Multi-Platform Preview Dialog */}
