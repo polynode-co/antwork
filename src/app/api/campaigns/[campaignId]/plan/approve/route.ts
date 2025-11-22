@@ -17,6 +17,27 @@ export async function POST(
       );
     }
 
+    // Check if plan exists and is already approved
+    const planDoc = await adminDb.collection('campaign_plans').doc(campaignId).get();
+    
+    if (!planDoc.exists) {
+      return NextResponse.json(
+        { error: 'Campaign plan not found' },
+        { status: 404 }
+      );
+    }
+    
+    const planData = planDoc.data();
+    
+    // If already approved, return success (idempotent)
+    if (planData?.planApprovedAt) {
+      return NextResponse.json({
+        success: true,
+        message: 'Plan is already approved',
+        planApprovedAt: planData.planApprovedAt.toDate ? planData.planApprovedAt.toDate().toISOString() : planData.planApprovedAt,
+      });
+    }
+
     // Mark plan as approved
     await adminDb.collection('campaign_plans').doc(campaignId).update({
       planApprovedAt: admin.firestore.FieldValue.serverTimestamp(),

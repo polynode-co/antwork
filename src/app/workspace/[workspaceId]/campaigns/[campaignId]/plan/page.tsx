@@ -339,6 +339,7 @@ export default function CampaignPlanPage() {
   const [savedDescription, setSavedDescription] = useState<string>('')
   const [showUnsavedChangesDialog, setShowUnsavedChangesDialog] = useState(false)
   const [pendingNavigation, setPendingNavigation] = useState<string | null>(null)
+  const [selectedPostIndex, setSelectedPostIndex] = React.useState<number | null>(null)
   
   // Get connected social accounts
   const { socialAccounts: allSocialAccounts } = useSocialAccounts()
@@ -698,7 +699,22 @@ export default function CampaignPlanPage() {
       })
 
       if (!response.ok) {
-        throw new Error('Failed to save plan')
+        // If plan is already approved (403), skip saving since it can't be modified
+        if (response.status === 403) {
+          const errorData = await response.json().catch(() => ({}))
+          if (errorData.error?.includes('already been approved')) {
+            console.log('Plan already approved, skipping save')
+            // Update saved state anyway since plan is approved
+            setSavedPostDecisions(new Map(postDecisions))
+            setSavedDescription(plan.description)
+            if (showToast) {
+              toast.info('Plan is already approved and cannot be modified')
+            }
+            return // Don't throw error, just return
+          }
+        }
+        const errorText = await response.text().catch(() => 'Failed to save plan')
+        throw new Error(errorText || 'Failed to save plan')
       }
 
       // Update saved state after successful save
@@ -1052,7 +1068,6 @@ export default function CampaignPlanPage() {
   })) || []
 
   // Handle sidebar post selection
-  const [selectedPostIndex, setSelectedPostIndex] = React.useState<number | null>(null)
   const handlePostSelect = (postId: string | null) => {
     if (postId && postId.startsWith('planned-')) {
       const index = parseInt(postId.replace('planned-', ''))

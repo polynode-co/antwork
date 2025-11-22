@@ -76,6 +76,121 @@ import {
 import { CSS } from '@dnd-kit/utilities'
 import { GripVertical } from 'lucide-react'
 
+// Types for text suggestions
+type TextChunkType = 'unchanged' | 'added' | 'removed'
+type TextChunk = {
+  type: TextChunkType
+  text: string
+  id: string
+  accepted?: boolean
+}
+
+// Diff utility function to compare original and refined text using sentence-based comparison
+function createTextDiff(original: string, refined: string): TextChunk[] {
+  const chunks: TextChunk[] = []
+  let chunkId = 0
+  
+  // Split into sentences (split by periods, exclamation marks, question marks, and newlines)
+  const sentenceRegex = /([.!?]\s+|\n+)/g
+  const originalSentences = original.split(sentenceRegex).filter(s => s.trim())
+  const refinedSentences = refined.split(sentenceRegex).filter(s => s.trim())
+  
+  // Create a map of sentence positions for faster lookup
+  const origMap = new Map<string, number[]>()
+  originalSentences.forEach((sent, idx) => {
+    const normalized = sent.trim().toLowerCase()
+    if (!origMap.has(normalized)) {
+      origMap.set(normalized, [])
+    }
+    origMap.get(normalized)!.push(idx)
+  })
+  
+  let origIdx = 0
+  let refIdx = 0
+  
+  while (origIdx < originalSentences.length || refIdx < refinedSentences.length) {
+    if (origIdx >= originalSentences.length) {
+      // Only refined sentences remain
+      const remaining = refinedSentences.slice(refIdx).join('')
+      if (remaining.trim()) {
+        chunks.push({ type: 'added', text: remaining, id: `chunk-${chunkId++}` })
+      }
+      break
+    }
+    
+    if (refIdx >= refinedSentences.length) {
+      // Only original sentences remain (should be removed)
+      const remaining = originalSentences.slice(origIdx).join('')
+      if (remaining.trim()) {
+        chunks.push({ type: 'removed', text: remaining, id: `chunk-${chunkId++}` })
+      }
+      break
+    }
+    
+    const origSent = originalSentences[origIdx].trim()
+    const refSent = refinedSentences[refIdx].trim()
+    const normalizedOrig = origSent.toLowerCase()
+    const normalizedRef = refSent.toLowerCase()
+    
+    if (normalizedOrig === normalizedRef) {
+      // Exact match
+      chunks.push({ type: 'unchanged', text: origSent, id: `chunk-${chunkId++}` })
+      origIdx++
+      refIdx++
+    } else {
+      // Look for the refined sentence in remaining original sentences
+      const origPositions = origMap.get(normalizedRef)
+      const foundInOrig = origPositions && origPositions.some(pos => pos > origIdx)
+      
+      if (foundInOrig) {
+        // Original sentence was removed
+        chunks.push({ type: 'removed', text: origSent, id: `chunk-${chunkId++}` })
+        origIdx++
+      } else {
+        // Check if original sentence appears later in refined
+        const refMap = new Map<string, number[]>()
+        refinedSentences.forEach((sent, idx) => {
+          const normalized = sent.trim().toLowerCase()
+          if (!refMap.has(normalized)) {
+            refMap.set(normalized, [])
+          }
+          refMap.get(normalized)!.push(idx)
+        })
+        const refPositions = refMap.get(normalizedOrig)
+        const foundInRef = refPositions && refPositions.some(pos => pos > refIdx)
+        
+        if (foundInRef) {
+          // New sentence was added
+          chunks.push({ type: 'added', text: refSent, id: `chunk-${chunkId++}` })
+          refIdx++
+        } else {
+          // Sentence was modified - show as removed + added
+          chunks.push({ type: 'removed', text: origSent, id: `chunk-${chunkId++}` })
+          chunks.push({ type: 'added', text: refSent, id: `chunk-${chunkId++}` })
+          origIdx++
+          refIdx++
+        }
+      }
+    }
+  }
+  
+  // Merge adjacent chunks of the same type for better display
+  const merged: TextChunk[] = []
+  for (let i = 0; i < chunks.length; i++) {
+    const current = chunks[i]
+    const last = merged[merged.length - 1]
+    
+    if (last && last.type === current.type && current.type !== 'unchanged') {
+      // Merge with previous chunk of same type
+      last.text += (last.text && !last.text.endsWith(' ') ? ' ' : '') + current.text
+    } else {
+      merged.push({ ...current })
+    }
+  }
+  
+  return merged
+}
+
 // Small monthly calendar showing expected publish dates
 function ScheduleOverviewCalendar({ posts, campaigns, campaignId, className = '', onOpenPost }: { posts: ScheduledPost[]; campaigns: Campaign[]; campaignId: string; className?: string; onOpenPost: (post: ScheduledPost) => void }) {
   const firstDate = posts[0]?.scheduledFor ?? new Date()
@@ -491,6 +606,15 @@ export default function CampaignReviewPage() {
   const [isGeneratingAI, setIsGeneratingAI] = React.useState<Map<string, boolean>>(new Map()) // Post ID -> is generating
   const [refinementModes, setRefinementModes] = React.useState<Map<string, 'text' | 'image'>>(new Map()) // Post ID -> refinement mode
   const [selectedImageForRefinement, setSelectedImageForRefinement] = React.useState<Map<string, { original: string, refined?: string }>>(new Map()) // Post ID -> { original image URL, optional refined image URL }
+  const [textSuggestions, setTextSuggestions] = React.useState<Map<string, { original: string, refined: string, chunks: TextChunk[] }>>(new Map()) // Post ID -> text suggestions with diff chunks
+  
+  // Convert Map to serializable format to force React to track changes
+  const textSuggestionsSerialized = React.useMemo(() => {
+    return JSON.stringify(Array.from(textSuggestions.entries()).map(([id, data]) => ({
+      id,
+      chunks: data.chunks.map(c => ({ id: c.id, type: c.type, accepted: c.accepted }))
+    })))
+  }, [textSuggestions])
 
   
   // Drag and drop sensors
@@ -1222,7 +1346,7 @@ export default function CampaignReviewPage() {
       }
 
       // For image-only refinement: Don't save immediately - let user accept/discard first
-      // For text refinement or text+image: Save immediately
+      // For text refinement: Store suggestions instead of saving immediately
       if (refineImage && !refineText && newMediaFile) {
         // Image-only refinement - don't save yet, just show UI
         setAiPrompts(prev => {
@@ -1231,8 +1355,73 @@ export default function CampaignReviewPage() {
           return newMap
         })
         toast.success('Refined image generated! Review and accept or discard it.')
+      } else if (refineText) {
+        // Text refinement - store suggestions for inline review
+        const chunks = createTextDiff(post.content.text, refinedText)
+        const suggestionsData = {
+          original: post.content.text,
+          refined: refinedText,
+          chunks
+        }
+        
+        setTextSuggestions(prev => {
+          const newMap = new Map(prev)
+          newMap.set(postId, suggestionsData)
+          return newMap
+        })
+        
+        // Auto-save suggestions to Firestore
+        try {
+          await fetch('/api/posts/update', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              postId: post.id,
+              textSuggestions: suggestionsData,
+              userId: user.uid
+            })
+          })
+        } catch (error) {
+          console.error('Error saving text suggestions:', error)
+          // Don't show error to user, suggestions are still in local state
+        }
+        
+        // Update editContent to show suggestions if post is being edited
+        if (editingPost?.id === postId) {
+          setEditContent(refinedText) // Show refined text in textarea
+        }
+        
+        setAiPrompts(prev => {
+          const newMap = new Map(prev)
+          newMap.delete(postId)
+          return newMap
+        })
+        
+        // If there are media changes, save those immediately
+        if (finalMediaUrls.length > 0 && JSON.stringify(finalMediaUrls) !== JSON.stringify(post.content.mediaUrls || [])) {
+          const updateResponse = await fetch('/api/posts/update', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              postId: post.id,
+              content: {
+                text: post.content.text, // Keep original text
+                mediaUrls: finalMediaUrls
+              },
+              scheduledFor: post.scheduledFor.toISOString(),
+              platforms: post.platforms,
+              userId: user.uid
+            })
+          })
+          
+          if (updateResponse.ok) {
+            await refreshPosts()
+          }
+        }
+        
+        toast.success('Text suggestions generated! Review and accept or reject changes.')
       } else {
-        // Update the post with refined text and media
+        // New content generation (not refinement) - save immediately
         const updateResponse = await fetch('/api/posts/update', {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
@@ -1263,12 +1452,8 @@ export default function CampaignReviewPage() {
             return newModes
           })
           
-          if (refineImage && newMediaFile) {
-            toast.success('Content and image refined successfully!')
-          } else if (newMediaFile) {
+          if (newMediaFile) {
             toast.success('Content and image generated successfully!')
-          } else if (refineText) {
-            toast.success('Text refined successfully!')
           } else {
             toast.success('Post content updated with AI refinement!')
           }
@@ -1404,6 +1589,82 @@ export default function CampaignReviewPage() {
     refreshPosts()
   }, [refreshPosts])
 
+  // Track if we're loading suggestions from DB to prevent auto-save during load
+  const isLoadingSuggestionsRef = React.useRef(false)
+  // Track posts that are transitioning (processing last chunk) to keep overlay visible
+  const transitioningPostsRef = React.useRef<Set<string>>(new Set())
+  // Track posts that have had their suggestions explicitly removed (to prevent reloading)
+  const removedSuggestionsRef = React.useRef<Set<string>>(new Set())
+
+  // Load text suggestions from posts when they're fetched (only if not already in state)
+  React.useEffect(() => {
+    isLoadingSuggestionsRef.current = true
+    
+    setTextSuggestions(prev => {
+      const suggestionsMap = new Map(prev)
+      let hasNewSuggestions = false
+      
+      reviewPosts.forEach(post => {
+        // Check if post has textSuggestions field (from Firestore)
+        const postWithSuggestions = post as ScheduledPost & { textSuggestions?: { original: string, refined: string, chunks: TextChunk[] } }
+        
+        // If post was marked as removed but no longer has textSuggestions in data, clear the flag
+        if (removedSuggestionsRef.current.has(post.id) && !postWithSuggestions.textSuggestions) {
+          removedSuggestionsRef.current.delete(post.id)
+          return
+        }
+        
+        // Skip posts that have had their suggestions explicitly removed (and still have them in data)
+        if (removedSuggestionsRef.current.has(post.id)) {
+          return
+        }
+        
+        if (postWithSuggestions.textSuggestions) {
+          // Only load if we don't already have suggestions for this post (preserve user changes)
+          if (!suggestionsMap.has(post.id)) {
+            suggestionsMap.set(post.id, postWithSuggestions.textSuggestions)
+            hasNewSuggestions = true
+          }
+        }
+      })
+      
+      // Only return new map if we actually have new suggestions
+      return hasNewSuggestions ? suggestionsMap : prev
+    })
+    
+    // Reset loading flag after a short delay to allow state update to complete
+    setTimeout(() => {
+      isLoadingSuggestionsRef.current = false
+    }, 100)
+  }, [reviewPosts])
+
+  // Auto-save text suggestions when they change (debounced, but not during load)
+  React.useEffect(() => {
+    if (!user?.uid || textSuggestions.size === 0 || isLoadingSuggestionsRef.current) return
+
+    const timeoutId = setTimeout(async () => {
+      // Save each post's suggestions
+      Array.from(textSuggestions.entries()).forEach(async ([postId, suggestions]) => {
+        try {
+          await fetch('/api/posts/update', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              postId,
+              textSuggestions: suggestions,
+              userId: user.uid
+            })
+          })
+          // Don't call refreshPosts() here to avoid infinite loop
+        } catch (error) {
+          console.error(`Error auto-saving suggestions for post ${postId}:`, error)
+        }
+      })
+    }, 1000) // Debounce by 1 second
+
+    return () => clearTimeout(timeoutId)
+  }, [textSuggestions, user?.uid])
+
   // Get the currently selected post
   const selectedPost = selectedPostId ? reviewPosts.find(p => p.id === selectedPostId) : null
 
@@ -1417,6 +1678,48 @@ export default function CampaignReviewPage() {
   const canEditOrDeletePost = React.useCallback((post: ScheduledPost): boolean => {
     return canEditOrDeletePostUtil(post)
   }, [])
+
+  // Build editable text from chunks (unchanged + all added chunks, excluding removed)
+  // This is what should be displayed and editable in the textarea
+  const buildEditableText = React.useCallback((postId: string) => {
+    const suggestions = textSuggestions.get(postId)
+    if (!suggestions) return null
+
+    // Rebuild text from chunks, including all added chunks (both accepted and pending)
+    // This matches what's displayed visually (proposed + accepted + unchanged, but not removed)
+    let editableText = ''
+    for (const chunk of suggestions.chunks) {
+      if (chunk.type === 'unchanged') {
+        editableText += chunk.text
+      } else if (chunk.type === 'added') {
+        // Include all added chunks (both accepted and pending) - this is what user sees and edits
+        editableText += chunk.text
+      }
+      // Removed chunks are always excluded - they're shown visually but not editable
+    }
+    return editableText
+  }, [textSuggestions])
+
+  // Apply accepted text suggestions and rebuild final text
+  const applyTextSuggestions = React.useCallback((postId: string) => {
+    const suggestions = textSuggestions.get(postId)
+    if (!suggestions) return ''
+
+    // Rebuild text from chunks, including only accepted additions and excluding removals
+    let finalText = ''
+    for (const chunk of suggestions.chunks) {
+      if (chunk.type === 'unchanged') {
+        finalText += chunk.text
+      } else if (chunk.type === 'added') {
+        // Include if accepted (or not yet decided, treat as accepted)
+        if (chunk.accepted !== false) {
+          finalText += chunk.text
+        }
+      }
+      // Removed chunks are always excluded (no buttons, always removed)
+    }
+    return finalText
+  }, [textSuggestions])
 
   // Autosave function with debouncing
   const autoSave = React.useCallback(async () => {
@@ -1615,7 +1918,10 @@ export default function CampaignReviewPage() {
       // Only initialize if not already editing this post
       if (editingPost?.id !== selectedPost.id) {
         setEditingPost(selectedPost)
-        setEditContent(selectedPost.content.text)
+        // Check if there are text suggestions - if so, use editable text (includes proposed changes)
+        // Otherwise use original text
+        const editableText = buildEditableText(selectedPost.id)
+        setEditContent(editableText ?? selectedPost.content.text)
         setKeptMediaUrls(selectedPost.content.mediaUrls || [])
         setNewMediaFiles([])
         setIsSaved(false)
@@ -1680,6 +1986,58 @@ export default function CampaignReviewPage() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedPost?.id, selectedPost?.content.mediaUrls, socialAccounts.length, reviewDecisionsSerialized])
+
+  // Helper function to consolidate adjacent unchanged chunks
+  const consolidateChunks = React.useCallback((chunks: TextChunk[]): TextChunk[] => {
+    const consolidated: TextChunk[] = []
+    for (let i = 0; i < chunks.length; i++) {
+      const current = chunks[i]
+      const last = consolidated[consolidated.length - 1]
+      
+      // Merge adjacent unchanged chunks by creating a new merged chunk
+      if (last && last.type === 'unchanged' && current.type === 'unchanged') {
+        // Replace the last chunk with a merged version
+        consolidated[consolidated.length - 1] = {
+          ...last,
+          text: last.text + current.text
+        }
+      } else {
+        consolidated.push({ ...current })
+      }
+    }
+    return consolidated
+  }, [])
+
+  // Helper function to rebuild text from chunks (matches buildEditableText logic)
+  const rebuildTextFromChunks = React.useCallback((chunks: Array<{ type: string; text: string; accepted?: boolean }>) => {
+    let rebuiltText = ''
+    for (const chunk of chunks) {
+      if (chunk.type === 'unchanged') {
+        rebuiltText += chunk.text
+      } else if (chunk.type === 'added') {
+        // Include all added chunks (both accepted and pending)
+        rebuiltText += chunk.text
+      }
+      // Removed chunks are always excluded
+    }
+    return rebuiltText
+  }, [])
+
+  // Sync editContent when text suggestions are first loaded for the current editing post
+  // Accept/discard handlers handle syncing after chunk updates
+  React.useEffect(() => {
+    if (!editingPost) return
+    
+    const editableText = buildEditableText(editingPost.id)
+    if (editableText !== null && editableText !== '') {
+      const originalText = editingPost.content.text
+      // Only sync if editContent matches original (suggestions just loaded)
+      // This ensures we don't overwrite user edits or interfere with accept/discard operations
+      if (editContent === originalText) {
+        setEditContent(editableText)
+      }
+    }
+  }, [editingPost?.id, textSuggestionsSerialized, buildEditableText]) // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!campaign || !currentWorkspace) {
     return (
@@ -1845,25 +2203,89 @@ export default function CampaignReviewPage() {
     toast.success(`Marked ${selectedCount} post(s) for discard`)
   }
 
+  // Helper function to check if two posts have similar content
+  const arePostsSimilar = (post1: ScheduledPost, post2: ScheduledPost): boolean => {
+    const text1 = (post1.content?.text || '').trim().toLowerCase()
+    const text2 = (post2.content?.text || '').trim().toLowerCase()
+    
+    // If both are empty, consider them similar
+    if (!text1 && !text2) return true
+    
+    // If one is empty and the other isn't, they're not similar
+    if (!text1 || !text2) return false
+    
+    // Calculate similarity using simple word overlap
+    const words1 = new Set(text1.split(/\s+/).filter(w => w.length > 2))
+    const words2 = new Set(text2.split(/\s+/).filter(w => w.length > 2))
+    
+    if (words1.size === 0 || words2.size === 0) return false
+    
+    // Count overlapping words
+    let overlap = 0
+    words1.forEach(word => {
+      if (words2.has(word)) overlap++
+    })
+    
+    // Consider similar if more than 70% of words overlap
+    const similarity = overlap / Math.min(words1.size, words2.size)
+    return similarity > 0.7
+  }
+
   const handleFinishReview = async () => {
     if (reviewDecisions.size === 0) {
       toast.error('No review decisions to process')
       return
     }
 
-    if (unresolvedPosts.length > 0) {
-      toast.error(`Please resolve all posts before finishing review. ${unresolvedPosts.length} post${unresolvedPosts.length === 1 ? '' : 's'} still need${unresolvedPosts.length === 1 ? 's' : ''} a decision.`)
+    // Auto-discard similar posts for approved posts that don't have discarded counterparts
+    const autoDiscardedPosts = new Set<string>()
+    const finalDecisions = new Map(reviewDecisions)
+    
+    // For each approved post, find similar posts without decisions
+    reviewDecisions.forEach((decision, approvedPostId) => {
+      if (decision === 'approve') {
+        const approvedPost = reviewPosts.find(p => p.id === approvedPostId)
+        if (!approvedPost) return
+        
+        // Find similar posts that don't have a decision
+        reviewPosts.forEach(post => {
+          // Skip if already has a decision or is the same post
+          if (post.id === approvedPostId || finalDecisions.has(post.id)) return
+          
+          // Check if posts are similar
+          if (arePostsSimilar(approvedPost, post)) {
+            // Auto-discard similar posts that don't have a discarded counterpart
+            finalDecisions.set(post.id, 'discard')
+            autoDiscardedPosts.add(post.id)
+          }
+        })
+      }
+    })
+    
+    // Update reviewDecisions state to reflect auto-discarded posts
+    if (autoDiscardedPosts.size > 0) {
+      setReviewDecisions(finalDecisions)
+      toast.info(`Automatically discarded ${autoDiscardedPosts.size} similar post${autoDiscardedPosts.size === 1 ? '' : 's'} that didn't have a decision`)
+    }
+
+    // Check unresolved posts with updated decisions
+    const unresolvedPostsWithAutoDiscard = reviewPosts.filter(post => 
+      !finalDecisions.has(post.id)
+    )
+
+    if (unresolvedPostsWithAutoDiscard.length > 0) {
+      toast.error(`Please resolve all posts before finishing review. ${unresolvedPostsWithAutoDiscard.length} post${unresolvedPostsWithAutoDiscard.length === 1 ? '' : 's'} still need${unresolvedPostsWithAutoDiscard.length === 1 ? 's' : ''} a decision.`)
       return
     }
 
     setIsFinishingReview(true)
     try {
-      // Group posts by decision type
+      // Group posts by decision type (using finalDecisions which includes auto-discarded)
       const toApprove: string[] = []
       const toKeepAsDraft: string[] = []
       const toDiscard: string[] = []
 
-      reviewDecisions.forEach((decision, postId) => {
+      finalDecisions.forEach((decision, postId) => {
         if (decision === 'approve') {
           toApprove.push(postId)
         } else if (decision === 'draft') {
@@ -1927,7 +2349,10 @@ export default function CampaignReviewPage() {
     }
     
     setEditingPost(post)
-    setEditContent(post.content.text)
+    // Check if there are text suggestions - if so, use editable text (includes proposed changes)
+    // Otherwise use original text
+    const editableText = buildEditableText(post.id)
+    setEditContent(editableText ?? post.content.text)
     setKeptMediaUrls(post.content.mediaUrls || [])
     setNewMediaFiles([])
     
@@ -2325,6 +2750,504 @@ export default function CampaignReviewPage() {
                                         <div className="h-4 w-full bg-gray-300 rounded animate-pulse" />
                                         <div className="h-4 w-5/6 bg-gray-300 rounded animate-pulse" />
                                       </div>
+                                    )
+                                  }
+                                  
+                                  // Check if there are text suggestions to show inline
+                                  const suggestions = textSuggestions.get(post.id)
+                                  // Only show overlay textarea if there are pending (unaccepted) changes
+                                  // OR if the post is transitioning (processing last chunk) to prevent button disappearing
+                                  const hasPendingChanges = suggestions && suggestions.chunks.some(c => 
+                                    c.type === 'added' && c.accepted !== true
+                                  )
+                                  const isTransitioning = transitioningPostsRef.current.has(post.id)
+                                  // Force React to track changes by using serialized Map state
+                                  const suggestionsKey = `${post.id}-${textSuggestionsSerialized}`
+                                  // Show overlay if there are pending changes OR if transitioning (to keep buttons visible)
+                                  if (suggestions && suggestions.chunks.length > 0 && (hasPendingChanges || isTransitioning)) {
+                                    const editableText = buildEditableText(post.id) ?? editContent
+                                    const finalText = applyTextSuggestions(post.id)
+                                    
+                                    return (
+                                      <>
+                                        <div className="post-textarea-scrollbar min-h-[400px] max-h-[400px] overflow-y-auto pr-6 py-2 relative" key={`suggestions-${post.id}-${suggestionsKey}`}>
+                                          {/* Suggestions display - shows highlights and buttons */}
+                                          {/* Display layer has pointer-events-none so textarea can capture text clicks, but buttons have pointer-events-auto */}
+                                          <div className="text-palette-navy text-base md:text-sm whitespace-pre-wrap leading-relaxed relative z-0 pointer-events-none" key={`chunks-${suggestionsKey}`}>
+                                          {suggestions.chunks.map((chunk) => {
+                                            if (chunk.type === 'unchanged') {
+                                              return <span key={`${chunk.id}-${chunk.type}`} className="relative z-0 pointer-events-none">{chunk.text}</span>
+                                            } else if (chunk.type === 'added') {
+                                              const isAccepted = chunk.accepted === true
+                                              return (
+                                                <span
+                                                  key={`${chunk.id}-${chunk.type}-${isAccepted}`}
+                                                  className={cn(
+                                                    "relative inline-block z-0 pointer-events-none",
+                                                    isAccepted ? "" : "px-1 py-0.5 rounded bg-green-100"
+                                                  )}
+                                                >
+                                                  <span className="relative z-0 pointer-events-none">{chunk.text}</span>
+                                                  {!isAccepted && (
+                                                    <span 
+                                                      className="ml-1 inline-flex gap-1"
+                                                      style={{ 
+                                                        position: 'relative', 
+                                                        zIndex: 30, 
+                                                        pointerEvents: 'auto',
+                                                        isolation: 'isolate' // Create new stacking context
+                                                      }}
+                                                    >
+                                                      <button
+                                                        type="button"
+                                                        onMouseDown={(e) => {
+                                                          // Ensure button receives mouse events
+                                                          e.stopPropagation()
+                                                          e.preventDefault()
+                                                        }}
+                                                        onClick={async (e) => {
+                                                          e.stopPropagation()
+                                                          e.preventDefault()
+                                                          if (e.nativeEvent) {
+                                                            e.nativeEvent.stopImmediatePropagation()
+                                                          }
+                                                          console.log('✅ Accept button clicked for chunk:', chunk.id)
+                                                          setTextSuggestions(prev => {
+                                                            // Create a completely new Map instance from scratch
+                                                            const newMap = new Map()
+                                                            const current = prev.get(post.id)
+                                                            if (!current) {
+                                                              // Copy all other entries
+                                                              prev.forEach((value, key) => {
+                                                                if (key !== post.id) {
+                                                                  newMap.set(key, value)
+                                                                }
+                                                              })
+                                                              return newMap
+                                                            }
+                                                            
+                                                            const chunkIndex = current.chunks.findIndex(c => c.id === chunk.id)
+                                                            if (chunkIndex === -1) {
+                                                              // Copy all entries including this one
+                                                              prev.forEach((value, key) => {
+                                                                newMap.set(key, value)
+                                                              })
+                                                              return newMap
+                                                            }
+                                                            
+                                                            console.log('📝 Before accept - chunks:', current.chunks.map(c => ({ id: c.id, type: c.type })))
+                                                            
+                                                            let updatedChunks: typeof current.chunks
+                                                            
+                                                            // When accepting an added chunk:
+                                                            // 1. Remove the immediately preceding removed chunk if it exists (red strikethrough disappears)
+                                                            // 2. Convert the added chunk to unchanged (green highlight removed, becomes normal text)
+                                                            if (chunkIndex > 0 && current.chunks[chunkIndex - 1].type === 'removed') {
+                                                              // Remove the preceding removed chunk (red strikethrough) and convert added to unchanged
+                                                              updatedChunks = current.chunks
+                                                                .map((c, idx) => {
+                                                                  // Skip the removed chunk (it will be filtered out)
+                                                                  if (idx === chunkIndex - 1) {
+                                                                    return null // Mark for removal
+                                                                  }
+                                                                  // Convert the added chunk to unchanged (removes green highlight)
+                                                                  if (c.id === chunk.id) {
+                                                                    return { ...c, type: 'unchanged' as const, accepted: undefined }
+                                                                  }
+                                                                  return { ...c } // Create new object reference
+                                                                })
+                                                                .filter((c): c is NonNullable<typeof c> => c !== null) // Remove null entries
+                                                            } else {
+                                                              // No preceding removed chunk, just convert added to unchanged (removes green highlight)
+                                                              updatedChunks = current.chunks.map(c => {
+                                                                if (c.id === chunk.id) {
+                                                                  return { ...c, type: 'unchanged' as const, accepted: undefined }
+                                                                }
+                                                                return { ...c } // Create new object reference
+                                                              })
+                                                            }
+                                                            
+                                                            // Consolidate adjacent unchanged chunks after accept
+                                                            updatedChunks = consolidateChunks(updatedChunks)
+                                                            
+                                                            console.log('📝 After accept - chunks:', updatedChunks.map(c => ({ id: c.id, type: c.type })))
+                                                            
+                                                            // Check if all changes are now accepted (no more pending added chunks)
+                                                            const allAccepted = !updatedChunks.some(c => 
+                                                              c.type === 'added' && c.accepted !== true
+                                                            )
+                                                            
+                                                            // Rebuild editable text using shared helper function
+                                                            const rebuiltEditableText = rebuildTextFromChunks(updatedChunks)
+                                                            
+                                                            // Copy all other entries first
+                                                            prev.forEach((value, key) => {
+                                                              if (key !== post.id) {
+                                                                newMap.set(key, value)
+                                                              }
+                                                            })
+                                                            
+                                                            // Always update the suggestions with the new chunks first
+                                                            // This ensures the state update completes before we potentially remove suggestions
+                                                            const updatedSuggestions = { 
+                                                              original: current.original,
+                                                              refined: current.refined,
+                                                              chunks: updatedChunks 
+                                                            }
+                                                            newMap.set(post.id, updatedSuggestions)
+                                                            console.log('✅ Updated suggestions set for post:', post.id, 'chunks:', updatedChunks.length)
+                                                            
+                                                            // Auto-save suggestions (or deletion if all accepted)
+                                                            if (user?.uid) {
+                                                              fetch('/api/posts/update', {
+                                                                method: 'PUT',
+                                                                headers: { 'Content-Type': 'application/json' },
+                                                                body: JSON.stringify({
+                                                                  postId: post.id,
+                                                                  ...(allAccepted ? { textSuggestions: null } : { textSuggestions: { ...current, chunks: updatedChunks } }),
+                                                                    userId: user.uid
+                                                                })
+                                                              }).catch(error => {
+                                                                console.error('Error auto-saving suggestions:', error)
+                                                              })
+                                                            }
+                                                            
+                                                            console.log('📦 Returning new Map with', newMap.size, 'entries (prev had', prev.size, ')')
+                                                            // Ensure we return a completely new Map instance that React will detect
+                                                            const finalMap = new Map(newMap)
+                                                            
+                                                            // If all changes are accepted, mark as transitioning to keep overlay visible
+                                                            if (allAccepted) {
+                                                              transitioningPostsRef.current.add(post.id)
+                                                            }
+                                                            
+                                                            // Sync editContent after state update completes
+                                                            setTimeout(() => {
+                                                              setEditContent(rebuiltEditableText)
+                                                              
+                                                              // If all changes are accepted, remove suggestions after UI has updated
+                                                              // This prevents the component from switching modes mid-operation
+                                                              if (allAccepted) {
+                                                                setTimeout(() => {
+                                                                  console.log('✅ All changes accepted, removing suggestions after UI update')
+                                                                  // Clear transitioning flag
+                                                                  transitioningPostsRef.current.delete(post.id)
+                                                                  // Mark as removed to prevent reloading from post data
+                                                                  removedSuggestionsRef.current.add(post.id)
+                                                                  setTextSuggestions(prev => {
+                                                                    const newMap = new Map(prev)
+                                                                    newMap.delete(post.id)
+                                                                    return newMap
+                                                                  })
+                                                                }, 150) // Small delay to ensure UI has updated and button click completes
+                                                              }
+                                                            }, 0)
+                                                            
+                                                            return finalMap
+                                                          })
+                                                        }}
+                                                        className="text-xs px-1.5 py-0.5 bg-green-600 text-white rounded hover:bg-green-700"
+                                                        title="Accept"
+                                                        style={{ position: 'relative', zIndex: 30, pointerEvents: 'auto' }}
+                                                      >
+                                                        ✓
+                                                      </button>
+                                                      <button
+                                                        type="button"
+                                                        onMouseDown={(e) => {
+                                                          // Ensure button receives mouse events
+                                                          e.stopPropagation()
+                                                          e.preventDefault()
+                                                        }}
+                                                        onClick={(e) => {
+                                                          // Stop event propagation to prevent textarea from capturing
+                                                          e.stopPropagation()
+                                                          e.preventDefault()
+                                                          if (e.nativeEvent) {
+                                                            e.nativeEvent.stopImmediatePropagation()
+                                                          }
+                                                          
+                                                          console.log('❌ Discard button clicked for chunk:', chunk.id)
+                                                          // Handle the discard logic
+                                                          setTextSuggestions(prev => {
+                                                            // Create a completely new Map instance from scratch
+                                                            const newMap = new Map()
+                                                            const current = prev.get(post.id)
+                                                            if (!current) {
+                                                              // Copy all other entries
+                                                              prev.forEach((value, key) => {
+                                                                if (key !== post.id) {
+                                                                  newMap.set(key, value)
+                                                                }
+                                                              })
+                                                              return newMap
+                                                            }
+                                                            
+                                                            const chunkIndex = current.chunks.findIndex(c => c.id === chunk.id)
+                                                            if (chunkIndex === -1) {
+                                                              // Copy all entries including this one
+                                                              prev.forEach((value, key) => {
+                                                                newMap.set(key, value)
+                                                              })
+                                                              return newMap
+                                                            }
+                                                            
+                                                            console.log('📝 Before discard - chunks:', current.chunks.map(c => ({ id: c.id, type: c.type })))
+                                                            
+                                                            let updatedChunks: typeof current.chunks
+                                                            
+                                                            // When discarding an added chunk:
+                                                            // 1. Remove the added chunk completely (green highlight disappears)
+                                                            // 2. Convert the immediately preceding removed chunk to unchanged (red strikethrough becomes normal text, no highlight)
+                                                            //    This restores the original text that was proposed for removal
+                                                            if (chunkIndex > 0 && current.chunks[chunkIndex - 1].type === 'removed') {
+                                                              // Convert the preceding removed chunk to unchanged and remove the added chunk
+                                                              // This restores the removed text back into the document as normal text
+                                                              updatedChunks = current.chunks
+                                                                .map((c, idx) => {
+                                                                  // Convert the immediately preceding removed chunk to unchanged
+                                                                  // This restores the text that was proposed for disposal back into the document
+                                                                  if (idx === chunkIndex - 1) {
+                                                                    return { 
+                                                                      ...c, 
+                                                                      type: 'unchanged' as const,
+                                                                      accepted: undefined // Clear any accepted status since it's now unchanged
+                                                                    }
+                                                                  }
+                                                                  // Skip the added chunk being discarded (it will be filtered out)
+                                                                  if (c.id === chunk.id) {
+                                                                    return null // Mark for removal
+                                                                  }
+                                                                  return { ...c } // Create new object reference
+                                                                })
+                                                                .filter((c): c is NonNullable<typeof c> => c !== null) // Remove null entries
+                                                            } else {
+                                                              // No preceding removed chunk, just remove the added chunk
+                                                              updatedChunks = current.chunks
+                                                                .filter(c => c.id !== chunk.id)
+                                                                .map(c => ({ ...c })) // Create new object references
+                                                            }
+                                                            
+                                                            // Consolidate adjacent unchanged chunks after discard
+                                                            // This merges the restored removed chunk with any adjacent unchanged chunks
+                                                            updatedChunks = consolidateChunks(updatedChunks)
+                                                            
+                                                            console.log('📝 After discard - chunks:', updatedChunks.map(c => ({ id: c.id, type: c.type })))
+                                                            
+                                                            // Check if all changes are now accepted (after discarding this one)
+                                                            const allAccepted = !updatedChunks.some(c => 
+                                                              c.type === 'added' && c.accepted !== true
+                                                            )
+                                                            
+                                                            // Rebuild editable text using shared helper function
+                                                            const rebuiltEditableText = rebuildTextFromChunks(updatedChunks)
+                                                            
+                                                            // Copy all other entries first
+                                                            prev.forEach((value, key) => {
+                                                              if (key !== post.id) {
+                                                                newMap.set(key, value)
+                                                              }
+                                                            })
+                                                            
+                                                            // Always update the suggestions with the new chunks first
+                                                            // This ensures the state update completes before we potentially remove suggestions
+                                                            const updatedSuggestions = { 
+                                                              original: current.original,
+                                                              refined: current.refined,
+                                                              chunks: updatedChunks 
+                                                            }
+                                                            newMap.set(post.id, updatedSuggestions)
+                                                            console.log('✅ Updated suggestions set for post:', post.id, 'chunks:', updatedChunks.length)
+                                                            
+                                                            // Auto-save suggestions (or deletion if all accepted)
+                                                            if (user?.uid) {
+                                                              fetch('/api/posts/update', {
+                                                                method: 'PUT',
+                                                                headers: { 'Content-Type': 'application/json' },
+                                                                body: JSON.stringify({
+                                                                  postId: post.id,
+                                                                  ...(allAccepted ? { textSuggestions: null } : { textSuggestions: { ...current, chunks: updatedChunks } }),
+                                                                    userId: user.uid
+                                                                })
+                                                              }).catch(error => {
+                                                                console.error('Error auto-saving suggestions:', error)
+                                                              })
+                                                            }
+                                                            
+                                                            console.log('📦 Returning new Map with', newMap.size, 'entries (prev had', prev.size, ')')
+                                                            // Ensure we return a completely new Map instance that React will detect
+                                                            const finalMap = new Map(newMap)
+                                                            
+                                                            // If all changes are accepted, mark as transitioning to keep overlay visible
+                                                            if (allAccepted) {
+                                                              transitioningPostsRef.current.add(post.id)
+                                                            }
+                                                            
+                                                            // Sync editContent after state update completes
+                                                            setTimeout(() => {
+                                                              setEditContent(rebuiltEditableText)
+                                                              
+                                                              // If all changes are accepted, remove suggestions after UI has updated
+                                                              // This prevents the component from switching modes mid-operation
+                                                              if (allAccepted) {
+                                                                setTimeout(() => {
+                                                                  console.log('✅ All changes accepted, removing suggestions after UI update')
+                                                                  // Clear transitioning flag
+                                                                  transitioningPostsRef.current.delete(post.id)
+                                                                  // Mark as removed to prevent reloading from post data
+                                                                  removedSuggestionsRef.current.add(post.id)
+                                                                  setTextSuggestions(prev => {
+                                                                    const newMap = new Map(prev)
+                                                                    newMap.delete(post.id)
+                                                                    return newMap
+                                                                  })
+                                                                }, 150) // Small delay to ensure UI has updated and button click completes
+                                                              }
+                                                            }, 0)
+                                                            
+                                                            return finalMap
+                                                          })
+                                                        }}
+                                                        className="text-xs px-1.5 py-0.5 bg-red-600 text-white rounded hover:bg-red-700"
+                                                        title="Reject"
+                                                        style={{ position: 'relative', zIndex: 30, pointerEvents: 'auto', cursor: 'pointer' }}
+                                                      >
+                                                        ✕
+                                                      </button>
+                                                    </span>
+                                                  )}
+                                                </span>
+                                              )
+                                            } else if (chunk.type === 'removed') {
+                                              return (
+                                                <span
+                                                  key={`${chunk.id}-${chunk.type}`}
+                                                  className="relative inline-block px-1 py-0.5 rounded line-through bg-red-100 pointer-events-none"
+                                                  style={{ pointerEvents: 'none' }}
+                                                >
+                                                  {chunk.text}
+                                                </span>
+                                              )
+                                            }
+                                            return null
+                                          })}
+                                          </div>
+                                          {/* Editable textarea overlay - transparent but captures input */}
+                                          {/* Use editContent which is synced with editable text (proposed + accepted + unchanged, excluding removed) */}
+                                          {/* Textarea wrapper enables pointer events only when clicking on text, not buttons */}
+                                          <div
+                                            className="absolute inset-0 z-10"
+                                            style={{ pointerEvents: 'none' }}
+                                            onPointerDown={(e) => {
+                                              // Check what element is actually under the pointer
+                                              const elementUnderPoint = document.elementFromPoint(e.clientX, e.clientY) as HTMLElement
+                                              
+                                              // If clicking on a button, don't do anything - let button handle it
+                                              if (elementUnderPoint && (elementUnderPoint.tagName === 'BUTTON' || elementUnderPoint.closest('button'))) {
+                                                // Don't interfere with button clicks at all
+                                                e.stopPropagation()
+                                                return
+                                              }
+                                              
+                                              // Otherwise, enable pointer events on textarea and focus it
+                                              const textarea = e.currentTarget.querySelector('textarea') as HTMLTextAreaElement
+                                              if (textarea) {
+                                                textarea.style.pointerEvents = 'auto'
+                                                textarea.focus()
+                                                // Re-dispatch the event to the textarea
+                                                const clickEvent = new MouseEvent('mousedown', {
+                                                  bubbles: true,
+                                                  cancelable: true,
+                                                  clientX: e.clientX,
+                                                  clientY: e.clientY
+                                                })
+                                                textarea.dispatchEvent(clickEvent)
+                                              }
+                                            }}
+                                            onClick={(e) => {
+                                              // Also handle click events to ensure buttons work
+                                              const elementUnderPoint = document.elementFromPoint(e.clientX, e.clientY) as HTMLElement
+                                              if (elementUnderPoint && (elementUnderPoint.tagName === 'BUTTON' || elementUnderPoint.closest('button'))) {
+                                                e.stopPropagation()
+                                                return
+                                              }
+                                            }}
+                                          >
+                                            <Textarea
+                                              value={editContent}
+                                              onChange={(e) => {
+                                                const newValue = e.target.value
+                                                if (newValue.length <= 3000) {
+                                                  setEditContent(newValue)
+                                                }
+                                              }}
+                                              maxLength={3000}
+                                              className="w-full h-full border-0 bg-transparent text-transparent text-base md:text-sm whitespace-pre-wrap resize-none p-0 pr-6 focus-visible:ring-0 focus-visible:ring-offset-0 caret-palette-navy"
+                                              placeholder="Post content..."
+                                              style={{ caretColor: '#1e293b', pointerEvents: 'none' }}
+                                              onBlur={(e) => {
+                                                // Disable pointer events when blurring to allow button clicks again
+                                                e.currentTarget.style.pointerEvents = 'none'
+                                              }}
+                                            />
+                                          </div>
+                                        </div>
+                                        {hasPendingChanges && (
+                                          <div className="mt-2 flex gap-2">
+                                            <Button
+                                              onClick={async () => {
+                                                const finalText = applyTextSuggestions(post.id)
+                                                setEditContent(finalText)
+                                                
+                                                // Save the changes
+                                                const updateResponse = await fetch('/api/posts/update', {
+                                                  method: 'PUT',
+                                                  headers: { 'Content-Type': 'application/json' },
+                                                  body: JSON.stringify({
+                                                    postId: post.id,
+                                                    content: {
+                                                      text: finalText,
+                                                      ...(post.content.mediaUrls && post.content.mediaUrls.length > 0 && { mediaUrls: post.content.mediaUrls })
+                                                    },
+                                                    scheduledFor: post.scheduledFor.toISOString(),
+                                                    platforms: post.platforms,
+                                                    userId: user?.uid
+                                                  })
+                                                })
+                                                
+                                                if (updateResponse.ok) {
+                                                  await refreshPosts()
+                                                  setTextSuggestions(prev => {
+                                                    const newMap = new Map(prev)
+                                                    newMap.delete(post.id)
+                                                    return newMap
+                                                  })
+                                                  toast.success('Changes applied successfully!')
+                                                } else {
+                                                  toast.error('Failed to apply changes')
+                                                }
+                                              }}
+                                              className="text-sm px-3 py-1 bg-green-600 hover:bg-green-700 text-white"
+                                            >
+                                              Apply All Changes
+                                            </Button>
+                                            <Button
+                                              onClick={() => {
+                                                setTextSuggestions(prev => {
+                                                  const newMap = new Map(prev)
+                                                  newMap.delete(post.id)
+                                                  return newMap
+                                                })
+                                                setEditContent(post.content.text)
+                                                toast.info('Suggestions discarded')
+                                              }}
+                                              className="text-sm px-3 py-1 bg-gray-500 hover:bg-gray-600 text-white"
+                                            >
+                                              Discard All
+                                            </Button>
+                                          </div>
+                                        )}
+                                      </>
                                     )
                                   }
                                   

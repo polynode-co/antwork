@@ -25,7 +25,10 @@ async function generateAIContent(
   includeHashtags?: string
 ): Promise<{ content: string; imageUrl?: string; tokenUsage: { creditsUsed: number } }> {
   try {
-    const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
+    // For server-to-server API calls within Next.js, always use localhost
+    // NEXT_PUBLIC_APP_URL is for client-side and may point to ngrok (which we don't need for internal calls)
+    const port = process.env.PORT || '3000';
+    const baseUrl = `http://localhost:${port}`;
     
     // First generate the text content
     const textResponse = await fetch(`${baseUrl}/api/posts/generate`, {
@@ -52,8 +55,40 @@ async function generateAIContent(
     });
 
     if (!textResponse.ok) {
+      const contentType = textResponse.headers.get('content-type') || '';
       const errorText = await textResponse.text();
-      throw new Error(`AI generation failed: ${textResponse.statusText} - ${errorText}`);
+      
+      // Check if we got an HTML error page (e.g., from ngrok offline page)
+      if (contentType.includes('text/html') || errorText.trim().startsWith('<!DOCTYPE html>')) {
+        // Try to extract meaningful error from HTML
+        let errorMessage = 'AI service is unavailable';
+        
+        // Check for ngrok-specific errors
+        if (errorText.includes('ngrok') || errorText.includes('ERR_NGROK')) {
+          errorMessage = 'AI service endpoint is offline. Please check your service configuration.';
+        } else if (errorText.includes('offline') || errorText.includes('Not Found')) {
+          errorMessage = 'AI service endpoint is not available. Please verify the service is running.';
+        }
+        
+        throw new Error(`AI generation failed: ${errorMessage} (HTTP ${textResponse.status})`);
+      }
+      
+      // Try to parse as JSON if it's not HTML
+      try {
+        const errorJson = JSON.parse(errorText);
+        throw new Error(`AI generation failed: ${errorJson.error || errorJson.message || textResponse.statusText}`);
+      } catch {
+        // If parsing fails, use the text as-is but truncate if too long
+        const truncatedError = errorText.length > 200 ? errorText.substring(0, 200) + '...' : errorText;
+        throw new Error(`AI generation failed: ${textResponse.statusText} - ${truncatedError}`);
+      }
+    }
+
+    // Check content type before parsing JSON
+    const contentType = textResponse.headers.get('content-type') || '';
+    if (!contentType.includes('application/json')) {
+      const responseText = await textResponse.text();
+      throw new Error(`AI generation failed: Expected JSON response but received ${contentType}. Response: ${responseText.substring(0, 200)}`);
     }
 
     const textData = await textResponse.json();
@@ -87,6 +122,14 @@ async function generateAIContent(
         });
 
         if (imageResponse.ok) {
+          // Check content type before parsing JSON
+          const imageContentType = imageResponse.headers.get('content-type') || '';
+          if (!imageContentType.includes('application/json')) {
+            const responseText = await imageResponse.text();
+            console.error('Image generation returned non-JSON response:', imageContentType, responseText.substring(0, 200));
+            throw new Error(`Image generation failed: Expected JSON response but received ${imageContentType}`);
+          }
+          
           const imageData = await imageResponse.json();
           
           if (imageData.success && imageData.image?.base64Data) {
