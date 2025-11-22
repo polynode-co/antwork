@@ -654,6 +654,59 @@ export default function CampaignReviewPage() {
     refreshPosts()
   }, [refreshPosts])
 
+  // Get the currently selected post
+  const selectedPost = selectedPostId ? reviewPosts.find(p => p.id === selectedPostId) : null
+
+  // Auto-initialize editing when a post is selected
+  React.useEffect(() => {
+    if (selectedPost && canEditOrDeletePost(selectedPost)) {
+      // Only initialize if not already editing this post
+      if (editingPost?.id !== selectedPost.id) {
+        setEditingPost(selectedPost)
+        setEditContent(selectedPost.content.text)
+        setKeptMediaUrls(selectedPost.content.mediaUrls || [])
+        setNewMediaFiles([])
+        
+        // Normalize platforms: convert platform names to account IDs
+        const normalizedPlatforms: string[] = []
+        const accountIdSet = new Set<string>()
+        
+        selectedPost.platforms.forEach(platformOrId => {
+          const accountById = socialAccounts.find(account => account.id === platformOrId && account.isActive)
+          if (accountById) {
+            if (!accountIdSet.has(accountById.id)) {
+              normalizedPlatforms.push(accountById.id)
+              accountIdSet.add(accountById.id)
+            }
+          } else {
+            const accountsForPlatform = socialAccounts.filter(account => account.platform === platformOrId && account.isActive)
+            accountsForPlatform.forEach(account => {
+              if (!accountIdSet.has(account.id)) {
+                normalizedPlatforms.push(account.id)
+                accountIdSet.add(account.id)
+              }
+            })
+          }
+        })
+        
+        setEditPlatforms(normalizedPlatforms)
+        setShowAvailablePlatforms(false)
+        setSelectedAvailablePlatforms([])
+        
+        const date = new Date(selectedPost.scheduledFor)
+        const dateStr = date.toISOString().split('T')[0]
+        const timeStr = date.toTimeString().slice(0, 5)
+        
+        setEditDate(dateStr)
+        setEditTime(timeStr)
+      }
+    } else if (!selectedPost) {
+      // Clear editing when no post is selected
+      setEditingPost(null)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedPost?.id, socialAccounts.length])
+
   if (!campaign || !currentWorkspace) {
     return (
       <div className="flex items-center justify-center h-full">
@@ -1029,59 +1082,6 @@ export default function CampaignReviewPage() {
   const handleCalendarSelect = () => {
     setSelectedPostId(null)
   }
-
-  // Get the currently selected post
-  const selectedPost = selectedPostId ? reviewPosts.find(p => p.id === selectedPostId) : null
-
-  // Auto-initialize editing when a post is selected
-  React.useEffect(() => {
-    if (selectedPost && canEditOrDeletePost(selectedPost)) {
-      // Only initialize if not already editing this post
-      if (editingPost?.id !== selectedPost.id) {
-        setEditingPost(selectedPost)
-        setEditContent(selectedPost.content.text)
-        setKeptMediaUrls(selectedPost.content.mediaUrls || [])
-        setNewMediaFiles([])
-        
-        // Normalize platforms: convert platform names to account IDs
-        const normalizedPlatforms: string[] = []
-        const accountIdSet = new Set<string>()
-        
-        selectedPost.platforms.forEach(platformOrId => {
-          const accountById = socialAccounts.find(account => account.id === platformOrId && account.isActive)
-          if (accountById) {
-            if (!accountIdSet.has(accountById.id)) {
-              normalizedPlatforms.push(accountById.id)
-              accountIdSet.add(accountById.id)
-            }
-          } else {
-            const accountsForPlatform = socialAccounts.filter(account => account.platform === platformOrId && account.isActive)
-            accountsForPlatform.forEach(account => {
-              if (!accountIdSet.has(account.id)) {
-                normalizedPlatforms.push(account.id)
-                accountIdSet.add(account.id)
-              }
-            })
-          }
-        })
-        
-        setEditPlatforms(normalizedPlatforms)
-        setShowAvailablePlatforms(false)
-        setSelectedAvailablePlatforms([])
-        
-        const date = new Date(selectedPost.scheduledFor)
-        const dateStr = date.toISOString().split('T')[0]
-        const timeStr = date.toTimeString().slice(0, 5)
-        
-        setEditDate(dateStr)
-        setEditTime(timeStr)
-      }
-    } else if (!selectedPost) {
-      // Clear editing when no post is selected
-      setEditingPost(null)
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedPost?.id, socialAccounts.length])
 
   if (reviewPosts.length === 0) {
     return (
@@ -1597,10 +1597,23 @@ export default function CampaignReviewPage() {
                                     className="hidden"
                                     onChange={(e) => {
                                       const files = Array.from(e.target.files || [])
-                                      const newFiles: MediaFile[] = files.map(file => ({
-                                              file,
-                                        preview: file.type.startsWith('image/') ? URL.createObjectURL(file) : undefined,
-                                      }))
+                                      const newFiles: MediaFile[] = files.map(file => {
+                                        // Determine file type
+                                        let type: 'image' | 'video' | 'pdf' | 'other' = 'other'
+                                        if (file.type.startsWith('image/')) {
+                                          type = 'image'
+                                        } else if (file.type.startsWith('video/')) {
+                                          type = 'video'
+                                        } else if (file.type === 'application/pdf') {
+                                          type = 'pdf'
+                                        }
+                                        
+                                        return {
+                                          file,
+                                          preview: file.type.startsWith('image/') ? URL.createObjectURL(file) : '',
+                                          type
+                                        }
+                                      })
                                       setNewMediaFiles(prev => [...prev, ...newFiles])
                                     }}
                                     disabled={isSavingEdit}
