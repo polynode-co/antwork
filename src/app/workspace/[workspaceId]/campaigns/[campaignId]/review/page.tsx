@@ -1440,14 +1440,15 @@ export default function CampaignReviewPage() {
                               <Textarea
                                 value={editContent}
                                 onChange={(e) => setEditContent(e.target.value)}
-                              className="mb-3 border-0 bg-transparent text-palette-navy whitespace-pre-wrap resize-none min-h-0 p-0 focus-visible:ring-0 focus-visible:ring-offset-0"
+                              className="mb-3 border-0 bg-transparent text-palette-navy whitespace-pre-wrap resize-none min-h-[400px] p-0 focus-visible:ring-0 focus-visible:ring-offset-0"
                               placeholder="Post content..."
                               disabled={isSavingEdit}
-                              style={{ height: 'auto' }}
+                              style={{ height: 'auto', minHeight: '400px' }}
                               onInput={(e) => {
                                 const target = e.target as HTMLTextAreaElement
                                 target.style.height = 'auto'
-                                target.style.height = target.scrollHeight + 'px'
+                                const newHeight = Math.max(400, target.scrollHeight)
+                                target.style.height = newHeight + 'px'
                               }}
                             />
                             
@@ -1776,7 +1777,7 @@ export default function CampaignReviewPage() {
                             </>
                           ) : (
                             <>
-                              <p className="mb-3 text-palette-navy whitespace-pre-wrap">
+                              <p className="mb-3 text-palette-navy whitespace-pre-wrap min-h-[400px] leading-relaxed">
                                 {renderBoldText(post.content.text)}
                               </p>
                               
