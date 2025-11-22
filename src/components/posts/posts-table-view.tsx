@@ -37,6 +37,7 @@ import {
 } from './table-utils'
 import { canEditOrDeletePost, cn } from '@/lib/utils'
 import { MediaPreviewDialog } from './media-preview-dialog'
+import { getImageUrl } from '@/lib/image-utils'
 
 interface PostsTableViewProps {
   rows: (PostPlatformRow & { platformAccounts: Array<{ platform: string; account: SocialAccount | null }> })[]
@@ -328,11 +329,12 @@ export function PostsTableView({
                                     </>
                                   ) : (
                                     <Image
-                                      src={url}
+                                      src={getImageUrl(url) || url}
                                       alt={`Media ${idx + 1}`}
                                       width={40}
                                       height={40}
                                       className="w-full h-full object-cover pointer-events-none"
+                                      unoptimized
                                       onError={(e) => {
                                         const target = e.target as HTMLImageElement
                                         target.style.display = 'none'

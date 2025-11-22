@@ -46,27 +46,12 @@ export function MobilePhoneFrame({
     }
   }
 
-  const hasLeftSidebar = !hideThemeToggle && toggleTheme
   // Force hide sidebar if hideSidebar is true, regardless of selectedAccounts
   const hasRightSidebar = hideSidebar ? false : (selectedAccounts.length > 1)
+  const showThemeToggle = !hideThemeToggle && toggleTheme
   
   return (
-    <div className={`flex items-center justify-center pt-0 ${hasLeftSidebar || hasRightSidebar ? 'gap-6' : ''}`}>
-      {/* Theme toggle button - Left side, outside phone */}
-      {hasLeftSidebar && (
-        <div className="flex-shrink-0">
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={toggleTheme}
-            className="h-10 w-10 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 shadow-md"
-            aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-          >
-            {isDark ? <Sun className="h-5 w-5 text-gray-700" /> : <Moon className="h-5 w-5 text-gray-700" />}
-          </Button>
-        </div>
-      )}
-      
+    <div className={`flex items-center justify-center pt-0 ${hasRightSidebar || showThemeToggle ? 'gap-6' : ''}`}>
       {/* iPhone Frame - Center */}
       <div className="relative w-[375px] max-w-full flex-shrink-0">
         {/* Phone Chassis */}
@@ -121,37 +106,55 @@ export function MobilePhoneFrame({
         </div>
       </div>
 
-      {/* Platform switcher menu - Right side, outside phone */}
-      {hasRightSidebar && (
+      {/* Right side controls - Platform switcher and theme toggle */}
+      {(hasRightSidebar || showThemeToggle) && (
         <div className="flex flex-col gap-2 flex-shrink-0">
-          {selectedAccounts.map((acc) => {
-            const logoPath = getPlatformLogo(acc.platform)
-            const isActive = acc.id === currentAccount.id
-            return (
-              <button
-                key={acc.id}
-                onClick={() => handlePlatformClick(acc)}
-                className={`w-10 h-10 rounded-lg border-2 flex items-center justify-center transition-all ${
-                  isActive
-                    ? 'border-gray-900 bg-white shadow-lg scale-110'
-                    : 'border-gray-300 bg-white hover:border-gray-400 hover:shadow-md'
-                }`}
-                aria-label={`Switch to ${acc.platform}`}
-              >
-                {logoPath ? (
-                  <Image
-                    src={logoPath}
-                    alt={acc.platform}
-                    width={20}
-                    height={20}
-                    className="object-contain"
-                  />
-                ) : (
-                  <span className="text-xs font-semibold">{acc.platform.charAt(0).toUpperCase()}</span>
-                )}
-              </button>
-            )
-          })}
+          {/* Theme toggle button - Top of right sidebar */}
+          {showThemeToggle && (
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={toggleTheme}
+              className="h-10 w-10 rounded-lg bg-transparent hover:bg-gray-100/80 border-0 shadow-none"
+              aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+            >
+              {isDark ? <Sun className="h-5 w-5 text-gray-700" /> : <Moon className="h-5 w-5 text-gray-700" />}
+            </Button>
+          )}
+          
+          {/* Platform switcher menu */}
+          {hasRightSidebar && (
+            <>
+              {selectedAccounts.map((acc) => {
+                const logoPath = getPlatformLogo(acc.platform)
+                const isActive = acc.id === currentAccount.id
+                return (
+                  <button
+                    key={acc.id}
+                    onClick={() => handlePlatformClick(acc)}
+                    className={`w-10 h-10 rounded-lg border-2 flex items-center justify-center transition-all ${
+                      isActive
+                        ? 'border-gray-900 bg-white shadow-lg scale-110'
+                        : 'border-gray-300 bg-white hover:border-gray-400 hover:shadow-md'
+                    }`}
+                    aria-label={`Switch to ${acc.platform}`}
+                  >
+                    {logoPath ? (
+                      <Image
+                        src={logoPath}
+                        alt={acc.platform}
+                        width={20}
+                        height={20}
+                        className="object-contain"
+                      />
+                    ) : (
+                      <span className="text-xs font-semibold">{acc.platform.charAt(0).toUpperCase()}</span>
+                    )}
+                  </button>
+                )
+              })}
+            </>
+          )}
         </div>
       )}
     </div>

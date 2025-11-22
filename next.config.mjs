@@ -20,6 +20,21 @@ const nextConfig = {
     ],
     // Enable faster refresh
     swcMinify: true,
+    // Turbopack configuration
+    turbo: {
+      resolveAlias: {
+        '@': path.join(process.cwd(), 'src'),
+      },
+      resolveExtensions: [
+        '.mdx',
+        '.tsx',
+        '.ts',
+        '.jsx',
+        '.js',
+        '.mjs',
+        '.json',
+      ],
+    },
   },
 
   webpack: (config, { isServer }) => {
@@ -67,6 +82,8 @@ const nextConfig = {
       'graph.facebook.com',
       'www.googletagmanager.com',
       'www.google-analytics.com',
+      // Firebase Storage URLs should use /api/image/proxy endpoint with unoptimized prop
+      // Keeping in allowed domains for compatibility, but optimization will fail
       'firebasestorage.googleapis.com',
       'yt3.ggpht.com',
       'www.redditstatic.com',

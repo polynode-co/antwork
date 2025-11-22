@@ -44,6 +44,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/components/ui/textarea'
 import { FixedActionButton } from '@/components/ui/fixed-action-button'
 import { MultiSelect } from '@/components/ui/multi-select'
+import { CampaignPostsSidebar } from '@/components/workspace/campaign-posts-sidebar'
 import {
   Carousel,
   CarouselContent,
@@ -338,6 +339,7 @@ export default function CampaignPlanPage() {
   const [savedDescription, setSavedDescription] = useState<string>('')
   const [showUnsavedChangesDialog, setShowUnsavedChangesDialog] = useState(false)
   const [pendingNavigation, setPendingNavigation] = useState<string | null>(null)
+  const [selectedPostIndex, setSelectedPostIndex] = React.useState<number | null>(null)
   
   // Get connected social accounts
   const { socialAccounts: allSocialAccounts } = useSocialAccounts()
@@ -697,7 +699,22 @@ export default function CampaignPlanPage() {
       })
 
       if (!response.ok) {
-        throw new Error('Failed to save plan')
+        // If plan is already approved (403), skip saving since it can't be modified
+        if (response.status === 403) {
+          const errorData = await response.json().catch(() => ({}))
+          if (errorData.error?.includes('already been approved')) {
+            console.log('Plan already approved, skipping save')
+            // Update saved state anyway since plan is approved
+            setSavedPostDecisions(new Map(postDecisions))
+            setSavedDescription(plan.description)
+            if (showToast) {
+              toast.info('Plan is already approved and cannot be modified')
+            }
+            return // Don't throw error, just return
+          }
+        }
+        const errorText = await response.text().catch(() => 'Failed to save plan')
+        throw new Error(errorText || 'Failed to save plan')
       }
 
       // Update saved state after successful save
@@ -1040,8 +1057,46 @@ export default function CampaignPlanPage() {
   }
 
 
+  // Convert planned posts to a format compatible with sidebar
+  // For plan page, we'll show planned posts with their specifications
+  const plannedPostsForSidebar = plan?.posts?.map((post, index) => ({
+    id: `planned-${index}`,
+    scheduledFor: new Date(post.scheduledFor + 'T' + (post.suggestedTime || '09:00')),
+    content: {
+      text: `${post.postStructure || 'Post'} - ${post.theme || 'Theme'} - ${post.primaryPurpose || 'Purpose'}`,
+    },
+  })) || []
+
+  // Handle sidebar post selection
+  const handlePostSelect = (postId: string | null) => {
+    if (postId && postId.startsWith('planned-')) {
+      const index = parseInt(postId.replace('planned-', ''))
+      setSelectedPostIndex(index)
+    } else {
+      setSelectedPostIndex(null)
+    }
+  }
+
+  const handleCalendarSelect = () => {
+    setSelectedPostIndex(null)
+  }
+
   return (
-    <div className="container mx-auto px-4 py-8 pb-32 max-w-7xl">
+    <div className="flex-1 overflow-auto bg-palette-cream flex flex-col md:flex-row min-h-screen">
+      {/* Sidebar */}
+      <CampaignPostsSidebar
+        posts={plannedPostsForSidebar as Partial<ScheduledPost>[] as ScheduledPost[]}
+        selectedPostId={selectedPostIndex !== null ? `planned-${selectedPostIndex}` : null}
+        onPostSelect={handlePostSelect}
+        onCalendarSelect={handleCalendarSelect}
+        showCalendar={true}
+        title="Campaign Plan"
+        subtitle={`${campaign?.name || 'Campaign'} • ${plan?.posts?.length || 0} planned posts`}
+      />
+
+      {/* Main Content */}
+      <div className="flex-1 overflow-auto">
+        <div className="container mx-auto px-4 py-8 pb-32 max-w-7xl">
       <div className="mb-6">
         <Button
           variant="ghost"
@@ -1815,6 +1870,8 @@ export default function CampaignPlanPage() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+        </div>
+      </div>
     </div>
   )
 }

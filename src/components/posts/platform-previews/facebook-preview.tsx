@@ -8,6 +8,7 @@ import { Globe, MoreHorizontal, ThumbsUp, MessageCircle, Share2, Loader2, Plus, 
 import { useVideoHandling } from './use-video-handling'
 import { renderTextWithLinks } from './render-text-with-links'
 import { getMockContent, MOCK_FEED_POSTS, getAvatarColor } from './mock-content'
+import { getImageUrl } from '@/lib/image-utils'
 
 interface LinkMetadata {
   title?: string
@@ -334,14 +335,16 @@ export function FacebookPreview({ post, account, mediaTypes, theme = 'light' }: 
               </div>
             )
           } else {
+            const imageUrl = getImageUrl(item.url) || item.url
             return (
               <div className={className}>
                 <Image
-                  src={item.url}
+                  src={imageUrl}
                   alt=""
                   fill
                   className="object-cover"
                   sizes={sizes || "(max-width: 600px) 500px, 500px"}
+                  unoptimized
                 />
               </div>
             )

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { initializeAdmin, admin, canSignUrls } from '@/lib/firebase-admin';
+import { initializeAdmin, admin } from '@/lib/firebase-admin';
 
 export const dynamic = 'force-dynamic';
 
@@ -66,36 +66,9 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    // Check if we can sign URLs (requires service account credentials)
-    // In local dev without credentials, skip signing and use original URL
-    if (canSignUrls()) {
-      try {
-        const [signedUrl] = await file.getSignedUrl({
-          action: 'read',
-          expires: Date.now() + 3600000, // 1 hour
-          version: 'v4',
-        });
-
-        // Redirect to the signed URL instead of proxying the file
-        // This avoids authentication issues and reduces server load
-        return NextResponse.redirect(signedUrl, {
-          status: 302,
-          headers: {
-            'Cache-Control': 'public, max-age=3600, s-maxage=3600', // Cache for 1 hour
-          },
-        });
-      } catch (signedUrlError: unknown) {
-        // If signed URL generation fails unexpectedly, log and fall back
-        const error = signedUrlError as Error;
-        if (!error?.message?.includes('client_email') && 
-            !error?.message?.includes('Cannot sign data')) {
-          console.error('Unexpected error generating signed URL:', signedUrlError);
-        }
-        // Fall through to use original URL
-      }
-    }
-    
-    // Fallback: proxy the image content directly
+    // Always proxy the image content directly instead of redirecting
+    // This prevents Next.js Image optimization from trying to optimize Firebase Storage URLs
+    // which would fail due to authentication requirements
     // This is the default behavior in local dev without service account credentials
     // We fetch the file content and serve it to avoid CORS issues
     try {

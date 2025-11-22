@@ -24,6 +24,7 @@ import { YouTubePreview } from './youtube-preview'
 import { PinterestPreview } from './pinterest-preview'
 import { TikTokPreview } from './tiktok-preview'
 import { getMockContent, MOCK_FEED_POSTS, getAvatarColor } from './mock-content'
+import { getImageUrl } from '@/lib/image-utils'
 
 interface InstagramPreviewProps {
   post: ScheduledPost
@@ -130,14 +131,17 @@ function VideoItem({ url, isVideo, videoUrl, isLoading }: VideoItemProps) {
     )
   }
 
+  const imageUrl = getImageUrl(url) || url
+  
   return (
     <div className="relative bg-black aspect-square overflow-hidden">
       <Image
-        src={url}
+        src={imageUrl}
         alt={`Post media`}
         fill
         className="object-cover"
         sizes="(max-width: 600px) 500px, 500px"
+        unoptimized
       />
     </div>
   )

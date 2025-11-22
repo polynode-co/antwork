@@ -8,6 +8,7 @@ import { ScheduledPost, SocialAccount } from '@/types/database'
 import { useVideoHandling } from './use-video-handling'
 import { renderTextWithLinks } from './render-text-with-links'
 import { getMockContent, MOCK_FEED_POSTS, getAvatarColor } from './mock-content'
+import { getImageUrl } from '@/lib/image-utils'
 
 interface LinkMetadata {
   title?: string
@@ -298,17 +299,21 @@ export function XPreview({ post, account, mediaTypes, theme = 'light' }: XPrevie
                   <div className={`rounded-2xl overflow-hidden border ${borderColor} ${
                     imageUrls.length === 1 ? '' : 'grid grid-cols-2 gap-0.5'
                   }`}>
-                    {imageUrls.slice(0, 4).map((url, index) => (
-                      <div key={index} className={`relative ${mediaBg} aspect-video`}>
-                        <Image
-                          src={url}
-                          alt=""
-                          fill
-                          className="object-cover"
-                          sizes="(max-width: 600px) 300px, 300px"
-                        />
-                      </div>
-                    ))}
+                    {imageUrls.slice(0, 4).map((url, index) => {
+                      const imageUrl = getImageUrl(url) || url
+                      return (
+                        <div key={index} className={`relative ${mediaBg} aspect-video`}>
+                          <Image
+                            src={imageUrl}
+                            alt=""
+                            fill
+                            className="object-cover"
+                            sizes="(max-width: 600px) 300px, 300px"
+                            unoptimized
+                          />
+                        </div>
+                      )
+                    })}
                   </div>
                 )}
 

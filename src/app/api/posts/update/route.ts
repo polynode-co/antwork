@@ -7,7 +7,7 @@ const adminDb = getAdminDb();
 export async function PUT(request: NextRequest) {
   try {
     const body = await request.json();
-    const { postId, content, scheduledFor, platforms, userId } = body;
+    const { postId, content, scheduledFor, platforms, userId, textSuggestions } = body;
 
     if (!postId) {
       return NextResponse.json(
@@ -85,6 +85,15 @@ export async function PUT(request: NextRequest) {
 
     if (platforms !== undefined) {
       updateData.platforms = platforms;
+    }
+
+    if (textSuggestions !== undefined) {
+      if (textSuggestions === null) {
+        // Explicitly delete the textSuggestions field
+        updateData.textSuggestions = admin.firestore.FieldValue.delete();
+      } else {
+        updateData.textSuggestions = textSuggestions;
+      }
     }
 
     // Handle schedule time update

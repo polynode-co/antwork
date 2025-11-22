@@ -8,6 +8,7 @@ import { ScheduledPost, SocialAccount } from '@/types/database'
 import { useVideoHandling } from './use-video-handling'
 import { renderTextWithLinks } from './render-text-with-links'
 import { getMockContent, MOCK_FEED_POSTS, getAvatarColor } from './mock-content'
+import { getImageUrl } from '@/lib/image-utils'
 
 interface LinkMetadata {
   title?: string
@@ -274,17 +275,21 @@ export function RedditPreview({ post, account, mediaTypes, theme = 'light' }: Re
         {/* Images */}
         {hasImages && (
           <div className="mb-3 rounded-lg overflow-hidden">
-            {imageUrls.map((url, index) => (
+            {imageUrls.map((url, index) => {
+              const imageUrl = getImageUrl(url) || url
+              return (
               <div key={index} className="relative bg-gray-100 mb-2 last:mb-0 aspect-video rounded-lg overflow-hidden">
                 <Image
-                  src={url}
+                  src={imageUrl}
                   alt=""
                   fill
                   className="object-cover"
+                  unoptimized
                   sizes="(max-width: 600px) 500px, 500px"
                 />
               </div>
-            ))}
+              )
+            })}
           </div>
         )}
 
