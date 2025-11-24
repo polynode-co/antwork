@@ -2074,7 +2074,11 @@ export default function CampaignReviewPage() {
         setSelectedAvailablePlatforms([])
         
         const date = new Date(selectedPost.scheduledFor)
-        const dateStr = date.toISOString().split('T')[0]
+        // Format date in local timezone to avoid timezone issues
+        const year = date.getFullYear()
+        const month = String(date.getMonth() + 1).padStart(2, '0')
+        const day = String(date.getDate()).padStart(2, '0')
+        const dateStr = `${year}-${month}-${day}`
         const timeStr = date.toTimeString().slice(0, 5)
         
         setEditDate(dateStr)
@@ -2739,10 +2743,14 @@ export default function CampaignReviewPage() {
                               <PopoverContent className="w-auto p-0 bg-white border border-gray-200" align="start">
                                 <CalendarComponent
                                   mode="single"
-                                  selected={editDate ? new Date(editDate) : undefined}
+                                  selected={editDate ? new Date(editDate + 'T00:00:00') : undefined}
                                   onSelect={(date) => {
                                     if (date) {
-                                      const dateStr = date.toISOString().split('T')[0]
+                                      // Format date in local timezone to avoid timezone issues
+                                      const year = date.getFullYear()
+                                      const month = String(date.getMonth() + 1).padStart(2, '0')
+                                      const day = String(date.getDate()).padStart(2, '0')
+                                      const dateStr = `${year}-${month}-${day}`
                                       setEditDate(dateStr)
                                     }
                                   }}
@@ -2783,7 +2791,11 @@ export default function CampaignReviewPage() {
                                   onSelect={(date) => {
                                     if (date) {
                                       const currentTime = new Date(post.scheduledFor).toTimeString().slice(0, 5)
-                                      const dateStr = date.toISOString().split('T')[0]
+                                      // Format date in local timezone to avoid timezone issues
+                                      const year = date.getFullYear()
+                                      const month = String(date.getMonth() + 1).padStart(2, '0')
+                                      const day = String(date.getDate()).padStart(2, '0')
+                                      const dateStr = `${year}-${month}-${day}`
                                       handleDateTimeUpdate(post.id, dateStr, currentTime)
                                     }
                                   }}
