@@ -1,7 +1,7 @@
 'use client'
 
 import React from 'react'
-import { Calendar, CheckCircle2, XCircle, FileText, CheckCheck, ArrowLeft, Layout, Sparkles } from 'lucide-react'
+import { Calendar, CheckCircle2, XCircle, FileText, CheckCheck, ArrowLeft, Layout, Sparkles, Plus } from 'lucide-react'
 import { ScheduledPost } from '@/types/database'
 import { Button } from '@/components/ui/button'
 
@@ -36,6 +36,8 @@ export interface CampaignPostsSidebarProps {
   onApproveAll?: () => void
   onDiscardAll?: () => void
   pendingPostsCount?: number
+  // Add post button for plan page
+  onAddPost?: () => void
 }
 
 export function CampaignPostsSidebar({
@@ -58,8 +60,27 @@ export function CampaignPostsSidebar({
   onApproveAll,
   onDiscardAll,
   pendingPostsCount = 0,
+  onAddPost,
 }: CampaignPostsSidebarProps) {
-  const sortedPosts = [...posts].sort((a, b) => a.scheduledFor.getTime() - b.scheduledFor.getTime())
+  const sortedPosts = [...posts].sort((a, b) => {
+    // Check if posts are planned posts (have IDs like "planned-0", "planned-1", etc.)
+    const aIsPlanned = typeof a.id === 'string' && a.id.startsWith('planned-')
+    const bIsPlanned = typeof b.id === 'string' && b.id.startsWith('planned-')
+    
+    // If both are planned posts, sort by their index (order they were added)
+    if (aIsPlanned && bIsPlanned) {
+      const aIndex = parseInt(a.id.split('-')[1] || '0', 10)
+      const bIndex = parseInt(b.id.split('-')[1] || '0', 10)
+      return aIndex - bIndex
+    }
+    
+    // If only one is planned, planned posts come after regular posts
+    if (aIsPlanned && !bIsPlanned) return 1
+    if (!aIsPlanned && bIsPlanned) return -1
+    
+    // Both are regular posts, sort by scheduled date
+    return a.scheduledFor.getTime() - b.scheduledFor.getTime()
+  })
 
   const getPostDecision = (postId: string): 'approve' | 'draft' | 'discard' | null => {
     return reviewDecisions.get(postId) || null
@@ -136,6 +157,20 @@ export function CampaignPostsSidebar({
               {selectedPostsCount > 0 
                 ? `${selectedPostsCount} selected` 
                 : 'Select All'}
+            </Button>
+          </div>
+        )}
+
+        {/* Add Post Button */}
+        {onAddPost && (
+          <div className="mb-4">
+            <Button
+              onClick={onAddPost}
+              size="sm"
+              className="w-full bg-palette-gold text-palette-navy hover:bg-palette-gold/90 font-semibold shadow-sm hover:shadow-md transition-all"
+            >
+              <Plus className="h-4 w-4 mr-2" />
+              Add Post
             </Button>
           </div>
         )}
@@ -229,8 +264,8 @@ export function CampaignPostsSidebar({
           </div>
         )}
 
-        {/* Bulk Operations (for review page) */}
-        {!showNavigation && onApproveAll && onDiscardAll && pendingPostsCount > 0 && (
+        {/* Bulk Operations (for plan page) */}
+        {showNavigation && onApproveAll && onDiscardAll && pendingPostsCount > 0 && (
           <div className="mb-4 space-y-2">
             <Button
               onClick={onApproveAll}
@@ -318,7 +353,7 @@ export function CampaignPostsSidebar({
 
         {/* Footer Stats */}
         <div className="mt-auto pt-4 border-t border-white/10">
-          {(() => {
+          {!showNavigation && (() => {
             const approvedCount = Array.from(reviewDecisions.values()).filter(d => d === 'approve').length
             const discardedCount = Array.from(reviewDecisions.values()).filter(d => d === 'discard').length
             const draftCount = Array.from(reviewDecisions.values()).filter(d => d === 'draft').length

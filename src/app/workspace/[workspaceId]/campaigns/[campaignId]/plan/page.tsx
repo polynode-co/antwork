@@ -482,16 +482,41 @@ export default function CampaignPlanPage() {
             }
             setPlan(normalizedPlan)
             // Load saved postDecisions if they exist
-            if (data.postDecisions) {
-              const decisionsMap = new Map<number, 'accept' | 'discard'>()
-              Object.entries(data.postDecisions).forEach(([index, decision]) => {
-                decisionsMap.set(parseInt(index), decision as 'accept' | 'discard')
+            // Only include decisions for posts that actually exist (filter out stale indices)
+            // Also validate that decision values are valid ('accept' or 'discard')
+            const decisionsMap = new Map<number, 'accept' | 'discard'>()
+            if (data.postDecisions && normalizedPlan.posts && normalizedPlan.posts.length > 0) {
+              // Ensure postDecisions is an object
+              const postDecisionsObj = typeof data.postDecisions === 'object' && data.postDecisions !== null
+                ? data.postDecisions
+                : {}
+              
+              Object.entries(postDecisionsObj).forEach(([indexStr, decision]) => {
+                // Skip if decision is null, undefined, or empty
+                if (!decision || typeof decision !== 'string') {
+                  return
+                }
+                
+                const index = parseInt(indexStr, 10)
+                // Only add decision if:
+                // 1. The index is a valid number
+                // 2. The post at this index still exists
+                // 3. The decision value is valid ('accept' or 'discard')
+                if (
+                  !isNaN(index) &&
+                  Number.isInteger(index) &&
+                  index >= 0 && 
+                  index < normalizedPlan.posts.length &&
+                  (decision === 'accept' || decision === 'discard')
+                ) {
+                  decisionsMap.set(index, decision as 'accept' | 'discard')
+                }
               })
-              setPostDecisions(decisionsMap)
-              setSavedPostDecisions(decisionsMap)
-            } else {
-              setSavedPostDecisions(new Map())
             }
+            // Always set both to ensure stale entries are cleared
+            // This ensures posts without decisions remain pending (not marked as discarded)
+            setPostDecisions(decisionsMap)
+            setSavedPostDecisions(decisionsMap)
             setSavedDescription(normalizedPlan.description)
             setLoading(false)
             return
@@ -597,11 +622,28 @@ export default function CampaignPlanPage() {
   const autoSave = React.useCallback(async () => {
     if (!plan) return
 
+    // Filter postDecisions to only include decisions for posts that actually exist
+    // Also validate decision values are valid
+    const validDecisions = new Map<number, 'accept' | 'discard'>()
+    postDecisions.forEach((decision, index) => {
+      // Only include if:
+      // 1. Index is valid and within bounds
+      // 2. Decision value is valid ('accept' or 'discard')
+      if (
+        Number.isInteger(index) &&
+        index >= 0 && 
+        index < plan.posts.length &&
+        (decision === 'accept' || decision === 'discard')
+      ) {
+        validDecisions.set(index, decision)
+      }
+    })
+
     // Create a state snapshot for comparison
     const currentState = JSON.stringify({
       description: plan.description,
       posts: plan.posts,
-      postDecisions: Array.from(postDecisions.entries()).sort((a, b) => a[0] - b[0])
+      postDecisions: Array.from(validDecisions.entries()).sort((a, b) => a[0] - b[0])
     })
 
     // Skip if nothing changed
@@ -611,9 +653,9 @@ export default function CampaignPlanPage() {
 
     setIsAutoSaving(true)
     try {
-      // Convert postDecisions Map to object for storage
+      // Convert validDecisions Map to object for storage
       const postDecisionsObj: Record<string, 'accept' | 'discard'> = {}
-      postDecisions.forEach((decision, index) => {
+      validDecisions.forEach((decision, index) => {
         postDecisionsObj[index.toString()] = decision
       })
       
@@ -646,8 +688,10 @@ export default function CampaignPlanPage() {
       }
 
       // Update saved state after successful save
-      setSavedPostDecisions(new Map(postDecisions))
+      setSavedPostDecisions(validDecisions)
       setSavedDescription(plan.description)
+      // Update postDecisions to remove any stale entries
+      setPostDecisions(validDecisions)
       lastSavedStateRef.current = currentState
       setIsSaved(true)
     } catch (error) {
@@ -753,10 +797,86 @@ export default function CampaignPlanPage() {
     setPostDecisions(newDecisions)
   }
 
-  const handleDiscardPost = (index: number) => {
-    const newDecisions = new Map(postDecisions)
-    newDecisions.set(index, 'discard')
+  const handleDiscardPost = async (index: number) => {
+    if (!plan) return
+    
+    // Remove the post from the plan
+    const updatedPosts = plan.posts.filter((_, i) => i !== index)
+    const updatedPlan = { ...plan, posts: updatedPosts, estimatedPosts: updatedPosts.length }
+    setPlan(updatedPlan)
+    
+    // Clear decision for discarded post and reindex remaining decisions
+    const newDecisions = new Map<number, 'accept' | 'discard'>()
+    postDecisions.forEach((decision, oldIndex) => {
+      if (oldIndex < index) {
+        // Keep decisions for posts before the discarded one
+        newDecisions.set(oldIndex, decision)
+      } else if (oldIndex > index) {
+        // Shift decisions for posts after the discarded one
+        newDecisions.set(oldIndex - 1, decision)
+      }
+      // Skip the discarded post's decision
+    })
     setPostDecisions(newDecisions)
+    
+    // Clear selected post if it was the discarded one
+    if (selectedPostIndex === index) {
+      setSelectedPostIndex(null)
+      setCurrentView('summary')
+    } else if (selectedPostIndex !== null && selectedPostIndex > index) {
+      // Adjust selected index if it was after the discarded post
+      setSelectedPostIndex(selectedPostIndex - 1)
+    }
+    
+    // Save immediately to persist the change
+    try {
+      // Convert newDecisions Map to object for storage
+      const postDecisionsObj: Record<string, 'accept' | 'discard'> = {}
+      newDecisions.forEach((decision, idx) => {
+        postDecisionsObj[idx.toString()] = decision
+      })
+      
+      const response = await fetch(`/api/campaigns/${campaignId}/plan`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ 
+          plan: updatedPlan,
+          postDecisions: postDecisionsObj,
+        }),
+      })
+
+      if (!response.ok) {
+        // If plan is already approved (403), skip saving since it can't be modified
+        if (response.status === 403) {
+          const errorData = await response.json().catch(() => ({}))
+          if (errorData.error?.includes('already been approved')) {
+            toast.info('Plan is already approved and cannot be modified')
+            return
+          }
+        }
+        throw new Error('Failed to save plan')
+      }
+
+      // Update saved state after successful save
+      setSavedPostDecisions(newDecisions)
+      setSavedDescription(updatedPlan.description)
+      lastSavedStateRef.current = JSON.stringify({
+        description: updatedPlan.description,
+        posts: updatedPosts,
+        postDecisions: Array.from(newDecisions.entries()).sort((a, b) => a[0] - b[0])
+      })
+      setIsSaved(true)
+      
+      toast.success('Post discarded and removed')
+    } catch (error) {
+      console.error('Error saving plan after discard:', error)
+      toast.error('Failed to save changes. Please try again.')
+      // Revert the changes if save failed
+      setPlan(plan)
+      setPostDecisions(postDecisions)
+    }
   }
 
   const handleClearDecision = (index: number) => {
@@ -765,16 +885,120 @@ export default function CampaignPlanPage() {
     setPostDecisions(newDecisions)
   }
 
+  // Bulk operations
+  const handleApproveAll = () => {
+    if (!plan) return
+    
+    const pendingPosts = plan.posts
+      .map((_, index) => index)
+      .filter(index => !postDecisions.has(index))
+    
+    if (pendingPosts.length === 0) {
+      toast.info('No pending posts to approve')
+      return
+    }
+    
+    const confirmed = window.confirm(`Are you sure you want to approve all ${pendingPosts.length} pending ${pendingPosts.length === 1 ? 'post' : 'posts'}?`)
+    if (!confirmed) return
+
+    const newDecisions = new Map(postDecisions)
+    pendingPosts.forEach(index => {
+      newDecisions.set(index, 'accept')
+    })
+    setPostDecisions(newDecisions)
+    
+    toast.success(`Approved ${pendingPosts.length} ${pendingPosts.length === 1 ? 'post' : 'posts'}`)
+  }
+
+  const handleDiscardAll = async () => {
+    if (!plan) return
+    
+    const pendingPosts = plan.posts
+      .map((_, index) => index)
+      .filter(index => !postDecisions.has(index))
+    
+    if (pendingPosts.length === 0) {
+      toast.info('No pending posts to discard')
+      return
+    }
+    
+    const confirmed = window.confirm(`Are you sure you want to discard all ${pendingPosts.length} pending ${pendingPosts.length === 1 ? 'post' : 'posts'}? This will remove them from the plan.`)
+    if (!confirmed) return
+
+    // Remove all pending posts from the plan (discard them)
+    // Sort indices in descending order to avoid index shifting issues
+    const sortedIndices = [...pendingPosts].sort((a, b) => b - a)
+    
+    // Remove posts starting from the highest index
+    let updatedPosts = [...plan.posts]
+    sortedIndices.forEach(index => {
+      updatedPosts = updatedPosts.filter((_, i) => i !== index)
+    })
+    
+    // Reindex decisions for remaining posts
+    const newDecisions = new Map<number, 'accept' | 'discard'>()
+    postDecisions.forEach((decision, oldIndex) => {
+      // Count how many discarded posts come before this index
+      const discardedBefore = sortedIndices.filter(idx => idx < oldIndex).length
+      const newIndex = oldIndex - discardedBefore
+      if (newIndex >= 0) {
+        newDecisions.set(newIndex, decision)
+      }
+    })
+    
+    const updatedPlan = {
+      ...plan,
+      posts: updatedPosts,
+      estimatedPosts: updatedPosts.length
+    }
+    
+    setPlan(updatedPlan)
+    setPostDecisions(newDecisions)
+    
+    // Clear selected post if it was discarded
+    if (selectedPostIndex !== null && pendingPosts.includes(selectedPostIndex)) {
+      setSelectedPostIndex(null)
+    }
+    
+    toast.success(`Discarded ${pendingPosts.length} ${pendingPosts.length === 1 ? 'post' : 'posts'}`)
+  }
+
+  // Calculate pending posts count
+  const pendingPostsCount = plan 
+    ? plan.posts.filter((_, index) => !postDecisions.has(index)).length
+    : 0
+
   const savePlan = async (showToast = true) => {
     if (!plan) return
 
     try {
       setSaving(true)
       
-      // Convert postDecisions Map to object for storage
-      const postDecisionsObj: Record<string, 'accept' | 'discard'> = {}
+      // Filter postDecisions to only include decisions for posts that actually exist
+      // Also validate decision values are valid
+      const validDecisions = new Map<number, 'accept' | 'discard'>()
       postDecisions.forEach((decision, index) => {
-        postDecisionsObj[index.toString()] = decision
+        // Only include if:
+        // 1. Index is valid and within bounds
+        // 2. Decision value is valid ('accept' or 'discard')
+        if (
+          Number.isInteger(index) &&
+          index >= 0 && 
+          index < plan.posts.length &&
+          (decision === 'accept' || decision === 'discard')
+        ) {
+          validDecisions.set(index, decision)
+        }
+      })
+      
+      // Convert validDecisions Map to object for storage
+      // Only save decisions for posts that actually exist
+      const postDecisionsObj: Record<string, 'accept' | 'discard'> = {}
+      validDecisions.forEach((decision, index) => {
+        // Double-check index is still valid before saving
+        if (Number.isInteger(index) && index >= 0 && index < plan.posts.length) {
+          postDecisionsObj[index.toString()] = decision
+        }
       })
       
       const response = await fetch(`/api/campaigns/${campaignId}/plan`, {
@@ -808,14 +1032,17 @@ export default function CampaignPlanPage() {
       }
 
       // Update saved state after successful save
-      setSavedPostDecisions(new Map(postDecisions))
+      // Update saved state with only valid decisions
+      setSavedPostDecisions(validDecisions)
       setSavedDescription(plan.description)
+      // Update postDecisions to remove any stale entries
+      setPostDecisions(validDecisions)
       
       // Update lastSavedStateRef for autosave tracking
       const currentState = JSON.stringify({
         description: plan.description,
         posts: plan.posts,
-        postDecisions: Array.from(postDecisions.entries()).sort((a, b) => a[0] - b[0])
+        postDecisions: Array.from(validDecisions.entries()).sort((a, b) => a[0] - b[0])
       })
       lastSavedStateRef.current = currentState
       setIsSaved(true)
@@ -894,7 +1121,12 @@ export default function CampaignPlanPage() {
       includeHashtags: campaign.settings?.includeHashtags === 'always' ? true : campaign.settings?.includeHashtags === 'never' ? false : undefined,
     }
     
+    const newIndex = plan.posts.length
     setPlan({ ...plan, posts: [...plan.posts, newPost], estimatedPosts: plan.posts.length + 1 })
+    
+    // Navigate to the newly added post
+    setSelectedPostIndex(newIndex)
+    setCurrentView('post')
   }
 
   // Check if all posts have been resolved (either accepted or discarded)
@@ -1123,16 +1355,27 @@ export default function CampaignPlanPage() {
   // Must be defined before early returns to avoid hook order issues
   const sidebarDecisions = React.useMemo(() => {
     const decisions = new Map<string, 'approve' | 'draft' | 'discard'>()
+    if (!plan?.posts) return decisions
+    
     postDecisions.forEach((decision, index) => {
-      const postId = `planned-${index}`
-      if (decision === 'accept') {
-        decisions.set(postId, 'approve')
-      } else if (decision === 'discard') {
-        decisions.set(postId, 'discard')
+      // Only convert decisions for posts that actually exist
+      // Validate that the index is valid and the decision value is valid
+      if (
+        !isNaN(index) &&
+        index >= 0 &&
+        index < plan.posts.length &&
+        (decision === 'accept' || decision === 'discard')
+      ) {
+        const postId = `planned-${index}`
+        if (decision === 'accept') {
+          decisions.set(postId, 'approve')
+        } else if (decision === 'discard') {
+          decisions.set(postId, 'discard')
+        }
       }
     })
     return decisions
-  }, [postDecisions])
+  }, [postDecisions, plan?.posts])
 
   if (planApproved) {
     return (
@@ -1234,6 +1477,9 @@ export default function CampaignPlanPage() {
         backLabel="Back to Campaign"
         reviewDecisions={sidebarDecisions}
         onAddPost={addPost}
+        onApproveAll={handleApproveAll}
+        onDiscardAll={handleDiscardAll}
+        pendingPostsCount={pendingPostsCount}
       />
 
       {/* Main Content */}

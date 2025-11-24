@@ -2543,6 +2543,7 @@ export default function CampaignReviewPage() {
           onApproveAll={handleApproveAll}
           onDiscardAll={handleDiscardAll}
           pendingPostsCount={pendingPostsCount}
+          onAddPost={() => router.push(`/workspace/${workspaceId}/compose?campaignId=${campaignId}`)}
         />
       </div>
 

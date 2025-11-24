@@ -1032,10 +1032,50 @@ export async function GET(
       );
     }
     
+    // Validate and clean postDecisions to ensure only valid decisions are returned
+    // Only include decisions for posts that exist in the plan
+    let cleanedPostDecisions: Record<string, 'accept' | 'discard'> | null = null
+    if (planData?.postDecisions && planData?.plan?.posts) {
+      const posts = planData.plan.posts
+      const rawDecisions = planData.postDecisions
+      
+      // Ensure postDecisions is an object
+      if (typeof rawDecisions === 'object' && rawDecisions !== null && !Array.isArray(rawDecisions)) {
+        cleanedPostDecisions = {}
+        Object.entries(rawDecisions).forEach(([indexStr, decision]) => {
+          // Skip if decision is null, undefined, or not a valid string
+          if (!decision || typeof decision !== 'string') {
+            return
+          }
+          
+          const index = parseInt(indexStr, 10)
+          // Only include if:
+          // 1. Index is a valid integer
+          // 2. Post exists at this index
+          // 3. Decision value is valid ('accept' or 'discard')
+          if (
+            !isNaN(index) &&
+            Number.isInteger(index) &&
+            index >= 0 &&
+            Array.isArray(posts) &&
+            index < posts.length &&
+            (decision === 'accept' || decision === 'discard')
+          ) {
+            cleanedPostDecisions[indexStr] = decision as 'accept' | 'discard'
+          }
+        })
+        
+        // Set to null if no valid decisions found
+        if (Object.keys(cleanedPostDecisions).length === 0) {
+          cleanedPostDecisions = null
+        }
+      }
+    }
+    
     return NextResponse.json({
       success: true,
       plan: planData?.plan,
-      postDecisions: planData?.postDecisions || null,
+      postDecisions: cleanedPostDecisions,
       createdAt: planData?.createdAt?.toDate ? planData.createdAt.toDate().toISOString() : planData?.createdAt,
       updatedAt: planData?.updatedAt?.toDate ? planData.updatedAt.toDate().toISOString() : planData?.updatedAt,
       planApprovedAt: planData?.planApprovedAt?.toDate ? planData.planApprovedAt.toDate().toISOString() : planData?.planApprovedAt,
@@ -1077,15 +1117,51 @@ export async function PUT(
     const updateData: {
       plan: typeof plan;
       updatedAt: admin.firestore.FieldValue;
-      postDecisions?: typeof postDecisions;
+      postDecisions?: typeof postDecisions | null;
     } = {
       plan,
       updatedAt: admin.firestore.FieldValue.serverTimestamp(),
     }
 
     // Save postDecisions if provided
-    if (postDecisions) {
-      updateData.postDecisions = postDecisions
+    // Validate and clean postDecisions to ensure only valid decisions for existing posts are saved
+    if (postDecisions && typeof postDecisions === 'object' && !Array.isArray(postDecisions)) {
+      const cleanedDecisions: Record<string, 'accept' | 'discard'> = {}
+      const posts = plan?.posts || []
+      
+      Object.entries(postDecisions).forEach(([indexStr, decision]) => {
+        // Skip if decision is null, undefined, or not a valid string
+        if (!decision || typeof decision !== 'string') {
+          return
+        }
+        
+        const index = parseInt(indexStr, 10)
+        // Only include if:
+        // 1. Index is a valid integer
+        // 2. Post exists at this index
+        // 3. Decision value is valid ('accept' or 'discard')
+        if (
+          !isNaN(index) &&
+          Number.isInteger(index) &&
+          index >= 0 &&
+          Array.isArray(posts) &&
+          index < posts.length &&
+          (decision === 'accept' || decision === 'discard')
+        ) {
+          cleanedDecisions[indexStr] = decision as 'accept' | 'discard'
+        }
+      })
+      
+      // Only save if there are valid decisions
+      if (Object.keys(cleanedDecisions).length > 0) {
+        updateData.postDecisions = cleanedDecisions
+      } else {
+        // If no valid decisions, explicitly set to null to clear stale data
+        updateData.postDecisions = null
+      }
+    } else if (postDecisions === null || postDecisions === undefined) {
+      // Explicitly clear postDecisions if null/undefined is passed
+      updateData.postDecisions = null
     }
 
     await adminDb.collection('campaign_plans').doc(campaignId).set(updateData, { merge: true });
