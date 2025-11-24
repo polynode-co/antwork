@@ -472,95 +472,55 @@ function SortableMediaItem({
   })
 
   return (
-    <div ref={setNodeRef} style={style} className="relative group">
-      {isImageRefinementMode && isImage ? (
-        <button
-          type="button"
-          className={cn(
-            "relative w-24 h-24 rounded-lg border bg-gray-50 overflow-hidden flex items-center justify-center transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-palette-gold/50 z-10",
-            isSelectedForRefinement
-              ? "border-2 border-palette-gold shadow-md ring-2 ring-palette-gold/20 bg-palette-gold/5"
-              : "border-2 border-gray-300 hover:border-gray-400 hover:bg-gray-100"
-          )}
-          onClick={(e) => {
+    <div ref={setNodeRef} style={style} className="relative group overflow-visible">
+      <div 
+        className={cn(
+          "w-24 h-24 rounded-lg border bg-gray-50 overflow-visible flex items-center justify-center relative transition-all duration-200",
+          isImageRefinementMode && isImage && isSelectedForRefinement
+            ? "border-2 border-palette-gold shadow-md ring-2 ring-palette-gold/20 bg-palette-gold/5"
+            : isImageRefinementMode && isImage
+            ? "border-2 border-gray-300 hover:border-gray-400 hover:bg-gray-100"
+            : "border border-gray-300",
+          isImage && (onClick || (isImageRefinementMode && onSelectForRefinement)) ? "cursor-pointer" : ""
+        )}
+        onClick={(e) => {
+          if (isImageRefinementMode && isImage && onSelectForRefinement) {
             e.preventDefault()
             e.stopPropagation()
             console.log('Image refinement button clicked', { url, isImageRefinementMode, isImage, onSelectForRefinement: !!onSelectForRefinement })
-            if (onSelectForRefinement) {
-              onSelectForRefinement()
-            }
-          }}
-        >
-          <Image
-            src={imageUrl}
-            alt={`Media ${index + 1}`}
-            width={96}
-            height={96}
-            className="object-cover w-full h-full pointer-events-none"
-            unoptimized
-            onError={(e) => {
-              const target = e.target as HTMLImageElement
-              target.style.display = 'none'
-              const parent = target.parentElement
-              if (parent) {
-                parent.innerHTML = `
-                  <div class="flex flex-col items-center justify-center p-2">
-                    <svg class="h-8 w-8 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                    </svg>
-                    <span class="text-xs text-gray-500 mt-1">Image</span>
-                  </div>
-                `
-              }
-            }}
-          />
-          {isSelectedForRefinement && (
-            <div className="absolute inset-0 bg-palette-gold/20 flex items-center justify-center pointer-events-none z-20">
-              <div className="bg-palette-gold rounded-full p-1.5">
-                <Check className="w-4 h-4 text-white" />
-              </div>
-            </div>
-          )}
-        </button>
-      ) : (
-        <div 
-          className={cn(
-            "w-24 h-24 rounded-lg border border-gray-300 bg-gray-50 overflow-visible flex items-center justify-center relative",
-            isImage && onClick ? "cursor-pointer" : ""
-          )}
-          onClick={(e) => {
-            // Only trigger preview if clicking on the image area (not the drag handle)
-            if (isImage && onClick && !(e.target as HTMLElement).closest('[data-drag-handle]')) {
-              e.preventDefault()
+            onSelectForRefinement()
+          } else if (isImage && onClick && !(e.target as HTMLElement).closest('[data-drag-handle]')) {
+            e.preventDefault()
+            e.stopPropagation()
+            onClick()
+          }
+        }}
+      >
+        {/* Drag handle - always visible when isEditing is true, even if post has review decision */}
+        {isEditing && !isImageRefinementMode && (
+          <div
+            {...attributes}
+            {...listeners}
+            data-drag-handle
+            className="absolute top-0 left-0 z-20 w-6 h-6 bg-gray-800/70 hover:bg-gray-800 flex items-center justify-center cursor-grab active:cursor-grabbing rounded-br-lg pointer-events-auto"
+            title="Drag to reorder"
+            style={{ touchAction: 'none' }}
+            onClick={(e) => {
               e.stopPropagation()
-              onClick()
-            }
-          }}
-        >
-          {/* Drag handle - always visible when isEditing is true, even if post has review decision */}
-          {isEditing && !isImageRefinementMode && (
-            <div
-              {...attributes}
-              {...listeners}
-              data-drag-handle
-              className="absolute top-0 left-0 z-20 w-6 h-6 bg-gray-800/70 hover:bg-gray-800 flex items-center justify-center cursor-grab active:cursor-grabbing rounded-br-lg pointer-events-auto"
-              title="Drag to reorder"
-              style={{ touchAction: 'none' }}
-              onClick={(e) => {
-                e.stopPropagation()
-              }}
-            >
-              <GripVertical className="h-3 w-3 text-white" />
-            </div>
-          )}
-          
-          {isImage ? (
+            }}
+          >
+            <GripVertical className="h-3 w-3 text-white" />
+          </div>
+        )}
+        
+        {isImage ? (
+          <>
             <Image
               src={imageUrl}
               alt={`Media ${index + 1}`}
               width={96}
               height={96}
-              className="object-cover w-full h-full pointer-events-none"
+              className="object-cover w-full h-full pointer-events-none rounded-lg"
               unoptimized
               onError={(e) => {
                 const target = e.target as HTMLImageElement
@@ -578,16 +538,24 @@ function SortableMediaItem({
                 }
               }}
             />
-          ) : isVideo ? (
+            {isImageRefinementMode && isSelectedForRefinement && (
+              <div className="absolute inset-0 bg-palette-gold/20 flex items-center justify-center pointer-events-none z-20 rounded-lg">
+                <div className="bg-palette-gold rounded-full p-1.5">
+                  <Check className="w-4 h-4 text-white" />
+                </div>
+              </div>
+            )}
+          </>
+        ) : isVideo ? (
           <div className="relative w-full h-full" onClick={onClick}>
             <video
               src={url}
-              className="w-full h-full object-cover"
+              className="w-full h-full object-cover rounded-lg"
               preload="metadata"
               muted
               playsInline
             />
-            <div className="absolute inset-0 flex items-center justify-center bg-black/20">
+            <div className="absolute inset-0 flex items-center justify-center bg-black/20 rounded-lg">
               <div className="bg-black/50 rounded-full p-2">
                 <Play className="w-6 h-6 text-white fill-white" />
               </div>
@@ -599,9 +567,8 @@ function SortableMediaItem({
             <span className="text-xs text-gray-500 mt-1">File</span>
           </div>
         )}
-        </div>
-      )}
-      {isEditing && onRemove && !isImageRefinementMode && (
+      </div>
+      {isEditing && onRemove && (
         <button
           onClick={(e) => {
             e.stopPropagation()
@@ -3636,7 +3603,8 @@ export default function CampaignReviewPage() {
                                 return (
                                   <div 
                                     key={`media-${post.id}-${refinementModes.get(post.id) || 'none'}-${generatingKey}`}
-                                    className="mb-3 flex flex-wrap gap-2"
+                                    className="mb-3 flex flex-wrap gap-2 overflow-visible"
+                                    style={{ paddingTop: '8px', paddingRight: '8px' }}
                                   >
                                   {editingPost?.id === post.id && keptMediaUrls.length > 0 ? (
                                     // Show sortable media when editing this post (uses keptMediaUrls)
@@ -3731,9 +3699,9 @@ export default function CampaignReviewPage() {
                                         
                                         return (
                                           <div 
-                                            className="flex flex-wrap gap-2" 
+                                            className="flex flex-wrap gap-2 overflow-visible" 
                                             data-refinement-mode="image"
-                                            style={{ touchAction: 'pan-y' }}
+                                            style={{ touchAction: 'pan-y', paddingTop: '8px', paddingRight: '8px' }}
                                             onDragStart={(e) => {
                                               e.preventDefault()
                                               e.stopPropagation()
@@ -3768,14 +3736,14 @@ export default function CampaignReviewPage() {
                                               }
                                               
                                               return (
-                                                <React.Fragment key={url}>
+                                                <div key={url} className="relative group overflow-visible">
                                                   <div
                                                     role="button"
                                                     tabIndex={0}
                                                     data-refinement-image="true"
                                                     draggable={false}
                                                     className={cn(
-                                                      "relative group w-24 h-24 rounded-lg border bg-gray-50 overflow-visible flex items-center justify-center transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-palette-gold/50 cursor-pointer",
+                                                      "w-24 h-24 rounded-lg border bg-gray-50 overflow-hidden flex items-center justify-center transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-palette-gold/50 cursor-pointer",
                                                       isSelectedForRefinement
                                                         ? "border-2 border-palette-gold shadow-md ring-2 ring-palette-gold/20 bg-palette-gold/5"
                                                         : "border-2 border-gray-300 hover:border-gray-400 hover:bg-gray-100"
@@ -3863,67 +3831,6 @@ export default function CampaignReviewPage() {
                                                     >
                                                       <Eye className="w-3.5 h-3.5 text-white" />
                                                     </button>
-                                                    {/* Discard/Remove button */}
-                                                    <button
-                                                      type="button"
-                                                      className="absolute -top-2 -right-2 w-5 h-5 bg-red-500 text-white rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity text-xs z-10"
-                                                      onClick={async (e) => {
-                                                        e.preventDefault()
-                                                        e.stopPropagation()
-                                                        
-                                                        // Remove image from keptMediaUrls
-                                                        let updatedUrls: string[] = []
-                                                        setKeptMediaUrls(prev => {
-                                                          updatedUrls = prev.filter(u => u !== url)
-                                                          return updatedUrls
-                                                        })
-                                                        
-                                                        // If this is the selected image for refinement, clear selection
-                                                        setSelectedImageForRefinement(prev => {
-                                                          const imageSelection = prev.get(post.id)
-                                                          if (imageSelection?.original === url) {
-                                                            const newSelection = new Map(prev)
-                                                            newSelection.delete(post.id)
-                                                            return newSelection
-                                                          }
-                                                          // If this is the refined image, also clear it
-                                                          if (imageSelection?.refined === url) {
-                                                            const newSelection = new Map(prev)
-                                                            const current = prev.get(post.id)
-                                                            if (current) {
-                                                              newSelection.set(post.id, { original: current.original })
-                                                            }
-                                                            return newSelection
-                                                          }
-                                                          return prev
-                                                        })
-                                                        
-                                                        // Update post if editing
-                                                        if (editingPost?.id === post.id) {
-                                                          const postToUpdate = reviewPosts.find(p => p.id === post.id)
-                                                          if (postToUpdate && user) {
-                                                            await fetch('/api/posts/update', {
-                                                              method: 'PUT',
-                                                              headers: { 'Content-Type': 'application/json' },
-                                                              body: JSON.stringify({
-                                                                postId: post.id,
-                                                                content: {
-                                                                  text: postToUpdate.content.text,
-                                                                  mediaUrls: updatedUrls
-                                                                },
-                                                                scheduledFor: postToUpdate.scheduledFor.toISOString(),
-                                                                platforms: postToUpdate.platforms,
-                                                                userId: user.uid
-                                                              })
-                                                            })
-                                                            await refreshPosts()
-                                                          }
-                                                        }
-                                                      }}
-                                                      title="Remove image"
-                                                    >
-                                                      <XIcon className="h-3 w-3" />
-                                                    </button>
                                                     {isSelectedForRefinement && (
                                                       <div className="absolute inset-0 bg-palette-gold/20 flex items-center justify-center pointer-events-none z-20">
                                                         <div className="bg-palette-gold rounded-full p-1.5">
@@ -3932,6 +3839,67 @@ export default function CampaignReviewPage() {
                                                       </div>
                                                     )}
                                                   </div>
+                                                  {/* Discard/Remove button - positioned relative to wrapper */}
+                                                  <button
+                                                    type="button"
+                                                    className="absolute -top-2 -right-2 w-5 h-5 bg-red-500 text-white rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity text-xs z-10"
+                                                    onClick={async (e) => {
+                                                      e.preventDefault()
+                                                      e.stopPropagation()
+                                                      
+                                                      // Remove image from keptMediaUrls
+                                                      let updatedUrls: string[] = []
+                                                      setKeptMediaUrls(prev => {
+                                                        updatedUrls = prev.filter(u => u !== url)
+                                                        return updatedUrls
+                                                      })
+                                                      
+                                                      // If this is the selected image for refinement, clear selection
+                                                      setSelectedImageForRefinement(prev => {
+                                                        const imageSelection = prev.get(post.id)
+                                                        if (imageSelection?.original === url) {
+                                                          const newSelection = new Map(prev)
+                                                          newSelection.delete(post.id)
+                                                          return newSelection
+                                                        }
+                                                        // If this is the refined image, also clear it
+                                                        if (imageSelection?.refined === url) {
+                                                          const newSelection = new Map(prev)
+                                                          const current = prev.get(post.id)
+                                                          if (current) {
+                                                            newSelection.set(post.id, { original: current.original })
+                                                          }
+                                                          return newSelection
+                                                        }
+                                                        return prev
+                                                      })
+                                                      
+                                                      // Update post if editing
+                                                      if (editingPost?.id === post.id) {
+                                                        const postToUpdate = reviewPosts.find(p => p.id === post.id)
+                                                        if (postToUpdate && user) {
+                                                          await fetch('/api/posts/update', {
+                                                            method: 'PUT',
+                                                            headers: { 'Content-Type': 'application/json' },
+                                                            body: JSON.stringify({
+                                                              postId: post.id,
+                                                              content: {
+                                                                text: postToUpdate.content.text,
+                                                                mediaUrls: updatedUrls
+                                                              },
+                                                              scheduledFor: postToUpdate.scheduledFor.toISOString(),
+                                                              platforms: postToUpdate.platforms,
+                                                              userId: user.uid
+                                                            })
+                                                          })
+                                                          await refreshPosts()
+                                                        }
+                                                      }
+                                                    }}
+                                                    title="Remove image"
+                                                  >
+                                                    <XIcon className="h-3 w-3" />
+                                                  </button>
                                                   
                                                   {/* Show refined image right after selected image (only when not generating a new refinement) */}
                                                   {isSelectedForRefinement && refinedImageUrl && !currentIsGenerating && isImageRefinementMode && (
@@ -4032,7 +4000,7 @@ export default function CampaignReviewPage() {
                                                       </div>
                                                     </div>
                                                   )}
-                                                </React.Fragment>
+                                                </div>
                                               )
                                             })}
                                             
@@ -4394,7 +4362,7 @@ export default function CampaignReviewPage() {
                       // Normal mode - show media with drag and drop if editing
                       if (editingPost?.id === post.id && currentMediaUrls.length > 0) {
                         return (
-                          <div className="flex gap-2 items-center flex-shrink-0">
+                          <div className="flex gap-2 items-center flex-shrink-0 overflow-visible" style={{ paddingTop: '8px', paddingRight: '8px' }}>
                             <DndContext
                               sensors={sensors}
                               collisionDetection={closestCenter}
