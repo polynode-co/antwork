@@ -9,10 +9,6 @@ import {
   Calendar,
   Sparkles,
   CheckCheck,
-  Loader2,
-  Plus,
-  Trash2,
-  Save,
   ChevronLeft,
   ChevronRight,
   Twitter,
@@ -43,16 +39,7 @@ import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 import { FixedActionButton } from '@/components/ui/fixed-action-button'
-import { MultiSelect } from '@/components/ui/multi-select'
 import { CampaignPostsSidebar } from '@/components/workspace/campaign-posts-sidebar'
-import {
-  Carousel,
-  CarouselContent,
-  CarouselItem,
-  CarouselNext,
-  CarouselPrevious,
-  type CarouselApi,
-} from '@/components/ui/carousel'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -63,12 +50,16 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
+import { BulkActionConfirmationDialog } from '@/components/ui/bulk-action-confirmation-dialog'
+import { isMediaRequired, getRequiredMediaTypes, getPlatformSpecs } from '@/lib/platforms/common/media-specs'
+import { Calendar as CalendarComponent } from '@/components/ui/calendar'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 
 interface PlannedPost {
   scheduledFor: string
   suggestedTime: string
   postStructure: string // Single selection
-  format: string[]
+  format: string // Single selection
   theme: string // Single selection
   platforms: string[]
   length: string
@@ -326,20 +317,23 @@ export default function CampaignPlanPage() {
   const [saving, setSaving] = useState(false)
   const [plan, setPlan] = useState<CampaignPlan | null>(null)
   const [campaign, setCampaign] = useState<Campaign | null>(null)
-  const [editingDateTime, setEditingDateTime] = useState<{ postIndex: number; field: 'date' | 'time' } | null>(null)
-  const [editDateTimeValue, setEditDateTimeValue] = useState<string>('')
   const [generatingPosts, setGeneratingPosts] = useState(false)
   const [generationProgress, setGenerationProgress] = useState({ current: 0, total: 0 })
+  const [generatingPlan, setGeneratingPlan] = useState(false)
   const [planApproved, setPlanApproved] = useState(false)
   const hasLoadedPlan = React.useRef(false)
-  const [carouselApi, setCarouselApi] = useState<CarouselApi>()
-  const [currentSlide, setCurrentSlide] = useState(0)
   const [postDecisions, setPostDecisions] = useState<Map<number, 'accept' | 'discard'>>(new Map())
   const [savedPostDecisions, setSavedPostDecisions] = useState<Map<number, 'accept' | 'discard'>>(new Map())
   const [savedDescription, setSavedDescription] = useState<string>('')
   const [showUnsavedChangesDialog, setShowUnsavedChangesDialog] = useState(false)
   const [pendingNavigation, setPendingNavigation] = useState<string | null>(null)
   const [selectedPostIndex, setSelectedPostIndex] = React.useState<number | null>(null)
+  const [currentView, setCurrentView] = React.useState<'summary' | 'calendar' | 'post'>('summary')
+  const [, setIsAutoSaving] = React.useState(false)
+  const [, setIsSaved] = React.useState(false)
+  const [bulkActionDialog, setBulkActionDialog] = React.useState<{ open: boolean; action: 'approve' | 'discard' | 'clear'; count: number }>({ open: false, action: 'approve', count: 0 })
+  const autosaveTimeoutRef = React.useRef<NodeJS.Timeout | null>(null)
+  const lastSavedStateRef = React.useRef<string>('')
   
   // Get connected social accounts
   const { socialAccounts: allSocialAccounts } = useSocialAccounts()
@@ -482,21 +476,47 @@ export default function CampaignPlanPage() {
                 theme: Array.isArray(post.theme) ? post.theme[0] || '' : post.theme || '',
                 primaryPurpose: Array.isArray(post.primaryPurpose) ? post.primaryPurpose[0] || '' : post.primaryPurpose || '',
                 toneOfVoice: Array.isArray(post.toneOfVoice) ? post.toneOfVoice[0] || '' : post.toneOfVoice || '',
+                format: Array.isArray(post.format) ? post.format[0] || '' : post.format || '',
                 includeHashtags: typeof post.includeHashtags === 'boolean' ? post.includeHashtags : undefined,
               }))
             }
             setPlan(normalizedPlan)
             // Load saved postDecisions if they exist
-            if (data.postDecisions) {
-              const decisionsMap = new Map<number, 'accept' | 'discard'>()
-              Object.entries(data.postDecisions).forEach(([index, decision]) => {
-                decisionsMap.set(parseInt(index), decision as 'accept' | 'discard')
+            // Only include decisions for posts that actually exist (filter out stale indices)
+            // Also validate that decision values are valid ('accept' or 'discard')
+            const decisionsMap = new Map<number, 'accept' | 'discard'>()
+            if (data.postDecisions && normalizedPlan.posts && normalizedPlan.posts.length > 0) {
+              // Ensure postDecisions is an object
+              const postDecisionsObj = typeof data.postDecisions === 'object' && data.postDecisions !== null
+                ? data.postDecisions
+                : {}
+              
+              Object.entries(postDecisionsObj).forEach(([indexStr, decision]) => {
+                // Skip if decision is null, undefined, or empty
+                if (!decision || typeof decision !== 'string') {
+                  return
+                }
+                
+                const index = parseInt(indexStr, 10)
+                // Only add decision if:
+                // 1. The index is a valid number
+                // 2. The post at this index still exists
+                // 3. The decision value is valid ('accept' or 'discard')
+                if (
+                  !isNaN(index) &&
+                  Number.isInteger(index) &&
+                  index >= 0 && 
+                  index < normalizedPlan.posts.length &&
+                  (decision === 'accept' || decision === 'discard')
+                ) {
+                  decisionsMap.set(index, decision as 'accept' | 'discard')
+                }
               })
-              setPostDecisions(decisionsMap)
-              setSavedPostDecisions(decisionsMap)
-            } else {
-              setSavedPostDecisions(new Map())
             }
+            // Always set both to ensure stale entries are cleared
+            // This ensures posts without decisions remain pending (not marked as discarded)
+            setPostDecisions(decisionsMap)
+            setSavedPostDecisions(decisionsMap)
             setSavedDescription(normalizedPlan.description)
             setLoading(false)
             return
@@ -512,56 +532,72 @@ export default function CampaignPlanPage() {
           // Get platforms from campaign settings or default
           const platforms = (campaign.settings?.platforms as string[] | undefined) || ['x', 'linkedin']
           
+          setGeneratingPlan(true)
           setLoading(true)
-          const generateResponse = await fetch(`/api/campaigns/${campaignId}/plan`, {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({
-              userId: user.uid,
-              workspaceId,
-              platforms,
-            }),
-          })
+          
+          try {
+            const generateResponse = await fetch(`/api/campaigns/${campaignId}/plan`, {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+              },
+              body: JSON.stringify({
+                userId: user.uid,
+                workspaceId,
+                platforms,
+              }),
+            })
 
-          if (generateResponse.ok) {
-            const generateData = await generateResponse.json()
-            // Normalize plan data: convert arrays to single values for single-selection fields
-            const normalizedPlan = {
-              ...generateData.plan,
-              // Handle backward compatibility: use description if available, fallback to strategy
-              description: generateData.plan.description || generateData.plan.strategy || '',
-              posts: generateData.plan.posts.map((post: {
-                scheduledFor: string;
-                suggestedTime?: string;
-                postStructure?: string | string[];
-                theme?: string | string[];
-                primaryPurpose?: string | string[];
-                toneOfVoice?: string | string[];
-                platforms?: string[];
-                format?: string[];
-                length?: string;
-                targetAudience?: string | string[];
-                includeHashtags?: boolean;
-              }) => ({
-                ...post,
-                postStructure: Array.isArray(post.postStructure) ? post.postStructure[0] || '' : post.postStructure || '',
-                theme: Array.isArray(post.theme) ? post.theme[0] || '' : post.theme || '',
-                primaryPurpose: Array.isArray(post.primaryPurpose) ? post.primaryPurpose[0] || '' : post.primaryPurpose || '',
-                toneOfVoice: Array.isArray(post.toneOfVoice) ? post.toneOfVoice[0] || '' : post.toneOfVoice || '',
-                includeHashtags: typeof post.includeHashtags === 'boolean' ? post.includeHashtags : undefined,
-              }))
+            if (generateResponse.ok) {
+              const generateData = await generateResponse.json()
+              // Normalize plan data: convert arrays to single values for single-selection fields
+              const normalizedPlan = {
+                ...generateData.plan,
+                // Handle backward compatibility: use description if available, fallback to strategy
+                description: generateData.plan.description || generateData.plan.strategy || '',
+                posts: generateData.plan.posts.map((post: {
+                  scheduledFor: string;
+                  suggestedTime?: string;
+                  postStructure?: string | string[];
+                  theme?: string | string[];
+                  primaryPurpose?: string | string[];
+                  toneOfVoice?: string | string[];
+                  platforms?: string[];
+                  format?: string[];
+                  length?: string;
+                  targetAudience?: string | string[];
+                  includeHashtags?: boolean;
+                }) => ({
+                  ...post,
+                  postStructure: Array.isArray(post.postStructure) ? post.postStructure[0] || '' : post.postStructure || '',
+                  theme: Array.isArray(post.theme) ? post.theme[0] || '' : post.theme || '',
+                  primaryPurpose: Array.isArray(post.primaryPurpose) ? post.primaryPurpose[0] || '' : post.primaryPurpose || '',
+                  toneOfVoice: Array.isArray(post.toneOfVoice) ? post.toneOfVoice[0] || '' : post.toneOfVoice || '',
+                  format: Array.isArray(post.format) ? post.format[0] || '' : post.format || '',
+                  includeHashtags: typeof post.includeHashtags === 'boolean' ? post.includeHashtags : undefined,
+                }))
+              }
+              setPlan(normalizedPlan)
+              setSavedDescription(normalizedPlan.description)
+              toast.success('Campaign plan generated successfully')
+            } else {
+              const errorData = await generateResponse.json().catch(() => ({}))
+              const errorMessage = errorData.error || errorData.message || 'Failed to generate plan'
+              throw new Error(errorMessage)
             }
-            setPlan(normalizedPlan)
-            setSavedDescription(normalizedPlan.description)
+          } catch (planError) {
+            console.error('Error generating plan:', planError)
+            const errorMessage = planError instanceof Error ? planError.message : 'Failed to generate campaign plan'
+            toast.error(errorMessage)
+            // Reset flag on error so user can retry
+            hasLoadedPlan.current = false
+            throw planError // Re-throw to be caught by outer catch
+          } finally {
+            setGeneratingPlan(false)
             setLoading(false)
-            toast.success('Campaign plan generated successfully')
-            return
-          } else {
-            const error = await generateResponse.json()
-            throw new Error(error.error || 'Failed to generate plan')
           }
+          
+          return
         } else {
           // Campaign doesn't have postFrequency - can't generate plan
           console.warn('Campaign does not have postFrequency, cannot generate plan')
@@ -580,18 +616,6 @@ export default function CampaignPlanPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [campaignId, user?.uid, workspaceId, campaign, workspaceLoading])
 
-  // Track carousel slide changes
-  useEffect(() => {
-    if (!carouselApi) {
-      return
-    }
-
-    setCurrentSlide(carouselApi.selectedScrollSnap())
-
-    carouselApi.on('select', () => {
-      setCurrentSlide(carouselApi.selectedScrollSnap())
-    })
-  }, [carouselApi])
 
   // Check if there are unsaved changes
   const hasUnsavedChanges = React.useMemo(() => {
@@ -609,6 +633,132 @@ export default function CampaignPlanPage() {
     
     return false
   }, [plan, postDecisions, savedPostDecisions, savedDescription])
+
+  // Autosave function with debouncing
+  const autoSave = React.useCallback(async () => {
+    if (!plan) return
+
+    // Filter postDecisions to only include decisions for posts that actually exist
+    // Also validate decision values are valid
+    const validDecisions = new Map<number, 'accept' | 'discard'>()
+    postDecisions.forEach((decision, index) => {
+      // Only include if:
+      // 1. Index is valid and within bounds
+      // 2. Decision value is valid ('accept' or 'discard')
+      if (
+        Number.isInteger(index) &&
+        index >= 0 && 
+        index < plan.posts.length &&
+        (decision === 'accept' || decision === 'discard')
+      ) {
+        validDecisions.set(index, decision)
+      }
+    })
+
+    // Create a state snapshot for comparison
+    const currentState = JSON.stringify({
+      description: plan.description,
+      posts: plan.posts,
+      postDecisions: Array.from(validDecisions.entries()).sort((a, b) => a[0] - b[0])
+    })
+
+    // Skip if nothing changed
+    if (currentState === lastSavedStateRef.current) {
+      return
+    }
+
+    setIsAutoSaving(true)
+    try {
+      // Convert validDecisions Map to object for storage
+      const postDecisionsObj: Record<string, 'accept' | 'discard'> = {}
+      validDecisions.forEach((decision, index) => {
+        postDecisionsObj[index.toString()] = decision
+      })
+      
+      const response = await fetch(`/api/campaigns/${campaignId}/plan`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ 
+          plan,
+          postDecisions: postDecisionsObj,
+        }),
+      })
+
+      if (!response.ok) {
+        // If plan is already approved (403), skip saving since it can't be modified
+        if (response.status === 403) {
+          const errorData = await response.json().catch(() => ({}))
+          if (errorData.error?.includes('already been approved')) {
+            console.log('Plan already approved, skipping autosave')
+            setIsAutoSaving(false)
+            return
+          }
+        }
+        // Don't show error toast for autosave, just log it
+        console.error('Autosave failed')
+        setIsSaved(false)
+        setIsAutoSaving(false)
+        return
+      }
+
+      // Update saved state after successful save
+      setSavedPostDecisions(validDecisions)
+      setSavedDescription(plan.description)
+      // Update postDecisions to remove any stale entries
+      setPostDecisions(validDecisions)
+      lastSavedStateRef.current = currentState
+      setIsSaved(true)
+    } catch (error) {
+      console.error('Error autosaving plan:', error)
+      setIsSaved(false)
+    } finally {
+      setIsAutoSaving(false)
+    }
+  }, [plan, postDecisions, campaignId])
+
+  // Autosave effect with debouncing
+  React.useEffect(() => {
+    if (!plan) {
+      lastSavedStateRef.current = ''
+      setIsSaved(false)
+      return
+    }
+
+    // Clear saved state when content changes (user is editing)
+    setIsSaved(false)
+
+    // Clear existing timeout
+    if (autosaveTimeoutRef.current) {
+      clearTimeout(autosaveTimeoutRef.current)
+    }
+
+    // Set new timeout for autosave (1 second debounce)
+    autosaveTimeoutRef.current = setTimeout(() => {
+      autoSave()
+    }, 1000)
+
+    // Cleanup
+    return () => {
+      if (autosaveTimeoutRef.current) {
+        clearTimeout(autosaveTimeoutRef.current)
+      }
+    }
+  }, [plan, postDecisions, autoSave])
+
+  // Initialize lastSavedStateRef when plan is first loaded
+  React.useEffect(() => {
+    if (plan && lastSavedStateRef.current === '') {
+      const initialState = JSON.stringify({
+        description: plan.description,
+        posts: plan.posts,
+        postDecisions: Array.from(postDecisions.entries()).sort((a, b) => a[0] - b[0])
+      })
+      lastSavedStateRef.current = initialState
+      setIsSaved(true)
+    }
+  }, [plan, postDecisions])
 
   // Navigation handler that checks for unsaved changes
   const handleNavigation = (url: string) => {
@@ -663,10 +813,86 @@ export default function CampaignPlanPage() {
     setPostDecisions(newDecisions)
   }
 
-  const handleDiscardPost = (index: number) => {
-    const newDecisions = new Map(postDecisions)
-    newDecisions.set(index, 'discard')
+  const handleDiscardPost = async (index: number) => {
+    if (!plan) return
+    
+    // Remove the post from the plan
+    const updatedPosts = plan.posts.filter((_, i) => i !== index)
+    const updatedPlan = { ...plan, posts: updatedPosts, estimatedPosts: updatedPosts.length }
+    setPlan(updatedPlan)
+    
+    // Clear decision for discarded post and reindex remaining decisions
+    const newDecisions = new Map<number, 'accept' | 'discard'>()
+    postDecisions.forEach((decision, oldIndex) => {
+      if (oldIndex < index) {
+        // Keep decisions for posts before the discarded one
+        newDecisions.set(oldIndex, decision)
+      } else if (oldIndex > index) {
+        // Shift decisions for posts after the discarded one
+        newDecisions.set(oldIndex - 1, decision)
+      }
+      // Skip the discarded post's decision
+    })
     setPostDecisions(newDecisions)
+    
+    // Clear selected post if it was the discarded one
+    if (selectedPostIndex === index) {
+      setSelectedPostIndex(null)
+      setCurrentView('summary')
+    } else if (selectedPostIndex !== null && selectedPostIndex > index) {
+      // Adjust selected index if it was after the discarded post
+      setSelectedPostIndex(selectedPostIndex - 1)
+    }
+    
+    // Save immediately to persist the change
+    try {
+      // Convert newDecisions Map to object for storage
+      const postDecisionsObj: Record<string, 'accept' | 'discard'> = {}
+      newDecisions.forEach((decision, idx) => {
+        postDecisionsObj[idx.toString()] = decision
+      })
+      
+      const response = await fetch(`/api/campaigns/${campaignId}/plan`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ 
+          plan: updatedPlan,
+          postDecisions: postDecisionsObj,
+        }),
+      })
+
+      if (!response.ok) {
+        // If plan is already approved (403), skip saving since it can't be modified
+        if (response.status === 403) {
+          const errorData = await response.json().catch(() => ({}))
+          if (errorData.error?.includes('already been approved')) {
+            toast.info('Plan is already approved and cannot be modified')
+            return
+          }
+        }
+        throw new Error('Failed to save plan')
+      }
+
+      // Update saved state after successful save
+      setSavedPostDecisions(newDecisions)
+      setSavedDescription(updatedPlan.description)
+      lastSavedStateRef.current = JSON.stringify({
+        description: updatedPlan.description,
+        posts: updatedPosts,
+        postDecisions: Array.from(newDecisions.entries()).sort((a, b) => a[0] - b[0])
+      })
+      setIsSaved(true)
+      
+      toast.success('Post discarded and removed')
+    } catch (error) {
+      console.error('Error saving plan after discard:', error)
+      toast.error('Failed to save changes. Please try again.')
+      // Revert the changes if save failed
+      setPlan(plan)
+      setPostDecisions(postDecisions)
+    }
   }
 
   const handleClearDecision = (index: number) => {
@@ -675,16 +901,182 @@ export default function CampaignPlanPage() {
     setPostDecisions(newDecisions)
   }
 
+  // Bulk operations
+  const handleApproveAll = () => {
+    if (!plan) return
+    
+    const pendingPosts = plan.posts
+      .map((_, index) => index)
+      .filter(index => !postDecisions.has(index))
+    
+    if (pendingPosts.length === 0) {
+      toast.info('No pending posts to approve')
+      return
+    }
+    
+    setBulkActionDialog({ open: true, action: 'approve', count: pendingPosts.length })
+  }
+
+  const confirmApproveAll = () => {
+    if (!plan) return
+    
+    const pendingPosts = plan.posts
+      .map((_, index) => index)
+      .filter(index => !postDecisions.has(index))
+    
+    const newDecisions = new Map(postDecisions)
+    pendingPosts.forEach(index => {
+      newDecisions.set(index, 'accept')
+    })
+    setPostDecisions(newDecisions)
+    
+    setPostDecisions(newDecisions)
+    
+    toast.success(`Approved ${pendingPosts.length} ${pendingPosts.length === 1 ? 'post' : 'posts'}`)
+    setBulkActionDialog({ open: false, action: 'approve', count: 0 })
+    
+    // Check validation using the updated decisions immediately (don't wait for state update)
+    const validationError = getPlanValidationError(newDecisions)
+    if (validationError) {
+      // Use setTimeout to show error after success toast
+      setTimeout(() => {
+        toast.error(validationError, { duration: 5000 })
+      }, 500)
+    }
+  }
+
+  const handleDiscardAll = async () => {
+    if (!plan) return
+    
+    const pendingPosts = plan.posts
+      .map((_, index) => index)
+      .filter(index => !postDecisions.has(index))
+    
+    if (pendingPosts.length === 0) {
+      toast.info('No pending posts to discard')
+      return
+    }
+    
+    setBulkActionDialog({ open: true, action: 'discard', count: pendingPosts.length })
+  }
+
+  const confirmDiscardAll = async () => {
+    if (!plan) return
+    
+    const pendingPosts = plan.posts
+      .map((_, index) => index)
+      .filter(index => !postDecisions.has(index))
+
+    // Remove all pending posts from the plan (discard them)
+    // Sort indices in descending order to avoid index shifting issues
+    const sortedIndices = [...pendingPosts].sort((a, b) => b - a)
+    
+    // Remove posts starting from the highest index
+    let updatedPosts = [...plan.posts]
+    sortedIndices.forEach(index => {
+      updatedPosts = updatedPosts.filter((_, i) => i !== index)
+    })
+    
+    // Reindex decisions for remaining posts
+    const newDecisions = new Map<number, 'accept' | 'discard'>()
+    postDecisions.forEach((decision, oldIndex) => {
+      // Count how many discarded posts come before this index
+      const discardedBefore = sortedIndices.filter(idx => idx < oldIndex).length
+      const newIndex = oldIndex - discardedBefore
+      if (newIndex >= 0) {
+        newDecisions.set(newIndex, decision)
+      }
+    })
+    
+    const updatedPlan = {
+      ...plan,
+      posts: updatedPosts,
+      estimatedPosts: updatedPosts.length
+    }
+    
+    setPlan(updatedPlan)
+    setPostDecisions(newDecisions)
+    
+    // Clear selected post if it was discarded
+    if (selectedPostIndex !== null && pendingPosts.includes(selectedPostIndex)) {
+      setSelectedPostIndex(null)
+    }
+    
+    toast.success(`Discarded ${pendingPosts.length} ${pendingPosts.length === 1 ? 'post' : 'posts'}`)
+    setBulkActionDialog({ open: false, action: 'discard', count: 0 })
+  }
+
+  const handleClearAll = () => {
+    if (!plan) return
+    
+    const postsWithDecisions = plan.posts
+      .map((_, index) => index)
+      .filter(index => postDecisions.has(index))
+    
+    if (postsWithDecisions.length === 0) {
+      toast.info('No posts to clear')
+      return
+    }
+    
+    setBulkActionDialog({ open: true, action: 'clear', count: postsWithDecisions.length })
+  }
+
+  const confirmClearAll = () => {
+    if (!plan) return
+    
+    const postsWithDecisions = plan.posts
+      .map((_, index) => index)
+      .filter(index => postDecisions.has(index))
+    
+    // Clear all decisions
+    const newDecisions = new Map<number, 'accept' | 'discard'>()
+    setPostDecisions(newDecisions)
+    
+    toast.success(`Cleared ${postsWithDecisions.length} ${postsWithDecisions.length === 1 ? 'post' : 'posts'}`)
+    setBulkActionDialog({ open: false, action: 'clear', count: 0 })
+  }
+
+  // Calculate pending posts count
+  const pendingPostsCount = plan 
+    ? plan.posts.filter((_, index) => !postDecisions.has(index)).length
+    : 0
+
+  // Calculate posts with decisions count (for Clear All button)
+  const postsWithDecisionsCount = plan
+    ? plan.posts.filter((_, index) => postDecisions.has(index)).length
+    : 0
+
   const savePlan = async (showToast = true) => {
     if (!plan) return
 
     try {
       setSaving(true)
       
-      // Convert postDecisions Map to object for storage
-      const postDecisionsObj: Record<string, 'accept' | 'discard'> = {}
+      // Filter postDecisions to only include decisions for posts that actually exist
+      // Also validate decision values are valid
+      const validDecisions = new Map<number, 'accept' | 'discard'>()
       postDecisions.forEach((decision, index) => {
-        postDecisionsObj[index.toString()] = decision
+        // Only include if:
+        // 1. Index is valid and within bounds
+        // 2. Decision value is valid ('accept' or 'discard')
+        if (
+          Number.isInteger(index) &&
+          index >= 0 && 
+          index < plan.posts.length &&
+          (decision === 'accept' || decision === 'discard')
+        ) {
+          validDecisions.set(index, decision)
+        }
+      })
+      
+      // Convert validDecisions Map to object for storage
+      // Only save decisions for posts that actually exist
+      const postDecisionsObj: Record<string, 'accept' | 'discard'> = {}
+      validDecisions.forEach((decision, index) => {
+        // Double-check index is still valid before saving
+        if (Number.isInteger(index) && index >= 0 && index < plan.posts.length) {
+          postDecisionsObj[index.toString()] = decision
+        }
       })
       
       const response = await fetch(`/api/campaigns/${campaignId}/plan`, {
@@ -718,8 +1110,20 @@ export default function CampaignPlanPage() {
       }
 
       // Update saved state after successful save
-      setSavedPostDecisions(new Map(postDecisions))
+      // Update saved state with only valid decisions
+      setSavedPostDecisions(validDecisions)
       setSavedDescription(plan.description)
+      // Update postDecisions to remove any stale entries
+      setPostDecisions(validDecisions)
+      
+      // Update lastSavedStateRef for autosave tracking
+      const currentState = JSON.stringify({
+        description: plan.description,
+        posts: plan.posts,
+        postDecisions: Array.from(validDecisions.entries()).sort((a, b) => a[0] - b[0])
+      })
+      lastSavedStateRef.current = currentState
+      setIsSaved(true)
 
       if (showToast) {
         toast.success('Plan saved successfully')
@@ -757,45 +1161,29 @@ export default function CampaignPlanPage() {
     setPlan({ ...plan, posts: updatedPosts })
   }
 
-  const deletePost = (index: number) => {
-    if (!plan) return
-    
-    const updatedPosts = plan.posts.filter((_, i) => i !== index)
-    setPlan({ ...plan, posts: updatedPosts, estimatedPosts: updatedPosts.length })
-    
-    // Clear decision for deleted post and reindex remaining decisions
-    const newDecisions = new Map<number, 'accept' | 'discard'>()
-    postDecisions.forEach((decision, oldIndex) => {
-      if (oldIndex < index) {
-        // Keep decisions for posts before the deleted one
-        newDecisions.set(oldIndex, decision)
-      } else if (oldIndex > index) {
-        // Shift decisions for posts after the deleted one
-        newDecisions.set(oldIndex - 1, decision)
-      }
-      // Skip the deleted post's decision
-    })
-    setPostDecisions(newDecisions)
-  }
-
   const addPost = () => {
     if (!plan || !campaign) return
     
     const newPost: PlannedPost = {
       scheduledFor: new Date(campaign.startDate).toISOString(),
       suggestedTime: '09:00',
-      postStructure: 'Hook → Value → CTA', // Single selection
-      format: ['Text'],
-      theme: 'Product Education', // Single selection
-      platforms: ['x'],
-      length: 'Medium (1-2 paragraphs)',
-      targetAudience: [campaign.settings?.targetAudience || 'General audience'],
-      primaryPurpose: 'Educate', // Single selection
-      toneOfVoice: 'Professional', // Single selection
-      includeHashtags: campaign.settings?.includeHashtags === 'always' ? true : campaign.settings?.includeHashtags === 'never' ? false : undefined,
+      postStructure: '', // Empty
+      format: '', // Empty
+      theme: '', // Empty
+      platforms: [], // Empty array
+      length: '', // Empty
+      targetAudience: [], // Empty array
+      primaryPurpose: '', // Empty
+      toneOfVoice: '', // Empty
+      includeHashtags: undefined, // Empty
     }
     
+    const newIndex = plan.posts.length
     setPlan({ ...plan, posts: [...plan.posts, newPost], estimatedPosts: plan.posts.length + 1 })
+    
+    // Navigate to the newly added post
+    setSelectedPostIndex(newIndex)
+    setCurrentView('post')
   }
 
   // Check if all posts have been resolved (either accepted or discarded)
@@ -807,11 +1195,121 @@ export default function CampaignPlanPage() {
     })
   }
 
-  // Validate that all posts have all required fields filled
-  const isPlanValid = (): boolean => {
+  // Check if there's at least one accepted post
+  const hasAcceptedPosts = (): boolean => {
     if (!plan || plan.posts.length === 0) return false
+    return plan.posts.some((_, index) => {
+      const decision = postDecisions.get(index)
+      return decision === 'accept'
+    })
+  }
+
+  // Helper function to validate media requirements for a planned post
+  const validatePostMediaRequirements = (post: PlannedPost): { valid: boolean; error?: string } => {
+    if (!post.platforms || post.platforms.length === 0) {
+      return { valid: true } // No platforms means no media requirement check needed
+    }
+
+    const formatValue = Array.isArray(post.format) ? post.format[0] || '' : (post.format || '')
+    const formatLower = formatValue.toLowerCase().trim()
     
-    return plan.posts.every(post => {
+    // Check for image formats: "Text+Image", "Text + Image", "Image", "Text+image", etc.
+    // More explicit checks to handle all variations
+    const normalizedFormat = formatLower.replace(/\s+/g, '') // Remove all whitespace for comparison
+    const hasImageFormat = 
+      formatLower.includes('image') || 
+      normalizedFormat === 'text+image' ||
+      normalizedFormat === 'image' ||
+      formatValue === 'Text+Image' || // Also check original case
+      formatValue === 'Text + Image'
+    
+    // Check for video formats: "Video", "Text+Video", etc.
+    const hasVideoFormat = formatLower.includes('video') || normalizedFormat === 'video'
+    const hasMediaFormat = hasImageFormat || hasVideoFormat
+
+    // Check each platform for media requirements
+    for (const platformOrId of post.platforms) {
+      if (!platformOrId || !platformOrId.trim()) continue
+
+      // Resolve platform name - could be account ID or platform name
+      let platformName: string
+      // Try to find account by ID or platform name
+      const account = socialAccounts?.find(acc => acc.id === platformOrId || acc.platform === platformOrId)
+      if (account) {
+        platformName = account.platform
+      } else {
+        // Check if it's already a known platform name (common platform names)
+        const knownPlatforms = ['x', 'twitter', 'linkedin', 'facebook', 'instagram', 'threads', 'youtube', 'tiktok', 'pinterest', 'reddit']
+        const isKnownPlatform = knownPlatforms.includes(platformOrId.toLowerCase().trim())
+        if (isKnownPlatform) {
+          platformName = platformOrId
+        } else {
+          // If it's not a known platform and we can't find the account, skip validation for this platform
+          // (it might be an account ID that hasn't loaded yet, or an invalid platform)
+          continue
+        }
+      }
+
+      const platformLower = platformName.toLowerCase().trim()
+      
+      // Check if platform requires media
+      if (isMediaRequired(platformLower)) {
+        const requiredTypes = getRequiredMediaTypes(platformLower)
+        const specs = getPlatformSpecs(platformLower)
+        
+        if (!specs) continue // Skip if platform not found in specs
+
+        // Check if format matches required media types
+        let formatMeetsRequirement = false
+        
+        // Check if platform requires ONLY video (not image)
+        const requiresOnlyVideo = requiredTypes.includes('video') && !requiredTypes.includes('image')
+        
+        if (requiresOnlyVideo) {
+          // Platform requires video only (TikTok, YouTube)
+          formatMeetsRequirement = hasVideoFormat
+        } else if (requiredTypes.includes('image')) {
+          // Platform requires image (Pinterest, Instagram) - can be satisfied by image OR video format
+          formatMeetsRequirement = hasImageFormat || hasVideoFormat
+        } else {
+          // Platform requires some media but we don't know which type
+          formatMeetsRequirement = hasMediaFormat
+        }
+
+        if (!formatMeetsRequirement) {
+          const displayName = specs.displayName
+          const requiredTypesStr = requiredTypes.length > 0 
+            ? requiredTypes.join(' or ')
+            : 'media'
+          
+          return {
+            valid: false,
+            error: `${displayName} requires ${requiredTypesStr}, but post format is "${formatValue}". Please select a format that includes ${requiredTypesStr}.`
+          }
+        }
+      }
+    }
+
+    return { valid: true }
+  }
+
+  // Get validation error message for plan
+  const getPlanValidationError = (decisionsOverride?: Map<number, 'accept' | 'discard'>): string | null => {
+    if (!plan || plan.posts.length === 0) return 'No posts in plan'
+    
+    // Use override decisions if provided, otherwise use current state
+    const decisionsToUse = decisionsOverride || postDecisions
+    
+    // Get all accepted posts with their indices
+    const acceptedPostsWithIndices = plan.posts
+      .map((post, index) => ({ post, index }))
+      .filter(({ index }) => decisionsToUse.get(index) === 'accept')
+    
+    // If no accepted posts, return error
+    if (acceptedPostsWithIndices.length === 0) return 'No accepted posts to generate'
+    
+    // Validate only accepted posts
+    for (const { post, index } of acceptedPostsWithIndices) {
       // Helper to get string value (handles both string and array)
       const getStringValue = (value: string | string[] | undefined): string => {
         if (!value) return ''
@@ -819,43 +1317,71 @@ export default function CampaignPlanPage() {
         return value
       }
       
+      const postNumber = index + 1
+      
       // Check all required fields
       // Structure: string (single selection, but may come as array)
       const structureValue = getStringValue(post.postStructure)
-      const hasStructure = structureValue.trim() !== ''
+      if (!structureValue.trim()) return `Post ${postNumber} is missing post structure`
       
-      // Format: string[] (array, must have at least one)
-      const hasFormat = Array.isArray(post.format) && post.format.length > 0 && post.format.some(f => f && f.trim() !== '')
+      // Format: string (single selection)
+      const formatValue = Array.isArray(post.format) ? post.format[0] || '' : (post.format || '')
+      if (!formatValue.trim()) return `Post ${postNumber} is missing format`
       
       // Theme: string (single selection, but may come as array)
       const themeValue = getStringValue(post.theme)
-      const hasTheme = themeValue.trim() !== ''
+      if (!themeValue.trim()) return `Post ${postNumber} is missing theme`
       
       // Platforms: string[] (array, must have at least one)
       const hasPlatforms = Array.isArray(post.platforms) && post.platforms.length > 0 && post.platforms.some(p => p && p.trim() !== '')
+      if (!hasPlatforms) {
+        const formatLower = formatValue.toLowerCase()
+        if (formatLower === 'text-only') {
+          return `Post ${postNumber} has no platforms selected. Text-only format requires at least one platform that doesn't require media (e.g., X, LinkedIn, Facebook, Threads, Reddit).`
+        }
+        return `Post ${postNumber} is missing platforms`
+      }
       
       // Length: string
-      const hasLength = post.length && typeof post.length === 'string' && post.length.trim() !== ''
+      if (!post.length || typeof post.length !== 'string' || !post.length.trim()) {
+        return `Post ${postNumber} is missing length`
+      }
       
       // Target Audience: string[] (array, must have at least one)
       const hasAudience = Array.isArray(post.targetAudience) && post.targetAudience.length > 0 && post.targetAudience.some(a => a && a.trim() !== '')
+      if (!hasAudience) return `Post ${postNumber} is missing target audience`
       
       // Primary Purpose: string (single selection, but may come as array)
       const purposeValue = getStringValue(post.primaryPurpose)
-      const hasPurpose = purposeValue.trim() !== ''
+      if (!purposeValue.trim()) return `Post ${postNumber} is missing primary purpose`
       
       // Tone of Voice: string (single selection, but may come as array)
       const toneValue = getStringValue(post.toneOfVoice)
-      const hasTone = toneValue.trim() !== ''
+      if (!toneValue.trim()) return `Post ${postNumber} is missing tone of voice`
       
       // Scheduled For: string (ISO date string)
-      const hasScheduledFor = post.scheduledFor && typeof post.scheduledFor === 'string' && post.scheduledFor.trim() !== ''
+      if (!post.scheduledFor || typeof post.scheduledFor !== 'string' || !post.scheduledFor.trim()) {
+        return `Post ${postNumber} is missing scheduled date`
+      }
       
       // Suggested Time: string (time string)
-      const hasSuggestedTime = post.suggestedTime && typeof post.suggestedTime === 'string' && post.suggestedTime.trim() !== ''
+      if (!post.suggestedTime || typeof post.suggestedTime !== 'string' || !post.suggestedTime.trim()) {
+        return `Post ${postNumber} is missing suggested time`
+      }
       
-      return hasStructure && hasFormat && hasTheme && hasPlatforms && hasLength && hasAudience && hasPurpose && hasTone && hasScheduledFor && hasSuggestedTime
-    })
+      // Validate media requirements based on platform specs
+      const mediaValidation = validatePostMediaRequirements(post)
+      if (!mediaValidation.valid && mediaValidation.error) {
+        return `Post ${postNumber}: ${mediaValidation.error}`
+      }
+    }
+    
+    return null
+  }
+
+  // Validate that all accepted posts have all required fields filled
+  const isPlanValid = (): boolean => {
+    return getPlanValidationError() === null
   }
 
   const approveAndGenerate = async () => {
@@ -895,8 +1421,17 @@ export default function CampaignPlanPage() {
       const errors: string[] = []
 
       // Create generation promises only for accepted posts
+      // Add staggered delays to avoid rate limiting when generating multiple posts
       const generationPromises = acceptedPosts.map(async ({ planPost, index }) => {
         try {
+          // Stagger requests: add delay based on index to avoid thundering herd
+          // Delay increases with index: 0ms, 500ms, 1000ms, 1500ms, etc.
+          // This helps avoid hitting rate limits when generating many posts
+          if (index > 0) {
+            const delay = Math.min(index * 500, 5000); // Max 5 second delay
+            await new Promise(resolve => setTimeout(resolve, delay));
+          }
+
           // Log what we're sending for debugging
           console.log(`📤 Sending planPost ${index + 1}:`, {
             postStructure: planPost.postStructure,
@@ -918,6 +1453,7 @@ export default function CampaignPlanPage() {
               userId: user.uid,
               workspaceId,
               planPost, // Pass single planned post with all its details
+              postIndex: index, // Pass index for rate limiting/staggering
             }),
           })
 
@@ -997,6 +1533,55 @@ export default function CampaignPlanPage() {
   }
 
 
+  // Convert planned posts to a format compatible with sidebar
+  // For plan page, we'll show planned posts with their specifications
+  // Must be defined before early returns to avoid hook order issues
+  const plannedPostsForSidebar = React.useMemo(() => {
+    if (!plan?.posts) return []
+    return plan.posts.map((post, index) => {
+      // Extract date part from scheduledFor (handle both ISO strings and Date objects)
+      const scheduledDate = new Date(post.scheduledFor)
+      const dateStr = scheduledDate.toISOString().split('T')[0] // Get YYYY-MM-DD
+      const timeStr = post.suggestedTime || '09:00'
+      const combinedDateTime = new Date(`${dateStr}T${timeStr}`)
+      
+      return {
+        id: `planned-${index}`,
+        scheduledFor: combinedDateTime,
+        content: {
+          text: `${post.postStructure || 'Post'} - ${post.theme || 'Theme'} - ${post.primaryPurpose || 'Purpose'}`,
+        },
+      }
+    })
+  }, [plan?.posts])
+
+  // Convert postDecisions (Map<number, 'accept' | 'discard'>) to reviewDecisions format (Map<string, 'approve' | 'draft' | 'discard'>)
+  // Map 'accept' to 'approve' for compatibility with sidebar
+  // Must be defined before early returns to avoid hook order issues
+  const sidebarDecisions = React.useMemo(() => {
+    const decisions = new Map<string, 'approve' | 'draft' | 'discard'>()
+    if (!plan?.posts) return decisions
+    
+    postDecisions.forEach((decision, index) => {
+      // Only convert decisions for posts that actually exist
+      // Validate that the index is valid and the decision value is valid
+      if (
+        !isNaN(index) &&
+        index >= 0 &&
+        index < plan.posts.length &&
+        (decision === 'accept' || decision === 'discard')
+      ) {
+        const postId = `planned-${index}`
+        if (decision === 'accept') {
+          decisions.set(postId, 'approve')
+        } else if (decision === 'discard') {
+          decisions.set(postId, 'discard')
+        }
+      }
+    })
+    return decisions
+  }, [postDecisions, plan?.posts])
+
   if (planApproved) {
     return (
       <div className="container mx-auto px-4 py-8">
@@ -1056,22 +1641,12 @@ export default function CampaignPlanPage() {
     )
   }
 
-
-  // Convert planned posts to a format compatible with sidebar
-  // For plan page, we'll show planned posts with their specifications
-  const plannedPostsForSidebar = plan?.posts?.map((post, index) => ({
-    id: `planned-${index}`,
-    scheduledFor: new Date(post.scheduledFor + 'T' + (post.suggestedTime || '09:00')),
-    content: {
-      text: `${post.postStructure || 'Post'} - ${post.theme || 'Theme'} - ${post.primaryPurpose || 'Purpose'}`,
-    },
-  })) || []
-
   // Handle sidebar post selection
   const handlePostSelect = (postId: string | null) => {
     if (postId && postId.startsWith('planned-')) {
       const index = parseInt(postId.replace('planned-', ''))
       setSelectedPostIndex(index)
+      setCurrentView('post')
     } else {
       setSelectedPostIndex(null)
     }
@@ -1079,6 +1654,14 @@ export default function CampaignPlanPage() {
 
   const handleCalendarSelect = () => {
     setSelectedPostIndex(null)
+    setCurrentView('calendar')
+  }
+
+  const handleViewChange = (view: 'summary' | 'calendar' | 'post') => {
+    setCurrentView(view)
+    if (view !== 'post') {
+      setSelectedPostIndex(null)
+    }
   }
 
   return (
@@ -1092,742 +1675,728 @@ export default function CampaignPlanPage() {
         showCalendar={true}
         title="Campaign Plan"
         subtitle={`${campaign?.name || 'Campaign'} • ${plan?.posts?.length || 0} planned posts`}
+        showNavigation={true}
+        currentView={currentView}
+        onViewChange={handleViewChange}
+        onBack={() => handleNavigation(`/workspace/${workspaceId}/campaigns/${campaignId}`)}
+        backLabel="Back to Campaign"
+        reviewDecisions={sidebarDecisions}
+        onAddPost={addPost}
+        onApproveAll={handleApproveAll}
+        onDiscardAll={handleDiscardAll}
+        onClearAll={handleClearAll}
+        pendingPostsCount={pendingPostsCount}
+        postsWithDecisionsCount={postsWithDecisionsCount}
       />
 
       {/* Main Content */}
       <div className="flex-1 overflow-auto">
         <div className="container mx-auto px-4 py-8 pb-32 max-w-7xl">
-      <div className="mb-6">
-        <Button
-          variant="ghost"
-          onClick={() => handleNavigation(`/workspace/${workspaceId}/campaigns/${campaignId}`)}
-          className="mb-4"
-        >
-          <ArrowLeft className="h-4 w-4 mr-2" />
-          Back to Campaign
-        </Button>
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-3xl font-bold text-palette-navy mb-2">Campaign Plan</h1>
-            <p className="text-gray-600">{campaign.name}</p>
-          </div>
-          <div className="flex gap-2">
-            <Button
-              onClick={() => savePlan()}
-              disabled={saving}
-              className="bg-palette-gold text-palette-navy hover:bg-palette-gold/90 font-semibold shadow-sm hover:shadow-md transition-all"
-            >
-              {saving ? (
-                <>
-                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                  Saving...
-                </>
-              ) : (
-                <>
-                  <Save className="h-4 w-4 mr-2" />
-                  Save Changes
-                </>
-              )}
-            </Button>
-          </div>
-        </div>
-      </div>
-
-      <div className="space-y-1">
-        {/* Campaign Description - First Row */}
-        <Card className="border-0 shadow-none">
-          <CardHeader className="pb-2">
-            <CardTitle className="flex items-center gap-2 text-lg">
-              <Sparkles className="h-5 w-5 text-yellow-500" />
-              Campaign Description
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="pt-0">
-            <Textarea
-              value={plan.description}
-              onChange={(e) => setPlan({ ...plan, description: e.target.value })}
-              className="min-h-[120px] text-sm leading-relaxed resize-none border-gray-200 bg-white/60 focus:border-palette-gold focus:ring-palette-gold/20"
-              placeholder="Describe your campaign and approach..."
-            />
-          </CardContent>
-        </Card>
-
-        {/* Post Typology Summary - Moved below Campaign Description */}
-        <div>
-          <div className="pb-3 mb-4">
-            <h2 className="flex items-center gap-2 text-lg font-bold text-palette-navy">
-              <Layout className="h-5 w-5 text-palette-navy" />
-              Post Typology Summary
-            </h2>
-          </div>
-          <div>
-            {(() => {
-              // Calculate typology summaries
-              const structureCounts: Record<string, number> = {}
-              const themeCounts: Record<string, number> = {}
-              const purposeCounts: Record<string, number> = {}
-              const toneCounts: Record<string, number> = {}
-              const platformCounts: Record<string, number> = {}
-              
-              plan.posts.forEach(post => {
-                // Count structures
-                const structure = Array.isArray(post.postStructure) ? post.postStructure[0] : post.postStructure || 'Unknown'
-                structureCounts[structure] = (structureCounts[structure] || 0) + 1
-                
-                // Count themes
-                const theme = Array.isArray(post.theme) ? post.theme[0] : post.theme || 'Unknown'
-                themeCounts[theme] = (themeCounts[theme] || 0) + 1
-                
-                // Count purposes
-                const purpose = Array.isArray(post.primaryPurpose) ? post.primaryPurpose[0] : post.primaryPurpose || 'Unknown'
-                purposeCounts[purpose] = (purposeCounts[purpose] || 0) + 1
-                
-                // Count tones
-                const tone = Array.isArray(post.toneOfVoice) ? post.toneOfVoice[0] : post.toneOfVoice || 'Unknown'
-                toneCounts[tone] = (toneCounts[tone] || 0) + 1
-                
-                // Count platforms
-                // Handle both account IDs and platform names for backward compatibility
-                if (Array.isArray(post.platforms)) {
-                  post.platforms.forEach(platformOrId => {
-                    // Check if it's an account ID by looking it up in socialAccounts
-                    const account = socialAccounts.find(acc => acc.id === platformOrId)
-                    const platform = account ? account.platform : platformOrId
-                    platformCounts[platform] = (platformCounts[platform] || 0) + 1
-                  })
-                }
-              })
-              
-              return (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-                {/* Structure Summary */}
-                <div className="p-4 rounded-lg bg-white border border-gray-300">
-                  <div className="flex items-center gap-2 mb-3">
-                    <Layout className="h-4 w-4 text-palette-navy" />
-                    <h4 className="text-sm font-bold text-palette-navy">Structure</h4>
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    {Object.entries(structureCounts).map(([structure, count]) => (
-                      <span
-                        key={structure}
-                        className="px-3 py-1.5 bg-gray-50 text-gray-800 rounded-lg text-xs font-semibold border border-gray-300 shadow-sm hover:shadow-md transition-shadow"
-                      >
-                        {structure} <span className="font-bold text-palette-navy">({count})</span>
-                      </span>
-                    ))}
-                  </div>
-                </div>
-                
-                {/* Theme Summary */}
-                <div className="p-4 rounded-lg bg-white border border-gray-300">
-                  <div className="flex items-center gap-2 mb-3">
-                    <Palette className="h-4 w-4 text-palette-navy" />
-                    <h4 className="text-sm font-bold text-palette-navy">Theme</h4>
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    {Object.entries(themeCounts).map(([theme, count]) => (
-                      <span
-                        key={theme}
-                        className="px-3 py-1.5 bg-gray-50 text-gray-800 rounded-lg text-xs font-semibold border border-gray-300 shadow-sm hover:shadow-md transition-shadow"
-                      >
-                        {theme} <span className="font-bold text-palette-navy">({count})</span>
-                      </span>
-                    ))}
-                  </div>
-                </div>
-                
-                {/* Purpose Summary */}
-                <div className="p-4 rounded-lg bg-white border border-gray-300">
-                  <div className="flex items-center gap-2 mb-3">
-                    <Target className="h-4 w-4 text-palette-navy" />
-                    <h4 className="text-sm font-bold text-palette-navy">Purpose</h4>
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    {Object.entries(purposeCounts).map(([purpose, count]) => (
-                      <span
-                        key={purpose}
-                        className="px-3 py-1.5 bg-gray-50 text-gray-800 rounded-lg text-xs font-semibold border border-gray-300 shadow-sm hover:shadow-md transition-shadow"
-                      >
-                        {purpose} <span className="font-bold text-palette-navy">({count})</span>
-                      </span>
-                    ))}
-                  </div>
-                </div>
-                
-                {/* Tone Summary */}
-                <div className="p-4 rounded-lg bg-white border border-gray-300">
-                  <div className="flex items-center gap-2 mb-3">
-                    <MessageSquare className="h-4 w-4 text-palette-navy" />
-                    <h4 className="text-sm font-bold text-palette-navy">Tone</h4>
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    {Object.entries(toneCounts).map(([tone, count]) => (
-                      <span
-                        key={tone}
-                        className="px-3 py-1.5 bg-gray-50 text-gray-800 rounded-lg text-xs font-semibold border border-gray-300 shadow-sm hover:shadow-md transition-shadow"
-                      >
-                        {tone} <span className="font-bold text-palette-navy">({count})</span>
-                      </span>
-                    ))}
-                  </div>
-                </div>
-                
-                {/* Platform Summary */}
-                <div className="p-4 rounded-lg bg-white border border-gray-300">
-                  <div className="flex items-center gap-2 mb-3">
-                    <Target className="h-4 w-4 text-palette-navy" />
-                    <h4 className="text-sm font-bold text-palette-navy">Platforms</h4>
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    {Object.entries(platformCounts).map(([platform, count]) => {
-                      const platformLabel = PLATFORM_OPTIONS.find(p => p.value === platform)?.label || platform
-                      return (
-                        <span
-                          key={platform}
-                          className="px-3 py-1.5 bg-gray-50 text-gray-800 rounded-lg text-xs font-semibold border border-gray-300 shadow-sm hover:shadow-md transition-shadow"
-                        >
-                          {platformLabel} <span className="font-bold text-palette-navy">({count})</span>
-                        </span>
-                      )
-                    })}
-                  </div>
-                </div>
-                
-                {/* Format Summary */}
-                <div className="p-4 rounded-lg bg-white border border-gray-300">
-                  <div className="flex items-center gap-2 mb-3">
-                    <FileText className="h-4 w-4 text-palette-navy" />
-                    <h4 className="text-sm font-bold text-palette-navy">Format</h4>
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    <span className="px-3 py-1.5 bg-gray-50 text-gray-800 rounded-lg text-xs font-semibold border border-gray-300 shadow-sm">
-                      Text <span className="font-bold text-palette-navy">({plan.posts.length})</span>
-                    </span>
-                  </div>
-                </div>
+          {/* Header */}
+          <div className="mb-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <h1 className="text-3xl font-bold text-palette-navy mb-2">Campaign Plan</h1>
+                <p className="text-gray-600">{campaign.name}</p>
               </div>
-              )
-            })()}
+            </div>
           </div>
-        </div>
 
-        {/* Planned Posts - Fourth Row */}
-        <Card className="border-0 shadow-none">
-            <CardHeader>
-              <div className="flex items-center justify-between">
-                <CardTitle className="flex items-center gap-2">
-                  <Calendar className="h-5 w-5 text-palette-navy" />
-                  Planned Posts ({plan.posts.length})
-                </CardTitle>
-                <Button 
-                  onClick={addPost} 
-                  size="sm"
-                  className="bg-palette-gold text-palette-navy hover:bg-palette-gold/90 font-semibold shadow-sm hover:shadow-md transition-all"
-                >
-                  <Plus className="h-4 w-4 mr-2" />
-                  Add Post
-                </Button>
-              </div>
-            </CardHeader>
-            {/* Dot Navigation */}
-            {plan.posts.length > 0 && (
-              <div className="flex items-center justify-center gap-2 px-12 pb-4">
-                {plan.posts.map((_, index) => {
-                  const decision = postDecisions.get(index)
-                  const isActive = currentSlide === index
-                  
-                  return (
-                    <button
-                      key={index}
-                      onClick={() => carouselApi?.scrollTo(index)}
-                      className={`relative flex items-center justify-center transition-all ${
-                        isActive
-                          ? 'h-8 w-8'
-                          : 'h-2.5 w-2.5'
-                      }`}
-                      aria-label={`Go to post ${index + 1}`}
-                    >
-                      {decision === 'accept' ? (
-                        <CheckCircle2 className={`${isActive ? 'h-6 w-6' : 'h-3 w-3'} text-green-600`} />
-                      ) : decision === 'discard' ? (
-                        <XCircle className={`${isActive ? 'h-6 w-6' : 'h-3 w-3'} text-red-600`} />
-                      ) : (
-                        <div className={`h-2.5 w-2.5 rounded-full transition-all ${
-                          isActive
-                            ? 'bg-palette-gold w-8 h-2.5'
-                            : 'bg-gray-300 hover:bg-gray-400'
-                        }`} />
-                      )}
-                    </button>
-                  )
-                })}
-              </div>
-            )}
-            <CardContent className="px-12">
-              <Carousel className="w-full" setApi={setCarouselApi}>
-                <CarouselContent className="-ml-2 md:-ml-4">
-                  {plan.posts.map((post, index) => {
-                    const isAccepted = postDecisions.get(index) === 'accept'
-                    const isDiscarded = postDecisions.get(index) === 'discard'
-                    const isBlocked = isAccepted || isDiscarded
+          {/* Render different views based on currentView */}
+          {currentView === 'summary' && (
+            <div className="space-y-6">
+              {/* Campaign Description */}
+              <Card className="border-0 shadow-none">
+                <CardHeader className="pb-2">
+                  <CardTitle className="flex items-center gap-2 text-lg">
+                    <Sparkles className="h-5 w-5 text-yellow-500" />
+                    Campaign Description
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="pt-0">
+                  <Textarea
+                    value={plan.description}
+                    onChange={(e) => setPlan({ ...plan, description: e.target.value })}
+                    className="min-h-[120px] text-sm leading-relaxed resize-none border-gray-200 bg-white/60 focus:border-palette-gold focus:ring-palette-gold/20"
+                    placeholder="Describe your campaign and approach..."
+                  />
+                </CardContent>
+              </Card>
+
+              {/* Post Typology Summary */}
+              <div>
+                <div className="pb-3 mb-4">
+                  <h2 className="flex items-center gap-2 text-lg font-bold text-palette-navy">
+                    <Layout className="h-5 w-5 text-palette-navy" />
+                    Post Typology Summary
+                  </h2>
+                </div>
+                <div>
+                  {(() => {
+                    // Calculate typology summaries
+                    const structureCounts: Record<string, number> = {}
+                    const themeCounts: Record<string, number> = {}
+                    const purposeCounts: Record<string, number> = {}
+                    const toneCounts: Record<string, number> = {}
+                    const platformCounts: Record<string, number> = {}
+                    const formatCounts: Record<string, number> = {}
+                    
+                    plan.posts.forEach(post => {
+                      // Count structures
+                      const structure = Array.isArray(post.postStructure) ? post.postStructure[0] : post.postStructure || 'Unknown'
+                      structureCounts[structure] = (structureCounts[structure] || 0) + 1
+                      
+                      // Count themes
+                      const theme = Array.isArray(post.theme) ? post.theme[0] : post.theme || 'Unknown'
+                      themeCounts[theme] = (themeCounts[theme] || 0) + 1
+                      
+                      // Count purposes
+                      const purpose = Array.isArray(post.primaryPurpose) ? post.primaryPurpose[0] : post.primaryPurpose || 'Unknown'
+                      purposeCounts[purpose] = (purposeCounts[purpose] || 0) + 1
+                      
+                      // Count tones
+                      const tone = Array.isArray(post.toneOfVoice) ? post.toneOfVoice[0] : post.toneOfVoice || 'Unknown'
+                      toneCounts[tone] = (toneCounts[tone] || 0) + 1
+                      
+                      // Count formats
+                      const format = Array.isArray(post.format) ? post.format[0] : post.format || 'Text-only'
+                      formatCounts[format] = (formatCounts[format] || 0) + 1
+                      
+                      // Count platforms
+                      // Handle both account IDs and platform names for backward compatibility
+                      if (Array.isArray(post.platforms)) {
+                        post.platforms.forEach(platformOrId => {
+                          // Check if it's an account ID by looking it up in socialAccounts
+                          const account = socialAccounts.find(acc => acc.id === platformOrId)
+                          const platform = account ? account.platform : platformOrId
+                          platformCounts[platform] = (platformCounts[platform] || 0) + 1
+                        })
+                      }
+                    })
+                    
                     return (
-                    <CarouselItem key={index} className="pl-6 md:pl-8 pt-4 basis-full">
-                      <Card className={`border-2 ${isAccepted ? 'border-green-200' : isDiscarded ? 'border-red-200' : 'border-gray-200 bg-gradient-to-br from-white to-gray-50/50'} shadow-md hover:shadow-lg transition-all duration-200 ${isBlocked ? '' : 'hover:border-palette-gold/30'} relative`}>
-                  {/* Post Number Badge */}
-                  <div className="absolute -top-3 -left-3 bg-palette-gold text-palette-navy rounded-full min-w-[2rem] h-8 px-2 flex items-center justify-center font-bold text-sm shadow-md border-2 border-white z-10">
-                    {index + 1}
-                  </div>
-                  <CardContent className="py-4 px-5">
-                    {/* Header: Date, Time, Delete */}
-                    <div className="flex items-center gap-3 mb-4 pb-4 border-b-2 border-gray-100">
-                      {/* Date chip or input */}
-                      {editingDateTime && editingDateTime.postIndex === index && editingDateTime.field === 'date' ? (
-                        <div className="relative">
-                          <Calendar className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-600" />
-                          <Input
-                            type="date"
-                            value={editDateTimeValue}
-                            onChange={(e) => setEditDateTimeValue(e.target.value)}
-                            onBlur={() => {
-                              if (editDateTimeValue) {
-                                const date = new Date(editDateTimeValue)
-                                const time = post.suggestedTime ? post.suggestedTime.split(':') : ['09', '00']
-                                date.setHours(parseInt(time[0]), parseInt(time[1]))
-                                updatePost(index, { scheduledFor: date.toISOString() })
-                              }
-                              setEditingDateTime(null)
-                            }}
-                            onKeyDown={(e) => {
-                              if (e.key === 'Enter' && editDateTimeValue) {
-                                const date = new Date(editDateTimeValue)
-                                const time = post.suggestedTime ? post.suggestedTime.split(':') : ['09', '00']
-                                date.setHours(parseInt(time[0]), parseInt(time[1]))
-                                updatePost(index, { scheduledFor: date.toISOString() })
-                                setEditingDateTime(null)
-                              }
-                              if (e.key === 'Escape') {
-                                setEditingDateTime(null)
-                              }
-                            }}
-                            className="hide-picker border-gray-300 bg-gray-100 h-7 text-xs w-auto rounded-full pl-7 pr-3 focus:ring-0 focus-visible:ring-0"
-                            autoFocus
-                            disabled={isBlocked}
-                          />
+                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                      {/* Structure Summary */}
+                      <div className="p-4 rounded-lg bg-white border border-gray-300">
+                        <div className="flex items-center gap-2 mb-3">
+                          <Layout className="h-4 w-4 text-palette-navy" />
+                          <h4 className="text-sm font-bold text-palette-navy">Structure</h4>
                         </div>
-                      ) : (
-                        <button
-                          onClick={() => {
-                            if (!isBlocked) {
-                              setEditDateTimeValue(new Date(post.scheduledFor).toISOString().split('T')[0])
-                              setEditingDateTime({ postIndex: index, field: 'date' })
-                            }
-                          }}
-                          disabled={isBlocked}
-                          className={`flex items-center gap-2 text-sm font-semibold rounded-lg px-4 py-2 transition-all border-2 ${isBlocked ? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed' : 'bg-palette-gold/10 text-palette-navy border-palette-gold/30 hover:bg-palette-gold/20 hover:border-palette-gold/50 hover:shadow-sm'}`}
-                          title={isBlocked ? (isAccepted ? "Post is accepted - clear to edit" : "Post is discarded - clear to edit") : "Click to edit date"}
-                        >
-                          <Calendar className={`h-4 w-4 ${isAccepted ? 'text-gray-400' : 'text-palette-gold'}`} />
-                          <span>
-                            {new Date(post.scheduledFor).toLocaleDateString('en-US', { 
-                              weekday: 'short',
-                              month: 'short', 
-                              day: 'numeric',
-                              year: 'numeric'
-                            })}
-                          </span>
-                        </button>
-                      )}
-
-                      {/* Time chip or input */}
-                      {editingDateTime && editingDateTime.postIndex === index && editingDateTime.field === 'time' ? (
-                        <div className="relative">
-                          <Clock className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-600" />
-                          <Input
-                            type="time"
-                            value={editDateTimeValue}
-                            onChange={(e) => setEditDateTimeValue(e.target.value)}
-                            onBlur={() => {
-                              if (editDateTimeValue) {
-                                const date = new Date(post.scheduledFor)
-                                const [hours, minutes] = editDateTimeValue.split(':')
-                                date.setHours(parseInt(hours), parseInt(minutes))
-                                updatePost(index, { 
-                                  scheduledFor: date.toISOString(),
-                                  suggestedTime: editDateTimeValue 
-                                })
-                              }
-                              setEditingDateTime(null)
-                            }}
-                            onKeyDown={(e) => {
-                              if (e.key === 'Enter' && editDateTimeValue) {
-                                const date = new Date(post.scheduledFor)
-                                const [hours, minutes] = editDateTimeValue.split(':')
-                                date.setHours(parseInt(hours), parseInt(minutes))
-                                updatePost(index, { 
-                                  scheduledFor: date.toISOString(),
-                                  suggestedTime: editDateTimeValue 
-                                })
-                                setEditingDateTime(null)
-                              }
-                              if (e.key === 'Escape') {
-                                setEditingDateTime(null)
-                              }
-                            }}
-                            className="hide-picker border-gray-300 bg-gray-100 h-7 text-xs w-auto rounded-full pl-7 pr-3 focus:ring-0 focus-visible:ring-0"
-                            autoFocus
-                            disabled={isBlocked}
-                          />
+                        <div className="flex flex-wrap gap-2">
+                          {Object.entries(structureCounts).map(([structure, count]) => (
+                            <span
+                              key={structure}
+                              className="px-3 py-1.5 bg-gray-50 text-gray-800 rounded-lg text-xs font-semibold border border-gray-300 shadow-sm hover:shadow-md transition-shadow"
+                            >
+                              {structure} <span className="font-bold text-palette-navy">({count})</span>
+                            </span>
+                          ))}
                         </div>
-                      ) : (
-                        <button
-                          onClick={() => {
-                            if (!isBlocked) {
-                              setEditDateTimeValue(post.suggestedTime || '09:00')
-                              setEditingDateTime({ postIndex: index, field: 'time' })
-                            }
-                          }}
-                          disabled={isBlocked}
-                          className={`flex items-center gap-2 text-sm font-semibold rounded-lg px-4 py-2 transition-all border-2 ${isBlocked ? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed' : 'bg-white text-palette-navy border-gray-300 hover:bg-gray-50 hover:border-gray-400 hover:shadow-sm'}`}
-                          title={isBlocked ? (isAccepted ? "Post is accepted - clear to edit" : "Post is discarded - clear to edit") : "Click to edit time"}
-                        >
-                          <Clock className={`h-4 w-4 ${isAccepted ? 'text-gray-400' : ''}`} />
-                          <span>
-                            {new Date(post.scheduledFor).toLocaleTimeString('en-US', { 
-                              hour: '2-digit', 
-                              minute: '2-digit' 
-                            })}
-                          </span>
-                        </button>
-                      )}
+                      </div>
+                      
+                      {/* Theme Summary */}
+                      <div className="p-4 rounded-lg bg-white border border-gray-300">
+                        <div className="flex items-center gap-2 mb-3">
+                          <Palette className="h-4 w-4 text-palette-navy" />
+                          <h4 className="text-sm font-bold text-palette-navy">Theme</h4>
+                        </div>
+                        <div className="flex flex-wrap gap-2">
+                          {Object.entries(themeCounts).map(([theme, count]) => (
+                            <span
+                              key={theme}
+                              className="px-3 py-1.5 bg-gray-50 text-gray-800 rounded-lg text-xs font-semibold border border-gray-300 shadow-sm hover:shadow-md transition-shadow"
+                            >
+                              {theme} <span className="font-bold text-palette-navy">({count})</span>
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                      
+                      {/* Purpose Summary */}
+                      <div className="p-4 rounded-lg bg-white border border-gray-300">
+                        <div className="flex items-center gap-2 mb-3">
+                          <Target className="h-4 w-4 text-palette-navy" />
+                          <h4 className="text-sm font-bold text-palette-navy">Purpose</h4>
+                        </div>
+                        <div className="flex flex-wrap gap-2">
+                          {Object.entries(purposeCounts).map(([purpose, count]) => (
+                            <span
+                              key={purpose}
+                              className="px-3 py-1.5 bg-gray-50 text-gray-800 rounded-lg text-xs font-semibold border border-gray-300 shadow-sm hover:shadow-md transition-shadow"
+                            >
+                              {purpose} <span className="font-bold text-palette-navy">({count})</span>
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                      
+                      {/* Tone Summary */}
+                      <div className="p-4 rounded-lg bg-white border border-gray-300">
+                        <div className="flex items-center gap-2 mb-3">
+                          <MessageSquare className="h-4 w-4 text-palette-navy" />
+                          <h4 className="text-sm font-bold text-palette-navy">Tone</h4>
+                        </div>
+                        <div className="flex flex-wrap gap-2">
+                          {Object.entries(toneCounts).map(([tone, count]) => (
+                            <span
+                              key={tone}
+                              className="px-3 py-1.5 bg-gray-50 text-gray-800 rounded-lg text-xs font-semibold border border-gray-300 shadow-sm hover:shadow-md transition-shadow"
+                            >
+                              {tone} <span className="font-bold text-palette-navy">({count})</span>
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                      
+                      {/* Platform Summary */}
+                      <div className="p-4 rounded-lg bg-white border border-gray-300">
+                        <div className="flex items-center gap-2 mb-3">
+                          <Target className="h-4 w-4 text-palette-navy" />
+                          <h4 className="text-sm font-bold text-palette-navy">Platforms</h4>
+                        </div>
+                        <div className="flex flex-wrap gap-2">
+                          {Object.entries(platformCounts).map(([platform, count]) => {
+                            const platformLabel = PLATFORM_OPTIONS.find(p => p.value === platform)?.label || platform
+                            return (
+                              <span
+                                key={platform}
+                                className="px-3 py-1.5 bg-gray-50 text-gray-800 rounded-lg text-xs font-semibold border border-gray-300 shadow-sm hover:shadow-md transition-shadow"
+                              >
+                                {platformLabel} <span className="font-bold text-palette-navy">({count})</span>
+                              </span>
+                            )
+                          })}
+                        </div>
+                      </div>
+                      
+                      {/* Format Summary */}
+                      <div className="p-4 rounded-lg bg-white border border-gray-300">
+                        <div className="flex items-center gap-2 mb-3">
+                          <FileText className="h-4 w-4 text-palette-navy" />
+                          <h4 className="text-sm font-bold text-palette-navy">Format</h4>
+                        </div>
+                        <div className="flex flex-wrap gap-2">
+                          {Object.entries(formatCounts).map(([format, count]) => (
+                            <span
+                              key={format}
+                              className="px-3 py-1.5 bg-gray-50 text-gray-800 rounded-lg text-xs font-semibold border border-gray-300 shadow-sm hover:shadow-md transition-shadow"
+                            >
+                              {format} <span className="font-bold text-palette-navy">({count})</span>
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                    )
+                  })()}
+                </div>
+              </div>
+            </div>
+          )}
 
-                      {/* Platforms in Header - Selectable compact view */}
-                      <div className={`flex items-center gap-2.5 ml-2 ${isBlocked ? 'pointer-events-none' : ''}`}>
-                        {socialAccounts.map(account => {
-                          // Check if this specific account is selected (by ID)
-                          // Also check for backward compatibility with platform names
-                          const isSelectedById = post.platforms.includes(account.id)
-                          const isSelectedByPlatform = post.platforms.includes(account.platform)
-                          const isSelected = isSelectedById || isSelectedByPlatform
-                          
-                          const handleToggle = (accountId: string) => {
-                            if (isBlocked) return
-                            let platforms = [...post.platforms]
-                            
-                            if (isSelected) {
-                              // Deselecting
-                              if (isSelectedByPlatform && !isSelectedById) {
-                                // Was selected via platform name (old format)
-                                // Remove platform name and add all OTHER accounts of this platform
-                                platforms = platforms.filter(p => p !== account.platform)
-                                
-                                // Add all other accounts of the same platform (to keep them selected)
-                                const otherAccountsOfSamePlatform = socialAccounts.filter(
-                                  acc => acc.platform === account.platform && acc.id !== accountId
-                                )
-                                otherAccountsOfSamePlatform.forEach(acc => {
-                                  if (!platforms.includes(acc.id)) {
-                                    platforms.push(acc.id)
-                                  }
-                                })
-                              } else {
-                                // Was selected via account ID
-                                // Remove only this specific account ID
-                                platforms = platforms.filter(p => p !== accountId)
-                                
-                                // Only remove platform name if no other accounts of this platform are selected
-                                const otherAccountsOfSamePlatform = socialAccounts.filter(
-                                  acc => acc.platform === account.platform && acc.id !== account.id
-                                )
-                                const hasOtherAccountsSelected = otherAccountsOfSamePlatform.some(
-                                  acc => platforms.includes(acc.id)
-                                )
-                                
-                                if (!hasOtherAccountsSelected) {
-                                  platforms = platforms.filter(p => p !== account.platform)
+          {/* Calendar View */}
+          {currentView === 'calendar' && (
+            <div className="space-y-6">
+              <ScheduleOverviewCalendar
+                posts={scheduledPosts.filter(p => p.workspaceId === workspaceId && p.campaignId !== campaignId)}
+                plannedPosts={plan.posts.filter((_, index) => postDecisions.get(index) === 'accept')}
+                campaigns={campaigns.filter(c => c.workspaceId === workspaceId)}
+                campaignId={campaignId}
+                className="mt-6"
+              />
+            </div>
+          )}
+
+          {/* Individual Post View */}
+          {currentView === 'post' && selectedPostIndex !== null && plan.posts[selectedPostIndex] && (
+            <div className="space-y-6">
+              {(() => {
+                const post = plan.posts[selectedPostIndex]
+                const isAccepted = postDecisions.get(selectedPostIndex) === 'accept'
+                const isDiscarded = postDecisions.get(selectedPostIndex) === 'discard'
+                const isBlocked = isAccepted || isDiscarded
+
+                return (
+                  <Card className={`border-2 ${isAccepted ? 'border-green-200 bg-green-50' : isDiscarded ? 'border-red-200 bg-red-50' : 'border-gray-200 bg-gradient-to-br from-white to-gray-50/50'} shadow-md hover:shadow-lg transition-all duration-200 ${isBlocked ? '' : 'hover:border-palette-gold/30'} relative`}>
+                    {/* Post Number Badge */}
+                    <div className="absolute -top-3 -left-3 bg-palette-gold text-palette-navy rounded-full min-w-[2rem] h-8 px-2 flex items-center justify-center font-bold text-sm shadow-md border-2 border-white z-10">
+                      {selectedPostIndex + 1}
+                    </div>
+                    <CardContent className="py-4 px-5">
+                      {/* Header: Date, Time, Delete */}
+                      <div className="flex items-center gap-3 mb-4 pb-4 border-b-2 border-gray-100">
+                        {/* Date - Show calendar dropdown */}
+                        <Popover>
+                          <PopoverTrigger asChild>
+                            <Button
+                              variant="outline"
+                              className={`flex items-center gap-2 text-sm rounded-lg px-3 py-1.5 h-auto bg-white text-gray-700 border border-gray-200 shadow-sm hover:shadow-md transition-shadow ${isBlocked ? 'opacity-50 cursor-not-allowed' : ''}`}
+                              disabled={isBlocked}
+                              title={isBlocked ? (isAccepted ? "Post is accepted - clear to edit" : "Post is discarded - clear to edit") : "Click to edit date"}
+                            >
+                              <Calendar className={`h-4 w-4 ${isAccepted ? 'text-gray-400' : 'text-gray-500'}`} />
+                              <span className="font-medium">
+                                {new Date(post.scheduledFor).toLocaleDateString('en-US', { 
+                                  weekday: 'short',
+                                  month: 'short', 
+                                  day: 'numeric',
+                                  year: 'numeric'
+                                })}
+                              </span>
+                            </Button>
+                          </PopoverTrigger>
+                          <PopoverContent className="w-auto p-0 bg-white border border-gray-200" align="start">
+                            <CalendarComponent
+                              mode="single"
+                              selected={new Date(post.scheduledFor)}
+                              onSelect={(date) => {
+                                if (date) {
+                                  const currentTime = new Date(post.scheduledFor).toTimeString().slice(0, 5)
+                                  // Format date in local timezone to avoid timezone issues
+                                  const year = date.getFullYear()
+                                  const month = String(date.getMonth() + 1).padStart(2, '0')
+                                  const day = String(date.getDate()).padStart(2, '0')
+                                  const dateStr = `${year}-${month}-${day}`
+                                  const scheduledDate = new Date(dateStr)
+                                  const [hours, minutes] = currentTime.split(':')
+                                  scheduledDate.setHours(parseInt(hours), parseInt(minutes))
+                                  updatePost(selectedPostIndex, { scheduledFor: scheduledDate.toISOString() })
                                 }
-                              }
-                            } else {
-                              // Selecting: add the account ID
-                              // Remove platform name if present (to migrate from old format)
-                              platforms = platforms.filter(p => p !== account.platform)
-                              platforms = [...platforms, accountId]
-                            }
-                            
-                            updatePost(index, { platforms })
-                          }
-                          return (
-                            <div key={account.id} className={isBlocked ? "cursor-not-allowed" : "cursor-pointer"}>
-                              <ConnectedSocialAccount
-                                account={account}
-                                selectable={true}
-                                selected={isSelected}
-                                onSelect={handleToggle}
-                                size="sm"
-                                showConnectedDate={false}
-                                hideAccountInfo={true}
-                                disabled={isBlocked}
-                              />
+                              }}
+                              disabled={(date) => {
+                                const today = new Date()
+                                today.setHours(0, 0, 0, 0)
+                                const compareDate = new Date(date)
+                                compareDate.setHours(0, 0, 0, 0)
+                                return compareDate < today
+                              }}
+                              initialFocus
+                              className="rounded-md border-0 bg-white"
+                            />
+                          </PopoverContent>
+                        </Popover>
+
+                        {/* Time - Show select dropdown */}
+                        <Popover>
+                          <PopoverTrigger asChild>
+                            <Button
+                              variant="outline"
+                              className={`flex items-center gap-2 text-sm rounded-lg px-3 py-1.5 h-auto bg-white text-gray-700 border border-gray-200 shadow-sm hover:shadow-md transition-shadow ${isBlocked ? 'opacity-50 cursor-not-allowed' : ''}`}
+                              disabled={isBlocked}
+                              title={isBlocked ? (isAccepted ? "Post is accepted - clear to edit" : "Post is discarded - clear to edit") : "Click to edit time"}
+                            >
+                              <Clock className={`h-4 w-4 ${isAccepted ? 'text-gray-400' : 'text-gray-500'}`} />
+                              <span className="font-medium">
+                                {new Date(post.scheduledFor).toLocaleTimeString('en-US', { 
+                                  hour: '2-digit', 
+                                  minute: '2-digit' 
+                                })}
+                              </span>
+                            </Button>
+                          </PopoverTrigger>
+                          <PopoverContent className="w-auto p-0 bg-white border border-gray-200" align="start">
+                            <div className="max-h-[300px] overflow-y-auto bg-white">
+                              {Array.from({ length: 24 }, (_, hour) => 
+                                Array.from({ length: 4 }, (_, quarter) => {
+                                  const minutes = quarter * 15
+                                  const timeValue = `${hour.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}`
+                                  const displayTime = new Date(`2000-01-01T${timeValue}`).toLocaleTimeString('en-US', { 
+                                    hour: '2-digit', 
+                                    minute: '2-digit',
+                                    hour12: true
+                                  })
+                                  const isSelected = new Date(post.scheduledFor).toTimeString().slice(0, 5) === timeValue
+                                  return (
+                                    <button
+                                      key={timeValue}
+                                      onClick={() => {
+                                        const currentDate = new Date(post.scheduledFor)
+                                        const [hours, minutes] = timeValue.split(':')
+                                        currentDate.setHours(parseInt(hours), parseInt(minutes))
+                                        updatePost(selectedPostIndex, { 
+                                          scheduledFor: currentDate.toISOString(),
+                                          suggestedTime: timeValue
+                                        })
+                                      }}
+                                      className={`w-full px-4 py-2 text-left text-sm hover:bg-gray-100 transition-colors flex items-center justify-between bg-white ${
+                                        isSelected ? 'bg-gray-100 font-medium' : ''
+                                      }`}
+                                    >
+                                      <span>{displayTime}</span>
+                                      {isSelected && <CheckCircle2 className="h-4 w-4 text-gray-600" />}
+                                    </button>
+                                  )
+                                })
+                              )}
                             </div>
-                          )
-                        })}
+                          </PopoverContent>
+                        </Popover>
+
+                        {/* Platforms in Header - Selectable compact view */}
+                        <div className={`flex items-center gap-2.5 ml-2 ${isBlocked ? 'pointer-events-none' : ''}`}>
+                          {socialAccounts.map(account => {
+                            // Check if this specific account is selected (by ID)
+                            // Also check for backward compatibility with platform names
+                            const isSelectedById = post.platforms.includes(account.id)
+                            const isSelectedByPlatform = post.platforms.includes(account.platform)
+                            const isSelected = isSelectedById || isSelectedByPlatform
+                            
+                            // Check if format is Text-only and this platform requires media
+                            const formatValue = Array.isArray(post.format) ? post.format[0] || '' : post.format || ''
+                            const isTextOnly = formatValue === 'Text-only'
+                            const platformRequiresMedia = isMediaRequired(account.platform.toLowerCase())
+                            const isDisabled = isBlocked || (isTextOnly && platformRequiresMedia)
+                            
+                            const handleToggle = (accountId: string) => {
+                              if (isBlocked || isDisabled) {
+                                if (isTextOnly && platformRequiresMedia) {
+                                  toast.warning(`${account.platform} requires media. Please select a format with media (Text+Image or Video) to use this platform.`)
+                                }
+                                return
+                              }
+                              let platforms = [...post.platforms]
+                              
+                              if (isSelected) {
+                                // Deselecting
+                                if (isSelectedByPlatform && !isSelectedById) {
+                                  // Was selected via platform name (old format)
+                                  // Remove platform name and add all OTHER accounts of this platform
+                                  platforms = platforms.filter(p => p !== account.platform)
+                                  
+                                  // Add all other accounts of the same platform (to keep them selected)
+                                  const otherAccountsOfSamePlatform = socialAccounts.filter(
+                                    acc => acc.platform === account.platform && acc.id !== accountId
+                                  )
+                                  otherAccountsOfSamePlatform.forEach(acc => {
+                                    if (!platforms.includes(acc.id)) {
+                                      platforms.push(acc.id)
+                                    }
+                                  })
+                                } else {
+                                  // Was selected via account ID
+                                  // Remove only this specific account ID
+                                  platforms = platforms.filter(p => p !== accountId)
+                                  
+                                  // Only remove platform name if no other accounts of this platform are selected
+                                  const otherAccountsOfSamePlatform = socialAccounts.filter(
+                                    acc => acc.platform === account.platform && acc.id !== account.id
+                                  )
+                                  const hasOtherAccountsSelected = otherAccountsOfSamePlatform.some(
+                                    acc => platforms.includes(acc.id)
+                                  )
+                                  
+                                  if (!hasOtherAccountsSelected) {
+                                    platforms = platforms.filter(p => p !== account.platform)
+                                  }
+                                }
+                              } else {
+                                // Selecting: add the account ID
+                                // Remove platform name if present (to migrate from old format)
+                                platforms = platforms.filter(p => p !== account.platform)
+                                platforms = [...platforms, accountId]
+                              }
+                              
+                              updatePost(selectedPostIndex, { platforms })
+                            }
+                            return (
+                              <div 
+                                key={account.id} 
+                                className={isDisabled ? "cursor-not-allowed opacity-50" : isBlocked ? "cursor-not-allowed" : "cursor-pointer"}
+                                title={isTextOnly && platformRequiresMedia ? `${account.platform} requires media. Select a format with media to use this platform.` : undefined}
+                              >
+                                <ConnectedSocialAccount
+                                  account={account}
+                                  selectable={true}
+                                  selected={isSelected}
+                                  onSelect={handleToggle}
+                                  size="sm"
+                                  showConnectedDate={false}
+                                  hideAccountInfo={true}
+                                  disabled={isDisabled}
+                                />
+                              </div>
+                            )
+                          })}
+                        </div>
+
+                        <div className="flex items-center gap-2 ml-auto">
+                          {postDecisions.get(selectedPostIndex) === 'accept' ? (
+                            <>
+                              <Button
+                                size="icon"
+                                variant="ghost"
+                                onClick={() => handleClearDecision(selectedPostIndex)}
+                                className="bg-gray-500 hover:bg-gray-600 h-8 w-8 rounded-lg transition-all"
+                                title="Clear accept"
+                              >
+                                <XCircle className="h-4 w-4 text-white" />
+                              </Button>
+                            </>
+                          ) : postDecisions.get(selectedPostIndex) === 'discard' ? (
+                            <>
+                              <Button
+                                size="icon"
+                                variant="ghost"
+                                onClick={() => handleAcceptPost(selectedPostIndex)}
+                                className="bg-green-500 hover:bg-green-600 h-8 w-8 rounded-lg transition-all"
+                                title="Accept post"
+                              >
+                                <CheckCircle2 className="h-4 w-4 text-white" />
+                              </Button>
+                              <Button
+                                size="icon"
+                                variant="ghost"
+                                onClick={() => handleClearDecision(selectedPostIndex)}
+                                className="bg-red-500 hover:bg-red-600 h-8 w-8 rounded-lg transition-all"
+                                title="Clear discard"
+                              >
+                                <XCircle className="h-4 w-4 text-white" />
+                              </Button>
+                            </>
+                          ) : (
+                            <>
+                              <Button
+                                size="icon"
+                                variant="ghost"
+                                onClick={() => handleDiscardPost(selectedPostIndex)}
+                                className="bg-red-500 hover:bg-red-600 h-8 w-8 rounded-lg transition-all"
+                                title="Discard post"
+                              >
+                                <XCircle className="h-4 w-4 text-white" />
+                              </Button>
+                              <Button
+                                size="icon"
+                                variant="ghost"
+                                onClick={() => handleAcceptPost(selectedPostIndex)}
+                                className="bg-green-500 hover:bg-green-600 h-8 w-8 rounded-lg transition-all"
+                                title="Accept post"
+                              >
+                                <CheckCircle2 className="h-4 w-4 text-white" />
+                              </Button>
+                            </>
+                          )}
+                        </div>
                       </div>
 
-                      <div className="flex items-center gap-2 ml-auto">
-                        {postDecisions.get(index) === 'accept' ? (
-                          <Button
-                            size="icon"
-                            variant="ghost"
-                            onClick={() => handleClearDecision(index)}
-                            className="bg-green-50 hover:bg-green-100 h-8 w-8 border border-green-200 hover:border-green-300 rounded-lg transition-all"
-                            title="Clear accept"
-                          >
-                            <CheckCircle2 className="h-4 w-4 text-green-600" />
-                          </Button>
-                        ) : postDecisions.get(index) === 'discard' ? (
-                          <Button
-                            size="icon"
-                            variant="ghost"
-                            onClick={() => handleClearDecision(index)}
-                            className="bg-red-50 hover:bg-red-100 h-8 w-8 border border-red-200 hover:border-red-300 rounded-lg transition-all"
-                            title="Clear discard"
-                          >
-                            <XCircle className="h-4 w-4 text-red-600" />
-                          </Button>
-                        ) : (
-                          <>
-                            <Button
-                              size="icon"
-                              variant="ghost"
-                              onClick={() => handleAcceptPost(index)}
-                              className="bg-green-50 hover:bg-green-100 h-8 w-8 border border-green-200 hover:border-green-300 rounded-lg transition-all"
-                              title="Accept post"
+                      {/* Grid Layout: 2 columns for better space utilization */}
+                      <div className={`grid grid-cols-1 md:grid-cols-2 gap-4 ${isBlocked ? 'pointer-events-none' : ''}`}>
+                        {/* Left Column */}
+                        <div className="space-y-3">
+                          {/* Structure */}
+                          <div className="flex items-center gap-3 p-2.5 rounded-lg bg-white border border-gray-300">
+                            <span className="text-xs font-bold text-palette-navy whitespace-nowrap min-w-[75px] flex items-center gap-1.5">
+                              <Layout className="h-3.5 w-3.5" />
+                              Structure:
+                            </span>
+                            <Select
+                              value={Array.isArray(post.postStructure) ? post.postStructure[0] || '' : post.postStructure || ''}
+                              onValueChange={(value) => updatePost(selectedPostIndex, { postStructure: value })}
+                              disabled={isBlocked}
                             >
-                              <CheckCircle2 className="h-4 w-4 text-green-600" />
-                            </Button>
-                            <Button
-                              size="icon"
-                              variant="ghost"
-                              onClick={() => handleDiscardPost(index)}
-                              className="bg-red-50 hover:bg-red-100 h-8 w-8 border border-red-200 hover:border-red-300 rounded-lg transition-all"
-                              title="Discard post"
+                              <SelectTrigger className="flex-1 h-9 text-xs bg-white border-gray-300 hover:border-gray-400 focus:border-gray-500" disabled={isBlocked}>
+                                <SelectValue placeholder="Select structure..." />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {availablePostStructures.map(structure => (
+                                  <SelectItem key={structure} value={structure}>{structure}</SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          </div>
+
+                          {/* Format */}
+                          <div className="flex items-center gap-3 p-2.5 rounded-lg bg-white border border-gray-300">
+                            <span className="text-xs font-bold text-palette-navy whitespace-nowrap min-w-[75px] flex items-center gap-1.5">
+                              <FileText className="h-3.5 w-3.5" />
+                              Format:
+                            </span>
+                            <Select
+                              value={Array.isArray(post.format) ? post.format[0] || '' : post.format || ''}
+                              onValueChange={(value) => {
+                                const currentFormat = Array.isArray(post.format) ? post.format[0] || '' : post.format || ''
+                                const isTextOnly = value === 'Text-only'
+                                const wasTextOnly = currentFormat === 'Text-only'
+                                
+                                // If switching to Text-only, remove platforms that require media
+                                if (isTextOnly && !wasTextOnly) {
+                                  const updatedPlatforms = post.platforms.filter((platformIdOrName: string) => {
+                                    // Find the account or platform name
+                                    const account = socialAccounts.find(acc => acc.id === platformIdOrName || acc.platform === platformIdOrName)
+                                    const platformName = account ? account.platform : platformIdOrName
+                                    // Check if this platform requires media
+                                    return !isMediaRequired(platformName.toLowerCase())
+                                  })
+                                  
+                                  // If we removed platforms and there are none left, show a warning
+                                  if (updatedPlatforms.length === 0 && post.platforms.length > 0) {
+                                    toast.warning('Some platforms require media and were removed. Please select a format with media or choose different platforms.')
+                                  } else if (updatedPlatforms.length < post.platforms.length) {
+                                    toast.info(`${post.platforms.length - updatedPlatforms.length} platform(s) that require media were removed.`)
+                                  }
+                                  
+                                  updatePost(selectedPostIndex, { format: value, platforms: updatedPlatforms })
+                                } else {
+                                  updatePost(selectedPostIndex, { format: value })
+                                }
+                              }}
+                              disabled={isBlocked}
                             >
-                              <XCircle className="h-4 w-4 text-red-600" />
-                            </Button>
-                          </>
-                        )}
-                        <Button
-                          size="icon"
-                          variant="ghost"
-                          onClick={() => deletePost(index)}
-                          disabled={isBlocked}
-                          className={`h-8 w-8 border rounded-lg transition-all ${isBlocked ? 'bg-gray-100 border-gray-200 cursor-not-allowed' : 'bg-red-50 hover:bg-red-100 border-red-200 hover:border-red-300'}`}
-                          title={isBlocked ? (isAccepted ? "Post is accepted - clear to delete" : "Post is discarded - clear to delete") : "Delete post"}
-                        >
-                          <Trash2 className={`h-4 w-4 ${isBlocked ? 'text-gray-400' : 'text-red-600'}`} />
-                        </Button>
-                      </div>
-                    </div>
+                              <SelectTrigger className="flex-1 h-9 text-xs bg-white border-gray-300 hover:border-gray-400 focus:border-gray-500" disabled={isBlocked}>
+                                <SelectValue placeholder="Select format..." />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {CONTENT_FORMAT_OPTIONS.filter(option => !DISABLED_CONTENT_FORMATS.includes(option)).map((option) => (
+                                  <SelectItem key={option} value={option}>
+                                    {option}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          </div>
 
-                    {/* Grid Layout: 2 columns for better space utilization */}
-                    <div className={`grid grid-cols-1 md:grid-cols-2 gap-4 ${isBlocked ? 'pointer-events-none' : ''}`}>
-                      {/* Left Column */}
-                      <div className="space-y-3">
-                        {/* Structure */}
-                        <div className="flex items-center gap-3 p-2.5 rounded-lg bg-white border border-gray-300">
-                          <span className="text-xs font-bold text-palette-navy whitespace-nowrap min-w-[75px] flex items-center gap-1.5">
-                            <Layout className="h-3.5 w-3.5" />
-                            Structure:
-                          </span>
-                          <Select
-                            value={Array.isArray(post.postStructure) ? post.postStructure[0] || '' : post.postStructure || ''}
-                            onValueChange={(value) => updatePost(index, { postStructure: value })}
-                            disabled={isBlocked}
-                          >
-                            <SelectTrigger className="flex-1 h-9 text-xs bg-white border-gray-300 hover:border-gray-400 focus:border-gray-500" disabled={isBlocked}>
-                              <SelectValue placeholder="Select structure..." />
-                            </SelectTrigger>
-                            <SelectContent>
-                              {availablePostStructures.map(structure => (
-                                <SelectItem key={structure} value={structure}>{structure}</SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
+                          {/* Theme */}
+                          <div className="flex items-center gap-3 p-2.5 rounded-lg bg-white border border-gray-300">
+                            <span className="text-xs font-bold text-palette-navy whitespace-nowrap min-w-[75px] flex items-center gap-1.5">
+                              <Palette className="h-3.5 w-3.5" />
+                              Theme:
+                            </span>
+                            <Select
+                              value={Array.isArray(post.theme) ? post.theme[0] || '' : post.theme || ''}
+                              onValueChange={(value) => updatePost(selectedPostIndex, { theme: value })}
+                              disabled={isBlocked}
+                            >
+                              <SelectTrigger className="flex-1 h-9 text-xs bg-white border-gray-300 hover:border-gray-400 focus:border-gray-500" disabled={isBlocked}>
+                                <SelectValue placeholder="Select theme..." />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {availableThemes.map(theme => (
+                                  <SelectItem key={theme} value={theme}>{theme}</SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          </div>
+
+                          {/* Length */}
+                          <div className="flex items-center gap-3 p-2.5 rounded-lg bg-white border border-gray-300">
+                            <span className="text-xs font-bold text-palette-navy whitespace-nowrap min-w-[75px] flex items-center gap-1.5">
+                              <FileText className="h-3.5 w-3.5" />
+                              Length:
+                            </span>
+                            <Select
+                              value={post.length}
+                              onValueChange={(value) => updatePost(selectedPostIndex, { length: value })}
+                              disabled={isBlocked}
+                            >
+                              <SelectTrigger className="flex-1 h-9 text-xs bg-white border-gray-300 hover:border-gray-400 focus:border-gray-500" disabled={isBlocked}>
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {CONTENT_LENGTH_OPTIONS.map(length => (
+                                  <SelectItem key={length} value={length}>{length}</SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          </div>
                         </div>
 
-                        {/* Format */}
-                        <div className="flex items-center gap-3 p-2.5 rounded-lg bg-white border border-gray-300">
-                          <span className="text-xs font-bold text-palette-navy whitespace-nowrap min-w-[75px] flex items-center gap-1.5">
-                            <FileText className="h-3.5 w-3.5" />
-                            Format:
-                          </span>
-                          <MultiSelect
-                            options={CONTENT_FORMAT_OPTIONS}
-                            value={post.format}
-                            onChange={(selected) => updatePost(index, { format: selected.slice(0, 2) })}
-                            placeholder="Select formats..."
-                            className="flex-1"
-                            disabledOptions={DISABLED_CONTENT_FORMATS}
-                            disabled={isBlocked}
-                          />
-                        </div>
+                        {/* Right Column */}
+                        <div className="space-y-3">
+                          {/* Purpose */}
+                          <div className="flex items-center gap-3 p-2.5 rounded-lg bg-white border border-gray-300">
+                            <span className="text-xs font-bold text-palette-navy whitespace-nowrap min-w-[75px] flex items-center gap-1.5">
+                              <Target className="h-3.5 w-3.5" />
+                              Purpose:
+                            </span>
+                            <Select
+                              value={Array.isArray(post.primaryPurpose) ? post.primaryPurpose[0] || '' : post.primaryPurpose || ''}
+                              onValueChange={(value) => updatePost(selectedPostIndex, { primaryPurpose: value })}
+                              disabled={isBlocked}
+                            >
+                              <SelectTrigger className="flex-1 h-9 text-xs bg-white border-gray-300 hover:border-gray-400 focus:border-gray-500" disabled={isBlocked}>
+                                <SelectValue placeholder="Select purpose..." />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {availablePurposes.map(purpose => (
+                                  <SelectItem key={purpose} value={purpose}>{purpose}</SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          </div>
 
-                        {/* Theme */}
-                        <div className="flex items-center gap-3 p-2.5 rounded-lg bg-white border border-gray-300">
-                          <span className="text-xs font-bold text-palette-navy whitespace-nowrap min-w-[75px] flex items-center gap-1.5">
-                            <Palette className="h-3.5 w-3.5" />
-                            Theme:
-                          </span>
-                          <Select
-                            value={Array.isArray(post.theme) ? post.theme[0] || '' : post.theme || ''}
-                            onValueChange={(value) => updatePost(index, { theme: value })}
-                            disabled={isBlocked}
-                          >
-                            <SelectTrigger className="flex-1 h-9 text-xs bg-white border-gray-300 hover:border-gray-400 focus:border-gray-500" disabled={isBlocked}>
-                              <SelectValue placeholder="Select theme..." />
-                            </SelectTrigger>
-                            <SelectContent>
-                              {availableThemes.map(theme => (
-                                <SelectItem key={theme} value={theme}>{theme}</SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                        </div>
+                          {/* Tone */}
+                          <div className="flex items-center gap-3 p-2.5 rounded-lg bg-white border border-gray-300">
+                            <span className="text-xs font-bold text-palette-navy whitespace-nowrap min-w-[75px] flex items-center gap-1.5">
+                              <MessageSquare className="h-3.5 w-3.5" />
+                              Tone:
+                            </span>
+                            <Select
+                              value={Array.isArray(post.toneOfVoice) ? post.toneOfVoice[0] || '' : post.toneOfVoice || ''}
+                              onValueChange={(value) => updatePost(selectedPostIndex, { toneOfVoice: value })}
+                              disabled={isBlocked}
+                            >
+                              <SelectTrigger className="flex-1 h-9 text-xs bg-white border-gray-300 hover:border-gray-400 focus:border-gray-500" disabled={isBlocked}>
+                                <SelectValue placeholder="Select tone..." />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {availableTones.map(tone => (
+                                  <SelectItem key={tone} value={tone}>{tone}</SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          </div>
 
-                        {/* Length */}
-                        <div className="flex items-center gap-3 p-2.5 rounded-lg bg-white border border-gray-300">
-                          <span className="text-xs font-bold text-palette-navy whitespace-nowrap min-w-[75px] flex items-center gap-1.5">
-                            <FileText className="h-3.5 w-3.5" />
-                            Length:
-                          </span>
-                          <Select
-                            value={post.length}
-                            onValueChange={(value) => updatePost(index, { length: value })}
-                            disabled={isBlocked}
-                          >
-                            <SelectTrigger className="flex-1 h-9 text-xs bg-white border-gray-300 hover:border-gray-400 focus:border-gray-500" disabled={isBlocked}>
-                              <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                              {CONTENT_LENGTH_OPTIONS.map(length => (
-                                <SelectItem key={length} value={length}>{length}</SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                        </div>
-                      </div>
+                          {/* Audience - Full width in right column */}
+                          <div className="flex items-center gap-3 p-2.5 rounded-lg bg-white border border-gray-300">
+                            <span className="text-xs font-bold text-palette-navy whitespace-nowrap min-w-[75px] flex items-center gap-1.5">
+                              <Users className="h-3.5 w-3.5" />
+                              Audience:
+                            </span>
+                            <Input
+                              value={post.targetAudience.join(', ')}
+                              onChange={(e) => {
+                                const audiences = e.target.value.split(',').map(a => a.trim()).filter(a => a)
+                                updatePost(selectedPostIndex, { targetAudience: audiences })
+                              }}
+                              placeholder="Enter audience segments..."
+                              className="flex-1 h-9 text-xs bg-white border-gray-300 hover:border-gray-400 focus:border-gray-500"
+                              disabled={isBlocked}
+                            />
+                          </div>
 
-                      {/* Right Column */}
-                      <div className="space-y-3">
-                        {/* Purpose */}
-                        <div className="flex items-center gap-3 p-2.5 rounded-lg bg-white border border-gray-300">
-                          <span className="text-xs font-bold text-palette-navy whitespace-nowrap min-w-[75px] flex items-center gap-1.5">
-                            <Target className="h-3.5 w-3.5" />
-                            Purpose:
-                          </span>
-                          <Select
-                            value={Array.isArray(post.primaryPurpose) ? post.primaryPurpose[0] || '' : post.primaryPurpose || ''}
-                            onValueChange={(value) => updatePost(index, { primaryPurpose: value })}
-                            disabled={isBlocked}
-                          >
-                            <SelectTrigger className="flex-1 h-9 text-xs bg-white border-gray-300 hover:border-gray-400 focus:border-gray-500" disabled={isBlocked}>
-                              <SelectValue placeholder="Select purpose..." />
-                            </SelectTrigger>
-                            <SelectContent>
-                              {availablePurposes.map(purpose => (
-                                <SelectItem key={purpose} value={purpose}>{purpose}</SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                        </div>
-
-                        {/* Tone */}
-                        <div className="flex items-center gap-3 p-2.5 rounded-lg bg-white border border-gray-300">
-                          <span className="text-xs font-bold text-palette-navy whitespace-nowrap min-w-[75px] flex items-center gap-1.5">
-                            <MessageSquare className="h-3.5 w-3.5" />
-                            Tone:
-                          </span>
-                          <Select
-                            value={Array.isArray(post.toneOfVoice) ? post.toneOfVoice[0] || '' : post.toneOfVoice || ''}
-                            onValueChange={(value) => updatePost(index, { toneOfVoice: value })}
-                            disabled={isBlocked}
-                          >
-                            <SelectTrigger className="flex-1 h-9 text-xs bg-white border-gray-300 hover:border-gray-400 focus:border-gray-500" disabled={isBlocked}>
-                              <SelectValue placeholder="Select tone..." />
-                            </SelectTrigger>
-                            <SelectContent>
-                              {availableTones.map(tone => (
-                                <SelectItem key={tone} value={tone}>{tone}</SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                        </div>
-
-                        {/* Audience - Full width in right column */}
-                        <div className="flex items-center gap-3 p-2.5 rounded-lg bg-white border border-gray-300">
-                          <span className="text-xs font-bold text-palette-navy whitespace-nowrap min-w-[75px] flex items-center gap-1.5">
-                            <Users className="h-3.5 w-3.5" />
-                            Audience:
-                          </span>
-                          <Input
-                            value={post.targetAudience.join(', ')}
-                            onChange={(e) => {
-                              const audiences = e.target.value.split(',').map(a => a.trim()).filter(a => a)
-                              updatePost(index, { targetAudience: audiences })
-                            }}
-                            placeholder="Enter audience segments..."
-                            className="flex-1 h-9 text-xs bg-white border-gray-300 hover:border-gray-400 focus:border-gray-500"
-                            disabled={isBlocked}
-                          />
-                        </div>
-
-                        {/* Include Hashtags - Full width in right column */}
-                        <div className="flex items-center gap-3 p-2.5 rounded-lg bg-white border border-gray-300">
-                          <span className="text-xs font-bold text-palette-navy whitespace-nowrap min-w-[75px] flex items-center gap-1.5">
-                            <Hash className="h-3.5 w-3.5" />
-                            Hashtags:
-                          </span>
-                          <Select
-                            value={post.includeHashtags === true ? 'yes' : post.includeHashtags === false ? 'no' : ''}
-                            onValueChange={(value) => {
-                              updatePost(index, { includeHashtags: value === 'yes' })
-                            }}
-                            disabled={isBlocked}
-                          >
-                            <SelectTrigger className="flex-1 h-9 text-xs bg-white border-gray-300 hover:border-gray-400 focus:border-gray-500" disabled={isBlocked}>
-                              <SelectValue placeholder="Select..." />
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="yes">Yes</SelectItem>
-                              <SelectItem value="no">No</SelectItem>
-                            </SelectContent>
-                          </Select>
+                          {/* Include Hashtags - Full width in right column */}
+                          <div className="flex items-center gap-3 p-2.5 rounded-lg bg-white border border-gray-300">
+                            <span className="text-xs font-bold text-palette-navy whitespace-nowrap min-w-[75px] flex items-center gap-1.5">
+                              <Hash className="h-3.5 w-3.5" />
+                              Hashtags:
+                            </span>
+                            <Select
+                              value={post.includeHashtags === true ? 'yes' : post.includeHashtags === false ? 'no' : ''}
+                              onValueChange={(value) => {
+                                updatePost(selectedPostIndex, { includeHashtags: value === 'yes' })
+                              }}
+                              disabled={isBlocked}
+                            >
+                              <SelectTrigger className="flex-1 h-9 text-xs bg-white border-gray-300 hover:border-gray-400 focus:border-gray-500" disabled={isBlocked}>
+                                <SelectValue placeholder="Select..." />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="yes">Yes</SelectItem>
+                                <SelectItem value="no">No</SelectItem>
+                              </SelectContent>
+                            </Select>
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  </CardContent>
-                      </Card>
-                    </CarouselItem>
-                  )
-                  })}
-                </CarouselContent>
-                <CarouselPrevious className="-left-12 bg-white border-gray-300 hover:bg-gray-50 shadow-md" />
-                <CarouselNext className="-right-12 bg-white border-gray-300 hover:bg-gray-50 shadow-md" />
-              </Carousel>
-            </CardContent>
-          </Card>
-      </div>
+                    </CardContent>
+                  </Card>
+                )
+              })()}
+            </div>
+          )}
 
-      {/* Calendar View */}
-      <ScheduleOverviewCalendar
-        posts={scheduledPosts.filter(p => p.workspaceId === workspaceId && p.campaignId !== campaignId)}
-        plannedPosts={plan.posts.filter((_, index) => postDecisions.get(index) === 'accept')}
-        campaigns={campaigns.filter(c => c.workspaceId === workspaceId)}
-        campaignId={campaignId}
-        className="mt-6"
-      />
 
       {/* Fixed Action Button */}
-      {areAllPostsResolved() && (
+      {areAllPostsResolved() && hasAcceptedPosts() && (
         <FixedActionButton
           onClick={approveAndGenerate}
           disabled={saving || plan.posts.length === 0 || !isPlanValid()}
@@ -1835,7 +2404,7 @@ export default function CampaignPlanPage() {
           icon={<CheckCheck className="h-6 w-6" />}
           title={
             !isPlanValid() 
-              ? "Please fill in all required fields for all posts" 
+              ? (getPlanValidationError() || "Please fill in all required fields for accepted posts")
               : "Approve plan and generate posts"
           }
         >
@@ -1843,10 +2412,19 @@ export default function CampaignPlanPage() {
         </FixedActionButton>
       )}
 
+      {/* Generating Plan Modal */}
+      <CampaignGenerationOverlay
+        open={generatingPlan}
+        totalPosts={1}
+        currentCount={0}
+        title="Generating Campaign Plan"
+        message="Creating your campaign strategy and post schedule..."
+      />
+
       {/* Generating Posts Modal */}
       <CampaignGenerationOverlay
         open={generatingPosts}
-        totalPosts={plan.posts.length}
+        totalPosts={plan?.posts?.length || 0}
         currentCount={generationProgress.current}
         message={`Generating post ${generationProgress.current + 1} of ${generationProgress.total}...`}
       />
@@ -1870,6 +2448,15 @@ export default function CampaignPlanPage() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* Bulk Action Confirmation Dialog */}
+      <BulkActionConfirmationDialog
+        open={bulkActionDialog.open}
+        onOpenChange={(open) => setBulkActionDialog({ ...bulkActionDialog, open })}
+        onConfirm={bulkActionDialog.action === 'approve' ? confirmApproveAll : bulkActionDialog.action === 'discard' ? confirmDiscardAll : confirmClearAll}
+        action={bulkActionDialog.action}
+        count={bulkActionDialog.count}
+      />
         </div>
       </div>
     </div>

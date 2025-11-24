@@ -141,7 +141,7 @@ interface PlannedPost {
   scheduledFor: string; // ISO date string
   suggestedTime: string; // e.g., "09:00"
   postStructure: string[]; // e.g., ["Hook → Value → CTA"]
-  format: string[]; // e.g., ["Single Image", "Video"]
+  format: string | string[]; // Single selection (string) or array for backward compatibility
   theme: string[]; // e.g., ["Product Education", "Industry Insights"]
   platforms: string[]; // e.g., ["x", "linkedin"]
   length: string; // e.g., "Medium (1-2 paragraphs)"
@@ -567,7 +567,7 @@ Create a strategic campaign plan with the following structure:
    - scheduledFor: ISO date string (must match one of the posting dates)
    - suggestedTime: HH:MM format (consider optimal posting times for each platform)
    - postStructure: Array of 1-3 post structures from: ${campaignContext.postStructure || 'Hook → Value → CTA, Story → Lesson → Invite, Problem → Solution → Benefit, Question → Insight → Call to Action, Fact → Explanation → Takeaway, Tip → Why it Works → CTA, Quote → Reflection → Engagement, Hook → Story → CTA, Problem → Agitation → Solution (PAS), Before → After → Bridge (BAB)'}
-   - format: Array of 1-2 content formats. CRITICAL: You MUST ONLY use formats from this list: ${availableFormats.map(f => `"${f}"`).join(', ')}. Do NOT use "Video", "Carousel", or any other format. Use exactly: ${availableFormats.map(f => `"${f}"`).join(' or ')}.
+   - format: Single content format (string, not array). CRITICAL: You MUST ONLY use formats from this list: ${availableFormats.map(f => `"${f}"`).join(', ')}. Do NOT use "Video", "Carousel", or any other format. Use exactly one of: ${availableFormats.map(f => `"${f}"`).join(' or ')}.
    - theme: Array of 1-2 themes from: ${campaignContext.contentTheme || 'Product Education, Industry Insights, Customer Stories, Behind-the-scenes, Tips & How-tos, Company News, Case Studies, Trends & Analysis'}
    - platforms: Array of platform names from: ${campaignContext.platforms.join(', ')}. CRITICAL: When assigning platforms to posts, you MUST use the Platform Media Specifications above to determine compatibility:
      ${hasTextImageFormat ? '* For "Text+Image" format posts: Check the Platform Media Specifications above. Assign to platforms that support "image" media type. Do NOT assign to platforms that ONLY support "video" (like YouTube Shorts, TikTok).' : ''}
@@ -793,8 +793,10 @@ ${businessContext ? '- CRITICAL: When selecting themes like "Customer Stories" o
 
     // Ensure all posts have required fields with proper structure
     planJson.posts = planJson.posts.map((post, idx) => {
-      // Get the format for this post
-      const postFormat = Array.isArray(post.format) && post.format.length > 0
+      // Get the format for this post (handle both string and array for backward compatibility)
+      const postFormat = typeof post.format === 'string' && post.format.trim() !== ''
+        ? post.format.trim()
+        : Array.isArray(post.format) && post.format.length > 0
         ? post.format[0]
         : availableFormats[0] || 'Text-only'
       
@@ -893,63 +895,61 @@ ${businessContext ? '- CRITICAL: When selecting themes like "Customer Stories" o
           ? post.postStructure
           : [defaultStructures[idx % defaultStructures.length]],
         format: (() => {
-          if (Array.isArray(post.format) && post.format.length > 0) {
-            // Normalize format names to match available formats (case-insensitive, handle variations)
-            const normalizedFormats = post.format.map(f => {
-              const normalized = f.trim()
-              // Try exact match first for new format names
-              if (normalized === 'Text-only' || normalized === 'Text+Image') {
-                return normalized
-              }
-              // Try exact match for old format names and convert them
-              if (normalized === 'Text') {
-                return 'Text-only'
-              }
-              if (normalized === 'Image') {
-                return 'Text+Image'
-              }
-              // Try case-insensitive match
-              const lowerNormalized = normalized.toLowerCase()
-              if (lowerNormalized === 'text-only' || lowerNormalized === 'text+image') {
-                return normalized.charAt(0).toUpperCase() + normalized.slice(1).replace('text-only', 'Text-only').replace('text+image', 'Text+Image')
-              }
-              if (lowerNormalized === 'text') {
-                return 'Text-only'
-              }
-              if (lowerNormalized === 'image') {
-                return 'Text+Image'
-              }
-              // Handle common variations
-              const variations: Record<string, string> = {
-                'text': 'Text-only',
-                'text post': 'Text-only',
-                'text only': 'Text-only',
-                'text-only': 'Text-only',
-                'image': 'Text+Image',
-                'text image': 'Text+Image',
-                'text+image': 'Text+Image',
-                'text and image': 'Text+Image',
-              }
-              if (variations[lowerNormalized]) {
-                return variations[lowerNormalized]
-              }
-              // Reject any format that's not supported
-              if (normalized.toLowerCase().includes('video') || 
-                  normalized.toLowerCase().includes('carousel')) {
-                return null // Reject unsupported formats
-              }
-              return null
-            }).filter((f): f is 'Text-only' | 'Text+Image' => f === 'Text-only' || f === 'Text+Image')
+          // Handle both string and array formats (backward compatibility)
+          const formatValue = typeof post.format === 'string' 
+            ? post.format.trim() 
+            : Array.isArray(post.format) && post.format.length > 0
+            ? post.format[0]
+            : null
+          
+          if (formatValue) {
+            // Normalize format name to match available formats (case-insensitive, handle variations)
+            const normalized = formatValue.trim()
             
-            // If we have valid formats after normalization, use them
-            if (normalizedFormats.length > 0) {
-              // Use the first valid format (or both if both are present)
-              const uniqueFormats = Array.from(new Set(normalizedFormats))
-              return uniqueFormats.length > 0 ? uniqueFormats : ['Text-only']
+            // Try exact match first for new format names
+            if (normalized === 'Text-only' || normalized === 'Text+Image') {
+              return normalized
+            }
+            // Try exact match for old format names and convert them
+            if (normalized === 'Text') {
+              return 'Text-only'
+            }
+            if (normalized === 'Image') {
+              return 'Text+Image'
+            }
+            // Try case-insensitive match
+            const lowerNormalized = normalized.toLowerCase()
+            if (lowerNormalized === 'text-only' || lowerNormalized === 'text+image') {
+              return normalized.charAt(0).toUpperCase() + normalized.slice(1).replace('text-only', 'Text-only').replace('text+image', 'Text+Image')
+            }
+            if (lowerNormalized === 'text') {
+              return 'Text-only'
+            }
+            if (lowerNormalized === 'image') {
+              return 'Text+Image'
+            }
+            // Handle common variations
+            const variations: Record<string, string> = {
+              'text': 'Text-only',
+              'text post': 'Text-only',
+              'text only': 'Text-only',
+              'text-only': 'Text-only',
+              'image': 'Text+Image',
+              'text image': 'Text+Image',
+              'text+image': 'Text+Image',
+              'text and image': 'Text+Image',
+            }
+            if (variations[lowerNormalized]) {
+              return variations[lowerNormalized]
+            }
+            // Reject any format that's not supported
+            if (normalized.toLowerCase().includes('video') || 
+                normalized.toLowerCase().includes('carousel')) {
+              return 'Text-only' // Fallback to Text-only for unsupported formats
             }
           }
           // Fallback to Text-only
-          return ['Text-only']
+          return 'Text-only'
         })(),
         theme: Array.isArray(post.theme) && post.theme.length > 0
           ? post.theme
@@ -1032,10 +1032,52 @@ export async function GET(
       );
     }
     
+    // Validate and clean postDecisions to ensure only valid decisions are returned
+    // Only include decisions for posts that exist in the plan
+    let cleanedPostDecisions: Record<string, 'accept' | 'discard'> | null = null
+    if (planData?.postDecisions && planData?.plan?.posts) {
+      const posts = planData.plan.posts
+      const rawDecisions = planData.postDecisions
+      
+      // Ensure postDecisions is an object
+      if (typeof rawDecisions === 'object' && rawDecisions !== null && !Array.isArray(rawDecisions)) {
+        cleanedPostDecisions = {}
+        Object.entries(rawDecisions).forEach(([indexStr, decision]) => {
+          // Skip if decision is null, undefined, or not a valid string
+          if (!decision || typeof decision !== 'string') {
+            return
+          }
+          
+          const index = parseInt(indexStr, 10)
+          // Only include if:
+          // 1. Index is a valid integer
+          // 2. Post exists at this index
+          // 3. Decision value is valid ('accept' or 'discard')
+          // 4. cleanedPostDecisions is not null (TypeScript guard)
+          if (
+            cleanedPostDecisions !== null &&
+            !isNaN(index) &&
+            Number.isInteger(index) &&
+            index >= 0 &&
+            Array.isArray(posts) &&
+            index < posts.length &&
+            (decision === 'accept' || decision === 'discard')
+          ) {
+            cleanedPostDecisions[indexStr] = decision as 'accept' | 'discard'
+          }
+        })
+        
+        // Set to null if no valid decisions found
+        if (Object.keys(cleanedPostDecisions).length === 0) {
+          cleanedPostDecisions = null
+        }
+      }
+    }
+    
     return NextResponse.json({
       success: true,
       plan: planData?.plan,
-      postDecisions: planData?.postDecisions || null,
+      postDecisions: cleanedPostDecisions,
       createdAt: planData?.createdAt?.toDate ? planData.createdAt.toDate().toISOString() : planData?.createdAt,
       updatedAt: planData?.updatedAt?.toDate ? planData.updatedAt.toDate().toISOString() : planData?.updatedAt,
       planApprovedAt: planData?.planApprovedAt?.toDate ? planData.planApprovedAt.toDate().toISOString() : planData?.planApprovedAt,
@@ -1077,15 +1119,51 @@ export async function PUT(
     const updateData: {
       plan: typeof plan;
       updatedAt: admin.firestore.FieldValue;
-      postDecisions?: typeof postDecisions;
+      postDecisions?: typeof postDecisions | null;
     } = {
       plan,
       updatedAt: admin.firestore.FieldValue.serverTimestamp(),
     }
 
     // Save postDecisions if provided
-    if (postDecisions) {
-      updateData.postDecisions = postDecisions
+    // Validate and clean postDecisions to ensure only valid decisions for existing posts are saved
+    if (postDecisions && typeof postDecisions === 'object' && !Array.isArray(postDecisions)) {
+      const cleanedDecisions: Record<string, 'accept' | 'discard'> = {}
+      const posts = plan?.posts || []
+      
+      Object.entries(postDecisions).forEach(([indexStr, decision]) => {
+        // Skip if decision is null, undefined, or not a valid string
+        if (!decision || typeof decision !== 'string') {
+          return
+        }
+        
+        const index = parseInt(indexStr, 10)
+        // Only include if:
+        // 1. Index is a valid integer
+        // 2. Post exists at this index
+        // 3. Decision value is valid ('accept' or 'discard')
+        if (
+          !isNaN(index) &&
+          Number.isInteger(index) &&
+          index >= 0 &&
+          Array.isArray(posts) &&
+          index < posts.length &&
+          (decision === 'accept' || decision === 'discard')
+        ) {
+          cleanedDecisions[indexStr] = decision as 'accept' | 'discard'
+        }
+      })
+      
+      // Only save if there are valid decisions
+      if (Object.keys(cleanedDecisions).length > 0) {
+        updateData.postDecisions = cleanedDecisions
+      } else {
+        // If no valid decisions, explicitly set to null to clear stale data
+        updateData.postDecisions = null
+      }
+    } else if (postDecisions === null || postDecisions === undefined) {
+      // Explicitly clear postDecisions if null/undefined is passed
+      updateData.postDecisions = null
     }
 
     await adminDb.collection('campaign_plans').doc(campaignId).set(updateData, { merge: true });

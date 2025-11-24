@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { VertexAI } from '@google-cloud/vertexai';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { BrandDNA, KnowledgeBase, ProductService, CaseStudy, BusinessMetric, RecentNews, ContentAsset } from '@/types/database';
+import { retryWithBackoff } from '@/lib/utils/retry';
 
 const adminDb = getAdminDb();
 
@@ -692,18 +693,45 @@ Generate the COMPLETE social media post:`;
 
     // Generate text content if needed
     if (needsText) {
-      const textResult = await textModel.generateContent({
-        contents: [{
-          role: 'user',
-          parts: [{ text: prompt }]
-        }],
-        generationConfig: {
-          temperature: 0.9, // Higher temperature for more creativity and variety
-          maxOutputTokens: 8192, // Allow for complete posts (4 chars per token = ~32,000 chars max)
-          topP: 0.95,
-          topK: 40,
+      // Use retry logic to handle 429 rate limit errors
+      const textResult = await retryWithBackoff(
+        async () => {
+          return await textModel.generateContent({
+            contents: [{
+              role: 'user',
+              parts: [{ text: prompt }]
+            }],
+            generationConfig: {
+              temperature: 0.9, // Higher temperature for more creativity and variety
+              maxOutputTokens: 8192, // Allow for complete posts (4 chars per token = ~32,000 chars max)
+              topP: 0.95,
+              topK: 40,
+            },
+          });
         },
-      });
+        {
+          maxRetries: 3,
+          initialDelayMs: 2000, // Start with 2 second delay
+          maxDelayMs: 30000, // Max 30 seconds between retries
+          backoffMultiplier: 2,
+          retryableErrors: (error: unknown) => {
+            // Retry on 429 (rate limit) and 500+ errors
+            if (error instanceof Error) {
+              const message = error.message.toLowerCase();
+              return (
+                message.includes('429') ||
+                message.includes('rate limit') ||
+                message.includes('resource exhausted') ||
+                message.includes('too many requests') ||
+                message.includes('500') ||
+                message.includes('503') ||
+                message.includes('502')
+              );
+            }
+            return false;
+          },
+        }
+      );
 
       const textResponse = textResult.response;
       generatedText = textResponse.candidates?.[0]?.content?.parts?.[0]?.text || '';
@@ -787,18 +815,45 @@ CRITICAL REQUIREMENTS:
 - High quality and engaging visual
 - The image should make sense when viewed alongside the text - they should tell a cohesive story`;
 
-        const imageResult = await imageModel.generateContent({
-          contents: [{
-            role: 'user',
-            parts: [{ text: imagePrompt }]
-          }],
-          generationConfig: {
-            temperature: 0.7,
-            maxOutputTokens: 8192,
-            topP: 0.95,
-            topK: 40,
+        // Use retry logic to handle 429 rate limit errors for image generation
+        const imageResult = await retryWithBackoff(
+          async () => {
+            return await imageModel.generateContent({
+              contents: [{
+                role: 'user',
+                parts: [{ text: imagePrompt }]
+              }],
+              generationConfig: {
+                temperature: 0.7,
+                maxOutputTokens: 8192,
+                topP: 0.95,
+                topK: 40,
+              },
+            });
           },
-        });
+          {
+            maxRetries: 3,
+            initialDelayMs: 2000, // Start with 2 second delay
+            maxDelayMs: 30000, // Max 30 seconds between retries
+            backoffMultiplier: 2,
+            retryableErrors: (error: unknown) => {
+              // Retry on 429 (rate limit) and 500+ errors
+              if (error instanceof Error) {
+                const message = error.message.toLowerCase();
+                return (
+                  message.includes('429') ||
+                  message.includes('rate limit') ||
+                  message.includes('resource exhausted') ||
+                  message.includes('too many requests') ||
+                  message.includes('500') ||
+                  message.includes('503') ||
+                  message.includes('502')
+                );
+              }
+              return false;
+            },
+          }
+        );
 
         const imageResponse = imageResult.response;
         

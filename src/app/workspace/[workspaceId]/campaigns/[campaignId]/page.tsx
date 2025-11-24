@@ -428,10 +428,11 @@ export default function CampaignDetailsPage() {
                   onClick={() => {
                     router.push(`/workspace/${workspaceId}/campaigns/${campaignId}/plan`)
                   }}
-                  className="bg-palette-gold hover:bg-palette-gold/90 text-palette-navy font-semibold"
+                  variant="outline"
+                  className="border-palette-gold text-palette-navy hover:bg-palette-gold/10"
                 >
                   <Sparkles className="h-4 w-4 mr-2" />
-                  View Campaign Plan
+                  Edit Plan
                 </Button>
               )}
               {campaignStatus.status === 'in_review' && (

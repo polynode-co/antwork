@@ -469,6 +469,32 @@ html {
     display: none; /* Chrome, Safari, Opera */
   }
 
+  /* Thin scrollbar integrated with background */
+  .scrollbar-thin {
+    scrollbar-width: thin; /* Firefox */
+    scrollbar-color: rgba(24, 59, 78, 0.2) #f3e7d0; /* Firefox: thumb (navy with opacity) and track (cream) */
+  }
+
+  .scrollbar-thin::-webkit-scrollbar {
+    height: 2px !important; /* Thinner horizontal scrollbar */
+    width: 2px !important; /* For vertical scrollbars */
+  }
+
+  .scrollbar-thin::-webkit-scrollbar-track {
+    background: #f3e7d0 !important; /* palette-cream */
+    border-radius: 1px;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar-thumb {
+    background: rgba(24, 59, 78, 0.2) !important; /* palette-navy with 20% opacity */
+    border-radius: 1px;
+    min-height: 2px; /* Ensure minimum height */
+  }
+
+  .scrollbar-thin::-webkit-scrollbar-thumb:hover {
+    background: rgba(24, 59, 78, 0.3) !important; /* palette-navy with 30% opacity on hover */
+  }
+
   /* Hide date/time picker icons */
   .hide-picker::-webkit-calendar-picker-indicator { 
     display: none; 

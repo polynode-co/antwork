@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { VertexAI } from '@google-cloud/vertexai';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { BrandDNA } from '@/types/database';
+import { retryWithBackoff } from '@/lib/utils/retry';
 
 const adminDb = getAdminDb();
 
@@ -248,19 +249,44 @@ ${isRefinement ? `11. Apply the refinement instructions while preserving what wo
     // Add text prompt AFTER the image
     parts.push({ text: imagePrompt })
 
-    // Type assertion to satisfy TypeScript - parts only contain text/inlineData, not functionCall
-    const imageResult = await imageModel.generateContent({
-      contents: [{
-        role: 'user',
-        parts: parts as Array<{ text: string } | { inlineData: { data: string; mimeType: string } }>
-      }],
-      generationConfig: {
-        temperature: 0.7,
-        maxOutputTokens: 8192,
-        topP: 0.95,
-        topK: 40,
+    // Use retry logic with improved backoff for rate limiting
+    const imageResult = await retryWithBackoff(
+      async () => {
+        return await imageModel.generateContent({
+          contents: [{
+            role: 'user',
+            parts: parts as Array<{ text: string } | { inlineData: { data: string; mimeType: string } }>
+          }],
+          generationConfig: {
+            temperature: 0.7,
+            maxOutputTokens: 8192,
+            topP: 0.95,
+            topK: 40,
+          },
+        });
       },
-    });
+      {
+        maxRetries: 5, // Increased retries
+        initialDelayMs: 5000, // Start with 5 second delay
+        maxDelayMs: 60000, // Max 60 seconds between retries
+        backoffMultiplier: 2.5, // More aggressive backoff
+        retryableErrors: (error: unknown) => {
+          if (error instanceof Error) {
+            const message = error.message.toLowerCase();
+            return (
+              message.includes('429') ||
+              message.includes('rate limit') ||
+              message.includes('resource exhausted') ||
+              message.includes('too many requests') ||
+              message.includes('500') ||
+              message.includes('503') ||
+              message.includes('502')
+            );
+          }
+          return false;
+        },
+      }
+    );
 
     const imageResponse = imageResult.response;
     

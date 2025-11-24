@@ -16,10 +16,10 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { PlatformSelector, useSocialAccounts } from '@/components/forms/shared/platform-selector'
-import { Sparkles, ArrowLeft, CalendarDays, Target, FileText, Megaphone, Repeat, Users, FileText as FileTextIcon } from 'lucide-react'
+import { Sparkles, ArrowLeft, CalendarDays, Target, FileText, Megaphone, Repeat, Users, FileText as FileTextIcon, Calendar } from 'lucide-react'
 import { FixedActionButton } from '@/components/ui/fixed-action-button'
 import { CampaignGenerationOverlay } from '@/components/ui/campaign-generation-overlay'
-import { BrandedLoading } from '@/components/ui/branded-loading'
+import Image from 'next/image'
 import { calculateBrandDnaCompletion, calculateTargetAudienceCompletion, calculateContentGuidelinesCompletion } from '@/lib/brand-dna-completion'
 import { Badge } from '@/components/ui/badge'
 import { X, ChevronDown } from 'lucide-react'
@@ -28,6 +28,8 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { TargetAudienceForm, type TargetAudienceFormData } from '@/components/forms/brand-dna/target-audience-form'
 import { ContentGuidelinesForm, type ContentGuidelinesFormData } from '@/components/forms/brand-dna/content-guidelines-form'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
+import { Calendar as CalendarComponent } from '@/components/ui/calendar'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 
 // Multi-select chip component (matching brand DNA page)
 interface MultiSelectChipsProps {
@@ -147,6 +149,7 @@ export default function CreateCampaignPage() {
   // Checkbox states for using Brand DNA (checked by default)
   const [useBrandDnaTargetAudience, setUseBrandDnaTargetAudience] = React.useState(true)
   const [useBrandDnaContentGuidelines, setUseBrandDnaContentGuidelines] = React.useState(true)
+  const [optimizeByPlatform, setOptimizeByPlatform] = React.useState(false)
 
   // Form state
   const [formData, setFormData] = React.useState({
@@ -179,7 +182,8 @@ export default function CreateCampaignPage() {
     contentLength: '', // Changed to string to match component
     postingFrequency: '',
     includeHashtags: '',
-    selectedPlatforms: [] as string[] // Account IDs
+    selectedPlatforms: [] as string[], // Account IDs
+    optimizeByPlatform: false
   })
   
   // Input states for custom chip creation
@@ -420,6 +424,7 @@ export default function CreateCampaignPage() {
     contentThemes: formData.contentTheme,
     contentFormats: formData.contentFormats,
     doNotMention: formData.doNotMention,
+    includeHashtags: formData.includeHashtags,
   })
   
   // Handle checkbox changes - populate from Brand DNA when checked or unchecked
@@ -529,7 +534,8 @@ export default function CreateCampaignPage() {
         !formData.contentLength?.trim() || 
         !formData.postingFrequency?.trim() || 
         formData.contentTheme.length === 0 || 
-        formData.contentFormats.length === 0) {
+        formData.contentFormats.length === 0 ||
+        !formData.includeHashtags?.trim()) {
       return false
       }
     } else {
@@ -539,7 +545,8 @@ export default function CreateCampaignPage() {
           formData.postStructure.length === 0 || 
           !formData.contentLength?.trim() || 
           !formData.postingFrequency?.trim() || 
-          formData.contentTheme.length === 0) {
+          formData.contentTheme.length === 0 ||
+          !formData.includeHashtags?.trim()) {
         return false
       }
     }
@@ -563,6 +570,7 @@ export default function CreateCampaignPage() {
     formData.contentTheme,
     formData.contentFormats,
     formData.selectedPlatforms,
+    formData.includeHashtags,
     useBrandDnaTargetAudience,
     useBrandDnaContentGuidelines
   ])
@@ -741,6 +749,7 @@ export default function CreateCampaignPage() {
       const campaignSettings = {
         ...settings,
         platforms: platforms,
+        optimizeByPlatform: formData.optimizeByPlatform || false,
       } as Campaign['settings']
 
       const campaignId = await DatabaseService.createCampaign(user.uid, {
@@ -800,7 +809,27 @@ export default function CreateCampaignPage() {
 
   if (isLoadingBrandDna || isGeneratingPlan) {
     return (
-      <BrandedLoading message={isGeneratingPlan ? "Generating campaign plan..." : "Loading..."} />
+      <div className="flex-1 overflow-hidden bg-sidebar">
+        <div className="flex items-center justify-center h-screen w-full">
+          <div className="flex flex-col items-center justify-center space-y-6">
+            <div className="relative w-24 h-24">
+              <div className="absolute inset-0 w-24 h-24 border-4 border-palette-gold border-t-transparent rounded-full animate-spin"></div>
+              <div className="absolute inset-0 flex items-center justify-center">
+                <Image 
+                  src="/logo.svg" 
+                  alt="antwork" 
+                  width={64} 
+                  height={64} 
+                  className="w-16 h-16 opacity-90" 
+                />
+              </div>
+            </div>
+            <p className="text-palette-navy font-medium text-xl">
+              {isGeneratingPlan ? "Generating campaign plan..." : "Loading..."}
+            </p>
+          </div>
+        </div>
+      </div>
     )
   }
 
@@ -859,14 +888,52 @@ export default function CreateCampaignPage() {
                     <CalendarDays className="h-3.5 w-3.5 text-gray-600" />
                     Start Date <span className="text-red-500">*</span>
                   </Label>
-                  <Input
-                    id="startDate"
-                    type="date"
-                    value={formData.startDate}
-                    onChange={(e) => setFormData({ ...formData, startDate: e.target.value })}
-                    className="bg-white border-2 border-gray-200 hover:border-gray-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition-all h-10"
-                    required
-                  />
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <Button
+                        id="startDate"
+                        variant="outline"
+                        className="w-full justify-start text-left font-normal bg-white border-2 border-gray-200 hover:border-gray-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition-all h-10"
+                      >
+                        <Calendar className="h-4 w-4 mr-2 text-gray-600" />
+                        {formData.startDate ? (
+                          new Date(formData.startDate + 'T00:00:00').toLocaleDateString('en-US', {
+                            weekday: 'short',
+                            month: 'short',
+                            day: 'numeric',
+                            year: 'numeric'
+                          })
+                        ) : (
+                          <span className="text-gray-400">Select start date</span>
+                        )}
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0 bg-white border border-gray-200" align="start">
+                      <CalendarComponent
+                        mode="single"
+                        selected={formData.startDate ? new Date(formData.startDate + 'T00:00:00') : undefined}
+                        onSelect={(date) => {
+                          if (date) {
+                            // Format date in local timezone to avoid timezone issues
+                            const year = date.getFullYear()
+                            const month = String(date.getMonth() + 1).padStart(2, '0')
+                            const day = String(date.getDate()).padStart(2, '0')
+                            const dateStr = `${year}-${month}-${day}`
+                            setFormData({ ...formData, startDate: dateStr })
+                          }
+                        }}
+                        disabled={(date) => {
+                          const today = new Date()
+                          today.setHours(0, 0, 0, 0)
+                          const compareDate = new Date(date)
+                          compareDate.setHours(0, 0, 0, 0)
+                          return compareDate < today
+                        }}
+                        initialFocus
+                        className="rounded-md border-0 bg-white"
+                      />
+                    </PopoverContent>
+                  </Popover>
                 </div>
 
                 <div className="space-y-2">
@@ -874,14 +941,59 @@ export default function CreateCampaignPage() {
                     <CalendarDays className="h-3.5 w-3.5 text-gray-600" />
                     End Date <span className="text-red-500">*</span>
                   </Label>
-                  <Input
-                    id="endDate"
-                    type="date"
-                    value={formData.endDate}
-                    onChange={(e) => setFormData({ ...formData, endDate: e.target.value })}
-                    className="bg-white border-2 border-gray-200 hover:border-gray-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition-all h-10"
-                    required
-                  />
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <Button
+                        id="endDate"
+                        variant="outline"
+                        className="w-full justify-start text-left font-normal bg-white border-2 border-gray-200 hover:border-gray-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition-all h-10"
+                      >
+                        <Calendar className="h-4 w-4 mr-2 text-gray-600" />
+                        {formData.endDate ? (
+                          new Date(formData.endDate + 'T00:00:00').toLocaleDateString('en-US', {
+                            weekday: 'short',
+                            month: 'short',
+                            day: 'numeric',
+                            year: 'numeric'
+                          })
+                        ) : (
+                          <span className="text-gray-400">Select end date</span>
+                        )}
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0 bg-white border border-gray-200" align="start">
+                      <CalendarComponent
+                        mode="single"
+                        selected={formData.endDate ? new Date(formData.endDate + 'T00:00:00') : undefined}
+                        onSelect={(date) => {
+                          if (date) {
+                            // Format date in local timezone to avoid timezone issues
+                            const year = date.getFullYear()
+                            const month = String(date.getMonth() + 1).padStart(2, '0')
+                            const day = String(date.getDate()).padStart(2, '0')
+                            const dateStr = `${year}-${month}-${day}`
+                            setFormData({ ...formData, endDate: dateStr })
+                          }
+                        }}
+                        disabled={(date) => {
+                          const today = new Date()
+                          today.setHours(0, 0, 0, 0)
+                          const compareDate = new Date(date)
+                          compareDate.setHours(0, 0, 0, 0)
+                          // Disable dates before today or before start date
+                          if (compareDate < today) return true
+                          if (formData.startDate) {
+                            const startDate = new Date(formData.startDate + 'T00:00:00')
+                            startDate.setHours(0, 0, 0, 0)
+                            return compareDate < startDate
+                          }
+                          return false
+                        }}
+                        initialFocus
+                        className="rounded-md border-0 bg-white"
+                      />
+                    </PopoverContent>
+                  </Popover>
                 </div>
 
                 <div className="space-y-2 md:col-span-2">
@@ -931,26 +1043,6 @@ export default function CreateCampaignPage() {
                           {option}
                         </SelectItem>
                       ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div className="space-y-2">
-                  <Label className="text-palette-navy flex items-center gap-2 text-sm font-semibold">
-                    <span className="text-palette-navy">#</span>
-                    Include Hashtags <span className="text-red-500">*</span>
-                  </Label>
-                  <Select
-                    value={formData.includeHashtags}
-                    onValueChange={(value) => setFormData({ ...formData, includeHashtags: value })}
-                  >
-                    <SelectTrigger className="bg-white border-2 border-gray-200 hover:border-gray-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 h-10 transition-all">
-                      <SelectValue placeholder="Select..." />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="always">Always</SelectItem>
-                      <SelectItem value="sometimes">Sometimes</SelectItem>
-                      <SelectItem value="never">Never</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -1287,6 +1379,7 @@ export default function CreateCampaignPage() {
                         contentTheme: data.contentThemes,
                         contentFormats: data.contentFormats,
                         doNotMention: data.doNotMention,
+                        includeHashtags: data.includeHashtags || '',
                       }))
                     }}
                     showFullForm={true}
@@ -1294,6 +1387,29 @@ export default function CreateCampaignPage() {
                   />
                 </div>
               )}
+
+              {/* Optimize by Platform Checkbox */}
+              <div className="mt-4 p-3 bg-gradient-to-br from-blue-50 to-white rounded-lg border border-blue-200">
+                <div className="flex items-center space-x-2">
+                  <Checkbox
+                    id="optimizeByPlatform"
+                    checked={optimizeByPlatform}
+                    onCheckedChange={(checked) => {
+                      setOptimizeByPlatform(checked === true)
+                      setFormData(prev => ({ ...prev, optimizeByPlatform: checked === true }))
+                    }}
+                  />
+                  <Label
+                    htmlFor="optimizeByPlatform"
+                    className="text-sm font-semibold text-palette-navy cursor-pointer flex-1"
+                  >
+                    Optimize by platform
+                  </Label>
+                </div>
+                <p className="text-xs text-palette-navy/70 mt-2 ml-6">
+                  AI will automatically create post guidelines optimized for each selected platform when you approve the campaign plan.
+                </p>
+              </div>
             </div>
 
             {/* Target Platforms Section */}

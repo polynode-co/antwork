@@ -1,7 +1,7 @@
 'use client'
 
 import React from 'react'
-import { Calendar, CheckCircle2, XCircle, FileText, CheckCheck, ArrowLeft } from 'lucide-react'
+import { Calendar, CheckCircle2, XCircle, FileText, CheckCheck, ArrowLeft, Sparkles, Plus, RotateCcw } from 'lucide-react'
 import { ScheduledPost } from '@/types/database'
 import { Button } from '@/components/ui/button'
 
@@ -9,6 +9,8 @@ export interface PostReviewDecision {
   postId: string
   decision: 'approve' | 'draft' | 'discard' | null
 }
+
+export type SidebarView = 'summary' | 'calendar' | 'post'
 
 export interface CampaignPostsSidebarProps {
   posts: ScheduledPost[]
@@ -26,6 +28,19 @@ export interface CampaignPostsSidebarProps {
   // Optional back button
   onBack?: () => void
   backLabel?: string
+  // Navigation support for plan page
+  showNavigation?: boolean
+  currentView?: SidebarView
+  onViewChange?: (view: SidebarView) => void
+  // Bulk operations
+  onApproveAll?: () => void
+  onDiscardAll?: () => void
+  onClearAll?: () => void
+  pendingPostsCount?: number
+  postsWithDecisionsCount?: number
+  // Add post button for plan page
+  onAddPost?: () => void
+  totalPublications?: number
 }
 
 export function CampaignPostsSidebar({
@@ -42,8 +57,36 @@ export function CampaignPostsSidebar({
   totalDraftPosts = 0,
   onBack,
   backLabel = 'Back to Campaign',
+  showNavigation = false,
+  currentView = 'summary',
+  onViewChange,
+  onApproveAll,
+  onDiscardAll,
+  onClearAll,
+  pendingPostsCount = 0,
+  postsWithDecisionsCount = 0,
+  onAddPost,
+  totalPublications,
 }: CampaignPostsSidebarProps) {
-  const sortedPosts = [...posts].sort((a, b) => a.scheduledFor.getTime() - b.scheduledFor.getTime())
+  const sortedPosts = [...posts].sort((a, b) => {
+    // Check if posts are planned posts (have IDs like "planned-0", "planned-1", etc.)
+    const aIsPlanned = typeof a.id === 'string' && a.id.startsWith('planned-')
+    const bIsPlanned = typeof b.id === 'string' && b.id.startsWith('planned-')
+    
+    // If both are planned posts, sort by their index (order they were added)
+    if (aIsPlanned && bIsPlanned) {
+      const aIndex = parseInt(a.id.split('-')[1] || '0', 10)
+      const bIndex = parseInt(b.id.split('-')[1] || '0', 10)
+      return aIndex - bIndex
+    }
+    
+    // If only one is planned, planned posts come after regular posts
+    if (aIsPlanned && !bIsPlanned) return 1
+    if (!aIsPlanned && bIsPlanned) return -1
+    
+    // Both are regular posts, sort by scheduled date
+    return a.scheduledFor.getTime() - b.scheduledFor.getTime()
+  })
 
   const getPostDecision = (postId: string): 'approve' | 'draft' | 'discard' | null => {
     return reviewDecisions.get(postId) || null
@@ -70,7 +113,7 @@ export function CampaignPostsSidebar({
   }
 
   return (
-    <div className="hidden md:flex w-[320px] h-screen bg-palette-navy text-white p-8 flex-col relative overflow-hidden">
+    <div className="hidden md:flex w-[320px] h-screen bg-palette-navy text-white p-6 flex-col relative overflow-hidden overflow-x-hidden">
       {/* Decorative background pattern */}
       <div className="absolute inset-0 opacity-5">
         <div className="absolute top-0 left-0 w-64 h-64 bg-palette-gold rounded-full -translate-x-1/2 -translate-y-1/2"></div>
@@ -124,8 +167,120 @@ export function CampaignPostsSidebar({
           </div>
         )}
 
-        {/* Calendar Entry */}
-        {showCalendar && (
+        {/* Add Post Button */}
+        {onAddPost && (
+          <div className="mb-4">
+            <Button
+              onClick={onAddPost}
+              size="sm"
+              className="w-full bg-palette-gold text-palette-navy hover:bg-palette-gold/90 font-semibold shadow-sm hover:shadow-md transition-all"
+            >
+              <Plus className="h-4 w-4 mr-2" />
+              Add Post
+            </Button>
+          </div>
+        )}
+
+        {/* Bulk Operations (for plan page) - Always visible, below Add Post */}
+        {showNavigation && onApproveAll && onDiscardAll && (
+          <div className="mb-4 space-y-2">
+            <div className="flex gap-2">
+              <Button
+                onClick={onApproveAll}
+                size="sm"
+                disabled={pendingPostsCount === 0}
+                className="flex-1 bg-green-600 hover:bg-green-700 text-white text-sm h-9 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                <CheckCircle2 className="h-4 w-4 mr-2" />
+                Approve All ({pendingPostsCount})
+              </Button>
+              <Button
+                onClick={onDiscardAll}
+                size="sm"
+                variant="destructive"
+                disabled={pendingPostsCount === 0}
+                className="flex-1 bg-red-600 hover:bg-red-700 text-white text-sm h-9 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                <XCircle className="h-4 w-4 mr-2" />
+                Discard All ({pendingPostsCount})
+              </Button>
+            </div>
+            {onClearAll && (
+              <Button
+                onClick={onClearAll}
+                size="sm"
+                disabled={postsWithDecisionsCount === 0}
+                className="w-full bg-gray-600 hover:bg-gray-700 text-white text-sm h-9 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                <RotateCcw className="h-4 w-4 mr-2" />
+                Clear All ({postsWithDecisionsCount})
+              </Button>
+            )}
+          </div>
+        )}
+
+        {/* Navigation Links (for plan page) */}
+        {showNavigation && onViewChange && (
+          <div className="mb-4 space-y-2">
+            <div 
+              onClick={() => {
+                onViewChange('summary')
+                onPostSelect(null)
+              }}
+              className={`flex items-center gap-3 transition-all rounded-lg p-2 -mx-2 cursor-pointer ${
+                currentView === 'summary' && selectedPostId === null ? 'bg-white/10' : ''
+              } hover:bg-white/5`}
+            >
+              <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold transition-all ${
+                currentView === 'summary' && selectedPostId === null
+                  ? 'bg-palette-gold text-palette-navy' 
+                  : 'bg-white/10 text-white/70'
+              }`}>
+                <Sparkles className="h-4 w-4" />
+              </div>
+              <div className="flex-1">
+                <div className={`text-sm font-medium transition-all ${
+                  currentView === 'summary' && selectedPostId === null
+                    ? 'text-white' 
+                    : 'text-white/80'
+                }`}>
+                  Summary
+                </div>
+              </div>
+            </div>
+            {showCalendar && (
+              <div 
+                onClick={() => {
+                  onViewChange('calendar')
+                  onCalendarSelect()
+                }}
+                className={`flex items-center gap-3 transition-all rounded-lg p-2 -mx-2 cursor-pointer ${
+                  currentView === 'calendar' && selectedPostId === null ? 'bg-white/10' : ''
+                } hover:bg-white/5`}
+              >
+                <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold transition-all ${
+                  currentView === 'calendar' && selectedPostId === null
+                    ? 'bg-palette-gold text-palette-navy' 
+                    : 'bg-white/10 text-white/70'
+                }`}>
+                  <Calendar className="h-4 w-4" />
+                </div>
+                <div className="flex-1">
+                  <div className={`text-sm font-medium transition-all ${
+                    currentView === 'calendar' && selectedPostId === null
+                      ? 'text-white' 
+                      : 'text-white/80'
+                  }`}>
+                    Calendar View
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Calendar Entry (for review page - when navigation is not shown) */}
+        {showCalendar && !showNavigation && (
           <div className="mb-4">
             <div 
               onClick={onCalendarSelect}
@@ -153,8 +308,9 @@ export function CampaignPostsSidebar({
           </div>
         )}
 
+
         {/* Posts List */}
-        <div className="flex-1 overflow-hidden mb-6">
+        <div className="flex-1 overflow-y-auto overflow-x-hidden mb-6 sidebar-scrollbar">
           <h3 className="text-sm font-semibold mb-4 text-white/90">Posts</h3>
           <div className="space-y-2">
             {/* Post Entries */}
@@ -166,7 +322,12 @@ export function CampaignPostsSidebar({
               return (
                 <div 
                   key={post.id}
-                  onClick={() => onPostSelect(post.id)}
+                  onClick={() => {
+                    onPostSelect(post.id)
+                    if (showNavigation && onViewChange) {
+                      onViewChange('post')
+                    }
+                  }}
                   className={`flex items-center gap-2 transition-all rounded-lg p-2 -mx-2 cursor-pointer ${
                     isSelected ? 'bg-white/10' : ''
                   } hover:bg-white/5`}
@@ -192,15 +353,15 @@ export function CampaignPostsSidebar({
                       index + 1
                     )}
                   </div>
-                  <div className="flex-1 min-w-0 flex items-center gap-2">
-                    <div className={`text-xs font-medium transition-all truncate ${
+                  <div className="flex-1 min-w-0 flex items-center gap-2 overflow-hidden">
+                    <div className={`text-xs font-medium transition-all truncate flex-1 min-w-0 ${
                       isSelected
                         ? 'text-white' 
                         : 'text-white/80'
                     }`}>
                       {truncateText(postText, 30)}
                     </div>
-                    <div className="text-xs text-white/60 flex items-center gap-1 flex-shrink-0">
+                    <div className="text-xs text-white/60 flex items-center gap-1 flex-shrink-0 whitespace-nowrap">
                       <span>{formatPostDate(post.scheduledFor)}</span>
                       <span>•</span>
                       <span>{formatPostTime(post.scheduledFor)}</span>
@@ -214,7 +375,7 @@ export function CampaignPostsSidebar({
 
         {/* Footer Stats */}
         <div className="mt-auto pt-4 border-t border-white/10">
-          {(() => {
+          {!showNavigation && (() => {
             const approvedCount = Array.from(reviewDecisions.values()).filter(d => d === 'approve').length
             const discardedCount = Array.from(reviewDecisions.values()).filter(d => d === 'discard').length
             const draftCount = Array.from(reviewDecisions.values()).filter(d => d === 'draft').length
@@ -253,8 +414,37 @@ export function CampaignPostsSidebar({
             <span className="text-white/70">Total Posts</span>
             <span className="font-semibold text-white">{posts.length}</span>
           </div>
+          {totalPublications !== undefined && (
+            <div className="flex items-center justify-between text-sm mt-2">
+              <span className="text-white/70">Total Publications</span>
+              <span className="font-semibold text-white">{totalPublications}</span>
+            </div>
+          )}
         </div>
       </div>
+      {/* Custom scrollbar styling - thin and integrated */}
+      <style dangerouslySetInnerHTML={{__html: `
+        .sidebar-scrollbar {
+          scrollbar-width: thin;
+          scrollbar-color: rgba(255, 255, 255, 0.15) transparent;
+          padding-right: 0;
+        }
+        .sidebar-scrollbar::-webkit-scrollbar {
+          width: 4px;
+        }
+        .sidebar-scrollbar::-webkit-scrollbar-track {
+          background: transparent;
+          margin-right: 0;
+        }
+        .sidebar-scrollbar::-webkit-scrollbar-thumb {
+          background-color: rgba(255, 255, 255, 0.15);
+          border-radius: 2px;
+          border: none;
+        }
+        .sidebar-scrollbar::-webkit-scrollbar-thumb:hover {
+          background-color: rgba(255, 255, 255, 0.25);
+        }
+      `}} />
     </div>
   )
 }

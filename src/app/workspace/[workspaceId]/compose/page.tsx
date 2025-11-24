@@ -1,7 +1,7 @@
 'use client'
 
 import React, { useState, useEffect, useCallback, useMemo } from 'react'
-import { useParams, useRouter } from 'next/navigation'
+import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useAuth } from '@/components/auth/auth-context'
 import { BrandedLoading } from '@/components/ui/branded-loading'
@@ -19,6 +19,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react'
 export default function ComposePage() {
   const params = useParams()
   const router = useRouter()
+  const searchParams = useSearchParams()
   const workspaceId = params.workspaceId as string
   const { user } = useAuth()
   
@@ -39,6 +40,14 @@ export default function ComposePage() {
   const [scheduledDate, setScheduledDate] = useState('')
   const [scheduledTime, setScheduledTime] = useState('')
   const [selectedCampaign, setSelectedCampaign] = useState('')
+
+  // Initialize campaign from URL query parameter if present
+  useEffect(() => {
+    const campaignIdFromUrl = searchParams.get('campaignId')
+    if (campaignIdFromUrl && workspaceCampaigns.some(c => c.id === campaignIdFromUrl)) {
+      setSelectedCampaign(campaignIdFromUrl)
+    }
+  }, [searchParams, workspaceCampaigns])
   const [isSaving, setIsSaving] = useState(false)
   const [draftId, setDraftId] = useState<string | null>(null)
   const [handlePublish, setHandlePublish] = useState<(() => void) | null>(null)
