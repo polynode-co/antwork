@@ -413,38 +413,207 @@ export async function POST(
       postPlatforms = agreedPlatforms;
     }
     
+    // Determine how many posts will be generated
+    // If optimizeByPlatform is enabled with multiple platforms, generate one post per platform
+    const postsToGenerate = (campaign.settings?.optimizeByPlatform && postPlatforms.length > 1) 
+      ? postPlatforms.length 
+      : 1;
+
     // Check if user has sufficient AI credits (1 credit per post)
     try {
-      await checkAICredits(userId, 1);
+      await checkAICredits(userId, postsToGenerate);
     } catch (error) {
       return NextResponse.json(
         { 
           error: error instanceof Error ? error.message : 'Insufficient AI credits',
-          requiredCredits: 1,
+          requiredCredits: postsToGenerate,
         },
         { status: 403 }
       );
     }
 
-    // Generate AI content for this post using plan details
+    // If optimizeByPlatform is enabled and we have multiple platforms, generate separate posts per platform
+    if (campaign.settings?.optimizeByPlatform && postPlatforms.length > 1) {
+      const generatedPosts: Array<{ postId: string; platform: string; content: string }> = [];
+      let totalCreditsUsed = 0;
+
+      // Generate a separate post for each platform
+      for (const platformOrId of postPlatforms) {
+        // Determine the platform name (could be account ID or platform name)
+        let platformName: string;
+        const account = socialAccounts.find(acc => acc.id === platformOrId);
+        if (account) {
+          platformName = account.platform;
+        } else if (supportedPlatforms.includes(platformOrId)) {
+          platformName = platformOrId;
+        } else {
+          console.warn(`Skipping unknown platform/account: ${platformOrId}`);
+          continue;
+        }
+
+        // Get platform-specific guidelines for this platform
+        const platformGuidelines = campaign.settings?.platformGuidelines?.[platformName.toLowerCase()];
+
+        // Generate AI content for this platform using platform-specific guidelines
+        const planDetails = {
+          postStructure: platformGuidelines?.postStructure?.[0] || 
+            (Array.isArray(planPost.postStructure) ? planPost.postStructure[0] : planPost.postStructure),
+          theme: Array.isArray(planPost.theme) ? planPost.theme[0] : planPost.theme,
+          primaryPurpose: Array.isArray(planPost.primaryPurpose) ? planPost.primaryPurpose[0] : planPost.primaryPurpose,
+          toneOfVoice: platformGuidelines?.toneOfVoice?.[0] || 
+            (Array.isArray(planPost.toneOfVoice) ? planPost.toneOfVoice[0] : planPost.toneOfVoice),
+          targetAudience: Array.isArray(planPost.targetAudience) 
+            ? planPost.targetAudience.filter((aud: unknown): aud is string => typeof aud === 'string')
+            : planPost.targetAudience 
+            ? [planPost.targetAudience].filter((aud: unknown): aud is string => typeof aud === 'string')
+            : undefined,
+          length: platformGuidelines?.contentLength || planPost.length,
+          format: platformGuidelines?.contentFormats || 
+            (Array.isArray(planPost.format) ? planPost.format : planPost.format ? [planPost.format] : ['Text-only']),
+        };
+
+        const includeHashtags = platformGuidelines?.includeHashtags ||
+          (typeof planPost.includeHashtags === 'boolean' 
+            ? (planPost.includeHashtags ? 'always' : 'never')
+            : campaign.settings?.includeHashtags || 'sometimes');
+
+        console.log(`📋 Generating platform-specific post for ${platformName}:`, {
+          postStructure: planDetails.postStructure,
+          theme: planDetails.theme,
+          primaryPurpose: planDetails.primaryPurpose,
+          toneOfVoice: planDetails.toneOfVoice,
+          targetAudience: planDetails.targetAudience,
+          length: planDetails.length,
+          format: planDetails.format,
+          scheduledFor: scheduledDate.toISOString(),
+        });
+
+        const result = await generateAIContent(
+          campaign,
+          brandContext,
+          planDetails,
+          includeHashtags
+        );
+
+        // Create a separate post for this platform
+        const postContent: { text: string; mediaUrls?: string[] } = {
+          text: result.content,
+        };
+        
+        if (result.imageUrl) {
+          postContent.mediaUrls = [result.imageUrl];
+        }
+        
+        const postData = {
+          workspaceId,
+          campaignId,
+          ownerId: userId,
+          content: postContent,
+          scheduledFor: admin.firestore.Timestamp.fromDate(scheduledDate),
+          platforms: [platformOrId], // Single platform per post
+          status: 'draft',
+          primaryPurpose: planDetails.primaryPurpose || null,
+          postStructure: planDetails.postStructure || null,
+          theme: planDetails.theme || null,
+          toneOfVoice: planDetails.toneOfVoice || null,
+          createdAt: admin.firestore.FieldValue.serverTimestamp(),
+          updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+          createdBy: userId,
+          updatedBy: userId,
+        };
+
+        const postRef = await adminDb.collection('posts').add(postData);
+        generatedPosts.push({
+          postId: postRef.id,
+          platform: platformName,
+          content: result.content.substring(0, 100) + '...',
+        });
+
+        totalCreditsUsed += result.tokenUsage.creditsUsed;
+      }
+
+      // Deduct total AI credits
+      if (totalCreditsUsed > 0) {
+        try {
+          await adminDb.collection('users').doc(userId).update({
+            aiCreditsUsed: admin.firestore.FieldValue.increment(totalCreditsUsed),
+          });
+        } catch (error) {
+          console.error('Error deducting AI credits:', error);
+        }
+      }
+
+      // Update campaign status to 'in_review' if this is the first batch of posts
+      const existingPosts = await adminDb.collection('posts')
+        .where('campaignId', '==', campaignId)
+        .get();
+      
+      if (existingPosts.size === generatedPosts.length) {
+        try {
+          await adminDb.collection('campaigns').doc(campaignId).update({
+            status: 'in_review',
+            updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+          });
+        } catch (error) {
+          console.error('Error updating campaign status:', error);
+        }
+      }
+
+      return NextResponse.json({
+        success: true,
+        posts: generatedPosts,
+        scheduledFor: scheduledDate.toISOString(),
+        platforms: postPlatforms,
+        creditsUsed: totalCreditsUsed,
+        message: `Generated ${generatedPosts.length} platform-specific posts`,
+      });
+    }
+
+    // Original single-post generation (when optimizeByPlatform is disabled or single platform)
+    // Check for platform-specific guidelines if optimization is enabled
+    let platformGuidelines: {
+      toneOfVoice?: string[];
+      postStructure?: string[];
+      contentLength?: string;
+      contentFormats?: string[];
+      includeHashtags?: string;
+    } | undefined;
+
+    if (campaign.settings?.optimizeByPlatform && campaign.settings?.platformGuidelines && postPlatforms.length > 0) {
+      // Get the first platform (or use guidelines from the primary platform)
+      const primaryPlatform = postPlatforms[0];
+      const account = socialAccounts.find(acc => acc.id === primaryPlatform);
+      const platformName = account?.platform || (supportedPlatforms.includes(primaryPlatform) ? primaryPlatform : '');
+      platformGuidelines = platformName ? campaign.settings.platformGuidelines[platformName.toLowerCase()] : undefined;
+      
+      if (platformGuidelines) {
+        console.log(`✅ Using platform-specific guidelines for ${platformName}:`, platformGuidelines);
+      }
+    }
+
+    // Generate AI content for this post using plan details, with platform-specific overrides
     const planDetails = {
-      postStructure: Array.isArray(planPost.postStructure) ? planPost.postStructure[0] : planPost.postStructure,
+      postStructure: platformGuidelines?.postStructure?.[0] || 
+        (Array.isArray(planPost.postStructure) ? planPost.postStructure[0] : planPost.postStructure),
       theme: Array.isArray(planPost.theme) ? planPost.theme[0] : planPost.theme,
       primaryPurpose: Array.isArray(planPost.primaryPurpose) ? planPost.primaryPurpose[0] : planPost.primaryPurpose,
-      toneOfVoice: Array.isArray(planPost.toneOfVoice) ? planPost.toneOfVoice[0] : planPost.toneOfVoice,
+      toneOfVoice: platformGuidelines?.toneOfVoice?.[0] || 
+        (Array.isArray(planPost.toneOfVoice) ? planPost.toneOfVoice[0] : planPost.toneOfVoice),
       targetAudience: Array.isArray(planPost.targetAudience) 
         ? planPost.targetAudience.filter((aud: unknown): aud is string => typeof aud === 'string')
         : planPost.targetAudience 
         ? [planPost.targetAudience].filter((aud: unknown): aud is string => typeof aud === 'string')
         : undefined,
-      length: planPost.length,
-      format: Array.isArray(planPost.format) ? planPost.format : planPost.format ? [planPost.format] : ['Text-only'],
+      length: platformGuidelines?.contentLength || planPost.length,
+      format: platformGuidelines?.contentFormats || 
+        (Array.isArray(planPost.format) ? planPost.format : planPost.format ? [planPost.format] : ['Text-only']),
     };
 
-    // Determine includeHashtags: use plan setting if available, otherwise fall back to campaign setting
-    const includeHashtags = typeof planPost.includeHashtags === 'boolean' 
-      ? (planPost.includeHashtags ? 'always' : 'never')
-      : campaign.settings?.includeHashtags || 'sometimes';
+    // Determine includeHashtags: use platform guidelines, then plan setting, then campaign setting
+    const includeHashtags = platformGuidelines?.includeHashtags ||
+      (typeof planPost.includeHashtags === 'boolean' 
+        ? (planPost.includeHashtags ? 'always' : 'never')
+        : campaign.settings?.includeHashtags || 'sometimes');
 
     // Log plan details being used for this post
     console.log('📋 Generating post with plan details:', {

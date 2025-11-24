@@ -147,6 +147,7 @@ export default function CreateCampaignPage() {
   // Checkbox states for using Brand DNA (checked by default)
   const [useBrandDnaTargetAudience, setUseBrandDnaTargetAudience] = React.useState(true)
   const [useBrandDnaContentGuidelines, setUseBrandDnaContentGuidelines] = React.useState(true)
+  const [optimizeByPlatform, setOptimizeByPlatform] = React.useState(false)
 
   // Form state
   const [formData, setFormData] = React.useState({
@@ -179,7 +180,8 @@ export default function CreateCampaignPage() {
     contentLength: '', // Changed to string to match component
     postingFrequency: '',
     includeHashtags: '',
-    selectedPlatforms: [] as string[] // Account IDs
+    selectedPlatforms: [] as string[], // Account IDs
+    optimizeByPlatform: false
   })
   
   // Input states for custom chip creation
@@ -420,6 +422,7 @@ export default function CreateCampaignPage() {
     contentThemes: formData.contentTheme,
     contentFormats: formData.contentFormats,
     doNotMention: formData.doNotMention,
+    includeHashtags: formData.includeHashtags,
   })
   
   // Handle checkbox changes - populate from Brand DNA when checked or unchecked
@@ -529,7 +532,8 @@ export default function CreateCampaignPage() {
         !formData.contentLength?.trim() || 
         !formData.postingFrequency?.trim() || 
         formData.contentTheme.length === 0 || 
-        formData.contentFormats.length === 0) {
+        formData.contentFormats.length === 0 ||
+        !formData.includeHashtags?.trim()) {
       return false
       }
     } else {
@@ -539,7 +543,8 @@ export default function CreateCampaignPage() {
           formData.postStructure.length === 0 || 
           !formData.contentLength?.trim() || 
           !formData.postingFrequency?.trim() || 
-          formData.contentTheme.length === 0) {
+          formData.contentTheme.length === 0 ||
+          !formData.includeHashtags?.trim()) {
         return false
       }
     }
@@ -741,6 +746,7 @@ export default function CreateCampaignPage() {
       const campaignSettings = {
         ...settings,
         platforms: platforms,
+        optimizeByPlatform: formData.optimizeByPlatform || false,
       } as Campaign['settings']
 
       const campaignId = await DatabaseService.createCampaign(user.uid, {
@@ -931,26 +937,6 @@ export default function CreateCampaignPage() {
                           {option}
                         </SelectItem>
                       ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div className="space-y-2">
-                  <Label className="text-palette-navy flex items-center gap-2 text-sm font-semibold">
-                    <span className="text-palette-navy">#</span>
-                    Include Hashtags <span className="text-red-500">*</span>
-                  </Label>
-                  <Select
-                    value={formData.includeHashtags}
-                    onValueChange={(value) => setFormData({ ...formData, includeHashtags: value })}
-                  >
-                    <SelectTrigger className="bg-white border-2 border-gray-200 hover:border-gray-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 h-10 transition-all">
-                      <SelectValue placeholder="Select..." />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="always">Always</SelectItem>
-                      <SelectItem value="sometimes">Sometimes</SelectItem>
-                      <SelectItem value="never">Never</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -1287,6 +1273,7 @@ export default function CreateCampaignPage() {
                         contentTheme: data.contentThemes,
                         contentFormats: data.contentFormats,
                         doNotMention: data.doNotMention,
+                        includeHashtags: data.includeHashtags || '',
                       }))
                     }}
                     showFullForm={true}
@@ -1294,6 +1281,29 @@ export default function CreateCampaignPage() {
                   />
                 </div>
               )}
+
+              {/* Optimize by Platform Checkbox */}
+              <div className="mt-4 p-3 bg-gradient-to-br from-blue-50 to-white rounded-lg border border-blue-200">
+                <div className="flex items-center space-x-2">
+                  <Checkbox
+                    id="optimizeByPlatform"
+                    checked={optimizeByPlatform}
+                    onCheckedChange={(checked) => {
+                      setOptimizeByPlatform(checked === true)
+                      setFormData(prev => ({ ...prev, optimizeByPlatform: checked === true }))
+                    }}
+                  />
+                  <Label
+                    htmlFor="optimizeByPlatform"
+                    className="text-sm font-semibold text-palette-navy cursor-pointer flex-1"
+                  >
+                    Optimize by platform
+                  </Label>
+                </div>
+                <p className="text-xs text-palette-navy/70 mt-2 ml-6">
+                  AI will automatically create post guidelines optimized for each selected platform when you approve the campaign plan.
+                </p>
+              </div>
             </div>
 
             {/* Target Platforms Section */}

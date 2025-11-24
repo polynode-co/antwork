@@ -296,12 +296,13 @@ export function ContentGuidelinesForm({ data, onChange, showCampaignFields = fal
             />
           </div>
 
-          {/* Include Hashtags - Only shown when NOT in campaign creation mode */}
-          {!showCampaignFields && (
+          {/* Include Hashtags - Shown in campaign creation mode */}
+          {showCampaignFields && (
             <div className="pt-6 border-t border-gray-100">
               <div className="space-y-3">
-                <Label className="text-sm font-semibold text-gray-700">
+                <Label className="text-sm font-semibold text-gray-700 flex items-center gap-2">
                   Include Hashtags
+                  <span className="text-red-500 font-semibold">*</span>
                 </Label>
                 <Select
                   value={data.includeHashtags || ''}

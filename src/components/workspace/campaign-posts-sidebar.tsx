@@ -1,7 +1,7 @@
 'use client'
 
 import React from 'react'
-import { Calendar, CheckCircle2, XCircle, FileText, CheckCheck, ArrowLeft } from 'lucide-react'
+import { Calendar, CheckCircle2, XCircle, FileText, CheckCheck, ArrowLeft, Layout, Sparkles } from 'lucide-react'
 import { ScheduledPost } from '@/types/database'
 import { Button } from '@/components/ui/button'
 
@@ -9,6 +9,8 @@ export interface PostReviewDecision {
   postId: string
   decision: 'approve' | 'draft' | 'discard' | null
 }
+
+export type SidebarView = 'summary' | 'calendar' | 'post'
 
 export interface CampaignPostsSidebarProps {
   posts: ScheduledPost[]
@@ -26,6 +28,14 @@ export interface CampaignPostsSidebarProps {
   // Optional back button
   onBack?: () => void
   backLabel?: string
+  // Navigation support for plan page
+  showNavigation?: boolean
+  currentView?: SidebarView
+  onViewChange?: (view: SidebarView) => void
+  // Bulk operations
+  onApproveAll?: () => void
+  onDiscardAll?: () => void
+  pendingPostsCount?: number
 }
 
 export function CampaignPostsSidebar({
@@ -42,6 +52,12 @@ export function CampaignPostsSidebar({
   totalDraftPosts = 0,
   onBack,
   backLabel = 'Back to Campaign',
+  showNavigation = false,
+  currentView = 'summary',
+  onViewChange,
+  onApproveAll,
+  onDiscardAll,
+  pendingPostsCount = 0,
 }: CampaignPostsSidebarProps) {
   const sortedPosts = [...posts].sort((a, b) => a.scheduledFor.getTime() - b.scheduledFor.getTime())
 
@@ -70,7 +86,7 @@ export function CampaignPostsSidebar({
   }
 
   return (
-    <div className="hidden md:flex w-[320px] h-screen bg-palette-navy text-white p-8 flex-col relative overflow-hidden">
+    <div className="hidden md:flex w-[320px] h-screen bg-palette-navy text-white p-6 flex-col relative overflow-hidden overflow-x-hidden">
       {/* Decorative background pattern */}
       <div className="absolute inset-0 opacity-5">
         <div className="absolute top-0 left-0 w-64 h-64 bg-palette-gold rounded-full -translate-x-1/2 -translate-y-1/2"></div>
@@ -124,8 +140,68 @@ export function CampaignPostsSidebar({
           </div>
         )}
 
-        {/* Calendar Entry */}
-        {showCalendar && (
+        {/* Navigation Links (for plan page) */}
+        {showNavigation && onViewChange && (
+          <div className="mb-4 space-y-2">
+            <div 
+              onClick={() => {
+                onViewChange('summary')
+                onPostSelect(null)
+              }}
+              className={`flex items-center gap-3 transition-all rounded-lg p-2 -mx-2 cursor-pointer ${
+                currentView === 'summary' && selectedPostId === null ? 'bg-white/10' : ''
+              } hover:bg-white/5`}
+            >
+              <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold transition-all ${
+                currentView === 'summary' && selectedPostId === null
+                  ? 'bg-palette-gold text-palette-navy' 
+                  : 'bg-white/10 text-white/70'
+              }`}>
+                <Sparkles className="h-4 w-4" />
+              </div>
+              <div className="flex-1">
+                <div className={`text-sm font-medium transition-all ${
+                  currentView === 'summary' && selectedPostId === null
+                    ? 'text-white' 
+                    : 'text-white/80'
+                }`}>
+                  Summary
+                </div>
+              </div>
+            </div>
+            {showCalendar && (
+              <div 
+                onClick={() => {
+                  onViewChange('calendar')
+                  onCalendarSelect()
+                }}
+                className={`flex items-center gap-3 transition-all rounded-lg p-2 -mx-2 cursor-pointer ${
+                  currentView === 'calendar' && selectedPostId === null ? 'bg-white/10' : ''
+                } hover:bg-white/5`}
+              >
+                <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold transition-all ${
+                  currentView === 'calendar' && selectedPostId === null
+                    ? 'bg-palette-gold text-palette-navy' 
+                    : 'bg-white/10 text-white/70'
+                }`}>
+                  <Calendar className="h-4 w-4" />
+                </div>
+                <div className="flex-1">
+                  <div className={`text-sm font-medium transition-all ${
+                    currentView === 'calendar' && selectedPostId === null
+                      ? 'text-white' 
+                      : 'text-white/80'
+                  }`}>
+                    Calendar View
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Calendar Entry (for review page - when navigation is not shown) */}
+        {showCalendar && !showNavigation && (
           <div className="mb-4">
             <div 
               onClick={onCalendarSelect}
@@ -153,8 +229,31 @@ export function CampaignPostsSidebar({
           </div>
         )}
 
+        {/* Bulk Operations (for review page) */}
+        {!showNavigation && onApproveAll && onDiscardAll && pendingPostsCount > 0 && (
+          <div className="mb-4 space-y-2">
+            <Button
+              onClick={onApproveAll}
+              size="sm"
+              className="w-full bg-green-600 hover:bg-green-700 text-white text-sm h-9"
+            >
+              <CheckCircle2 className="h-4 w-4 mr-2" />
+              Approve All ({pendingPostsCount})
+            </Button>
+            <Button
+              onClick={onDiscardAll}
+              size="sm"
+              variant="destructive"
+              className="w-full text-sm h-9"
+            >
+              <XCircle className="h-4 w-4 mr-2" />
+              Discard All ({pendingPostsCount})
+            </Button>
+          </div>
+        )}
+
         {/* Posts List */}
-        <div className="flex-1 overflow-hidden mb-6">
+        <div className="flex-1 overflow-y-auto overflow-x-hidden mb-6 sidebar-scrollbar">
           <h3 className="text-sm font-semibold mb-4 text-white/90">Posts</h3>
           <div className="space-y-2">
             {/* Post Entries */}
@@ -166,7 +265,12 @@ export function CampaignPostsSidebar({
               return (
                 <div 
                   key={post.id}
-                  onClick={() => onPostSelect(post.id)}
+                  onClick={() => {
+                    onPostSelect(post.id)
+                    if (showNavigation && onViewChange) {
+                      onViewChange('post')
+                    }
+                  }}
                   className={`flex items-center gap-2 transition-all rounded-lg p-2 -mx-2 cursor-pointer ${
                     isSelected ? 'bg-white/10' : ''
                   } hover:bg-white/5`}
@@ -192,15 +296,15 @@ export function CampaignPostsSidebar({
                       index + 1
                     )}
                   </div>
-                  <div className="flex-1 min-w-0 flex items-center gap-2">
-                    <div className={`text-xs font-medium transition-all truncate ${
+                  <div className="flex-1 min-w-0 flex items-center gap-2 overflow-hidden">
+                    <div className={`text-xs font-medium transition-all truncate flex-1 min-w-0 ${
                       isSelected
                         ? 'text-white' 
                         : 'text-white/80'
                     }`}>
                       {truncateText(postText, 30)}
                     </div>
-                    <div className="text-xs text-white/60 flex items-center gap-1 flex-shrink-0">
+                    <div className="text-xs text-white/60 flex items-center gap-1 flex-shrink-0 whitespace-nowrap">
                       <span>{formatPostDate(post.scheduledFor)}</span>
                       <span>•</span>
                       <span>{formatPostTime(post.scheduledFor)}</span>
@@ -255,6 +359,29 @@ export function CampaignPostsSidebar({
           </div>
         </div>
       </div>
+      {/* Custom scrollbar styling - thin and integrated */}
+      <style dangerouslySetInnerHTML={{__html: `
+        .sidebar-scrollbar {
+          scrollbar-width: thin;
+          scrollbar-color: rgba(255, 255, 255, 0.15) transparent;
+          padding-right: 0;
+        }
+        .sidebar-scrollbar::-webkit-scrollbar {
+          width: 4px;
+        }
+        .sidebar-scrollbar::-webkit-scrollbar-track {
+          background: transparent;
+          margin-right: 0;
+        }
+        .sidebar-scrollbar::-webkit-scrollbar-thumb {
+          background-color: rgba(255, 255, 255, 0.15);
+          border-radius: 2px;
+          border: none;
+        }
+        .sidebar-scrollbar::-webkit-scrollbar-thumb:hover {
+          background-color: rgba(255, 255, 255, 0.25);
+        }
+      `}} />
     </div>
   )
 }

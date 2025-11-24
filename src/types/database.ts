@@ -276,6 +276,14 @@ export interface Campaign {
     postStructure?: string[];
     contentFormats?: string[];
     contentLength?: string;
+    optimizeByPlatform?: boolean; // If true, AI will generate platform-specific guidelines
+    platformGuidelines?: Record<string, {
+      toneOfVoice?: string[];
+      postStructure?: string[];
+      contentLength?: string;
+      contentFormats?: string[];
+      includeHashtags?: string;
+    }>; // Platform-specific guidelines keyed by platform name
     postingFrequency?: string;
     includeHashtags?: string;
     // Demographics fields

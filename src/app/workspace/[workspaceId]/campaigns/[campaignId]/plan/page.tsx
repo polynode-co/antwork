@@ -46,14 +46,6 @@ import { FixedActionButton } from '@/components/ui/fixed-action-button'
 import { MultiSelect } from '@/components/ui/multi-select'
 import { CampaignPostsSidebar } from '@/components/workspace/campaign-posts-sidebar'
 import {
-  Carousel,
-  CarouselContent,
-  CarouselItem,
-  CarouselNext,
-  CarouselPrevious,
-  type CarouselApi,
-} from '@/components/ui/carousel'
-import {
   AlertDialog,
   AlertDialogAction,
   AlertDialogCancel,
@@ -332,14 +324,17 @@ export default function CampaignPlanPage() {
   const [generationProgress, setGenerationProgress] = useState({ current: 0, total: 0 })
   const [planApproved, setPlanApproved] = useState(false)
   const hasLoadedPlan = React.useRef(false)
-  const [carouselApi, setCarouselApi] = useState<CarouselApi>()
-  const [currentSlide, setCurrentSlide] = useState(0)
   const [postDecisions, setPostDecisions] = useState<Map<number, 'accept' | 'discard'>>(new Map())
   const [savedPostDecisions, setSavedPostDecisions] = useState<Map<number, 'accept' | 'discard'>>(new Map())
   const [savedDescription, setSavedDescription] = useState<string>('')
   const [showUnsavedChangesDialog, setShowUnsavedChangesDialog] = useState(false)
   const [pendingNavigation, setPendingNavigation] = useState<string | null>(null)
   const [selectedPostIndex, setSelectedPostIndex] = React.useState<number | null>(null)
+  const [currentView, setCurrentView] = React.useState<'summary' | 'calendar' | 'post'>('summary')
+  const [isAutoSaving, setIsAutoSaving] = React.useState(false)
+  const [isSaved, setIsSaved] = React.useState(false)
+  const autosaveTimeoutRef = React.useRef<NodeJS.Timeout | null>(null)
+  const lastSavedStateRef = React.useRef<string>('')
   
   // Get connected social accounts
   const { socialAccounts: allSocialAccounts } = useSocialAccounts()
@@ -580,18 +575,6 @@ export default function CampaignPlanPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [campaignId, user?.uid, workspaceId, campaign, workspaceLoading])
 
-  // Track carousel slide changes
-  useEffect(() => {
-    if (!carouselApi) {
-      return
-    }
-
-    setCurrentSlide(carouselApi.selectedScrollSnap())
-
-    carouselApi.on('select', () => {
-      setCurrentSlide(carouselApi.selectedScrollSnap())
-    })
-  }, [carouselApi])
 
   // Check if there are unsaved changes
   const hasUnsavedChanges = React.useMemo(() => {
@@ -609,6 +592,113 @@ export default function CampaignPlanPage() {
     
     return false
   }, [plan, postDecisions, savedPostDecisions, savedDescription])
+
+  // Autosave function with debouncing
+  const autoSave = React.useCallback(async () => {
+    if (!plan) return
+
+    // Create a state snapshot for comparison
+    const currentState = JSON.stringify({
+      description: plan.description,
+      posts: plan.posts,
+      postDecisions: Array.from(postDecisions.entries()).sort((a, b) => a[0] - b[0])
+    })
+
+    // Skip if nothing changed
+    if (currentState === lastSavedStateRef.current) {
+      return
+    }
+
+    setIsAutoSaving(true)
+    try {
+      // Convert postDecisions Map to object for storage
+      const postDecisionsObj: Record<string, 'accept' | 'discard'> = {}
+      postDecisions.forEach((decision, index) => {
+        postDecisionsObj[index.toString()] = decision
+      })
+      
+      const response = await fetch(`/api/campaigns/${campaignId}/plan`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ 
+          plan,
+          postDecisions: postDecisionsObj,
+        }),
+      })
+
+      if (!response.ok) {
+        // If plan is already approved (403), skip saving since it can't be modified
+        if (response.status === 403) {
+          const errorData = await response.json().catch(() => ({}))
+          if (errorData.error?.includes('already been approved')) {
+            console.log('Plan already approved, skipping autosave')
+            setIsAutoSaving(false)
+            return
+          }
+        }
+        // Don't show error toast for autosave, just log it
+        console.error('Autosave failed')
+        setIsSaved(false)
+        setIsAutoSaving(false)
+        return
+      }
+
+      // Update saved state after successful save
+      setSavedPostDecisions(new Map(postDecisions))
+      setSavedDescription(plan.description)
+      lastSavedStateRef.current = currentState
+      setIsSaved(true)
+    } catch (error) {
+      console.error('Error autosaving plan:', error)
+      setIsSaved(false)
+    } finally {
+      setIsAutoSaving(false)
+    }
+  }, [plan, postDecisions, campaignId])
+
+  // Autosave effect with debouncing
+  React.useEffect(() => {
+    if (!plan) {
+      lastSavedStateRef.current = ''
+      setIsSaved(false)
+      return
+    }
+
+    // Clear saved state when content changes (user is editing)
+    setIsSaved(false)
+
+    // Clear existing timeout
+    if (autosaveTimeoutRef.current) {
+      clearTimeout(autosaveTimeoutRef.current)
+    }
+
+    // Set new timeout for autosave (1 second debounce)
+    autosaveTimeoutRef.current = setTimeout(() => {
+      autoSave()
+    }, 1000)
+
+    // Cleanup
+    return () => {
+      if (autosaveTimeoutRef.current) {
+        clearTimeout(autosaveTimeoutRef.current)
+      }
+    }
+  }, [plan, postDecisions, autoSave])
+
+  // Initialize lastSavedStateRef when plan is first loaded
+  React.useEffect(() => {
+    if (plan && lastSavedStateRef.current === '') {
+      const initialState = JSON.stringify({
+        description: plan.description,
+        posts: plan.posts,
+        postDecisions: Array.from(postDecisions.entries()).sort((a, b) => a[0] - b[0])
+      })
+      lastSavedStateRef.current = initialState
+      setIsSaved(true)
+    }
+  }, [plan, postDecisions])
 
   // Navigation handler that checks for unsaved changes
   const handleNavigation = (url: string) => {
@@ -720,6 +810,15 @@ export default function CampaignPlanPage() {
       // Update saved state after successful save
       setSavedPostDecisions(new Map(postDecisions))
       setSavedDescription(plan.description)
+      
+      // Update lastSavedStateRef for autosave tracking
+      const currentState = JSON.stringify({
+        description: plan.description,
+        posts: plan.posts,
+        postDecisions: Array.from(postDecisions.entries()).sort((a, b) => a[0] - b[0])
+      })
+      lastSavedStateRef.current = currentState
+      setIsSaved(true)
 
       if (showToast) {
         toast.success('Plan saved successfully')
@@ -997,6 +1096,44 @@ export default function CampaignPlanPage() {
   }
 
 
+  // Convert planned posts to a format compatible with sidebar
+  // For plan page, we'll show planned posts with their specifications
+  // Must be defined before early returns to avoid hook order issues
+  const plannedPostsForSidebar = React.useMemo(() => {
+    if (!plan?.posts) return []
+    return plan.posts.map((post, index) => {
+      // Extract date part from scheduledFor (handle both ISO strings and Date objects)
+      const scheduledDate = new Date(post.scheduledFor)
+      const dateStr = scheduledDate.toISOString().split('T')[0] // Get YYYY-MM-DD
+      const timeStr = post.suggestedTime || '09:00'
+      const combinedDateTime = new Date(`${dateStr}T${timeStr}`)
+      
+      return {
+        id: `planned-${index}`,
+        scheduledFor: combinedDateTime,
+        content: {
+          text: `${post.postStructure || 'Post'} - ${post.theme || 'Theme'} - ${post.primaryPurpose || 'Purpose'}`,
+        },
+      }
+    })
+  }, [plan?.posts])
+
+  // Convert postDecisions (Map<number, 'accept' | 'discard'>) to reviewDecisions format (Map<string, 'approve' | 'draft' | 'discard'>)
+  // Map 'accept' to 'approve' for compatibility with sidebar
+  // Must be defined before early returns to avoid hook order issues
+  const sidebarDecisions = React.useMemo(() => {
+    const decisions = new Map<string, 'approve' | 'draft' | 'discard'>()
+    postDecisions.forEach((decision, index) => {
+      const postId = `planned-${index}`
+      if (decision === 'accept') {
+        decisions.set(postId, 'approve')
+      } else if (decision === 'discard') {
+        decisions.set(postId, 'discard')
+      }
+    })
+    return decisions
+  }, [postDecisions])
+
   if (planApproved) {
     return (
       <div className="container mx-auto px-4 py-8">
@@ -1056,22 +1193,12 @@ export default function CampaignPlanPage() {
     )
   }
 
-
-  // Convert planned posts to a format compatible with sidebar
-  // For plan page, we'll show planned posts with their specifications
-  const plannedPostsForSidebar = plan?.posts?.map((post, index) => ({
-    id: `planned-${index}`,
-    scheduledFor: new Date(post.scheduledFor + 'T' + (post.suggestedTime || '09:00')),
-    content: {
-      text: `${post.postStructure || 'Post'} - ${post.theme || 'Theme'} - ${post.primaryPurpose || 'Purpose'}`,
-    },
-  })) || []
-
   // Handle sidebar post selection
   const handlePostSelect = (postId: string | null) => {
     if (postId && postId.startsWith('planned-')) {
       const index = parseInt(postId.replace('planned-', ''))
       setSelectedPostIndex(index)
+      setCurrentView('post')
     } else {
       setSelectedPostIndex(null)
     }
@@ -1079,6 +1206,14 @@ export default function CampaignPlanPage() {
 
   const handleCalendarSelect = () => {
     setSelectedPostIndex(null)
+    setCurrentView('calendar')
+  }
+
+  const handleViewChange = (view: 'summary' | 'calendar' | 'post') => {
+    setCurrentView(view)
+    if (view !== 'post') {
+      setSelectedPostIndex(null)
+    }
   }
 
   return (
@@ -1092,739 +1227,699 @@ export default function CampaignPlanPage() {
         showCalendar={true}
         title="Campaign Plan"
         subtitle={`${campaign?.name || 'Campaign'} • ${plan?.posts?.length || 0} planned posts`}
+        showNavigation={true}
+        currentView={currentView}
+        onViewChange={handleViewChange}
+        onBack={() => handleNavigation(`/workspace/${workspaceId}/campaigns/${campaignId}`)}
+        backLabel="Back to Campaign"
+        reviewDecisions={sidebarDecisions}
+        onAddPost={addPost}
       />
 
       {/* Main Content */}
       <div className="flex-1 overflow-auto">
         <div className="container mx-auto px-4 py-8 pb-32 max-w-7xl">
-      <div className="mb-6">
-        <Button
-          variant="ghost"
-          onClick={() => handleNavigation(`/workspace/${workspaceId}/campaigns/${campaignId}`)}
-          className="mb-4"
-        >
-          <ArrowLeft className="h-4 w-4 mr-2" />
-          Back to Campaign
-        </Button>
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-3xl font-bold text-palette-navy mb-2">Campaign Plan</h1>
-            <p className="text-gray-600">{campaign.name}</p>
-          </div>
-          <div className="flex gap-2">
-            <Button
-              onClick={() => savePlan()}
-              disabled={saving}
-              className="bg-palette-gold text-palette-navy hover:bg-palette-gold/90 font-semibold shadow-sm hover:shadow-md transition-all"
-            >
-              {saving ? (
-                <>
-                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                  Saving...
-                </>
-              ) : (
-                <>
-                  <Save className="h-4 w-4 mr-2" />
-                  Save Changes
-                </>
-              )}
-            </Button>
-          </div>
-        </div>
-      </div>
-
-      <div className="space-y-1">
-        {/* Campaign Description - First Row */}
-        <Card className="border-0 shadow-none">
-          <CardHeader className="pb-2">
-            <CardTitle className="flex items-center gap-2 text-lg">
-              <Sparkles className="h-5 w-5 text-yellow-500" />
-              Campaign Description
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="pt-0">
-            <Textarea
-              value={plan.description}
-              onChange={(e) => setPlan({ ...plan, description: e.target.value })}
-              className="min-h-[120px] text-sm leading-relaxed resize-none border-gray-200 bg-white/60 focus:border-palette-gold focus:ring-palette-gold/20"
-              placeholder="Describe your campaign and approach..."
-            />
-          </CardContent>
-        </Card>
-
-        {/* Post Typology Summary - Moved below Campaign Description */}
-        <div>
-          <div className="pb-3 mb-4">
-            <h2 className="flex items-center gap-2 text-lg font-bold text-palette-navy">
-              <Layout className="h-5 w-5 text-palette-navy" />
-              Post Typology Summary
-            </h2>
-          </div>
-          <div>
-            {(() => {
-              // Calculate typology summaries
-              const structureCounts: Record<string, number> = {}
-              const themeCounts: Record<string, number> = {}
-              const purposeCounts: Record<string, number> = {}
-              const toneCounts: Record<string, number> = {}
-              const platformCounts: Record<string, number> = {}
-              
-              plan.posts.forEach(post => {
-                // Count structures
-                const structure = Array.isArray(post.postStructure) ? post.postStructure[0] : post.postStructure || 'Unknown'
-                structureCounts[structure] = (structureCounts[structure] || 0) + 1
-                
-                // Count themes
-                const theme = Array.isArray(post.theme) ? post.theme[0] : post.theme || 'Unknown'
-                themeCounts[theme] = (themeCounts[theme] || 0) + 1
-                
-                // Count purposes
-                const purpose = Array.isArray(post.primaryPurpose) ? post.primaryPurpose[0] : post.primaryPurpose || 'Unknown'
-                purposeCounts[purpose] = (purposeCounts[purpose] || 0) + 1
-                
-                // Count tones
-                const tone = Array.isArray(post.toneOfVoice) ? post.toneOfVoice[0] : post.toneOfVoice || 'Unknown'
-                toneCounts[tone] = (toneCounts[tone] || 0) + 1
-                
-                // Count platforms
-                // Handle both account IDs and platform names for backward compatibility
-                if (Array.isArray(post.platforms)) {
-                  post.platforms.forEach(platformOrId => {
-                    // Check if it's an account ID by looking it up in socialAccounts
-                    const account = socialAccounts.find(acc => acc.id === platformOrId)
-                    const platform = account ? account.platform : platformOrId
-                    platformCounts[platform] = (platformCounts[platform] || 0) + 1
-                  })
-                }
-              })
-              
-              return (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-                {/* Structure Summary */}
-                <div className="p-4 rounded-lg bg-white border border-gray-300">
-                  <div className="flex items-center gap-2 mb-3">
-                    <Layout className="h-4 w-4 text-palette-navy" />
-                    <h4 className="text-sm font-bold text-palette-navy">Structure</h4>
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    {Object.entries(structureCounts).map(([structure, count]) => (
-                      <span
-                        key={structure}
-                        className="px-3 py-1.5 bg-gray-50 text-gray-800 rounded-lg text-xs font-semibold border border-gray-300 shadow-sm hover:shadow-md transition-shadow"
-                      >
-                        {structure} <span className="font-bold text-palette-navy">({count})</span>
-                      </span>
-                    ))}
-                  </div>
-                </div>
-                
-                {/* Theme Summary */}
-                <div className="p-4 rounded-lg bg-white border border-gray-300">
-                  <div className="flex items-center gap-2 mb-3">
-                    <Palette className="h-4 w-4 text-palette-navy" />
-                    <h4 className="text-sm font-bold text-palette-navy">Theme</h4>
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    {Object.entries(themeCounts).map(([theme, count]) => (
-                      <span
-                        key={theme}
-                        className="px-3 py-1.5 bg-gray-50 text-gray-800 rounded-lg text-xs font-semibold border border-gray-300 shadow-sm hover:shadow-md transition-shadow"
-                      >
-                        {theme} <span className="font-bold text-palette-navy">({count})</span>
-                      </span>
-                    ))}
-                  </div>
-                </div>
-                
-                {/* Purpose Summary */}
-                <div className="p-4 rounded-lg bg-white border border-gray-300">
-                  <div className="flex items-center gap-2 mb-3">
-                    <Target className="h-4 w-4 text-palette-navy" />
-                    <h4 className="text-sm font-bold text-palette-navy">Purpose</h4>
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    {Object.entries(purposeCounts).map(([purpose, count]) => (
-                      <span
-                        key={purpose}
-                        className="px-3 py-1.5 bg-gray-50 text-gray-800 rounded-lg text-xs font-semibold border border-gray-300 shadow-sm hover:shadow-md transition-shadow"
-                      >
-                        {purpose} <span className="font-bold text-palette-navy">({count})</span>
-                      </span>
-                    ))}
-                  </div>
-                </div>
-                
-                {/* Tone Summary */}
-                <div className="p-4 rounded-lg bg-white border border-gray-300">
-                  <div className="flex items-center gap-2 mb-3">
-                    <MessageSquare className="h-4 w-4 text-palette-navy" />
-                    <h4 className="text-sm font-bold text-palette-navy">Tone</h4>
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    {Object.entries(toneCounts).map(([tone, count]) => (
-                      <span
-                        key={tone}
-                        className="px-3 py-1.5 bg-gray-50 text-gray-800 rounded-lg text-xs font-semibold border border-gray-300 shadow-sm hover:shadow-md transition-shadow"
-                      >
-                        {tone} <span className="font-bold text-palette-navy">({count})</span>
-                      </span>
-                    ))}
-                  </div>
-                </div>
-                
-                {/* Platform Summary */}
-                <div className="p-4 rounded-lg bg-white border border-gray-300">
-                  <div className="flex items-center gap-2 mb-3">
-                    <Target className="h-4 w-4 text-palette-navy" />
-                    <h4 className="text-sm font-bold text-palette-navy">Platforms</h4>
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    {Object.entries(platformCounts).map(([platform, count]) => {
-                      const platformLabel = PLATFORM_OPTIONS.find(p => p.value === platform)?.label || platform
-                      return (
-                        <span
-                          key={platform}
-                          className="px-3 py-1.5 bg-gray-50 text-gray-800 rounded-lg text-xs font-semibold border border-gray-300 shadow-sm hover:shadow-md transition-shadow"
-                        >
-                          {platformLabel} <span className="font-bold text-palette-navy">({count})</span>
-                        </span>
-                      )
-                    })}
-                  </div>
-                </div>
-                
-                {/* Format Summary */}
-                <div className="p-4 rounded-lg bg-white border border-gray-300">
-                  <div className="flex items-center gap-2 mb-3">
-                    <FileText className="h-4 w-4 text-palette-navy" />
-                    <h4 className="text-sm font-bold text-palette-navy">Format</h4>
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    <span className="px-3 py-1.5 bg-gray-50 text-gray-800 rounded-lg text-xs font-semibold border border-gray-300 shadow-sm">
-                      Text <span className="font-bold text-palette-navy">({plan.posts.length})</span>
-                    </span>
-                  </div>
-                </div>
+          {/* Header */}
+          <div className="mb-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <h1 className="text-3xl font-bold text-palette-navy mb-2">Campaign Plan</h1>
+                <p className="text-gray-600">{campaign.name}</p>
               </div>
-              )
-            })()}
+              <div className="flex items-center gap-3">
+                {/* Autosave indicator */}
+                {isAutoSaving && (
+                  <div className="flex items-center gap-2 text-sm text-gray-500">
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <span>Saving...</span>
+                  </div>
+                )}
+                {!isAutoSaving && isSaved && (
+                  <div className="flex items-center gap-2 text-sm bg-green-100 text-green-700 px-3 py-1 rounded-full">
+                    <CheckCircle2 className="h-4 w-4" />
+                    <span>Saved</span>
+                  </div>
+                )}
+              </div>
+            </div>
           </div>
-        </div>
 
-        {/* Planned Posts - Fourth Row */}
-        <Card className="border-0 shadow-none">
-            <CardHeader>
-              <div className="flex items-center justify-between">
-                <CardTitle className="flex items-center gap-2">
-                  <Calendar className="h-5 w-5 text-palette-navy" />
-                  Planned Posts ({plan.posts.length})
-                </CardTitle>
-                <Button 
-                  onClick={addPost} 
-                  size="sm"
-                  className="bg-palette-gold text-palette-navy hover:bg-palette-gold/90 font-semibold shadow-sm hover:shadow-md transition-all"
-                >
-                  <Plus className="h-4 w-4 mr-2" />
-                  Add Post
-                </Button>
-              </div>
-            </CardHeader>
-            {/* Dot Navigation */}
-            {plan.posts.length > 0 && (
-              <div className="flex items-center justify-center gap-2 px-12 pb-4">
-                {plan.posts.map((_, index) => {
-                  const decision = postDecisions.get(index)
-                  const isActive = currentSlide === index
-                  
-                  return (
-                    <button
-                      key={index}
-                      onClick={() => carouselApi?.scrollTo(index)}
-                      className={`relative flex items-center justify-center transition-all ${
-                        isActive
-                          ? 'h-8 w-8'
-                          : 'h-2.5 w-2.5'
-                      }`}
-                      aria-label={`Go to post ${index + 1}`}
-                    >
-                      {decision === 'accept' ? (
-                        <CheckCircle2 className={`${isActive ? 'h-6 w-6' : 'h-3 w-3'} text-green-600`} />
-                      ) : decision === 'discard' ? (
-                        <XCircle className={`${isActive ? 'h-6 w-6' : 'h-3 w-3'} text-red-600`} />
-                      ) : (
-                        <div className={`h-2.5 w-2.5 rounded-full transition-all ${
-                          isActive
-                            ? 'bg-palette-gold w-8 h-2.5'
-                            : 'bg-gray-300 hover:bg-gray-400'
-                        }`} />
-                      )}
-                    </button>
-                  )
-                })}
-              </div>
-            )}
-            <CardContent className="px-12">
-              <Carousel className="w-full" setApi={setCarouselApi}>
-                <CarouselContent className="-ml-2 md:-ml-4">
-                  {plan.posts.map((post, index) => {
-                    const isAccepted = postDecisions.get(index) === 'accept'
-                    const isDiscarded = postDecisions.get(index) === 'discard'
-                    const isBlocked = isAccepted || isDiscarded
+          {/* Render different views based on currentView */}
+          {currentView === 'summary' && (
+            <div className="space-y-6">
+              {/* Campaign Description */}
+              <Card className="border-0 shadow-none">
+                <CardHeader className="pb-2">
+                  <CardTitle className="flex items-center gap-2 text-lg">
+                    <Sparkles className="h-5 w-5 text-yellow-500" />
+                    Campaign Description
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="pt-0">
+                  <Textarea
+                    value={plan.description}
+                    onChange={(e) => setPlan({ ...plan, description: e.target.value })}
+                    className="min-h-[120px] text-sm leading-relaxed resize-none border-gray-200 bg-white/60 focus:border-palette-gold focus:ring-palette-gold/20"
+                    placeholder="Describe your campaign and approach..."
+                  />
+                </CardContent>
+              </Card>
+
+              {/* Post Typology Summary */}
+              <div>
+                <div className="pb-3 mb-4">
+                  <h2 className="flex items-center gap-2 text-lg font-bold text-palette-navy">
+                    <Layout className="h-5 w-5 text-palette-navy" />
+                    Post Typology Summary
+                  </h2>
+                </div>
+                <div>
+                  {(() => {
+                    // Calculate typology summaries
+                    const structureCounts: Record<string, number> = {}
+                    const themeCounts: Record<string, number> = {}
+                    const purposeCounts: Record<string, number> = {}
+                    const toneCounts: Record<string, number> = {}
+                    const platformCounts: Record<string, number> = {}
+                    
+                    plan.posts.forEach(post => {
+                      // Count structures
+                      const structure = Array.isArray(post.postStructure) ? post.postStructure[0] : post.postStructure || 'Unknown'
+                      structureCounts[structure] = (structureCounts[structure] || 0) + 1
+                      
+                      // Count themes
+                      const theme = Array.isArray(post.theme) ? post.theme[0] : post.theme || 'Unknown'
+                      themeCounts[theme] = (themeCounts[theme] || 0) + 1
+                      
+                      // Count purposes
+                      const purpose = Array.isArray(post.primaryPurpose) ? post.primaryPurpose[0] : post.primaryPurpose || 'Unknown'
+                      purposeCounts[purpose] = (purposeCounts[purpose] || 0) + 1
+                      
+                      // Count tones
+                      const tone = Array.isArray(post.toneOfVoice) ? post.toneOfVoice[0] : post.toneOfVoice || 'Unknown'
+                      toneCounts[tone] = (toneCounts[tone] || 0) + 1
+                      
+                      // Count platforms
+                      // Handle both account IDs and platform names for backward compatibility
+                      if (Array.isArray(post.platforms)) {
+                        post.platforms.forEach(platformOrId => {
+                          // Check if it's an account ID by looking it up in socialAccounts
+                          const account = socialAccounts.find(acc => acc.id === platformOrId)
+                          const platform = account ? account.platform : platformOrId
+                          platformCounts[platform] = (platformCounts[platform] || 0) + 1
+                        })
+                      }
+                    })
+                    
                     return (
-                    <CarouselItem key={index} className="pl-6 md:pl-8 pt-4 basis-full">
-                      <Card className={`border-2 ${isAccepted ? 'border-green-200' : isDiscarded ? 'border-red-200' : 'border-gray-200 bg-gradient-to-br from-white to-gray-50/50'} shadow-md hover:shadow-lg transition-all duration-200 ${isBlocked ? '' : 'hover:border-palette-gold/30'} relative`}>
-                  {/* Post Number Badge */}
-                  <div className="absolute -top-3 -left-3 bg-palette-gold text-palette-navy rounded-full min-w-[2rem] h-8 px-2 flex items-center justify-center font-bold text-sm shadow-md border-2 border-white z-10">
-                    {index + 1}
-                  </div>
-                  <CardContent className="py-4 px-5">
-                    {/* Header: Date, Time, Delete */}
-                    <div className="flex items-center gap-3 mb-4 pb-4 border-b-2 border-gray-100">
-                      {/* Date chip or input */}
-                      {editingDateTime && editingDateTime.postIndex === index && editingDateTime.field === 'date' ? (
-                        <div className="relative">
-                          <Calendar className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-600" />
-                          <Input
-                            type="date"
-                            value={editDateTimeValue}
-                            onChange={(e) => setEditDateTimeValue(e.target.value)}
-                            onBlur={() => {
-                              if (editDateTimeValue) {
-                                const date = new Date(editDateTimeValue)
-                                const time = post.suggestedTime ? post.suggestedTime.split(':') : ['09', '00']
-                                date.setHours(parseInt(time[0]), parseInt(time[1]))
-                                updatePost(index, { scheduledFor: date.toISOString() })
-                              }
-                              setEditingDateTime(null)
-                            }}
-                            onKeyDown={(e) => {
-                              if (e.key === 'Enter' && editDateTimeValue) {
-                                const date = new Date(editDateTimeValue)
-                                const time = post.suggestedTime ? post.suggestedTime.split(':') : ['09', '00']
-                                date.setHours(parseInt(time[0]), parseInt(time[1]))
-                                updatePost(index, { scheduledFor: date.toISOString() })
-                                setEditingDateTime(null)
-                              }
-                              if (e.key === 'Escape') {
-                                setEditingDateTime(null)
-                              }
-                            }}
-                            className="hide-picker border-gray-300 bg-gray-100 h-7 text-xs w-auto rounded-full pl-7 pr-3 focus:ring-0 focus-visible:ring-0"
-                            autoFocus
-                            disabled={isBlocked}
-                          />
+                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                      {/* Structure Summary */}
+                      <div className="p-4 rounded-lg bg-white border border-gray-300">
+                        <div className="flex items-center gap-2 mb-3">
+                          <Layout className="h-4 w-4 text-palette-navy" />
+                          <h4 className="text-sm font-bold text-palette-navy">Structure</h4>
                         </div>
-                      ) : (
-                        <button
-                          onClick={() => {
-                            if (!isBlocked) {
-                              setEditDateTimeValue(new Date(post.scheduledFor).toISOString().split('T')[0])
-                              setEditingDateTime({ postIndex: index, field: 'date' })
-                            }
-                          }}
-                          disabled={isBlocked}
-                          className={`flex items-center gap-2 text-sm font-semibold rounded-lg px-4 py-2 transition-all border-2 ${isBlocked ? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed' : 'bg-palette-gold/10 text-palette-navy border-palette-gold/30 hover:bg-palette-gold/20 hover:border-palette-gold/50 hover:shadow-sm'}`}
-                          title={isBlocked ? (isAccepted ? "Post is accepted - clear to edit" : "Post is discarded - clear to edit") : "Click to edit date"}
-                        >
-                          <Calendar className={`h-4 w-4 ${isAccepted ? 'text-gray-400' : 'text-palette-gold'}`} />
-                          <span>
-                            {new Date(post.scheduledFor).toLocaleDateString('en-US', { 
-                              weekday: 'short',
-                              month: 'short', 
-                              day: 'numeric',
-                              year: 'numeric'
-                            })}
-                          </span>
-                        </button>
-                      )}
-
-                      {/* Time chip or input */}
-                      {editingDateTime && editingDateTime.postIndex === index && editingDateTime.field === 'time' ? (
-                        <div className="relative">
-                          <Clock className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-600" />
-                          <Input
-                            type="time"
-                            value={editDateTimeValue}
-                            onChange={(e) => setEditDateTimeValue(e.target.value)}
-                            onBlur={() => {
-                              if (editDateTimeValue) {
-                                const date = new Date(post.scheduledFor)
-                                const [hours, minutes] = editDateTimeValue.split(':')
-                                date.setHours(parseInt(hours), parseInt(minutes))
-                                updatePost(index, { 
-                                  scheduledFor: date.toISOString(),
-                                  suggestedTime: editDateTimeValue 
-                                })
-                              }
-                              setEditingDateTime(null)
-                            }}
-                            onKeyDown={(e) => {
-                              if (e.key === 'Enter' && editDateTimeValue) {
-                                const date = new Date(post.scheduledFor)
-                                const [hours, minutes] = editDateTimeValue.split(':')
-                                date.setHours(parseInt(hours), parseInt(minutes))
-                                updatePost(index, { 
-                                  scheduledFor: date.toISOString(),
-                                  suggestedTime: editDateTimeValue 
-                                })
-                                setEditingDateTime(null)
-                              }
-                              if (e.key === 'Escape') {
-                                setEditingDateTime(null)
-                              }
-                            }}
-                            className="hide-picker border-gray-300 bg-gray-100 h-7 text-xs w-auto rounded-full pl-7 pr-3 focus:ring-0 focus-visible:ring-0"
-                            autoFocus
-                            disabled={isBlocked}
-                          />
+                        <div className="flex flex-wrap gap-2">
+                          {Object.entries(structureCounts).map(([structure, count]) => (
+                            <span
+                              key={structure}
+                              className="px-3 py-1.5 bg-gray-50 text-gray-800 rounded-lg text-xs font-semibold border border-gray-300 shadow-sm hover:shadow-md transition-shadow"
+                            >
+                              {structure} <span className="font-bold text-palette-navy">({count})</span>
+                            </span>
+                          ))}
                         </div>
-                      ) : (
-                        <button
-                          onClick={() => {
-                            if (!isBlocked) {
-                              setEditDateTimeValue(post.suggestedTime || '09:00')
-                              setEditingDateTime({ postIndex: index, field: 'time' })
-                            }
-                          }}
-                          disabled={isBlocked}
-                          className={`flex items-center gap-2 text-sm font-semibold rounded-lg px-4 py-2 transition-all border-2 ${isBlocked ? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed' : 'bg-white text-palette-navy border-gray-300 hover:bg-gray-50 hover:border-gray-400 hover:shadow-sm'}`}
-                          title={isBlocked ? (isAccepted ? "Post is accepted - clear to edit" : "Post is discarded - clear to edit") : "Click to edit time"}
-                        >
-                          <Clock className={`h-4 w-4 ${isAccepted ? 'text-gray-400' : ''}`} />
-                          <span>
-                            {new Date(post.scheduledFor).toLocaleTimeString('en-US', { 
-                              hour: '2-digit', 
-                              minute: '2-digit' 
-                            })}
+                      </div>
+                      
+                      {/* Theme Summary */}
+                      <div className="p-4 rounded-lg bg-white border border-gray-300">
+                        <div className="flex items-center gap-2 mb-3">
+                          <Palette className="h-4 w-4 text-palette-navy" />
+                          <h4 className="text-sm font-bold text-palette-navy">Theme</h4>
+                        </div>
+                        <div className="flex flex-wrap gap-2">
+                          {Object.entries(themeCounts).map(([theme, count]) => (
+                            <span
+                              key={theme}
+                              className="px-3 py-1.5 bg-gray-50 text-gray-800 rounded-lg text-xs font-semibold border border-gray-300 shadow-sm hover:shadow-md transition-shadow"
+                            >
+                              {theme} <span className="font-bold text-palette-navy">({count})</span>
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                      
+                      {/* Purpose Summary */}
+                      <div className="p-4 rounded-lg bg-white border border-gray-300">
+                        <div className="flex items-center gap-2 mb-3">
+                          <Target className="h-4 w-4 text-palette-navy" />
+                          <h4 className="text-sm font-bold text-palette-navy">Purpose</h4>
+                        </div>
+                        <div className="flex flex-wrap gap-2">
+                          {Object.entries(purposeCounts).map(([purpose, count]) => (
+                            <span
+                              key={purpose}
+                              className="px-3 py-1.5 bg-gray-50 text-gray-800 rounded-lg text-xs font-semibold border border-gray-300 shadow-sm hover:shadow-md transition-shadow"
+                            >
+                              {purpose} <span className="font-bold text-palette-navy">({count})</span>
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                      
+                      {/* Tone Summary */}
+                      <div className="p-4 rounded-lg bg-white border border-gray-300">
+                        <div className="flex items-center gap-2 mb-3">
+                          <MessageSquare className="h-4 w-4 text-palette-navy" />
+                          <h4 className="text-sm font-bold text-palette-navy">Tone</h4>
+                        </div>
+                        <div className="flex flex-wrap gap-2">
+                          {Object.entries(toneCounts).map(([tone, count]) => (
+                            <span
+                              key={tone}
+                              className="px-3 py-1.5 bg-gray-50 text-gray-800 rounded-lg text-xs font-semibold border border-gray-300 shadow-sm hover:shadow-md transition-shadow"
+                            >
+                              {tone} <span className="font-bold text-palette-navy">({count})</span>
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                      
+                      {/* Platform Summary */}
+                      <div className="p-4 rounded-lg bg-white border border-gray-300">
+                        <div className="flex items-center gap-2 mb-3">
+                          <Target className="h-4 w-4 text-palette-navy" />
+                          <h4 className="text-sm font-bold text-palette-navy">Platforms</h4>
+                        </div>
+                        <div className="flex flex-wrap gap-2">
+                          {Object.entries(platformCounts).map(([platform, count]) => {
+                            const platformLabel = PLATFORM_OPTIONS.find(p => p.value === platform)?.label || platform
+                            return (
+                              <span
+                                key={platform}
+                                className="px-3 py-1.5 bg-gray-50 text-gray-800 rounded-lg text-xs font-semibold border border-gray-300 shadow-sm hover:shadow-md transition-shadow"
+                              >
+                                {platformLabel} <span className="font-bold text-palette-navy">({count})</span>
+                              </span>
+                            )
+                          })}
+                        </div>
+                      </div>
+                      
+                      {/* Format Summary */}
+                      <div className="p-4 rounded-lg bg-white border border-gray-300">
+                        <div className="flex items-center gap-2 mb-3">
+                          <FileText className="h-4 w-4 text-palette-navy" />
+                          <h4 className="text-sm font-bold text-palette-navy">Format</h4>
+                        </div>
+                        <div className="flex flex-wrap gap-2">
+                          <span className="px-3 py-1.5 bg-gray-50 text-gray-800 rounded-lg text-xs font-semibold border border-gray-300 shadow-sm">
+                            Text <span className="font-bold text-palette-navy">({plan.posts.length})</span>
                           </span>
-                        </button>
-                      )}
+                        </div>
+                      </div>
+                    </div>
+                    )
+                  })()}
+                </div>
+              </div>
+            </div>
+          )}
 
-                      {/* Platforms in Header - Selectable compact view */}
-                      <div className={`flex items-center gap-2.5 ml-2 ${isBlocked ? 'pointer-events-none' : ''}`}>
-                        {socialAccounts.map(account => {
-                          // Check if this specific account is selected (by ID)
-                          // Also check for backward compatibility with platform names
-                          const isSelectedById = post.platforms.includes(account.id)
-                          const isSelectedByPlatform = post.platforms.includes(account.platform)
-                          const isSelected = isSelectedById || isSelectedByPlatform
-                          
-                          const handleToggle = (accountId: string) => {
-                            if (isBlocked) return
-                            let platforms = [...post.platforms]
-                            
-                            if (isSelected) {
-                              // Deselecting
-                              if (isSelectedByPlatform && !isSelectedById) {
-                                // Was selected via platform name (old format)
-                                // Remove platform name and add all OTHER accounts of this platform
-                                platforms = platforms.filter(p => p !== account.platform)
-                                
-                                // Add all other accounts of the same platform (to keep them selected)
-                                const otherAccountsOfSamePlatform = socialAccounts.filter(
-                                  acc => acc.platform === account.platform && acc.id !== accountId
-                                )
-                                otherAccountsOfSamePlatform.forEach(acc => {
-                                  if (!platforms.includes(acc.id)) {
-                                    platforms.push(acc.id)
-                                  }
-                                })
-                              } else {
-                                // Was selected via account ID
-                                // Remove only this specific account ID
-                                platforms = platforms.filter(p => p !== accountId)
-                                
-                                // Only remove platform name if no other accounts of this platform are selected
-                                const otherAccountsOfSamePlatform = socialAccounts.filter(
-                                  acc => acc.platform === account.platform && acc.id !== account.id
-                                )
-                                const hasOtherAccountsSelected = otherAccountsOfSamePlatform.some(
-                                  acc => platforms.includes(acc.id)
-                                )
-                                
-                                if (!hasOtherAccountsSelected) {
-                                  platforms = platforms.filter(p => p !== account.platform)
+          {/* Calendar View */}
+          {currentView === 'calendar' && (
+            <div className="space-y-6">
+              <ScheduleOverviewCalendar
+                posts={scheduledPosts.filter(p => p.workspaceId === workspaceId && p.campaignId !== campaignId)}
+                plannedPosts={plan.posts.filter((_, index) => postDecisions.get(index) === 'accept')}
+                campaigns={campaigns.filter(c => c.workspaceId === workspaceId)}
+                campaignId={campaignId}
+                className="mt-6"
+              />
+            </div>
+          )}
+
+          {/* Individual Post View */}
+          {currentView === 'post' && selectedPostIndex !== null && plan.posts[selectedPostIndex] && (
+            <div className="space-y-6">
+              {(() => {
+                const post = plan.posts[selectedPostIndex]
+                const isAccepted = postDecisions.get(selectedPostIndex) === 'accept'
+                const isDiscarded = postDecisions.get(selectedPostIndex) === 'discard'
+                const isBlocked = isAccepted || isDiscarded
+
+                return (
+                  <Card className={`border-2 ${isAccepted ? 'border-green-200' : isDiscarded ? 'border-red-200' : 'border-gray-200 bg-gradient-to-br from-white to-gray-50/50'} shadow-md hover:shadow-lg transition-all duration-200 ${isBlocked ? '' : 'hover:border-palette-gold/30'} relative`}>
+                    {/* Post Number Badge */}
+                    <div className="absolute -top-3 -left-3 bg-palette-gold text-palette-navy rounded-full min-w-[2rem] h-8 px-2 flex items-center justify-center font-bold text-sm shadow-md border-2 border-white z-10">
+                      {selectedPostIndex + 1}
+                    </div>
+                    <CardContent className="py-4 px-5">
+                      {/* Header: Date, Time, Delete */}
+                      <div className="flex items-center gap-3 mb-4 pb-4 border-b-2 border-gray-100">
+                        {/* Date chip or input */}
+                        {editingDateTime && editingDateTime.postIndex === selectedPostIndex && editingDateTime.field === 'date' ? (
+                          <div className="relative">
+                            <Calendar className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-600" />
+                            <Input
+                              type="date"
+                              value={editDateTimeValue}
+                              onChange={(e) => setEditDateTimeValue(e.target.value)}
+                              onBlur={() => {
+                                if (editDateTimeValue) {
+                                  const date = new Date(editDateTimeValue)
+                                  const time = post.suggestedTime ? post.suggestedTime.split(':') : ['09', '00']
+                                  date.setHours(parseInt(time[0]), parseInt(time[1]))
+                                  updatePost(selectedPostIndex, { scheduledFor: date.toISOString() })
                                 }
-                              }
-                            } else {
-                              // Selecting: add the account ID
-                              // Remove platform name if present (to migrate from old format)
-                              platforms = platforms.filter(p => p !== account.platform)
-                              platforms = [...platforms, accountId]
-                            }
-                            
-                            updatePost(index, { platforms })
-                          }
-                          return (
-                            <div key={account.id} className={isBlocked ? "cursor-not-allowed" : "cursor-pointer"}>
-                              <ConnectedSocialAccount
-                                account={account}
-                                selectable={true}
-                                selected={isSelected}
-                                onSelect={handleToggle}
-                                size="sm"
-                                showConnectedDate={false}
-                                hideAccountInfo={true}
-                                disabled={isBlocked}
-                              />
-                            </div>
-                          )
-                        })}
-                      </div>
-
-                      <div className="flex items-center gap-2 ml-auto">
-                        {postDecisions.get(index) === 'accept' ? (
-                          <Button
-                            size="icon"
-                            variant="ghost"
-                            onClick={() => handleClearDecision(index)}
-                            className="bg-green-50 hover:bg-green-100 h-8 w-8 border border-green-200 hover:border-green-300 rounded-lg transition-all"
-                            title="Clear accept"
-                          >
-                            <CheckCircle2 className="h-4 w-4 text-green-600" />
-                          </Button>
-                        ) : postDecisions.get(index) === 'discard' ? (
-                          <Button
-                            size="icon"
-                            variant="ghost"
-                            onClick={() => handleClearDecision(index)}
-                            className="bg-red-50 hover:bg-red-100 h-8 w-8 border border-red-200 hover:border-red-300 rounded-lg transition-all"
-                            title="Clear discard"
-                          >
-                            <XCircle className="h-4 w-4 text-red-600" />
-                          </Button>
+                                setEditingDateTime(null)
+                              }}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter' && editDateTimeValue) {
+                                  const date = new Date(editDateTimeValue)
+                                  const time = post.suggestedTime ? post.suggestedTime.split(':') : ['09', '00']
+                                  date.setHours(parseInt(time[0]), parseInt(time[1]))
+                                  updatePost(selectedPostIndex, { scheduledFor: date.toISOString() })
+                                  setEditingDateTime(null)
+                                }
+                                if (e.key === 'Escape') {
+                                  setEditingDateTime(null)
+                                }
+                              }}
+                              className="hide-picker border-gray-300 bg-gray-100 h-7 text-xs w-auto rounded-full pl-7 pr-3 focus:ring-0 focus-visible:ring-0"
+                              autoFocus
+                              disabled={isBlocked}
+                            />
+                          </div>
                         ) : (
-                          <>
-                            <Button
-                              size="icon"
-                              variant="ghost"
-                              onClick={() => handleAcceptPost(index)}
-                              className="bg-green-50 hover:bg-green-100 h-8 w-8 border border-green-200 hover:border-green-300 rounded-lg transition-all"
-                              title="Accept post"
-                            >
-                              <CheckCircle2 className="h-4 w-4 text-green-600" />
-                            </Button>
-                            <Button
-                              size="icon"
-                              variant="ghost"
-                              onClick={() => handleDiscardPost(index)}
-                              className="bg-red-50 hover:bg-red-100 h-8 w-8 border border-red-200 hover:border-red-300 rounded-lg transition-all"
-                              title="Discard post"
-                            >
-                              <XCircle className="h-4 w-4 text-red-600" />
-                            </Button>
-                          </>
+                          <button
+                            onClick={() => {
+                              if (!isBlocked) {
+                                setEditDateTimeValue(new Date(post.scheduledFor).toISOString().split('T')[0])
+                                setEditingDateTime({ postIndex: selectedPostIndex, field: 'date' })
+                              }
+                            }}
+                            disabled={isBlocked}
+                            className={`flex items-center gap-2 text-sm font-semibold rounded-lg px-4 py-2 transition-all border-2 ${isBlocked ? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed' : 'bg-white text-palette-navy border-gray-300 hover:bg-gray-50 hover:border-gray-400 hover:shadow-sm'}`}
+                            title={isBlocked ? (isAccepted ? "Post is accepted - clear to edit" : "Post is discarded - clear to edit") : "Click to edit date"}
+                          >
+                            <Calendar className={`h-4 w-4 ${isAccepted ? 'text-gray-400' : 'text-gray-600'}`} />
+                            <span>
+                              {new Date(post.scheduledFor).toLocaleDateString('en-US', { 
+                                weekday: 'short',
+                                month: 'short', 
+                                day: 'numeric',
+                                year: 'numeric'
+                              })}
+                            </span>
+                          </button>
                         )}
-                        <Button
-                          size="icon"
-                          variant="ghost"
-                          onClick={() => deletePost(index)}
-                          disabled={isBlocked}
-                          className={`h-8 w-8 border rounded-lg transition-all ${isBlocked ? 'bg-gray-100 border-gray-200 cursor-not-allowed' : 'bg-red-50 hover:bg-red-100 border-red-200 hover:border-red-300'}`}
-                          title={isBlocked ? (isAccepted ? "Post is accepted - clear to delete" : "Post is discarded - clear to delete") : "Delete post"}
-                        >
-                          <Trash2 className={`h-4 w-4 ${isBlocked ? 'text-gray-400' : 'text-red-600'}`} />
-                        </Button>
-                      </div>
-                    </div>
 
-                    {/* Grid Layout: 2 columns for better space utilization */}
-                    <div className={`grid grid-cols-1 md:grid-cols-2 gap-4 ${isBlocked ? 'pointer-events-none' : ''}`}>
-                      {/* Left Column */}
-                      <div className="space-y-3">
-                        {/* Structure */}
-                        <div className="flex items-center gap-3 p-2.5 rounded-lg bg-white border border-gray-300">
-                          <span className="text-xs font-bold text-palette-navy whitespace-nowrap min-w-[75px] flex items-center gap-1.5">
-                            <Layout className="h-3.5 w-3.5" />
-                            Structure:
-                          </span>
-                          <Select
-                            value={Array.isArray(post.postStructure) ? post.postStructure[0] || '' : post.postStructure || ''}
-                            onValueChange={(value) => updatePost(index, { postStructure: value })}
-                            disabled={isBlocked}
-                          >
-                            <SelectTrigger className="flex-1 h-9 text-xs bg-white border-gray-300 hover:border-gray-400 focus:border-gray-500" disabled={isBlocked}>
-                              <SelectValue placeholder="Select structure..." />
-                            </SelectTrigger>
-                            <SelectContent>
-                              {availablePostStructures.map(structure => (
-                                <SelectItem key={structure} value={structure}>{structure}</SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                        </div>
-
-                        {/* Format */}
-                        <div className="flex items-center gap-3 p-2.5 rounded-lg bg-white border border-gray-300">
-                          <span className="text-xs font-bold text-palette-navy whitespace-nowrap min-w-[75px] flex items-center gap-1.5">
-                            <FileText className="h-3.5 w-3.5" />
-                            Format:
-                          </span>
-                          <MultiSelect
-                            options={CONTENT_FORMAT_OPTIONS}
-                            value={post.format}
-                            onChange={(selected) => updatePost(index, { format: selected.slice(0, 2) })}
-                            placeholder="Select formats..."
-                            className="flex-1"
-                            disabledOptions={DISABLED_CONTENT_FORMATS}
-                            disabled={isBlocked}
-                          />
-                        </div>
-
-                        {/* Theme */}
-                        <div className="flex items-center gap-3 p-2.5 rounded-lg bg-white border border-gray-300">
-                          <span className="text-xs font-bold text-palette-navy whitespace-nowrap min-w-[75px] flex items-center gap-1.5">
-                            <Palette className="h-3.5 w-3.5" />
-                            Theme:
-                          </span>
-                          <Select
-                            value={Array.isArray(post.theme) ? post.theme[0] || '' : post.theme || ''}
-                            onValueChange={(value) => updatePost(index, { theme: value })}
-                            disabled={isBlocked}
-                          >
-                            <SelectTrigger className="flex-1 h-9 text-xs bg-white border-gray-300 hover:border-gray-400 focus:border-gray-500" disabled={isBlocked}>
-                              <SelectValue placeholder="Select theme..." />
-                            </SelectTrigger>
-                            <SelectContent>
-                              {availableThemes.map(theme => (
-                                <SelectItem key={theme} value={theme}>{theme}</SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                        </div>
-
-                        {/* Length */}
-                        <div className="flex items-center gap-3 p-2.5 rounded-lg bg-white border border-gray-300">
-                          <span className="text-xs font-bold text-palette-navy whitespace-nowrap min-w-[75px] flex items-center gap-1.5">
-                            <FileText className="h-3.5 w-3.5" />
-                            Length:
-                          </span>
-                          <Select
-                            value={post.length}
-                            onValueChange={(value) => updatePost(index, { length: value })}
-                            disabled={isBlocked}
-                          >
-                            <SelectTrigger className="flex-1 h-9 text-xs bg-white border-gray-300 hover:border-gray-400 focus:border-gray-500" disabled={isBlocked}>
-                              <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                              {CONTENT_LENGTH_OPTIONS.map(length => (
-                                <SelectItem key={length} value={length}>{length}</SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                        </div>
-                      </div>
-
-                      {/* Right Column */}
-                      <div className="space-y-3">
-                        {/* Purpose */}
-                        <div className="flex items-center gap-3 p-2.5 rounded-lg bg-white border border-gray-300">
-                          <span className="text-xs font-bold text-palette-navy whitespace-nowrap min-w-[75px] flex items-center gap-1.5">
-                            <Target className="h-3.5 w-3.5" />
-                            Purpose:
-                          </span>
-                          <Select
-                            value={Array.isArray(post.primaryPurpose) ? post.primaryPurpose[0] || '' : post.primaryPurpose || ''}
-                            onValueChange={(value) => updatePost(index, { primaryPurpose: value })}
-                            disabled={isBlocked}
-                          >
-                            <SelectTrigger className="flex-1 h-9 text-xs bg-white border-gray-300 hover:border-gray-400 focus:border-gray-500" disabled={isBlocked}>
-                              <SelectValue placeholder="Select purpose..." />
-                            </SelectTrigger>
-                            <SelectContent>
-                              {availablePurposes.map(purpose => (
-                                <SelectItem key={purpose} value={purpose}>{purpose}</SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                        </div>
-
-                        {/* Tone */}
-                        <div className="flex items-center gap-3 p-2.5 rounded-lg bg-white border border-gray-300">
-                          <span className="text-xs font-bold text-palette-navy whitespace-nowrap min-w-[75px] flex items-center gap-1.5">
-                            <MessageSquare className="h-3.5 w-3.5" />
-                            Tone:
-                          </span>
-                          <Select
-                            value={Array.isArray(post.toneOfVoice) ? post.toneOfVoice[0] || '' : post.toneOfVoice || ''}
-                            onValueChange={(value) => updatePost(index, { toneOfVoice: value })}
-                            disabled={isBlocked}
-                          >
-                            <SelectTrigger className="flex-1 h-9 text-xs bg-white border-gray-300 hover:border-gray-400 focus:border-gray-500" disabled={isBlocked}>
-                              <SelectValue placeholder="Select tone..." />
-                            </SelectTrigger>
-                            <SelectContent>
-                              {availableTones.map(tone => (
-                                <SelectItem key={tone} value={tone}>{tone}</SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                        </div>
-
-                        {/* Audience - Full width in right column */}
-                        <div className="flex items-center gap-3 p-2.5 rounded-lg bg-white border border-gray-300">
-                          <span className="text-xs font-bold text-palette-navy whitespace-nowrap min-w-[75px] flex items-center gap-1.5">
-                            <Users className="h-3.5 w-3.5" />
-                            Audience:
-                          </span>
-                          <Input
-                            value={post.targetAudience.join(', ')}
-                            onChange={(e) => {
-                              const audiences = e.target.value.split(',').map(a => a.trim()).filter(a => a)
-                              updatePost(index, { targetAudience: audiences })
-                            }}
-                            placeholder="Enter audience segments..."
-                            className="flex-1 h-9 text-xs bg-white border-gray-300 hover:border-gray-400 focus:border-gray-500"
-                            disabled={isBlocked}
-                          />
-                        </div>
-
-                        {/* Include Hashtags - Full width in right column */}
-                        <div className="flex items-center gap-3 p-2.5 rounded-lg bg-white border border-gray-300">
-                          <span className="text-xs font-bold text-palette-navy whitespace-nowrap min-w-[75px] flex items-center gap-1.5">
-                            <Hash className="h-3.5 w-3.5" />
-                            Hashtags:
-                          </span>
-                          <Select
-                            value={post.includeHashtags === true ? 'yes' : post.includeHashtags === false ? 'no' : ''}
-                            onValueChange={(value) => {
-                              updatePost(index, { includeHashtags: value === 'yes' })
+                        {/* Time chip or input */}
+                        {editingDateTime && editingDateTime.postIndex === selectedPostIndex && editingDateTime.field === 'time' ? (
+                          <div className="relative">
+                            <Clock className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-600" />
+                            <Input
+                              type="time"
+                              value={editDateTimeValue}
+                              onChange={(e) => setEditDateTimeValue(e.target.value)}
+                              onBlur={() => {
+                                if (editDateTimeValue) {
+                                  const date = new Date(post.scheduledFor)
+                                  const [hours, minutes] = editDateTimeValue.split(':')
+                                  date.setHours(parseInt(hours), parseInt(minutes))
+                                  updatePost(selectedPostIndex, { 
+                                    scheduledFor: date.toISOString(),
+                                    suggestedTime: editDateTimeValue 
+                                  })
+                                }
+                                setEditingDateTime(null)
+                              }}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter' && editDateTimeValue) {
+                                  const date = new Date(post.scheduledFor)
+                                  const [hours, minutes] = editDateTimeValue.split(':')
+                                  date.setHours(parseInt(hours), parseInt(minutes))
+                                  updatePost(selectedPostIndex, { 
+                                    scheduledFor: date.toISOString(),
+                                    suggestedTime: editDateTimeValue 
+                                  })
+                                  setEditingDateTime(null)
+                                }
+                                if (e.key === 'Escape') {
+                                  setEditingDateTime(null)
+                                }
+                              }}
+                              className="hide-picker border-gray-300 bg-gray-100 h-7 text-xs w-auto rounded-full pl-7 pr-3 focus:ring-0 focus-visible:ring-0"
+                              autoFocus
+                              disabled={isBlocked}
+                            />
+                          </div>
+                        ) : (
+                          <button
+                            onClick={() => {
+                              if (!isBlocked) {
+                                setEditDateTimeValue(post.suggestedTime || '09:00')
+                                setEditingDateTime({ postIndex: selectedPostIndex, field: 'time' })
+                              }
                             }}
                             disabled={isBlocked}
+                            className={`flex items-center gap-2 text-sm font-semibold rounded-lg px-4 py-2 transition-all border-2 ${isBlocked ? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed' : 'bg-white text-palette-navy border-gray-300 hover:bg-gray-50 hover:border-gray-400 hover:shadow-sm'}`}
+                            title={isBlocked ? (isAccepted ? "Post is accepted - clear to edit" : "Post is discarded - clear to edit") : "Click to edit time"}
                           >
-                            <SelectTrigger className="flex-1 h-9 text-xs bg-white border-gray-300 hover:border-gray-400 focus:border-gray-500" disabled={isBlocked}>
-                              <SelectValue placeholder="Select..." />
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="yes">Yes</SelectItem>
-                              <SelectItem value="no">No</SelectItem>
-                            </SelectContent>
-                          </Select>
+                            <Clock className={`h-4 w-4 ${isAccepted ? 'text-gray-400' : ''}`} />
+                            <span>
+                              {new Date(post.scheduledFor).toLocaleTimeString('en-US', { 
+                                hour: '2-digit', 
+                                minute: '2-digit' 
+                              })}
+                            </span>
+                          </button>
+                        )}
+
+                        {/* Platforms in Header - Selectable compact view */}
+                        <div className={`flex items-center gap-2.5 ml-2 ${isBlocked ? 'pointer-events-none' : ''}`}>
+                          {socialAccounts.map(account => {
+                            // Check if this specific account is selected (by ID)
+                            // Also check for backward compatibility with platform names
+                            const isSelectedById = post.platforms.includes(account.id)
+                            const isSelectedByPlatform = post.platforms.includes(account.platform)
+                            const isSelected = isSelectedById || isSelectedByPlatform
+                            
+                            const handleToggle = (accountId: string) => {
+                              if (isBlocked) return
+                              let platforms = [...post.platforms]
+                              
+                              if (isSelected) {
+                                // Deselecting
+                                if (isSelectedByPlatform && !isSelectedById) {
+                                  // Was selected via platform name (old format)
+                                  // Remove platform name and add all OTHER accounts of this platform
+                                  platforms = platforms.filter(p => p !== account.platform)
+                                  
+                                  // Add all other accounts of the same platform (to keep them selected)
+                                  const otherAccountsOfSamePlatform = socialAccounts.filter(
+                                    acc => acc.platform === account.platform && acc.id !== accountId
+                                  )
+                                  otherAccountsOfSamePlatform.forEach(acc => {
+                                    if (!platforms.includes(acc.id)) {
+                                      platforms.push(acc.id)
+                                    }
+                                  })
+                                } else {
+                                  // Was selected via account ID
+                                  // Remove only this specific account ID
+                                  platforms = platforms.filter(p => p !== accountId)
+                                  
+                                  // Only remove platform name if no other accounts of this platform are selected
+                                  const otherAccountsOfSamePlatform = socialAccounts.filter(
+                                    acc => acc.platform === account.platform && acc.id !== account.id
+                                  )
+                                  const hasOtherAccountsSelected = otherAccountsOfSamePlatform.some(
+                                    acc => platforms.includes(acc.id)
+                                  )
+                                  
+                                  if (!hasOtherAccountsSelected) {
+                                    platforms = platforms.filter(p => p !== account.platform)
+                                  }
+                                }
+                              } else {
+                                // Selecting: add the account ID
+                                // Remove platform name if present (to migrate from old format)
+                                platforms = platforms.filter(p => p !== account.platform)
+                                platforms = [...platforms, accountId]
+                              }
+                              
+                              updatePost(selectedPostIndex, { platforms })
+                            }
+                            return (
+                              <div key={account.id} className={isBlocked ? "cursor-not-allowed" : "cursor-pointer"}>
+                                <ConnectedSocialAccount
+                                  account={account}
+                                  selectable={true}
+                                  selected={isSelected}
+                                  onSelect={handleToggle}
+                                  size="sm"
+                                  showConnectedDate={false}
+                                  hideAccountInfo={true}
+                                  disabled={isBlocked}
+                                />
+                              </div>
+                            )
+                          })}
+                        </div>
+
+                        <div className="flex items-center gap-2 ml-auto">
+                          {postDecisions.get(selectedPostIndex) === 'accept' ? (
+                            <>
+                              <Button
+                                size="icon"
+                                variant="ghost"
+                                onClick={() => handleDiscardPost(selectedPostIndex)}
+                                className="bg-red-500 hover:bg-red-600 h-8 w-8 rounded-lg transition-all"
+                                title="Discard post"
+                              >
+                                <XCircle className="h-4 w-4 text-white" />
+                              </Button>
+                              <Button
+                                size="icon"
+                                variant="ghost"
+                                onClick={() => handleClearDecision(selectedPostIndex)}
+                                className="bg-green-500 hover:bg-green-600 h-8 w-8 rounded-lg transition-all"
+                                title="Clear accept"
+                              >
+                                <CheckCircle2 className="h-4 w-4 text-white" />
+                              </Button>
+                            </>
+                          ) : postDecisions.get(selectedPostIndex) === 'discard' ? (
+                            <>
+                              <Button
+                                size="icon"
+                                variant="ghost"
+                                onClick={() => handleAcceptPost(selectedPostIndex)}
+                                className="bg-green-500 hover:bg-green-600 h-8 w-8 rounded-lg transition-all"
+                                title="Accept post"
+                              >
+                                <CheckCircle2 className="h-4 w-4 text-white" />
+                              </Button>
+                              <Button
+                                size="icon"
+                                variant="ghost"
+                                onClick={() => handleClearDecision(selectedPostIndex)}
+                                className="bg-red-500 hover:bg-red-600 h-8 w-8 rounded-lg transition-all"
+                                title="Clear discard"
+                              >
+                                <XCircle className="h-4 w-4 text-white" />
+                              </Button>
+                            </>
+                          ) : (
+                            <>
+                              <Button
+                                size="icon"
+                                variant="ghost"
+                                onClick={() => handleDiscardPost(selectedPostIndex)}
+                                className="bg-red-500 hover:bg-red-600 h-8 w-8 rounded-lg transition-all"
+                                title="Discard post"
+                              >
+                                <XCircle className="h-4 w-4 text-white" />
+                              </Button>
+                              <Button
+                                size="icon"
+                                variant="ghost"
+                                onClick={() => handleAcceptPost(selectedPostIndex)}
+                                className="bg-green-500 hover:bg-green-600 h-8 w-8 rounded-lg transition-all"
+                                title="Accept post"
+                              >
+                                <CheckCircle2 className="h-4 w-4 text-white" />
+                              </Button>
+                            </>
+                          )}
                         </div>
                       </div>
-                    </div>
-                  </CardContent>
-                      </Card>
-                    </CarouselItem>
-                  )
-                  })}
-                </CarouselContent>
-                <CarouselPrevious className="-left-12 bg-white border-gray-300 hover:bg-gray-50 shadow-md" />
-                <CarouselNext className="-right-12 bg-white border-gray-300 hover:bg-gray-50 shadow-md" />
-              </Carousel>
-            </CardContent>
-          </Card>
-      </div>
 
-      {/* Calendar View */}
-      <ScheduleOverviewCalendar
-        posts={scheduledPosts.filter(p => p.workspaceId === workspaceId && p.campaignId !== campaignId)}
-        plannedPosts={plan.posts.filter((_, index) => postDecisions.get(index) === 'accept')}
-        campaigns={campaigns.filter(c => c.workspaceId === workspaceId)}
-        campaignId={campaignId}
-        className="mt-6"
-      />
+                      {/* Grid Layout: 2 columns for better space utilization */}
+                      <div className={`grid grid-cols-1 md:grid-cols-2 gap-4 ${isBlocked ? 'pointer-events-none' : ''}`}>
+                        {/* Left Column */}
+                        <div className="space-y-3">
+                          {/* Structure */}
+                          <div className="flex items-center gap-3 p-2.5 rounded-lg bg-white border border-gray-300">
+                            <span className="text-xs font-bold text-palette-navy whitespace-nowrap min-w-[75px] flex items-center gap-1.5">
+                              <Layout className="h-3.5 w-3.5" />
+                              Structure:
+                            </span>
+                            <Select
+                              value={Array.isArray(post.postStructure) ? post.postStructure[0] || '' : post.postStructure || ''}
+                              onValueChange={(value) => updatePost(selectedPostIndex, { postStructure: value })}
+                              disabled={isBlocked}
+                            >
+                              <SelectTrigger className="flex-1 h-9 text-xs bg-white border-gray-300 hover:border-gray-400 focus:border-gray-500" disabled={isBlocked}>
+                                <SelectValue placeholder="Select structure..." />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {availablePostStructures.map(structure => (
+                                  <SelectItem key={structure} value={structure}>{structure}</SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          </div>
+
+                          {/* Format */}
+                          <div className="flex items-center gap-3 p-2.5 rounded-lg bg-white border border-gray-300">
+                            <span className="text-xs font-bold text-palette-navy whitespace-nowrap min-w-[75px] flex items-center gap-1.5">
+                              <FileText className="h-3.5 w-3.5" />
+                              Format:
+                            </span>
+                            <MultiSelect
+                              options={CONTENT_FORMAT_OPTIONS}
+                              value={post.format}
+                              onChange={(selected) => updatePost(selectedPostIndex, { format: selected.slice(0, 2) })}
+                              placeholder="Select formats..."
+                              className="flex-1"
+                              disabledOptions={DISABLED_CONTENT_FORMATS}
+                              disabled={isBlocked}
+                            />
+                          </div>
+
+                          {/* Theme */}
+                          <div className="flex items-center gap-3 p-2.5 rounded-lg bg-white border border-gray-300">
+                            <span className="text-xs font-bold text-palette-navy whitespace-nowrap min-w-[75px] flex items-center gap-1.5">
+                              <Palette className="h-3.5 w-3.5" />
+                              Theme:
+                            </span>
+                            <Select
+                              value={Array.isArray(post.theme) ? post.theme[0] || '' : post.theme || ''}
+                              onValueChange={(value) => updatePost(selectedPostIndex, { theme: value })}
+                              disabled={isBlocked}
+                            >
+                              <SelectTrigger className="flex-1 h-9 text-xs bg-white border-gray-300 hover:border-gray-400 focus:border-gray-500" disabled={isBlocked}>
+                                <SelectValue placeholder="Select theme..." />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {availableThemes.map(theme => (
+                                  <SelectItem key={theme} value={theme}>{theme}</SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          </div>
+
+                          {/* Length */}
+                          <div className="flex items-center gap-3 p-2.5 rounded-lg bg-white border border-gray-300">
+                            <span className="text-xs font-bold text-palette-navy whitespace-nowrap min-w-[75px] flex items-center gap-1.5">
+                              <FileText className="h-3.5 w-3.5" />
+                              Length:
+                            </span>
+                            <Select
+                              value={post.length}
+                              onValueChange={(value) => updatePost(selectedPostIndex, { length: value })}
+                              disabled={isBlocked}
+                            >
+                              <SelectTrigger className="flex-1 h-9 text-xs bg-white border-gray-300 hover:border-gray-400 focus:border-gray-500" disabled={isBlocked}>
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {CONTENT_LENGTH_OPTIONS.map(length => (
+                                  <SelectItem key={length} value={length}>{length}</SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          </div>
+                        </div>
+
+                        {/* Right Column */}
+                        <div className="space-y-3">
+                          {/* Purpose */}
+                          <div className="flex items-center gap-3 p-2.5 rounded-lg bg-white border border-gray-300">
+                            <span className="text-xs font-bold text-palette-navy whitespace-nowrap min-w-[75px] flex items-center gap-1.5">
+                              <Target className="h-3.5 w-3.5" />
+                              Purpose:
+                            </span>
+                            <Select
+                              value={Array.isArray(post.primaryPurpose) ? post.primaryPurpose[0] || '' : post.primaryPurpose || ''}
+                              onValueChange={(value) => updatePost(selectedPostIndex, { primaryPurpose: value })}
+                              disabled={isBlocked}
+                            >
+                              <SelectTrigger className="flex-1 h-9 text-xs bg-white border-gray-300 hover:border-gray-400 focus:border-gray-500" disabled={isBlocked}>
+                                <SelectValue placeholder="Select purpose..." />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {availablePurposes.map(purpose => (
+                                  <SelectItem key={purpose} value={purpose}>{purpose}</SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          </div>
+
+                          {/* Tone */}
+                          <div className="flex items-center gap-3 p-2.5 rounded-lg bg-white border border-gray-300">
+                            <span className="text-xs font-bold text-palette-navy whitespace-nowrap min-w-[75px] flex items-center gap-1.5">
+                              <MessageSquare className="h-3.5 w-3.5" />
+                              Tone:
+                            </span>
+                            <Select
+                              value={Array.isArray(post.toneOfVoice) ? post.toneOfVoice[0] || '' : post.toneOfVoice || ''}
+                              onValueChange={(value) => updatePost(selectedPostIndex, { toneOfVoice: value })}
+                              disabled={isBlocked}
+                            >
+                              <SelectTrigger className="flex-1 h-9 text-xs bg-white border-gray-300 hover:border-gray-400 focus:border-gray-500" disabled={isBlocked}>
+                                <SelectValue placeholder="Select tone..." />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {availableTones.map(tone => (
+                                  <SelectItem key={tone} value={tone}>{tone}</SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          </div>
+
+                          {/* Audience - Full width in right column */}
+                          <div className="flex items-center gap-3 p-2.5 rounded-lg bg-white border border-gray-300">
+                            <span className="text-xs font-bold text-palette-navy whitespace-nowrap min-w-[75px] flex items-center gap-1.5">
+                              <Users className="h-3.5 w-3.5" />
+                              Audience:
+                            </span>
+                            <Input
+                              value={post.targetAudience.join(', ')}
+                              onChange={(e) => {
+                                const audiences = e.target.value.split(',').map(a => a.trim()).filter(a => a)
+                                updatePost(selectedPostIndex, { targetAudience: audiences })
+                              }}
+                              placeholder="Enter audience segments..."
+                              className="flex-1 h-9 text-xs bg-white border-gray-300 hover:border-gray-400 focus:border-gray-500"
+                              disabled={isBlocked}
+                            />
+                          </div>
+
+                          {/* Include Hashtags - Full width in right column */}
+                          <div className="flex items-center gap-3 p-2.5 rounded-lg bg-white border border-gray-300">
+                            <span className="text-xs font-bold text-palette-navy whitespace-nowrap min-w-[75px] flex items-center gap-1.5">
+                              <Hash className="h-3.5 w-3.5" />
+                              Hashtags:
+                            </span>
+                            <Select
+                              value={post.includeHashtags === true ? 'yes' : post.includeHashtags === false ? 'no' : ''}
+                              onValueChange={(value) => {
+                                updatePost(selectedPostIndex, { includeHashtags: value === 'yes' })
+                              }}
+                              disabled={isBlocked}
+                            >
+                              <SelectTrigger className="flex-1 h-9 text-xs bg-white border-gray-300 hover:border-gray-400 focus:border-gray-500" disabled={isBlocked}>
+                                <SelectValue placeholder="Select..." />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="yes">Yes</SelectItem>
+                                <SelectItem value="no">No</SelectItem>
+                              </SelectContent>
+                            </Select>
+                          </div>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                )
+              })()}
+            </div>
+          )}
+
 
       {/* Fixed Action Button */}
       {areAllPostsResolved() && (

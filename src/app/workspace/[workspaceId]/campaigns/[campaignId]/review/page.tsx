@@ -2176,11 +2176,7 @@ export default function CampaignReviewPage() {
     setSelectedPosts(newSelected)
   }
 
-  const handleMarkPostForDiscard = (postId: string) => {
-    const newDecisions = new Map(reviewDecisions)
-    newDecisions.set(postId, 'discard')
-    setReviewDecisions(newDecisions)
-    
+  const handleMarkPostForDiscard = async (postId: string) => {
     // Clear editing if this post is being edited
     if (editingPost?.id === postId) {
       setEditingPost(null)
@@ -2190,6 +2186,40 @@ export default function CampaignReviewPage() {
     const newSelected = new Set(selectedPosts)
     newSelected.delete(postId)
     setSelectedPosts(newSelected)
+    
+    // Remove from review decisions
+    const newDecisions = new Map(reviewDecisions)
+    newDecisions.delete(postId)
+    setReviewDecisions(newDecisions)
+    
+    // Clear selected post if it's the one being discarded
+    if (selectedPostId === postId) {
+      setSelectedPostId(null)
+    }
+    
+    // Delete the post immediately
+    try {
+      const response = await fetch('/api/posts/delete', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ postId, userId: user?.uid })
+      })
+      
+      if (response.ok) {
+        toast.success('Post discarded and removed')
+        await refreshPosts()
+      } else {
+        const errorData = await response.json()
+        throw new Error(errorData.error || 'Failed to delete post')
+      }
+    } catch (error) {
+      console.error('Error discarding post:', error)
+      toast.error(error instanceof Error ? error.message : 'Failed to discard post')
+      // Re-add to decisions if deletion failed
+      const newDecisions = new Map(reviewDecisions)
+      newDecisions.set(postId, 'discard')
+      setReviewDecisions(newDecisions)
+    }
   }
 
   const handleClearDecision = (postId: string) => {
@@ -2197,6 +2227,94 @@ export default function CampaignReviewPage() {
     newDecisions.delete(postId)
     setReviewDecisions(newDecisions)
   }
+
+  // Bulk operations
+  const handleApproveAll = () => {
+    const pendingPosts = reviewPosts.filter(post => !reviewDecisions.has(post.id))
+    if (pendingPosts.length === 0) {
+      toast.info('No pending posts to approve')
+      return
+    }
+    
+    const confirmed = window.confirm(`Are you sure you want to approve all ${pendingPosts.length} pending ${pendingPosts.length === 1 ? 'post' : 'posts'}?`)
+    if (!confirmed) return
+
+    const newDecisions = new Map(reviewDecisions)
+    pendingPosts.forEach(post => {
+      newDecisions.set(post.id, 'approve')
+    })
+    setReviewDecisions(newDecisions)
+    
+    // Clear selected post if it was approved
+    if (selectedPostId && pendingPosts.some(p => p.id === selectedPostId)) {
+      setSelectedPostId(null)
+    }
+    
+    toast.success(`Approved ${pendingPosts.length} ${pendingPosts.length === 1 ? 'post' : 'posts'}`)
+  }
+
+  const handleDiscardAll = async () => {
+    const pendingPosts = reviewPosts.filter(post => !reviewDecisions.has(post.id))
+    if (pendingPosts.length === 0) {
+      toast.info('No pending posts to discard')
+      return
+    }
+    
+    const confirmed = window.confirm(`Are you sure you want to discard and remove all ${pendingPosts.length} pending ${pendingPosts.length === 1 ? 'post' : 'posts'}?`)
+    if (!confirmed) return
+
+    // Clear editing if current post is being discarded
+    if (editingPost && pendingPosts.some(p => p.id === editingPost.id)) {
+      setEditingPost(null)
+    }
+    
+    // Clear selected post if it's being discarded
+    if (selectedPostId && pendingPosts.some(p => p.id === selectedPostId)) {
+      setSelectedPostId(null)
+    }
+    
+    // Remove from selected posts
+    const newSelected = new Set(selectedPosts)
+    pendingPosts.forEach(post => newSelected.delete(post.id))
+    setSelectedPosts(newSelected)
+    
+    // Delete all pending posts
+    const deletePromises = pendingPosts.map(async (post) => {
+      try {
+        const response = await fetch('/api/posts/delete', {
+          method: 'DELETE',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ postId: post.id, userId: user?.uid })
+        })
+        
+        if (!response.ok) {
+          const errorData = await response.json()
+          throw new Error(errorData.error || 'Failed to delete post')
+        }
+        
+        return { success: true, postId: post.id }
+      } catch (error) {
+        console.error(`Error discarding post ${post.id}:`, error)
+        return { success: false, postId: post.id, error }
+      }
+    })
+    
+    const results = await Promise.all(deletePromises)
+    const successCount = results.filter(r => r.success).length
+    const failCount = results.length - successCount
+    
+    if (successCount > 0) {
+      await refreshPosts()
+      toast.success(`Discarded and removed ${successCount} ${successCount === 1 ? 'post' : 'posts'}`)
+    }
+    
+    if (failCount > 0) {
+      toast.error(`Failed to discard ${failCount} ${failCount === 1 ? 'post' : 'posts'}`)
+    }
+  }
+
+  // Calculate pending posts count
+  const pendingPostsCount = reviewPosts.filter(post => !reviewDecisions.has(post.id)).length
 
 
 
@@ -2238,9 +2356,10 @@ export default function CampaignReviewPage() {
 
     // Auto-discard similar posts for approved posts that don't have discarded counterparts
     const autoDiscardedPosts = new Set<string>()
-    const finalDecisions = new Map(reviewDecisions)
     
-    // For each approved post, find similar posts without decisions
+    // For each approved post, find similar posts without decisions and delete them
+    const deletePromises: Promise<void>[] = []
+    
     reviewDecisions.forEach((decision, approvedPostId) => {
       if (decision === 'approve') {
         const approvedPost = reviewPosts.find(p => p.id === approvedPostId)
@@ -2249,42 +2368,64 @@ export default function CampaignReviewPage() {
         // Find similar posts that don't have a decision
         reviewPosts.forEach(post => {
           // Skip if already has a decision or is the same post
-          if (post.id === approvedPostId || finalDecisions.has(post.id)) return
+          if (post.id === approvedPostId || reviewDecisions.has(post.id)) return
           
           // Check if posts are similar
           if (arePostsSimilar(approvedPost, post)) {
-            // Auto-discard similar posts that don't have a discarded counterpart
-            finalDecisions.set(post.id, 'discard')
+            // Auto-discard (delete) similar posts that don't have a decision
             autoDiscardedPosts.add(post.id)
+            deletePromises.push(
+              fetch('/api/posts/delete', {
+                method: 'DELETE',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ postId: post.id, userId: user?.uid })
+              }).then(response => {
+                if (!response.ok) {
+                  console.error(`Failed to auto-discard post ${post.id}`)
+                }
+              }).catch(error => {
+                console.error(`Error auto-discarding post ${post.id}:`, error)
+              })
+            )
           }
         })
       }
     })
     
-    // Update reviewDecisions state to reflect auto-discarded posts
-    if (autoDiscardedPosts.size > 0) {
-      setReviewDecisions(finalDecisions)
-      toast.info(`Automatically discarded ${autoDiscardedPosts.size} similar post${autoDiscardedPosts.size === 1 ? '' : 's'} that didn't have a decision`)
+    // Delete auto-discarded posts
+    if (deletePromises.length > 0) {
+      await Promise.all(deletePromises)
+      await refreshPosts()
+      toast.info(`Automatically discarded and removed ${autoDiscardedPosts.size} similar post${autoDiscardedPosts.size === 1 ? '' : 's'}`)
+      
+      // After auto-discarding, refresh the component state
+      // The reviewPosts will be updated on next render, so we'll check again after a brief delay
+      await new Promise(resolve => setTimeout(resolve, 300))
     }
-
-    // Check unresolved posts with updated decisions
-    const unresolvedPostsWithAutoDiscard = reviewPosts.filter(post => 
-      !finalDecisions.has(post.id)
+    
+    // Check unresolved posts (after refresh, reviewPosts should be updated)
+    // Filter out posts that were auto-discarded
+    const currentReviewPosts = scheduledPosts
+      .filter(post => post.campaignId === campaignId && (post.status === 'draft' || post.status === 'scheduled'))
+      .sort((a, b) => a.scheduledFor.getTime() - b.scheduledFor.getTime())
+    
+    const unresolvedPosts = currentReviewPosts.filter(post => 
+      !reviewDecisions.has(post.id) && !autoDiscardedPosts.has(post.id)
     )
 
-    if (unresolvedPostsWithAutoDiscard.length > 0) {
-      toast.error(`Please resolve all posts before finishing review. ${unresolvedPostsWithAutoDiscard.length} post${unresolvedPostsWithAutoDiscard.length === 1 ? '' : 's'} still need${unresolvedPostsWithAutoDiscard.length === 1 ? 's' : ''} a decision.`)
+    if (unresolvedPosts.length > 0) {
+      toast.error(`Please resolve all posts before finishing review. ${unresolvedPosts.length} post${unresolvedPosts.length === 1 ? '' : 's'} still need${unresolvedPosts.length === 1 ? 's' : ''} a decision.`)
       return
     }
 
     setIsFinishingReview(true)
     try {
-      // Group posts by decision type (using finalDecisions which includes auto-discarded)
+      // Group posts by decision type
       const toApprove: string[] = []
       const toKeepAsDraft: string[] = []
       const toDiscard: string[] = []
 
-      finalDecisions.forEach((decision, postId) => {
+      reviewDecisions.forEach((decision, postId) => {
         if (decision === 'approve') {
           toApprove.push(postId)
         } else if (decision === 'draft') {
@@ -2399,6 +2540,9 @@ export default function CampaignReviewPage() {
           totalDraftPosts={draftPosts.length}
           onBack={() => router.push(`/workspace/${workspaceId}/campaigns/${campaignId}`)}
           backLabel="Back to Campaign"
+          onApproveAll={handleApproveAll}
+          onDiscardAll={handleDiscardAll}
+          pendingPostsCount={pendingPostsCount}
         />
       </div>
 
