@@ -1506,6 +1506,13 @@ export default function CampaignPlanPage() {
                     <span>Saved</span>
                   </div>
                 )}
+                <Button
+                  onClick={() => router.push(`/workspace/${workspaceId}/campaigns/${campaignId}/plan/review`)}
+                  className="bg-palette-gold hover:bg-palette-gold/90 text-palette-navy font-semibold"
+                >
+                  <CheckCheck className="h-4 w-4 mr-2" />
+                  Review Plan
+                </Button>
               </div>
             </div>
           </div>

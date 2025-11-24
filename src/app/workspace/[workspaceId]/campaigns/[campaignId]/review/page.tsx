@@ -642,6 +642,10 @@ export default function CampaignReviewPage() {
   const [isSaved, setIsSaved] = React.useState(false)
   const autosaveTimeoutRef = React.useRef<NodeJS.Timeout | null>(null)
   const lastSavedStateRef = React.useRef<string>('')
+  const [isAutoSavingDecisions, setIsAutoSavingDecisions] = React.useState(false)
+  const [isDecisionsSaved, setIsDecisionsSaved] = React.useState(false)
+  const decisionsAutosaveTimeoutRef = React.useRef<NodeJS.Timeout | null>(null)
+  const lastSavedDecisionsRef = React.useRef<string>('')
   const [keptMediaUrls, setKeptMediaUrls] = React.useState<string[]>([])
   const [newMediaFiles, setNewMediaFiles] = React.useState<MediaFile[]>([])
   const [editPlatforms, setEditPlatforms] = React.useState<string[]>([])
@@ -1616,6 +1620,13 @@ export default function CampaignReviewPage() {
           })
           if (decisionsMap.size > 0) {
             setReviewDecisions(decisionsMap)
+            // Initialize the saved state reference to prevent showing "saving" on load
+            lastSavedDecisionsRef.current = saved
+            setIsDecisionsSaved(true)
+            // Clear saved indicator after a brief moment
+            setTimeout(() => {
+              setIsDecisionsSaved(false)
+            }, 1000)
           }
           hasLoadedInitialDecisions.current = true
         }
@@ -1629,18 +1640,59 @@ export default function CampaignReviewPage() {
     }
   }, [storageKey, draftPosts, reviewDecisions.size])
 
-  // Save review decisions to localStorage whenever they change
+  // Autosave review decisions to localStorage with debouncing and visual feedback
   React.useEffect(() => {
-    try {
-      if (reviewDecisions.size > 0) {
-        const serializable = Object.fromEntries(reviewDecisions)
-        localStorage.setItem(storageKey, JSON.stringify(serializable))
-      } else {
-        // Remove from localStorage if no decisions
-        localStorage.removeItem(storageKey)
+    // Clear any existing timeout
+    if (decisionsAutosaveTimeoutRef.current) {
+      clearTimeout(decisionsAutosaveTimeoutRef.current)
+    }
+
+    // Serialize current decisions for comparison
+    const currentDecisionsString = reviewDecisions.size > 0
+      ? JSON.stringify(Object.fromEntries(reviewDecisions))
+      : ''
+
+    // Skip if nothing changed
+    if (currentDecisionsString === lastSavedDecisionsRef.current) {
+      return
+    }
+
+    // Set saving state
+    setIsAutoSavingDecisions(true)
+    setIsDecisionsSaved(false)
+
+    // Debounce the save operation
+    decisionsAutosaveTimeoutRef.current = setTimeout(() => {
+      try {
+        if (reviewDecisions.size > 0) {
+          const serializable = Object.fromEntries(reviewDecisions)
+          localStorage.setItem(storageKey, JSON.stringify(serializable))
+          lastSavedDecisionsRef.current = currentDecisionsString
+        } else {
+          // Remove from localStorage if no decisions
+          localStorage.removeItem(storageKey)
+          lastSavedDecisionsRef.current = ''
+        }
+        
+        setIsAutoSavingDecisions(false)
+        setIsDecisionsSaved(true)
+        
+        // Clear saved indicator after 2 seconds
+        setTimeout(() => {
+          setIsDecisionsSaved(false)
+        }, 2000)
+      } catch (error) {
+        console.error('Error saving review decisions:', error)
+        setIsAutoSavingDecisions(false)
+        setIsDecisionsSaved(false)
       }
-    } catch (error) {
-      console.error('Error saving review decisions:', error)
+    }, 500) // 500ms debounce
+
+    // Cleanup function
+    return () => {
+      if (decisionsAutosaveTimeoutRef.current) {
+        clearTimeout(decisionsAutosaveTimeoutRef.current)
+      }
     }
   }, [reviewDecisions, storageKey])
 
@@ -2176,7 +2228,7 @@ export default function CampaignReviewPage() {
     setSelectedPosts(newSelected)
   }
 
-  const handleMarkPostForDiscard = async (postId: string) => {
+  const handleMarkPostForDiscard = (postId: string) => {
     // Clear editing if this post is being edited
     if (editingPost?.id === postId) {
       setEditingPost(null)
@@ -2187,39 +2239,15 @@ export default function CampaignReviewPage() {
     newSelected.delete(postId)
     setSelectedPosts(newSelected)
     
-    // Remove from review decisions
+    // Mark as discarded in review decisions
     const newDecisions = new Map(reviewDecisions)
-    newDecisions.delete(postId)
+    newDecisions.set(postId, 'discard')
     setReviewDecisions(newDecisions)
     
-    // Clear selected post if it's the one being discarded
-    if (selectedPostId === postId) {
-      setSelectedPostId(null)
-    }
+    // Keep the post selected/visible - don't navigate away
+    // The post will remain visible with the discarded indicator
     
-    // Delete the post immediately
-    try {
-      const response = await fetch('/api/posts/delete', {
-        method: 'DELETE',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ postId, userId: user?.uid })
-      })
-      
-      if (response.ok) {
-        toast.success('Post discarded and removed')
-        await refreshPosts()
-      } else {
-        const errorData = await response.json()
-        throw new Error(errorData.error || 'Failed to delete post')
-      }
-    } catch (error) {
-      console.error('Error discarding post:', error)
-      toast.error(error instanceof Error ? error.message : 'Failed to discard post')
-      // Re-add to decisions if deletion failed
-      const newDecisions = new Map(reviewDecisions)
-      newDecisions.set(postId, 'discard')
-      setReviewDecisions(newDecisions)
-    }
+    toast.success('Post marked as discarded')
   }
 
   const handleClearDecision = (postId: string) => {
@@ -2253,14 +2281,14 @@ export default function CampaignReviewPage() {
     toast.success(`Approved ${pendingPosts.length} ${pendingPosts.length === 1 ? 'post' : 'posts'}`)
   }
 
-  const handleDiscardAll = async () => {
+  const handleDiscardAll = () => {
     const pendingPosts = reviewPosts.filter(post => !reviewDecisions.has(post.id))
     if (pendingPosts.length === 0) {
       toast.info('No pending posts to discard')
       return
     }
     
-    const confirmed = window.confirm(`Are you sure you want to discard and remove all ${pendingPosts.length} pending ${pendingPosts.length === 1 ? 'post' : 'posts'}?`)
+    const confirmed = window.confirm(`Are you sure you want to mark all ${pendingPosts.length} pending ${pendingPosts.length === 1 ? 'post' : 'posts'} as discarded?`)
     if (!confirmed) return
 
     // Clear editing if current post is being discarded
@@ -2268,49 +2296,22 @@ export default function CampaignReviewPage() {
       setEditingPost(null)
     }
     
-    // Clear selected post if it's being discarded
-    if (selectedPostId && pendingPosts.some(p => p.id === selectedPostId)) {
-      setSelectedPostId(null)
-    }
+    // Keep the selected post visible even if it's being discarded
+    // Don't navigate away - the post will remain visible with the discarded indicator
     
     // Remove from selected posts
     const newSelected = new Set(selectedPosts)
     pendingPosts.forEach(post => newSelected.delete(post.id))
     setSelectedPosts(newSelected)
     
-    // Delete all pending posts
-    const deletePromises = pendingPosts.map(async (post) => {
-      try {
-        const response = await fetch('/api/posts/delete', {
-          method: 'DELETE',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ postId: post.id, userId: user?.uid })
-        })
-        
-        if (!response.ok) {
-          const errorData = await response.json()
-          throw new Error(errorData.error || 'Failed to delete post')
-        }
-        
-        return { success: true, postId: post.id }
-      } catch (error) {
-        console.error(`Error discarding post ${post.id}:`, error)
-        return { success: false, postId: post.id, error }
-      }
+    // Mark all pending posts as discarded
+    const newDecisions = new Map(reviewDecisions)
+    pendingPosts.forEach(post => {
+      newDecisions.set(post.id, 'discard')
     })
+    setReviewDecisions(newDecisions)
     
-    const results = await Promise.all(deletePromises)
-    const successCount = results.filter(r => r.success).length
-    const failCount = results.length - successCount
-    
-    if (successCount > 0) {
-      await refreshPosts()
-      toast.success(`Discarded and removed ${successCount} ${successCount === 1 ? 'post' : 'posts'}`)
-    }
-    
-    if (failCount > 0) {
-      toast.error(`Failed to discard ${failCount} ${failCount === 1 ? 'post' : 'posts'}`)
-    }
+    toast.success(`Marked ${pendingPosts.length} ${pendingPosts.length === 1 ? 'post' : 'posts'} as discarded`)
   }
 
   // Calculate pending posts count
@@ -2587,9 +2588,9 @@ export default function CampaignReviewPage() {
   }
 
   return (
-    <div className="flex-1 overflow-auto bg-palette-cream flex flex-col md:flex-row min-h-screen">
+    <div className="flex-1 overflow-hidden bg-palette-cream flex flex-col md:flex-row h-full">
       {/* Sidebar - Always visible */}
-      <div className="w-full md:w-[320px] flex-shrink-0 h-screen">
+      <div className="w-full md:w-[320px] flex-shrink-0 h-full overflow-hidden">
         <CampaignPostsSidebar
           posts={reviewPosts}
           selectedPostId={selectedPostId}
@@ -2610,9 +2611,8 @@ export default function CampaignReviewPage() {
       </div>
 
       {/* Main Content */}
-      <div className="flex-1 overflow-auto">
+      <div className="flex-1 overflow-auto h-full">
       <div className="max-w-7xl mx-auto p-6 md:p-8">
-
         {/* Show Calendar or Selected Post */}
         {selectedPostId === null ? (
           /* Calendar View */
@@ -2655,7 +2655,7 @@ export default function CampaignReviewPage() {
             
             // Default: Two-column layout with post card on left and preview on right
             return (
-              <div className="flex gap-16 items-end">
+              <div className="flex gap-16 items-start">
                 {/* Left Column: Post Card */}
                 <div className={`transition-all duration-300 -ml-16 md:-ml-24 relative ${
                   previewVisible
@@ -3506,236 +3506,6 @@ export default function CampaignReviewPage() {
                                   </span>
                                 </div>
                               </div>
-                            
-                            {/* Media Management */}
-                            <div className="mb-3">
-                              <div className="flex flex-wrap gap-2 items-center">
-                                {/* Existing Media (keptMediaUrls) */}
-                                {keptMediaUrls.length > 0 && (() => {
-                                  // Check if we're in image refinement mode for this post
-                                  const currentRefinementMode = refinementModes.get(post.id)
-                                  const isImageRefinementMode = currentRefinementMode === 'image'
-                                  const imageSelection = selectedImageForRefinement.get(post.id)
-                                  const selectedImageUrl = imageSelection?.original
-                                  
-                                  console.log('🔍 Media Management section check:', {
-                                    postId: post.id,
-                                    isImageRefinementMode,
-                                    refinementMode: currentRefinementMode,
-                                    keptMediaUrlsCount: keptMediaUrls.length
-                                  })
-                                  
-                                  // If in image refinement mode, render selectable buttons instead of DndContext
-                                  if (isImageRefinementMode) {
-                                    console.log('✅ Media Management: Rendering in refinement mode - drag disabled')
-                                    const imageUrls = keptMediaUrls.filter(url => {
-                                      const pathMatch = url.match(/\/o\/(.+?)(\?|$)/) || url.match(/storage\.googleapis\.com\/(.+?)(\?|$)/)
-                                      const path = pathMatch ? decodeURIComponent(pathMatch[1]) : url
-                                      return /\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i.test(path) || 
-                                             /\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i.test(url) || 
-                                             url.includes('image') ||
-                                             url.includes('generated-image')
-                                    })
-                                    
-                                    return (
-                                      <>
-                                        {imageUrls.map((url, index) => {
-                                          const isSelected = url === selectedImageUrl
-                                          return (
-                                            <div
-                                              key={url}
-                                              role="button"
-                                              tabIndex={0}
-                                              draggable={false}
-                                              className={cn(
-                                                "relative group w-24 h-24 rounded-lg border-2 cursor-pointer overflow-visible",
-                                                isSelected ? "border-palette-gold bg-palette-gold/5" : "border-gray-300"
-                                              )}
-                                              onClick={(e) => {
-                                                e.preventDefault()
-                                                e.stopPropagation()
-                                                const newSelection = new Map(selectedImageForRefinement)
-                                                const existing = selectedImageForRefinement.get(post.id)
-                                                // If selecting a new image, keep refined if it exists, otherwise start fresh
-                                                newSelection.set(post.id, { original: url, refined: existing?.refined })
-                                                setSelectedImageForRefinement(newSelection)
-                                              }}
-                                              onDragStart={(e) => e.preventDefault()}
-                                              style={{ touchAction: 'manipulation' }}
-                                            >
-                                              <Image
-                                                src={getImageUrl(url) || url}
-                                                alt={`Media ${index + 1}`}
-                                                width={96}
-                                                height={96}
-                                                className="object-cover w-full h-full pointer-events-none"
-                                                unoptimized
-                                                draggable={false}
-                                              />
-                                              {/* Preview icon button */}
-                                              <button
-                                                type="button"
-                                                className="absolute top-1 left-1 w-6 h-6 rounded-full bg-black/60 hover:bg-black/80 flex items-center justify-center z-30 transition-colors"
-                                                onClick={(e) => {
-                                                  e.preventDefault()
-                                                  e.stopPropagation()
-                                                  setSelectedMediaUrls(imageUrls)
-                                                  setSelectedMediaIndex(index)
-                                                }}
-                                                title="Preview image"
-                                              >
-                                                <Eye className="w-3.5 h-3.5 text-white" />
-                                              </button>
-                                              {/* Discard/Remove button */}
-                                              <button
-                                                type="button"
-                                                className="absolute -top-2 -right-2 w-5 h-5 bg-red-500 text-white rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity text-xs z-10"
-                                                onClick={async (e) => {
-                                                  e.preventDefault()
-                                                  e.stopPropagation()
-                                                  
-                                                  // Remove image from keptMediaUrls
-                                                  let updatedUrls: string[] = []
-                                                  setKeptMediaUrls(prev => {
-                                                    updatedUrls = prev.filter(u => u !== url)
-                                                    return updatedUrls
-                                                  })
-                                                  
-                                                  // If this is the selected image for refinement, clear selection
-                                                  setSelectedImageForRefinement(prev => {
-                                                    const imageSelection = prev.get(post.id)
-                                                    if (imageSelection?.original === url) {
-                                                      const newSelection = new Map(prev)
-                                                      newSelection.delete(post.id)
-                                                      return newSelection
-                                                    }
-                                                    // If this is the refined image, also clear it
-                                                    if (imageSelection?.refined === url) {
-                                                      const newSelection = new Map(prev)
-                                                      const current = prev.get(post.id)
-                                                      if (current) {
-                                                        newSelection.set(post.id, { original: current.original })
-                                                      }
-                                                      return newSelection
-                                                    }
-                                                    return prev
-                                                  })
-                                                  
-                                                  // Update post if editing
-                                                  if (editingPost?.id === post.id) {
-                                                    const postToUpdate = reviewPosts.find(p => p.id === post.id)
-                                                    if (postToUpdate && user) {
-                                                      await fetch('/api/posts/update', {
-                                                        method: 'PUT',
-                                                        headers: { 'Content-Type': 'application/json' },
-                                                        body: JSON.stringify({
-                                                          postId: post.id,
-                                                          content: {
-                                                            text: postToUpdate.content.text,
-                                                            mediaUrls: updatedUrls
-                                                          },
-                                                          scheduledFor: postToUpdate.scheduledFor.toISOString(),
-                                                            platforms: postToUpdate.platforms,
-                                                            userId: user.uid
-                                                        })
-                                                      })
-                                                      await refreshPosts()
-                                                    }
-                                                  }
-                                                }}
-                                                title="Remove image"
-                                              >
-                                                <XIcon className="h-3 w-3" />
-                                              </button>
-                                              {isSelected && (
-                                                <div className="absolute inset-0 bg-palette-gold/20 flex items-center justify-center pointer-events-none z-20">
-                                                  <div className="bg-palette-gold rounded-full p-1.5">
-                                                    <Check className="w-4 h-4 text-white" />
-                                                  </div>
-                                                </div>
-                                              )}
-                                            </div>
-                                          )
-                                        })}
-                                      </>
-                                    )
-                                  }
-                                  
-                                  // Normal editing mode with drag and drop
-                                  return (
-                                    <DndContext
-                                      sensors={sensors}
-                                      collisionDetection={closestCenter}
-                                      onDragEnd={(event) => handleMediaDragEnd(event, keptMediaUrls, setKeptMediaUrls)}
-                                    >
-                                      <SortableContext items={keptMediaUrls} strategy={horizontalListSortingStrategy}>
-                                        {keptMediaUrls.map((url, index) => (
-                                          <SortableMediaItem
-                                            key={url}
-                                            url={url}
-                                            index={index}
-                                            isEditing={true}
-                                            isImageRefinementMode={false}
-                                            onClick={() => {
-                                              const clickedIndex = keptMediaUrls.indexOf(url)
-                                              setSelectedMediaUrls(keptMediaUrls)
-                                              setSelectedMediaIndex(clickedIndex >= 0 ? clickedIndex : 0)
-                                            }}
-                                            onRemove={() => {
-                                              setKeptMediaUrls(prev => prev.filter((_, i) => i !== index))
-                                            }}
-                                          />
-                                        ))}
-                                      </SortableContext>
-                                    </DndContext>
-                                  )
-                                })()}
-                                
-                                {/* New Media Files */}
-                                {newMediaFiles.map((file, index) => (
-                                  <div key={`new-${index}`} className="relative group">
-                                    <div className="w-24 h-24 rounded-lg border border-gray-300 bg-gray-50 overflow-hidden">
-                                      {file.preview ? (
-                                        <Image
-                                          src={file.preview}
-                                          alt={`New media ${index + 1}`}
-                                          width={96}
-                                          height={96}
-                                          className="object-cover w-full h-full"
-                                          unoptimized
-                                        />
-                                      ) : (
-                                        <div className="flex items-center justify-center h-full">
-                                          <ImageIcon className="h-8 w-8 text-gray-400" />
-                                        </div>
-                                      )}
-                                    </div>
-                                    <button
-                                      onClick={() => {
-                                        if (file.preview) {
-                                          URL.revokeObjectURL(file.preview)
-                                        }
-                                        setNewMediaFiles(prev => prev.filter((_, i) => i !== index))
-                                      }}
-                                      className="absolute -top-2 -right-2 w-6 h-6 bg-red-500 text-white rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
-                                      disabled={isAutoSaving && newMediaFiles.length > 0}
-                                    >
-                                      <XIcon className="h-4 w-4" />
-                                    </button>
-                                  </div>
-                                ))}
-                                
-                                {/* Upload Button - Always on the right */}
-                                <button
-                                  onClick={() => setMediaSelectionDialogOpen(true)}
-                                  className="w-24 h-24 rounded-lg border-2 border-dashed border-gray-300 bg-gray-50 hover:border-purple-400 hover:bg-purple-50 transition-all duration-200 flex items-center justify-center group"
-                                  aria-label="Add media"
-                                  disabled={isAutoSaving && newMediaFiles.length > 0}
-                                >
-                                  <Upload className="w-6 h-6 text-gray-400 group-hover:text-purple-500 transition-colors" />
-                                </button>
-                              </div>
-                            </div>
                               
                             {/* Platform Selection */}
                             <div className="mb-3">
@@ -3859,8 +3629,8 @@ export default function CampaignReviewPage() {
                                 </div>
                               </div>
                               
-                              {/* Media Display */}
-                              {post.content.mediaUrls && post.content.mediaUrls.length > 0 && (() => {
+                              {/* Media Display - Only show when editing or no decision made */}
+                              {post.content.mediaUrls && post.content.mediaUrls.length > 0 && !decision && (() => {
                                 // Force React to track isGeneratingAI changes by converting Map to string
                                 const generatingKey = JSON.stringify(Array.from(isGeneratingAI.entries()))
                                 return (
@@ -4485,11 +4255,298 @@ export default function CampaignReviewPage() {
                 </CardContent>
               </Card>
               
+              {/* Media Management - Always visible when post is selected */}
+              {selectedPostId === post.id && (
+                <div className="mt-4 mb-3">
+                  <div className="flex flex-wrap gap-2 items-center">
+                    {/* Use keptMediaUrls if editing, otherwise use post.content.mediaUrls */}
+                    {(() => {
+                      const currentMediaUrls = editingPost?.id === post.id && keptMediaUrls.length > 0
+                        ? keptMediaUrls
+                        : (post.content.mediaUrls || [])
+                      
+                      // Check if we're in image refinement mode for this post
+                      const currentRefinementMode = refinementModes.get(post.id)
+                      const isImageRefinementMode = currentRefinementMode === 'image'
+                      const imageSelection = selectedImageForRefinement.get(post.id)
+                      const selectedImageUrl = imageSelection?.original
+                      
+                      // If in image refinement mode, render selectable buttons
+                      if (isImageRefinementMode && currentMediaUrls.length > 0) {
+                        const imageUrls = currentMediaUrls.filter(url => {
+                          const pathMatch = url.match(/\/o\/(.+?)(\?|$)/) || url.match(/storage\.googleapis\.com\/(.+?)(\?|$)/)
+                          const path = pathMatch ? decodeURIComponent(pathMatch[1]) : url
+                          return /\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i.test(path) || 
+                                 /\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i.test(url) || 
+                                 url.includes('image') ||
+                                 url.includes('generated-image')
+                        })
+                        
+                        return (
+                          <>
+                            {imageUrls.map((url, index) => {
+                              const isSelected = url === selectedImageUrl
+                              return (
+                                <div
+                                  key={url}
+                                  role="button"
+                                  tabIndex={0}
+                                  draggable={false}
+                                  className={cn(
+                                    "relative group w-24 h-24 rounded-lg border-2 cursor-pointer overflow-visible",
+                                    isSelected ? "border-palette-gold bg-palette-gold/5" : "border-gray-300"
+                                  )}
+                                  onClick={(e) => {
+                                    e.preventDefault()
+                                    e.stopPropagation()
+                                    const newSelection = new Map(selectedImageForRefinement)
+                                    const existing = selectedImageForRefinement.get(post.id)
+                                    newSelection.set(post.id, { original: url, refined: existing?.refined })
+                                    setSelectedImageForRefinement(newSelection)
+                                  }}
+                                  onDragStart={(e) => e.preventDefault()}
+                                  style={{ touchAction: 'manipulation' }}
+                                >
+                                  <Image
+                                    src={getImageUrl(url) || url}
+                                    alt={`Media ${index + 1}`}
+                                    width={96}
+                                    height={96}
+                                    className="object-cover w-full h-full pointer-events-none"
+                                    unoptimized
+                                    draggable={false}
+                                  />
+                                  <button
+                                    type="button"
+                                    className="absolute top-1 left-1 w-6 h-6 rounded-full bg-black/60 hover:bg-black/80 flex items-center justify-center z-30 transition-colors"
+                                    onClick={(e) => {
+                                      e.preventDefault()
+                                      e.stopPropagation()
+                                      setSelectedMediaUrls(imageUrls)
+                                      setSelectedMediaIndex(index)
+                                    }}
+                                    title="Preview image"
+                                  >
+                                    <Eye className="w-3.5 h-3.5 text-white" />
+                                  </button>
+                                  {editingPost?.id === post.id && (
+                                    <button
+                                      type="button"
+                                      className="absolute -top-2 -right-2 w-5 h-5 bg-red-500 text-white rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity text-xs z-10"
+                                      onClick={async (e) => {
+                                        e.preventDefault()
+                                        e.stopPropagation()
+                                        
+                                        if (editingPost?.id === post.id) {
+                                          let updatedUrls: string[] = []
+                                          setKeptMediaUrls(prev => {
+                                            updatedUrls = prev.filter(u => u !== url)
+                                            return updatedUrls
+                                          })
+                                          
+                                          // Update post
+                                          const postToUpdate = reviewPosts.find(p => p.id === post.id)
+                                          if (postToUpdate && user) {
+                                            await fetch('/api/posts/update', {
+                                              method: 'PUT',
+                                              headers: { 'Content-Type': 'application/json' },
+                                              body: JSON.stringify({
+                                                postId: post.id,
+                                                content: {
+                                                  text: postToUpdate.content.text,
+                                                  mediaUrls: updatedUrls
+                                                },
+                                                scheduledFor: postToUpdate.scheduledFor.toISOString(),
+                                                platforms: postToUpdate.platforms,
+                                                userId: user.uid
+                                              })
+                                            })
+                                            await refreshPosts()
+                                          }
+                                        }
+                                      }}
+                                      title="Remove image"
+                                    >
+                                      <XIcon className="h-3 w-3" />
+                                    </button>
+                                  )}
+                                  {isSelected && (
+                                    <div className="absolute inset-0 bg-palette-gold/20 flex items-center justify-center pointer-events-none z-20">
+                                      <div className="bg-palette-gold rounded-full p-1.5">
+                                        <Check className="w-4 h-4 text-white" />
+                                      </div>
+                                    </div>
+                                  )}
+                                </div>
+                              )
+                            })}
+                          </>
+                        )
+                      }
+                      
+                      // Normal mode - show media with drag and drop if editing
+                      if (editingPost?.id === post.id && currentMediaUrls.length > 0) {
+                        return (
+                          <DndContext
+                            sensors={sensors}
+                            collisionDetection={closestCenter}
+                            onDragEnd={(event) => handleMediaDragEnd(event, keptMediaUrls, setKeptMediaUrls)}
+                          >
+                            <SortableContext items={keptMediaUrls} strategy={horizontalListSortingStrategy}>
+                              {keptMediaUrls.map((url, index) => (
+                                <SortableMediaItem
+                                  key={url}
+                                  url={url}
+                                  index={index}
+                                  isEditing={true}
+                                  isImageRefinementMode={false}
+                                  onClick={() => {
+                                    const clickedIndex = keptMediaUrls.indexOf(url)
+                                    setSelectedMediaUrls(keptMediaUrls)
+                                    setSelectedMediaIndex(clickedIndex >= 0 ? clickedIndex : 0)
+                                  }}
+                                  onRemove={() => {
+                                    setKeptMediaUrls(prev => prev.filter((_, i) => i !== index))
+                                  }}
+                                />
+                              ))}
+                            </SortableContext>
+                          </DndContext>
+                        )
+                      }
+                      
+                      // Non-editing mode - show read-only media
+                      if (currentMediaUrls.length > 0) {
+                        return (
+                          <>
+                            {currentMediaUrls.map((url, index) => {
+                              const pathMatch = url.match(/\/o\/(.+?)(\?|$)/) || url.match(/storage\.googleapis\.com\/(.+?)(\?|$)/)
+                              const path = pathMatch ? decodeURIComponent(pathMatch[1]) : url
+                              const isImage = /\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i.test(path) || 
+                                             /\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i.test(url) || 
+                                             url.includes('image') ||
+                                             url.includes('generated-image')
+                              const isVideo = /\.(mp4|mov|avi|wmv|flv|webm|mkv|m4v|3gp)$/i.test(path) || 
+                                              /\.(mp4|mov|avi|wmv|flv|webm|mkv|m4v|3gp)$/i.test(url) || 
+                                              url.includes('video')
+                              const imageUrl = isImage ? (getImageUrl(url) || url) : url
+                              
+                              return (
+                                <div key={url} className="relative">
+                                  <div 
+                                    className="w-24 h-24 rounded-lg border border-gray-300 bg-gray-50 overflow-hidden flex items-center justify-center cursor-pointer hover:opacity-80 transition-opacity"
+                                    onClick={() => {
+                                      const clickedIndex = currentMediaUrls.indexOf(url)
+                                      setSelectedMediaUrls(currentMediaUrls)
+                                      setSelectedMediaIndex(clickedIndex >= 0 ? clickedIndex : 0)
+                                    }}
+                                  >
+                                    {isImage ? (
+                                      <Image
+                                        src={imageUrl}
+                                        alt={`Media ${index + 1}`}
+                                        width={96}
+                                        height={96}
+                                        className="object-cover w-full h-full"
+                                        unoptimized
+                                      />
+                                    ) : isVideo ? (
+                                      <div className="relative w-full h-full group cursor-pointer">
+                                        <video
+                                          src={url}
+                                          className="w-full h-full object-cover"
+                                          preload="metadata"
+                                          muted
+                                          playsInline
+                                        />
+                                        <div className="play-icon-overlay absolute inset-0 flex items-center justify-center bg-black/20 group-hover:bg-black/30 transition-colors">
+                                          <div className="bg-black/50 rounded-full p-2">
+                                            <Play className="w-6 h-6 text-white fill-white" />
+                                          </div>
+                                        </div>
+                                      </div>
+                                    ) : (
+                                      <div className="flex flex-col items-center justify-center p-2">
+                                        <FileText className="h-8 w-8 text-gray-400" />
+                                        <span className="text-xs text-gray-500 mt-1">File</span>
+                                      </div>
+                                    )}
+                                  </div>
+                                </div>
+                              )
+                            })}
+                          </>
+                        )
+                      }
+                      
+                      return null
+                    })()}
+                    
+                    {/* New Media Files - only show when editing */}
+                    {editingPost?.id === post.id && newMediaFiles.map((file, index) => (
+                      <div key={`new-${index}`} className="relative group">
+                        <div className="w-24 h-24 rounded-lg border border-gray-300 bg-gray-50 overflow-hidden">
+                          {file.preview ? (
+                            <Image
+                              src={file.preview}
+                              alt={`New media ${index + 1}`}
+                              width={96}
+                              height={96}
+                              className="object-cover w-full h-full"
+                              unoptimized
+                            />
+                          ) : (
+                            <div className="flex items-center justify-center h-full">
+                              <ImageIcon className="h-8 w-8 text-gray-400" />
+                            </div>
+                          )}
+                        </div>
+                        <button
+                          onClick={() => {
+                            if (file.preview) {
+                              URL.revokeObjectURL(file.preview)
+                            }
+                            setNewMediaFiles(prev => prev.filter((_, i) => i !== index))
+                          }}
+                          className="absolute -top-2 -right-2 w-6 h-6 bg-red-500 text-white rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                          disabled={isAutoSaving && newMediaFiles.length > 0}
+                        >
+                          <XIcon className="h-4 w-4" />
+                        </button>
+                      </div>
+                    ))}
+                    
+                    {/* Upload Button - Always visible when post is selected */}
+                    <button
+                      onClick={() => {
+                        // Initialize editing if not already editing
+                        if (editingPost?.id !== post.id) {
+                          setEditingPost(post)
+                          setEditContent(post.content.text || '')
+                          setEditDate(post.scheduledFor.toISOString().split('T')[0])
+                          const hours = post.scheduledFor.getHours().toString().padStart(2, '0')
+                          const minutes = post.scheduledFor.getMinutes().toString().padStart(2, '0')
+                          setEditTime(`${hours}:${minutes}`)
+                          setEditPlatforms(post.platforms || [])
+                          setKeptMediaUrls(post.content.mediaUrls || [])
+                        }
+                        setMediaSelectionDialogOpen(true)
+                      }}
+                      className="w-24 h-24 rounded-lg border-2 border-dashed border-gray-300 bg-gray-50 hover:border-purple-400 hover:bg-purple-50 transition-all duration-200 flex items-center justify-center group"
+                      aria-label="Add media"
+                      disabled={isAutoSaving && newMediaFiles.length > 0}
+                    >
+                      <Upload className="w-6 h-6 text-gray-400 group-hover:text-purple-500 transition-colors" />
+                    </button>
+                  </div>
+                </div>
+              )}
+              
               {/* AI Prompt Input Component */}
               <div className="mt-4">
                 <div className="flex flex-col gap-3">
-                  {/* Refinement Mode Selector - Show when there's existing content */}
-                  {post.content.text.trim() && editingPost?.id === post.id && (
+                  {/* Refinement Mode Selector - Show when there's existing content and post is selected */}
+                  {post.content.text.trim() && selectedPostId === post.id && (
                     <div className="flex items-center gap-2 text-xs text-gray-600">
                       <span className="font-medium">Refine:</span>
                       <div className="flex gap-1">
@@ -4649,7 +4706,7 @@ export default function CampaignReviewPage() {
                 
                 {/* Right Column: Mobile Preview */}
                 {previewVisible && (
-                  <div className="hidden lg:block flex-shrink-0 sticky top-6 -mr-0 transition-all duration-300">
+                  <div className="hidden lg:block flex-shrink-0 sticky top-0 -mr-0 transition-all duration-300">
                     <div className="flex justify-end">
                       {renderSingleMobilePreview(post)}
                     </div>

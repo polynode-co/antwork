@@ -424,15 +424,27 @@ export default function CampaignDetailsPage() {
             </div>
             <div className="flex items-center gap-2">
               {campaignStatus.status === 'planning' && (
-                <Button
-                  onClick={() => {
-                    router.push(`/workspace/${workspaceId}/campaigns/${campaignId}/plan`)
-                  }}
-                  className="bg-palette-gold hover:bg-palette-gold/90 text-palette-navy font-semibold"
-                >
-                  <Sparkles className="h-4 w-4 mr-2" />
-                  View Campaign Plan
-                </Button>
+                <>
+                  <Button
+                    onClick={() => {
+                      router.push(`/workspace/${workspaceId}/campaigns/${campaignId}/plan/review`)
+                    }}
+                    className="bg-palette-gold hover:bg-palette-gold/90 text-palette-navy font-semibold"
+                  >
+                    <CheckCheck className="h-4 w-4 mr-2" />
+                    Review Plan
+                  </Button>
+                  <Button
+                    onClick={() => {
+                      router.push(`/workspace/${workspaceId}/campaigns/${campaignId}/plan`)
+                    }}
+                    variant="outline"
+                    className="border-palette-gold text-palette-navy hover:bg-palette-gold/10"
+                  >
+                    <Sparkles className="h-4 w-4 mr-2" />
+                    Edit Plan
+                  </Button>
+                </>
               )}
               {campaignStatus.status === 'in_review' && (
                 <Button

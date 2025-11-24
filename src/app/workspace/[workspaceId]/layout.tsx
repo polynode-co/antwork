@@ -79,7 +79,7 @@ export default function WorkspaceLayout({ children }: { children: React.ReactNod
     <SidebarProvider>
       {!isCampaignPlanOrReviewPage && <AppSidebar variant="inset" />}
       <SidebarInset>
-        <div className={`flex flex-1 flex-col ${isCalendarPage ? 'overflow-hidden h-screen' : 'overflow-auto'} w-full pb-16 md:pb-0`}>
+        <div className={`flex flex-1 flex-col ${isCalendarPage || isCampaignPlanOrReviewPage ? 'overflow-hidden h-screen' : 'overflow-auto'} w-full pb-16 md:pb-0`}>
           {isCalendarPage ? (
             children
           ) : isCampaignPlanOrReviewPage ? (
