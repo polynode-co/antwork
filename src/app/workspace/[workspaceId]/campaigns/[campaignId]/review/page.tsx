@@ -14,7 +14,12 @@ import {
   XCircle,
   FileText,
   ChevronLeft,
-  ChevronRight
+  ChevronRight,
+  Sun,
+  Moon,
+  TrendingUp,
+  Users,
+  Calendar as CalendarIcon
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -656,6 +661,7 @@ export default function CampaignReviewPage() {
   const [refinementModes, setRefinementModes] = React.useState<Map<string, 'text' | 'image'>>(new Map()) // Post ID -> refinement mode
   const [selectedImageForRefinement, setSelectedImageForRefinement] = React.useState<Map<string, { original: string, refined?: string }>>(new Map()) // Post ID -> { original image URL, optional refined image URL }
   const [textSuggestions, setTextSuggestions] = React.useState<Map<string, { original: string, refined: string, chunks: TextChunk[] }>>(new Map()) // Post ID -> text suggestions with diff chunks
+  const [currentView, setCurrentView] = React.useState<'summary' | 'calendar' | 'post'>('calendar')
   
   // Convert Map to serializable format to force React to track changes
   const textSuggestionsSerialized = React.useMemo(() => {
@@ -924,7 +930,7 @@ export default function CampaignReviewPage() {
         currentAccount={account}
         selectedAccounts={[]}
         hideSidebar={true}
-        hideThemeToggle={false}
+        hideThemeToggle={true}
         theme={previewTheme}
         toggleTheme={handleToggleTheme}
         onPlatformChange={() => {}}
@@ -938,21 +944,32 @@ export default function CampaignReviewPage() {
   // Helper function to match a post to a plan entry
   // Helper function to get the text to display for a post (platform-specific if available)
   const getPostText = (post: ScheduledPost): string => {
-    // If post has platform-specific texts and a platform/account is selected for viewing
-    if (post.platformTexts && Object.keys(post.platformTexts).length > 0) {
-      const selectedValue = selectedPlatformForView.get(post.id)
-      if (selectedValue) {
-        // Check if it's an account ID or platform key
-        const account = socialAccounts.find(acc => acc.id === selectedValue)
-        const platformKey = account ? account.platform.toLowerCase() : selectedValue.toLowerCase()
+    const selectedValue = selectedPlatformForView.get(post.id)
+    
+    // If an account/platform is selected
+    if (selectedValue) {
+      // Check if it's an account ID or platform key
+      const account = socialAccounts.find(acc => acc.id === selectedValue)
+      const platformKey = account ? account.platform.toLowerCase() : selectedValue.toLowerCase()
+      
+      // If post has platform-specific texts, try to get the text for this platform
+      if (post.platformTexts && Object.keys(post.platformTexts).length > 0) {
         if (post.platformTexts[platformKey]) {
           return post.platformTexts[platformKey]
         }
+        // If selected account doesn't have platform-specific text, return base post text
+        return post.content.text
       }
-      // Fallback to first platform's text if no selection
+      // If no platform-specific texts exist, return base post text
+      return post.content.text
+    }
+    
+    // If post has platform-specific texts but no selection, return first platform's text
+    if (post.platformTexts && Object.keys(post.platformTexts).length > 0) {
       const firstPlatform = Object.keys(post.platformTexts)[0]
       return post.platformTexts[firstPlatform] || post.content.text
     }
+    
     // Fallback to default text
     return post.content.text
   }
@@ -2439,6 +2456,50 @@ export default function CampaignReviewPage() {
   // Calculate pending posts count
   const pendingPostsCount = reviewPosts.filter(post => !reviewDecisions.has(post.id)).length
 
+  // Calculate metrics for summary scorecards
+  const summaryMetrics = React.useMemo(() => {
+    const totalPosts = reviewPosts.length
+    const approvedPosts = reviewPosts.filter(post => reviewDecisions.get(post.id) === 'approve' || post.status === 'scheduled').length
+    const draftPostsCount = draftPosts.length
+    const discardedPosts = reviewPosts.filter(post => reviewDecisions.get(post.id) === 'discard').length
+    const pendingReview = reviewPosts.filter(post => !reviewDecisions.has(post.id) && post.status === 'draft').length
+    
+    // Platform distribution
+    const platformCounts = new Map<string, number>()
+    reviewPosts.forEach(post => {
+      post.platforms?.forEach(platformOrId => {
+        const account = socialAccounts.find(acc => acc.id === platformOrId || acc.platform === platformOrId)
+        const platformName = account?.platform || platformOrId
+        platformCounts.set(platformName, (platformCounts.get(platformName) || 0) + 1)
+      })
+    })
+    
+    // Date range
+    const dates = reviewPosts.map(post => post.scheduledFor.getTime())
+    const minDate = dates.length > 0 ? new Date(Math.min(...dates)) : null
+    const maxDate = dates.length > 0 ? new Date(Math.max(...dates)) : null
+    
+    // Calculate days span
+    const daysSpan = minDate && maxDate 
+      ? Math.ceil((maxDate.getTime() - minDate.getTime()) / (1000 * 60 * 60 * 24)) + 1
+      : 0
+    
+    // Posts with media
+    const postsWithMedia = reviewPosts.filter(post => post.content?.mediaUrls && post.content.mediaUrls.length > 0).length
+    
+    return {
+      totalPosts,
+      approvedPosts,
+      draftPostsCount,
+      discardedPosts,
+      pendingReview,
+      platformCounts: Array.from(platformCounts.entries()).map(([platform, count]) => ({ platform, count })),
+      dateRange: { minDate, maxDate, daysSpan },
+      postsWithMedia,
+      completionRate: totalPosts > 0 ? Math.round((approvedPosts / totalPosts) * 100) : 0
+    }
+  }, [reviewPosts, reviewDecisions, draftPosts.length, socialAccounts])
+
   // Add empty draft post
   const handleAddPost = async () => {
     if (!user || !campaign) return
@@ -2664,11 +2725,23 @@ export default function CampaignReviewPage() {
   // Handle sidebar post selection
   const handlePostSelect = (postId: string | null) => {
     setSelectedPostId(postId)
+    if (postId) {
+      setCurrentView('post')
+    }
   }
 
   // Handle calendar selection
   const handleCalendarSelect = () => {
     setSelectedPostId(null)
+    setCurrentView('calendar')
+  }
+
+  // Handle view change from sidebar
+  const handleViewChange = (view: 'summary' | 'calendar' | 'post') => {
+    setCurrentView(view)
+    if (view === 'calendar') {
+      setSelectedPostId(null)
+    }
   }
 
   if (reviewPosts.length === 0) {
@@ -2729,13 +2802,200 @@ export default function CampaignReviewPage() {
           onDiscardAll={handleDiscardAll}
           pendingPostsCount={pendingPostsCount}
           onAddPost={handleAddPost}
+          showNavigation={true}
+          currentView={currentView}
+          onViewChange={handleViewChange}
         />
       </div>
 
       {/* Main Content */}
       <div className="flex-1 overflow-auto h-full">
       <div className="max-w-7xl mx-auto p-6 md:p-8">
-        {/* Show Calendar or Selected Post */}
+        {/* Summary View */}
+        {currentView === 'summary' && (
+          <div className="space-y-6">
+              {/* High-Level Scorecards */}
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                {/* Total Posts */}
+                <Card className="bg-white border border-gray-300">
+                  <CardContent className="p-6">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-sm text-gray-600 mb-1">Total Posts</p>
+                        <p className="text-3xl font-bold text-palette-navy">{summaryMetrics.totalPosts}</p>
+                      </div>
+                      <div className="p-3 bg-blue-100 rounded-lg">
+                        <FileText className="h-6 w-6 text-blue-600" />
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+
+                {/* Approved Posts */}
+                <Card className="bg-white border border-gray-300">
+                  <CardContent className="p-6">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-sm text-gray-600 mb-1">Approved</p>
+                        <p className="text-3xl font-bold text-green-600">{summaryMetrics.approvedPosts}</p>
+                        <p className="text-xs text-gray-500 mt-1">{summaryMetrics.completionRate}% complete</p>
+                      </div>
+                      <div className="p-3 bg-green-100 rounded-lg">
+                        <CheckCircle2 className="h-6 w-6 text-green-600" />
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+
+                {/* Pending Review */}
+                <Card className="bg-white border border-gray-300">
+                  <CardContent className="p-6">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-sm text-gray-600 mb-1">Pending Review</p>
+                        <p className="text-3xl font-bold text-amber-600">{summaryMetrics.pendingReview}</p>
+                        <p className="text-xs text-gray-500 mt-1">{summaryMetrics.draftPostsCount} drafts</p>
+                      </div>
+                      <div className="p-3 bg-amber-100 rounded-lg">
+                        <Clock className="h-6 w-6 text-amber-600" />
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+
+                {/* Discarded Posts */}
+                <Card className="bg-white border border-gray-300">
+                  <CardContent className="p-6">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-sm text-gray-600 mb-1">Discarded</p>
+                        <p className="text-3xl font-bold text-red-600">{summaryMetrics.discardedPosts}</p>
+                      </div>
+                      <div className="p-3 bg-red-100 rounded-lg">
+                        <XCircle className="h-6 w-6 text-red-600" />
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+
+              {/* Additional Metrics Row */}
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {/* Date Range */}
+                <Card className="bg-white border border-gray-300">
+                  <CardContent className="p-6">
+                    <div className="flex items-center justify-between mb-4">
+                      <div className="flex items-center gap-2">
+                        <CalendarIcon className="h-5 w-5 text-gray-600" />
+                        <p className="text-sm font-semibold text-gray-700">Date Range</p>
+                      </div>
+                    </div>
+                    {summaryMetrics.dateRange.minDate && summaryMetrics.dateRange.maxDate ? (
+                      <div>
+                        <p className="text-lg font-bold text-palette-navy">
+                          {summaryMetrics.dateRange.minDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} - {summaryMetrics.dateRange.maxDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                        </p>
+                        <p className="text-sm text-gray-500 mt-1">{summaryMetrics.dateRange.daysSpan} day{summaryMetrics.dateRange.daysSpan !== 1 ? 's' : ''}</p>
+                      </div>
+                    ) : (
+                      <p className="text-sm text-gray-500">No dates scheduled</p>
+                    )}
+                  </CardContent>
+                </Card>
+
+                {/* Posts with Media */}
+                <Card className="bg-white border border-gray-300">
+                  <CardContent className="p-6">
+                    <div className="flex items-center justify-between mb-4">
+                      <div className="flex items-center gap-2">
+                        <ImageIcon className="h-5 w-5 text-gray-600" />
+                        <p className="text-sm font-semibold text-gray-700">Posts with Media</p>
+                      </div>
+                    </div>
+                    <p className="text-3xl font-bold text-palette-navy">{summaryMetrics.postsWithMedia}</p>
+                    <p className="text-sm text-gray-500 mt-1">
+                      {summaryMetrics.totalPosts > 0 
+                        ? Math.round((summaryMetrics.postsWithMedia / summaryMetrics.totalPosts) * 100) 
+                        : 0}% of total
+                    </p>
+                  </CardContent>
+                </Card>
+
+                {/* Platform Distribution */}
+                <Card className="bg-white border border-gray-300">
+                  <CardContent className="p-6">
+                    <div className="flex items-center justify-between mb-4">
+                      <div className="flex items-center gap-2">
+                        <Users className="h-5 w-5 text-gray-600" />
+                        <p className="text-sm font-semibold text-gray-700">Platforms</p>
+                      </div>
+                    </div>
+                    {summaryMetrics.platformCounts.length > 0 ? (
+                      <div className="space-y-2">
+                        {summaryMetrics.platformCounts.slice(0, 3).map(({ platform, count }) => (
+                          <div key={platform} className="flex items-center justify-between">
+                            <span className="text-sm text-gray-600 capitalize">{platform}</span>
+                            <span className="text-sm font-semibold text-palette-navy">{count}</span>
+                          </div>
+                        ))}
+                        {summaryMetrics.platformCounts.length > 3 && (
+                          <p className="text-xs text-gray-500 mt-2">
+                            +{summaryMetrics.platformCounts.length - 3} more platform{summaryMetrics.platformCounts.length - 3 !== 1 ? 's' : ''}
+                          </p>
+                        )}
+                      </div>
+                    ) : (
+                      <p className="text-sm text-gray-500">No platforms assigned</p>
+                    )}
+                  </CardContent>
+                </Card>
+              </div>
+
+              {/* Campaign Info */}
+              {campaign && (
+                <Card className="bg-white border border-gray-300">
+                  <CardHeader>
+                    <CardTitle className="text-lg font-semibold text-palette-navy">Campaign Details</CardTitle>
+                  </CardHeader>
+                  <CardContent className="pt-0">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div>
+                        <p className="text-sm text-gray-600 mb-1">Campaign Name</p>
+                        <p className="text-base font-medium text-palette-navy">{campaign.name}</p>
+                      </div>
+                      {campaign.description && (
+                        <div>
+                          <p className="text-sm text-gray-600 mb-1">Description</p>
+                          <p className="text-base text-gray-700">{campaign.description}</p>
+                        </div>
+                      )}
+                      {campaign.startDate && (
+                        <div>
+                          <p className="text-sm text-gray-600 mb-1">Start Date</p>
+                          <p className="text-base text-gray-700">
+                            {new Date(campaign.startDate).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
+                          </p>
+                        </div>
+                      )}
+                      {campaign.endDate && (
+                        <div>
+                          <p className="text-sm text-gray-600 mb-1">End Date</p>
+                          <p className="text-base text-gray-700">
+                            {new Date(campaign.endDate).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+            </div>
+        )}
+
+        {/* Calendar or Post View */}
+        {(currentView === 'calendar' || currentView === 'post') && (
+          <>
+            {/* Show Calendar or Selected Post */}
         {selectedPostId === null ? (
           /* Calendar View */
           <div className="mb-6 w-full">
@@ -2777,12 +3037,12 @@ export default function CampaignReviewPage() {
             
             // Default: Two-column layout with post card on left and preview on right
             return (
-              <div className="flex gap-16 items-end">
+              <div className={`flex gap-8 items-end ${previewVisible ? 'justify-between' : ''}`}>
                 {/* Left Column: Post Card */}
                 <div className={`transition-all duration-300 -ml-16 md:-ml-24 relative ${
                   previewVisible
-                    ? 'flex-1 min-w-0 flex-shrink-0'
-                    : 'flex-1 min-w-0'
+                    ? 'flex-1 min-w-0 flex-shrink-0 max-w-4xl'
+                    : 'flex-1 min-w-0 w-full'
                 }`}>
                   {/* Toggle Button - Only right chevron to hide/show preview */}
                   {previewVisible ? (
@@ -3042,60 +3302,83 @@ export default function CampaignReviewPage() {
                             </div>
                           )}
                           
-                          {/* Decision buttons - always visible */}
+                          {/* Decision buttons - only show when no decision has been made */}
                           <TooltipProvider delayDuration={300}>
+                            {!decision && (
+                              <>
+                                <Tooltip>
+                                  <TooltipTrigger asChild>
+                                    <Button
+                                      size="icon"
+                                      onClick={() => handleMarkPostForDiscard(post.id)}
+                                      className={`h-9 w-9 ${
+                                        isMarkedForDiscard 
+                                          ? 'bg-red-700 hover:bg-red-800' 
+                                          : 'bg-red-600 hover:bg-red-700'
+                                      } text-white`}
+                                    >
+                                      <XCircle className="h-5 w-5" />
+                                    </Button>
+                                  </TooltipTrigger>
+                                  <TooltipContent className="bg-gray-800 text-white">
+                                    <p>Discard</p>
+                                  </TooltipContent>
+                                </Tooltip>
+                                <Tooltip>
+                                  <TooltipTrigger asChild>
+                                    <Button
+                                      size="icon"
+                                      onClick={() => handleMarkPostAsDraft(post.id)}
+                                      className={`h-9 w-9 ${
+                                        isMarkedAsDraft 
+                                          ? 'bg-blue-700 hover:bg-blue-800' 
+                                          : 'bg-blue-600 hover:bg-blue-700'
+                                      } text-white`}
+                                    >
+                                      <FileText className="h-5 w-5" />
+                                    </Button>
+                                  </TooltipTrigger>
+                                  <TooltipContent className="bg-gray-800 text-white">
+                                    <p>Save as draft</p>
+                                  </TooltipContent>
+                                </Tooltip>
+                                <Tooltip>
+                                  <TooltipTrigger asChild>
+                                    <Button
+                                      size="icon"
+                                      onClick={() => handleMarkPostForApproval(post.id)}
+                                      className={`h-9 w-9 ${
+                                        isMarkedForApproval 
+                                          ? 'bg-green-700 hover:bg-green-800' 
+                                          : 'bg-green-600 hover:bg-green-700'
+                                      } text-white`}
+                                    >
+                                      <CheckCircle2 className="h-5 w-5" />
+                                    </Button>
+                                  </TooltipTrigger>
+                                  <TooltipContent className="bg-gray-800 text-white">
+                                    <p>Approve</p>
+                                  </TooltipContent>
+                                </Tooltip>
+                              </>
+                            )}
+                            {/* Theme toggle - always visible */}
                             <Tooltip>
                               <TooltipTrigger asChild>
                                 <Button
                                   size="icon"
-                                  onClick={() => handleMarkPostForDiscard(post.id)}
-                                  className={`h-9 w-9 ${
-                                    isMarkedForDiscard 
-                                      ? 'bg-red-700 hover:bg-red-800' 
-                                      : 'bg-red-600 hover:bg-red-700'
-                                  } text-white`}
+                                  onClick={() => setPreviewTheme(prev => prev === 'light' ? 'dark' : 'light')}
+                                  className="h-9 w-9 bg-gray-600 hover:bg-gray-700 text-white"
                                 >
-                                  <XCircle className="h-5 w-5" />
+                                  {previewTheme === 'light' ? (
+                                    <Moon className="h-5 w-5" />
+                                  ) : (
+                                    <Sun className="h-5 w-5" />
+                                  )}
                                 </Button>
                               </TooltipTrigger>
                               <TooltipContent className="bg-gray-800 text-white">
-                                <p>Discard</p>
-                              </TooltipContent>
-                            </Tooltip>
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <Button
-                                  size="icon"
-                                  onClick={() => handleMarkPostAsDraft(post.id)}
-                                  className={`h-9 w-9 ${
-                                    isMarkedAsDraft 
-                                      ? 'bg-blue-700 hover:bg-blue-800' 
-                                      : 'bg-blue-600 hover:bg-blue-700'
-                                  } text-white`}
-                                >
-                                  <FileText className="h-5 w-5" />
-                                </Button>
-                              </TooltipTrigger>
-                              <TooltipContent className="bg-gray-800 text-white">
-                                <p>Save as draft</p>
-                              </TooltipContent>
-                            </Tooltip>
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <Button
-                                  size="icon"
-                                  onClick={() => handleMarkPostForApproval(post.id)}
-                                  className={`h-9 w-9 ${
-                                    isMarkedForApproval 
-                                      ? 'bg-green-700 hover:bg-green-800' 
-                                      : 'bg-green-600 hover:bg-green-700'
-                                  } text-white`}
-                                >
-                                  <CheckCircle2 className="h-5 w-5" />
-                                </Button>
-                              </TooltipTrigger>
-                              <TooltipContent className="bg-gray-800 text-white">
-                                <p>Approve</p>
+                                <p>{previewTheme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}</p>
                               </TooltipContent>
                             </Tooltip>
                           </TooltipProvider>
@@ -3168,23 +3451,25 @@ export default function CampaignReviewPage() {
                                   const platformNames = hasPlatformTexts ? Object.keys(post.platformTexts || {}) : []
                                   const selectedValue = selectedPlatformForView.get(post.id)
                                   
-                                  // Get default selection (first account with text)
+                                  // Get default selection (first account, prioritizing those with text)
                                   let defaultSelection: string | null = null
+                                  const allAccountsList = Array.from(accountsByPlatform.values()).flat()
                                   if (hasPlatformTexts && platformNames.length > 0) {
-                                    const firstAccountWithText = Array.from(accountsByPlatform.values())
-                                      .flat()
+                                    const firstAccountWithText = allAccountsList
                                       .find(({ account }) => platformNames.includes(account.platform.toLowerCase()))
                                     defaultSelection = firstAccountWithText?.account.id || null
+                                  }
+                                  // If no account with text, use first account
+                                  if (!defaultSelection && allAccountsList.length > 0) {
+                                    defaultSelection = allAccountsList[0].account.id
                                   }
                                   
                                   return Array.from(accountsByPlatform.entries()).map(([platformKey, accounts]) => (
                                     <div key={platformKey} className="flex items-center gap-1">
                                       {accounts.map(({ account, platformOrId }) => {
                                         const hasTextForPlatform = hasPlatformTexts && platformNames.includes(platformKey)
-                                        const isSelectedForView = hasTextForPlatform && (
-                                          selectedValue === account.id || 
+                                        const isSelectedForView = selectedValue === account.id || 
                                           (!selectedValue && account.id === defaultSelection)
-                                        )
                                         
                                         return (
                                           <div key={account.id} className="relative group">
@@ -3193,26 +3478,22 @@ export default function CampaignReviewPage() {
                                               onClick={(e) => {
                                                 e.preventDefault()
                                                 e.stopPropagation()
-                                                // Only allow selection if post has platform-specific texts for this platform
-                                                if (hasTextForPlatform) {
-                                                  setSelectedPlatformForView(prev => {
-                                                    const newMap = new Map(prev)
-                                                    newMap.set(post.id, account.id)
-                                                    return newMap
-                                                  })
-                                                }
+                                                // Allow selection for all accounts (will show base text if no platform-specific text)
+                                                setSelectedPlatformForView(prev => {
+                                                  const newMap = new Map(prev)
+                                                  newMap.set(post.id, account.id)
+                                                  return newMap
+                                                })
                                               }}
                                               className={cn(
                                                 "relative transition-all rounded-lg p-1 cursor-pointer",
                                                 isSelectedForView
                                                   ? "ring-2 ring-palette-gold shadow-md scale-105 bg-palette-gold/10"
-                                                  : hasTextForPlatform
-                                                  ? "opacity-70 hover:opacity-100 hover:ring-1 hover:ring-palette-gold/50"
-                                                  : ""
+                                                  : "opacity-70 hover:opacity-100 hover:ring-1 hover:ring-palette-gold/50"
                                               )}
                                               title={hasTextForPlatform 
                                                 ? `View ${account.platform} optimized text for ${account.accountName || account.platform}` 
-                                                : account.accountName || account.platform}
+                                                : `View base post text for ${account.accountName || account.platform}`}
                                             >
                                               <div style={{ pointerEvents: 'none' }}>
                                                 <ConnectedSocialAccount
@@ -3359,68 +3640,81 @@ export default function CampaignReviewPage() {
                               const hasPlatformTexts = post.platformTexts && Object.keys(post.platformTexts).length > 0
                               const platformNames = hasPlatformTexts ? Object.keys(post.platformTexts || {}) : []
                               
-                              // Group accounts by platform
+                              // Group ALL accounts by platform (not just those with platform-specific text)
                               const accountsByPlatform = new Map<string, SocialAccount[]>()
                               allAccounts.forEach(account => {
                                 const platformKey = account.platform.toLowerCase()
-                                if (platformNames.includes(platformKey)) {
-                                  if (!accountsByPlatform.has(platformKey)) {
-                                    accountsByPlatform.set(platformKey, [])
-                                  }
-                                  accountsByPlatform.get(platformKey)!.push(account)
+                                if (!accountsByPlatform.has(platformKey)) {
+                                  accountsByPlatform.set(platformKey, [])
                                 }
+                                accountsByPlatform.get(platformKey)!.push(account)
                               })
                               
-                              // Get default selection (first account with text)
-                              const accountsWithTexts = Array.from(accountsByPlatform.values()).flat()
-                              const defaultSelection = accountsWithTexts.length > 0 ? accountsWithTexts[0].id : null
+                              // Get default selection (first account, prioritizing those with text)
+                              let defaultSelection: string | null = null
+                              if (hasPlatformTexts && platformNames.length > 0) {
+                                const firstAccountWithText = allAccounts.find(account => 
+                                  platformNames.includes(account.platform.toLowerCase())
+                                )
+                                defaultSelection = firstAccountWithText?.id || null
+                              }
+                              // If no account with text, use first account
+                              if (!defaultSelection && allAccounts.length > 0) {
+                                defaultSelection = allAccounts[0].id
+                              }
                               const selectedValue = selectedPlatformForView.get(post.id)
                               
-                              if (hasPlatformTexts && platformNames.length > 0 && accountsWithTexts.length > 0) {
-                                // Show accounts grouped by platform, each individually selectable
+                              if (allAccounts.length > 0) {
+                                // Show ALL accounts grouped by platform, each individually selectable
                                 return (
                                   <div className="flex items-center gap-3 flex-wrap">
                                     <span className="text-sm text-gray-600 font-medium whitespace-nowrap">View text for:</span>
-                                    {Array.from(accountsByPlatform.entries()).map(([platformKey, accounts]) => (
-                                      <div key={platformKey} className="flex items-center gap-1">
-                                        {accounts.map((account) => {
-                                          const isSelected = selectedValue === account.id || (!selectedValue && account.id === defaultSelection)
-                                          
-                                          return (
-                                            <button
-                                              key={account.id}
-                                              type="button"
-                                              onClick={(e) => {
-                                                e.preventDefault()
-                                                e.stopPropagation()
-                                                setSelectedPlatformForView(prev => {
-                                                  const newMap = new Map(prev)
-                                                  newMap.set(post.id, account.id)
-                                                  return newMap
-                                                })
-                                              }}
-                                              className={cn(
-                                                "relative transition-all rounded-lg p-1 cursor-pointer",
-                                                isSelected 
-                                                  ? "ring-2 ring-palette-gold shadow-md scale-105 bg-palette-gold/10" 
-                                                  : "opacity-70 hover:opacity-100 hover:ring-1 hover:ring-palette-gold/50"
-                                              )}
-                                              title={`View ${account.platform} optimized text for ${account.accountName || account.platform}`}
-                                            >
-                                              <div style={{ pointerEvents: 'none' }}>
-                                                <ConnectedSocialAccount
-                                                  account={account}
-                                                  size="sm"
-                                                  showConnectedDate={false}
-                                                  hideAccountInfo={true}
-                                                  selectable={false}
-                                                />
-                                              </div>
-                                            </button>
-                                          )
-                                        })}
-                                      </div>
-                                    ))}
+                                    {Array.from(accountsByPlatform.entries()).map(([platformKey, accounts]) => {
+                                      const hasTextForPlatform = hasPlatformTexts && platformNames.includes(platformKey)
+                                      
+                                      return (
+                                        <div key={platformKey} className="flex items-center gap-1">
+                                          {accounts.map((account) => {
+                                            const isSelected = selectedValue === account.id || (!selectedValue && account.id === defaultSelection)
+                                            
+                                            return (
+                                              <button
+                                                key={account.id}
+                                                type="button"
+                                                onClick={(e) => {
+                                                  e.preventDefault()
+                                                  e.stopPropagation()
+                                                  setSelectedPlatformForView(prev => {
+                                                    const newMap = new Map(prev)
+                                                    newMap.set(post.id, account.id)
+                                                    return newMap
+                                                  })
+                                                }}
+                                                className={cn(
+                                                  "relative transition-all rounded-lg p-1 cursor-pointer",
+                                                  isSelected 
+                                                    ? "ring-2 ring-palette-gold shadow-md scale-105 bg-palette-gold/10" 
+                                                    : "opacity-70 hover:opacity-100 hover:ring-1 hover:ring-palette-gold/50"
+                                                )}
+                                                title={hasTextForPlatform 
+                                                  ? `View ${account.platform} optimized text for ${account.accountName || account.platform}` 
+                                                  : `View base post text for ${account.accountName || account.platform}`}
+                                              >
+                                                <div style={{ pointerEvents: 'none' }}>
+                                                  <ConnectedSocialAccount
+                                                    account={account}
+                                                    size="sm"
+                                                    showConnectedDate={false}
+                                                    hideAccountInfo={true}
+                                                    selectable={false}
+                                                  />
+                                                </div>
+                                              </button>
+                                            )
+                                          })}
+                                        </div>
+                                      )
+                                    })}
                                     {/* Show platform names that don't have accounts */}
                                     {platformNames.filter(p => !accountsByPlatform.has(p)).map((platformName) => {
                                       const isSelected = selectedValue === platformName
@@ -3454,17 +3748,62 @@ export default function CampaignReviewPage() {
                                   </div>
                                 )
                               } else {
-                                // Fallback: show all accounts (non-clickable when no platformTexts)
+                                // Show all accounts as selectable (will show base post text)
+                                const defaultSelection = allAccounts.length > 0 ? allAccounts[0].id : null
+                                const selectedValue = selectedPlatformForView.get(post.id)
+                                
+                                // Group accounts by platform
+                                const accountsByPlatform = new Map<string, SocialAccount[]>()
+                                allAccounts.forEach(account => {
+                                  const platformKey = account.platform.toLowerCase()
+                                  if (!accountsByPlatform.has(platformKey)) {
+                                    accountsByPlatform.set(platformKey, [])
+                                  }
+                                  accountsByPlatform.get(platformKey)!.push(account)
+                                })
+                                
                                 return (
-                                  <div className="flex items-center gap-2 flex-wrap">
-                                    {allAccounts.map((account) => (
-                                      <ConnectedSocialAccount
-                                        key={account.id}
-                                        account={account}
-                                        size="sm"
-                                        showConnectedDate={false}
-                                        hideAccountInfo={true}
-                                      />
+                                  <div className="flex items-center gap-3 flex-wrap">
+                                    <span className="text-sm text-gray-600 font-medium whitespace-nowrap">View text for:</span>
+                                    {Array.from(accountsByPlatform.entries()).map(([platformKey, accounts]) => (
+                                      <div key={platformKey} className="flex items-center gap-1">
+                                        {accounts.map((account) => {
+                                          const isSelected = selectedValue === account.id || (!selectedValue && account.id === defaultSelection)
+                                          
+                                          return (
+                                            <button
+                                              key={account.id}
+                                              type="button"
+                                              onClick={(e) => {
+                                                e.preventDefault()
+                                                e.stopPropagation()
+                                                setSelectedPlatformForView(prev => {
+                                                  const newMap = new Map(prev)
+                                                  newMap.set(post.id, account.id)
+                                                  return newMap
+                                                })
+                                              }}
+                                              className={cn(
+                                                "relative transition-all rounded-lg p-1 cursor-pointer",
+                                                isSelected 
+                                                  ? "ring-2 ring-palette-gold shadow-md scale-105 bg-palette-gold/10" 
+                                                  : "opacity-70 hover:opacity-100 hover:ring-1 hover:ring-palette-gold/50"
+                                              )}
+                                              title={`View base post text for ${account.accountName || account.platform}`}
+                                            >
+                                              <div style={{ pointerEvents: 'none' }}>
+                                                <ConnectedSocialAccount
+                                                  account={account}
+                                                  size="sm"
+                                                  showConnectedDate={false}
+                                                  hideAccountInfo={true}
+                                                  selectable={false}
+                                                />
+                                              </div>
+                                            </button>
+                                          )
+                                        })}
+                                      </div>
                                     ))}
                                   </div>
                                 )
@@ -5171,7 +5510,7 @@ export default function CampaignReviewPage() {
                 
                 {/* Right Column: Mobile Preview */}
                 {previewVisible && (
-                  <div className="hidden lg:block flex-shrink-0 sticky top-0 -mr-0 transition-all duration-300">
+                  <div className="hidden lg:block flex-shrink-0 sticky top-0 transition-all duration-300 ml-8">
                     <div className="flex justify-end">
                       {renderSingleMobilePreview(post)}
                     </div>
@@ -5371,19 +5710,21 @@ export default function CampaignReviewPage() {
         />
       )}
 
-      {/* Fixed Finish Review Button - Bottom Right */}
-      {allPostsResolved && draftPosts.length > 0 && (
-        <FixedActionButton
-          onClick={handleFinishReview}
-          disabled={isFinishingReview}
-          loading={isFinishingReview}
-          icon={<CheckCheck className="h-6 w-6" />}
-          title="Finish review and process all decisions"
-          className="bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 text-white"
-        >
-          {isFinishingReview ? 'Processing...' : `Finish Review (${pendingDecisionsCount} decision${pendingDecisionsCount === 1 ? '' : 's'})`}
-        </FixedActionButton>
-      )}
+            {/* Fixed Finish Review Button - Bottom Right */}
+            {allPostsResolved && draftPosts.length > 0 && (
+              <FixedActionButton
+                onClick={handleFinishReview}
+                disabled={isFinishingReview}
+                loading={isFinishingReview}
+                icon={<CheckCheck className="h-6 w-6" />}
+                title="Finish review and process all decisions"
+                className="bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 text-white"
+              >
+                {isFinishingReview ? 'Processing...' : `Finish Review (${pendingDecisionsCount} decision${pendingDecisionsCount === 1 ? '' : 's'})`}
+              </FixedActionButton>
+            )}
+          </>
+        )}
         </div>
       </div>
     </div>
