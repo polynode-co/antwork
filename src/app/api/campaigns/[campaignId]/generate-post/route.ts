@@ -11,6 +11,14 @@ interface BrandContext {
   brandName: string;
 }
 
+interface PlatformGuidelines {
+  toneOfVoice?: string[];
+  postStructure?: string[];
+  contentLength?: string;
+  contentFormats?: string[];
+  includeHashtags?: string;
+}
+
 async function generateAIContent(
   campaign: Campaign,
   brandContext: BrandContext,
@@ -462,10 +470,6 @@ export async function POST(
       postPlatforms = agreedPlatforms;
     }
     
-    // Determine how many posts will be generated
-    // With optimizeByPlatform, we still generate one post per planned post, but with platform-specific text variations
-    const postsToGenerate = 1;
-
     // Check if user has sufficient AI credits
     // With optimized two-call approach: 1 for base post + 1 for platform optimization = 2 calls max
     const creditsNeeded = (campaign.settings?.optimizeByPlatform && postPlatforms.length > 1) 
@@ -531,7 +535,7 @@ export async function POST(
       // STEP 2: Optimize base post for all platforms in one batch API call
       // Collect unique platform names from postPlatforms (could be account IDs or platform names)
       const uniquePlatformNames = new Set<string>();
-      const platformGuidelinesMap: Record<string, any> = {};
+      const platformGuidelinesMap: Record<string, PlatformGuidelines> = {};
 
       for (const platformOrId of postPlatforms) {
         let platformName: string;

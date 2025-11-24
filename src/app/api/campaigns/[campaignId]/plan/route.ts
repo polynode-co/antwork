@@ -1053,7 +1053,9 @@ export async function GET(
           // 1. Index is a valid integer
           // 2. Post exists at this index
           // 3. Decision value is valid ('accept' or 'discard')
+          // 4. cleanedPostDecisions is not null (TypeScript guard)
           if (
+            cleanedPostDecisions !== null &&
             !isNaN(index) &&
             Number.isInteger(index) &&
             index >= 0 &&

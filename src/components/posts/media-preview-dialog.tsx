@@ -124,17 +124,16 @@ export function MediaPreviewDialog({
               </div>
             ) : displayAsImage ? (
               <div className="relative flex items-center justify-center">
-                <img
-                  src={getImageUrl(currentMedia)}
+                <Image
+                  src={getImageUrl(currentMedia) || currentMedia}
                   alt={`Media ${currentIndex + 1}`}
+                  width={1200}
+                  height={800}
                   className="max-w-[90vw] max-h-[calc(95vh-180px)] w-auto h-auto rounded-lg object-contain"
                   style={{ 
                     display: 'block'
                   }}
-                  onError={(e) => {
-                    const target = e.target as HTMLImageElement
-                    target.style.display = 'none'
-                  }}
+                  unoptimized
                 />
               </div>
             ) : (

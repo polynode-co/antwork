@@ -9,10 +9,6 @@ import {
   Calendar,
   Sparkles,
   CheckCheck,
-  Loader2,
-  Plus,
-  Trash2,
-  Save,
   ChevronLeft,
   ChevronRight,
   Twitter,
@@ -43,7 +39,6 @@ import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 import { FixedActionButton } from '@/components/ui/fixed-action-button'
-import { MultiSelect } from '@/components/ui/multi-select'
 import { CampaignPostsSidebar } from '@/components/workspace/campaign-posts-sidebar'
 import {
   AlertDialog,
@@ -333,8 +328,8 @@ export default function CampaignPlanPage() {
   const [pendingNavigation, setPendingNavigation] = useState<string | null>(null)
   const [selectedPostIndex, setSelectedPostIndex] = React.useState<number | null>(null)
   const [currentView, setCurrentView] = React.useState<'summary' | 'calendar' | 'post'>('summary')
-  const [isAutoSaving, setIsAutoSaving] = React.useState(false)
-  const [isSaved, setIsSaved] = React.useState(false)
+  const [, setIsAutoSaving] = React.useState(false)
+  const [, setIsSaved] = React.useState(false)
   const [bulkActionDialog, setBulkActionDialog] = React.useState<{ open: boolean; action: 'approve' | 'discard'; count: number }>({ open: false, action: 'approve', count: 0 })
   const autosaveTimeoutRef = React.useRef<NodeJS.Timeout | null>(null)
   const lastSavedStateRef = React.useRef<string>('')
@@ -1100,27 +1095,6 @@ export default function CampaignPlanPage() {
     }
     updatedPosts[index] = { ...updatedPosts[index], ...normalizedUpdates }
     setPlan({ ...plan, posts: updatedPosts })
-  }
-
-  const deletePost = (index: number) => {
-    if (!plan) return
-    
-    const updatedPosts = plan.posts.filter((_, i) => i !== index)
-    setPlan({ ...plan, posts: updatedPosts, estimatedPosts: updatedPosts.length })
-    
-    // Clear decision for deleted post and reindex remaining decisions
-    const newDecisions = new Map<number, 'accept' | 'discard'>()
-    postDecisions.forEach((decision, oldIndex) => {
-      if (oldIndex < index) {
-        // Keep decisions for posts before the deleted one
-        newDecisions.set(oldIndex, decision)
-      } else if (oldIndex > index) {
-        // Shift decisions for posts after the deleted one
-        newDecisions.set(oldIndex - 1, decision)
-      }
-      // Skip the deleted post's decision
-    })
-    setPostDecisions(newDecisions)
   }
 
   const addPost = () => {

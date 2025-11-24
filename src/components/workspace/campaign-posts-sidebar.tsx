@@ -1,7 +1,7 @@
 'use client'
 
 import React from 'react'
-import { Calendar, CheckCircle2, XCircle, FileText, CheckCheck, ArrowLeft, Layout, Sparkles, Plus } from 'lucide-react'
+import { Calendar, CheckCircle2, XCircle, FileText, CheckCheck, ArrowLeft, Sparkles, Plus } from 'lucide-react'
 import { ScheduledPost } from '@/types/database'
 import { Button } from '@/components/ui/button'
 

@@ -38,7 +38,6 @@ export function BulkActionConfirmationDialog({
 
   const isApprove = action === 'approve'
   const postText = count === 1 ? 'post' : 'posts'
-  const actionText = isApprove ? 'approve' : 'discard'
   const actionTextCapitalized = isApprove ? 'Approve' : 'Discard'
   const description = isApprove
     ? `Are you sure you want to approve all ${count} pending ${postText}?`

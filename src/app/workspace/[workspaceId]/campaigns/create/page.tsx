@@ -19,7 +19,6 @@ import { PlatformSelector, useSocialAccounts } from '@/components/forms/shared/p
 import { Sparkles, ArrowLeft, CalendarDays, Target, FileText, Megaphone, Repeat, Users, FileText as FileTextIcon, Calendar } from 'lucide-react'
 import { FixedActionButton } from '@/components/ui/fixed-action-button'
 import { CampaignGenerationOverlay } from '@/components/ui/campaign-generation-overlay'
-import { BrandedLoading } from '@/components/ui/branded-loading'
 import Image from 'next/image'
 import { calculateBrandDnaCompletion, calculateTargetAudienceCompletion, calculateContentGuidelinesCompletion } from '@/lib/brand-dna-completion'
 import { Badge } from '@/components/ui/badge'
@@ -571,6 +570,7 @@ export default function CreateCampaignPage() {
     formData.contentTheme,
     formData.contentFormats,
     formData.selectedPlatforms,
+    formData.includeHashtags,
     useBrandDnaTargetAudience,
     useBrandDnaContentGuidelines
   ])

@@ -17,7 +17,6 @@ import {
   ChevronRight,
   Sun,
   Moon,
-  TrendingUp,
   Users,
   Calendar as CalendarIcon
 } from 'lucide-react'
@@ -29,7 +28,6 @@ import { ScheduledPost, Campaign, SocialAccount, BrandDNA } from '@/types/databa
 import { DatabaseService } from '@/services/database-service'
 import { PostPreviewDialog } from '@/components/posts/post-preview-dialog'
 import { Textarea } from '@/components/ui/textarea'
-import { Input } from '@/components/ui/input'
 import { renderBoldText, canEditOrDeletePost as canEditOrDeletePostUtil, cn } from '@/lib/utils'
 import { getImageUrl } from '@/lib/image-utils'
 import { PostHoverPreviewWrapper } from '@/components/posts/post-hover-preview'
@@ -623,8 +621,8 @@ export default function CampaignReviewPage() {
   const [isSaved, setIsSaved] = React.useState(false)
   const autosaveTimeoutRef = React.useRef<NodeJS.Timeout | null>(null)
   const lastSavedStateRef = React.useRef<string>('')
-  const [isAutoSavingDecisions, setIsAutoSavingDecisions] = React.useState(false)
-  const [isDecisionsSaved, setIsDecisionsSaved] = React.useState(false)
+  const [, setIsAutoSavingDecisions] = React.useState(false)
+  const [, setIsDecisionsSaved] = React.useState(false)
   const decisionsAutosaveTimeoutRef = React.useRef<NodeJS.Timeout | null>(null)
   const lastSavedDecisionsRef = React.useRef<string>('')
   const [keptMediaUrls, setKeptMediaUrls] = React.useState<string[]>([])
@@ -659,7 +657,6 @@ export default function CampaignReviewPage() {
   const previewMode = false // true = Preview All, false = Review All
   const [previewTheme, setPreviewTheme] = React.useState<'light' | 'dark'>('light')
   const [previewVisible, setPreviewVisible] = React.useState(true) // true = preview visible, false = preview hidden
-  const [selectedPlatforms, setSelectedPlatforms] = React.useState<Map<string, string>>(new Map()) // Post ID -> selected platform
   const [selectedPostId, setSelectedPostId] = React.useState<string | null>(null) // null = calendar, string = post ID
   const [aiPrompts, setAiPrompts] = React.useState<Map<string, string>>(new Map()) // Post ID -> AI prompt
   const [isGeneratingAI, setIsGeneratingAI] = React.useState<Map<string, boolean>>(new Map()) // Post ID -> is generating
@@ -948,7 +945,7 @@ export default function CampaignReviewPage() {
 
   // Helper function to match a post to a plan entry
   // Helper function to get the text to display for a post (platform-specific if available)
-  const getPostText = (post: ScheduledPost): string => {
+  const getPostText = React.useCallback((post: ScheduledPost): string => {
     const selectedValue = selectedPlatformForView.get(post.id)
     
     // If an account/platform is selected
@@ -977,7 +974,7 @@ export default function CampaignReviewPage() {
     
     // Fallback to default text
     return post.content.text
-  }
+  }, [selectedPlatformForView, socialAccounts])
 
   const getPostPlanDetails = (post: ScheduledPost) => {
     // First, try to get plan details from the fetched plan
@@ -1092,7 +1089,7 @@ export default function CampaignReviewPage() {
       
       return updated ? newMap : prev
     })
-  }, [reviewPosts.length, reviewPosts.map(p => p.id).join(','), platformSelectionStorageKey]) // Run when posts change
+  }, [reviewPosts, platformSelectionStorageKey]) // Run when posts change
   
   // Persist platform selection changes to localStorage
   React.useEffect(() => {
@@ -1609,7 +1606,7 @@ export default function CampaignReviewPage() {
         return newMap
       })
     }
-  }, [currentWorkspace, user?.uid, workspaceId, campaign, reviewPosts, refreshPosts, processBase64Image, imageUrlToBase64, editingPost?.id, refinementModes, selectedImageForRefinement])
+  }, [currentWorkspace, user?.uid, workspaceId, campaign, reviewPosts, refreshPosts, processBase64Image, imageUrlToBase64, editingPost?.id, refinementModes, selectedImageForRefinement, getPostText])
 
   // Debug: Log when refinementModes changes
   React.useEffect(() => {
@@ -2056,7 +2053,7 @@ export default function CampaignReviewPage() {
     } finally {
       setIsAutoSaving(false)
     }
-  }, [editingPost, editContent, editDate, editTime, editPlatforms, keptMediaUrls, newMediaFiles, user?.uid, workspaceId, refreshPosts])
+  }, [editingPost, editContent, editDate, editTime, editPlatforms, keptMediaUrls, newMediaFiles, user?.uid, workspaceId, refreshPosts, selectedPlatformForView, socialAccounts])
 
   // Handle date/time update from chips (when not in full edit mode)
   const handleDateTimeUpdate = React.useCallback(async (postId: string, newDate?: string, newTime?: string) => {
@@ -2332,7 +2329,6 @@ export default function CampaignReviewPage() {
       const platformKey = account ? account.platform.toLowerCase() : selectedValue.toLowerCase()
       if (editingPost.platformTexts[platformKey]) {
         const platformText = editingPost.platformTexts[platformKey]
-        const editableText = buildEditableText(editingPost.id)
         
         // Always update to platform-specific text when platform selection changes
         // This allows users to switch between platform texts while editing
@@ -5179,9 +5175,6 @@ export default function CampaignReviewPage() {
               {/* Media Management - Always visible when post is selected */}
               {selectedPostId === post.id && (() => {
                 const decision = getPostReviewDecision(post.id)
-                const isMarkedForApproval = isPostMarkedForApproval(post.id)
-                const isMarkedAsDraft = isPostMarkedAsDraft(post.id)
-                const isMarkedForDiscard = isPostMarkedForDiscard(post.id)
                 const hasDecision = !!decision
                 
                 return (
