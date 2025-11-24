@@ -2658,6 +2658,159 @@ export default function CampaignReviewPage() {
                     </div>
                   )}
 
+                  {/* Platform Selection - Above Post Card */}
+                  <div className="mb-4">
+                    {editingPost?.id === post.id ? (
+                      <div className="flex flex-wrap gap-2 items-center justify-between">
+                        <div className="flex flex-wrap gap-2 items-center">
+                          {editPlatforms.map((platformOrId) => {
+                          const account = socialAccounts.find(acc => acc.id === platformOrId || acc.platform === platformOrId)
+                          if (!account) return null
+                          
+                          return (
+                            <div key={account.id} className="relative group">
+                                <ConnectedSocialAccount
+                                  account={account}
+                                  size="sm"
+                                  showConnectedDate={false}
+                                  hideAccountInfo={true}
+                                selectable={false}
+                                />
+                                <button
+                                  onClick={() => {
+                                  setEditPlatforms(prev => prev.filter(p => p !== platformOrId && p !== account.platform))
+                                }}
+                                className="absolute -top-1 -right-1 w-4 h-4 bg-red-500 text-white rounded-full flex items-center justify-center text-xs opacity-0 group-hover:opacity-100 transition-opacity"
+                                title="Remove platform"
+                              >
+                                  ×
+                                </button>
+                              </div>
+                          )
+                        })}
+                          
+                        {/* Show available platforms when toggled */}
+                          {showAvailablePlatforms && (() => {
+                            const availableAccounts = socialAccounts.filter(account => {
+                              if (editPlatforms.includes(account.id)) {
+                                return false
+                              }
+                              if (editPlatforms.includes(account.platform)) {
+                                return false
+                              }
+                              return true
+                            })
+                            
+                            if (availableAccounts.length === 0) {
+                              return null
+                            }
+                            
+                            return availableAccounts.map((account) => {
+                              const isSelected = editPlatforms.includes(account.id) || selectedAvailablePlatforms.includes(account.id)
+                              return (
+                                <button
+                                  key={account.id}
+                                  onClick={() => {
+                                    if (isSelected) {
+                                      setEditPlatforms(prev => prev.filter(p => p !== account.id && p !== account.platform))
+                                      setSelectedAvailablePlatforms(prev => prev.filter(p => p !== account.id))
+                                    } else {
+                                      setEditPlatforms(prev => {
+                                        const filtered = prev.filter(p => p !== account.platform)
+                                        return [...filtered, account.id]
+                                      })
+                                      setSelectedAvailablePlatforms(prev => [...prev, account.id])
+                                    }
+                                  }}
+                                  className={`relative transition-opacity ${isSelected ? 'opacity-100 ring-2 ring-palette-gold' : 'opacity-50 hover:opacity-75'}`}
+                                  title={`${isSelected ? 'Remove' : 'Add'} ${account.accountName || account.platform}`}
+                                >
+                                  <ConnectedSocialAccount
+                                    account={account}
+                                    size="sm"
+                                    showConnectedDate={false}
+                                    hideAccountInfo={true}
+                                    selectable={false}
+                                  />
+                                </button>
+                              )
+                            })
+                          })()}
+                          
+                        {/* Add Platform Button */}
+                          {!showAvailablePlatforms && (() => {
+                            const availableAccounts = socialAccounts.filter(account => {
+                              if (editPlatforms.includes(account.id)) {
+                                return false
+                              }
+                              if (editPlatforms.includes(account.platform)) {
+                                return false
+                              }
+                              return true
+                            })
+                            
+                            if (availableAccounts.length === 0) return null
+                            
+                            return (
+                              <button
+                                onClick={() => {
+                                  setShowAvailablePlatforms(true)
+                                  setSelectedAvailablePlatforms([])
+                                }}
+                                className="w-12 h-12 rounded-full border-2 border-gray-300 hover:border-palette-gold bg-white hover:bg-gray-50 flex items-center justify-center transition-colors cursor-pointer"
+                                title="Add platform"
+                              >
+                                <Plus className="h-5 w-5 text-gray-600" />
+                              </button>
+                            )
+                          })()}
+                        </div>
+                          
+                        {/* Close Button - Rightmost - Only visible when + button is clicked */}
+                        {showAvailablePlatforms && (
+                          <button
+                            onClick={() => {
+                              setShowAvailablePlatforms(false)
+                              setSelectedAvailablePlatforms([])
+                            }}
+                            className="w-12 h-12 rounded-full border-2 border-gray-300 hover:border-palette-gold bg-white hover:bg-gray-50 flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                            title="Close platform selection"
+                          >
+                            <XIcon className="h-5 w-5 text-gray-600" />
+                          </button>
+                        )}
+                      </div>
+                    ) : (
+                      <div className="flex items-center gap-2 justify-between">
+                        {(() => {
+                          const accountMap = new Map<string, SocialAccount>()
+                          
+                          post.platforms.forEach(platformOrId => {
+                            const accountById = socialAccounts.find(account => account.id === platformOrId && account.isActive)
+                            if (accountById) {
+                              accountMap.set(accountById.id, accountById)
+                            } else {
+                              const accountsForPlatform = socialAccounts.filter(account => account.platform === platformOrId && account.isActive)
+                              accountsForPlatform.forEach(account => {
+                                accountMap.set(account.id, account)
+                              })
+                            }
+                          })
+                          
+                          return Array.from(accountMap.values()).map((account) => (
+                            <ConnectedSocialAccount
+                              key={account.id}
+                              account={account}
+                              size="sm"
+                              showConnectedDate={false}
+                              hideAccountInfo={true}
+                            />
+                          ))
+                        })()}
+                      </div>
+                    )}
+                  </div>
+
                   <Card 
                     className={`border-gray-300 transition-all relative flex flex-col ${
                     isMarkedForApproval 
@@ -3473,113 +3626,6 @@ export default function CampaignReviewPage() {
                                   </span>
                                 </div>
                               </div>
-                              
-                            {/* Platform Selection */}
-                            <div className="mb-3">
-                              <div className="flex flex-wrap gap-2 items-center">
-                                {editPlatforms.map((platformOrId) => {
-                                  const account = socialAccounts.find(acc => acc.id === platformOrId || acc.platform === platformOrId)
-                                  if (!account) return null
-                                  
-                                  return (
-                                    <div key={account.id} className="relative group">
-                                        <ConnectedSocialAccount
-                                          account={account}
-                                          size="sm"
-                                          showConnectedDate={false}
-                                          hideAccountInfo={true}
-                                        selectable={false}
-                                        />
-                                        <button
-                                          onClick={() => {
-                                          setEditPlatforms(prev => prev.filter(p => p !== platformOrId && p !== account.platform))
-                                        }}
-                                        className="absolute -top-1 -right-1 w-4 h-4 bg-red-500 text-white rounded-full flex items-center justify-center text-xs opacity-0 group-hover:opacity-100 transition-opacity"
-                                        title="Remove platform"
-                                      >
-                                        ×
-                                        </button>
-                                      </div>
-                                  )
-                                })}
-                                  
-                                {/* Show available platforms when toggled */}
-                                  {showAvailablePlatforms && (() => {
-                                    const availableAccounts = socialAccounts.filter(account => {
-                                      if (editPlatforms.includes(account.id)) {
-                                        return false
-                                      }
-                                      if (editPlatforms.includes(account.platform)) {
-                                        return false
-                                      }
-                                      return true
-                                    })
-                                    
-                                    if (availableAccounts.length === 0) {
-                                      return null
-                                    }
-                                    
-                                    return availableAccounts.map((account) => {
-                                      const isSelected = editPlatforms.includes(account.id) || selectedAvailablePlatforms.includes(account.id)
-                                      return (
-                                        <button
-                                          key={account.id}
-                                          onClick={() => {
-                                            if (isSelected) {
-                                              setEditPlatforms(prev => prev.filter(p => p !== account.id && p !== account.platform))
-                                              setSelectedAvailablePlatforms(prev => prev.filter(p => p !== account.id))
-                                            } else {
-                                              setEditPlatforms(prev => {
-                                                const filtered = prev.filter(p => p !== account.platform)
-                                                return [...filtered, account.id]
-                                              })
-                                              setSelectedAvailablePlatforms(prev => [...prev, account.id])
-                                            }
-                                          }}
-                                          className={`relative transition-opacity ${isSelected ? 'opacity-100 ring-2 ring-palette-gold' : 'opacity-50 hover:opacity-75'}`}
-                                          title={`${isSelected ? 'Remove' : 'Add'} ${account.accountName || account.platform}`}
-                                        >
-                                          <ConnectedSocialAccount
-                                            account={account}
-                                            size="sm"
-                                            showConnectedDate={false}
-                                            hideAccountInfo={true}
-                                            selectable={false}
-                                          />
-                                        </button>
-                                      )
-                                    })
-                                  })()}
-                                  
-                                {/* Add Platform Button */}
-                                  {!showAvailablePlatforms && (() => {
-                                    const availableAccounts = socialAccounts.filter(account => {
-                                      if (editPlatforms.includes(account.id)) {
-                                        return false
-                                      }
-                                      if (editPlatforms.includes(account.platform)) {
-                                        return false
-                                      }
-                                      return true
-                                    })
-                                    
-                                    if (availableAccounts.length === 0) return null
-                                    
-                                    return (
-                                      <button
-                                        onClick={() => {
-                                          setShowAvailablePlatforms(true)
-                                          setSelectedAvailablePlatforms([])
-                                        }}
-                                        className="w-12 h-12 rounded-full border-2 border-gray-300 hover:border-palette-gold bg-white hover:bg-gray-50 flex items-center justify-center transition-colors cursor-pointer"
-                                        title="Add platform"
-                                      >
-                                        <Plus className="h-5 w-5 text-gray-600" />
-                                      </button>
-                                    )
-                                  })()}
-                                </div>
-                              </div>
                             </>
                           ) : (
                             <>
@@ -4188,34 +4234,6 @@ export default function CampaignReviewPage() {
                                 </div>
                                 )
                               })()}
-                              
-                              <div className="flex items-center gap-2">
-                                {(() => {
-                                  const accountMap = new Map<string, SocialAccount>()
-                                  
-                                  post.platforms.forEach(platformOrId => {
-                                    const accountById = socialAccounts.find(account => account.id === platformOrId && account.isActive)
-                                    if (accountById) {
-                                      accountMap.set(accountById.id, accountById)
-                                    } else {
-                                      const accountsForPlatform = socialAccounts.filter(account => account.platform === platformOrId && account.isActive)
-                                      accountsForPlatform.forEach(account => {
-                                        accountMap.set(account.id, account)
-                                      })
-                                    }
-                                  })
-                                  
-                                  return Array.from(accountMap.values()).map((account) => (
-                                    <ConnectedSocialAccount
-                                      key={account.id}
-                                      account={account}
-                                      size="sm"
-                                      showConnectedDate={false}
-                                      hideAccountInfo={true}
-                                    />
-                                  ))
-                                })()}
-                              </div>
                         </>
                       )}
                     </div>
