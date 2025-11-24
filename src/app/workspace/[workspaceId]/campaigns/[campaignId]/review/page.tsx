@@ -800,20 +800,40 @@ export default function CampaignReviewPage() {
 
   // Helper function to render a single mobile preview with platform switching
   const renderSingleMobilePreview = (post: ScheduledPost) => {
-    // Get the currently selected account for this post
-    // First check if we have a stored selection (account ID or platform name)
-    let currentPlatformOrId = selectedPlatforms.get(post.id)
+    // Get the currently selected account/platform from selectedPlatformForView (used by "View text for:" selector)
+    const selectedValue = selectedPlatformForView.get(post.id)
     
-    // If no stored selection, default to first account ID if available, otherwise first platform name
-    if (!currentPlatformOrId) {
-      // Try to find the first account ID in post.platforms
-      const firstAccountId = post.platforms.find(platformOrId => {
-        return socialAccounts.some(account => account.id === platformOrId && account.isActive)
-      })
-      currentPlatformOrId = firstAccountId || post.platforms[0]
+    let account: SocialAccount | null = null
+    
+    if (selectedValue) {
+      // Check if it's an account ID or platform name
+      const accountById = socialAccounts.find(acc => acc.id === selectedValue && acc.isActive)
+      if (accountById) {
+        account = accountById
+      } else {
+        // It might be a platform name, find first active account for that platform
+        const platformAccounts = socialAccounts.filter(acc => 
+          acc.platform.toLowerCase() === selectedValue.toLowerCase() && acc.isActive
+        )
+        // Also check if any account in post.platforms matches this platform
+        const postAccount = post.platforms
+          .map(platformOrId => socialAccounts.find(acc => 
+            (acc.id === platformOrId || acc.platform === platformOrId) && 
+            acc.isActive &&
+            acc.platform.toLowerCase() === selectedValue.toLowerCase()
+          ))
+          .find(acc => acc !== undefined)
+        account = postAccount || platformAccounts[0] || null
+      }
     }
     
-    const account = getAccountForPlatform(currentPlatformOrId)
+    // If no selection, default to first account in post.platforms
+    if (!account) {
+      const firstAccountId = post.platforms.find(platformOrId => {
+        return socialAccounts.some(acc => acc.id === platformOrId && acc.isActive)
+      })
+      account = getAccountForPlatform(firstAccountId || post.platforms[0]) || null
+    }
     
     if (!account) {
       return (
@@ -854,36 +874,8 @@ export default function CampaignReviewPage() {
       })
     }
 
-    // Get all accounts for all platforms/account IDs in this post (for platform switching)
-    // Handle both account IDs and platform names, ensuring all accounts are included
-    const accountMap = new Map<string, SocialAccount>()
-    post.platforms.forEach(platformOrId => {
-      // First try to find by account ID
-      const accountById = socialAccounts.find(account => account.id === platformOrId && account.isActive)
-      if (accountById) {
-        accountMap.set(accountById.id, accountById)
-      } else {
-        // If not found by ID, it might be a platform name
-        // Find ALL accounts for this platform (not just the first one)
-        const accountsForPlatform = socialAccounts.filter(account => account.platform === platformOrId && account.isActive)
-        accountsForPlatform.forEach(account => {
-          accountMap.set(account.id, account)
-        })
-      }
-    })
-    const allPlatformAccounts = Array.from(accountMap.values())
-
     const handleToggleTheme = () => {
       setPreviewTheme(prev => prev === 'light' ? 'dark' : 'light')
-    }
-
-    const handlePlatformChange = (newAccount: typeof account) => {
-      setSelectedPlatforms(prev => {
-        const updated = new Map(prev)
-        // Use account ID instead of platform name to support multiple accounts of the same platform
-        updated.set(post.id, newAccount.id)
-        return updated
-      })
     }
 
     // Instagram preview includes its own MobilePhoneFrame, so render it separately
@@ -894,8 +886,8 @@ export default function CampaignReviewPage() {
           account={account}
           mediaTypes={mediaTypesMap}
           theme={previewTheme}
-          selectedAccounts={allPlatformAccounts.length > 1 ? allPlatformAccounts : []}
-          onPlatformChange={handlePlatformChange}
+          selectedAccounts={[]}
+          onPlatformChange={() => {}}
           toggleTheme={handleToggleTheme}
         />
       )
@@ -930,12 +922,12 @@ export default function CampaignReviewPage() {
     return (
       <MobilePhoneFrame
         currentAccount={account}
-        selectedAccounts={allPlatformAccounts.length > 1 ? allPlatformAccounts : []}
-        hideSidebar={allPlatformAccounts.length <= 1}
+        selectedAccounts={[]}
+        hideSidebar={true}
         hideThemeToggle={false}
         theme={previewTheme}
         toggleTheme={handleToggleTheme}
-        onPlatformChange={handlePlatformChange}
+        onPlatformChange={() => {}}
       >
         {renderContent()}
       </MobilePhoneFrame>
@@ -946,11 +938,16 @@ export default function CampaignReviewPage() {
   // Helper function to match a post to a plan entry
   // Helper function to get the text to display for a post (platform-specific if available)
   const getPostText = (post: ScheduledPost): string => {
-    // If post has platform-specific texts and a platform is selected for viewing
+    // If post has platform-specific texts and a platform/account is selected for viewing
     if (post.platformTexts && Object.keys(post.platformTexts).length > 0) {
-      const selectedPlatform = selectedPlatformForView.get(post.id)
-      if (selectedPlatform && post.platformTexts[selectedPlatform]) {
-        return post.platformTexts[selectedPlatform]
+      const selectedValue = selectedPlatformForView.get(post.id)
+      if (selectedValue) {
+        // Check if it's an account ID or platform key
+        const account = socialAccounts.find(acc => acc.id === selectedValue)
+        const platformKey = account ? account.platform.toLowerCase() : selectedValue.toLowerCase()
+        if (post.platformTexts[platformKey]) {
+          return post.platformTexts[platformKey]
+        }
       }
       // Fallback to first platform's text if no selection
       const firstPlatform = Object.keys(post.platformTexts)[0]
@@ -1951,10 +1948,13 @@ export default function CampaignReviewPage() {
       // If post has platform-specific texts, update the text for the currently selected platform
       let platformTexts: Record<string, string> | undefined
       if (editingPost.platformTexts && Object.keys(editingPost.platformTexts).length > 0) {
-        const selectedPlatform = selectedPlatformForView.get(editingPost.id)
-        if (selectedPlatform) {
+        const selectedValue = selectedPlatformForView.get(editingPost.id)
+        if (selectedValue) {
+          // Check if it's an account ID or platform key
+          const account = socialAccounts.find(acc => acc.id === selectedValue)
+          const platformKey = account ? account.platform.toLowerCase() : selectedValue.toLowerCase()
           platformTexts = { ...editingPost.platformTexts }
-          platformTexts[selectedPlatform] = editContent.trim()
+          platformTexts[platformKey] = editContent.trim()
         }
       }
 
@@ -2100,10 +2100,16 @@ export default function CampaignReviewPage() {
           const platformNames = Object.keys(selectedPost.platformTexts)
           const currentSelection = selectedPlatformForView.get(selectedPost.id)
           if (!currentSelection && platformNames.length > 0) {
-            // Set first platform as default selection
+            // Find first account for the first platform, or use platform name as fallback
+            const firstPlatform = platformNames[0]
+            const firstAccount = selectedPost.platforms
+              .map(platformOrId => socialAccounts.find(acc => (acc.id === platformOrId || acc.platform === platformOrId) && acc.isActive))
+              .find(acc => acc && acc.platform.toLowerCase() === firstPlatform.toLowerCase())
+            
+            const defaultSelection = firstAccount?.id || firstPlatform
             setSelectedPlatformForView(prev => {
               const newMap = new Map(prev)
-              newMap.set(selectedPost.id, platformNames[0])
+              newMap.set(selectedPost.id, defaultSelection)
               return newMap
             })
           }
@@ -2258,14 +2264,19 @@ export default function CampaignReviewPage() {
   React.useEffect(() => {
     if (!editingPost || !editingPost.platformTexts) return
     
-    const selectedPlatform = selectedPlatformForView.get(editingPost.id)
-    if (selectedPlatform && editingPost.platformTexts[selectedPlatform]) {
-      const platformText = editingPost.platformTexts[selectedPlatform]
-      const editableText = buildEditableText(editingPost.id)
-      
-      // Always update to platform-specific text when platform selection changes
-      // This allows users to switch between platform texts while editing
-      setEditContent(platformText)
+    const selectedValue = selectedPlatformForView.get(editingPost.id)
+    if (selectedValue) {
+      // Check if it's an account ID or platform key
+      const account = socialAccounts.find(acc => acc.id === selectedValue)
+      const platformKey = account ? account.platform.toLowerCase() : selectedValue.toLowerCase()
+      if (editingPost.platformTexts[platformKey]) {
+        const platformText = editingPost.platformTexts[platformKey]
+        const editableText = buildEditableText(editingPost.id)
+        
+        // Always update to platform-specific text when platform selection changes
+        // This allows users to switch between platform texts while editing
+        setEditContent(platformText)
+      }
     }
   }, [selectedPlatformForView, editingPost?.id, editingPost?.platformTexts, buildEditableText]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -3137,69 +3148,99 @@ export default function CampaignReviewPage() {
                             {/* Platform editing controls */}
                             <div className="flex flex-wrap gap-2 items-center justify-between">
                               <div className="flex flex-wrap gap-2 items-center">
-                                {editPlatforms.map((platformOrId) => {
-                                const account = socialAccounts.find(acc => acc.id === platformOrId || acc.platform === platformOrId)
-                                if (!account) return null
-                                
-                                // Check if post has platform-specific texts and if this platform is selected for viewing
-                                const hasPlatformTexts = post.platformTexts && Object.keys(post.platformTexts).length > 0
-                                const platformNames = hasPlatformTexts ? Object.keys(post.platformTexts || {}) : []
-                                const selectedPlatform = selectedPlatformForView.get(post.id) || (platformNames.length > 0 ? platformNames[0] : null)
-                                const platformKey = account.platform.toLowerCase()
-                                const isSelectedForView = hasPlatformTexts && selectedPlatform === platformKey
-                                
-                                return (
-                                  <div key={account.id} className="relative group">
-                                      <button
-                                        type="button"
-                                        onClick={(e) => {
-                                          e.preventDefault()
-                                          e.stopPropagation()
-                                          // Only allow selection if post has platform-specific texts
-                                          if (hasPlatformTexts && platformNames.includes(platformKey)) {
-                                            setSelectedPlatformForView(prev => {
-                                              const newMap = new Map(prev)
-                                              newMap.set(post.id, platformKey)
-                                              return newMap
-                                            })
-                                          }
-                                        }}
-                                        className={cn(
-                                          "relative transition-all rounded-lg p-1 cursor-pointer",
-                                          isSelectedForView
-                                            ? "ring-2 ring-palette-gold shadow-md scale-105 bg-palette-gold/10"
-                                            : hasPlatformTexts && platformNames.includes(platformKey)
-                                            ? "opacity-70 hover:opacity-100 hover:ring-1 hover:ring-palette-gold/50"
-                                            : ""
-                                        )}
-                                        title={hasPlatformTexts && platformNames.includes(platformKey) 
-                                          ? `View ${account.platform} optimized text` 
-                                          : account.accountName || account.platform}
-                                      >
-                                        <div style={{ pointerEvents: 'none' }}>
-                                          <ConnectedSocialAccount
-                                            account={account}
-                                            size="sm"
-                                            showConnectedDate={false}
-                                            hideAccountInfo={true}
-                                            selectable={false}
-                                          />
-                                        </div>
-                                      </button>
-                                      <button
-                                        onClick={(e) => {
-                                          e.preventDefault()
-                                          e.stopPropagation()
-                                          setEditPlatforms(prev => prev.filter(p => p !== platformOrId && p !== account.platform))
-                                        }}
-                                        className="absolute -top-1 -right-1 w-4 h-4 bg-red-500 text-white rounded-full flex items-center justify-center text-xs opacity-0 group-hover:opacity-100 transition-opacity z-10"
-                                        title="Remove platform"
-                                      >
-                                        ×
-                                      </button>
+                                {(() => {
+                                  // Group accounts by platform
+                                  const accountsByPlatform = new Map<string, Array<{ account: SocialAccount, platformOrId: string }>>()
+                                  
+                                  editPlatforms.forEach((platformOrId) => {
+                                    const account = socialAccounts.find(acc => acc.id === platformOrId || acc.platform === platformOrId)
+                                    if (!account) return
+                                    
+                                    const platformKey = account.platform.toLowerCase()
+                                    if (!accountsByPlatform.has(platformKey)) {
+                                      accountsByPlatform.set(platformKey, [])
+                                    }
+                                    accountsByPlatform.get(platformKey)!.push({ account, platformOrId })
+                                  })
+                                  
+                                  // Check if post has platform-specific texts
+                                  const hasPlatformTexts = post.platformTexts && Object.keys(post.platformTexts).length > 0
+                                  const platformNames = hasPlatformTexts ? Object.keys(post.platformTexts || {}) : []
+                                  const selectedValue = selectedPlatformForView.get(post.id)
+                                  
+                                  // Get default selection (first account with text)
+                                  let defaultSelection: string | null = null
+                                  if (hasPlatformTexts && platformNames.length > 0) {
+                                    const firstAccountWithText = Array.from(accountsByPlatform.values())
+                                      .flat()
+                                      .find(({ account }) => platformNames.includes(account.platform.toLowerCase()))
+                                    defaultSelection = firstAccountWithText?.account.id || null
+                                  }
+                                  
+                                  return Array.from(accountsByPlatform.entries()).map(([platformKey, accounts]) => (
+                                    <div key={platformKey} className="flex items-center gap-1">
+                                      {accounts.map(({ account, platformOrId }) => {
+                                        const hasTextForPlatform = hasPlatformTexts && platformNames.includes(platformKey)
+                                        const isSelectedForView = hasTextForPlatform && (
+                                          selectedValue === account.id || 
+                                          (!selectedValue && account.id === defaultSelection)
+                                        )
+                                        
+                                        return (
+                                          <div key={account.id} className="relative group">
+                                            <button
+                                              type="button"
+                                              onClick={(e) => {
+                                                e.preventDefault()
+                                                e.stopPropagation()
+                                                // Only allow selection if post has platform-specific texts for this platform
+                                                if (hasTextForPlatform) {
+                                                  setSelectedPlatformForView(prev => {
+                                                    const newMap = new Map(prev)
+                                                    newMap.set(post.id, account.id)
+                                                    return newMap
+                                                  })
+                                                }
+                                              }}
+                                              className={cn(
+                                                "relative transition-all rounded-lg p-1 cursor-pointer",
+                                                isSelectedForView
+                                                  ? "ring-2 ring-palette-gold shadow-md scale-105 bg-palette-gold/10"
+                                                  : hasTextForPlatform
+                                                  ? "opacity-70 hover:opacity-100 hover:ring-1 hover:ring-palette-gold/50"
+                                                  : ""
+                                              )}
+                                              title={hasTextForPlatform 
+                                                ? `View ${account.platform} optimized text for ${account.accountName || account.platform}` 
+                                                : account.accountName || account.platform}
+                                            >
+                                              <div style={{ pointerEvents: 'none' }}>
+                                                <ConnectedSocialAccount
+                                                  account={account}
+                                                  size="sm"
+                                                  showConnectedDate={false}
+                                                  hideAccountInfo={true}
+                                                  selectable={false}
+                                                />
+                                              </div>
+                                            </button>
+                                            <button
+                                              onClick={(e) => {
+                                                e.preventDefault()
+                                                e.stopPropagation()
+                                                setEditPlatforms(prev => prev.filter(p => p !== platformOrId && p !== account.platform))
+                                              }}
+                                              className="absolute -top-1 -right-1 w-4 h-4 bg-red-500 text-white rounded-full flex items-center justify-center text-xs opacity-0 group-hover:opacity-100 transition-opacity z-10"
+                                              title="Remove platform"
+                                            >
+                                              ×
+                                            </button>
+                                          </div>
+                                        )
+                                      })}
                                     </div>
-                                )
-                              })}
+                                  ))
+                                })()}
                               
                             {/* Show available platforms when toggled */}
                               {showAvailablePlatforms && (() => {
@@ -3317,31 +3358,35 @@ export default function CampaignReviewPage() {
                               // Check if post has platform-specific texts
                               const hasPlatformTexts = post.platformTexts && Object.keys(post.platformTexts).length > 0
                               const platformNames = hasPlatformTexts ? Object.keys(post.platformTexts || {}) : []
-                              const selectedPlatform = selectedPlatformForView.get(post.id) || (platformNames.length > 0 ? platformNames[0] : null)
                               
-                              if (hasPlatformTexts && platformNames.length > 0) {
-                                // Show all accounts, grouped by platform, with click handlers
-                                // Group accounts by platform
-                                const accountsByPlatform = new Map<string, SocialAccount[]>()
-                                allAccounts.forEach(account => {
-                                  const platformKey = account.platform.toLowerCase()
-                                  if (platformNames.includes(platformKey)) {
-                                    if (!accountsByPlatform.has(platformKey)) {
-                                      accountsByPlatform.set(platformKey, [])
-                                    }
-                                    accountsByPlatform.get(platformKey)!.push(account)
+                              // Group accounts by platform
+                              const accountsByPlatform = new Map<string, SocialAccount[]>()
+                              allAccounts.forEach(account => {
+                                const platformKey = account.platform.toLowerCase()
+                                if (platformNames.includes(platformKey)) {
+                                  if (!accountsByPlatform.has(platformKey)) {
+                                    accountsByPlatform.set(platformKey, [])
                                   }
-                                })
-                                
+                                  accountsByPlatform.get(platformKey)!.push(account)
+                                }
+                              })
+                              
+                              // Get default selection (first account with text)
+                              const accountsWithTexts = Array.from(accountsByPlatform.values()).flat()
+                              const defaultSelection = accountsWithTexts.length > 0 ? accountsWithTexts[0].id : null
+                              const selectedValue = selectedPlatformForView.get(post.id)
+                              
+                              if (hasPlatformTexts && platformNames.length > 0 && accountsWithTexts.length > 0) {
+                                // Show accounts grouped by platform, each individually selectable
                                 return (
                                   <div className="flex items-center gap-3 flex-wrap">
                                     <span className="text-sm text-gray-600 font-medium whitespace-nowrap">View text for:</span>
-                                    {Array.from(accountsByPlatform.entries()).map(([platformKey, accounts]) => {
-                                      const isSelected = selectedPlatform === platformKey
-                                      
-                                      return (
-                                        <div key={platformKey} className="flex items-center gap-1">
-                                          {accounts.map((account) => (
+                                    {Array.from(accountsByPlatform.entries()).map(([platformKey, accounts]) => (
+                                      <div key={platformKey} className="flex items-center gap-1">
+                                        {accounts.map((account) => {
+                                          const isSelected = selectedValue === account.id || (!selectedValue && account.id === defaultSelection)
+                                          
+                                          return (
                                             <button
                                               key={account.id}
                                               type="button"
@@ -3350,7 +3395,7 @@ export default function CampaignReviewPage() {
                                                 e.stopPropagation()
                                                 setSelectedPlatformForView(prev => {
                                                   const newMap = new Map(prev)
-                                                  newMap.set(post.id, platformKey)
+                                                  newMap.set(post.id, account.id)
                                                   return newMap
                                                 })
                                               }}
@@ -3360,7 +3405,7 @@ export default function CampaignReviewPage() {
                                                   ? "ring-2 ring-palette-gold shadow-md scale-105 bg-palette-gold/10" 
                                                   : "opacity-70 hover:opacity-100 hover:ring-1 hover:ring-palette-gold/50"
                                               )}
-                                              title={`View ${account.platform} optimized text`}
+                                              title={`View ${account.platform} optimized text for ${account.accountName || account.platform}`}
                                             >
                                               <div style={{ pointerEvents: 'none' }}>
                                                 <ConnectedSocialAccount
@@ -3372,13 +3417,13 @@ export default function CampaignReviewPage() {
                                                 />
                                               </div>
                                             </button>
-                                          ))}
-                                        </div>
-                                      )
-                                    })}
+                                          )
+                                        })}
+                                      </div>
+                                    ))}
                                     {/* Show platform names that don't have accounts */}
                                     {platformNames.filter(p => !accountsByPlatform.has(p)).map((platformName) => {
-                                      const isSelected = selectedPlatform === platformName
+                                      const isSelected = selectedValue === platformName
                                       return (
                                         <button
                                           key={platformName}
