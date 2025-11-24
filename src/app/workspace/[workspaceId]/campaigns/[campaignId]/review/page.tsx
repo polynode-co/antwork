@@ -46,6 +46,9 @@ import Image from 'next/image'
 import { Image as ImageIcon, X as XIcon,   Play, Plus, Upload, Send, Check, Eye, CheckCircle } from 'lucide-react'
 import { CampaignPostsSidebar } from '@/components/workspace/campaign-posts-sidebar'
 import { MediaSelectionDialog } from '@/components/forms/posts/media-selection-dialog'
+import { Calendar as CalendarComponent } from '@/components/ui/calendar'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import {
   DndContext,
   closestCenter,
@@ -330,8 +333,8 @@ function ScheduleOverviewCalendar({ posts, campaigns, campaignId, className = ''
   }, [posts, campaigns, campaignId])
 
   return (
-    <Card className={`border-none bg-transparent shadow-none ${className}`}>
-      <CardHeader className="py-3">
+    <Card className={`border-none bg-white shadow-none ${className}`}>
+      <CardHeader className="py-3 bg-white">
         <CardTitle className="text-base text-palette-navy flex items-center justify-between">
           <button aria-label="Previous month" onClick={goPrev} className="p-1 rounded hover:bg-gray-100 border border-gray-200">
             <ChevronLeft className="h-4 w-4" />
@@ -342,56 +345,58 @@ function ScheduleOverviewCalendar({ posts, campaigns, campaignId, className = ''
           </button>
         </CardTitle>
       </CardHeader>
-      <CardContent className="pt-0 pb-4">
-        <div className="grid grid-cols-7 text-xs text-gray-600 mb-2">
-          {['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(d => (
-            <div key={d} className="text-center py-1 font-medium">{d}</div>
-          ))}
-        </div>
-        <div className="grid grid-cols-7 gap-0 border-t border-gray-300">
-          {weeks.map((week, wi) => (
-            <React.Fragment key={wi}>
-              {week.map((cell, ci) => {
-                const y = monthDate.getFullYear(); const m = monthDate.getMonth();
-                const key = cell.day ? `${y}-${m}-${cell.day}` : `${y}-${m}-x-${wi}-${ci}`
-                const dayPosts = cell.day ? (postsByDay.get(key) || []) : []
-                const isToday = cell.day ? isSameDay(today, y, m, cell.day) : false
-                const rightBorder = ci === 6 ? '' : 'border-r'
-                return (
-                  <div
-                    key={key}
-                    className={`h-16 border-b ${rightBorder} border-gray-300 bg-transparent flex flex-col items-center justify-between p-1 ${isToday ? 'ring-1 ring-palette-gold' : ''}`}
-                  >
-                    <div className="self-start text-[10px] text-gray-500">{cell.day || ''}</div>
-                    {dayPosts.length > 0 ? (
-                      <div className="flex items-center justify-center gap-1 flex-wrap">
-                        {dayPosts.slice(0, 8).map(p => {
-                          const postColor = p.campaignId ? (campaignColors.get(p.campaignId) || 'bg-gray-400') : 'bg-gray-400'
-                          const postCampaign = campaigns.find(c => c.id === p.campaignId)
-                          return (
-                            <PostHoverPreviewWrapper
-                              key={p.id}
-                              post={p}
-                              campaignName={postCampaign?.name}
-                            >
-                              <button
-                                onClick={() => onOpenPost(p)}
-                                title={p.content?.text?.slice(0, 60) || 'Post'}
-                                className={`h-2.5 w-2.5 rounded-full shadow ${postColor} hover:ring-2 hover:ring-palette-gold transition`}
-                              />
-                            </PostHoverPreviewWrapper>
-                          )
-                        })}
-                        {dayPosts.length > 8 && (
-                          <span className="text-[10px] text-gray-600 ml-1">+{dayPosts.length - 8}</span>
-                        )}
-                      </div>
-                    ) : <div />}
-                  </div>
-                )
-              })}
-            </React.Fragment>
-          ))}
+      <CardContent className="pt-0 pb-4 bg-white">
+        <div className="w-full overflow-hidden bg-white">
+          <div className="grid grid-cols-7 text-xs text-gray-600 mb-2 bg-white">
+            {['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(d => (
+              <div key={d} className="text-center py-1 font-medium min-w-0">{d}</div>
+            ))}
+          </div>
+          <div className="grid grid-cols-7 gap-0 border-t border-gray-300 w-full bg-white">
+            {weeks.map((week, wi) => (
+              <React.Fragment key={wi}>
+                {week.map((cell, ci) => {
+                  const y = monthDate.getFullYear(); const m = monthDate.getMonth();
+                  const key = cell.day ? `${y}-${m}-${cell.day}` : `${y}-${m}-x-${wi}-${ci}`
+                  const dayPosts = cell.day ? (postsByDay.get(key) || []) : []
+                  const isToday = cell.day ? isSameDay(today, y, m, cell.day) : false
+                  const rightBorder = ci === 6 ? '' : 'border-r'
+                  return (
+                    <div
+                      key={key}
+                      className={`h-16 border-b ${rightBorder} border-gray-300 bg-white flex flex-col p-2 min-w-0 ${isToday ? 'ring-1 ring-palette-gold' : ''}`}
+                    >
+                      <div className="text-xs text-gray-700 font-medium leading-none mb-1.5">{cell.day || ''}</div>
+                      {dayPosts.length > 0 ? (
+                        <div className="flex items-center justify-start gap-1 flex-wrap mt-auto pt-0.5">
+                          {dayPosts.slice(0, 8).map(p => {
+                            const postColor = p.campaignId ? (campaignColors.get(p.campaignId) || 'bg-gray-400') : 'bg-gray-400'
+                            const postCampaign = campaigns.find(c => c.id === p.campaignId)
+                            return (
+                              <PostHoverPreviewWrapper
+                                key={p.id}
+                                post={p}
+                                campaignName={postCampaign?.name}
+                              >
+                                <button
+                                  onClick={() => onOpenPost(p)}
+                                  title={p.content?.text?.slice(0, 60) || 'Post'}
+                                  className={`h-2.5 w-2.5 rounded-full shadow ${postColor} hover:ring-2 hover:ring-palette-gold transition flex-shrink-0`}
+                                />
+                              </PostHoverPreviewWrapper>
+                            )
+                          })}
+                          {dayPosts.length > 8 && (
+                            <span className="text-[10px] text-gray-600 ml-1 flex-shrink-0">+{dayPosts.length - 8}</span>
+                          )}
+                        </div>
+                      ) : null}
+                    </div>
+                  )
+                })}
+              </React.Fragment>
+            ))}
+          </div>
         </div>
         
         {/* Legend */}
@@ -1937,6 +1942,54 @@ export default function CampaignReviewPage() {
     }
   }, [editingPost, editContent, editDate, editTime, editPlatforms, keptMediaUrls, newMediaFiles, user?.uid, workspaceId, refreshPosts])
 
+  // Handle date/time update from chips (when not in full edit mode)
+  const handleDateTimeUpdate = React.useCallback(async (postId: string, newDate?: string, newTime?: string) => {
+    const post = reviewPosts.find(p => p.id === postId)
+    if (!post || !user?.uid) return
+
+    const currentDate = new Date(post.scheduledFor)
+    // Use new value if provided, otherwise use current post value
+    const dateStr = newDate !== undefined ? newDate : currentDate.toISOString().split('T')[0]
+    const timeStr = newTime !== undefined ? newTime : currentDate.toTimeString().slice(0, 5)
+
+    // Combine date and time
+    const scheduledDateTime = new Date(`${dateStr}T${timeStr}`)
+    
+    if (isNaN(scheduledDateTime.getTime())) {
+      return // Invalid date, don't update
+    }
+    
+    if (scheduledDateTime <= new Date()) {
+      toast.error('Scheduled date/time must be in the future')
+      return
+    }
+
+    try {
+      const response = await fetch('/api/posts/update', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          postId: post.id,
+          content: post.content,
+          scheduledFor: scheduledDateTime.toISOString(),
+          platforms: post.platforms,
+          userId: user.uid
+        })
+      })
+
+      if (response.ok) {
+        await refreshPosts()
+        toast.success('Schedule updated')
+      } else {
+        const data = await response.json()
+        toast.error(data.error || 'Failed to update schedule')
+      }
+    } catch (error) {
+      console.error('Error updating schedule:', error)
+      toast.error('Failed to update schedule')
+    }
+  }, [reviewPosts, user?.uid, refreshPosts])
+
   // Autosave effect with debouncing
   React.useEffect(() => {
     if (!editingPost) {
@@ -2583,7 +2636,7 @@ export default function CampaignReviewPage() {
         {/* Show Calendar or Selected Post */}
         {selectedPostId === null ? (
           /* Calendar View */
-          <div className="mb-6">
+          <div className="mb-6 w-full">
             <ScheduleOverviewCalendar 
               posts={scheduledPosts} 
               campaigns={campaigns}
@@ -2598,7 +2651,7 @@ export default function CampaignReviewPage() {
               }}
               className="mt-6 mb-6" 
             />
-            </div>
+          </div>
         ) : selectedPost ? (
           /* Single Post View */
           <div className="mb-6 -mr-6 md:-mr-8 lg:-mr-12">
@@ -2658,221 +2711,178 @@ export default function CampaignReviewPage() {
                     </div>
                   )}
 
-                  {/* Platform Selection - Above Post Card */}
-                  <div className="mb-4">
-                    {editingPost?.id === post.id ? (
-                      <div className="flex flex-wrap gap-2 items-center justify-between">
-                        <div className="flex flex-wrap gap-2 items-center">
-                          {editPlatforms.map((platformOrId) => {
-                          const account = socialAccounts.find(acc => acc.id === platformOrId || acc.platform === platformOrId)
-                          if (!account) return null
-                          
-                          return (
-                            <div key={account.id} className="relative group">
-                                <ConnectedSocialAccount
-                                  account={account}
-                                  size="sm"
-                                  showConnectedDate={false}
-                                  hideAccountInfo={true}
-                                selectable={false}
-                                />
-                                <button
-                                  onClick={() => {
-                                  setEditPlatforms(prev => prev.filter(p => p !== platformOrId && p !== account.platform))
-                                }}
-                                className="absolute -top-1 -right-1 w-4 h-4 bg-red-500 text-white rounded-full flex items-center justify-center text-xs opacity-0 group-hover:opacity-100 transition-opacity"
-                                title="Remove platform"
-                              >
-                                  ×
-                                </button>
-                              </div>
-                          )
-                        })}
-                          
-                        {/* Show available platforms when toggled */}
-                          {showAvailablePlatforms && (() => {
-                            const availableAccounts = socialAccounts.filter(account => {
-                              if (editPlatforms.includes(account.id)) {
-                                return false
-                              }
-                              if (editPlatforms.includes(account.platform)) {
-                                return false
-                              }
-                              return true
-                            })
-                            
-                            if (availableAccounts.length === 0) {
-                              return null
-                            }
-                            
-                            return availableAccounts.map((account) => {
-                              const isSelected = editPlatforms.includes(account.id) || selectedAvailablePlatforms.includes(account.id)
-                              return (
-                                <button
-                                  key={account.id}
-                                  onClick={() => {
-                                    if (isSelected) {
-                                      setEditPlatforms(prev => prev.filter(p => p !== account.id && p !== account.platform))
-                                      setSelectedAvailablePlatforms(prev => prev.filter(p => p !== account.id))
-                                    } else {
-                                      setEditPlatforms(prev => {
-                                        const filtered = prev.filter(p => p !== account.platform)
-                                        return [...filtered, account.id]
-                                      })
-                                      setSelectedAvailablePlatforms(prev => [...prev, account.id])
-                                    }
-                                  }}
-                                  className={`relative transition-opacity ${isSelected ? 'opacity-100 ring-2 ring-palette-gold' : 'opacity-50 hover:opacity-75'}`}
-                                  title={`${isSelected ? 'Remove' : 'Add'} ${account.accountName || account.platform}`}
-                                >
-                                  <ConnectedSocialAccount
-                                    account={account}
-                                    size="sm"
-                                    showConnectedDate={false}
-                                    hideAccountInfo={true}
-                                    selectable={false}
-                                  />
-                                </button>
-                              )
-                            })
-                          })()}
-                          
-                        {/* Add Platform Button */}
-                          {!showAvailablePlatforms && (() => {
-                            const availableAccounts = socialAccounts.filter(account => {
-                              if (editPlatforms.includes(account.id)) {
-                                return false
-                              }
-                              if (editPlatforms.includes(account.platform)) {
-                                return false
-                              }
-                              return true
-                            })
-                            
-                            if (availableAccounts.length === 0) return null
-                            
-                            return (
-                              <button
-                                onClick={() => {
-                                  setShowAvailablePlatforms(true)
-                                  setSelectedAvailablePlatforms([])
-                                }}
-                                className="w-12 h-12 rounded-full border-2 border-gray-300 hover:border-palette-gold bg-white hover:bg-gray-50 flex items-center justify-center transition-colors cursor-pointer"
-                                title="Add platform"
-                              >
-                                <Plus className="h-5 w-5 text-gray-600" />
-                              </button>
-                            )
-                          })()}
-                        </div>
-                          
-                        {/* Close Button - Rightmost - Only visible when + button is clicked */}
-                        {showAvailablePlatforms && (
-                          <button
-                            onClick={() => {
-                              setShowAvailablePlatforms(false)
-                              setSelectedAvailablePlatforms([])
-                            }}
-                            className="w-12 h-12 rounded-full border-2 border-gray-300 hover:border-palette-gold bg-white hover:bg-gray-50 flex items-center justify-center transition-colors cursor-pointer shrink-0"
-                            title="Close platform selection"
-                          >
-                            <XIcon className="h-5 w-5 text-gray-600" />
-                          </button>
-                        )}
-                      </div>
-                    ) : (
-                      <div className="flex items-center gap-2 justify-between">
-                        {(() => {
-                          const accountMap = new Map<string, SocialAccount>()
-                          
-                          post.platforms.forEach(platformOrId => {
-                            const accountById = socialAccounts.find(account => account.id === platformOrId && account.isActive)
-                            if (accountById) {
-                              accountMap.set(accountById.id, accountById)
-                            } else {
-                              const accountsForPlatform = socialAccounts.filter(account => account.platform === platformOrId && account.isActive)
-                              accountsForPlatform.forEach(account => {
-                                accountMap.set(account.id, account)
-                              })
-                            }
-                          })
-                          
-                          return Array.from(accountMap.values()).map((account) => (
-                            <ConnectedSocialAccount
-                              key={account.id}
-                              account={account}
-                              size="sm"
-                              showConnectedDate={false}
-                              hideAccountInfo={true}
-                            />
-                          ))
-                        })()}
-                      </div>
-                    )}
-                  </div>
-
-                  <Card 
-                    className={`border-gray-300 transition-all relative flex flex-col ${
-                    isMarkedForApproval 
-                      ? 'bg-green-50 border-green-300' 
-                      : isMarkedAsDraft
-                      ? 'bg-blue-50 border-blue-300'
-                      : isMarkedForDiscard
-                      ? 'bg-red-50 border-red-300'
-                      : 'bg-white'
-                  }`}
-                  >
-                <CardContent className="py-4">
+                  <div className="transition-all relative flex flex-col">
+                <div className="py-4">
                   <div className="flex items-start gap-4">
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between gap-2 mb-3">
                         <div className="flex items-center gap-2">
-                          {/* Date - Show input when editing, otherwise show chip */}
+                          {/* Date - Show calendar dropdown when editing, otherwise show chip */}
                           {editingPost?.id === post.id ? (
-                            <div className="relative">
-                              <Calendar className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-600" />
-                              <Input
-                                type="date"
-                                value={editDate}
-                                onChange={(e) => setEditDate(e.target.value)}
-                                className="hide-picker border-gray-300 bg-gray-100 h-7 text-xs w-auto rounded-full pl-7 pr-3 focus:ring-0 focus-visible:ring-0"
-                              />
-                            </div>
+                            <Popover>
+                              <PopoverTrigger asChild>
+                                <Button
+                                  variant="outline"
+                                  className="flex items-center gap-2 text-sm font-semibold rounded-lg px-4 py-2 h-auto border-2 bg-white text-palette-navy border-gray-300 hover:bg-gray-50 hover:border-gray-400 hover:shadow-sm"
+                                >
+                                  <Calendar className="h-4 w-4 text-gray-600" />
+                                  <span>
+                                    {editDate ? new Date(editDate).toLocaleDateString('en-US', { 
+                                      weekday: 'short',
+                                      month: 'short', 
+                                      day: 'numeric',
+                                      year: 'numeric'
+                                    }) : 'Select date'}
+                                  </span>
+                                </Button>
+                              </PopoverTrigger>
+                              <PopoverContent className="w-auto p-0 bg-white border border-gray-200" align="start">
+                                <CalendarComponent
+                                  mode="single"
+                                  selected={editDate ? new Date(editDate) : undefined}
+                                  onSelect={(date) => {
+                                    if (date) {
+                                      const dateStr = date.toISOString().split('T')[0]
+                                      setEditDate(dateStr)
+                                    }
+                                  }}
+                                  disabled={(date) => {
+                                    const today = new Date()
+                                    today.setHours(0, 0, 0, 0)
+                                    const compareDate = new Date(date)
+                                    compareDate.setHours(0, 0, 0, 0)
+                                    return compareDate < today
+                                  }}
+                                  initialFocus
+                                  className="rounded-md border-0 bg-white"
+                                />
+                              </PopoverContent>
+                            </Popover>
                           ) : (
-                            <div className="flex items-center gap-2 text-sm rounded-full px-3 py-1 border bg-gray-100 text-gray-700 border-gray-200">
-                              <Calendar className="h-4 w-4" />
-                              <span>
-                                {post.scheduledFor.toLocaleDateString('en-US', { 
-                                  weekday: 'short',
-                                  month: 'short', 
-                                  day: 'numeric',
-                                  year: 'numeric'
-                                })}
-                              </span>
-                            </div>
+                            <Popover>
+                              <PopoverTrigger asChild>
+                                <Button
+                                  variant="outline"
+                                  className="flex items-center gap-2 text-sm rounded-lg px-3 py-1.5 h-auto bg-white text-gray-700 border border-gray-200 shadow-sm hover:shadow-md transition-shadow"
+                                >
+                                  <Calendar className="h-4 w-4 text-gray-500" />
+                                  <span className="font-medium">
+                                    {post.scheduledFor.toLocaleDateString('en-US', { 
+                                      weekday: 'short',
+                                      month: 'short', 
+                                      day: 'numeric',
+                                      year: 'numeric'
+                                    })}
+                                  </span>
+                                </Button>
+                              </PopoverTrigger>
+                              <PopoverContent className="w-auto p-0 bg-white border border-gray-200" align="start">
+                                <CalendarComponent
+                                  mode="single"
+                                  selected={new Date(post.scheduledFor)}
+                                  onSelect={(date) => {
+                                    if (date) {
+                                      const currentTime = new Date(post.scheduledFor).toTimeString().slice(0, 5)
+                                      const dateStr = date.toISOString().split('T')[0]
+                                      handleDateTimeUpdate(post.id, dateStr, currentTime)
+                                    }
+                                  }}
+                                  disabled={(date) => {
+                                    const today = new Date()
+                                    today.setHours(0, 0, 0, 0)
+                                    const compareDate = new Date(date)
+                                    compareDate.setHours(0, 0, 0, 0)
+                                    return compareDate < today
+                                  }}
+                                  initialFocus
+                                  className="rounded-md border-0 bg-white"
+                                />
+                              </PopoverContent>
+                            </Popover>
                           )}
 
-                          {/* Time - Show input when editing, otherwise show chip */}
+                          {/* Time - Show select dropdown when editing, otherwise show chip */}
                           {editingPost?.id === post.id ? (
-                            <div className="relative">
-                              <Clock className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-600" />
-                              <Input
-                                type="time"
-                                value={editTime}
-                                onChange={(e) => setEditTime(e.target.value)}
-                                className="hide-picker border-gray-300 bg-gray-100 h-7 text-xs w-auto rounded-full pl-7 pr-3 focus:ring-0 focus-visible:ring-0"
-                              />
-                            </div>
+                            <Select
+                              value={editTime}
+                              onValueChange={(value) => setEditTime(value)}
+                            >
+                              <SelectTrigger className="flex items-center gap-2 text-sm font-semibold rounded-lg px-4 py-2 h-auto border-2 bg-white text-palette-navy border-gray-300 hover:bg-gray-50 hover:border-gray-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition-all">
+                                <Clock className="h-4 w-4 text-gray-600" />
+                                <SelectValue placeholder="Select time" />
+                              </SelectTrigger>
+                              <SelectContent className="max-h-[300px]">
+                                {Array.from({ length: 24 }, (_, hour) => 
+                                  Array.from({ length: 4 }, (_, quarter) => {
+                                    const minutes = quarter * 15
+                                    const timeValue = `${hour.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}`
+                                    const displayTime = new Date(`2000-01-01T${timeValue}`).toLocaleTimeString('en-US', { 
+                                      hour: '2-digit', 
+                                      minute: '2-digit',
+                                      hour12: true
+                                    })
+                                    return (
+                                      <SelectItem key={timeValue} value={timeValue}>
+                                        {displayTime}
+                                      </SelectItem>
+                                    )
+                                  })
+                                )}
+                              </SelectContent>
+                            </Select>
                           ) : (
-                            <div className="flex items-center gap-2 text-sm rounded-full px-3 py-1 border bg-gray-100 text-gray-700 border-gray-200">
-                              <Clock className="h-4 w-4" />
-                              <span>
-                                {post.scheduledFor.toLocaleTimeString('en-US', { 
-                                  hour: '2-digit', 
-                                  minute: '2-digit' 
-                                })}
-                              </span>
-                            </div>
+                            <Popover>
+                              <PopoverTrigger asChild>
+                                <Button
+                                  variant="outline"
+                                  className="flex items-center gap-2 text-sm rounded-lg px-3 py-1.5 h-auto bg-white text-gray-700 border border-gray-200 shadow-sm hover:shadow-md transition-shadow"
+                                >
+                                  <Clock className="h-4 w-4 text-gray-500" />
+                                  <span className="font-medium">
+                                    {post.scheduledFor.toLocaleTimeString('en-US', { 
+                                      hour: '2-digit', 
+                                      minute: '2-digit' 
+                                    })}
+                                  </span>
+                                </Button>
+                              </PopoverTrigger>
+                              <PopoverContent className="w-auto p-4" align="start">
+                                <div className="space-y-2">
+                                  <label className="text-sm font-medium">Select Time</label>
+                                  <Select
+                                    defaultValue={new Date(post.scheduledFor).toTimeString().slice(0, 5)}
+                                    onValueChange={(value) => {
+                                      if (value) {
+                                        const currentDate = new Date(post.scheduledFor).toISOString().split('T')[0]
+                                        handleDateTimeUpdate(post.id, currentDate, value)
+                                      }
+                                    }}
+                                  >
+                                    <SelectTrigger className="w-full">
+                                      <SelectValue placeholder="Select time" />
+                                    </SelectTrigger>
+                                    <SelectContent className="max-h-[300px]">
+                                      {Array.from({ length: 24 }, (_, hour) => 
+                                        Array.from({ length: 4 }, (_, quarter) => {
+                                          const minutes = quarter * 15
+                                          const timeValue = `${hour.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}`
+                                          const displayTime = new Date(`2000-01-01T${timeValue}`).toLocaleTimeString('en-US', { 
+                                            hour: '2-digit', 
+                                            minute: '2-digit',
+                                            hour12: true
+                                          })
+                                          return (
+                                            <SelectItem key={timeValue} value={timeValue}>
+                                              {displayTime}
+                                            </SelectItem>
+                                          )
+                                        })
+                                      )}
+                                    </SelectContent>
+                                  </Select>
+                                </div>
+                              </PopoverContent>
+                            </Popover>
                           )}
                         </div>
 
@@ -3008,11 +3018,11 @@ export default function CampaignReviewPage() {
                           if (labels.length === 0) return null
                         
                         return (
-                          <div className="flex flex-wrap gap-1.5 mb-3">
+                          <div className="flex flex-wrap gap-2 mb-3">
                               {labels.map((label, idx) => (
                                 <span
                                   key={idx}
-                                  className="text-xs px-2 py-0.5 rounded-full bg-palette-gold/10 text-palette-navy border border-palette-gold/20"
+                                  className="text-xs px-3 py-1 rounded-lg bg-gradient-to-br from-palette-gold/15 to-palette-gold/10 text-palette-navy border border-palette-gold/30 shadow-sm hover:shadow-md transition-shadow font-medium"
                                 >
                                   {label}
                                     </span>
@@ -3020,6 +3030,159 @@ export default function CampaignReviewPage() {
                           </div>
                         )
                       })()}
+                      
+                      {/* Platform Selection - Above Post Text Box */}
+                      <div className="mb-3">
+                        {editingPost?.id === post.id ? (
+                          <div className="flex flex-wrap gap-2 items-center justify-between">
+                            <div className="flex flex-wrap gap-2 items-center">
+                              {editPlatforms.map((platformOrId) => {
+                              const account = socialAccounts.find(acc => acc.id === platformOrId || acc.platform === platformOrId)
+                              if (!account) return null
+                              
+                              return (
+                                <div key={account.id} className="relative group">
+                                    <ConnectedSocialAccount
+                                      account={account}
+                                      size="sm"
+                                      showConnectedDate={false}
+                                      hideAccountInfo={true}
+                                    selectable={false}
+                                    />
+                                    <button
+                                      onClick={() => {
+                                      setEditPlatforms(prev => prev.filter(p => p !== platformOrId && p !== account.platform))
+                                    }}
+                                    className="absolute -top-1 -right-1 w-4 h-4 bg-red-500 text-white rounded-full flex items-center justify-center text-xs opacity-0 group-hover:opacity-100 transition-opacity"
+                                    title="Remove platform"
+                                  >
+                                      ×
+                                    </button>
+                                  </div>
+                              )
+                            })}
+                              
+                            {/* Show available platforms when toggled */}
+                              {showAvailablePlatforms && (() => {
+                                const availableAccounts = socialAccounts.filter(account => {
+                                  if (editPlatforms.includes(account.id)) {
+                                    return false
+                                  }
+                                  if (editPlatforms.includes(account.platform)) {
+                                    return false
+                                  }
+                                  return true
+                                })
+                                
+                                if (availableAccounts.length === 0) {
+                                  return null
+                                }
+                                
+                                return availableAccounts.map((account) => {
+                                  const isSelected = editPlatforms.includes(account.id) || selectedAvailablePlatforms.includes(account.id)
+                                  return (
+                                    <button
+                                      key={account.id}
+                                      onClick={() => {
+                                        if (isSelected) {
+                                          setEditPlatforms(prev => prev.filter(p => p !== account.id && p !== account.platform))
+                                          setSelectedAvailablePlatforms(prev => prev.filter(p => p !== account.id))
+                                        } else {
+                                          setEditPlatforms(prev => {
+                                            const filtered = prev.filter(p => p !== account.platform)
+                                            return [...filtered, account.id]
+                                          })
+                                          setSelectedAvailablePlatforms(prev => [...prev, account.id])
+                                        }
+                                      }}
+                                      className={`relative transition-opacity ${isSelected ? 'opacity-100 ring-2 ring-palette-gold' : 'opacity-50 hover:opacity-75'}`}
+                                      title={`${isSelected ? 'Remove' : 'Add'} ${account.accountName || account.platform}`}
+                                    >
+                                      <ConnectedSocialAccount
+                                        account={account}
+                                        size="sm"
+                                        showConnectedDate={false}
+                                        hideAccountInfo={true}
+                                        selectable={false}
+                                      />
+                                    </button>
+                                  )
+                                })
+                              })()}
+                              
+                            {/* Add Platform Button */}
+                              {!showAvailablePlatforms && (() => {
+                                const availableAccounts = socialAccounts.filter(account => {
+                                  if (editPlatforms.includes(account.id)) {
+                                    return false
+                                  }
+                                  if (editPlatforms.includes(account.platform)) {
+                                    return false
+                                  }
+                                  return true
+                                })
+                                
+                                if (availableAccounts.length === 0) return null
+                                
+                                return (
+                                  <button
+                                    onClick={() => {
+                                      setShowAvailablePlatforms(true)
+                                      setSelectedAvailablePlatforms([])
+                                    }}
+                                    className="w-12 h-12 rounded-full border-2 border-gray-300 hover:border-palette-gold bg-white hover:bg-gray-50 flex items-center justify-center transition-colors cursor-pointer"
+                                    title="Add platform"
+                                  >
+                                    <Plus className="h-5 w-5 text-gray-600" />
+                                  </button>
+                                )
+                              })()}
+                            </div>
+                              
+                            {/* Close Button - Rightmost - Only visible when + button is clicked */}
+                            {showAvailablePlatforms && (
+                              <button
+                                onClick={() => {
+                                  setShowAvailablePlatforms(false)
+                                  setSelectedAvailablePlatforms([])
+                                }}
+                                className="w-12 h-12 rounded-full border-2 border-gray-300 hover:border-palette-gold bg-white hover:bg-gray-50 flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                                title="Close platform selection"
+                              >
+                                <XIcon className="h-5 w-5 text-gray-600" />
+                              </button>
+                            )}
+                          </div>
+                        ) : (
+                          <div className="flex items-center gap-2 justify-between">
+                            {(() => {
+                              const accountMap = new Map<string, SocialAccount>()
+                              
+                              post.platforms.forEach(platformOrId => {
+                                const accountById = socialAccounts.find(account => account.id === platformOrId && account.isActive)
+                                if (accountById) {
+                                  accountMap.set(accountById.id, accountById)
+                                } else {
+                                  const accountsForPlatform = socialAccounts.filter(account => account.platform === platformOrId && account.isActive)
+                                  accountsForPlatform.forEach(account => {
+                                    accountMap.set(account.id, account)
+                                  })
+                                }
+                              })
+                              
+                              return Array.from(accountMap.values()).map((account) => (
+                                <ConnectedSocialAccount
+                                  key={account.id}
+                                  account={account}
+                                  size="sm"
+                                  showConnectedDate={false}
+                                  hideAccountInfo={true}
+                                />
+                              ))
+                            })()}
+                          </div>
+                        )}
+                      </div>
                       
                         {/* Post Content */}
                           {editingPost?.id === post.id ? (
@@ -4238,8 +4401,8 @@ export default function CampaignReviewPage() {
                       )}
                     </div>
                   </div>
-                </CardContent>
-              </Card>
+                </div>
+              </div>
               
               {/* Media Management - Always visible when post is selected */}
               {selectedPostId === post.id && (() => {
