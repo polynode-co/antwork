@@ -2679,7 +2679,7 @@ export default function CampaignReviewPage() {
             
             // Default: Two-column layout with post card on left and preview on right
             return (
-              <div className="flex gap-16 items-start">
+              <div className="flex gap-16 items-end">
                 {/* Left Column: Post Card */}
                 <div className={`transition-all duration-300 -ml-16 md:-ml-24 relative ${
                   previewVisible
@@ -3209,7 +3209,7 @@ export default function CampaignReviewPage() {
                                   
                                   if (isRefiningText) {
                                     return (
-                                      <div className="post-textarea-scrollbar min-h-[400px] max-h-[400px] overflow-y-auto pr-6 space-y-3 py-2">
+                                      <div className="post-textarea-scrollbar min-h-[350px] max-h-[350px] overflow-y-auto pr-6 space-y-3 py-2">
                                         <div className="h-4 w-full bg-gray-300 rounded animate-pulse" />
                                         <div className="h-4 w-full bg-gray-300 rounded animate-pulse" />
                                         <div className="h-4 w-5/6 bg-gray-300 rounded animate-pulse" />
@@ -3243,7 +3243,7 @@ export default function CampaignReviewPage() {
                                   if (suggestions && suggestions.chunks.length > 0 && (hasPendingChanges || isTransitioning)) {
                                     return (
                                       <>
-                                        <div className="post-textarea-scrollbar min-h-[400px] max-h-[400px] overflow-y-auto pr-6 py-2 relative" key={`suggestions-${post.id}-${suggestionsKey}`}>
+                                        <div className="post-textarea-scrollbar min-h-[350px] max-h-[350px] overflow-y-auto pr-6 py-2 relative" key={`suggestions-${post.id}-${suggestionsKey}`}>
                                           {/* Suggestions display - shows highlights and buttons */}
                                           {/* Display layer has pointer-events-none so textarea can capture text clicks, but buttons have pointer-events-auto */}
                                           <div className="text-palette-navy text-base md:text-sm whitespace-pre-wrap leading-relaxed relative z-0 pointer-events-none" key={`chunks-${suggestionsKey}`}>
@@ -3790,7 +3790,7 @@ export default function CampaignReviewPage() {
                                         }
                                       }}
                                       maxLength={3000}
-                                      className="post-textarea-scrollbar border-0 bg-transparent text-palette-navy text-base md:text-sm whitespace-pre-wrap resize-none min-h-[400px] max-h-[400px] overflow-y-auto p-0 pr-6 focus-visible:ring-0 focus-visible:ring-offset-0"
+                                      className="post-textarea-scrollbar border-0 bg-transparent text-palette-navy text-base md:text-sm whitespace-pre-wrap resize-none min-h-[350px] max-h-[350px] overflow-y-auto p-0 pr-6 focus-visible:ring-0 focus-visible:ring-offset-0"
                                       placeholder="Post content..."
                                     />
                                   )
@@ -3805,7 +3805,7 @@ export default function CampaignReviewPage() {
                           ) : (
                             <>
                               <div className="mb-3 border border-gray-300 bg-gray-100 rounded-lg p-4 pr-0 relative">
-                                <div className="post-textarea-scrollbar min-h-[400px] max-h-[400px] overflow-y-auto pr-6">
+                                <div className="post-textarea-scrollbar min-h-[350px] max-h-[350px] overflow-y-auto pr-6">
                                   <p className="text-palette-navy text-base md:text-sm whitespace-pre-wrap leading-relaxed">
                                     {renderBoldText(post.content.text)}
                                   </p>
@@ -4425,7 +4425,7 @@ export default function CampaignReviewPage() {
                 const hasDecision = !!decision
                 
                 return (
-                  <div className="mt-4 mb-3">
+                  <div className="-mt-2 mb-1">
                     <div className="flex gap-2 items-center overflow-x-auto scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-transparent" style={{ scrollbarWidth: 'thin' }}>
                       {/* Use keptMediaUrls if editing, otherwise use post.content.mediaUrls */}
                       {(() => {
@@ -4726,7 +4726,7 @@ export default function CampaignReviewPage() {
               })()}
               
               {/* AI Prompt Input Component */}
-              <div className="mt-4">
+              <div className="mt-6">
                 <div className="flex flex-col gap-3">
                   {/* Refinement Mode Selector - Show when there's existing content and post is selected */}
                   {post.content.text.trim() && selectedPostId === post.id && (
