@@ -2316,6 +2316,68 @@ export default function CampaignReviewPage() {
   // Calculate pending posts count
   const pendingPostsCount = reviewPosts.filter(post => !reviewDecisions.has(post.id)).length
 
+  // Add empty draft post
+  const handleAddPost = async () => {
+    if (!user || !campaign) return
+
+    try {
+      // Calculate date to add post at the end of the list
+      // Use the last post's date + 1 day, or campaign end date + 1 day, or tomorrow
+      let defaultDate: Date
+      if (reviewPosts.length > 0) {
+        // Get the last post's date and add 1 day
+        const lastPost = reviewPosts[reviewPosts.length - 1]
+        defaultDate = new Date(lastPost.scheduledFor)
+        defaultDate.setDate(defaultDate.getDate() + 1)
+        defaultDate.setHours(9, 0, 0, 0)
+      } else if (campaign.endDate) {
+        // Use campaign end date + 1 day
+        defaultDate = new Date(campaign.endDate)
+        defaultDate.setDate(defaultDate.getDate() + 1)
+        defaultDate.setHours(9, 0, 0, 0)
+      } else {
+        // Fallback to tomorrow
+        defaultDate = new Date(Date.now() + 24 * 60 * 60 * 1000)
+        defaultDate.setHours(9, 0, 0, 0)
+      }
+
+      const response = await fetch('/api/posts/create', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          userId: user.uid,
+          workspaceId,
+          campaignId,
+          content: { text: '' },
+          scheduledFor: defaultDate.toISOString(),
+          platforms: [], // No platforms selected
+          status: 'draft',
+        }),
+      })
+
+      if (!response.ok) {
+        const errorData = await response.json()
+        toast.error(errorData.error || 'Failed to create post')
+        return
+      }
+
+      const data = await response.json()
+      
+      // Refresh posts to show the new post in the sidebar
+      await refreshPosts()
+      
+      // Select the newly created post
+      setSelectedPostId(data.postId)
+      
+      toast.success('New post added')
+    } catch (error) {
+      console.error('Error adding post:', error)
+      toast.error('Failed to add post')
+    }
+  }
+
 
 
 
@@ -2543,7 +2605,7 @@ export default function CampaignReviewPage() {
           onApproveAll={handleApproveAll}
           onDiscardAll={handleDiscardAll}
           pendingPostsCount={pendingPostsCount}
-          onAddPost={() => router.push(`/workspace/${workspaceId}/compose?campaignId=${campaignId}`)}
+          onAddPost={handleAddPost}
         />
       </div>
 
