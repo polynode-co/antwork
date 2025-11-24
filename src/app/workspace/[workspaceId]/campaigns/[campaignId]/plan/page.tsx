@@ -60,7 +60,7 @@ interface PlannedPost {
   scheduledFor: string
   suggestedTime: string
   postStructure: string // Single selection
-  format: string[]
+  format: string // Single selection
   theme: string // Single selection
   platforms: string[]
   length: string
@@ -1110,15 +1110,15 @@ export default function CampaignPlanPage() {
     const newPost: PlannedPost = {
       scheduledFor: new Date(campaign.startDate).toISOString(),
       suggestedTime: '09:00',
-      postStructure: 'Hook → Value → CTA', // Single selection
-      format: ['Text'],
-      theme: 'Product Education', // Single selection
-      platforms: ['x'],
-      length: 'Medium (1-2 paragraphs)',
-      targetAudience: [campaign.settings?.targetAudience || 'General audience'],
-      primaryPurpose: 'Educate', // Single selection
-      toneOfVoice: 'Professional', // Single selection
-      includeHashtags: campaign.settings?.includeHashtags === 'always' ? true : campaign.settings?.includeHashtags === 'never' ? false : undefined,
+      postStructure: '', // Empty
+      format: '', // Empty
+      theme: '', // Empty
+      platforms: [], // Empty array
+      length: '', // Empty
+      targetAudience: [], // Empty array
+      primaryPurpose: '', // Empty
+      toneOfVoice: '', // Empty
+      includeHashtags: undefined, // Empty
     }
     
     const newIndex = plan.posts.length
@@ -1138,11 +1138,30 @@ export default function CampaignPlanPage() {
     })
   }
 
-  // Validate that all posts have all required fields filled
+  // Check if there's at least one accepted post
+  const hasAcceptedPosts = (): boolean => {
+    if (!plan || plan.posts.length === 0) return false
+    return plan.posts.some((_, index) => {
+      const decision = postDecisions.get(index)
+      return decision === 'accept'
+    })
+  }
+
+  // Validate that all accepted posts have all required fields filled
   const isPlanValid = (): boolean => {
     if (!plan || plan.posts.length === 0) return false
     
-    return plan.posts.every(post => {
+    // Get all accepted posts
+    const acceptedPosts = plan.posts.filter((_, index) => {
+      const decision = postDecisions.get(index)
+      return decision === 'accept'
+    })
+    
+    // If no accepted posts, return false
+    if (acceptedPosts.length === 0) return false
+    
+    // Validate only accepted posts
+    return acceptedPosts.every(post => {
       // Helper to get string value (handles both string and array)
       const getStringValue = (value: string | string[] | undefined): string => {
         if (!value) return ''
@@ -1155,8 +1174,9 @@ export default function CampaignPlanPage() {
       const structureValue = getStringValue(post.postStructure)
       const hasStructure = structureValue.trim() !== ''
       
-      // Format: string[] (array, must have at least one)
-      const hasFormat = Array.isArray(post.format) && post.format.length > 0 && post.format.some(f => f && f.trim() !== '')
+      // Format: string (single selection)
+      const formatValue = Array.isArray(post.format) ? post.format[0] || '' : (post.format || '')
+      const hasFormat = formatValue.trim() !== ''
       
       // Theme: string (single selection, but may come as array)
       const themeValue = getStringValue(post.theme)
@@ -1226,8 +1246,17 @@ export default function CampaignPlanPage() {
       const errors: string[] = []
 
       // Create generation promises only for accepted posts
+      // Add staggered delays to avoid rate limiting when generating multiple posts
       const generationPromises = acceptedPosts.map(async ({ planPost, index }) => {
         try {
+          // Stagger requests: add delay based on index to avoid thundering herd
+          // Delay increases with index: 0ms, 500ms, 1000ms, 1500ms, etc.
+          // This helps avoid hitting rate limits when generating many posts
+          if (index > 0) {
+            const delay = Math.min(index * 500, 5000); // Max 5 second delay
+            await new Promise(resolve => setTimeout(resolve, delay));
+          }
+
           // Log what we're sending for debugging
           console.log(`📤 Sending planPost ${index + 1}:`, {
             postStructure: planPost.postStructure,
@@ -1492,28 +1521,6 @@ export default function CampaignPlanPage() {
                 <h1 className="text-3xl font-bold text-palette-navy mb-2">Campaign Plan</h1>
                 <p className="text-gray-600">{campaign.name}</p>
               </div>
-              <div className="flex items-center gap-3">
-                {/* Autosave indicator */}
-                {isAutoSaving && (
-                  <div className="flex items-center gap-2 text-sm text-gray-500">
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                    <span>Saving...</span>
-                  </div>
-                )}
-                {!isAutoSaving && isSaved && (
-                  <div className="flex items-center gap-2 text-sm bg-green-100 text-green-700 px-3 py-1 rounded-full">
-                    <CheckCircle2 className="h-4 w-4" />
-                    <span>Saved</span>
-                  </div>
-                )}
-                <Button
-                  onClick={() => router.push(`/workspace/${workspaceId}/campaigns/${campaignId}/plan/review`)}
-                  className="bg-palette-gold hover:bg-palette-gold/90 text-palette-navy font-semibold"
-                >
-                  <CheckCheck className="h-4 w-4 mr-2" />
-                  Review Plan
-                </Button>
-              </div>
             </div>
           </div>
 
@@ -1722,7 +1729,7 @@ export default function CampaignPlanPage() {
                 const isBlocked = isAccepted || isDiscarded
 
                 return (
-                  <Card className={`border-2 ${isAccepted ? 'border-green-200' : isDiscarded ? 'border-red-200' : 'border-gray-200 bg-gradient-to-br from-white to-gray-50/50'} shadow-md hover:shadow-lg transition-all duration-200 ${isBlocked ? '' : 'hover:border-palette-gold/30'} relative`}>
+                  <Card className={`border-2 ${isAccepted ? 'border-green-200 bg-green-50' : isDiscarded ? 'border-red-200 bg-red-50' : 'border-gray-200 bg-gradient-to-br from-white to-gray-50/50'} shadow-md hover:shadow-lg transition-all duration-200 ${isBlocked ? '' : 'hover:border-palette-gold/30'} relative`}>
                     {/* Post Number Badge */}
                     <div className="absolute -top-3 -left-3 bg-palette-gold text-palette-navy rounded-full min-w-[2rem] h-8 px-2 flex items-center justify-center font-bold text-sm shadow-md border-2 border-white z-10">
                       {selectedPostIndex + 1}
@@ -1928,20 +1935,11 @@ export default function CampaignPlanPage() {
                               <Button
                                 size="icon"
                                 variant="ghost"
-                                onClick={() => handleDiscardPost(selectedPostIndex)}
-                                className="bg-red-500 hover:bg-red-600 h-8 w-8 rounded-lg transition-all"
-                                title="Discard post"
-                              >
-                                <XCircle className="h-4 w-4 text-white" />
-                              </Button>
-                              <Button
-                                size="icon"
-                                variant="ghost"
                                 onClick={() => handleClearDecision(selectedPostIndex)}
-                                className="bg-green-500 hover:bg-green-600 h-8 w-8 rounded-lg transition-all"
+                                className="bg-gray-500 hover:bg-gray-600 h-8 w-8 rounded-lg transition-all"
                                 title="Clear accept"
                               >
-                                <CheckCircle2 className="h-4 w-4 text-white" />
+                                <XCircle className="h-4 w-4 text-white" />
                               </Button>
                             </>
                           ) : postDecisions.get(selectedPostIndex) === 'discard' ? (
@@ -2022,15 +2020,22 @@ export default function CampaignPlanPage() {
                               <FileText className="h-3.5 w-3.5" />
                               Format:
                             </span>
-                            <MultiSelect
-                              options={CONTENT_FORMAT_OPTIONS}
-                              value={post.format}
-                              onChange={(selected) => updatePost(selectedPostIndex, { format: selected.slice(0, 2) })}
-                              placeholder="Select formats..."
-                              className="flex-1"
-                              disabledOptions={DISABLED_CONTENT_FORMATS}
+                            <Select
+                              value={Array.isArray(post.format) ? post.format[0] || '' : post.format || ''}
+                              onValueChange={(value) => updatePost(selectedPostIndex, { format: value })}
                               disabled={isBlocked}
-                            />
+                            >
+                              <SelectTrigger className="flex-1 h-9 text-xs bg-white border-gray-300 hover:border-gray-400 focus:border-gray-500" disabled={isBlocked}>
+                                <SelectValue placeholder="Select format..." />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {CONTENT_FORMAT_OPTIONS.filter(option => !DISABLED_CONTENT_FORMATS.includes(option)).map((option) => (
+                                  <SelectItem key={option} value={option}>
+                                    {option}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
                           </div>
 
                           {/* Theme */}
@@ -2175,7 +2180,7 @@ export default function CampaignPlanPage() {
 
 
       {/* Fixed Action Button */}
-      {areAllPostsResolved() && (
+      {areAllPostsResolved() && hasAcceptedPosts() && (
         <FixedActionButton
           onClick={approveAndGenerate}
           disabled={saving || plan.posts.length === 0 || !isPlanValid()}
@@ -2183,7 +2188,7 @@ export default function CampaignPlanPage() {
           icon={<CheckCheck className="h-6 w-6" />}
           title={
             !isPlanValid() 
-              ? "Please fill in all required fields for all posts" 
+              ? "Please fill in all required fields for accepted posts" 
               : "Approve plan and generate posts"
           }
         >

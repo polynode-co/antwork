@@ -311,6 +311,9 @@ export interface ScheduledPost {
   scheduledFor: Date;
   platforms: ('x' | 'linkedin' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'reddit' | 'tiktok' | 'pinterest')[];
   status: 'draft' | 'scheduled' | 'published' | 'failed';
+  // Platform-specific text optimizations (when optimizeByPlatform is enabled)
+  // Key is platform name (e.g., 'x', 'linkedin'), value is optimized text for that platform
+  platformTexts?: Record<string, string>;
   cloudTaskName?: string; // Cloud Tasks task name for cancellation (deprecated - use cloudTaskNames)
   cloudTaskNames?: { [platform: string]: string }; // Cloud Tasks task names per platform
   createdAt: Date;

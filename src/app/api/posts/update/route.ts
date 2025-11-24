@@ -7,7 +7,7 @@ const adminDb = getAdminDb();
 export async function PUT(request: NextRequest) {
   try {
     const body = await request.json();
-    const { postId, content, scheduledFor, platforms, userId, textSuggestions } = body;
+    const { postId, content, scheduledFor, platforms, userId, textSuggestions, platformTexts } = body;
 
     if (!postId) {
       return NextResponse.json(
@@ -94,6 +94,10 @@ export async function PUT(request: NextRequest) {
       } else {
         updateData.textSuggestions = textSuggestions;
       }
+    }
+
+    if (platformTexts !== undefined) {
+      updateData.platformTexts = platformTexts;
     }
 
     // Handle schedule time update

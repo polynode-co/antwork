@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDb, admin, canSignUrls } from '@/lib/firebase-admin';
 import { Campaign } from '@/types/database';
 import { checkAICredits } from '@/lib/quota-helpers';
+import { retryWithBackoff, randomDelay } from '@/lib/utils/retry';
 
 const adminDb = getAdminDb();
 
@@ -106,20 +107,68 @@ async function generateAIContent(
     
     if (needsImage && textData.content) {
       try {
-        const imageResponse = await fetch(`${baseUrl}/api/posts/generate-image`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
+        // Add small random delay to avoid thundering herd when generating multiple posts
+        await randomDelay(100, 500);
+        
+        // Use retry logic for image generation to handle 429 rate limit errors
+        const imageResponse = await retryWithBackoff(
+          async () => {
+            const response = await fetch(`${baseUrl}/api/posts/generate-image`, {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+              },
+              body: JSON.stringify({
+                workspaceId: brandContext.workspaceId,
+                brandName: brandContext.brandName,
+                postText: textData.content,
+                contentTheme: planDetails?.theme || campaign.settings?.contentTheme,
+                primaryPurpose: planDetails?.primaryPurpose,
+                targetAudience: planDetails?.targetAudience?.[0] || campaign.settings?.targetAudience,
+              }),
+            });
+
+            // Throw error if response is not ok (will trigger retry)
+            if (!response.ok) {
+              const errorText = await response.text();
+              let errorMessage = `Image generation failed: ${response.status} ${response.statusText}`;
+              try {
+                const errorJson = JSON.parse(errorText);
+                errorMessage = errorJson.error || errorJson.message || errorMessage;
+              } catch {
+                // Use text as-is if not JSON
+                if (errorText) {
+                  errorMessage = `${errorMessage} - ${errorText.substring(0, 200)}`;
+                }
+              }
+              throw new Error(errorMessage);
+            }
+
+            return response;
           },
-          body: JSON.stringify({
-            workspaceId: brandContext.workspaceId,
-            brandName: brandContext.brandName,
-            postText: textData.content,
-            contentTheme: planDetails?.theme || campaign.settings?.contentTheme,
-            primaryPurpose: planDetails?.primaryPurpose,
-            targetAudience: planDetails?.targetAudience?.[0] || campaign.settings?.targetAudience,
-          }),
-        });
+          {
+            maxRetries: 3,
+            initialDelayMs: 2000, // Start with 2 second delay
+            maxDelayMs: 30000, // Max 30 seconds between retries
+            backoffMultiplier: 2,
+            retryableErrors: (error: unknown) => {
+              // Retry on 429 (rate limit) and 500+ errors
+              if (error instanceof Error) {
+                const message = error.message.toLowerCase();
+                return (
+                  message.includes('429') ||
+                  message.includes('rate limit') ||
+                  message.includes('resource exhausted') ||
+                  message.includes('too many requests') ||
+                  message.includes('500') ||
+                  message.includes('503') ||
+                  message.includes('502')
+                );
+              }
+              return false;
+            },
+          }
+        );
 
         if (imageResponse.ok) {
           // Check content type before parsing JSON
@@ -414,32 +463,77 @@ export async function POST(
     }
     
     // Determine how many posts will be generated
-    // If optimizeByPlatform is enabled with multiple platforms, generate one post per platform
-    const postsToGenerate = (campaign.settings?.optimizeByPlatform && postPlatforms.length > 1) 
-      ? postPlatforms.length 
-      : 1;
+    // With optimizeByPlatform, we still generate one post per planned post, but with platform-specific text variations
+    const postsToGenerate = 1;
 
-    // Check if user has sufficient AI credits (1 credit per post)
+    // Check if user has sufficient AI credits
+    // With optimized two-call approach: 1 for base post + 1 for platform optimization = 2 calls max
+    const creditsNeeded = (campaign.settings?.optimizeByPlatform && postPlatforms.length > 1) 
+      ? 2  // Base post + batch optimization
+      : 1; // Just base post
+    
     try {
-      await checkAICredits(userId, postsToGenerate);
+      await checkAICredits(userId, creditsNeeded);
     } catch (error) {
       return NextResponse.json(
         { 
           error: error instanceof Error ? error.message : 'Insufficient AI credits',
-          requiredCredits: postsToGenerate,
+          requiredCredits: creditsNeeded,
         },
         { status: 403 }
       );
     }
 
-    // If optimizeByPlatform is enabled and we have multiple platforms, generate separate posts per platform
+    // If optimizeByPlatform is enabled and we have multiple platforms, use efficient two-call approach
     if (campaign.settings?.optimizeByPlatform && postPlatforms.length > 1) {
-      const generatedPosts: Array<{ postId: string; platform: string; content: string }> = [];
-      let totalCreditsUsed = 0;
+      // STEP 1: Generate base post (single API call)
+      // Use plan details without platform-specific overrides for the base post
+      const basePlanDetails = {
+        postStructure: Array.isArray(planPost.postStructure) ? planPost.postStructure[0] : planPost.postStructure,
+        theme: Array.isArray(planPost.theme) ? planPost.theme[0] : planPost.theme,
+        primaryPurpose: Array.isArray(planPost.primaryPurpose) ? planPost.primaryPurpose[0] : planPost.primaryPurpose,
+        toneOfVoice: Array.isArray(planPost.toneOfVoice) ? planPost.toneOfVoice[0] : planPost.toneOfVoice,
+        targetAudience: Array.isArray(planPost.targetAudience) 
+          ? planPost.targetAudience.filter((aud: unknown): aud is string => typeof aud === 'string')
+          : planPost.targetAudience 
+          ? [planPost.targetAudience].filter((aud: unknown): aud is string => typeof aud === 'string')
+          : undefined,
+        length: planPost.length,
+        format: Array.isArray(planPost.format) ? planPost.format : planPost.format ? [planPost.format] : ['Text-only'],
+      };
 
-      // Generate a separate post for each platform
+      const includeHashtags = typeof planPost.includeHashtags === 'boolean' 
+        ? (planPost.includeHashtags ? 'always' : 'never')
+        : campaign.settings?.includeHashtags || 'sometimes';
+
+      console.log('📋 Step 1: Generating base post:', {
+        postStructure: basePlanDetails.postStructure,
+        theme: basePlanDetails.theme,
+        primaryPurpose: basePlanDetails.primaryPurpose,
+        toneOfVoice: basePlanDetails.toneOfVoice,
+        targetAudience: basePlanDetails.targetAudience,
+        length: basePlanDetails.length,
+        format: basePlanDetails.format,
+        scheduledFor: scheduledDate.toISOString(),
+      });
+
+      const baseResult = await generateAIContent(
+        campaign,
+        brandContext,
+        basePlanDetails,
+        includeHashtags
+      );
+
+      const basePostText = baseResult.content;
+      const sharedImageUrl = baseResult.imageUrl;
+      let totalCreditsUsed = baseResult.tokenUsage.creditsUsed;
+
+      // STEP 2: Optimize base post for all platforms in one batch API call
+      // Collect unique platform names from postPlatforms (could be account IDs or platform names)
+      const uniquePlatformNames = new Set<string>();
+      const platformGuidelinesMap: Record<string, any> = {};
+
       for (const platformOrId of postPlatforms) {
-        // Determine the platform name (could be account ID or platform name)
         let platformName: string;
         const account = socialAccounts.find(acc => acc.id === platformOrId);
         if (account) {
@@ -451,86 +545,92 @@ export async function POST(
           continue;
         }
 
-        // Get platform-specific guidelines for this platform
+        uniquePlatformNames.add(platformName);
+        
+        // Collect platform-specific guidelines
         const platformGuidelines = campaign.settings?.platformGuidelines?.[platformName.toLowerCase()];
-
-        // Generate AI content for this platform using platform-specific guidelines
-        const planDetails = {
-          postStructure: platformGuidelines?.postStructure?.[0] || 
-            (Array.isArray(planPost.postStructure) ? planPost.postStructure[0] : planPost.postStructure),
-          theme: Array.isArray(planPost.theme) ? planPost.theme[0] : planPost.theme,
-          primaryPurpose: Array.isArray(planPost.primaryPurpose) ? planPost.primaryPurpose[0] : planPost.primaryPurpose,
-          toneOfVoice: platformGuidelines?.toneOfVoice?.[0] || 
-            (Array.isArray(planPost.toneOfVoice) ? planPost.toneOfVoice[0] : planPost.toneOfVoice),
-          targetAudience: Array.isArray(planPost.targetAudience) 
-            ? planPost.targetAudience.filter((aud: unknown): aud is string => typeof aud === 'string')
-            : planPost.targetAudience 
-            ? [planPost.targetAudience].filter((aud: unknown): aud is string => typeof aud === 'string')
-            : undefined,
-          length: platformGuidelines?.contentLength || planPost.length,
-          format: platformGuidelines?.contentFormats || 
-            (Array.isArray(planPost.format) ? planPost.format : planPost.format ? [planPost.format] : ['Text-only']),
-        };
-
-        const includeHashtags = platformGuidelines?.includeHashtags ||
-          (typeof planPost.includeHashtags === 'boolean' 
-            ? (planPost.includeHashtags ? 'always' : 'never')
-            : campaign.settings?.includeHashtags || 'sometimes');
-
-        console.log(`📋 Generating platform-specific post for ${platformName}:`, {
-          postStructure: planDetails.postStructure,
-          theme: planDetails.theme,
-          primaryPurpose: planDetails.primaryPurpose,
-          toneOfVoice: planDetails.toneOfVoice,
-          targetAudience: planDetails.targetAudience,
-          length: planDetails.length,
-          format: planDetails.format,
-          scheduledFor: scheduledDate.toISOString(),
-        });
-
-        const result = await generateAIContent(
-          campaign,
-          brandContext,
-          planDetails,
-          includeHashtags
-        );
-
-        // Create a separate post for this platform
-        const postContent: { text: string; mediaUrls?: string[] } = {
-          text: result.content,
-        };
-        
-        if (result.imageUrl) {
-          postContent.mediaUrls = [result.imageUrl];
+        if (platformGuidelines) {
+          platformGuidelinesMap[platformName.toLowerCase()] = platformGuidelines;
         }
-        
-        const postData = {
-          workspaceId,
-          campaignId,
-          ownerId: userId,
-          content: postContent,
-          scheduledFor: admin.firestore.Timestamp.fromDate(scheduledDate),
-          platforms: [platformOrId], // Single platform per post
-          status: 'draft',
-          primaryPurpose: planDetails.primaryPurpose || null,
-          postStructure: planDetails.postStructure || null,
-          theme: planDetails.theme || null,
-          toneOfVoice: planDetails.toneOfVoice || null,
-          createdAt: admin.firestore.FieldValue.serverTimestamp(),
-          updatedAt: admin.firestore.FieldValue.serverTimestamp(),
-          createdBy: userId,
-          updatedBy: userId,
-        };
-
-        const postRef = await adminDb.collection('posts').add(postData);
-        generatedPosts.push({
-          postId: postRef.id,
-          platform: platformName,
-          content: result.content.substring(0, 100) + '...',
-        });
-
-        totalCreditsUsed += result.tokenUsage.creditsUsed;
       }
+
+      const platformsArray = Array.from(uniquePlatformNames);
+
+      console.log(`📋 Step 2: Optimizing base post for ${platformsArray.length} platforms:`, platformsArray);
+
+      // Call the batch optimization endpoint
+      const port = process.env.PORT || '3000';
+      const baseUrl = `http://localhost:${port}`;
+      
+      const optimizeResponse = await fetch(`${baseUrl}/api/posts/optimize-platforms`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          workspaceId,
+          brandName,
+          basePostText,
+          platforms: platformsArray,
+          platformGuidelines: platformGuidelinesMap,
+          campaign: {
+            name: campaign.name,
+            description: campaign.description,
+          },
+          targetAudience: basePlanDetails.targetAudience?.[0] || campaign.settings?.targetAudience,
+          contentTheme: basePlanDetails.theme || campaign.settings?.contentTheme,
+          primaryPurpose: basePlanDetails.primaryPurpose,
+          theme: basePlanDetails.theme,
+        }),
+      });
+
+      if (!optimizeResponse.ok) {
+        const errorText = await optimizeResponse.text();
+        throw new Error(`Platform optimization failed: ${errorText}`);
+      }
+
+      const optimizeData = await optimizeResponse.json();
+      
+      if (!optimizeData.success || !optimizeData.optimizedTexts) {
+        throw new Error('Invalid response from platform optimization');
+      }
+
+      const platformTexts = optimizeData.optimizedTexts;
+      totalCreditsUsed += optimizeData.tokenUsage?.creditsUsed || 0;
+
+      console.log(`✅ Optimized post for ${Object.keys(platformTexts).length} platforms`);
+
+      // Create a single post with platform-specific text variations
+      const defaultText = platformTexts[platformsArray[0]?.toLowerCase()] || basePostText;
+      const postContent: { text: string; mediaUrls?: string[] } = {
+        text: defaultText, // Default text (first platform's optimized text)
+      };
+      
+      if (sharedImageUrl) {
+        postContent.mediaUrls = [sharedImageUrl];
+      }
+      
+      const postData = {
+        workspaceId,
+        campaignId,
+        ownerId: userId,
+        content: postContent,
+        scheduledFor: admin.firestore.Timestamp.fromDate(scheduledDate),
+        platforms: postPlatforms, // All platforms for this post
+        status: 'draft',
+        primaryPurpose: Array.isArray(planPost.primaryPurpose) ? planPost.primaryPurpose[0] : planPost.primaryPurpose || null,
+        postStructure: Array.isArray(planPost.postStructure) ? planPost.postStructure[0] : planPost.postStructure || null,
+        theme: Array.isArray(planPost.theme) ? planPost.theme[0] : planPost.theme || null,
+        toneOfVoice: Array.isArray(planPost.toneOfVoice) ? planPost.toneOfVoice[0] : planPost.toneOfVoice || null,
+        platformTexts: platformTexts, // Store platform-specific text variations
+        createdAt: admin.firestore.FieldValue.serverTimestamp(),
+        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+        createdBy: userId,
+        updatedBy: userId,
+      };
+
+      const postRef = await adminDb.collection('posts').add(postData);
+      const postId = postRef.id;
 
       // Deduct total AI credits
       if (totalCreditsUsed > 0) {
@@ -543,12 +643,12 @@ export async function POST(
         }
       }
 
-      // Update campaign status to 'in_review' if this is the first batch of posts
+      // Update campaign status to 'in_review' if this is the first post
       const existingPosts = await adminDb.collection('posts')
         .where('campaignId', '==', campaignId)
         .get();
       
-      if (existingPosts.size === generatedPosts.length) {
+      if (existingPosts.size === 1) {
         try {
           await adminDb.collection('campaigns').doc(campaignId).update({
             status: 'in_review',
@@ -561,11 +661,11 @@ export async function POST(
 
       return NextResponse.json({
         success: true,
-        posts: generatedPosts,
+        postId,
         scheduledFor: scheduledDate.toISOString(),
         platforms: postPlatforms,
         creditsUsed: totalCreditsUsed,
-        message: `Generated ${generatedPosts.length} platform-specific posts`,
+        message: `Generated post with platform-specific text optimizations for ${Object.keys(platformTexts).length} platforms (2 API calls total)`,
       });
     }
 

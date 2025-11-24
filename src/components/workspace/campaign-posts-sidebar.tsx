@@ -175,6 +175,31 @@ export function CampaignPostsSidebar({
           </div>
         )}
 
+        {/* Bulk Operations (for plan page) - Always visible, below Add Post */}
+        {showNavigation && onApproveAll && onDiscardAll && (
+          <div className="mb-4 flex gap-2">
+            <Button
+              onClick={onApproveAll}
+              size="sm"
+              disabled={pendingPostsCount === 0}
+              className="flex-1 bg-green-600 hover:bg-green-700 text-white text-sm h-9 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              <CheckCircle2 className="h-4 w-4 mr-2" />
+              Approve All ({pendingPostsCount})
+            </Button>
+            <Button
+              onClick={onDiscardAll}
+              size="sm"
+              variant="destructive"
+              disabled={pendingPostsCount === 0}
+              className="flex-1 text-sm h-9 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              <XCircle className="h-4 w-4 mr-2" />
+              Discard All ({pendingPostsCount})
+            </Button>
+          </div>
+        )}
+
         {/* Navigation Links (for plan page) */}
         {showNavigation && onViewChange && (
           <div className="mb-4 space-y-2">
@@ -264,28 +289,6 @@ export function CampaignPostsSidebar({
           </div>
         )}
 
-        {/* Bulk Operations (for plan page) */}
-        {showNavigation && onApproveAll && onDiscardAll && pendingPostsCount > 0 && (
-          <div className="mb-4 space-y-2">
-            <Button
-              onClick={onApproveAll}
-              size="sm"
-              className="w-full bg-green-600 hover:bg-green-700 text-white text-sm h-9"
-            >
-              <CheckCircle2 className="h-4 w-4 mr-2" />
-              Approve All ({pendingPostsCount})
-            </Button>
-            <Button
-              onClick={onDiscardAll}
-              size="sm"
-              variant="destructive"
-              className="w-full text-sm h-9"
-            >
-              <XCircle className="h-4 w-4 mr-2" />
-              Discard All ({pendingPostsCount})
-            </Button>
-          </div>
-        )}
 
         {/* Posts List */}
         <div className="flex-1 overflow-y-auto overflow-x-hidden mb-6 sidebar-scrollbar">

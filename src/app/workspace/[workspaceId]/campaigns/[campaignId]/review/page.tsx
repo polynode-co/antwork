@@ -623,6 +623,8 @@ export default function CampaignReviewPage() {
   const [editPlatforms, setEditPlatforms] = React.useState<string[]>([])
   const [showAvailablePlatforms, setShowAvailablePlatforms] = React.useState(false)
   const [selectedAvailablePlatforms, setSelectedAvailablePlatforms] = React.useState<string[]>([])
+  // Track selected platform for viewing platform-specific text (key: postId, value: platform name)
+  const [selectedPlatformForView, setSelectedPlatformForView] = React.useState<Map<string, string>>(new Map())
   const [selectedPostForPreview, setSelectedPostForPreview] = React.useState<ScheduledPost | null>(null)
   const [previewPost, setPreviewPost] = React.useState<ScheduledPost | null>(null)
   const [selectedMediaUrls, setSelectedMediaUrls] = React.useState<string[] | null>(null)
@@ -942,6 +944,22 @@ export default function CampaignReviewPage() {
 
 
   // Helper function to match a post to a plan entry
+  // Helper function to get the text to display for a post (platform-specific if available)
+  const getPostText = (post: ScheduledPost): string => {
+    // If post has platform-specific texts and a platform is selected for viewing
+    if (post.platformTexts && Object.keys(post.platformTexts).length > 0) {
+      const selectedPlatform = selectedPlatformForView.get(post.id)
+      if (selectedPlatform && post.platformTexts[selectedPlatform]) {
+        return post.platformTexts[selectedPlatform]
+      }
+      // Fallback to first platform's text if no selection
+      const firstPlatform = Object.keys(post.platformTexts)[0]
+      return post.platformTexts[firstPlatform] || post.content.text
+    }
+    // Fallback to default text
+    return post.content.text
+  }
+
   const getPostPlanDetails = (post: ScheduledPost) => {
     // First, try to get plan details from the fetched plan
     if (plan && plan.posts && plan.posts.length > 0) {
@@ -1006,6 +1024,29 @@ export default function CampaignReviewPage() {
     .sort((a, b) => a.scheduledFor.getTime() - b.scheduledFor.getTime())
   
   const draftPosts = reviewPosts.filter(post => post.status === 'draft')
+
+  // Initialize platform selection for posts with platform-specific text
+  React.useEffect(() => {
+    if (reviewPosts.length === 0) return
+    
+    setSelectedPlatformForView(prev => {
+      const newMap = new Map(prev)
+      let updated = false
+      
+      reviewPosts.forEach(post => {
+        if (post.platformTexts && Object.keys(post.platformTexts).length > 0) {
+          // Only set if not already set
+          if (!newMap.has(post.id)) {
+            const firstPlatform = Object.keys(post.platformTexts)[0]
+            newMap.set(post.id, firstPlatform)
+            updated = true
+          }
+        }
+      })
+      
+      return updated ? newMap : prev
+    })
+  }, [reviewPosts.length, reviewPosts.map(p => p.id).join(',')]) // Run when posts change
 
   // Helper function to process base64 image into MediaFile
   const processBase64Image = React.useCallback((base64Data: string, mimeType: string): MediaFile => {
@@ -1167,7 +1208,8 @@ export default function CampaignReviewPage() {
         throw new Error('Brand name not found')
       }
 
-      const isRefinement = post.content.text.trim().length > 0
+      const postText = getPostText(post)
+      const isRefinement = postText.trim().length > 0
       const hasExistingMedia = post.content.mediaUrls && post.content.mediaUrls.length > 0
       const hasExistingImages = hasExistingMedia && post.content.mediaUrls!.some(url => {
         const urlLower = url.toLowerCase()
@@ -1183,7 +1225,7 @@ export default function CampaignReviewPage() {
       const refineImage = isRefinement && hasExistingImages && effectiveRefinementMode === 'image'
       const generateNewImage = !isRefinement
 
-      let refinedText = post.content.text
+      let refinedText = postText
       let newMediaFile: MediaFile | undefined
 
       // Refine or generate text
@@ -1200,7 +1242,7 @@ export default function CampaignReviewPage() {
               name: campaign?.name || 'General Content',
               description: campaign?.description || '',
             },
-            existingContent: isRefinement ? post.content.text : undefined,
+            existingContent: isRefinement ? postText : undefined,
             refinementPrompt: isRefinement ? prompt : undefined,
             format: generateNewImage ? ['Text+Image'] : ['Text-only'],
           })
@@ -1393,9 +1435,10 @@ export default function CampaignReviewPage() {
         toast.success('Refined image generated! Review and accept or discard it.')
       } else if (refineText) {
         // Text refinement - store suggestions for inline review
-        const chunks = createTextDiff(post.content.text, refinedText)
+        const postTextForRefinement = getPostText(post)
+        const chunks = createTextDiff(postTextForRefinement, refinedText)
         const suggestionsData = {
-          original: post.content.text,
+          original: postTextForRefinement,
           refined: refinedText,
           chunks
         }
@@ -1435,13 +1478,14 @@ export default function CampaignReviewPage() {
         
         // If there are media changes, save those immediately
         if (finalMediaUrls.length > 0 && JSON.stringify(finalMediaUrls) !== JSON.stringify(post.content.mediaUrls || [])) {
+          const postTextForUpdate = getPostText(post)
           const updateResponse = await fetch('/api/posts/update', {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
               postId: post.id,
               content: {
-                text: post.content.text, // Keep original text
+                text: postTextForUpdate, // Keep original text
                 mediaUrls: finalMediaUrls
               },
               scheduledFor: post.scheduledFor.toISOString(),
@@ -1904,6 +1948,16 @@ export default function CampaignReviewPage() {
         content.mediaUrls = mediaUrls
       }
 
+      // If post has platform-specific texts, update the text for the currently selected platform
+      let platformTexts: Record<string, string> | undefined
+      if (editingPost.platformTexts && Object.keys(editingPost.platformTexts).length > 0) {
+        const selectedPlatform = selectedPlatformForView.get(editingPost.id)
+        if (selectedPlatform) {
+          platformTexts = { ...editingPost.platformTexts }
+          platformTexts[selectedPlatform] = editContent.trim()
+        }
+      }
+
       const response = await fetch('/api/posts/update', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
@@ -1912,6 +1966,7 @@ export default function CampaignReviewPage() {
           content,
           scheduledFor: scheduledDateTime.toISOString(),
           platforms: editPlatforms,
+          platformTexts: platformTexts,
           userId: user.uid
         })
       })
@@ -2039,10 +2094,26 @@ export default function CampaignReviewPage() {
       // Only initialize if not already editing this post
       if (editingPost?.id !== selectedPost.id) {
         setEditingPost(selectedPost)
+        
+        // Initialize platform selection for viewing if post has platform-specific texts
+        if (selectedPost.platformTexts && Object.keys(selectedPost.platformTexts).length > 0) {
+          const platformNames = Object.keys(selectedPost.platformTexts)
+          const currentSelection = selectedPlatformForView.get(selectedPost.id)
+          if (!currentSelection && platformNames.length > 0) {
+            // Set first platform as default selection
+            setSelectedPlatformForView(prev => {
+              const newMap = new Map(prev)
+              newMap.set(selectedPost.id, platformNames[0])
+              return newMap
+            })
+          }
+        }
+        
         // Check if there are text suggestions - if so, use editable text (includes proposed changes)
-        // Otherwise use original text
+        // Otherwise use platform-specific text if available, or default text
         const editableText = buildEditableText(selectedPost.id)
-        setEditContent(editableText ?? selectedPost.content.text)
+        const postText = getPostText(selectedPost)
+        setEditContent(editableText ?? postText)
         setKeptMediaUrls(selectedPost.content.mediaUrls || [])
         setNewMediaFiles([])
         setIsSaved(false)
@@ -2098,9 +2169,10 @@ export default function CampaignReviewPage() {
           setKeptMediaUrls(selectedPost.content.mediaUrls || [])
           
           // Only update editingPost if content text changed (not just mediaUrls)
-          if (editContent !== selectedPost.content.text) {
+          const postText = getPostText(selectedPost)
+          if (editContent !== postText) {
             setEditingPost(selectedPost)
-            setEditContent(selectedPost.content.text)
+            setEditContent(postText)
           }
         }
       }
@@ -2173,7 +2245,7 @@ export default function CampaignReviewPage() {
     
     const editableText = buildEditableText(editingPost.id)
     if (editableText !== null && editableText !== '') {
-      const originalText = editingPost.content.text
+      const originalText = getPostText(editingPost)
       // Only sync if editContent matches original (suggestions just loaded)
       // This ensures we don't overwrite user edits or interfere with accept/discard operations
       if (editContent === originalText) {
@@ -2181,6 +2253,21 @@ export default function CampaignReviewPage() {
       }
     }
   }, [editingPost?.id, textSuggestionsSerialized, buildEditableText]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Sync editContent when platform selection changes for viewing platform-specific text
+  React.useEffect(() => {
+    if (!editingPost || !editingPost.platformTexts) return
+    
+    const selectedPlatform = selectedPlatformForView.get(editingPost.id)
+    if (selectedPlatform && editingPost.platformTexts[selectedPlatform]) {
+      const platformText = editingPost.platformTexts[selectedPlatform]
+      const editableText = buildEditableText(editingPost.id)
+      
+      // Always update to platform-specific text when platform selection changes
+      // This allows users to switch between platform texts while editing
+      setEditContent(platformText)
+    }
+  }, [selectedPlatformForView, editingPost?.id, editingPost?.platformTexts, buildEditableText]) // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!campaign || !currentWorkspace) {
     return (
@@ -3046,33 +3133,73 @@ export default function CampaignReviewPage() {
                       {/* Platform Selection - Above Post Text Box */}
                       <div className="mb-3">
                         {editingPost?.id === post.id ? (
-                          <div className="flex flex-wrap gap-2 items-center justify-between">
-                            <div className="flex flex-wrap gap-2 items-center">
-                              {editPlatforms.map((platformOrId) => {
-                              const account = socialAccounts.find(acc => acc.id === platformOrId || acc.platform === platformOrId)
-                              if (!account) return null
-                              
-                              return (
-                                <div key={account.id} className="relative group">
-                                    <ConnectedSocialAccount
-                                      account={account}
-                                      size="sm"
-                                      showConnectedDate={false}
-                                      hideAccountInfo={true}
-                                    selectable={false}
-                                    />
-                                    <button
-                                      onClick={() => {
-                                      setEditPlatforms(prev => prev.filter(p => p !== platformOrId && p !== account.platform))
-                                    }}
-                                    className="absolute -top-1 -right-1 w-4 h-4 bg-red-500 text-white rounded-full flex items-center justify-center text-xs opacity-0 group-hover:opacity-100 transition-opacity"
-                                    title="Remove platform"
-                                  >
-                                      ×
-                                    </button>
-                                  </div>
-                              )
-                            })}
+                          <div className="space-y-3">
+                            {/* Platform editing controls */}
+                            <div className="flex flex-wrap gap-2 items-center justify-between">
+                              <div className="flex flex-wrap gap-2 items-center">
+                                {editPlatforms.map((platformOrId) => {
+                                const account = socialAccounts.find(acc => acc.id === platformOrId || acc.platform === platformOrId)
+                                if (!account) return null
+                                
+                                // Check if post has platform-specific texts and if this platform is selected for viewing
+                                const hasPlatformTexts = post.platformTexts && Object.keys(post.platformTexts).length > 0
+                                const platformNames = hasPlatformTexts ? Object.keys(post.platformTexts || {}) : []
+                                const selectedPlatform = selectedPlatformForView.get(post.id) || (platformNames.length > 0 ? platformNames[0] : null)
+                                const platformKey = account.platform.toLowerCase()
+                                const isSelectedForView = hasPlatformTexts && selectedPlatform === platformKey
+                                
+                                return (
+                                  <div key={account.id} className="relative group">
+                                      <button
+                                        type="button"
+                                        onClick={(e) => {
+                                          e.preventDefault()
+                                          e.stopPropagation()
+                                          // Only allow selection if post has platform-specific texts
+                                          if (hasPlatformTexts && platformNames.includes(platformKey)) {
+                                            setSelectedPlatformForView(prev => {
+                                              const newMap = new Map(prev)
+                                              newMap.set(post.id, platformKey)
+                                              return newMap
+                                            })
+                                          }
+                                        }}
+                                        className={cn(
+                                          "relative transition-all rounded-lg p-1 cursor-pointer",
+                                          isSelectedForView
+                                            ? "ring-2 ring-palette-gold shadow-md scale-105 bg-palette-gold/10"
+                                            : hasPlatformTexts && platformNames.includes(platformKey)
+                                            ? "opacity-70 hover:opacity-100 hover:ring-1 hover:ring-palette-gold/50"
+                                            : ""
+                                        )}
+                                        title={hasPlatformTexts && platformNames.includes(platformKey) 
+                                          ? `View ${account.platform} optimized text` 
+                                          : account.accountName || account.platform}
+                                      >
+                                        <div style={{ pointerEvents: 'none' }}>
+                                          <ConnectedSocialAccount
+                                            account={account}
+                                            size="sm"
+                                            showConnectedDate={false}
+                                            hideAccountInfo={true}
+                                            selectable={false}
+                                          />
+                                        </div>
+                                      </button>
+                                      <button
+                                        onClick={(e) => {
+                                          e.preventDefault()
+                                          e.stopPropagation()
+                                          setEditPlatforms(prev => prev.filter(p => p !== platformOrId && p !== account.platform))
+                                        }}
+                                        className="absolute -top-1 -right-1 w-4 h-4 bg-red-500 text-white rounded-full flex items-center justify-center text-xs opacity-0 group-hover:opacity-100 transition-opacity z-10"
+                                        title="Remove platform"
+                                      >
+                                        ×
+                                      </button>
+                                    </div>
+                                )
+                              })}
                               
                             {/* Show available platforms when toggled */}
                               {showAvailablePlatforms && (() => {
@@ -3164,10 +3291,13 @@ export default function CampaignReviewPage() {
                                 <XIcon className="h-5 w-5 text-gray-600" />
                               </button>
                             )}
+                            </div>
                           </div>
                         ) : (
                           <div className="flex items-center gap-2 justify-between">
+                            {/* Platform selector for viewing platform-specific text */}
                             {(() => {
+                              // Get all accounts for this post's platforms
                               const accountMap = new Map<string, SocialAccount>()
                               
                               post.platforms.forEach(platformOrId => {
@@ -3182,15 +3312,118 @@ export default function CampaignReviewPage() {
                                 }
                               })
                               
-                              return Array.from(accountMap.values()).map((account) => (
-                                <ConnectedSocialAccount
-                                  key={account.id}
-                                  account={account}
-                                  size="sm"
-                                  showConnectedDate={false}
-                                  hideAccountInfo={true}
-                                />
-                              ))
+                              const allAccounts = Array.from(accountMap.values())
+                              
+                              // Check if post has platform-specific texts
+                              const hasPlatformTexts = post.platformTexts && Object.keys(post.platformTexts).length > 0
+                              const platformNames = hasPlatformTexts ? Object.keys(post.platformTexts || {}) : []
+                              const selectedPlatform = selectedPlatformForView.get(post.id) || (platformNames.length > 0 ? platformNames[0] : null)
+                              
+                              if (hasPlatformTexts && platformNames.length > 0) {
+                                // Show all accounts, grouped by platform, with click handlers
+                                // Group accounts by platform
+                                const accountsByPlatform = new Map<string, SocialAccount[]>()
+                                allAccounts.forEach(account => {
+                                  const platformKey = account.platform.toLowerCase()
+                                  if (platformNames.includes(platformKey)) {
+                                    if (!accountsByPlatform.has(platformKey)) {
+                                      accountsByPlatform.set(platformKey, [])
+                                    }
+                                    accountsByPlatform.get(platformKey)!.push(account)
+                                  }
+                                })
+                                
+                                return (
+                                  <div className="flex items-center gap-3 flex-wrap">
+                                    <span className="text-sm text-gray-600 font-medium whitespace-nowrap">View text for:</span>
+                                    {Array.from(accountsByPlatform.entries()).map(([platformKey, accounts]) => {
+                                      const isSelected = selectedPlatform === platformKey
+                                      
+                                      return (
+                                        <div key={platformKey} className="flex items-center gap-1">
+                                          {accounts.map((account) => (
+                                            <button
+                                              key={account.id}
+                                              type="button"
+                                              onClick={(e) => {
+                                                e.preventDefault()
+                                                e.stopPropagation()
+                                                setSelectedPlatformForView(prev => {
+                                                  const newMap = new Map(prev)
+                                                  newMap.set(post.id, platformKey)
+                                                  return newMap
+                                                })
+                                              }}
+                                              className={cn(
+                                                "relative transition-all rounded-lg p-1 cursor-pointer",
+                                                isSelected 
+                                                  ? "ring-2 ring-palette-gold shadow-md scale-105 bg-palette-gold/10" 
+                                                  : "opacity-70 hover:opacity-100 hover:ring-1 hover:ring-palette-gold/50"
+                                              )}
+                                              title={`View ${account.platform} optimized text`}
+                                            >
+                                              <div style={{ pointerEvents: 'none' }}>
+                                                <ConnectedSocialAccount
+                                                  account={account}
+                                                  size="sm"
+                                                  showConnectedDate={false}
+                                                  hideAccountInfo={true}
+                                                  selectable={false}
+                                                />
+                                              </div>
+                                            </button>
+                                          ))}
+                                        </div>
+                                      )
+                                    })}
+                                    {/* Show platform names that don't have accounts */}
+                                    {platformNames.filter(p => !accountsByPlatform.has(p)).map((platformName) => {
+                                      const isSelected = selectedPlatform === platformName
+                                      return (
+                                        <button
+                                          key={platformName}
+                                          type="button"
+                                          onClick={(e) => {
+                                            e.preventDefault()
+                                            e.stopPropagation()
+                                            setSelectedPlatformForView(prev => {
+                                              const newMap = new Map(prev)
+                                              newMap.set(post.id, platformName)
+                                              return newMap
+                                            })
+                                          }}
+                                          className={cn(
+                                            "relative transition-all rounded-lg border-2 px-3 py-1.5 cursor-pointer",
+                                            isSelected 
+                                              ? "ring-2 ring-palette-gold border-palette-gold bg-palette-gold/10 shadow-md" 
+                                              : "border-gray-300 bg-white hover:border-palette-gold/50 hover:bg-gray-50 opacity-70 hover:opacity-100"
+                                          )}
+                                          title={`View ${platformName} optimized text`}
+                                        >
+                                          <span className="text-sm font-medium text-gray-700 capitalize pointer-events-none">
+                                            {platformName}
+                                          </span>
+                                        </button>
+                                      )
+                                    })}
+                                  </div>
+                                )
+                              } else {
+                                // Fallback: show all accounts (non-clickable when no platformTexts)
+                                return (
+                                  <div className="flex items-center gap-2 flex-wrap">
+                                    {allAccounts.map((account) => (
+                                      <ConnectedSocialAccount
+                                        key={account.id}
+                                        account={account}
+                                        size="sm"
+                                        showConnectedDate={false}
+                                        hideAccountInfo={true}
+                                      />
+                                    ))}
+                                  </div>
+                                )
+                              }
                             })()}
                           </div>
                         )}
@@ -3203,7 +3436,8 @@ export default function CampaignReviewPage() {
                                 {(() => {
                                   const isGenerating = isGeneratingAI.get(post.id) || false
                                   const refinementMode = refinementModes.get(post.id)
-                                  const hasExistingText = post.content.text.trim().length > 0
+                                  const postTextForRefinement = getPostText(post)
+                                  const hasExistingText = postTextForRefinement.trim().length > 0
                                   // Show skeleton when generating and refining text (not image refinement)
                                   const isRefiningText = isGenerating && hasExistingText && refinementMode !== 'image'
                                   
@@ -3804,15 +4038,18 @@ export default function CampaignReviewPage() {
                             </>
                           ) : (
                             <>
-                              <div className="mb-3 border border-gray-300 bg-gray-100 rounded-lg p-4 pr-0 relative">
+                              <div 
+                                key={`post-text-${post.id}-${selectedPlatformForView.get(post.id) || 'default'}`}
+                                className="mb-3 border border-gray-300 bg-gray-100 rounded-lg p-4 pr-0 relative"
+                              >
                                 <div className="post-textarea-scrollbar min-h-[350px] max-h-[350px] overflow-y-auto pr-6">
                                   <p className="text-palette-navy text-base md:text-sm whitespace-pre-wrap leading-relaxed">
-                                    {renderBoldText(post.content.text)}
+                                    {renderBoldText(getPostText(post))}
                                   </p>
                                 </div>
                                 <div className="absolute bottom-0 right-0 text-sm text-gray-600 pr-1 bg-gray-100 px-1">
-                                  <span className={post.content.text.length > 3000 ? 'text-red-600' : ''}>
-                                    {post.content.text.length} / 3000
+                                  <span className={getPostText(post).length > 3000 ? 'text-red-600' : ''}>
+                                    {getPostText(post).length} / 3000
                                   </span>
                                 </div>
                               </div>
