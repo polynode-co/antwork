@@ -100,37 +100,37 @@ export function MediaPreviewDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="bg-white border-gray-300 max-w-5xl max-h-[90vh] p-0">
-        <div className="relative flex flex-col h-full max-h-[90vh]">
+      <DialogContent className="!w-auto !max-w-[95vw] !max-h-[95vh] bg-white border-gray-300 p-0 gap-0" style={{ display: 'flex', flexDirection: 'column' }}>
+        <div className="relative flex flex-col">
           {/* Header */}
-          <div className="flex items-center justify-between p-4 border-b border-gray-200">
+          <div className="flex items-center justify-between p-4 border-b border-gray-200 flex-shrink-0">
             <span className="text-sm font-medium text-gray-700">
               Media {currentIndex + 1} of {mediaUrls.length}
             </span>
           </div>
 
           {/* Media Content */}
-          <div className="relative flex-1 flex items-center justify-center bg-black/5 p-4 min-h-[400px]">
+          <div className="relative flex items-center justify-center bg-black/5 p-4 min-w-0">
             {isVideo ? (
-              <div className="relative w-full max-w-full max-h-[calc(90vh-120px)] flex items-center justify-center">
+              <div className="relative max-w-[90vw] max-h-[calc(95vh-180px)] flex items-center justify-center">
                 <video
                   src={currentMedia}
                   controls
-                  className="max-w-full max-h-full rounded-lg"
+                  className="max-w-full max-h-[calc(95vh-180px)] rounded-lg"
                   autoPlay
                 >
                   Your browser does not support the video tag.
                 </video>
               </div>
             ) : displayAsImage ? (
-              <div className="relative w-full h-full flex items-center justify-center">
-                <Image
+              <div className="relative flex items-center justify-center">
+                <img
                   src={getImageUrl(currentMedia)}
                   alt={`Media ${currentIndex + 1}`}
-                  width={1200}
-                  height={1200}
-                  className="object-contain max-w-full max-h-[calc(90vh-120px)] rounded-lg"
-                  unoptimized
+                  className="max-w-[90vw] max-h-[calc(95vh-180px)] w-auto h-auto rounded-lg object-contain"
+                  style={{ 
+                    display: 'block'
+                  }}
                   onError={(e) => {
                     const target = e.target as HTMLImageElement
                     target.style.display = 'none'
@@ -177,7 +177,7 @@ export function MediaPreviewDialog({
 
           {/* Thumbnail Strip */}
           {hasMultiple && (
-            <div className="p-4 border-t border-gray-200 bg-gray-50">
+            <div className="p-4 border-t border-gray-200 bg-gray-50 flex-shrink-0">
               <div className="flex items-center gap-2 overflow-x-auto scrollbar-hide">
                 {mediaUrls.map((url, index) => {
                   const isCurrent = index === currentIndex

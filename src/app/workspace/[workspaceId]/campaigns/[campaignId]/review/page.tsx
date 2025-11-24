@@ -4256,14 +4256,21 @@ export default function CampaignReviewPage() {
               </Card>
               
               {/* Media Management - Always visible when post is selected */}
-              {selectedPostId === post.id && (
-                <div className="mt-4 mb-3">
-                  <div className="flex flex-wrap gap-2 items-center">
-                    {/* Use keptMediaUrls if editing, otherwise use post.content.mediaUrls */}
-                    {(() => {
-                      const currentMediaUrls = editingPost?.id === post.id && keptMediaUrls.length > 0
-                        ? keptMediaUrls
-                        : (post.content.mediaUrls || [])
+              {selectedPostId === post.id && (() => {
+                const decision = getPostReviewDecision(post.id)
+                const isMarkedForApproval = isPostMarkedForApproval(post.id)
+                const isMarkedAsDraft = isPostMarkedAsDraft(post.id)
+                const isMarkedForDiscard = isPostMarkedForDiscard(post.id)
+                const hasDecision = !!decision
+                
+                return (
+                  <div className="mt-4 mb-3">
+                    <div className="flex gap-2 items-center overflow-x-auto scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-transparent" style={{ scrollbarWidth: 'thin' }}>
+                      {/* Use keptMediaUrls if editing, otherwise use post.content.mediaUrls */}
+                      {(() => {
+                        const currentMediaUrls = editingPost?.id === post.id && keptMediaUrls.length > 0
+                          ? keptMediaUrls
+                          : (post.content.mediaUrls || [])
                       
                       // Check if we're in image refinement mode for this post
                       const currentRefinementMode = refinementModes.get(post.id)
@@ -4283,7 +4290,7 @@ export default function CampaignReviewPage() {
                         })
                         
                         return (
-                          <>
+                          <div className="flex gap-2 items-center flex-shrink-0">
                             {imageUrls.map((url, index) => {
                               const isSelected = url === selectedImageUrl
                               return (
@@ -4380,45 +4387,47 @@ export default function CampaignReviewPage() {
                                 </div>
                               )
                             })}
-                          </>
+                          </div>
                         )
                       }
                       
                       // Normal mode - show media with drag and drop if editing
                       if (editingPost?.id === post.id && currentMediaUrls.length > 0) {
                         return (
-                          <DndContext
-                            sensors={sensors}
-                            collisionDetection={closestCenter}
-                            onDragEnd={(event) => handleMediaDragEnd(event, keptMediaUrls, setKeptMediaUrls)}
-                          >
-                            <SortableContext items={keptMediaUrls} strategy={horizontalListSortingStrategy}>
-                              {keptMediaUrls.map((url, index) => (
-                                <SortableMediaItem
-                                  key={url}
-                                  url={url}
-                                  index={index}
-                                  isEditing={true}
-                                  isImageRefinementMode={false}
-                                  onClick={() => {
-                                    const clickedIndex = keptMediaUrls.indexOf(url)
-                                    setSelectedMediaUrls(keptMediaUrls)
-                                    setSelectedMediaIndex(clickedIndex >= 0 ? clickedIndex : 0)
-                                  }}
-                                  onRemove={() => {
-                                    setKeptMediaUrls(prev => prev.filter((_, i) => i !== index))
-                                  }}
-                                />
-                              ))}
-                            </SortableContext>
-                          </DndContext>
+                          <div className="flex gap-2 items-center flex-shrink-0">
+                            <DndContext
+                              sensors={sensors}
+                              collisionDetection={closestCenter}
+                              onDragEnd={(event) => handleMediaDragEnd(event, keptMediaUrls, setKeptMediaUrls)}
+                            >
+                              <SortableContext items={keptMediaUrls} strategy={horizontalListSortingStrategy}>
+                                {keptMediaUrls.map((url, index) => (
+                                  <SortableMediaItem
+                                    key={url}
+                                    url={url}
+                                    index={index}
+                                    isEditing={true}
+                                    isImageRefinementMode={false}
+                                    onClick={() => {
+                                      const clickedIndex = keptMediaUrls.indexOf(url)
+                                      setSelectedMediaUrls(keptMediaUrls)
+                                      setSelectedMediaIndex(clickedIndex >= 0 ? clickedIndex : 0)
+                                    }}
+                                    onRemove={() => {
+                                      setKeptMediaUrls(prev => prev.filter((_, i) => i !== index))
+                                    }}
+                                  />
+                                ))}
+                              </SortableContext>
+                            </DndContext>
+                          </div>
                         )
                       }
                       
                       // Non-editing mode - show read-only media
                       if (currentMediaUrls.length > 0) {
                         return (
-                          <>
+                          <div className="flex gap-2 items-center flex-shrink-0">
                             {currentMediaUrls.map((url, index) => {
                               const pathMatch = url.match(/\/o\/(.+?)(\?|$)/) || url.match(/storage\.googleapis\.com\/(.+?)(\?|$)/)
                               const path = pathMatch ? decodeURIComponent(pathMatch[1]) : url
@@ -4475,7 +4484,7 @@ export default function CampaignReviewPage() {
                                 </div>
                               )
                             })}
-                          </>
+                          </div>
                         )
                       }
                       
@@ -4483,7 +4492,9 @@ export default function CampaignReviewPage() {
                     })()}
                     
                     {/* New Media Files - only show when editing */}
-                    {editingPost?.id === post.id && newMediaFiles.map((file, index) => (
+                    {editingPost?.id === post.id && (
+                      <div className="flex gap-2 items-center flex-shrink-0">
+                        {newMediaFiles.map((file, index) => (
                       <div key={`new-${index}`} className="relative group">
                         <div className="w-24 h-24 rounded-lg border border-gray-300 bg-gray-50 overflow-hidden">
                           {file.preview ? (
@@ -4514,7 +4525,9 @@ export default function CampaignReviewPage() {
                           <XIcon className="h-4 w-4" />
                         </button>
                       </div>
-                    ))}
+                        ))}
+                      </div>
+                    )}
                     
                     {/* Upload Button - Always visible when post is selected */}
                     <button
@@ -4532,15 +4545,24 @@ export default function CampaignReviewPage() {
                         }
                         setMediaSelectionDialogOpen(true)
                       }}
-                      className="w-24 h-24 rounded-lg border-2 border-dashed border-gray-300 bg-gray-50 hover:border-purple-400 hover:bg-purple-50 transition-all duration-200 flex items-center justify-center group"
+                      className={cn(
+                        "w-24 h-24 rounded-lg border-2 border-dashed transition-all duration-200 flex items-center justify-center group flex-shrink-0",
+                        hasDecision
+                          ? "border-gray-200 bg-gray-100 cursor-not-allowed"
+                          : "border-gray-300 bg-gray-50 hover:border-purple-400 hover:bg-purple-50"
+                      )}
                       aria-label="Add media"
-                      disabled={isAutoSaving && newMediaFiles.length > 0}
+                      disabled={hasDecision || (isAutoSaving && newMediaFiles.length > 0)}
                     >
-                      <Upload className="w-6 h-6 text-gray-400 group-hover:text-purple-500 transition-colors" />
+                      <Upload className={cn(
+                        "w-6 h-6 transition-colors",
+                        hasDecision ? "text-gray-300" : "text-gray-400 group-hover:text-purple-500"
+                      )} />
                     </button>
                   </div>
                 </div>
-              )}
+                )
+              })()}
               
               {/* AI Prompt Input Component */}
               <div className="mt-4">
@@ -4783,7 +4805,7 @@ export default function CampaignReviewPage() {
       )}
 
       {/* Media Selection Dialog */}
-      {currentWorkspace && editingPost && (
+      {currentWorkspace && (
         <MediaSelectionDialog
           open={mediaSelectionDialogOpen}
           onOpenChange={setMediaSelectionDialogOpen}
