@@ -8,10 +8,11 @@ interface CampaignGenerationOverlayProps {
   totalPosts: number
   currentCount: number
   message?: string
+  title?: string
   onCancel?: () => void
 }
 
-export function CampaignGenerationOverlay({ open, totalPosts, currentCount, message, onCancel }: CampaignGenerationOverlayProps) {
+export function CampaignGenerationOverlay({ open, totalPosts, currentCount, message, title, onCancel }: CampaignGenerationOverlayProps) {
   if (!open) return null
 
   const safeTotal = Math.max(1, totalPosts || 1)
@@ -34,7 +35,7 @@ export function CampaignGenerationOverlay({ open, totalPosts, currentCount, mess
               </div>
             </div>
 
-            <h2 className="text-lg font-semibold text-palette-navy mb-2">Generating Campaign Posts</h2>
+            <h2 className="text-lg font-semibold text-palette-navy mb-2">{title || 'Generating Campaign Posts'}</h2>
             <p className="text-sm text-gray-600 mb-4">
               {message || `Creating ${clampedCount} of ${safeTotal} post${safeTotal === 1 ? '' : 's'}...`}
             </p>

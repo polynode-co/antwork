@@ -17,7 +17,7 @@ interface BulkActionConfirmationDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   onConfirm: () => void | Promise<void>
-  action: 'approve' | 'discard'
+  action: 'approve' | 'discard' | 'clear'
   count: number
   isProcessing?: boolean
 }
@@ -37,10 +37,13 @@ export function BulkActionConfirmationDialog({
   }
 
   const isApprove = action === 'approve'
+  const isClear = action === 'clear'
   const postText = count === 1 ? 'post' : 'posts'
-  const actionTextCapitalized = isApprove ? 'Approve' : 'Discard'
+  const actionTextCapitalized = isApprove ? 'Approve' : isClear ? 'Clear' : 'Discard'
   const description = isApprove
     ? `Are you sure you want to approve all ${count} pending ${postText}?`
+    : isClear
+    ? `Are you sure you want to clear all ${count} ${postText}? This will remove their approval/discard status.`
     : `Are you sure you want to mark all ${count} pending ${postText} as discarded?`
 
   return (
@@ -50,6 +53,8 @@ export function BulkActionConfirmationDialog({
           <AlertDialogTitle className="flex items-center gap-2 text-lg font-semibold text-palette-navy">
             {isApprove ? (
               <CheckCircle2 className="h-5 w-5 text-green-600" />
+            ) : isClear ? (
+              <XCircle className="h-5 w-5 text-gray-600" />
             ) : (
               <XCircle className="h-5 w-5 text-red-600" />
             )}
@@ -72,6 +77,8 @@ export function BulkActionConfirmationDialog({
             className={
               isApprove
                 ? 'bg-green-600 text-white hover:bg-green-700 focus:ring-green-600'
+                : isClear
+                ? 'bg-gray-600 text-white hover:bg-gray-700 focus:ring-gray-600'
                 : 'bg-red-600 text-white hover:bg-red-700 focus:ring-red-600'
             }
           >

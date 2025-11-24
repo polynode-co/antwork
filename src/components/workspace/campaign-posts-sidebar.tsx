@@ -1,7 +1,7 @@
 'use client'
 
 import React from 'react'
-import { Calendar, CheckCircle2, XCircle, FileText, CheckCheck, ArrowLeft, Sparkles, Plus } from 'lucide-react'
+import { Calendar, CheckCircle2, XCircle, FileText, CheckCheck, ArrowLeft, Sparkles, Plus, RotateCcw } from 'lucide-react'
 import { ScheduledPost } from '@/types/database'
 import { Button } from '@/components/ui/button'
 
@@ -35,7 +35,9 @@ export interface CampaignPostsSidebarProps {
   // Bulk operations
   onApproveAll?: () => void
   onDiscardAll?: () => void
+  onClearAll?: () => void
   pendingPostsCount?: number
+  postsWithDecisionsCount?: number
   // Add post button for plan page
   onAddPost?: () => void
 }
@@ -59,7 +61,9 @@ export function CampaignPostsSidebar({
   onViewChange,
   onApproveAll,
   onDiscardAll,
+  onClearAll,
   pendingPostsCount = 0,
+  postsWithDecisionsCount = 0,
   onAddPost,
 }: CampaignPostsSidebarProps) {
   const sortedPosts = [...posts].sort((a, b) => {
@@ -177,26 +181,39 @@ export function CampaignPostsSidebar({
 
         {/* Bulk Operations (for plan page) - Always visible, below Add Post */}
         {showNavigation && onApproveAll && onDiscardAll && (
-          <div className="mb-4 flex gap-2">
-            <Button
-              onClick={onApproveAll}
-              size="sm"
-              disabled={pendingPostsCount === 0}
-              className="flex-1 bg-green-600 hover:bg-green-700 text-white text-sm h-9 disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              <CheckCircle2 className="h-4 w-4 mr-2" />
-              Approve All ({pendingPostsCount})
-            </Button>
-            <Button
-              onClick={onDiscardAll}
-              size="sm"
-              variant="destructive"
-              disabled={pendingPostsCount === 0}
-              className="flex-1 bg-red-600 hover:bg-red-700 text-white text-sm h-9 disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              <XCircle className="h-4 w-4 mr-2" />
-              Discard All ({pendingPostsCount})
-            </Button>
+          <div className="mb-4 space-y-2">
+            <div className="flex gap-2">
+              <Button
+                onClick={onApproveAll}
+                size="sm"
+                disabled={pendingPostsCount === 0}
+                className="flex-1 bg-green-600 hover:bg-green-700 text-white text-sm h-9 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                <CheckCircle2 className="h-4 w-4 mr-2" />
+                Approve All ({pendingPostsCount})
+              </Button>
+              <Button
+                onClick={onDiscardAll}
+                size="sm"
+                variant="destructive"
+                disabled={pendingPostsCount === 0}
+                className="flex-1 bg-red-600 hover:bg-red-700 text-white text-sm h-9 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                <XCircle className="h-4 w-4 mr-2" />
+                Discard All ({pendingPostsCount})
+              </Button>
+            </div>
+            {onClearAll && (
+              <Button
+                onClick={onClearAll}
+                size="sm"
+                disabled={postsWithDecisionsCount === 0}
+                className="w-full bg-gray-600 hover:bg-gray-700 text-white text-sm h-9 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                <RotateCcw className="h-4 w-4 mr-2" />
+                Clear All ({postsWithDecisionsCount})
+              </Button>
+            )}
           </div>
         )}
 

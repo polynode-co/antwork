@@ -3,6 +3,7 @@ import { getAdminDb, admin } from '@/lib/firebase-admin';
 import { VertexAI } from '@google-cloud/vertexai';
 import { Campaign, BrandDNA } from '@/types/database';
 import { getPlatformSpecs } from '@/lib/platforms/common/media-specs';
+import { retryWithBackoff } from '@/lib/utils/retry';
 
 const adminDb = getAdminDb();
 
@@ -129,33 +130,119 @@ Generate the optimized guidelines for ${platformName} that maintain strict brand
       model: 'gemini-2.5-flash',
     });
 
-    const result = await model.generateContent({
-      contents: [{ role: 'user', parts: [{ text: prompt }] }],
-      generationConfig: {
-        temperature: 0.7,
-        maxOutputTokens: 500,
-        topP: 0.95,
-        topK: 40,
+    // Use retry logic to handle rate limiting (429 errors)
+    const result = await retryWithBackoff(
+      async () => {
+        return await model.generateContent({
+          contents: [{ role: 'user', parts: [{ text: prompt }] }],
+          generationConfig: {
+            temperature: 0.7,
+            maxOutputTokens: 500,
+            topP: 0.95,
+            topK: 40,
+            responseMimeType: 'application/json', // Force JSON response to reduce parsing issues
+          },
+        });
       },
-    });
+      {
+        maxRetries: 5,
+        initialDelayMs: 2000, // Start with 2 second delay
+        maxDelayMs: 60000, // Max 60 seconds between retries
+        backoffMultiplier: 2.5,
+        retryableErrors: (error: unknown) => {
+          if (error instanceof Error) {
+            const message = error.message.toLowerCase();
+            return (
+              message.includes('429') ||
+              message.includes('rate limit') ||
+              message.includes('resource exhausted') ||
+              message.includes('too many requests') ||
+              message.includes('500') ||
+              message.includes('503') ||
+              message.includes('502')
+            );
+          }
+          return false;
+        },
+      }
+    );
 
     const response = result.response;
     const text = response.candidates?.[0]?.content?.parts?.[0]?.text || '';
     
-    // Parse JSON response
+    // Parse JSON response with robust parsing
     let guidelines: PlatformGuidelines;
     try {
-      // Try to extract JSON from response (might have markdown code blocks)
-      const jsonMatch = text.match(/\{[\s\S]*\}/);
-      if (jsonMatch) {
-        guidelines = JSON.parse(jsonMatch[0]);
-      } else {
-        guidelines = JSON.parse(text);
+      // Clean the text: remove markdown code blocks
+      let jsonText = text.trim();
+      
+      // Remove markdown code block markers (```json ... ```)
+      jsonText = jsonText.replace(/^```json\s*/i, '');
+      jsonText = jsonText.replace(/^```\s*/i, '');
+      jsonText = jsonText.replace(/\s*```$/i, '');
+      jsonText = jsonText.trim();
+      
+      // Extract JSON object - find content between first { and last }
+      const firstBrace = jsonText.indexOf('{');
+      const lastBrace = jsonText.lastIndexOf('}');
+      
+      if (firstBrace >= 0 && lastBrace > firstBrace) {
+        jsonText = jsonText.substring(firstBrace, lastBrace + 1);
       }
+      
+      // Fix common JSON issues
+      // 1. Remove trailing commas before closing braces/brackets
+      jsonText = jsonText.replace(/,(\s*[}\]])/g, '$1');
+      
+      // 2. Fix unterminated strings in arrays - look for patterns like ["value1", "value2 where value2 is missing closing quote
+      // This regex finds array values that might be unterminated
+      jsonText = jsonText.replace(/(\[[^\]]*?)(["'])([^"',\]]+?)(\s*[,}\]])/g, (match, before, quote, value, after) => {
+        // Check if this looks like an unterminated string (has opening quote but value doesn't end with quote)
+        const beforeEndsWithQuote = before.endsWith(quote);
+        if (beforeEndsWithQuote && !value.includes(quote)) {
+          // This is likely an unterminated string, close it
+          return `${before}${quote}${value}${quote}${after}`;
+        }
+        return match;
+      });
+      
+      // 3. Try to fix incomplete JSON by finding the last valid structure
+      // Count braces to find where the JSON might be cut off
+      let openBraces = 0;
+      let openBrackets = 0;
+      let lastValidIndex = jsonText.length - 1;
+      
+      for (let i = 0; i < jsonText.length; i++) {
+        if (jsonText[i] === '{') openBraces++;
+        if (jsonText[i] === '}') openBraces--;
+        if (jsonText[i] === '[') openBrackets++;
+        if (jsonText[i] === ']') openBrackets--;
+        
+        // If we've closed all structures, this might be a valid end point
+        if (openBraces === 0 && openBrackets === 0 && i < jsonText.length - 1) {
+          lastValidIndex = i;
+          break;
+        }
+      }
+      
+      // If we found a valid end point before the actual end, use it
+      if (lastValidIndex < jsonText.length - 1) {
+        const testText = jsonText.substring(0, lastValidIndex + 1);
+        try {
+          JSON.parse(testText);
+          jsonText = testText;
+        } catch {
+          // Keep original if test fails
+        }
+      }
+      
+      // Parse the cleaned JSON
+      guidelines = JSON.parse(jsonText);
     } catch (parseError) {
       console.error(`Failed to parse guidelines for ${platform}:`, parseError);
-      console.error('Response text:', text);
-      // Return base guidelines as fallback
+      console.error('Response text:', text.substring(0, 500));
+      
+      // Return base guidelines as fallback - don't retry parsing as it's likely malformed
       return baseGuidelines;
     }
 
@@ -250,18 +337,27 @@ export async function POST(
     // Generate guidelines for each platform
     const platformGuidelines: Record<string, PlatformGuidelines> = {};
     
-    // Generate guidelines in parallel for all platforms
-    const guidelinePromises = platforms.map(async (platform: string) => {
+    // Generate guidelines with staggered delays to avoid rate limiting
+    // Process platforms sequentially with delays instead of all at once
+    const results = [];
+    for (let i = 0; i < platforms.length; i++) {
+      const platform = platforms[i];
+      
+      // Add staggered delay to prevent rate limiting (except for first platform)
+      if (i > 0) {
+        const staggerDelay = i * 2000; // 2 seconds between each platform
+        console.log(`⏳ Staggering platform ${platform} request by ${staggerDelay}ms to prevent rate limiting`);
+        await new Promise(resolve => setTimeout(resolve, staggerDelay));
+      }
+      
       const guidelines = await generatePlatformGuidelines(
         platform,
         campaign,
         brandDna,
         baseGuidelines
       );
-      return { platform, guidelines };
-    });
-
-    const results = await Promise.all(guidelinePromises);
+      results.push({ platform, guidelines });
+    }
     
     // Build the platformGuidelines object
     results.forEach(({ platform, guidelines }) => {

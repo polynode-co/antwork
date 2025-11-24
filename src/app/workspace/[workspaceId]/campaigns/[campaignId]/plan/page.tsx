@@ -52,6 +52,8 @@ import {
 } from '@/components/ui/alert-dialog'
 import { BulkActionConfirmationDialog } from '@/components/ui/bulk-action-confirmation-dialog'
 import { isMediaRequired, getRequiredMediaTypes, getPlatformSpecs } from '@/lib/platforms/common/media-specs'
+import { Calendar as CalendarComponent } from '@/components/ui/calendar'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 
 interface PlannedPost {
   scheduledFor: string
@@ -315,10 +317,9 @@ export default function CampaignPlanPage() {
   const [saving, setSaving] = useState(false)
   const [plan, setPlan] = useState<CampaignPlan | null>(null)
   const [campaign, setCampaign] = useState<Campaign | null>(null)
-  const [editingDateTime, setEditingDateTime] = useState<{ postIndex: number; field: 'date' | 'time' } | null>(null)
-  const [editDateTimeValue, setEditDateTimeValue] = useState<string>('')
   const [generatingPosts, setGeneratingPosts] = useState(false)
   const [generationProgress, setGenerationProgress] = useState({ current: 0, total: 0 })
+  const [generatingPlan, setGeneratingPlan] = useState(false)
   const [planApproved, setPlanApproved] = useState(false)
   const hasLoadedPlan = React.useRef(false)
   const [postDecisions, setPostDecisions] = useState<Map<number, 'accept' | 'discard'>>(new Map())
@@ -330,7 +331,7 @@ export default function CampaignPlanPage() {
   const [currentView, setCurrentView] = React.useState<'summary' | 'calendar' | 'post'>('summary')
   const [, setIsAutoSaving] = React.useState(false)
   const [, setIsSaved] = React.useState(false)
-  const [bulkActionDialog, setBulkActionDialog] = React.useState<{ open: boolean; action: 'approve' | 'discard'; count: number }>({ open: false, action: 'approve', count: 0 })
+  const [bulkActionDialog, setBulkActionDialog] = React.useState<{ open: boolean; action: 'approve' | 'discard' | 'clear'; count: number }>({ open: false, action: 'approve', count: 0 })
   const autosaveTimeoutRef = React.useRef<NodeJS.Timeout | null>(null)
   const lastSavedStateRef = React.useRef<string>('')
   
@@ -475,6 +476,7 @@ export default function CampaignPlanPage() {
                 theme: Array.isArray(post.theme) ? post.theme[0] || '' : post.theme || '',
                 primaryPurpose: Array.isArray(post.primaryPurpose) ? post.primaryPurpose[0] || '' : post.primaryPurpose || '',
                 toneOfVoice: Array.isArray(post.toneOfVoice) ? post.toneOfVoice[0] || '' : post.toneOfVoice || '',
+                format: Array.isArray(post.format) ? post.format[0] || '' : post.format || '',
                 includeHashtags: typeof post.includeHashtags === 'boolean' ? post.includeHashtags : undefined,
               }))
             }
@@ -530,56 +532,72 @@ export default function CampaignPlanPage() {
           // Get platforms from campaign settings or default
           const platforms = (campaign.settings?.platforms as string[] | undefined) || ['x', 'linkedin']
           
+          setGeneratingPlan(true)
           setLoading(true)
-          const generateResponse = await fetch(`/api/campaigns/${campaignId}/plan`, {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({
-              userId: user.uid,
-              workspaceId,
-              platforms,
-            }),
-          })
+          
+          try {
+            const generateResponse = await fetch(`/api/campaigns/${campaignId}/plan`, {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+              },
+              body: JSON.stringify({
+                userId: user.uid,
+                workspaceId,
+                platforms,
+              }),
+            })
 
-          if (generateResponse.ok) {
-            const generateData = await generateResponse.json()
-            // Normalize plan data: convert arrays to single values for single-selection fields
-            const normalizedPlan = {
-              ...generateData.plan,
-              // Handle backward compatibility: use description if available, fallback to strategy
-              description: generateData.plan.description || generateData.plan.strategy || '',
-              posts: generateData.plan.posts.map((post: {
-                scheduledFor: string;
-                suggestedTime?: string;
-                postStructure?: string | string[];
-                theme?: string | string[];
-                primaryPurpose?: string | string[];
-                toneOfVoice?: string | string[];
-                platforms?: string[];
-                format?: string[];
-                length?: string;
-                targetAudience?: string | string[];
-                includeHashtags?: boolean;
-              }) => ({
-                ...post,
-                postStructure: Array.isArray(post.postStructure) ? post.postStructure[0] || '' : post.postStructure || '',
-                theme: Array.isArray(post.theme) ? post.theme[0] || '' : post.theme || '',
-                primaryPurpose: Array.isArray(post.primaryPurpose) ? post.primaryPurpose[0] || '' : post.primaryPurpose || '',
-                toneOfVoice: Array.isArray(post.toneOfVoice) ? post.toneOfVoice[0] || '' : post.toneOfVoice || '',
-                includeHashtags: typeof post.includeHashtags === 'boolean' ? post.includeHashtags : undefined,
-              }))
+            if (generateResponse.ok) {
+              const generateData = await generateResponse.json()
+              // Normalize plan data: convert arrays to single values for single-selection fields
+              const normalizedPlan = {
+                ...generateData.plan,
+                // Handle backward compatibility: use description if available, fallback to strategy
+                description: generateData.plan.description || generateData.plan.strategy || '',
+                posts: generateData.plan.posts.map((post: {
+                  scheduledFor: string;
+                  suggestedTime?: string;
+                  postStructure?: string | string[];
+                  theme?: string | string[];
+                  primaryPurpose?: string | string[];
+                  toneOfVoice?: string | string[];
+                  platforms?: string[];
+                  format?: string[];
+                  length?: string;
+                  targetAudience?: string | string[];
+                  includeHashtags?: boolean;
+                }) => ({
+                  ...post,
+                  postStructure: Array.isArray(post.postStructure) ? post.postStructure[0] || '' : post.postStructure || '',
+                  theme: Array.isArray(post.theme) ? post.theme[0] || '' : post.theme || '',
+                  primaryPurpose: Array.isArray(post.primaryPurpose) ? post.primaryPurpose[0] || '' : post.primaryPurpose || '',
+                  toneOfVoice: Array.isArray(post.toneOfVoice) ? post.toneOfVoice[0] || '' : post.toneOfVoice || '',
+                  format: Array.isArray(post.format) ? post.format[0] || '' : post.format || '',
+                  includeHashtags: typeof post.includeHashtags === 'boolean' ? post.includeHashtags : undefined,
+                }))
+              }
+              setPlan(normalizedPlan)
+              setSavedDescription(normalizedPlan.description)
+              toast.success('Campaign plan generated successfully')
+            } else {
+              const errorData = await generateResponse.json().catch(() => ({}))
+              const errorMessage = errorData.error || errorData.message || 'Failed to generate plan'
+              throw new Error(errorMessage)
             }
-            setPlan(normalizedPlan)
-            setSavedDescription(normalizedPlan.description)
+          } catch (planError) {
+            console.error('Error generating plan:', planError)
+            const errorMessage = planError instanceof Error ? planError.message : 'Failed to generate campaign plan'
+            toast.error(errorMessage)
+            // Reset flag on error so user can retry
+            hasLoadedPlan.current = false
+            throw planError // Re-throw to be caught by outer catch
+          } finally {
+            setGeneratingPlan(false)
             setLoading(false)
-            toast.success('Campaign plan generated successfully')
-            return
-          } else {
-            const error = await generateResponse.json()
-            throw new Error(error.error || 'Failed to generate plan')
           }
+          
+          return
         } else {
           // Campaign doesn't have postFrequency - can't generate plan
           console.warn('Campaign does not have postFrequency, cannot generate plan')
@@ -912,8 +930,19 @@ export default function CampaignPlanPage() {
     })
     setPostDecisions(newDecisions)
     
+    setPostDecisions(newDecisions)
+    
     toast.success(`Approved ${pendingPosts.length} ${pendingPosts.length === 1 ? 'post' : 'posts'}`)
     setBulkActionDialog({ open: false, action: 'approve', count: 0 })
+    
+    // Check validation using the updated decisions immediately (don't wait for state update)
+    const validationError = getPlanValidationError(newDecisions)
+    if (validationError) {
+      // Use setTimeout to show error after success toast
+      setTimeout(() => {
+        toast.error(validationError, { duration: 5000 })
+      }, 500)
+    }
   }
 
   const handleDiscardAll = async () => {
@@ -977,9 +1006,44 @@ export default function CampaignPlanPage() {
     setBulkActionDialog({ open: false, action: 'discard', count: 0 })
   }
 
+  const handleClearAll = () => {
+    if (!plan) return
+    
+    const postsWithDecisions = plan.posts
+      .map((_, index) => index)
+      .filter(index => postDecisions.has(index))
+    
+    if (postsWithDecisions.length === 0) {
+      toast.info('No posts to clear')
+      return
+    }
+    
+    setBulkActionDialog({ open: true, action: 'clear', count: postsWithDecisions.length })
+  }
+
+  const confirmClearAll = () => {
+    if (!plan) return
+    
+    const postsWithDecisions = plan.posts
+      .map((_, index) => index)
+      .filter(index => postDecisions.has(index))
+    
+    // Clear all decisions
+    const newDecisions = new Map<number, 'accept' | 'discard'>()
+    setPostDecisions(newDecisions)
+    
+    toast.success(`Cleared ${postsWithDecisions.length} ${postsWithDecisions.length === 1 ? 'post' : 'posts'}`)
+    setBulkActionDialog({ open: false, action: 'clear', count: 0 })
+  }
+
   // Calculate pending posts count
   const pendingPostsCount = plan 
     ? plan.posts.filter((_, index) => !postDecisions.has(index)).length
+    : 0
+
+  // Calculate posts with decisions count (for Clear All button)
+  const postsWithDecisionsCount = plan
+    ? plan.posts.filter((_, index) => postDecisions.has(index)).length
     : 0
 
   const savePlan = async (showToast = true) => {
@@ -1147,16 +1211,46 @@ export default function CampaignPlanPage() {
     }
 
     const formatValue = Array.isArray(post.format) ? post.format[0] || '' : (post.format || '')
-    const formatLower = formatValue.toLowerCase()
-    const hasImageFormat = formatLower.includes('image') || formatLower === 'text+image'
-    const hasVideoFormat = formatLower.includes('video') || formatLower === 'video'
+    const formatLower = formatValue.toLowerCase().trim()
+    
+    // Check for image formats: "Text+Image", "Text + Image", "Image", "Text+image", etc.
+    // More explicit checks to handle all variations
+    const normalizedFormat = formatLower.replace(/\s+/g, '') // Remove all whitespace for comparison
+    const hasImageFormat = 
+      formatLower.includes('image') || 
+      normalizedFormat === 'text+image' ||
+      normalizedFormat === 'image' ||
+      formatValue === 'Text+Image' || // Also check original case
+      formatValue === 'Text + Image'
+    
+    // Check for video formats: "Video", "Text+Video", etc.
+    const hasVideoFormat = formatLower.includes('video') || normalizedFormat === 'video'
     const hasMediaFormat = hasImageFormat || hasVideoFormat
 
     // Check each platform for media requirements
-    for (const platform of post.platforms) {
-      if (!platform || !platform.trim()) continue
+    for (const platformOrId of post.platforms) {
+      if (!platformOrId || !platformOrId.trim()) continue
 
-      const platformLower = platform.toLowerCase().trim()
+      // Resolve platform name - could be account ID or platform name
+      let platformName: string
+      // Try to find account by ID or platform name
+      const account = socialAccounts?.find(acc => acc.id === platformOrId || acc.platform === platformOrId)
+      if (account) {
+        platformName = account.platform
+      } else {
+        // Check if it's already a known platform name (common platform names)
+        const knownPlatforms = ['x', 'twitter', 'linkedin', 'facebook', 'instagram', 'threads', 'youtube', 'tiktok', 'pinterest', 'reddit']
+        const isKnownPlatform = knownPlatforms.includes(platformOrId.toLowerCase().trim())
+        if (isKnownPlatform) {
+          platformName = platformOrId
+        } else {
+          // If it's not a known platform and we can't find the account, skip validation for this platform
+          // (it might be an account ID that hasn't loaded yet, or an invalid platform)
+          continue
+        }
+      }
+
+      const platformLower = platformName.toLowerCase().trim()
       
       // Check if platform requires media
       if (isMediaRequired(platformLower)) {
@@ -1168,12 +1262,14 @@ export default function CampaignPlanPage() {
         // Check if format matches required media types
         let formatMeetsRequirement = false
         
-        if (requiredTypes.includes('video')) {
-          // Platform requires video (TikTok, YouTube)
+        // Check if platform requires ONLY video (not image)
+        const requiresOnlyVideo = requiredTypes.includes('video') && !requiredTypes.includes('image')
+        
+        if (requiresOnlyVideo) {
+          // Platform requires video only (TikTok, YouTube)
           formatMeetsRequirement = hasVideoFormat
         } else if (requiredTypes.includes('image')) {
-          // Platform requires image (Pinterest, Instagram)
-          // Can be satisfied by image format OR video format (since video can be used)
+          // Platform requires image (Pinterest, Instagram) - can be satisfied by image OR video format
           formatMeetsRequirement = hasImageFormat || hasVideoFormat
         } else {
           // Platform requires some media but we don't know which type
@@ -1198,20 +1294,22 @@ export default function CampaignPlanPage() {
   }
 
   // Get validation error message for plan
-  const getPlanValidationError = (): string | null => {
+  const getPlanValidationError = (decisionsOverride?: Map<number, 'accept' | 'discard'>): string | null => {
     if (!plan || plan.posts.length === 0) return 'No posts in plan'
     
-    // Get all accepted posts
-    const acceptedPosts = plan.posts.filter((_, index) => {
-      const decision = postDecisions.get(index)
-      return decision === 'accept'
-    })
+    // Use override decisions if provided, otherwise use current state
+    const decisionsToUse = decisionsOverride || postDecisions
+    
+    // Get all accepted posts with their indices
+    const acceptedPostsWithIndices = plan.posts
+      .map((post, index) => ({ post, index }))
+      .filter(({ index }) => decisionsToUse.get(index) === 'accept')
     
     // If no accepted posts, return error
-    if (acceptedPosts.length === 0) return 'No accepted posts to generate'
+    if (acceptedPostsWithIndices.length === 0) return 'No accepted posts to generate'
     
     // Validate only accepted posts
-    for (const post of acceptedPosts) {
+    for (const { post, index } of acceptedPostsWithIndices) {
       // Helper to get string value (handles both string and array)
       const getStringValue = (value: string | string[] | undefined): string => {
         if (!value) return ''
@@ -1219,54 +1317,62 @@ export default function CampaignPlanPage() {
         return value
       }
       
+      const postNumber = index + 1
+      
       // Check all required fields
       // Structure: string (single selection, but may come as array)
       const structureValue = getStringValue(post.postStructure)
-      if (!structureValue.trim()) return 'Some accepted posts are missing post structure'
+      if (!structureValue.trim()) return `Post ${postNumber} is missing post structure`
       
       // Format: string (single selection)
       const formatValue = Array.isArray(post.format) ? post.format[0] || '' : (post.format || '')
-      if (!formatValue.trim()) return 'Some accepted posts are missing format'
+      if (!formatValue.trim()) return `Post ${postNumber} is missing format`
       
       // Theme: string (single selection, but may come as array)
       const themeValue = getStringValue(post.theme)
-      if (!themeValue.trim()) return 'Some accepted posts are missing theme'
+      if (!themeValue.trim()) return `Post ${postNumber} is missing theme`
       
       // Platforms: string[] (array, must have at least one)
       const hasPlatforms = Array.isArray(post.platforms) && post.platforms.length > 0 && post.platforms.some(p => p && p.trim() !== '')
-      if (!hasPlatforms) return 'Some accepted posts are missing platforms'
+      if (!hasPlatforms) {
+        const formatLower = formatValue.toLowerCase()
+        if (formatLower === 'text-only') {
+          return `Post ${postNumber} has no platforms selected. Text-only format requires at least one platform that doesn't require media (e.g., X, LinkedIn, Facebook, Threads, Reddit).`
+        }
+        return `Post ${postNumber} is missing platforms`
+      }
       
       // Length: string
       if (!post.length || typeof post.length !== 'string' || !post.length.trim()) {
-        return 'Some accepted posts are missing length'
+        return `Post ${postNumber} is missing length`
       }
       
       // Target Audience: string[] (array, must have at least one)
       const hasAudience = Array.isArray(post.targetAudience) && post.targetAudience.length > 0 && post.targetAudience.some(a => a && a.trim() !== '')
-      if (!hasAudience) return 'Some accepted posts are missing target audience'
+      if (!hasAudience) return `Post ${postNumber} is missing target audience`
       
       // Primary Purpose: string (single selection, but may come as array)
       const purposeValue = getStringValue(post.primaryPurpose)
-      if (!purposeValue.trim()) return 'Some accepted posts are missing primary purpose'
+      if (!purposeValue.trim()) return `Post ${postNumber} is missing primary purpose`
       
       // Tone of Voice: string (single selection, but may come as array)
       const toneValue = getStringValue(post.toneOfVoice)
-      if (!toneValue.trim()) return 'Some accepted posts are missing tone of voice'
+      if (!toneValue.trim()) return `Post ${postNumber} is missing tone of voice`
       
       // Scheduled For: string (ISO date string)
       if (!post.scheduledFor || typeof post.scheduledFor !== 'string' || !post.scheduledFor.trim()) {
-        return 'Some accepted posts are missing scheduled date'
+        return `Post ${postNumber} is missing scheduled date`
       }
       
       // Suggested Time: string (time string)
       if (!post.suggestedTime || typeof post.suggestedTime !== 'string' || !post.suggestedTime.trim()) {
-        return 'Some accepted posts are missing suggested time'
+        return `Post ${postNumber} is missing suggested time`
       }
       
       // Validate media requirements based on platform specs
       const mediaValidation = validatePostMediaRequirements(post)
       if (!mediaValidation.valid && mediaValidation.error) {
-        return mediaValidation.error
+        return `Post ${postNumber}: ${mediaValidation.error}`
       }
     }
     
@@ -1347,6 +1453,7 @@ export default function CampaignPlanPage() {
               userId: user.uid,
               workspaceId,
               planPost, // Pass single planned post with all its details
+              postIndex: index, // Pass index for rate limiting/staggering
             }),
           })
 
@@ -1577,7 +1684,9 @@ export default function CampaignPlanPage() {
         onAddPost={addPost}
         onApproveAll={handleApproveAll}
         onDiscardAll={handleDiscardAll}
+        onClearAll={handleClearAll}
         pendingPostsCount={pendingPostsCount}
+        postsWithDecisionsCount={postsWithDecisionsCount}
       />
 
       {/* Main Content */}
@@ -1816,125 +1925,112 @@ export default function CampaignPlanPage() {
                     <CardContent className="py-4 px-5">
                       {/* Header: Date, Time, Delete */}
                       <div className="flex items-center gap-3 mb-4 pb-4 border-b-2 border-gray-100">
-                        {/* Date chip or input */}
-                        {editingDateTime && editingDateTime.postIndex === selectedPostIndex && editingDateTime.field === 'date' ? (
-                          <div className="relative">
-                            <Calendar className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-600" />
-                            <Input
-                              type="date"
-                              value={editDateTimeValue}
-                              onChange={(e) => setEditDateTimeValue(e.target.value)}
-                              onBlur={() => {
-                                if (editDateTimeValue) {
-                                  const date = new Date(editDateTimeValue)
-                                  const time = post.suggestedTime ? post.suggestedTime.split(':') : ['09', '00']
-                                  date.setHours(parseInt(time[0]), parseInt(time[1]))
-                                  updatePost(selectedPostIndex, { scheduledFor: date.toISOString() })
-                                }
-                                setEditingDateTime(null)
-                              }}
-                              onKeyDown={(e) => {
-                                if (e.key === 'Enter' && editDateTimeValue) {
-                                  const date = new Date(editDateTimeValue)
-                                  const time = post.suggestedTime ? post.suggestedTime.split(':') : ['09', '00']
-                                  date.setHours(parseInt(time[0]), parseInt(time[1]))
-                                  updatePost(selectedPostIndex, { scheduledFor: date.toISOString() })
-                                  setEditingDateTime(null)
-                                }
-                                if (e.key === 'Escape') {
-                                  setEditingDateTime(null)
-                                }
-                              }}
-                              className="hide-picker border-gray-300 bg-gray-100 h-7 text-xs w-auto rounded-full pl-7 pr-3 focus:ring-0 focus-visible:ring-0"
-                              autoFocus
+                        {/* Date - Show calendar dropdown */}
+                        <Popover>
+                          <PopoverTrigger asChild>
+                            <Button
+                              variant="outline"
+                              className={`flex items-center gap-2 text-sm rounded-lg px-3 py-1.5 h-auto bg-white text-gray-700 border border-gray-200 shadow-sm hover:shadow-md transition-shadow ${isBlocked ? 'opacity-50 cursor-not-allowed' : ''}`}
                               disabled={isBlocked}
+                              title={isBlocked ? (isAccepted ? "Post is accepted - clear to edit" : "Post is discarded - clear to edit") : "Click to edit date"}
+                            >
+                              <Calendar className={`h-4 w-4 ${isAccepted ? 'text-gray-400' : 'text-gray-500'}`} />
+                              <span className="font-medium">
+                                {new Date(post.scheduledFor).toLocaleDateString('en-US', { 
+                                  weekday: 'short',
+                                  month: 'short', 
+                                  day: 'numeric',
+                                  year: 'numeric'
+                                })}
+                              </span>
+                            </Button>
+                          </PopoverTrigger>
+                          <PopoverContent className="w-auto p-0 bg-white border border-gray-200" align="start">
+                            <CalendarComponent
+                              mode="single"
+                              selected={new Date(post.scheduledFor)}
+                              onSelect={(date) => {
+                                if (date) {
+                                  const currentTime = new Date(post.scheduledFor).toTimeString().slice(0, 5)
+                                  // Format date in local timezone to avoid timezone issues
+                                  const year = date.getFullYear()
+                                  const month = String(date.getMonth() + 1).padStart(2, '0')
+                                  const day = String(date.getDate()).padStart(2, '0')
+                                  const dateStr = `${year}-${month}-${day}`
+                                  const scheduledDate = new Date(dateStr)
+                                  const [hours, minutes] = currentTime.split(':')
+                                  scheduledDate.setHours(parseInt(hours), parseInt(minutes))
+                                  updatePost(selectedPostIndex, { scheduledFor: scheduledDate.toISOString() })
+                                }
+                              }}
+                              disabled={(date) => {
+                                const today = new Date()
+                                today.setHours(0, 0, 0, 0)
+                                const compareDate = new Date(date)
+                                compareDate.setHours(0, 0, 0, 0)
+                                return compareDate < today
+                              }}
+                              initialFocus
+                              className="rounded-md border-0 bg-white"
                             />
-                          </div>
-                        ) : (
-                          <button
-                            onClick={() => {
-                              if (!isBlocked) {
-                                setEditDateTimeValue(new Date(post.scheduledFor).toISOString().split('T')[0])
-                                setEditingDateTime({ postIndex: selectedPostIndex, field: 'date' })
-                              }
-                            }}
-                            disabled={isBlocked}
-                            className={`flex items-center gap-2 text-sm font-semibold rounded-lg px-4 py-2 transition-all border-2 ${isBlocked ? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed' : 'bg-white text-palette-navy border-gray-300 hover:bg-gray-50 hover:border-gray-400 hover:shadow-sm'}`}
-                            title={isBlocked ? (isAccepted ? "Post is accepted - clear to edit" : "Post is discarded - clear to edit") : "Click to edit date"}
-                          >
-                            <Calendar className={`h-4 w-4 ${isAccepted ? 'text-gray-400' : 'text-gray-600'}`} />
-                            <span>
-                              {new Date(post.scheduledFor).toLocaleDateString('en-US', { 
-                                weekday: 'short',
-                                month: 'short', 
-                                day: 'numeric',
-                                year: 'numeric'
-                              })}
-                            </span>
-                          </button>
-                        )}
+                          </PopoverContent>
+                        </Popover>
 
-                        {/* Time chip or input */}
-                        {editingDateTime && editingDateTime.postIndex === selectedPostIndex && editingDateTime.field === 'time' ? (
-                          <div className="relative">
-                            <Clock className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-600" />
-                            <Input
-                              type="time"
-                              value={editDateTimeValue}
-                              onChange={(e) => setEditDateTimeValue(e.target.value)}
-                              onBlur={() => {
-                                if (editDateTimeValue) {
-                                  const date = new Date(post.scheduledFor)
-                                  const [hours, minutes] = editDateTimeValue.split(':')
-                                  date.setHours(parseInt(hours), parseInt(minutes))
-                                  updatePost(selectedPostIndex, { 
-                                    scheduledFor: date.toISOString(),
-                                    suggestedTime: editDateTimeValue 
-                                  })
-                                }
-                                setEditingDateTime(null)
-                              }}
-                              onKeyDown={(e) => {
-                                if (e.key === 'Enter' && editDateTimeValue) {
-                                  const date = new Date(post.scheduledFor)
-                                  const [hours, minutes] = editDateTimeValue.split(':')
-                                  date.setHours(parseInt(hours), parseInt(minutes))
-                                  updatePost(selectedPostIndex, { 
-                                    scheduledFor: date.toISOString(),
-                                    suggestedTime: editDateTimeValue 
-                                  })
-                                  setEditingDateTime(null)
-                                }
-                                if (e.key === 'Escape') {
-                                  setEditingDateTime(null)
-                                }
-                              }}
-                              className="hide-picker border-gray-300 bg-gray-100 h-7 text-xs w-auto rounded-full pl-7 pr-3 focus:ring-0 focus-visible:ring-0"
-                              autoFocus
+                        {/* Time - Show select dropdown */}
+                        <Popover>
+                          <PopoverTrigger asChild>
+                            <Button
+                              variant="outline"
+                              className={`flex items-center gap-2 text-sm rounded-lg px-3 py-1.5 h-auto bg-white text-gray-700 border border-gray-200 shadow-sm hover:shadow-md transition-shadow ${isBlocked ? 'opacity-50 cursor-not-allowed' : ''}`}
                               disabled={isBlocked}
-                            />
-                          </div>
-                        ) : (
-                          <button
-                            onClick={() => {
-                              if (!isBlocked) {
-                                setEditDateTimeValue(post.suggestedTime || '09:00')
-                                setEditingDateTime({ postIndex: selectedPostIndex, field: 'time' })
-                              }
-                            }}
-                            disabled={isBlocked}
-                            className={`flex items-center gap-2 text-sm font-semibold rounded-lg px-4 py-2 transition-all border-2 ${isBlocked ? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed' : 'bg-white text-palette-navy border-gray-300 hover:bg-gray-50 hover:border-gray-400 hover:shadow-sm'}`}
-                            title={isBlocked ? (isAccepted ? "Post is accepted - clear to edit" : "Post is discarded - clear to edit") : "Click to edit time"}
-                          >
-                            <Clock className={`h-4 w-4 ${isAccepted ? 'text-gray-400' : ''}`} />
-                            <span>
-                              {new Date(post.scheduledFor).toLocaleTimeString('en-US', { 
-                                hour: '2-digit', 
-                                minute: '2-digit' 
-                              })}
-                            </span>
-                          </button>
-                        )}
+                              title={isBlocked ? (isAccepted ? "Post is accepted - clear to edit" : "Post is discarded - clear to edit") : "Click to edit time"}
+                            >
+                              <Clock className={`h-4 w-4 ${isAccepted ? 'text-gray-400' : 'text-gray-500'}`} />
+                              <span className="font-medium">
+                                {new Date(post.scheduledFor).toLocaleTimeString('en-US', { 
+                                  hour: '2-digit', 
+                                  minute: '2-digit' 
+                                })}
+                              </span>
+                            </Button>
+                          </PopoverTrigger>
+                          <PopoverContent className="w-auto p-0 bg-white border border-gray-200" align="start">
+                            <div className="max-h-[300px] overflow-y-auto bg-white">
+                              {Array.from({ length: 24 }, (_, hour) => 
+                                Array.from({ length: 4 }, (_, quarter) => {
+                                  const minutes = quarter * 15
+                                  const timeValue = `${hour.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}`
+                                  const displayTime = new Date(`2000-01-01T${timeValue}`).toLocaleTimeString('en-US', { 
+                                    hour: '2-digit', 
+                                    minute: '2-digit',
+                                    hour12: true
+                                  })
+                                  const isSelected = new Date(post.scheduledFor).toTimeString().slice(0, 5) === timeValue
+                                  return (
+                                    <button
+                                      key={timeValue}
+                                      onClick={() => {
+                                        const currentDate = new Date(post.scheduledFor)
+                                        const [hours, minutes] = timeValue.split(':')
+                                        currentDate.setHours(parseInt(hours), parseInt(minutes))
+                                        updatePost(selectedPostIndex, { 
+                                          scheduledFor: currentDate.toISOString(),
+                                          suggestedTime: timeValue
+                                        })
+                                      }}
+                                      className={`w-full px-4 py-2 text-left text-sm hover:bg-gray-100 transition-colors flex items-center justify-between bg-white ${
+                                        isSelected ? 'bg-gray-100 font-medium' : ''
+                                      }`}
+                                    >
+                                      <span>{displayTime}</span>
+                                      {isSelected && <CheckCircle2 className="h-4 w-4 text-gray-600" />}
+                                    </button>
+                                  )
+                                })
+                              )}
+                            </div>
+                          </PopoverContent>
+                        </Popover>
 
                         {/* Platforms in Header - Selectable compact view */}
                         <div className={`flex items-center gap-2.5 ml-2 ${isBlocked ? 'pointer-events-none' : ''}`}>
@@ -1945,8 +2041,19 @@ export default function CampaignPlanPage() {
                             const isSelectedByPlatform = post.platforms.includes(account.platform)
                             const isSelected = isSelectedById || isSelectedByPlatform
                             
+                            // Check if format is Text-only and this platform requires media
+                            const formatValue = Array.isArray(post.format) ? post.format[0] || '' : post.format || ''
+                            const isTextOnly = formatValue === 'Text-only'
+                            const platformRequiresMedia = isMediaRequired(account.platform.toLowerCase())
+                            const isDisabled = isBlocked || (isTextOnly && platformRequiresMedia)
+                            
                             const handleToggle = (accountId: string) => {
-                              if (isBlocked) return
+                              if (isBlocked || isDisabled) {
+                                if (isTextOnly && platformRequiresMedia) {
+                                  toast.warning(`${account.platform} requires media. Please select a format with media (Text+Image or Video) to use this platform.`)
+                                }
+                                return
+                              }
                               let platforms = [...post.platforms]
                               
                               if (isSelected) {
@@ -1992,7 +2099,11 @@ export default function CampaignPlanPage() {
                               updatePost(selectedPostIndex, { platforms })
                             }
                             return (
-                              <div key={account.id} className={isBlocked ? "cursor-not-allowed" : "cursor-pointer"}>
+                              <div 
+                                key={account.id} 
+                                className={isDisabled ? "cursor-not-allowed opacity-50" : isBlocked ? "cursor-not-allowed" : "cursor-pointer"}
+                                title={isTextOnly && platformRequiresMedia ? `${account.platform} requires media. Select a format with media to use this platform.` : undefined}
+                              >
                                 <ConnectedSocialAccount
                                   account={account}
                                   selectable={true}
@@ -2001,7 +2112,7 @@ export default function CampaignPlanPage() {
                                   size="sm"
                                   showConnectedDate={false}
                                   hideAccountInfo={true}
-                                  disabled={isBlocked}
+                                  disabled={isDisabled}
                                 />
                               </div>
                             )
@@ -2101,7 +2212,33 @@ export default function CampaignPlanPage() {
                             </span>
                             <Select
                               value={Array.isArray(post.format) ? post.format[0] || '' : post.format || ''}
-                              onValueChange={(value) => updatePost(selectedPostIndex, { format: value })}
+                              onValueChange={(value) => {
+                                const currentFormat = Array.isArray(post.format) ? post.format[0] || '' : post.format || ''
+                                const isTextOnly = value === 'Text-only'
+                                const wasTextOnly = currentFormat === 'Text-only'
+                                
+                                // If switching to Text-only, remove platforms that require media
+                                if (isTextOnly && !wasTextOnly) {
+                                  const updatedPlatforms = post.platforms.filter((platformIdOrName: string) => {
+                                    // Find the account or platform name
+                                    const account = socialAccounts.find(acc => acc.id === platformIdOrName || acc.platform === platformIdOrName)
+                                    const platformName = account ? account.platform : platformIdOrName
+                                    // Check if this platform requires media
+                                    return !isMediaRequired(platformName.toLowerCase())
+                                  })
+                                  
+                                  // If we removed platforms and there are none left, show a warning
+                                  if (updatedPlatforms.length === 0 && post.platforms.length > 0) {
+                                    toast.warning('Some platforms require media and were removed. Please select a format with media or choose different platforms.')
+                                  } else if (updatedPlatforms.length < post.platforms.length) {
+                                    toast.info(`${post.platforms.length - updatedPlatforms.length} platform(s) that require media were removed.`)
+                                  }
+                                  
+                                  updatePost(selectedPostIndex, { format: value, platforms: updatedPlatforms })
+                                } else {
+                                  updatePost(selectedPostIndex, { format: value })
+                                }
+                              }}
                               disabled={isBlocked}
                             >
                               <SelectTrigger className="flex-1 h-9 text-xs bg-white border-gray-300 hover:border-gray-400 focus:border-gray-500" disabled={isBlocked}>
@@ -2275,10 +2412,19 @@ export default function CampaignPlanPage() {
         </FixedActionButton>
       )}
 
+      {/* Generating Plan Modal */}
+      <CampaignGenerationOverlay
+        open={generatingPlan}
+        totalPosts={1}
+        currentCount={0}
+        title="Generating Campaign Plan"
+        message="Creating your campaign strategy and post schedule..."
+      />
+
       {/* Generating Posts Modal */}
       <CampaignGenerationOverlay
         open={generatingPosts}
-        totalPosts={plan.posts.length}
+        totalPosts={plan?.posts?.length || 0}
         currentCount={generationProgress.current}
         message={`Generating post ${generationProgress.current + 1} of ${generationProgress.total}...`}
       />
@@ -2307,7 +2453,7 @@ export default function CampaignPlanPage() {
       <BulkActionConfirmationDialog
         open={bulkActionDialog.open}
         onOpenChange={(open) => setBulkActionDialog({ ...bulkActionDialog, open })}
-        onConfirm={bulkActionDialog.action === 'approve' ? confirmApproveAll : confirmDiscardAll}
+        onConfirm={bulkActionDialog.action === 'approve' ? confirmApproveAll : bulkActionDialog.action === 'discard' ? confirmDiscardAll : confirmClearAll}
         action={bulkActionDialog.action}
         count={bulkActionDialog.count}
       />

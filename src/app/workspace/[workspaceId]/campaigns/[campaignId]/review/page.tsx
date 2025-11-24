@@ -662,7 +662,7 @@ export default function CampaignReviewPage() {
   const [isGeneratingAI, setIsGeneratingAI] = React.useState<Map<string, boolean>>(new Map()) // Post ID -> is generating
   const [refinementModes, setRefinementModes] = React.useState<Map<string, 'text' | 'image'>>(new Map()) // Post ID -> refinement mode
   const [selectedImageForRefinement, setSelectedImageForRefinement] = React.useState<Map<string, { original: string, refined?: string }>>(new Map()) // Post ID -> { original image URL, optional refined image URL }
-  const [textSuggestions, setTextSuggestions] = React.useState<Map<string, { original: string, refined: string, chunks: TextChunk[] }>>(new Map()) // Post ID -> text suggestions with diff chunks
+  const [textSuggestions, setTextSuggestions] = React.useState<Map<string, { original: string, refined: string, chunks: TextChunk[], platformKey?: string }>>(new Map()) // Post ID -> text suggestions with diff chunks
   const [currentView, setCurrentView] = React.useState<'summary' | 'calendar' | 'post'>('calendar')
   
   // Convert Map to serializable format to force React to track changes
@@ -1035,11 +1035,23 @@ export default function CampaignReviewPage() {
   }, [campaign, campaignId, workspaceId, router])
   
   // Show both draft and scheduled posts (drafts are pending, scheduled are approved)
-  const reviewPosts = scheduledPosts
-    .filter(post => post.campaignId === campaignId && (post.status === 'draft' || post.status === 'scheduled'))
-    .sort((a, b) => a.scheduledFor.getTime() - b.scheduledFor.getTime())
+  const reviewPosts = React.useMemo(() => {
+    return scheduledPosts
+      .filter(post => post.campaignId === campaignId && (post.status === 'draft' || post.status === 'scheduled'))
+      .sort((a, b) => a.scheduledFor.getTime() - b.scheduledFor.getTime())
+  }, [scheduledPosts, campaignId])
   
-  const draftPosts = reviewPosts.filter(post => post.status === 'draft')
+  const draftPosts = React.useMemo(() => {
+    return reviewPosts.filter(post => post.status === 'draft')
+  }, [reviewPosts])
+
+  // Memoize post IDs to use as stable dependency
+  const reviewPostIds = React.useMemo(() => {
+    return reviewPosts.map(post => post.id).join(',')
+  }, [reviewPosts])
+
+  // Track last processed post IDs to prevent re-initialization
+  const lastProcessedPostIdsRef = React.useRef<string>('')
 
   // Initialize platform selection for posts with platform-specific text
   // Also persist to localStorage and restore on load
@@ -1047,6 +1059,12 @@ export default function CampaignReviewPage() {
   
   React.useEffect(() => {
     if (reviewPosts.length === 0) return
+    
+    // Skip if we've already processed these exact posts
+    if (lastProcessedPostIdsRef.current === reviewPostIds) return
+    
+    // Mark these posts as processed
+    lastProcessedPostIdsRef.current = reviewPostIds
     
     // Try to restore from localStorage first
     try {
@@ -1089,7 +1107,8 @@ export default function CampaignReviewPage() {
       
       return updated ? newMap : prev
     })
-  }, [reviewPosts, platformSelectionStorageKey]) // Run when posts change
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reviewPostIds, platformSelectionStorageKey]) // reviewPosts accessed via closure, ref prevents re-runs
   
   // Persist platform selection changes to localStorage
   React.useEffect(() => {
@@ -1490,12 +1509,20 @@ export default function CampaignReviewPage() {
         toast.success('Refined image generated! Review and accept or discard it.')
       } else if (refineText) {
         // Text refinement - store suggestions for inline review
+        // Get the text for the currently selected platform
         const postTextForRefinement = getPostText(post)
         const chunks = createTextDiff(postTextForRefinement, refinedText)
+        
+        // Get the selected platform to scope suggestions to that platform only
+        const selectedValue = selectedPlatformForView.get(postId)
+        const account = selectedValue ? socialAccounts.find(acc => acc.id === selectedValue) : null
+        const platformKey = account ? account.platform.toLowerCase() : (selectedValue ? selectedValue.toLowerCase() : null)
+        
         const suggestionsData = {
           original: postTextForRefinement,
           refined: refinedText,
-          chunks
+          chunks,
+          platformKey: platformKey || undefined // Store which platform this suggestion is for
         }
         
         setTextSuggestions(prev => {
@@ -1534,17 +1561,26 @@ export default function CampaignReviewPage() {
         // If there are media changes, save those immediately
         if (finalMediaUrls.length > 0 && JSON.stringify(finalMediaUrls) !== JSON.stringify(post.content.mediaUrls || [])) {
           const postTextForUpdate = getPostText(post)
+          
+          // If post has platform-specific texts, update only the selected platform's text
+          let platformTexts: Record<string, string> | undefined
+          if (post.platformTexts && Object.keys(post.platformTexts).length > 0 && platformKey) {
+            platformTexts = { ...post.platformTexts }
+            platformTexts[platformKey] = postTextForUpdate // Keep original text for this platform
+          }
+          
           const updateResponse = await fetch('/api/posts/update', {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
               postId: post.id,
               content: {
-                text: postTextForUpdate, // Keep original text
+                text: post.content.text, // Keep base text unchanged
                 mediaUrls: finalMediaUrls
               },
               scheduledFor: post.scheduledFor.toISOString(),
               platforms: post.platforms,
+              platformTexts: platformTexts, // Update platform-specific text if applicable
               userId: user.uid
             })
           })
@@ -1606,7 +1642,7 @@ export default function CampaignReviewPage() {
         return newMap
       })
     }
-  }, [currentWorkspace, user?.uid, workspaceId, campaign, reviewPosts, refreshPosts, processBase64Image, imageUrlToBase64, editingPost?.id, refinementModes, selectedImageForRefinement, getPostText])
+  }, [currentWorkspace, user?.uid, workspaceId, campaign, reviewPosts, refreshPosts, processBase64Image, imageUrlToBase64, editingPost?.id, refinementModes, selectedImageForRefinement, getPostText, selectedPlatformForView, socialAccounts])
 
   // Debug: Log when refinementModes changes
   React.useEffect(() => {
@@ -1655,7 +1691,7 @@ export default function CampaignReviewPage() {
       }
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [refinementModes, reviewPosts.length, editingPost?.id, keptMediaUrls.length]) // Include editingPost and keptMediaUrls
+  }, [refinementModes, reviewPostIds, editingPost?.id, keptMediaUrls.length]) // Use stable reviewPostIds instead of reviewPosts.length
 
   // Initialize selection to first post if available, otherwise calendar
   React.useEffect(() => {
@@ -1663,7 +1699,7 @@ export default function CampaignReviewPage() {
       setSelectedPostId(reviewPosts[0].id)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [reviewPosts.length]) // Only run when posts are loaded
+  }, [reviewPostIds]) // Use stable post IDs instead of length
   
   // Calculate pending decisions count and unresolved posts
   const pendingDecisionsCount = reviewDecisions.size
@@ -1778,6 +1814,10 @@ export default function CampaignReviewPage() {
   const transitioningPostsRef = React.useRef<Set<string>>(new Set())
   // Track posts that have had their suggestions explicitly removed (to prevent reloading)
   const removedSuggestionsRef = React.useRef<Set<string>>(new Set())
+  // Track posts that are currently applying changes to prevent useEffect from overwriting
+  const applyingChangesRef = React.useRef<Set<string>>(new Set())
+  // Track the saved text for posts that just had changes applied (postId -> savedText)
+  const appliedChangesTextRef = React.useRef<Map<string, string>>(new Map())
 
   // Load text suggestions from posts when they're fetched (only if not already in state)
   React.useEffect(() => {
@@ -2153,31 +2193,52 @@ export default function CampaignReviewPage() {
       if (editingPost?.id !== selectedPost.id) {
         setEditingPost(selectedPost)
         
-        // Initialize platform selection for viewing if post has platform-specific texts
-        if (selectedPost.platformTexts && Object.keys(selectedPost.platformTexts).length > 0) {
-          const platformNames = Object.keys(selectedPost.platformTexts)
-          const currentSelection = selectedPlatformForView.get(selectedPost.id)
-          if (!currentSelection && platformNames.length > 0) {
-            // Find first account for the first platform, or use platform name as fallback
-            const firstPlatform = platformNames[0]
-            const firstAccount = selectedPost.platforms
-              .map(platformOrId => socialAccounts.find(acc => (acc.id === platformOrId || acc.platform === platformOrId) && acc.isActive))
-              .find(acc => acc && acc.platform.toLowerCase() === firstPlatform.toLowerCase())
-            
-            const defaultSelection = firstAccount?.id || firstPlatform
-            setSelectedPlatformForView(prev => {
-              const newMap = new Map(prev)
-              newMap.set(selectedPost.id, defaultSelection)
-              return newMap
-            })
+        // Always initialize platform selection to first social account when navigating to a post
+        // Reset to first account whenever we navigate to a different post
+        // Find the first active account from the post's platforms
+        let firstAccount: SocialAccount | null = null
+        
+        // Try to find first account by ID first
+        for (const platformOrId of selectedPost.platforms) {
+          const accountById = socialAccounts.find(acc => acc.id === platformOrId && acc.isActive)
+          if (accountById) {
+            firstAccount = accountById
+            break
           }
+        }
+        
+        // If no account found by ID, try to find by platform name
+        if (!firstAccount) {
+          for (const platformOrId of selectedPost.platforms) {
+            const accountsForPlatform = socialAccounts.filter(acc => acc.platform === platformOrId && acc.isActive)
+            if (accountsForPlatform.length > 0) {
+              firstAccount = accountsForPlatform[0]
+              break
+            }
+          }
+        }
+        
+        // Set the first account as selected, or first platform if no accounts found
+        const defaultSelection = firstAccount?.id || selectedPost.platforms[0] || null
+        if (defaultSelection) {
+          setSelectedPlatformForView(prev => {
+            const newMap = new Map(prev)
+            newMap.set(selectedPost.id, defaultSelection)
+            return newMap
+          })
         }
         
         // Check if there are text suggestions - if so, use editable text (includes proposed changes)
         // Otherwise use platform-specific text if available, or default text
-        const editableText = buildEditableText(selectedPost.id)
-        const postText = getPostText(selectedPost)
-        setEditContent(editableText ?? postText)
+        // But don't overwrite if we're currently applying changes to this post
+        if (!applyingChangesRef.current.has(selectedPost.id)) {
+          const editableText = buildEditableText(selectedPost.id)
+          const postText = getPostText(selectedPost)
+          // If we just applied changes, use the saved text instead
+          const appliedText = appliedChangesTextRef.current.get(selectedPost.id)
+          const textToSet = appliedText || editableText || postText
+          setEditContent(textToSet)
+        }
         setKeptMediaUrls(selectedPost.content.mediaUrls || [])
         setNewMediaFiles([])
         setIsSaved(false)
@@ -2233,10 +2294,36 @@ export default function CampaignReviewPage() {
           setKeptMediaUrls(selectedPost.content.mediaUrls || [])
           
           // Only update editingPost if content text changed (not just mediaUrls)
-          const postText = getPostText(selectedPost)
-          if (editContent !== postText) {
-            setEditingPost(selectedPost)
-            setEditContent(postText)
+          // But don't overwrite if we're currently applying changes to this post
+          if (!applyingChangesRef.current.has(selectedPost.id)) {
+            const postText = getPostText(selectedPost)
+            // If we just applied changes, use the saved text instead of the post text
+            // This prevents the useEffect from overwriting our applied changes
+            const appliedText = appliedChangesTextRef.current.get(selectedPost.id)
+            
+            // Always prefer applied text if it exists, even if it matches postText
+            // This ensures we don't lose applied changes during the transition
+            if (appliedText) {
+              // We have saved text from applied changes, use it
+              if (editContent !== appliedText) {
+                setEditingPost(selectedPost)
+                setEditContent(appliedText)
+              }
+              // Don't clear appliedText here - let it be cleared after sync completes
+            } else {
+              // No applied text, use post text as normal
+              const textToCompare = postText
+              if (editContent !== textToCompare) {
+                setEditingPost(selectedPost)
+                setEditContent(textToCompare)
+              }
+            }
+          } else {
+            // We're applying changes, ensure editContent matches saved text
+            const appliedText = appliedChangesTextRef.current.get(selectedPost.id)
+            if (appliedText && editContent !== appliedText) {
+              setEditContent(appliedText)
+            }
           }
         }
       }
@@ -2336,6 +2423,27 @@ export default function CampaignReviewPage() {
       }
     }
   }, [selectedPlatformForView, editingPost?.id, editingPost?.platformTexts, buildEditableText]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Sync editContent after applying changes and refresh completes
+  // This ensures the textarea shows the correct text from the refreshed post
+  React.useEffect(() => {
+    if (!editingPost) return
+    
+    // Check if we just applied changes to this post
+    const appliedText = appliedChangesTextRef.current.get(editingPost.id)
+    if (appliedText && !applyingChangesRef.current.has(editingPost.id)) {
+      // Changes have been applied and flag cleared, sync with refreshed post
+      const refreshedPost = reviewPosts.find(p => p.id === editingPost.id)
+      if (refreshedPost) {
+        const refreshedText = getPostText(refreshedPost)
+        // Update to match the refreshed post text
+        setEditingPost(refreshedPost)
+        setEditContent(refreshedText)
+        // Clear the stored text
+        appliedChangesTextRef.current.delete(editingPost.id)
+      }
+    }
+  }, [reviewPosts, editingPost?.id, getPostText]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Check if a post has a review decision
   const getPostReviewDecision = (postId: string): 'approve' | 'draft' | 'discard' | null => {
@@ -3393,21 +3501,6 @@ export default function CampaignReviewPage() {
 
                         {/* Action bars - aligned to right */}
                         <div className="flex items-center gap-2">
-                          {/* Autosave indicator */}
-                          {editingPost?.id === post.id && isAutoSaving && (
-                            <div className="flex items-center gap-2 text-xs text-gray-500">
-                              <Loader2 className="h-3 w-3 animate-spin" />
-                              <span>Saving...</span>
-                            </div>
-                          )}
-                          {/* Saved indicator */}
-                          {editingPost?.id === post.id && !isAutoSaving && isSaved && (
-                            <div className="flex items-center gap-2 text-xs bg-green-100 text-green-700 px-2 py-1 rounded-full">
-                              <CheckCircle2 className="h-3 w-3" />
-                              <span>Saved</span>
-                            </div>
-                          )}
-                          
                           {/* Decision status and Clear button */}
                           {decision && (
                             <div className="flex items-center gap-2 px-3 py-1.5 rounded-full text-sm font-medium">
@@ -3984,6 +4077,15 @@ export default function CampaignReviewPage() {
                                   
                                   // Check if there are text suggestions to show inline
                                   const suggestions = textSuggestions.get(post.id)
+                                  
+                                  // Check if suggestions are for the currently selected platform
+                                  const selectedValue = selectedPlatformForView.get(post.id)
+                                  const account = selectedValue ? socialAccounts.find(acc => acc.id === selectedValue) : null
+                                  const currentPlatformKey = account ? account.platform.toLowerCase() : (selectedValue ? selectedValue.toLowerCase() : null)
+                                  
+                                  // Only show suggestions if they match the current platform (or if no platformKey was stored, show for backward compatibility)
+                                  const suggestionsMatchPlatform = !suggestions?.platformKey || suggestions.platformKey === currentPlatformKey
+                                  
                                   // Only show overlay textarea if there are pending (unaccepted) changes
                                   // OR if the post is transitioning (processing last chunk) to prevent button disappearing
                                   const hasPendingChanges = suggestions && suggestions.chunks.some(c => 
@@ -3993,7 +4095,8 @@ export default function CampaignReviewPage() {
                                   // Force React to track changes by using serialized Map state
                                   const suggestionsKey = `${post.id}-${textSuggestionsSerialized}`
                                   // Show overlay if there are pending changes OR if transitioning (to keep buttons visible)
-                                  if (suggestions && suggestions.chunks.length > 0 && (hasPendingChanges || isTransitioning)) {
+                                  // AND suggestions match the current platform
+                                  if (suggestions && suggestions.chunks.length > 0 && suggestionsMatchPlatform && (hasPendingChanges || isTransitioning)) {
                                     return (
                                       <>
                                         <div className="post-textarea-scrollbar min-h-[350px] max-h-[350px] overflow-y-auto pr-6 py-2 relative" key={`suggestions-${post.id}-${suggestionsKey}`}>
@@ -4125,16 +4228,94 @@ export default function CampaignReviewPage() {
                                                             
                                                             // Auto-save suggestions (or deletion if all accepted)
                                                             if (user?.uid) {
+                                                              // If all accepted, also update the post text for the selected platform
+                                                              const updatePayload: any = {
+                                                                postId: post.id,
+                                                                userId: user.uid
+                                                              }
+                                                              
+                                                              if (allAccepted) {
+                                                                // Mark that we're applying changes to prevent useEffect from overwriting
+                                                                applyingChangesRef.current.add(post.id)
+                                                                // Store the saved text
+                                                                appliedChangesTextRef.current.set(post.id, rebuiltEditableText.trim())
+                                                                
+                                                                // Get the selected platform to update only that platform's text
+                                                                const selectedValue = selectedPlatformForView.get(post.id)
+                                                                const account = selectedValue ? socialAccounts.find(acc => acc.id === selectedValue) : null
+                                                                const platformKey = account ? account.platform.toLowerCase() : (selectedValue ? selectedValue.toLowerCase() : null)
+                                                                
+                                                                // If post has platform-specific texts, update only the selected platform
+                                                                if (post.platformTexts && Object.keys(post.platformTexts).length > 0 && platformKey) {
+                                                                  const updatedPlatformTexts = { ...post.platformTexts }
+                                                                  updatedPlatformTexts[platformKey] = rebuiltEditableText.trim()
+                                                                  updatePayload.platformTexts = updatedPlatformTexts
+                                                                  // Keep base text unchanged
+                                                                  updatePayload.content = { text: post.content.text }
+                                                                } else {
+                                                                  // No platform-specific texts, update base text
+                                                                  updatePayload.content = { text: rebuiltEditableText.trim() }
+                                                                }
+                                                                
+                                                                updatePayload.textSuggestions = null
+                                                              } else {
+                                                                updatePayload.textSuggestions = { ...current, chunks: updatedChunks }
+                                                              }
+                                                              
+                                                              // Await the save and refresh posts if successful
                                                               fetch('/api/posts/update', {
                                                                 method: 'PUT',
                                                                 headers: { 'Content-Type': 'application/json' },
-                                                                body: JSON.stringify({
-                                                                  postId: post.id,
-                                                                  ...(allAccepted ? { textSuggestions: null } : { textSuggestions: { ...current, chunks: updatedChunks } }),
-                                                                    userId: user.uid
-                                                                })
-                                                              }).catch(error => {
+                                                                body: JSON.stringify(updatePayload)
+                                                              })
+                                                              .then(async (response) => {
+                                                                if (response.ok) {
+                                                                  if (allAccepted) {
+                                                                    // Set flags BEFORE refresh to prevent useEffect from resetting editContent
+                                                                    applyingChangesRef.current.add(post.id)
+                                                                    appliedChangesTextRef.current.set(post.id, rebuiltEditableText.trim())
+                                                                    // Update editContent immediately with the saved text
+                                                                    setEditContent(rebuiltEditableText.trim())
+                                                                  }
+                                                                  // Refresh posts to get updated data from server
+                                                                  await refreshPosts()
+                                                                  if (allAccepted) {
+                                                                    // Wait for React to re-render with refreshed data before removing suggestions
+                                                                    // Use requestAnimationFrame to wait for the next render cycle
+                                                                    requestAnimationFrame(() => {
+                                                                      setTimeout(() => {
+                                                                        // Verify the refreshed post has the correct text before removing suggestions
+                                                                        const refreshedPost = reviewPosts.find(p => p.id === post.id)
+                                                                        if (refreshedPost) {
+                                                                          const refreshedText = getPostText(refreshedPost)
+                                                                          // If refreshed text matches our saved text, it's safe to remove suggestions
+                                                                          // Otherwise, keep suggestions until refresh completes properly
+                                                                          if (refreshedText === rebuiltEditableText.trim() || refreshedText !== current.original) {
+                                                                            // Refresh completed successfully, proceed with removing suggestions
+                                                                            // This will happen in the setTimeout below
+                                                                          }
+                                                                        }
+                                                                      }, 100)
+                                                                    })
+                                                                    toast.success('Changes saved successfully!')
+                                                                  }
+                                                                } else {
+                                                                  const errorData = await response.json().catch(() => ({ error: 'Failed to save changes' }))
+                                                                  console.error('Error saving suggestions:', errorData)
+                                                                  toast.error(errorData.error || 'Failed to save changes')
+                                                                  if (allAccepted) {
+                                                                    applyingChangesRef.current.delete(post.id)
+                                                                    appliedChangesTextRef.current.delete(post.id)
+                                                                  }
+                                                                }
+                                                              })
+                                                              .catch(error => {
                                                                 console.error('Error auto-saving suggestions:', error)
+                                                                toast.error('Failed to save changes')
+                                                                if (allAccepted) {
+                                                                  applyingChangesRef.current.delete(post.id)
+                                                                  appliedChangesTextRef.current.delete(post.id)
+                                                                }
                                                               })
                                                             }
                                                             
@@ -4154,18 +4335,67 @@ export default function CampaignReviewPage() {
                                                               // If all changes are accepted, remove suggestions after UI has updated
                                                               // This prevents the component from switching modes mid-operation
                                                               if (allAccepted) {
+                                                                // Ensure applying flag is set before removing suggestions
+                                                                // This prevents useEffect from resetting editContent when component switches modes
+                                                                if (!applyingChangesRef.current.has(post.id)) {
+                                                                  applyingChangesRef.current.add(post.id)
+                                                                  appliedChangesTextRef.current.set(post.id, rebuiltEditableText.trim())
+                                                                }
+                                                                
                                                                 setTimeout(() => {
                                                                   console.log('✅ All changes accepted, removing suggestions after UI update')
+                                                                  // Get the saved text before removing suggestions
+                                                                  const savedText = appliedChangesTextRef.current.get(post.id) || rebuiltEditableText.trim()
+                                                                  
+                                                                  // CRITICAL: Update editingPost with the new text BEFORE removing suggestions
+                                                                  // This ensures that when the useEffect runs after suggestions are removed,
+                                                                  // it sees the correct text in editingPost and doesn't reset editContent
+                                                                  const refreshedPost = reviewPosts.find(p => p.id === post.id)
+                                                                  if (refreshedPost && editingPost?.id === post.id) {
+                                                                    // Create an updated version of the post with the new text
+                                                                    const selectedValue = selectedPlatformForView.get(post.id)
+                                                                    const account = selectedValue ? socialAccounts.find(acc => acc.id === selectedValue) : null
+                                                                    const platformKey = account ? account.platform.toLowerCase() : (selectedValue ? selectedValue.toLowerCase() : null)
+                                                                    
+                                                                    let updatedPost = { ...refreshedPost }
+                                                                    if (platformKey && updatedPost.platformTexts) {
+                                                                      updatedPost.platformTexts = {
+                                                                        ...updatedPost.platformTexts,
+                                                                        [platformKey]: savedText
+                                                                      }
+                                                                    } else {
+                                                                      updatedPost.content = {
+                                                                        ...updatedPost.content,
+                                                                        text: savedText
+                                                                      }
+                                                                    }
+                                                                    setEditingPost(updatedPost)
+                                                                  }
+                                                                  
+                                                                  // Ensure editContent is set to saved text BEFORE removing suggestions
+                                                                  setEditContent(savedText)
+                                                                  
                                                                   // Clear transitioning flag
                                                                   transitioningPostsRef.current.delete(post.id)
                                                                   // Mark as removed to prevent reloading from post data
                                                                   removedSuggestionsRef.current.add(post.id)
+                                                                  
+                                                                  // Remove suggestions - this will trigger useEffect, but editingPost and editContent are already set correctly
                                                                   setTextSuggestions(prev => {
                                                                     const newMap = new Map(prev)
                                                                     newMap.delete(post.id)
                                                                     return newMap
                                                                   })
-                                                                }, 150) // Small delay to ensure UI has updated and button click completes
+                                                                  
+                                                                  // Keep flags set for a while to prevent useEffect from overriding
+                                                                  // Clear the applying flag after refresh has completed and useEffect has run
+                                                                  setTimeout(() => {
+                                                                    applyingChangesRef.current.delete(post.id)
+                                                                    setTimeout(() => {
+                                                                      appliedChangesTextRef.current.delete(post.id)
+                                                                    }, 300)
+                                                                  }, 1000) // Longer delay to ensure refresh completes and useEffect runs
+                                                                }, 500) // Increased delay to ensure refresh has completed
                                                               }
                                                             }, 0)
                                                             
@@ -4446,35 +4676,112 @@ export default function CampaignReviewPage() {
                                                   // Removed chunks are always excluded
                                                 }
                                                 
-                                                setEditContent(finalText)
+                                                // Update editContent immediately to show the applied changes
+                                                // Use trimmed version to match what will be saved
+                                                setEditContent(finalText.trim())
+                                                
+                                                // Get the selected platform to update only that platform's text
+                                                const selectedValue = selectedPlatformForView.get(post.id)
+                                                const account = selectedValue ? socialAccounts.find(acc => acc.id === selectedValue) : null
+                                                const platformKey = account ? account.platform.toLowerCase() : (selectedValue ? selectedValue.toLowerCase() : null)
+                                                
+                                                // Build update payload
+                                                const updatePayload: any = {
+                                                  postId: post.id,
+                                                  scheduledFor: post.scheduledFor.toISOString(),
+                                                  platforms: post.platforms,
+                                                  textSuggestions: null,
+                                                  userId: user?.uid
+                                                }
+                                                
+                                                // If post has platform-specific texts, update only the selected platform
+                                                if (post.platformTexts && Object.keys(post.platformTexts).length > 0 && platformKey) {
+                                                  const updatedPlatformTexts = { ...post.platformTexts }
+                                                  updatedPlatformTexts[platformKey] = finalText.trim()
+                                                  updatePayload.platformTexts = updatedPlatformTexts
+                                                  // Keep base text unchanged
+                                                  updatePayload.content = { 
+                                                    text: post.content.text,
+                                                    ...(post.content.mediaUrls && post.content.mediaUrls.length > 0 && { mediaUrls: post.content.mediaUrls })
+                                                  }
+                                                } else {
+                                                  // No platform-specific texts, update base text
+                                                  updatePayload.content = {
+                                                    text: finalText.trim(),
+                                                    ...(post.content.mediaUrls && post.content.mediaUrls.length > 0 && { mediaUrls: post.content.mediaUrls })
+                                                  }
+                                                }
+                                                
+                                                // Mark that we're applying changes to prevent useEffect from overwriting
+                                                applyingChangesRef.current.add(post.id)
                                                 
                                                 // Save the changes
                                                 const updateResponse = await fetch('/api/posts/update', {
                                                   method: 'PUT',
                                                   headers: { 'Content-Type': 'application/json' },
-                                                  body: JSON.stringify({
-                                                    postId: post.id,
-                                                    content: {
-                                                      text: finalText,
-                                                      ...(post.content.mediaUrls && post.content.mediaUrls.length > 0 && { mediaUrls: post.content.mediaUrls })
-                                                    },
-                                                    scheduledFor: post.scheduledFor.toISOString(),
-                                                    platforms: post.platforms,
-                                                    textSuggestions: null,
-                                                    userId: user?.uid
-                                                  })
+                                                  body: JSON.stringify(updatePayload)
                                                 })
                                                 
                                                 if (updateResponse.ok) {
+                                                  // Update editContent immediately with the saved text
+                                                  const savedText = finalText.trim()
+                                                  setEditContent(savedText)
+                                                  
+                                                  // Store the saved text so we can verify it matches after refresh
+                                                  applyingChangesRef.current.add(post.id)
+                                                  appliedChangesTextRef.current.set(post.id, savedText)
+                                                  
                                                   await refreshPosts()
-                                                  setTextSuggestions(prev => {
-                                                    const newMap = new Map(prev)
-                                                    newMap.delete(post.id)
-                                                    return newMap
-                                                  })
+                                                  
+                                                  // CRITICAL: Update editingPost with the new text BEFORE removing suggestions
+                                                  // This ensures that when the useEffect runs after suggestions are removed,
+                                                  // it sees the correct text in editingPost and doesn't reset editContent
+                                                  setTimeout(() => {
+                                                    const refreshedPost = reviewPosts.find(p => p.id === post.id)
+                                                    if (refreshedPost && editingPost?.id === post.id) {
+                                                      // Create an updated version of the post with the new text
+                                                      const selectedValue = selectedPlatformForView.get(post.id)
+                                                      const account = selectedValue ? socialAccounts.find(acc => acc.id === selectedValue) : null
+                                                      const platformKey = account ? account.platform.toLowerCase() : (selectedValue ? selectedValue.toLowerCase() : null)
+                                                      
+                                                      let updatedPost = { ...refreshedPost }
+                                                      if (platformKey && updatedPost.platformTexts) {
+                                                        updatedPost.platformTexts = {
+                                                          ...updatedPost.platformTexts,
+                                                          [platformKey]: savedText
+                                                        }
+                                                      } else {
+                                                        updatedPost.content = {
+                                                          ...updatedPost.content,
+                                                          text: savedText
+                                                        }
+                                                      }
+                                                      setEditingPost(updatedPost)
+                                                    }
+                                                    
+                                                    // Now remove suggestions - editingPost and editContent are already set correctly
+                                                    setTextSuggestions(prev => {
+                                                      const newMap = new Map(prev)
+                                                      newMap.delete(post.id)
+                                                      return newMap
+                                                    })
+                                                    
+                                                    // Clear the applying flag after a delay
+                                                    setTimeout(() => {
+                                                      applyingChangesRef.current.delete(post.id)
+                                                      setTimeout(() => {
+                                                        appliedChangesTextRef.current.delete(post.id)
+                                                      }, 300)
+                                                    }, 500)
+                                                  }, 200)
+                                                  
                                                   toast.success('Changes applied successfully!')
                                                 } else {
-                                                  toast.error('Failed to apply changes')
+                                                  const errorData = await updateResponse.json().catch(() => ({ error: 'Failed to apply changes' }))
+                                                  toast.error(errorData.error || 'Failed to apply changes')
+                                                  // Clear the applying flag on error
+                                                  applyingChangesRef.current.delete(post.id)
+                                                  appliedChangesTextRef.current.delete(post.id)
                                                 }
                                               }}
                                               className="text-sm px-3 py-1 bg-green-600 hover:bg-green-700 text-white"
@@ -4484,7 +4791,8 @@ export default function CampaignReviewPage() {
                                             <Button
                                               onClick={async () => {
                                                 const suggestions = textSuggestions.get(post.id)
-                                                const originalText = suggestions?.original || post.content.text
+                                                // Get original text for the currently selected platform
+                                                const originalText = suggestions?.original || getPostText(post)
                                                 
                                                 // Mark as removed to prevent reloading from database
                                                 removedSuggestionsRef.current.add(post.id)
@@ -4497,21 +4805,43 @@ export default function CampaignReviewPage() {
                                                 })
                                                 setEditContent(originalText)
                                                 
+                                                // Get the selected platform to update only that platform's text
+                                                const selectedValue = selectedPlatformForView.get(post.id)
+                                                const account = selectedValue ? socialAccounts.find(acc => acc.id === selectedValue) : null
+                                                const platformKey = account ? account.platform.toLowerCase() : (selectedValue ? selectedValue.toLowerCase() : null)
+                                                
+                                                // Build update payload
+                                                const updatePayload: any = {
+                                                  postId: post.id,
+                                                  scheduledFor: post.scheduledFor.toISOString(),
+                                                  platforms: post.platforms,
+                                                  textSuggestions: null,
+                                                  userId: user?.uid
+                                                }
+                                                
+                                                // If post has platform-specific texts, update only the selected platform
+                                                if (post.platformTexts && Object.keys(post.platformTexts).length > 0 && platformKey) {
+                                                  const updatedPlatformTexts = { ...post.platformTexts }
+                                                  updatedPlatformTexts[platformKey] = originalText.trim()
+                                                  updatePayload.platformTexts = updatedPlatformTexts
+                                                  // Keep base text unchanged
+                                                  updatePayload.content = { 
+                                                    text: post.content.text,
+                                                    ...(post.content.mediaUrls && post.content.mediaUrls.length > 0 && { mediaUrls: post.content.mediaUrls })
+                                                  }
+                                                } else {
+                                                  // No platform-specific texts, update base text
+                                                  updatePayload.content = {
+                                                    text: originalText.trim(),
+                                                    ...(post.content.mediaUrls && post.content.mediaUrls.length > 0 && { mediaUrls: post.content.mediaUrls })
+                                                  }
+                                                }
+                                                
                                                 // Save to database to persist the discard
                                                 const updateResponse = await fetch('/api/posts/update', {
                                                   method: 'PUT',
                                                   headers: { 'Content-Type': 'application/json' },
-                                                  body: JSON.stringify({
-                                                    postId: post.id,
-                                                    content: {
-                                                      text: originalText,
-                                                      ...(post.content.mediaUrls && post.content.mediaUrls.length > 0 && { mediaUrls: post.content.mediaUrls })
-                                                    },
-                                                    scheduledFor: post.scheduledFor.toISOString(),
-                                                    platforms: post.platforms,
-                                                    textSuggestions: null,
-                                                    userId: user?.uid
-                                                  })
+                                                  body: JSON.stringify(updatePayload)
                                                 })
                                                 
                                                 if (updateResponse.ok) {
