@@ -177,8 +177,14 @@ export function MediaPreviewDialog({
 
           {/* Thumbnail Strip */}
           {hasMultiple && (
-            <div className="p-4 border-t border-gray-200 bg-gray-50 flex-shrink-0">
-              <div className="flex items-center gap-2 overflow-x-auto scrollbar-hide">
+            <div className="p-4 border-t border-gray-200 flex-shrink-0" style={{ backgroundColor: '#f3e7d0' }}>
+              <div 
+                className="flex items-center gap-2 overflow-x-auto scrollbar-thin"
+                style={{
+                  scrollbarWidth: 'thin',
+                  scrollbarColor: 'rgba(24, 59, 78, 0.2) #f3e7d0'
+                }}
+              >
                 {mediaUrls.map((url, index) => {
                   const isCurrent = index === currentIndex
                   const isVideoThumb = isVideoUrl(url)
