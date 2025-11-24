@@ -474,7 +474,7 @@ export async function POST(
     // With combined endpoint: 1 call for base post + platform optimization
     // Plus 1 additional call if image is needed
     const formats = Array.isArray(planPost.format) ? planPost.format : planPost.format ? [planPost.format] : ['Text-only'];
-    const needsImage = formats.includes('Text+Image') || formats.includes('Image') || formats.some(f => f.toLowerCase().includes('image'));
+    const needsImage = formats.includes('Text+Image') || formats.includes('Image') || formats.some((f: string) => f.toLowerCase().includes('image'));
     const creditsNeeded = (campaign.settings?.optimizeByPlatform && postPlatforms.length > 1) 
       ? (needsImage ? 2 : 1)  // Combined generation + image if needed
       : (needsImage ? 2 : 1); // Base post + image if needed
@@ -624,7 +624,7 @@ export async function POST(
       // Generate image if needed (after text is ready)
       let sharedImageUrl: string | undefined;
       const formats = basePlanDetails.format || ['Text-only'];
-      const needsImage = formats.includes('Text+Image') || formats.includes('Image') || formats.some(f => f.toLowerCase().includes('image'));
+      const needsImage = formats.includes('Text+Image') || formats.includes('Image') || formats.some((f: string) => f.toLowerCase().includes('image'));
       
       if (needsImage && basePostText) {
         try {

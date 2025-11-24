@@ -40,6 +40,7 @@ export interface CampaignPostsSidebarProps {
   postsWithDecisionsCount?: number
   // Add post button for plan page
   onAddPost?: () => void
+  totalPublications?: number
 }
 
 export function CampaignPostsSidebar({
@@ -65,6 +66,7 @@ export function CampaignPostsSidebar({
   pendingPostsCount = 0,
   postsWithDecisionsCount = 0,
   onAddPost,
+  totalPublications,
 }: CampaignPostsSidebarProps) {
   const sortedPosts = [...posts].sort((a, b) => {
     // Check if posts are planned posts (have IDs like "planned-0", "planned-1", etc.)
@@ -412,6 +414,12 @@ export function CampaignPostsSidebar({
             <span className="text-white/70">Total Posts</span>
             <span className="font-semibold text-white">{posts.length}</span>
           </div>
+          {totalPublications !== undefined && (
+            <div className="flex items-center justify-between text-sm mt-2">
+              <span className="text-white/70">Total Publications</span>
+              <span className="font-semibold text-white">{totalPublications}</span>
+            </div>
+          )}
         </div>
       </div>
       {/* Custom scrollbar styling - thin and integrated */}

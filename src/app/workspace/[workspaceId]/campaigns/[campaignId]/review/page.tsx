@@ -618,13 +618,15 @@ export default function CampaignReviewPage() {
   const [editDate, setEditDate] = React.useState('')
   const [editTime, setEditTime] = React.useState('')
   const [isAutoSaving, setIsAutoSaving] = React.useState(false)
-  const [isSaved, setIsSaved] = React.useState(false)
+  const [, setIsSaved] = React.useState(false)
   const autosaveTimeoutRef = React.useRef<NodeJS.Timeout | null>(null)
   const lastSavedStateRef = React.useRef<string>('')
   const [, setIsAutoSavingDecisions] = React.useState(false)
   const [, setIsDecisionsSaved] = React.useState(false)
   const decisionsAutosaveTimeoutRef = React.useRef<NodeJS.Timeout | null>(null)
   const lastSavedDecisionsRef = React.useRef<string>('')
+  const isUploadingMediaRef = React.useRef(false)
+  const isSavingMediaRef = React.useRef(false)
   const [keptMediaUrls, setKeptMediaUrls] = React.useState<string[]>([])
   const [newMediaFiles, setNewMediaFiles] = React.useState<MediaFile[]>([])
   const [editPlatforms, setEditPlatforms] = React.useState<string[]>([])
@@ -1933,6 +1935,97 @@ export default function CampaignReviewPage() {
     return editableText
   }, [textSuggestions])
 
+  // Helper function to check if image media is present
+  const hasImageMedia = React.useCallback((keptUrls: string[], newFiles: MediaFile[]): boolean => {
+    const hasImages = keptUrls.some(url => {
+      // Extract path before query parameters for Firebase Storage URLs
+      const urlWithoutQuery = url.split('?')[0]
+      const type = detectMediaTypeFromPath(urlWithoutQuery)
+      // Also check if URL contains image extension anywhere (for Firebase Storage URLs)
+      const hasImageExtension = /\.(jpg|jpeg|png|gif|webp|bmp|svg)(\?|$)/i.test(url)
+      return type === 'image' || type === 'gif' || hasImageExtension
+    }) || newFiles.some(file => {
+      return file.file.type.startsWith('image/')
+    })
+    
+    return hasImages
+  }, [])
+
+  // Helper function to check if video media is present
+  const hasVideoMedia = React.useCallback((keptUrls: string[], newFiles: MediaFile[]): boolean => {
+    const hasVideos = keptUrls.some(url => {
+      // Extract path before query parameters for Firebase Storage URLs
+      const urlWithoutQuery = url.split('?')[0]
+      const type = detectMediaTypeFromPath(urlWithoutQuery)
+      // Also check if URL contains video extension anywhere (for Firebase Storage URLs)
+      const hasVideoExtension = /\.(mp4|mov|avi|wmv|flv|webm|mkv|m4v|3gp)(\?|$)/i.test(url)
+      return type === 'video' || hasVideoExtension
+    }) || newFiles.some(file => {
+      return file.file.type.startsWith('video/')
+    })
+    
+    return hasVideos
+  }, [])
+
+  // Check if a platform can be selected based on media requirements
+  const canSelectPlatform = React.useCallback((platform: string, keptUrls: string[], newFiles: MediaFile[]): { canSelect: boolean; reason?: string } => {
+    const specs = getPlatformSpecs(platform)
+    if (!specs) {
+      return { canSelect: true } // Unknown platform, allow selection
+    }
+
+    const requiredTypes = getRequiredMediaTypes(platform)
+    if (requiredTypes.length === 0) {
+      return { canSelect: true } // No media required
+    }
+
+    // Check what media we have
+    const hasImage = hasImageMedia(keptUrls, newFiles)
+    const hasVideo = hasVideoMedia(keptUrls, newFiles)
+
+    // Pinterest requires image OR video (both types are marked as required, meaning either is acceptable)
+    if (platform === 'pinterest') {
+      if (!hasImage && !hasVideo) {
+        return {
+          canSelect: false,
+          reason: `${specs.displayName} requires an image or video to be attached`
+        }
+      }
+    }
+
+    // Instagram requires image OR video (both types are marked as required, meaning either is acceptable)
+    if (platform === 'instagram') {
+      if (!hasImage && !hasVideo) {
+        return {
+          canSelect: false,
+          reason: `${specs.displayName} requires an image or video to be attached`
+        }
+      }
+    }
+
+    // TikTok requires video only
+    if (platform === 'tiktok') {
+      if (!hasVideo) {
+        return {
+          canSelect: false,
+          reason: `${specs.displayName} requires a video to be attached`
+        }
+      }
+    }
+
+    // YouTube requires video only
+    if (platform === 'youtube') {
+      if (!hasVideo) {
+        return {
+          canSelect: false,
+          reason: `${specs.displayName} requires a video to be attached`
+        }
+      }
+    }
+
+    return { canSelect: true }
+  }, [hasImageMedia, hasVideoMedia])
+
   // Autosave function with debouncing
   const autoSave = React.useCallback(async () => {
     if (!editingPost || !user?.uid || !workspaceId) return
@@ -1953,6 +2046,13 @@ export default function CampaignReviewPage() {
       return
     }
 
+    // Track that we're saving (including media changes)
+    const hasMediaChanges = newMediaFiles.length > 0 || 
+      JSON.stringify(keptMediaUrls) !== JSON.stringify((editingPost.content.mediaUrls || []))
+    if (hasMediaChanges) {
+      isSavingMediaRef.current = true
+    }
+
     setIsAutoSaving(true)
     try {
       // Validate character limit
@@ -1968,6 +2068,22 @@ export default function CampaignReviewPage() {
         setIsAutoSaving(false)
         return
       }
+
+      // Validate platforms that require media have media attached
+      const allMediaUrls = [...keptMediaUrls]
+      const allMediaFiles = [...newMediaFiles]
+      
+      for (const platformOrId of editPlatforms) {
+        const account = socialAccounts.find(acc => acc.id === platformOrId || acc.platform === platformOrId)
+        if (!account) continue
+        
+        const validation = canSelectPlatform(account.platform, allMediaUrls, allMediaFiles)
+        if (!validation.canSelect) {
+          // Don't show error toast for autosave, just skip
+          setIsAutoSaving(false)
+          return
+        }
+      }
       
       // Combine date and time
       const scheduledDateTime = new Date(`${editDate}T${editTime}`)
@@ -1980,9 +2096,9 @@ export default function CampaignReviewPage() {
 
       // Upload new media files if any
       let newMediaUrls: string[] = []
-      let finalKeptMediaUrls = keptMediaUrls
       
       if (newMediaFiles.length > 0) {
+        isUploadingMediaRef.current = true
         try {
           const uploadPromises = newMediaFiles.map(async (mediaFile) => {
             const url = await StorageService.uploadWorkspaceMedia(workspaceId, mediaFile.file)
@@ -2013,34 +2129,42 @@ export default function CampaignReviewPage() {
           })
           newMediaUrls = await Promise.all(uploadPromises)
           
-          // Update finalKeptMediaUrls to include newly uploaded files
-          finalKeptMediaUrls = [...keptMediaUrls, ...newMediaUrls]
-          
-          // Clear newMediaFiles and add URLs to keptMediaUrls after upload
-          setKeptMediaUrls(finalKeptMediaUrls)
+          // Clean up preview URLs before clearing newMediaFiles
           newMediaFiles.forEach(file => {
             if (file.preview) {
               URL.revokeObjectURL(file.preview)
             }
           })
           setNewMediaFiles([])
+          
+          // Log for debugging
+          console.log('Uploaded media files:', newMediaUrls.length)
         } catch (error) {
           console.error('Error uploading media files:', error)
+          isUploadingMediaRef.current = false
           setIsAutoSaving(false)
           return
+        } finally {
+          isUploadingMediaRef.current = false
         }
       }
+      
+      // Calculate final media URLs by combining current keptMediaUrls with newly uploaded URLs
+      // Use the current keptMediaUrls from closure, which should be up-to-date since
+      // it's in the dependency array and autoSave is recreated when it changes
+      const finalKeptMediaUrls = [...keptMediaUrls, ...newMediaUrls]
+      
+      // Update state with final URLs before making API call
+      // This ensures the state is consistent when refreshPosts() is called
+      setKeptMediaUrls(finalKeptMediaUrls)
       
       // Use final media URLs (includes newly uploaded if any)
       const mediaUrls = finalKeptMediaUrls
 
-      // Build content object
+      // Build content object - always include mediaUrls array (even if empty)
       const content: ScheduledPost['content'] = {
-        text: editContent.trim()
-      }
-
-      if (mediaUrls.length > 0) {
-        content.mediaUrls = mediaUrls
+        text: editContent.trim(),
+        mediaUrls: mediaUrls // Always include mediaUrls array
       }
 
       // If post has platform-specific texts, update the text for the currently selected platform
@@ -2055,6 +2179,9 @@ export default function CampaignReviewPage() {
           platformTexts[platformKey] = editContent.trim()
         }
       }
+
+      // Log content to verify mediaUrls are included
+      console.log('Saving post with mediaUrls:', mediaUrls.length, 'Content mediaUrls:', content.mediaUrls?.length || 0, 'URLs:', content.mediaUrls)
 
       const response = await fetch('/api/posts/update', {
         method: 'PUT',
@@ -2080,20 +2207,238 @@ export default function CampaignReviewPage() {
           keptMediaUrls: finalKeptMediaUrls, // Preserve order for media URLs
           newMediaFilesCount: 0
         })
+        
+        // Ensure keptMediaUrls state is updated before refreshing to prevent race condition
+        // This ensures the effect doesn't reset keptMediaUrls to old values
+        setKeptMediaUrls(finalKeptMediaUrls)
+        
         await refreshPosts()
+        
+        // Clear upload and save flags after successful save and refresh
+        isUploadingMediaRef.current = false
+        isSavingMediaRef.current = false
+        
         setIsSaved(true)
       } else {
         const data = await response.json()
         console.error('Autosave failed:', data.error)
         setIsSaved(false)
+        // Clear upload and save flags on failure
+        isUploadingMediaRef.current = false
+        isSavingMediaRef.current = false
       }
     } catch (error) {
       console.error('Error autosaving post:', error)
       setIsSaved(false)
+      // Clear upload and save flags on error
+      isUploadingMediaRef.current = false
+      isSavingMediaRef.current = false
     } finally {
       setIsAutoSaving(false)
     }
-  }, [editingPost, editContent, editDate, editTime, editPlatforms, keptMediaUrls, newMediaFiles, user?.uid, workspaceId, refreshPosts, selectedPlatformForView, socialAccounts])
+  }, [editingPost, editContent, editDate, editTime, editPlatforms, keptMediaUrls, newMediaFiles, user?.uid, workspaceId, refreshPosts, selectedPlatformForView, socialAccounts, canSelectPlatform])
+
+  // Immediate save function for media changes - takes explicit values to avoid closure issues
+  const saveMediaChanges = React.useCallback(async (
+    updatedKeptMediaUrls: string[],
+    updatedNewMediaFiles: MediaFile[]
+  ) => {
+    console.log('saveMediaChanges called with:', {
+      keptUrls: updatedKeptMediaUrls.length,
+      newFiles: updatedNewMediaFiles.length,
+      editingPost: !!editingPost,
+      userId: !!user?.uid,
+      workspaceId: !!workspaceId
+    })
+    
+    if (!editingPost || !user?.uid || !workspaceId) {
+      console.log('saveMediaChanges: Early return - missing requirements')
+      return
+    }
+
+    isSavingMediaRef.current = true
+    setIsAutoSaving(true)
+    
+    try {
+      console.log('saveMediaChanges: Starting validation checks')
+      
+      // Validate at least one platform is selected
+      if (editPlatforms.length === 0) {
+        console.log('saveMediaChanges: Early return - no platforms selected')
+        setIsAutoSaving(false)
+        isSavingMediaRef.current = false
+        return
+      }
+      console.log('saveMediaChanges: Platforms check passed:', editPlatforms.length)
+
+      // Validate platforms that require media have media attached
+      const allMediaUrls = [...updatedKeptMediaUrls]
+      const allMediaFiles = [...updatedNewMediaFiles]
+      console.log('saveMediaChanges: Validating platforms with media - URLs:', allMediaUrls.length, 'Files:', allMediaFiles.length)
+      
+      for (const platformOrId of editPlatforms) {
+        const account = socialAccounts.find(acc => acc.id === platformOrId || acc.platform === platformOrId)
+        if (!account) continue
+        
+        const validation = canSelectPlatform(account.platform, allMediaUrls, allMediaFiles)
+        if (!validation.canSelect) {
+          console.log('saveMediaChanges: Early return - platform validation failed:', account.platform, validation.reason)
+          setIsAutoSaving(false)
+          isSavingMediaRef.current = false
+          return
+        }
+      }
+      console.log('saveMediaChanges: Platform validation passed')
+      
+      // Combine date and time
+      const scheduledDateTime = new Date(`${editDate}T${editTime}`)
+      console.log('saveMediaChanges: Scheduled datetime:', scheduledDateTime.toISOString(), 'Current:', new Date().toISOString())
+      
+      if (scheduledDateTime <= new Date()) {
+        console.log('saveMediaChanges: Early return - scheduled time is in the past')
+        setIsAutoSaving(false)
+        isSavingMediaRef.current = false
+        return
+      }
+      console.log('saveMediaChanges: Date/time validation passed')
+
+      // Upload new media files if any
+      let newMediaUrls: string[] = []
+      
+      if (updatedNewMediaFiles.length > 0) {
+        isUploadingMediaRef.current = true
+        try {
+          const uploadPromises = updatedNewMediaFiles.map(async (mediaFile) => {
+            const url = await StorageService.uploadWorkspaceMedia(workspaceId, mediaFile.file)
+            
+            // Determine file type
+            let fileType: 'image' | 'video' | 'other' = 'other'
+            if (mediaFile.file.type.startsWith('image/')) {
+              fileType = 'image'
+            } else if (mediaFile.file.type.startsWith('video/')) {
+              fileType = 'video'
+            }
+            
+            // Save metadata to Firestore media collection
+            await fetch(`/api/workspace/${workspaceId}/media`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                url,
+                name: mediaFile.file.name,
+                type: fileType,
+                size: mediaFile.file.size,
+                userId: user.uid,
+                tags: ['campaign-review']
+              })
+            })
+            
+            return url
+          })
+          newMediaUrls = await Promise.all(uploadPromises)
+          
+          // Clean up preview URLs
+          updatedNewMediaFiles.forEach(file => {
+            if (file.preview) {
+              URL.revokeObjectURL(file.preview)
+            }
+          })
+          
+          console.log('Uploaded media files:', newMediaUrls.length)
+        } catch (error) {
+          console.error('Error uploading media files:', error)
+          isUploadingMediaRef.current = false
+          setIsAutoSaving(false)
+          isSavingMediaRef.current = false
+          return
+        } finally {
+          isUploadingMediaRef.current = false
+        }
+      }
+      
+      // Calculate final media URLs
+      const finalKeptMediaUrls = [...updatedKeptMediaUrls, ...newMediaUrls]
+      
+      // Update state
+      setKeptMediaUrls(finalKeptMediaUrls)
+      if (updatedNewMediaFiles.length > 0) {
+        setNewMediaFiles([])
+      }
+      
+      // Build content object
+      const content: ScheduledPost['content'] = {
+        text: editContent.trim(),
+        mediaUrls: finalKeptMediaUrls
+      }
+
+      // Handle platform-specific texts
+      let platformTexts: Record<string, string> | undefined
+      if (editingPost.platformTexts && Object.keys(editingPost.platformTexts).length > 0) {
+        const selectedValue = selectedPlatformForView.get(editingPost.id)
+        if (selectedValue) {
+          const account = socialAccounts.find(acc => acc.id === selectedValue)
+          const platformKey = account ? account.platform.toLowerCase() : selectedValue.toLowerCase()
+          platformTexts = { ...editingPost.platformTexts }
+          platformTexts[platformKey] = editContent.trim()
+        }
+      }
+
+      console.log('saveMediaChanges: About to save post with mediaUrls:', finalKeptMediaUrls.length, 'URLs:', finalKeptMediaUrls)
+      console.log('saveMediaChanges: Post ID:', editingPost.id, 'Content:', JSON.stringify(content))
+
+      const response = await fetch('/api/posts/update', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          postId: editingPost.id,
+          content,
+          scheduledFor: scheduledDateTime.toISOString(),
+          platforms: editPlatforms,
+          platformTexts: platformTexts,
+          userId: user.uid
+        })
+      })
+
+      console.log('saveMediaChanges: API response status:', response.status, response.statusText)
+      
+      if (response.ok) {
+        console.log('saveMediaChanges: Save successful!')
+        // Update last saved state
+        lastSavedStateRef.current = JSON.stringify({
+          content: editContent,
+          date: editDate,
+          time: editTime,
+          platforms: editPlatforms.sort(),
+          keptMediaUrls: finalKeptMediaUrls,
+          newMediaFilesCount: 0
+        })
+        
+        console.log('saveMediaChanges: Refreshing posts...')
+        await refreshPosts()
+        console.log('saveMediaChanges: Posts refreshed')
+        
+        // Clear flags after successful save
+        isUploadingMediaRef.current = false
+        isSavingMediaRef.current = false
+        
+        setIsSaved(true)
+        console.log('saveMediaChanges: Complete - media saved successfully')
+      } else {
+        const data = await response.json()
+        console.error('saveMediaChanges: Save failed - status:', response.status, 'error:', data.error, 'data:', data)
+        setIsSaved(false)
+        isUploadingMediaRef.current = false
+        isSavingMediaRef.current = false
+      }
+    } catch (error) {
+      console.error('Error saving media changes:', error)
+      setIsSaved(false)
+      isUploadingMediaRef.current = false
+      isSavingMediaRef.current = false
+    } finally {
+      setIsAutoSaving(false)
+    }
+  }, [editingPost, editContent, editDate, editTime, editPlatforms, user?.uid, workspaceId, refreshPosts, selectedPlatformForView, socialAccounts, canSelectPlatform])
 
   // Handle date/time update from chips (when not in full edit mode)
   const handleDateTimeUpdate = React.useCallback(async (postId: string, newDate?: string, newTime?: string) => {
@@ -2288,7 +2633,12 @@ export default function CampaignReviewPage() {
         const refreshedMediaUrls = (selectedPost.content.mediaUrls || []).join(',')
 
         // Only sync if URLs changed (including order changes) and no local uploads are pending
-        if (currentMediaUrls !== refreshedMediaUrls && newMediaFiles.length === 0) {
+        // Don't reset if we have more URLs locally (indicating we just uploaded new files)
+        // Don't reset if we're currently uploading or saving media
+        const refreshedUrlsArray = (selectedPost.content.mediaUrls || [])
+        const hasMoreLocalUrls = keptMediaUrls.length > refreshedUrlsArray.length
+        
+        if (currentMediaUrls !== refreshedMediaUrls && newMediaFiles.length === 0 && !hasMoreLocalUrls && !isUploadingMediaRef.current && !isSavingMediaRef.current) {
           // Update keptMediaUrls without updating editingPost to minimize re-renders
           // Only update editingPost if other fields changed significantly
           setKeptMediaUrls(selectedPost.content.mediaUrls || [])
@@ -2595,6 +2945,13 @@ export default function CampaignReviewPage() {
   const pendingPostsCount = React.useMemo(() => {
     return reviewPosts.filter(post => !reviewDecisions.has(post.id)).length
   }, [reviewPosts, reviewDecisions])
+
+  // Calculate total publications (sum of platforms across all posts)
+  const totalPublications = React.useMemo(() => {
+    return reviewPosts.reduce((total, post) => {
+      return total + (post.platforms?.length || 0)
+    }, 0)
+  }, [reviewPosts])
 
   // Calculate metrics for summary scorecards
   const summaryMetrics = React.useMemo(() => {
@@ -3048,6 +3405,7 @@ export default function CampaignReviewPage() {
           showNavigation={true}
           currentView={currentView}
           onViewChange={handleViewChange}
+          totalPublications={totalPublications}
         />
       </div>
 
@@ -3444,58 +3802,38 @@ export default function CampaignReviewPage() {
                               </SelectContent>
                             </Select>
                           ) : (
-                            <Popover>
-                              <PopoverTrigger asChild>
-                                <Button
-                                  variant="outline"
-                                  className="flex items-center gap-2 text-sm rounded-lg px-3 py-1.5 h-auto bg-white text-gray-700 border border-gray-200 shadow-sm hover:shadow-md transition-shadow"
-                                >
-                                  <Clock className="h-4 w-4 text-gray-500" />
-                                  <span className="font-medium">
-                                    {post.scheduledFor.toLocaleTimeString('en-US', { 
+                            <Select
+                              value={new Date(post.scheduledFor).toTimeString().slice(0, 5)}
+                              onValueChange={(value) => {
+                                if (value) {
+                                  const currentDate = new Date(post.scheduledFor).toISOString().split('T')[0]
+                                  handleDateTimeUpdate(post.id, currentDate, value)
+                                }
+                              }}
+                            >
+                              <SelectTrigger className="flex items-center gap-2 text-sm rounded-lg px-3 py-1.5 h-auto bg-white text-gray-700 border border-gray-200 shadow-sm hover:shadow-md transition-shadow">
+                                <Clock className="h-4 w-4 text-gray-500" />
+                                <SelectValue className="font-medium" />
+                              </SelectTrigger>
+                              <SelectContent className="max-h-[300px]">
+                                {Array.from({ length: 24 }, (_, hour) => 
+                                  Array.from({ length: 4 }, (_, quarter) => {
+                                    const minutes = quarter * 15
+                                    const timeValue = `${hour.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}`
+                                    const displayTime = new Date(`2000-01-01T${timeValue}`).toLocaleTimeString('en-US', { 
                                       hour: '2-digit', 
-                                      minute: '2-digit' 
-                                    })}
-                                  </span>
-                                </Button>
-                              </PopoverTrigger>
-                              <PopoverContent className="w-auto p-4" align="start">
-                                <div className="space-y-2">
-                                  <label className="text-sm font-medium">Select Time</label>
-                                  <Select
-                                    defaultValue={new Date(post.scheduledFor).toTimeString().slice(0, 5)}
-                                    onValueChange={(value) => {
-                                      if (value) {
-                                        const currentDate = new Date(post.scheduledFor).toISOString().split('T')[0]
-                                        handleDateTimeUpdate(post.id, currentDate, value)
-                                      }
-                                    }}
-                                  >
-                                    <SelectTrigger className="w-full">
-                                      <SelectValue placeholder="Select time" />
-                                    </SelectTrigger>
-                                    <SelectContent className="max-h-[300px]">
-                                      {Array.from({ length: 24 }, (_, hour) => 
-                                        Array.from({ length: 4 }, (_, quarter) => {
-                                          const minutes = quarter * 15
-                                          const timeValue = `${hour.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}`
-                                          const displayTime = new Date(`2000-01-01T${timeValue}`).toLocaleTimeString('en-US', { 
-                                            hour: '2-digit', 
-                                            minute: '2-digit',
-                                            hour12: true
-                                          })
-                                          return (
-                                            <SelectItem key={timeValue} value={timeValue}>
-                                              {displayTime}
-                                            </SelectItem>
-                                          )
-                                        })
-                                      )}
-                                    </SelectContent>
-                                  </Select>
-                                </div>
-                              </PopoverContent>
-                            </Popover>
+                                      minute: '2-digit',
+                                      hour12: true
+                                    })
+                                    return (
+                                      <SelectItem key={timeValue} value={timeValue}>
+                                        {displayTime}
+                                      </SelectItem>
+                                    )
+                                  })
+                                )}
+                              </SelectContent>
+                            </Select>
                           )}
                         </div>
 
@@ -3767,36 +4105,64 @@ export default function CampaignReviewPage() {
                                   return null
                                 }
                                 
-                                return availableAccounts.map((account) => {
-                                  const isSelected = editPlatforms.includes(account.id) || selectedAvailablePlatforms.includes(account.id)
-                                  return (
-                                    <button
-                                      key={account.id}
-                                      onClick={() => {
-                                        if (isSelected) {
-                                          setEditPlatforms(prev => prev.filter(p => p !== account.id && p !== account.platform))
-                                          setSelectedAvailablePlatforms(prev => prev.filter(p => p !== account.id))
-                                        } else {
-                                          setEditPlatforms(prev => {
-                                            const filtered = prev.filter(p => p !== account.platform)
-                                            return [...filtered, account.id]
-                                          })
-                                          setSelectedAvailablePlatforms(prev => [...prev, account.id])
-                                        }
-                                      }}
-                                      className={`relative transition-opacity ${isSelected ? 'opacity-100 ring-2 ring-palette-gold' : 'opacity-50 hover:opacity-75'}`}
-                                      title={`${isSelected ? 'Remove' : 'Add'} ${account.accountName || account.platform}`}
-                                    >
-                                      <ConnectedSocialAccount
-                                        account={account}
-                                        size="sm"
-                                        showConnectedDate={false}
-                                        hideAccountInfo={true}
-                                        selectable={false}
-                                      />
-                                    </button>
-                                  )
-                                })
+                                return (
+                                  <TooltipProvider key={`platform-tooltips-${editingPost?.id || 'none'}`}>
+                                    {availableAccounts.map((account) => {
+                                      const isSelected = editPlatforms.includes(account.id) || selectedAvailablePlatforms.includes(account.id)
+                                      const validation = canSelectPlatform(account.platform, keptMediaUrls, newMediaFiles)
+                                      const isDisabled = !validation.canSelect && !isSelected
+                                      
+                                      return (
+                                        <Tooltip key={account.id}>
+                                          <TooltipTrigger asChild>
+                                            <button
+                                              onClick={() => {
+                                                if (isSelected) {
+                                                  setEditPlatforms(prev => prev.filter(p => p !== account.id && p !== account.platform))
+                                                  setSelectedAvailablePlatforms(prev => prev.filter(p => p !== account.id))
+                                                } else {
+                                                  // Check validation before adding
+                                                  const checkValidation = canSelectPlatform(account.platform, keptMediaUrls, newMediaFiles)
+                                                  if (!checkValidation.canSelect) {
+                                                    toast.error(checkValidation.reason || `Cannot select ${account.platform}`)
+                                                    return
+                                                  }
+                                                  setEditPlatforms(prev => {
+                                                    const filtered = prev.filter(p => p !== account.platform)
+                                                    return [...filtered, account.id]
+                                                  })
+                                                  setSelectedAvailablePlatforms(prev => [...prev, account.id])
+                                                }
+                                              }}
+                                              disabled={isDisabled}
+                                              className={`relative transition-opacity ${
+                                                isSelected 
+                                                  ? 'opacity-100 ring-2 ring-palette-gold' 
+                                                  : isDisabled
+                                                  ? 'opacity-30 cursor-not-allowed'
+                                                  : 'opacity-50 hover:opacity-75'
+                                              }`}
+                                              title={isDisabled ? validation.reason : `${isSelected ? 'Remove' : 'Add'} ${account.accountName || account.platform}`}
+                                            >
+                                              <ConnectedSocialAccount
+                                                account={account}
+                                                size="sm"
+                                                showConnectedDate={false}
+                                                hideAccountInfo={true}
+                                                selectable={false}
+                                              />
+                                            </button>
+                                          </TooltipTrigger>
+                                          {isDisabled && validation.reason && (
+                                            <TooltipContent>
+                                              <p>{validation.reason}</p>
+                                            </TooltipContent>
+                                          )}
+                                        </Tooltip>
+                                      )
+                                    })}
+                                  </TooltipProvider>
+                                )
                               })()}
                               
                             {/* Add Platform Button */}
@@ -3896,7 +4262,6 @@ export default function CampaignReviewPage() {
                                 // Show ALL accounts grouped by platform, each individually selectable
                                 return (
                                   <div className="flex items-center gap-3 flex-wrap">
-                                    <span className="text-sm text-gray-600 font-medium whitespace-nowrap">View text for:</span>
                                     {Array.from(accountsByPlatform.entries()).map(([platformKey, accounts]) => {
                                       const hasTextForPlatform = hasPlatformTexts && platformNames.includes(platformKey)
                                       
@@ -3992,7 +4357,6 @@ export default function CampaignReviewPage() {
                                 
                                 return (
                                   <div className="flex items-center gap-3 flex-wrap">
-                                    <span className="text-sm text-gray-600 font-medium whitespace-nowrap">View text for:</span>
                                     {Array.from(accountsByPlatform.entries()).map(([platformKey, accounts]) => (
                                       <div key={platformKey} className="flex items-center gap-1">
                                         {accounts.map((account) => {
@@ -4229,7 +4593,15 @@ export default function CampaignReviewPage() {
                                                             // Auto-save suggestions (or deletion if all accepted)
                                                             if (user?.uid) {
                                                               // If all accepted, also update the post text for the selected platform
-                                                              const updatePayload: any = {
+                                                              const updatePayload: {
+                                                                postId: string;
+                                                                userId: string;
+                                                                content?: { text: string; mediaUrls?: string[] };
+                                                                scheduledFor?: string;
+                                                                platforms?: string[];
+                                                                textSuggestions?: object | null;
+                                                                platformTexts?: Record<string, string>;
+                                                              } = {
                                                                 postId: post.id,
                                                                 userId: user.uid
                                                               }
@@ -4357,7 +4729,7 @@ export default function CampaignReviewPage() {
                                                                     const account = selectedValue ? socialAccounts.find(acc => acc.id === selectedValue) : null
                                                                     const platformKey = account ? account.platform.toLowerCase() : (selectedValue ? selectedValue.toLowerCase() : null)
                                                                     
-                                                                    let updatedPost = { ...refreshedPost }
+                                                                    const updatedPost = { ...refreshedPost }
                                                                     if (platformKey && updatedPost.platformTexts) {
                                                                       updatedPost.platformTexts = {
                                                                         ...updatedPost.platformTexts,
@@ -4686,7 +5058,15 @@ export default function CampaignReviewPage() {
                                                 const platformKey = account ? account.platform.toLowerCase() : (selectedValue ? selectedValue.toLowerCase() : null)
                                                 
                                                 // Build update payload
-                                                const updatePayload: any = {
+                                                const updatePayload: {
+                                                  postId: string;
+                                                  userId?: string;
+                                                  content?: { text: string; mediaUrls?: string[] };
+                                                  scheduledFor?: string;
+                                                  platforms?: string[];
+                                                  textSuggestions?: object | null;
+                                                  platformTexts?: Record<string, string>;
+                                                } = {
                                                   postId: post.id,
                                                   scheduledFor: post.scheduledFor.toISOString(),
                                                   platforms: post.platforms,
@@ -4744,7 +5124,7 @@ export default function CampaignReviewPage() {
                                                       const account = selectedValue ? socialAccounts.find(acc => acc.id === selectedValue) : null
                                                       const platformKey = account ? account.platform.toLowerCase() : (selectedValue ? selectedValue.toLowerCase() : null)
                                                       
-                                                      let updatedPost = { ...refreshedPost }
+                                                      const updatedPost = { ...refreshedPost }
                                                       if (platformKey && updatedPost.platformTexts) {
                                                         updatedPost.platformTexts = {
                                                           ...updatedPost.platformTexts,
@@ -4811,7 +5191,15 @@ export default function CampaignReviewPage() {
                                                 const platformKey = account ? account.platform.toLowerCase() : (selectedValue ? selectedValue.toLowerCase() : null)
                                                 
                                                 // Build update payload
-                                                const updatePayload: any = {
+                                                const updatePayload: {
+                                                  postId: string;
+                                                  userId?: string;
+                                                  content?: { text: string; mediaUrls?: string[] };
+                                                  scheduledFor?: string;
+                                                  platforms?: string[];
+                                                  textSuggestions?: object | null;
+                                                  platformTexts?: Record<string, string>;
+                                                } = {
                                                   postId: post.id,
                                                   scheduledFor: post.scheduledFor.toISOString(),
                                                   platforms: post.platforms,
@@ -5638,7 +6026,7 @@ export default function CampaignReviewPage() {
                       // Normal mode - show media with drag and drop if editing
                       if (editingPost?.id === post.id && currentMediaUrls.length > 0) {
                         return (
-                          <div className="flex gap-2 items-center flex-shrink-0 overflow-visible" style={{ paddingTop: '8px', paddingRight: '8px' }}>
+                          <div className="flex gap-2 items-center flex-shrink-0 overflow-visible">
                             <DndContext
                               sensors={sensors}
                               collisionDetection={closestCenter}
@@ -5664,6 +6052,39 @@ export default function CampaignReviewPage() {
                                 ))}
                               </SortableContext>
                             </DndContext>
+                            {/* New Media Files - render inline with images for consistent spacing */}
+                            {newMediaFiles.map((file, index) => (
+                              <div key={`new-${index}`} className="relative group">
+                                <div className="w-24 h-24 rounded-lg border border-gray-300 bg-gray-50 overflow-hidden">
+                                  {file.preview ? (
+                                    <Image
+                                      src={file.preview}
+                                      alt={`New media ${index + 1}`}
+                                      width={96}
+                                      height={96}
+                                      className="object-cover w-full h-full"
+                                      unoptimized
+                                    />
+                                  ) : (
+                                    <div className="flex items-center justify-center h-full">
+                                      <ImageIcon className="h-8 w-8 text-gray-400" />
+                                    </div>
+                                  )}
+                                </div>
+                                <button
+                                  onClick={() => {
+                                    if (file.preview) {
+                                      URL.revokeObjectURL(file.preview)
+                                    }
+                                    setNewMediaFiles(prev => prev.filter((_, i) => i !== index))
+                                  }}
+                                  className="absolute -top-2 -right-2 w-6 h-6 bg-red-500 text-white rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                                  disabled={isAutoSaving && newMediaFiles.length > 0}
+                                >
+                                  <XIcon className="h-4 w-4" />
+                                </button>
+                              </div>
+                            ))}
                           </div>
                         )
                       }
@@ -5732,46 +6153,48 @@ export default function CampaignReviewPage() {
                         )
                       }
                       
+                      // Show newMediaFiles in a separate container only when there are no existing images
+                      if (editingPost?.id === post.id && currentMediaUrls.length === 0 && newMediaFiles.length > 0) {
+                        return (
+                          <div className="flex gap-2 items-center flex-shrink-0">
+                            {newMediaFiles.map((file, index) => (
+                              <div key={`new-${index}`} className="relative group">
+                                <div className="w-24 h-24 rounded-lg border border-gray-300 bg-gray-50 overflow-hidden">
+                                  {file.preview ? (
+                                    <Image
+                                      src={file.preview}
+                                      alt={`New media ${index + 1}`}
+                                      width={96}
+                                      height={96}
+                                      className="object-cover w-full h-full"
+                                      unoptimized
+                                    />
+                                  ) : (
+                                    <div className="flex items-center justify-center h-full">
+                                      <ImageIcon className="h-8 w-8 text-gray-400" />
+                                    </div>
+                                  )}
+                                </div>
+                                <button
+                                  onClick={() => {
+                                    if (file.preview) {
+                                      URL.revokeObjectURL(file.preview)
+                                    }
+                                    setNewMediaFiles(prev => prev.filter((_, i) => i !== index))
+                                  }}
+                                  className="absolute -top-2 -right-2 w-6 h-6 bg-red-500 text-white rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                                  disabled={isAutoSaving && newMediaFiles.length > 0}
+                                >
+                                  <XIcon className="h-4 w-4" />
+                                </button>
+                              </div>
+                            ))}
+                          </div>
+                        )
+                      }
+                      
                       return null
                     })()}
-                    
-                    {/* New Media Files - only show when editing */}
-                    {editingPost?.id === post.id && (
-                      <div className="flex gap-2 items-center flex-shrink-0">
-                        {newMediaFiles.map((file, index) => (
-                      <div key={`new-${index}`} className="relative group">
-                        <div className="w-24 h-24 rounded-lg border border-gray-300 bg-gray-50 overflow-hidden">
-                          {file.preview ? (
-                            <Image
-                              src={file.preview}
-                              alt={`New media ${index + 1}`}
-                              width={96}
-                              height={96}
-                              className="object-cover w-full h-full"
-                              unoptimized
-                            />
-                          ) : (
-                            <div className="flex items-center justify-center h-full">
-                              <ImageIcon className="h-8 w-8 text-gray-400" />
-                            </div>
-                          )}
-                        </div>
-                        <button
-                          onClick={() => {
-                            if (file.preview) {
-                              URL.revokeObjectURL(file.preview)
-                            }
-                            setNewMediaFiles(prev => prev.filter((_, i) => i !== index))
-                          }}
-                          className="absolute -top-2 -right-2 w-6 h-6 bg-red-500 text-white rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
-                          disabled={isAutoSaving && newMediaFiles.length > 0}
-                        >
-                          <XIcon className="h-4 w-4" />
-                        </button>
-                      </div>
-                        ))}
-                      </div>
-                    )}
                     
                     {/* Upload Button - Always visible when post is selected */}
                     <button
@@ -6097,13 +6520,40 @@ export default function CampaignReviewPage() {
             })
 
             if (!hasMixingViolation) {
-              // Add existing URLs directly to keptMediaUrls
+              // Calculate updated values
+              const updatedKeptMediaUrls = existingMediaUrls.length > 0 
+                ? [...keptMediaUrls, ...existingMediaUrls]
+                : keptMediaUrls
+              const updatedNewMediaFiles = filesToUpload.length > 0
+                ? [...newMediaFiles, ...filesToUpload]
+                : newMediaFiles
+              
+              console.log('Media selected - existing URLs:', existingMediaUrls.length, 'new files:', filesToUpload.length)
+              console.log('Updated keptMediaUrls:', updatedKeptMediaUrls.length, 'updated newMediaFiles:', updatedNewMediaFiles.length)
+              
+              // Update state
               if (existingMediaUrls.length > 0) {
-                setKeptMediaUrls(prev => [...prev, ...existingMediaUrls])
+                setKeptMediaUrls(updatedKeptMediaUrls)
               }
-              // Add new files to newMediaFiles for upload
               if (filesToUpload.length > 0) {
-                setNewMediaFiles(prev => [...prev, ...filesToUpload])
+                setNewMediaFiles(updatedNewMediaFiles)
+              }
+              
+              // Trigger immediate save with explicit values to avoid closure issues
+              // This ensures media is saved before user navigates away
+              if (editingPost && (existingMediaUrls.length > 0 || filesToUpload.length > 0)) {
+                console.log('Triggering immediate save for media changes')
+                // Clear any pending autosave timeout
+                if (autosaveTimeoutRef.current) {
+                  clearTimeout(autosaveTimeoutRef.current)
+                  autosaveTimeoutRef.current = null
+                }
+                // Save immediately with the updated values
+                saveMediaChanges(updatedKeptMediaUrls, updatedNewMediaFiles).catch(error => {
+                  console.error('Error in saveMediaChanges:', error)
+                })
+              } else {
+                console.log('Not saving - no editingPost or no media changes')
               }
             }
           }}
