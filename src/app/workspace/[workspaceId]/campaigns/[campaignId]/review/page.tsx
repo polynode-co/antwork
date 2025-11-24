@@ -45,13 +45,17 @@ import { MobilePhoneFrame } from '@/components/posts/platform-previews/mobile-ph
 import { MediaFile } from '@/components/ui/media-upload'
 import { StorageService } from '@/services/storage-service'
 import { 
-  getPlatformSpecs
+  getPlatformSpecs,
+  isMediaRequired,
+  getRequiredMediaTypes,
+  detectMediaTypeFromPath
 } from '@/lib/platforms/client'
 import Image from 'next/image'
 import { Image as ImageIcon, X as XIcon,   Play, Plus, Upload, Send, Check, Eye, CheckCircle } from 'lucide-react'
 import { CampaignPostsSidebar } from '@/components/workspace/campaign-posts-sidebar'
 import { MediaSelectionDialog } from '@/components/forms/posts/media-selection-dialog'
 import { Calendar as CalendarComponent } from '@/components/ui/calendar'
+import { BulkActionConfirmationDialog } from '@/components/ui/bulk-action-confirmation-dialog'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import {
@@ -626,6 +630,7 @@ export default function CampaignReviewPage() {
   const [keptMediaUrls, setKeptMediaUrls] = React.useState<string[]>([])
   const [newMediaFiles, setNewMediaFiles] = React.useState<MediaFile[]>([])
   const [editPlatforms, setEditPlatforms] = React.useState<string[]>([])
+  const [bulkActionDialog, setBulkActionDialog] = React.useState<{ open: boolean; action: 'approve' | 'discard'; count: number }>({ open: false, action: 'approve', count: 0 })
   const [showAvailablePlatforms, setShowAvailablePlatforms] = React.useState(false)
   const [selectedAvailablePlatforms, setSelectedAvailablePlatforms] = React.useState<string[]>([])
   // Track selected platform for viewing platform-specific text (key: postId, value: platform name)
@@ -1040,9 +1045,36 @@ export default function CampaignReviewPage() {
   const draftPosts = reviewPosts.filter(post => post.status === 'draft')
 
   // Initialize platform selection for posts with platform-specific text
+  // Also persist to localStorage and restore on load
+  const platformSelectionStorageKey = `platform-selection-${campaignId}`
+  
   React.useEffect(() => {
     if (reviewPosts.length === 0) return
     
+    // Try to restore from localStorage first
+    try {
+      const stored = localStorage.getItem(platformSelectionStorageKey)
+      if (stored) {
+        const storedMap = new Map<string, string>(JSON.parse(stored))
+        // Validate stored selections against current posts
+        const validStoredMap = new Map<string, string>()
+        storedMap.forEach((platform, postId) => {
+          const post = reviewPosts.find(p => p.id === postId)
+          if (post && post.platformTexts && post.platformTexts[platform]) {
+            validStoredMap.set(postId, platform)
+          }
+        })
+        
+        if (validStoredMap.size > 0) {
+          setSelectedPlatformForView(validStoredMap)
+          return // Don't override with defaults if we have valid stored data
+        }
+      }
+    } catch (error) {
+      console.warn('Failed to restore platform selection from localStorage:', error)
+    }
+    
+    // Set defaults for posts with platform-specific text
     setSelectedPlatformForView(prev => {
       const newMap = new Map(prev)
       let updated = false
@@ -1060,7 +1092,19 @@ export default function CampaignReviewPage() {
       
       return updated ? newMap : prev
     })
-  }, [reviewPosts.length, reviewPosts.map(p => p.id).join(',')]) // Run when posts change
+  }, [reviewPosts.length, reviewPosts.map(p => p.id).join(','), platformSelectionStorageKey]) // Run when posts change
+  
+  // Persist platform selection changes to localStorage
+  React.useEffect(() => {
+    if (selectedPlatformForView.size === 0) return
+    
+    try {
+      const serialized = JSON.stringify(Array.from(selectedPlatformForView.entries()))
+      localStorage.setItem(platformSelectionStorageKey, serialized)
+    } catch (error) {
+      console.warn('Failed to persist platform selection to localStorage:', error)
+    }
+  }, [selectedPlatformForView, platformSelectionStorageKey])
 
   // Helper function to process base64 image into MediaFile
   const processBase64Image = React.useCallback((base64Data: string, mimeType: string): MediaFile => {
@@ -2297,24 +2341,6 @@ export default function CampaignReviewPage() {
     }
   }, [selectedPlatformForView, editingPost?.id, editingPost?.platformTexts, buildEditableText]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (!campaign || !currentWorkspace) {
-    return (
-      <div className="flex items-center justify-center h-full">
-        <BrandedLoading />
-      </div>
-    )
-  }
-
-  // If review is already completed, show loading while redirecting
-  if (campaign.reviewCompletedAt) {
-    return (
-      <div className="flex items-center justify-center h-full">
-        <BrandedLoading />
-      </div>
-    )
-  }
-
-  
   // Check if a post has a review decision
   const getPostReviewDecision = (postId: string): 'approve' | 'draft' | 'discard' | null => {
     return reviewDecisions.get(postId) || null
@@ -2403,9 +2429,12 @@ export default function CampaignReviewPage() {
       return
     }
     
-    const confirmed = window.confirm(`Are you sure you want to approve all ${pendingPosts.length} pending ${pendingPosts.length === 1 ? 'post' : 'posts'}?`)
-    if (!confirmed) return
+    setBulkActionDialog({ open: true, action: 'approve', count: pendingPosts.length })
+  }
 
+  const confirmApproveAll = () => {
+    const pendingPosts = reviewPosts.filter(post => !reviewDecisions.has(post.id))
+    
     const newDecisions = new Map(reviewDecisions)
     pendingPosts.forEach(post => {
       newDecisions.set(post.id, 'approve')
@@ -2418,6 +2447,7 @@ export default function CampaignReviewPage() {
     }
     
     toast.success(`Approved ${pendingPosts.length} ${pendingPosts.length === 1 ? 'post' : 'posts'}`)
+    setBulkActionDialog({ open: false, action: 'approve', count: 0 })
   }
 
   const handleDiscardAll = () => {
@@ -2427,8 +2457,11 @@ export default function CampaignReviewPage() {
       return
     }
     
-    const confirmed = window.confirm(`Are you sure you want to mark all ${pendingPosts.length} pending ${pendingPosts.length === 1 ? 'post' : 'posts'} as discarded?`)
-    if (!confirmed) return
+    setBulkActionDialog({ open: true, action: 'discard', count: pendingPosts.length })
+  }
+
+  const confirmDiscardAll = () => {
+    const pendingPosts = reviewPosts.filter(post => !reviewDecisions.has(post.id))
 
     // Clear editing if current post is being discarded
     if (editingPost && pendingPosts.some(p => p.id === editingPost.id)) {
@@ -2451,10 +2484,13 @@ export default function CampaignReviewPage() {
     setReviewDecisions(newDecisions)
     
     toast.success(`Marked ${pendingPosts.length} ${pendingPosts.length === 1 ? 'post' : 'posts'} as discarded`)
+    setBulkActionDialog({ open: false, action: 'discard', count: 0 })
   }
 
   // Calculate pending posts count
-  const pendingPostsCount = reviewPosts.filter(post => !reviewDecisions.has(post.id)).length
+  const pendingPostsCount = React.useMemo(() => {
+    return reviewPosts.filter(post => !reviewDecisions.has(post.id)).length
+  }, [reviewPosts, reviewDecisions])
 
   // Calculate metrics for summary scorecards
   const summaryMetrics = React.useMemo(() => {
@@ -2664,6 +2700,91 @@ export default function CampaignReviewPage() {
       return
     }
 
+    // Validate media requirements for posts being approved
+    // Use currentReviewPosts which is computed from the latest scheduledPosts
+    const mediaValidationErrors: string[] = []
+
+    reviewDecisions.forEach((decision, postId) => {
+      if (decision === 'approve') {
+        const post = currentReviewPosts.find(p => p.id === postId)
+        if (post) {
+          // Validate media requirements for each platform
+          if (!post.platforms || post.platforms.length === 0) {
+            return // Skip if no platforms
+          }
+
+          const mediaUrls = post.content?.mediaUrls || []
+          const hasMedia = mediaUrls.length > 0
+
+          // Check each platform for media requirements
+          for (const platform of post.platforms) {
+            if (!platform) continue
+
+            const platformLower = platform.toLowerCase().trim()
+            
+            // Check if platform requires media
+            if (isMediaRequired(platformLower)) {
+              const requiredTypes = getRequiredMediaTypes(platformLower)
+              const specs = getPlatformSpecs(platformLower)
+              
+              if (!specs) continue // Skip if platform not found in specs
+
+              if (!hasMedia) {
+                // No media at all - check if any type is required
+                const displayName = specs.displayName
+                const requiredTypesStr = requiredTypes.length > 0 
+                  ? requiredTypes.join(' or ')
+                  : 'media'
+                mediaValidationErrors.push(
+                  `Post scheduled for ${new Date(post.scheduledFor).toLocaleDateString()} requires ${requiredTypesStr} for ${displayName}, but no media is attached.`
+                )
+                continue
+              }
+
+              // Check if media type matches requirements
+              let hasRequiredMediaType = false
+              
+              if (requiredTypes.includes('video')) {
+                // Platform requires video - check if any media URL is a video
+                hasRequiredMediaType = mediaUrls.some(url => {
+                  const mediaType = detectMediaTypeFromPath(url)
+                  return mediaType === 'video'
+                })
+              } else if (requiredTypes.includes('image')) {
+                // Platform requires image - check if any media URL is an image
+                // Note: video can also satisfy image requirement for some platforms
+                hasRequiredMediaType = mediaUrls.some(url => {
+                  const mediaType = detectMediaTypeFromPath(url)
+                  return mediaType === 'image' || mediaType === 'video'
+                })
+              } else {
+                // Platform requires some media but we don't know which type
+                hasRequiredMediaType = true // If we have any media, it should be fine
+              }
+
+              if (!hasRequiredMediaType) {
+                const displayName = specs.displayName
+                const requiredTypesStr = requiredTypes.length > 0 
+                  ? requiredTypes.join(' or ')
+                  : 'media'
+                mediaValidationErrors.push(
+                  `Post scheduled for ${new Date(post.scheduledFor).toLocaleDateString()} requires ${requiredTypesStr} for ${displayName}, but the attached media does not match this requirement.`
+                )
+              }
+            }
+          }
+        }
+      }
+    })
+
+    // If there are media validation errors, show them and prevent approval
+    if (mediaValidationErrors.length > 0) {
+      toast.error(
+        `Cannot approve posts: ${mediaValidationErrors.length} post${mediaValidationErrors.length === 1 ? '' : 's'} missing required media. ${mediaValidationErrors[0]}`
+      )
+      return
+    }
+
     setIsFinishingReview(true)
     try {
       // Group posts by decision type
@@ -2742,6 +2863,24 @@ export default function CampaignReviewPage() {
     if (view === 'calendar') {
       setSelectedPostId(null)
     }
+  }
+
+  // Early returns - must come AFTER all hooks to prevent hook count mismatch
+  if (!campaign || !currentWorkspace) {
+    return (
+      <div className="flex items-center justify-center h-full">
+        <BrandedLoading />
+      </div>
+    )
+  }
+
+  // If review is already completed, show loading while redirecting
+  if (campaign.reviewCompletedAt) {
+    return (
+      <div className="flex items-center justify-center h-full">
+        <BrandedLoading />
+      </div>
+    )
   }
 
   if (reviewPosts.length === 0) {
@@ -3489,7 +3628,7 @@ export default function CampaignReviewPage() {
                                                 "relative transition-all rounded-lg p-1 cursor-pointer",
                                                 isSelectedForView
                                                   ? "ring-2 ring-palette-gold shadow-md scale-105 bg-palette-gold/10"
-                                                  : "opacity-70 hover:opacity-100 hover:ring-1 hover:ring-palette-gold/50"
+                                                  : "opacity-70 hover:opacity-100"
                                               )}
                                               title={hasTextForPlatform 
                                                 ? `View ${account.platform} optimized text for ${account.accountName || account.platform}` 
@@ -3694,7 +3833,7 @@ export default function CampaignReviewPage() {
                                                   "relative transition-all rounded-lg p-1 cursor-pointer",
                                                   isSelected 
                                                     ? "ring-2 ring-palette-gold shadow-md scale-105 bg-palette-gold/10" 
-                                                    : "opacity-70 hover:opacity-100 hover:ring-1 hover:ring-palette-gold/50"
+                                                    : "opacity-70 hover:opacity-100"
                                                 )}
                                                 title={hasTextForPlatform 
                                                   ? `View ${account.platform} optimized text for ${account.accountName || account.platform}` 
@@ -3787,7 +3926,7 @@ export default function CampaignReviewPage() {
                                                 "relative transition-all rounded-lg p-1 cursor-pointer",
                                                 isSelected 
                                                   ? "ring-2 ring-palette-gold shadow-md scale-105 bg-palette-gold/10" 
-                                                  : "opacity-70 hover:opacity-100 hover:ring-1 hover:ring-palette-gold/50"
+                                                  : "opacity-70 hover:opacity-100"
                                               )}
                                               title={`View base post text for ${account.accountName || account.platform}`}
                                             >
@@ -5723,6 +5862,15 @@ export default function CampaignReviewPage() {
                 {isFinishingReview ? 'Processing...' : `Finish Review (${pendingDecisionsCount} decision${pendingDecisionsCount === 1 ? '' : 's'})`}
               </FixedActionButton>
             )}
+
+            {/* Bulk Action Confirmation Dialog */}
+            <BulkActionConfirmationDialog
+              open={bulkActionDialog.open}
+              onOpenChange={(open) => setBulkActionDialog({ ...bulkActionDialog, open })}
+              onConfirm={bulkActionDialog.action === 'approve' ? confirmApproveAll : confirmDiscardAll}
+              action={bulkActionDialog.action}
+              count={bulkActionDialog.count}
+            />
           </>
         )}
         </div>

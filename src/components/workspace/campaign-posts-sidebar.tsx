@@ -192,7 +192,7 @@ export function CampaignPostsSidebar({
               size="sm"
               variant="destructive"
               disabled={pendingPostsCount === 0}
-              className="flex-1 text-sm h-9 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="flex-1 bg-red-600 hover:bg-red-700 text-white text-sm h-9 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <XCircle className="h-4 w-4 mr-2" />
               Discard All ({pendingPostsCount})

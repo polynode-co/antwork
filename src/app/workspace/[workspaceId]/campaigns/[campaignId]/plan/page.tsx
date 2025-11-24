@@ -55,6 +55,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
+import { BulkActionConfirmationDialog } from '@/components/ui/bulk-action-confirmation-dialog'
+import { isMediaRequired, getRequiredMediaTypes, getPlatformSpecs } from '@/lib/platforms/common/media-specs'
 
 interface PlannedPost {
   scheduledFor: string
@@ -333,6 +335,7 @@ export default function CampaignPlanPage() {
   const [currentView, setCurrentView] = React.useState<'summary' | 'calendar' | 'post'>('summary')
   const [isAutoSaving, setIsAutoSaving] = React.useState(false)
   const [isSaved, setIsSaved] = React.useState(false)
+  const [bulkActionDialog, setBulkActionDialog] = React.useState<{ open: boolean; action: 'approve' | 'discard'; count: number }>({ open: false, action: 'approve', count: 0 })
   const autosaveTimeoutRef = React.useRef<NodeJS.Timeout | null>(null)
   const lastSavedStateRef = React.useRef<string>('')
   
@@ -898,9 +901,16 @@ export default function CampaignPlanPage() {
       return
     }
     
-    const confirmed = window.confirm(`Are you sure you want to approve all ${pendingPosts.length} pending ${pendingPosts.length === 1 ? 'post' : 'posts'}?`)
-    if (!confirmed) return
+    setBulkActionDialog({ open: true, action: 'approve', count: pendingPosts.length })
+  }
 
+  const confirmApproveAll = () => {
+    if (!plan) return
+    
+    const pendingPosts = plan.posts
+      .map((_, index) => index)
+      .filter(index => !postDecisions.has(index))
+    
     const newDecisions = new Map(postDecisions)
     pendingPosts.forEach(index => {
       newDecisions.set(index, 'accept')
@@ -908,6 +918,7 @@ export default function CampaignPlanPage() {
     setPostDecisions(newDecisions)
     
     toast.success(`Approved ${pendingPosts.length} ${pendingPosts.length === 1 ? 'post' : 'posts'}`)
+    setBulkActionDialog({ open: false, action: 'approve', count: 0 })
   }
 
   const handleDiscardAll = async () => {
@@ -922,8 +933,15 @@ export default function CampaignPlanPage() {
       return
     }
     
-    const confirmed = window.confirm(`Are you sure you want to discard all ${pendingPosts.length} pending ${pendingPosts.length === 1 ? 'post' : 'posts'}? This will remove them from the plan.`)
-    if (!confirmed) return
+    setBulkActionDialog({ open: true, action: 'discard', count: pendingPosts.length })
+  }
+
+  const confirmDiscardAll = async () => {
+    if (!plan) return
+    
+    const pendingPosts = plan.posts
+      .map((_, index) => index)
+      .filter(index => !postDecisions.has(index))
 
     // Remove all pending posts from the plan (discard them)
     // Sort indices in descending order to avoid index shifting issues
@@ -961,6 +979,7 @@ export default function CampaignPlanPage() {
     }
     
     toast.success(`Discarded ${pendingPosts.length} ${pendingPosts.length === 1 ? 'post' : 'posts'}`)
+    setBulkActionDialog({ open: false, action: 'discard', count: 0 })
   }
 
   // Calculate pending posts count
@@ -1147,9 +1166,66 @@ export default function CampaignPlanPage() {
     })
   }
 
-  // Validate that all accepted posts have all required fields filled
-  const isPlanValid = (): boolean => {
-    if (!plan || plan.posts.length === 0) return false
+  // Helper function to validate media requirements for a planned post
+  const validatePostMediaRequirements = (post: PlannedPost): { valid: boolean; error?: string } => {
+    if (!post.platforms || post.platforms.length === 0) {
+      return { valid: true } // No platforms means no media requirement check needed
+    }
+
+    const formatValue = Array.isArray(post.format) ? post.format[0] || '' : (post.format || '')
+    const formatLower = formatValue.toLowerCase()
+    const hasImageFormat = formatLower.includes('image') || formatLower === 'text+image'
+    const hasVideoFormat = formatLower.includes('video') || formatLower === 'video'
+    const hasMediaFormat = hasImageFormat || hasVideoFormat
+
+    // Check each platform for media requirements
+    for (const platform of post.platforms) {
+      if (!platform || !platform.trim()) continue
+
+      const platformLower = platform.toLowerCase().trim()
+      
+      // Check if platform requires media
+      if (isMediaRequired(platformLower)) {
+        const requiredTypes = getRequiredMediaTypes(platformLower)
+        const specs = getPlatformSpecs(platformLower)
+        
+        if (!specs) continue // Skip if platform not found in specs
+
+        // Check if format matches required media types
+        let formatMeetsRequirement = false
+        
+        if (requiredTypes.includes('video')) {
+          // Platform requires video (TikTok, YouTube)
+          formatMeetsRequirement = hasVideoFormat
+        } else if (requiredTypes.includes('image')) {
+          // Platform requires image (Pinterest, Instagram)
+          // Can be satisfied by image format OR video format (since video can be used)
+          formatMeetsRequirement = hasImageFormat || hasVideoFormat
+        } else {
+          // Platform requires some media but we don't know which type
+          formatMeetsRequirement = hasMediaFormat
+        }
+
+        if (!formatMeetsRequirement) {
+          const displayName = specs.displayName
+          const requiredTypesStr = requiredTypes.length > 0 
+            ? requiredTypes.join(' or ')
+            : 'media'
+          
+          return {
+            valid: false,
+            error: `${displayName} requires ${requiredTypesStr}, but post format is "${formatValue}". Please select a format that includes ${requiredTypesStr}.`
+          }
+        }
+      }
+    }
+
+    return { valid: true }
+  }
+
+  // Get validation error message for plan
+  const getPlanValidationError = (): string | null => {
+    if (!plan || plan.posts.length === 0) return 'No posts in plan'
     
     // Get all accepted posts
     const acceptedPosts = plan.posts.filter((_, index) => {
@@ -1157,11 +1233,11 @@ export default function CampaignPlanPage() {
       return decision === 'accept'
     })
     
-    // If no accepted posts, return false
-    if (acceptedPosts.length === 0) return false
+    // If no accepted posts, return error
+    if (acceptedPosts.length === 0) return 'No accepted posts to generate'
     
     // Validate only accepted posts
-    return acceptedPosts.every(post => {
+    for (const post of acceptedPosts) {
       // Helper to get string value (handles both string and array)
       const getStringValue = (value: string | string[] | undefined): string => {
         if (!value) return ''
@@ -1172,41 +1248,60 @@ export default function CampaignPlanPage() {
       // Check all required fields
       // Structure: string (single selection, but may come as array)
       const structureValue = getStringValue(post.postStructure)
-      const hasStructure = structureValue.trim() !== ''
+      if (!structureValue.trim()) return 'Some accepted posts are missing post structure'
       
       // Format: string (single selection)
       const formatValue = Array.isArray(post.format) ? post.format[0] || '' : (post.format || '')
-      const hasFormat = formatValue.trim() !== ''
+      if (!formatValue.trim()) return 'Some accepted posts are missing format'
       
       // Theme: string (single selection, but may come as array)
       const themeValue = getStringValue(post.theme)
-      const hasTheme = themeValue.trim() !== ''
+      if (!themeValue.trim()) return 'Some accepted posts are missing theme'
       
       // Platforms: string[] (array, must have at least one)
       const hasPlatforms = Array.isArray(post.platforms) && post.platforms.length > 0 && post.platforms.some(p => p && p.trim() !== '')
+      if (!hasPlatforms) return 'Some accepted posts are missing platforms'
       
       // Length: string
-      const hasLength = post.length && typeof post.length === 'string' && post.length.trim() !== ''
+      if (!post.length || typeof post.length !== 'string' || !post.length.trim()) {
+        return 'Some accepted posts are missing length'
+      }
       
       // Target Audience: string[] (array, must have at least one)
       const hasAudience = Array.isArray(post.targetAudience) && post.targetAudience.length > 0 && post.targetAudience.some(a => a && a.trim() !== '')
+      if (!hasAudience) return 'Some accepted posts are missing target audience'
       
       // Primary Purpose: string (single selection, but may come as array)
       const purposeValue = getStringValue(post.primaryPurpose)
-      const hasPurpose = purposeValue.trim() !== ''
+      if (!purposeValue.trim()) return 'Some accepted posts are missing primary purpose'
       
       // Tone of Voice: string (single selection, but may come as array)
       const toneValue = getStringValue(post.toneOfVoice)
-      const hasTone = toneValue.trim() !== ''
+      if (!toneValue.trim()) return 'Some accepted posts are missing tone of voice'
       
       // Scheduled For: string (ISO date string)
-      const hasScheduledFor = post.scheduledFor && typeof post.scheduledFor === 'string' && post.scheduledFor.trim() !== ''
+      if (!post.scheduledFor || typeof post.scheduledFor !== 'string' || !post.scheduledFor.trim()) {
+        return 'Some accepted posts are missing scheduled date'
+      }
       
       // Suggested Time: string (time string)
-      const hasSuggestedTime = post.suggestedTime && typeof post.suggestedTime === 'string' && post.suggestedTime.trim() !== ''
+      if (!post.suggestedTime || typeof post.suggestedTime !== 'string' || !post.suggestedTime.trim()) {
+        return 'Some accepted posts are missing suggested time'
+      }
       
-      return hasStructure && hasFormat && hasTheme && hasPlatforms && hasLength && hasAudience && hasPurpose && hasTone && hasScheduledFor && hasSuggestedTime
-    })
+      // Validate media requirements based on platform specs
+      const mediaValidation = validatePostMediaRequirements(post)
+      if (!mediaValidation.valid && mediaValidation.error) {
+        return mediaValidation.error
+      }
+    }
+    
+    return null
+  }
+
+  // Validate that all accepted posts have all required fields filled
+  const isPlanValid = (): boolean => {
+    return getPlanValidationError() === null
   }
 
   const approveAndGenerate = async () => {
@@ -1561,6 +1656,7 @@ export default function CampaignPlanPage() {
                     const purposeCounts: Record<string, number> = {}
                     const toneCounts: Record<string, number> = {}
                     const platformCounts: Record<string, number> = {}
+                    const formatCounts: Record<string, number> = {}
                     
                     plan.posts.forEach(post => {
                       // Count structures
@@ -1578,6 +1674,10 @@ export default function CampaignPlanPage() {
                       // Count tones
                       const tone = Array.isArray(post.toneOfVoice) ? post.toneOfVoice[0] : post.toneOfVoice || 'Unknown'
                       toneCounts[tone] = (toneCounts[tone] || 0) + 1
+                      
+                      // Count formats
+                      const format = Array.isArray(post.format) ? post.format[0] : post.format || 'Text-only'
+                      formatCounts[format] = (formatCounts[format] || 0) + 1
                       
                       // Count platforms
                       // Handle both account IDs and platform names for backward compatibility
@@ -1693,9 +1793,14 @@ export default function CampaignPlanPage() {
                           <h4 className="text-sm font-bold text-palette-navy">Format</h4>
                         </div>
                         <div className="flex flex-wrap gap-2">
-                          <span className="px-3 py-1.5 bg-gray-50 text-gray-800 rounded-lg text-xs font-semibold border border-gray-300 shadow-sm">
-                            Text <span className="font-bold text-palette-navy">({plan.posts.length})</span>
-                          </span>
+                          {Object.entries(formatCounts).map(([format, count]) => (
+                            <span
+                              key={format}
+                              className="px-3 py-1.5 bg-gray-50 text-gray-800 rounded-lg text-xs font-semibold border border-gray-300 shadow-sm hover:shadow-md transition-shadow"
+                            >
+                              {format} <span className="font-bold text-palette-navy">({count})</span>
+                            </span>
+                          ))}
                         </div>
                       </div>
                     </div>
@@ -2188,7 +2293,7 @@ export default function CampaignPlanPage() {
           icon={<CheckCheck className="h-6 w-6" />}
           title={
             !isPlanValid() 
-              ? "Please fill in all required fields for accepted posts" 
+              ? (getPlanValidationError() || "Please fill in all required fields for accepted posts")
               : "Approve plan and generate posts"
           }
         >
@@ -2223,6 +2328,15 @@ export default function CampaignPlanPage() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* Bulk Action Confirmation Dialog */}
+      <BulkActionConfirmationDialog
+        open={bulkActionDialog.open}
+        onOpenChange={(open) => setBulkActionDialog({ ...bulkActionDialog, open })}
+        onConfirm={bulkActionDialog.action === 'approve' ? confirmApproveAll : confirmDiscardAll}
+        action={bulkActionDialog.action}
+        count={bulkActionDialog.count}
+      />
         </div>
       </div>
     </div>
