@@ -190,7 +190,17 @@ export function ThreadsPreview({ post, account, mediaTypes, theme = 'light' }: T
   const { isVideo, videoSignedUrls, videoLoadingStates } = useVideoHandling(mediaUrls, mediaTypes)
   
   // Use original mediaUrls array to preserve insertion order (left to right)
-  const allMedia = mediaUrls
+  // Deduplicate URLs to prevent duplicate rendering
+  const allMedia = React.useMemo(() => {
+    const seen = new Set<string>()
+    return mediaUrls.filter(url => {
+      if (seen.has(url)) {
+        return false
+      }
+      seen.add(url)
+      return true
+    })
+  }, [mediaUrls])
   
   const isDark = theme === 'dark'
 
@@ -397,7 +407,7 @@ export function ThreadsPreview({ post, account, mediaTypes, theme = 'light' }: T
                     
                     return (
                       <VideoThumbnail
-                        key={`media-${index}`}
+                        key={`media-${url}-${index}`}
                         url={url}
                         videoUrl={videoUrl}
                         isVideo={isVideoMedia}

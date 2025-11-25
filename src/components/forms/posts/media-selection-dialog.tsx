@@ -266,9 +266,9 @@ export function MediaSelectionDialog({
         </DialogHeader>
 
         <Tabs defaultValue="upload" className="flex-1 flex flex-col overflow-hidden">
-          <TabsList className="grid w-full grid-cols-2">
-            <TabsTrigger value="upload">Upload from Computer</TabsTrigger>
-            <TabsTrigger value="workspace">Select from Workspace</TabsTrigger>
+          <TabsList className="grid w-full grid-cols-2 gap-8">
+            <TabsTrigger value="upload" className="text-black bg-yellow-400 data-[state=active]:bg-yellow-500 data-[state=active]:text-black hover:bg-yellow-500">Upload from Computer</TabsTrigger>
+            <TabsTrigger value="workspace" className="text-black bg-yellow-400 data-[state=active]:bg-yellow-500 data-[state=active]:text-black hover:bg-yellow-500">Select from Workspace</TabsTrigger>
           </TabsList>
 
           <TabsContent value="upload" className="flex-1 overflow-auto mt-4">
@@ -428,13 +428,13 @@ export function MediaSelectionDialog({
         </Tabs>
 
         <div className="flex justify-end gap-2 pt-4 border-t border-gray-200">
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
+          <Button variant="outline" onClick={() => onOpenChange(false)} className="text-white bg-black border-black hover:bg-gray-800">
             Cancel
           </Button>
           <Button
             onClick={handleConfirm}
             disabled={!hasSelection}
-            className="bg-palette-gold hover:bg-palette-gold/90 text-palette-navy"
+            className="bg-black hover:bg-gray-800 text-white"
           >
             Add {selectedWorkspaceItems.size + uploadFiles.length > 0 && `(${selectedWorkspaceItems.size + uploadFiles.length})`}
           </Button>

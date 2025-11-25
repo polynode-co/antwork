@@ -60,20 +60,57 @@ export function FacebookPreview({ post, account, mediaTypes, theme = 'light' }: 
   const userAvatar = account.profileImageUrl
 
   const { videoUrls, imageUrls, videoSignedUrls, videoLoadingStates } = useVideoHandling(mediaUrls, mediaTypes)
-  const hasVideos = videoUrls.length > 0
-  const hasImages = imageUrls.length > 0
+  
+  // Deduplicate video and image URLs to prevent duplicate rendering
+  const uniqueVideoUrls = React.useMemo(() => {
+    const seen = new Set<string>()
+    return videoUrls.filter(url => {
+      if (seen.has(url)) {
+        return false
+      }
+      seen.add(url)
+      return true
+    })
+  }, [videoUrls])
+  
+  const uniqueImageUrls = React.useMemo(() => {
+    const seen = new Set<string>()
+    return imageUrls.filter(url => {
+      if (seen.has(url)) {
+        return false
+      }
+      seen.add(url)
+      return true
+    })
+  }, [imageUrls])
+  
+  const hasVideos = uniqueVideoUrls.length > 0
+  const hasImages = uniqueImageUrls.length > 0
   const hasMedia = hasVideos || hasImages
   
   // Create combined media array preserving original order
-  const combinedMedia: Array<{ url: string; type: 'image' | 'video'; index: number }> = []
-  mediaUrls.forEach((url, index) => {
-    const mediaType = mediaTypes?.get(url)
-    if (mediaType === 'video' && videoUrls.includes(url)) {
-      combinedMedia.push({ url, type: 'video', index })
-    } else if (imageUrls.includes(url)) {
-      combinedMedia.push({ url, type: 'image', index })
-    }
-  })
+  // Check videoUrls first (useVideoHandling is the source of truth), then imageUrls
+  const combinedMedia: Array<{ url: string; type: 'image' | 'video'; index: number }> = React.useMemo(() => {
+    const seen = new Set<string>()
+    const result: Array<{ url: string; type: 'image' | 'video'; index: number }> = []
+    
+    mediaUrls.forEach((url, index) => {
+      // Skip duplicates
+      if (seen.has(url)) {
+        return
+      }
+      seen.add(url)
+      
+      // Check if it's a video first (useVideoHandling is the source of truth)
+      if (uniqueVideoUrls.includes(url)) {
+        result.push({ url, type: 'video', index })
+      } else if (uniqueImageUrls.includes(url)) {
+        result.push({ url, type: 'image', index })
+      }
+    })
+    
+    return result
+  }, [mediaUrls, uniqueVideoUrls, uniqueImageUrls])
   
   // Extract URLs from content - only use the last URL for link preview
   const allUrls = extractUrls(displayContent)
