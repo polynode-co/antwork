@@ -25,7 +25,7 @@ export function PinterestPreview({ post, account, mediaTypes, theme = 'dark' }: 
   const borderColor = isDark ? 'border-gray-800' : 'border-gray-200'
 
   // Use video handling hook to detect videos
-  const mediaUrls = post.content?.mediaUrls || []
+  const mediaUrls = React.useMemo(() => post.content?.mediaUrls || [], [post.content?.mediaUrls])
   
   // Deduplicate media URLs to prevent duplicate rendering
   const uniqueMediaUrls = React.useMemo(() => {

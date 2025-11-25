@@ -9,7 +9,7 @@ import { MediaFile } from '@/components/ui/media-upload'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
 import { DatabaseService } from '@/services/database-service'
 import { StorageService } from '@/services/storage-service'
-import { ScheduledPost, CreateScheduledPostData } from '@/types/database'
+import { ScheduledPost } from '@/types/database'
 import { toast } from 'sonner'
 import { Save } from 'lucide-react'
 import { ComposeCanvas } from '@/components/workspace/compose-canvas'
@@ -735,17 +735,11 @@ export default function ComposePage() {
       return
     }
 
-    // Use selectedPlatforms directly (contains account IDs) and convert to platform names
+    // Use selectedPlatforms directly (contains account IDs) - save account IDs, not platform names
     if (!selectedPlatforms || selectedPlatforms.length === 0) {
       toast.error('Please select at least one platform')
       return
     }
-    
-    // Convert account IDs to platform names for posting
-    const platformNames = selectedPlatforms.map(accountId => {
-      const account = socialAccounts.find(a => a.id === accountId)
-      return account?.platform || 'x'
-    }) as ('x' | 'linkedin' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'reddit' | 'tiktok' | 'pinterest')[]
 
     setIsPublishing(true)
     try {
@@ -785,27 +779,43 @@ export default function ComposePage() {
       const scheduledFor = new Date()
       scheduledFor.setMinutes(scheduledFor.getMinutes() + 1)
 
-      if (platformNames.length === 0) {
-        toast.error('Please select at least one platform')
-        setIsPublishing(false)
-        return
+      // Call API endpoint to create post and Cloud Tasks
+      // Pass account IDs directly, not platform names
+      const response = await fetch('/api/posts/create', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          userId: user.uid,
+          workspaceId,
+          campaignId: selectedCampaign || null,
+          content: {
+            text: content,
+            mediaUrls: finalMediaUrls
+          },
+          platforms: selectedPlatforms, // Save account IDs, not platform names
+          scheduledFor: scheduledFor.toISOString(),
+          status: 'scheduled'
+        })
+      })
+
+      if (!response.ok) {
+        const errorData = await response.json()
+        throw new Error(errorData.error || errorData.details || 'Failed to create post')
       }
 
-      await DatabaseService.createScheduledPost(user.uid, {
-        workspaceId,
-        content: {
-          text: content,
-          mediaUrls: finalMediaUrls
-        },
-        platforms: platformNames,
-        scheduledFor,
-        campaignId: selectedCampaign || null
-      } as CreateScheduledPostData)
+      const result = await response.json()
+      if (!result.success) {
+        throw new Error(result.error || 'Failed to create post')
+      }
 
       await handleSuccess()
     } catch (error) {
       console.error('Error posting:', error)
       const errorMessage = error instanceof Error ? error.message : 'Unknown error'
+      const platformNames = selectedPlatforms.map(accountId => {
+        const account = socialAccounts.find(a => a.id === accountId)
+        return account?.platform || 'x'
+      })
       console.error('Post error details:', { errorMessage, platformNames, content: content.substring(0, 50) })
       toast.error(`Failed to post: ${errorMessage}`)
     } finally {
@@ -829,7 +839,7 @@ export default function ComposePage() {
       return
     }
 
-    // Use selectedPlatforms directly (contains account IDs) and convert to platform names
+    // Use selectedPlatforms directly (contains account IDs) - save account IDs, not platform names
     if (!selectedPlatforms || selectedPlatforms.length === 0) {
       toast.error('Please select at least one platform')
       return
@@ -839,12 +849,6 @@ export default function ComposePage() {
       toast.error('Please select a date and time')
       return
     }
-
-    // Convert account IDs to platform names for posting
-    const platformNames = selectedPlatforms.map(accountId => {
-      const account = socialAccounts.find(a => a.id === accountId)
-      return account?.platform || 'x'
-    }) as ('x' | 'linkedin' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'reddit' | 'tiktok' | 'pinterest')[]
 
     setIsSaving(true)
     try {
@@ -885,27 +889,43 @@ export default function ComposePage() {
       const [hours, minutes] = scheduledTime.split(':')
       scheduledFor.setHours(parseInt(hours), parseInt(minutes), 0, 0)
 
-      if (platformNames.length === 0) {
-        toast.error('Please select at least one platform')
-        setIsSaving(false)
-        return
+      // Call API endpoint to create post and Cloud Tasks
+      // Pass account IDs directly, not platform names
+      const response = await fetch('/api/posts/create', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          userId: user.uid,
+          workspaceId,
+          campaignId: selectedCampaign || null,
+          content: {
+            text: content,
+            mediaUrls: finalMediaUrls
+          },
+          platforms: selectedPlatforms, // Save account IDs, not platform names
+          scheduledFor: scheduledFor.toISOString(),
+          status: 'scheduled'
+        })
+      })
+
+      if (!response.ok) {
+        const errorData = await response.json()
+        throw new Error(errorData.error || errorData.details || 'Failed to schedule post')
       }
 
-      await DatabaseService.createScheduledPost(user.uid, {
-        workspaceId,
-        content: {
-          text: content,
-          mediaUrls: finalMediaUrls
-        },
-        platforms: platformNames,
-        scheduledFor,
-        campaignId: selectedCampaign || null
-      } as CreateScheduledPostData)
+      const result = await response.json()
+      if (!result.success) {
+        throw new Error(result.error || 'Failed to schedule post')
+      }
 
       await handleSuccess()
     } catch (error) {
       console.error('Error scheduling:', error)
       const errorMessage = error instanceof Error ? error.message : 'Unknown error'
+      const platformNames = selectedPlatforms.map(accountId => {
+        const account = socialAccounts.find(a => a.id === accountId)
+        return account?.platform || 'x'
+      })
       console.error('Schedule error details:', { errorMessage, platformNames, scheduledDate, scheduledTime })
       toast.error(`Failed to schedule post: ${errorMessage}`)
     } finally {

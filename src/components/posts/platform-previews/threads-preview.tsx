@@ -182,8 +182,8 @@ export function ThreadsPreview({ post, account, mediaTypes, theme = 'light' }: T
   const mockContent = getMockContent('threads')
   const hasUserContent = post.content?.text && post.content.text.trim().length > 0
   const displayContent = hasUserContent ? post.content.text : ('text' in mockContent ? mockContent.text : '')
-  const hasMedia = post.content?.mediaUrls && post.content.mediaUrls.length > 0
-  const mediaUrls = post.content?.mediaUrls || []
+  const mediaUrls = React.useMemo(() => post.content?.mediaUrls || [], [post.content?.mediaUrls])
+  const hasMedia = mediaUrls.length > 0
   const userName = account.accountHandle || account.accountName
   const userAvatar = account.profileImageUrl
 

@@ -1,7 +1,7 @@
 'use client'
 
 import React from 'react'
-import { FileText } from 'lucide-react'
+import { FileText, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Card, CardContent } from '@/components/ui/card'
 import { ScheduledPost, Campaign, SocialAccount } from '@/types/database'
@@ -16,7 +16,7 @@ import { RefineSection } from './compose/refine-section'
 import { ComposeActions } from './compose/compose-actions'
 import { MobilePreview } from '@/components/posts/mobile-preview'
 import { DraftSelectionDialog } from './compose/draft-selection-dialog'
-import { TextSuggestionsView, TextSuggestionsSkeleton } from './compose/text-suggestions-view'
+import { TextSuggestionsView } from './compose/text-suggestions-view'
 import { 
   getPlatformSpecs,
   getRequiredMediaTypes,
@@ -1416,11 +1416,14 @@ export function ComposeCanvas({
                 const suggestions = textSuggestions.get(postId)
                 const hasPending = hasPendingChanges(suggestions)
 
-                // Show skeleton when generating text refinement
+                // Show centered loading when generating text refinement
                 if (isRefiningText) {
                   return (
-                    <div className="border border-gray-300 bg-gray-100 rounded-lg p-4 pr-0 relative">
-                      <TextSuggestionsSkeleton />
+                    <div className="border border-gray-300 bg-gray-200 rounded-lg p-4 pr-0 relative min-h-[350px] flex items-center justify-center">
+                      <div className="flex flex-col items-center gap-3">
+                        <Loader2 className="h-8 w-8 animate-spin text-gray-600" />
+                        <p className="text-gray-600 text-sm font-medium">Refining content...</p>
+                      </div>
                     </div>
                   )
                 }

@@ -195,7 +195,7 @@ export function InstagramPreview({
   const mockContent = getMockContent(currentPlatformAccount.platform)
   const hasUserContent = post.content?.text && post.content.text.trim().length > 0
   const displayContent = hasUserContent ? post.content.text : ('text' in mockContent ? mockContent.text : '')
-  const mediaUrls = post.content?.mediaUrls || []
+  const mediaUrls = React.useMemo(() => post.content?.mediaUrls || [], [post.content?.mediaUrls])
   const userName = currentPlatformAccount.accountName
   const userAvatar = currentPlatformAccount.profileImageUrl
 

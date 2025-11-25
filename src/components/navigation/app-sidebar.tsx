@@ -1,7 +1,8 @@
 "use client"
 
 import * as React from "react"
-import { useRouter, usePathname } from "next/navigation"
+import { useRouter } from "next/navigation"
+import { useSafePathname } from "@/hooks/use-safe-pathname"
 import { useState, useEffect } from "react"
 import {
   ChevronDown,
@@ -56,7 +57,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const { user } = useAuth()
   const { state, toggleSidebar } = useSidebar()
   const router = useRouter()
-  const pathname = usePathname()
+  const pathname = useSafePathname()
   const { 
     currentWorkspace, 
     workspaces, 
@@ -169,7 +170,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     
     // Extract the current page path after the workspace ID
     // e.g., /workspace/123/posts -> /posts
-    const pathParts = pathname.split('/')
+    const pathParts = pathname ? pathname.split('/') : []
     const workspaceIndex = pathParts.indexOf('workspace')
     
     // Get the path after /workspace/{workspaceId}

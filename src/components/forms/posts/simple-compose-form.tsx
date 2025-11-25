@@ -1356,8 +1356,8 @@ export function SimpleComposeForm({
             rows={8}
             maxLength={FORM_CONSTANTS.MAX_LENGTHS.POST_CONTENT}
             className={cn(
-              "border-gray-300 bg-gray-100 hover:bg-gray-50 focus:bg-gray-100 focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20 text-base sm:text-lg resize-none placeholder:text-gray-500 min-h-[200px] w-full transition-all duration-200 rounded-lg px-4 py-3",
-              isGeneratingText && "text-transparent placeholder:opacity-0"
+              "border-gray-300 hover:bg-gray-50 focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20 text-base sm:text-lg resize-none placeholder:text-gray-500 min-h-[200px] w-full transition-all duration-200 rounded-lg px-4 py-3",
+              isGeneratingText ? "bg-gray-200 text-gray-600" : "bg-gray-100"
             )}
             style={{
               overflow: 'hidden'
@@ -1365,19 +1365,13 @@ export function SimpleComposeForm({
             onInput={resizeTextarea}
             disabled={isGeneratingText}
           />
-          {/* Skeleton Loading Effect */}
+          {/* Centered Loading Component */}
           {isGeneratingText && (
-            <div className="absolute inset-0 px-4 py-3 flex flex-col gap-2.5 pointer-events-none overflow-hidden rounded-lg">
-              <Skeleton className="h-4 w-full bg-gray-300/70" />
-              <Skeleton className="h-4 w-full bg-gray-300/70" />
-              <Skeleton className="h-4 w-[92%] bg-gray-300/70" />
-              <Skeleton className="h-4 w-full bg-gray-300/70" />
-              <Skeleton className="h-4 w-[88%] bg-gray-300/70" />
-              <Skeleton className="h-4 w-full bg-gray-300/70" />
-              <Skeleton className="h-4 w-[95%] bg-gray-300/70" />
-              <Skeleton className="h-4 w-[82%] bg-gray-300/70" />
-              <Skeleton className="h-4 w-full bg-gray-300/70" />
-              <Skeleton className="h-4 w-[90%] bg-gray-300/70" />
+            <div className="absolute inset-0 bg-gray-200/80 backdrop-blur-sm rounded-lg flex items-center justify-center z-10 pointer-events-none">
+              <div className="flex flex-col items-center gap-3">
+                <Loader2 className="h-8 w-8 animate-spin text-gray-600" />
+                <p className="text-gray-600 text-sm font-medium">Generating content...</p>
+              </div>
             </div>
           )}
           {/* Character Count */}
