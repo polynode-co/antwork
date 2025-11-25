@@ -2,7 +2,7 @@
 
 import { useAuth } from './auth-context';
 import { useRouter } from 'next/navigation';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { BrandedLoading } from '@/components/ui/branded-loading';
 import { useSafePathname } from '@/hooks/use-safe-pathname';
 
@@ -22,9 +22,45 @@ const exemptRoutes = [
 ];
 
 export function PaymentGuard({ children }: PaymentGuardProps) {
-  const { user, userProfile, loading } = useAuth();
+  const { user, userProfile, loading, logout } = useAuth();
   const router = useRouter();
   const pathname = useSafePathname();
+  const [emailChecked, setEmailChecked] = useState(false);
+
+  // Check email whitelist as safety net
+  useEffect(() => {
+    if (!user?.email || loading) {
+      setEmailChecked(false);
+      return;
+    }
+
+    const checkEmail = async () => {
+      try {
+        const response = await fetch('/api/auth/check-email', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: user.email }),
+        });
+        const data = await response.json();
+        
+        if (!data.allowed) {
+          // Not whitelisted - sign them out and redirect
+          console.warn('⚠️ User email not in whitelist, signing out:', user.email);
+          await logout();
+          router.push('/login?error=not-authorized');
+        } else {
+          setEmailChecked(true);
+        }
+      } catch (error) {
+        console.error('Error checking email:', error);
+        // On error, allow through (fail open for availability)
+        // In production, you might want to fail closed instead
+        setEmailChecked(true);
+      }
+    };
+
+    checkEmail();
+  }, [user?.email, loading, logout, router]);
 
   useEffect(() => {
     // Wait for auth to load
@@ -58,9 +94,9 @@ export function PaymentGuard({ children }: PaymentGuardProps) {
     // In production, you would check subscription status here
   }, [user, userProfile, loading, router, pathname]);
 
-  // Show loading state while checking auth
-  if (loading) {
-    return <BrandedLoading message="Loading..." size="sm" />;
+  // Show loading state while checking auth or email whitelist
+  if (loading || (user && !emailChecked)) {
+    return <BrandedLoading message="Verifying access..." size="sm" />;
   }
 
   // Check if current route is exempt
