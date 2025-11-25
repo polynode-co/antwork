@@ -63,8 +63,8 @@ export function PaymentGuard({ children }: PaymentGuardProps) {
   }, [user?.email, loading, logout, router]);
 
   useEffect(() => {
-    // Wait for auth to load
-    if (loading) return;
+    // Wait for auth to load and pathname to be available
+    if (loading || pathname === null) return;
 
     // Check if current route is exempt
     const isExempt = exemptRoutes.some(route => pathname?.startsWith(route)) || pathname === '/';
@@ -94,8 +94,8 @@ export function PaymentGuard({ children }: PaymentGuardProps) {
     // In production, you would check subscription status here
   }, [user, userProfile, loading, router, pathname]);
 
-  // Show loading state while checking auth or email whitelist
-  if (loading || (user && !emailChecked)) {
+  // Show loading state while checking auth, email whitelist, or pathname
+  if (loading || pathname === null || (user && !emailChecked)) {
     return <BrandedLoading message="Verifying access..." size="sm" />;
   }
 
