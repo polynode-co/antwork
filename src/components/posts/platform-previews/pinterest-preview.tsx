@@ -26,7 +26,20 @@ export function PinterestPreview({ post, account, mediaTypes, theme = 'dark' }: 
 
   // Use video handling hook to detect videos
   const mediaUrls = post.content?.mediaUrls || []
-  const { videoSignedUrls, videoLoadingStates, isVideo } = useVideoHandling(mediaUrls, mediaTypes)
+  
+  // Deduplicate media URLs to prevent duplicate rendering
+  const uniqueMediaUrls = React.useMemo(() => {
+    const seen = new Set<string>()
+    return mediaUrls.filter(url => {
+      if (seen.has(url)) {
+        return false
+      }
+      seen.add(url)
+      return true
+    })
+  }, [mediaUrls])
+  
+  const { videoSignedUrls, videoLoadingStates, isVideo } = useVideoHandling(uniqueMediaUrls, mediaTypes)
 
   // Generate masonry layout with varying heights
   const generatePinHeight = (index: number) => {
@@ -35,7 +48,7 @@ export function PinterestPreview({ post, account, mediaTypes, theme = 'dark' }: 
   }
 
   // Prepare pins data - mix user's content with mock feed
-  const userMediaUrl = mediaUrls[0]
+  const userMediaUrl = uniqueMediaUrls[0]
   const userIsVideo = userMediaUrl ? isVideo(userMediaUrl) : false
   
   const userPin = {
@@ -111,7 +124,7 @@ export function PinterestPreview({ post, account, mediaTypes, theme = 'dark' }: 
 
             return (
               <div 
-                key={index} 
+                key={`pin-${mediaUrl || pin.text}-${index}`} 
                 className="rounded-2xl overflow-hidden relative group cursor-pointer"
                 style={{ height: `${height}px` }}
               >

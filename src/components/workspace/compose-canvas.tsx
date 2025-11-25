@@ -1607,7 +1607,7 @@ export function ComposeCanvas({
                 text: previewText,
                 mediaUrls: currentMediaUrls
               },
-              platforms: (editPlatforms.length > 0 ? editPlatforms : (draftPost?.platforms || displayPost.platforms || [])) as ('x' | 'linkedin' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'reddit' | 'tiktok' | 'pinterest')[],
+              platforms: editPlatforms as ('x' | 'linkedin' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'reddit' | 'tiktok' | 'pinterest')[],
               platformTexts: draftPost?.platformTexts || displayPost?.platformTexts
             } as ScheduledPost : {
               ...displayPost,

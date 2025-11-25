@@ -191,10 +191,34 @@ export function LinkedInPreview({ post, account, mediaTypes, theme = 'light' }: 
   
   // Use shared video handling hook
   const { pdfUrls, videoUrls, imageUrls, videoSignedUrls, videoLoadingStates } = useVideoHandling(mediaUrls, mediaTypes)
+  
+  // Deduplicate video and image URLs to prevent duplicate rendering
+  const uniqueVideoUrls = React.useMemo(() => {
+    const seen = new Set<string>()
+    return videoUrls.filter(url => {
+      if (seen.has(url)) {
+        return false
+      }
+      seen.add(url)
+      return true
+    })
+  }, [videoUrls])
+  
+  const uniqueImageUrls = React.useMemo(() => {
+    const seen = new Set<string>()
+    return imageUrls.filter(url => {
+      if (seen.has(url)) {
+        return false
+      }
+      seen.add(url)
+      return true
+    })
+  }, [imageUrls])
+  
   const hasPdfs = pdfUrls.length > 0
-  const hasVideos = videoUrls.length > 0
+  const hasVideos = uniqueVideoUrls.length > 0
   // Don't show images section if we have videos to prevent any duplicates
-  const hasImages = imageUrls.length > 0 && videoUrls.length === 0
+  const hasImages = uniqueImageUrls.length > 0 && uniqueVideoUrls.length === 0
   
   // Debug logging
   useEffect(() => {
@@ -450,14 +474,14 @@ export function LinkedInPreview({ post, account, mediaTypes, theme = 'light' }: 
         {hasMedia && (
           <div className={`flex-shrink-0 ${isDark ? 'border-gray-700' : 'border-gray-200'}`}>
           {/* Videos */}
-          {hasVideos && videoUrls.map((url, index) => {
+          {hasVideos && uniqueVideoUrls.map((url, index) => {
             // Use signed URL if available, otherwise use original URL
             const videoUrl = videoSignedUrls.get(url) || url
             const isLoading = videoLoadingStates.get(url) ?? false
             
             return (
               <VideoPlayer
-                key={`video-${index}-${url}`}
+                key={`video-${url}-${index}`}
                 videoUrl={videoUrl}
                 isLoading={isLoading}
                 index={index}
@@ -466,7 +490,7 @@ export function LinkedInPreview({ post, account, mediaTypes, theme = 'light' }: 
           })}
           {/* Images - Grouped layout with consistent height */}
           {hasImages && (() => {
-            const totalImages = imageUrls.length
+            const totalImages = uniqueImageUrls.length
             
             // Base container with fixed height matching single image (16:9 aspect ratio)
             const containerStyle = { aspectRatio: '16/9' }
@@ -476,7 +500,7 @@ export function LinkedInPreview({ post, account, mediaTypes, theme = 'light' }: 
               return (
                 <div className="relative bg-gray-100 w-full" style={containerStyle}>
                   <Image
-                    src={getImageUrl(imageUrls[0]) || imageUrls[0]}
+                    src={getImageUrl(uniqueImageUrls[0]) || uniqueImageUrls[0]}
                     alt=""
                     fill
                     className="object-cover"
@@ -491,10 +515,10 @@ export function LinkedInPreview({ post, account, mediaTypes, theme = 'light' }: 
             if (totalImages === 2) {
               return (
                 <div className="grid grid-cols-2 gap-0.5 w-full" style={containerStyle}>
-                  {imageUrls.map((url, index) => {
+                  {uniqueImageUrls.map((url, index) => {
                     const imageUrl = getImageUrl(url) || url
                     return (
-                    <div key={`img-${index}`} className="relative bg-gray-100 w-full h-full">
+                    <div key={`img-${url}-${index}`} className="relative bg-gray-100 w-full h-full">
                       <Image
                         src={imageUrl}
                         alt=""
@@ -516,7 +540,7 @@ export function LinkedInPreview({ post, account, mediaTypes, theme = 'light' }: 
                 <div className="grid grid-cols-2 gap-0.5 w-full" style={{ ...containerStyle, gridTemplateRows: '1fr 1fr' }}>
                   <div className="relative bg-gray-100 row-span-2 w-full h-full">
                     <Image
-                      src={getImageUrl(imageUrls[0]) || imageUrls[0]}
+                      src={getImageUrl(uniqueImageUrls[0]) || uniqueImageUrls[0]}
                       alt=""
                       fill
                       className="object-cover"
@@ -524,10 +548,10 @@ export function LinkedInPreview({ post, account, mediaTypes, theme = 'light' }: 
                       unoptimized
                     />
                   </div>
-                  {imageUrls.slice(1, 3).map((url, index) => {
+                  {uniqueImageUrls.slice(1, 3).map((url, index) => {
                     const imageUrl = getImageUrl(url) || url
                     return (
-                    <div key={`img-${index + 1}`} className="relative bg-gray-100 w-full h-full">
+                    <div key={`img-${url}-${index + 1}`} className="relative bg-gray-100 w-full h-full">
                       <Image
                         src={imageUrl}
                         alt=""
@@ -549,7 +573,7 @@ export function LinkedInPreview({ post, account, mediaTypes, theme = 'light' }: 
                 <div className="grid grid-cols-2 gap-0.5 w-full" style={{ ...containerStyle, gridTemplateRows: '1fr 1fr 1fr' }}>
                   <div className="relative bg-gray-100 row-span-3 w-full h-full">
                     <Image
-                      src={getImageUrl(imageUrls[0]) || imageUrls[0]}
+                      src={getImageUrl(uniqueImageUrls[0]) || uniqueImageUrls[0]}
                       alt=""
                       fill
                       className="object-cover"
@@ -557,10 +581,10 @@ export function LinkedInPreview({ post, account, mediaTypes, theme = 'light' }: 
                       unoptimized
                     />
                   </div>
-                  {imageUrls.slice(1, 4).map((url, index) => {
+                  {uniqueImageUrls.slice(1, 4).map((url, index) => {
                     const imageUrl = getImageUrl(url) || url
                     return (
-                    <div key={`img-${index + 1}`} className="relative bg-gray-100 w-full h-full">
+                    <div key={`img-${url}-${index + 1}`} className="relative bg-gray-100 w-full h-full">
                       <Image
                         src={imageUrl}
                         alt=""
@@ -581,7 +605,7 @@ export function LinkedInPreview({ post, account, mediaTypes, theme = 'light' }: 
               <div className="grid grid-cols-2 gap-0.5 w-full" style={{ ...containerStyle, gridTemplateRows: '1fr 1fr 1fr' }}>
                 <div className="relative bg-gray-100 row-span-3 w-full h-full">
                   <Image
-                    src={getImageUrl(imageUrls[0]) || imageUrls[0]}
+                    src={getImageUrl(uniqueImageUrls[0]) || uniqueImageUrls[0]}
                     alt=""
                     fill
                     className="object-cover"
@@ -589,13 +613,13 @@ export function LinkedInPreview({ post, account, mediaTypes, theme = 'light' }: 
                     unoptimized
                   />
                 </div>
-                {imageUrls.slice(1, 4).map((url, index) => {
+                {uniqueImageUrls.slice(1, 4).map((url, index) => {
                   const isLast = index === 2 && totalImages > 4
                   const remainingCount = totalImages - 4
                   const imageUrl = getImageUrl(url) || url
                   
                   return (
-                    <div key={`img-${index + 1}`} className="relative bg-gray-100 w-full h-full">
+                    <div key={`img-${url}-${index + 1}`} className="relative bg-gray-100 w-full h-full">
                       <Image
                         src={imageUrl}
                         alt=""
