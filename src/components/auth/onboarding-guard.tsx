@@ -20,8 +20,8 @@ export function OnboardingGuard({ children }: OnboardingGuardProps) {
   const pathname = useSafePathname();
 
   useEffect(() => {
-    // Don't redirect while loading
-    if (loading) return;
+    // Don't redirect while loading or before pathname is available
+    if (loading || pathname === null) return;
 
     // Allow access to public routes
     const publicRoutes = ['/', '/login', '/onboarding', '/pricing', '/privacy', '/terms', '/data-deletion-status'];
@@ -54,8 +54,8 @@ export function OnboardingGuard({ children }: OnboardingGuardProps) {
     }
   }, [user, userProfile, loading, pathname, router]);
 
-  // Show loading state while checking authentication
-  if (loading) {
+  // Show loading state while checking authentication or pathname
+  if (loading || pathname === null) {
     return <BrandedLoading message="Loading..." size="sm" />;
   }
 
