@@ -12,6 +12,7 @@ import { Separator } from '@/components/ui/separator';
 import { ArrowLeft, Mail, Lock, User, Loader2 } from 'lucide-react';
 import { useAuth } from '@/components/auth/auth-context';
 import { BrandedLoading } from '@/components/ui/branded-loading';
+import { getConfig } from '@/lib/config';
 
 
 
@@ -59,6 +60,8 @@ function AuthForm() {
 
   const { signIn, signUp, signInWithGoogle } = useAuth();
   const router = useRouter();
+  const config = getConfig();
+  const isProduction = config.environment === 'prd';
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
@@ -72,6 +75,11 @@ function AuthForm() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    
+    if (isProduction) {
+      setError('Sign-in is currently disabled in production. Please check back soon!');
+      return;
+    }
     
     if (isSignUp) {
       // Validation for sign up
@@ -115,6 +123,11 @@ function AuthForm() {
   };
 
   const handleGoogleAuth = async () => {
+    if (isProduction) {
+      setError('Sign-in is currently disabled in production. Please check back soon!');
+      return;
+    }
+    
     try {
       setLoading(true);
       setError(null);
@@ -197,6 +210,15 @@ function AuthForm() {
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-5">
+            {isProduction && (
+              <Alert className="bg-palette-gold/10 border-palette-gold/30">
+                <AlertDescription className="text-palette-navy">
+                  <strong>Sign-in is currently disabled</strong>
+                  <br />
+                  We&apos;re currently in private beta and sign-in is temporarily disabled in production. Please check back soon or contact us for access.
+                </AlertDescription>
+              </Alert>
+            )}
             {error && (
               <Alert variant="destructive">
                 <AlertDescription>{error}</AlertDescription>
@@ -290,10 +312,10 @@ function AuthForm() {
               <Button
                 type="submit"
                 className="w-full bg-palette-gold text-palette-navy hover:bg-palette-gold/90 font-semibold h-11 shadow-md hover:shadow-lg transition-all mt-6"
-                disabled={loading || (isSignUp && formData.password !== formData.confirmPassword)}
+                disabled={loading || isProduction || (isSignUp && formData.password !== formData.confirmPassword)}
               >
                 {loading && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
-                {isSignUp ? 'Create Account' : 'Sign In'}
+                {isProduction ? 'Sign-In Disabled' : (isSignUp ? 'Create Account' : 'Sign In')}
               </Button>
             </form>
 
@@ -311,7 +333,7 @@ function AuthForm() {
             <Button
               variant="outline"
               onClick={handleGoogleAuth}
-              disabled={loading}
+              disabled={loading || isProduction}
               className="w-full border-gray-200 bg-white text-palette-navy hover:bg-gray-50 h-11 shadow-sm hover:shadow transition-all"
             >
               {loading && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
@@ -336,19 +358,21 @@ function AuthForm() {
               Continue with Google
             </Button>
 
-            <div className="text-center text-sm pt-4">
-              <span className="text-palette-navy/60">
-                {isSignUp ? 'Already have an account?' : "Don't have an account?"}
-              </span>{' '}
-              <Button
-                variant="link"
-                onClick={toggleMode}
-                disabled={loading}
-                className="p-0 h-auto text-palette-gold hover:text-palette-gold/80 font-semibold"
-              >
-                {isSignUp ? 'Sign in' : 'Sign up'}
-              </Button>
-            </div>
+            {!isProduction && (
+              <div className="text-center text-sm pt-4">
+                <span className="text-palette-navy/60">
+                  {isSignUp ? 'Already have an account?' : "Don't have an account?"}
+                </span>{' '}
+                <Button
+                  variant="link"
+                  onClick={toggleMode}
+                  disabled={loading}
+                  className="p-0 h-auto text-palette-gold hover:text-palette-gold/80 font-semibold"
+                >
+                  {isSignUp ? 'Sign in' : 'Sign up'}
+                </Button>
+              </div>
+            )}
           </CardContent>
         </Card>
       </div>

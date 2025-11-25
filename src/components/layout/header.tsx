@@ -6,6 +6,7 @@ import Image from 'next/image';
 import { useAuth } from '@/components/auth/auth-context';
 import { useRouter } from 'next/navigation';
 import { Menu, X } from 'lucide-react';
+import { getConfig } from '@/lib/config';
 
 interface HeaderProps {
   onSignIn?: () => void;
@@ -17,6 +18,9 @@ export function Header({
   const { user, logout } = useAuth();
   const router = useRouter();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const config = getConfig();
+  const isProduction = config.environment === 'prd';
+  const showSignIn = !isProduction && onSignIn;
   
   const handleLogoClick = () => {
     router.push('/');
@@ -98,7 +102,7 @@ export function Header({
                 Dashboard
               </Button>
             )}
-            {onSignIn && (
+            {showSignIn && (
               <Button variant="ghost" onClick={handleAuthClick} className="hover:bg-black/5 text-palette-navy">
                 {user ? 'Sign Out' : 'Sign In'}
               </Button>
@@ -141,7 +145,7 @@ export function Header({
                 Dashboard
               </Button>
             )}
-            {onSignIn && (
+            {showSignIn && (
               <Button 
                 variant="ghost" 
                 onClick={handleAuthClick} 
