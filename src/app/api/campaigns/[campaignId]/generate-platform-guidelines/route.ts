@@ -186,7 +186,123 @@ Generate the optimized guidelines for ${platformName} that maintain strict brand
       const firstBrace = jsonText.indexOf('{');
       const lastBrace = jsonText.lastIndexOf('}');
       
-      if (firstBrace >= 0 && lastBrace > firstBrace) {
+      if (firstBrace < 0) {
+        // No opening brace found, response is likely incomplete
+        throw new Error('No JSON object found in response');
+      }
+      
+      if (lastBrace <= firstBrace) {
+        // No closing brace or incomplete JSON - try to fix it
+        // Count braces to find where we can safely truncate
+        let openBraces = 0;
+        let openBrackets = 0;
+        let inString = false;
+        let escapeNext = false;
+        let lastValidIndex = -1;
+        
+        for (let i = firstBrace; i < jsonText.length; i++) {
+          const char = jsonText[i];
+          
+          if (escapeNext) {
+            escapeNext = false;
+            continue;
+          }
+          
+          if (char === '\\') {
+            escapeNext = true;
+            continue;
+          }
+          
+          if (char === '"' && !escapeNext) {
+            inString = !inString;
+            continue;
+          }
+          
+          if (inString) continue;
+          
+          if (char === '{') openBraces++;
+          if (char === '}') {
+            openBraces--;
+            if (openBraces === 0 && openBrackets === 0) {
+              lastValidIndex = i;
+            }
+          }
+          if (char === '[') openBrackets++;
+          if (char === ']') openBrackets--;
+        }
+        
+        // If we found a valid closing point, use it
+        if (lastValidIndex >= firstBrace) {
+          jsonText = jsonText.substring(firstBrace, lastValidIndex + 1);
+        } else {
+          // No valid closing found - try to close incomplete structures
+          // Remove incomplete trailing content
+          let truncated = jsonText.substring(firstBrace);
+          
+          // Close any open strings
+          let stringOpen = false;
+          let escape = false;
+          for (let i = truncated.length - 1; i >= 0; i--) {
+            if (truncated[i] === '\\') {
+              escape = !escape;
+              continue;
+            }
+            if (truncated[i] === '"' && !escape) {
+              stringOpen = !stringOpen;
+              break;
+            }
+            escape = false;
+          }
+          
+          // Count structures to close
+          openBraces = 0;
+          openBrackets = 0;
+          inString = false;
+          escapeNext = false;
+          
+          for (let i = 0; i < truncated.length; i++) {
+            const char = truncated[i];
+            if (escapeNext) {
+              escapeNext = false;
+              continue;
+            }
+            if (char === '\\') {
+              escapeNext = true;
+              continue;
+            }
+            if (char === '"' && !escapeNext) {
+              inString = !inString;
+              continue;
+            }
+            if (inString) continue;
+            if (char === '{') openBraces++;
+            if (char === '}') openBraces--;
+            if (char === '[') openBrackets++;
+            if (char === ']') openBrackets--;
+          }
+          
+          // Close incomplete structures
+          if (stringOpen) {
+            truncated = truncated.replace(/"([^"]*)$/, '"$1"');
+          }
+          
+          // Remove incomplete array/object values at the end
+          truncated = truncated.replace(/,\s*$/, '');
+          truncated = truncated.replace(/:\s*$/, ': null');
+          
+          // Close brackets and braces
+          while (openBrackets > 0) {
+            truncated += ']';
+            openBrackets--;
+          }
+          while (openBraces > 0) {
+            truncated += '}';
+            openBraces--;
+          }
+          
+          jsonText = truncated;
+        }
+      } else {
         jsonText = jsonText.substring(firstBrace, lastBrace + 1);
       }
       
@@ -194,50 +310,77 @@ Generate the optimized guidelines for ${platformName} that maintain strict brand
       // 1. Remove trailing commas before closing braces/brackets
       jsonText = jsonText.replace(/,(\s*[}\]])/g, '$1');
       
-      // 2. Fix unterminated strings in arrays - look for patterns like ["value1", "value2 where value2 is missing closing quote
-      // This regex finds array values that might be unterminated
-      jsonText = jsonText.replace(/(\[[^\]]*?)(["'])([^"',\]]+?)(\s*[,}\]])/g, (match, before, quote, value, after) => {
-        // Check if this looks like an unterminated string (has opening quote but value doesn't end with quote)
-        const beforeEndsWithQuote = before.endsWith(quote);
-        if (beforeEndsWithQuote && !value.includes(quote)) {
-          // This is likely an unterminated string, close it
-          return `${before}${quote}${value}${quote}${after}`;
-        }
-        return match;
-      });
-      
-      // 3. Try to fix incomplete JSON by finding the last valid structure
-      // Count braces to find where the JSON might be cut off
-      let openBraces = 0;
-      let openBrackets = 0;
-      let lastValidIndex = jsonText.length - 1;
+      // 2. Fix unterminated strings - close any strings that are still open
+      let fixedText = '';
+      let inString = false;
+      let escapeNext = false;
       
       for (let i = 0; i < jsonText.length; i++) {
-        if (jsonText[i] === '{') openBraces++;
-        if (jsonText[i] === '}') openBraces--;
-        if (jsonText[i] === '[') openBrackets++;
-        if (jsonText[i] === ']') openBrackets--;
+        const char = jsonText[i];
+        fixedText += char;
         
-        // If we've closed all structures, this might be a valid end point
-        if (openBraces === 0 && openBrackets === 0 && i < jsonText.length - 1) {
-          lastValidIndex = i;
-          break;
+        if (escapeNext) {
+          escapeNext = false;
+          continue;
+        }
+        
+        if (char === '\\') {
+          escapeNext = true;
+          continue;
+        }
+        
+        if (char === '"' && !escapeNext) {
+          inString = !inString;
         }
       }
       
-      // If we found a valid end point before the actual end, use it
-      if (lastValidIndex < jsonText.length - 1) {
-        const testText = jsonText.substring(0, lastValidIndex + 1);
-        try {
-          JSON.parse(testText);
-          jsonText = testText;
-        } catch {
-          // Keep original if test fails
-        }
+      // If string is still open at the end, close it
+      if (inString) {
+        fixedText += '"';
       }
       
-      // Parse the cleaned JSON
-      guidelines = JSON.parse(jsonText);
+      jsonText = fixedText;
+      
+      // Try to parse - if it fails, try to extract partial data
+      try {
+        guidelines = JSON.parse(jsonText);
+      } catch (finalParseError) {
+        // Last resort: try to extract what we can from the partial JSON
+        // Look for completed key-value pairs
+        const partialGuidelines: any = {};
+        
+        // Try to extract toneOfVoice array
+        const toneMatch = jsonText.match(/"toneOfVoice"\s*:\s*\[([^\]]*)\]/);
+        if (toneMatch) {
+          try {
+            const toneArray = JSON.parse(`[${toneMatch[1]}]`);
+            if (Array.isArray(toneArray)) {
+              partialGuidelines.toneOfVoice = toneArray;
+            }
+          } catch {}
+        }
+        
+        // Try to extract other fields similarly
+        const structureMatch = jsonText.match(/"postStructure"\s*:\s*\[([^\]]*)\]/);
+        if (structureMatch) {
+          try {
+            const structureArray = JSON.parse(`[${structureMatch[1]}]`);
+            if (Array.isArray(structureArray)) {
+              partialGuidelines.postStructure = structureArray;
+            }
+          } catch {}
+        }
+        
+        // If we got any partial data, use it with fallbacks
+        if (Object.keys(partialGuidelines).length > 0) {
+          guidelines = {
+            ...baseGuidelines,
+            ...partialGuidelines,
+          };
+        } else {
+          throw finalParseError;
+        }
+      }
     } catch (parseError) {
       console.error(`Failed to parse guidelines for ${platform}:`, parseError);
       console.error('Response text:', text.substring(0, 500));

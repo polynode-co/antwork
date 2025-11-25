@@ -194,13 +194,131 @@ Return ONLY valid JSON with no extra text:
     try {
       let jsonText = generatedText.trim();
       jsonText = jsonText.replace(/```json\s*/gi, '').replace(/```\s*$/g, '').trim();
-      const jsonMatch = jsonText.match(/\{[\s\S]*\}/);
-      if (jsonMatch) {
-        jsonText = jsonMatch[0];
+      
+      // Find JSON object boundaries
+      const firstBrace = jsonText.indexOf('{');
+      const lastBrace = jsonText.lastIndexOf('}');
+      
+      if (firstBrace < 0) {
+        throw new Error('No JSON object found in response');
       }
+      
+      if (lastBrace <= firstBrace) {
+        // Incomplete JSON - try to fix it
+        let openBraces = 0;
+        let openBrackets = 0;
+        let inString = false;
+        let escapeNext = false;
+        let lastValidIndex = -1;
+        
+        for (let i = firstBrace; i < jsonText.length; i++) {
+          const char = jsonText[i];
+          
+          if (escapeNext) {
+            escapeNext = false;
+            continue;
+          }
+          
+          if (char === '\\') {
+            escapeNext = true;
+            continue;
+          }
+          
+          if (char === '"' && !escapeNext) {
+            inString = !inString;
+            continue;
+          }
+          
+          if (inString) continue;
+          
+          if (char === '{') openBraces++;
+          if (char === '}') {
+            openBraces--;
+            if (openBraces === 0 && openBrackets === 0) {
+              lastValidIndex = i;
+            }
+          }
+          if (char === '[') openBrackets++;
+          if (char === ']') openBrackets--;
+        }
+        
+        if (lastValidIndex >= firstBrace) {
+          jsonText = jsonText.substring(firstBrace, lastValidIndex + 1);
+        } else {
+          // No valid closing - try to close incomplete structures
+          let truncated = jsonText.substring(firstBrace);
+          
+          // Close any open strings
+          let stringOpen = false;
+          let escape = false;
+          for (let i = truncated.length - 1; i >= 0; i--) {
+            if (truncated[i] === '\\') {
+              escape = !escape;
+              continue;
+            }
+            if (truncated[i] === '"' && !escape) {
+              stringOpen = !stringOpen;
+              break;
+            }
+            escape = false;
+          }
+          
+          if (stringOpen) {
+            truncated = truncated.replace(/"([^"]*)$/, '"$1"');
+          }
+          
+          // Count and close structures
+          openBraces = 0;
+          openBrackets = 0;
+          inString = false;
+          escapeNext = false;
+          
+          for (let i = 0; i < truncated.length; i++) {
+            const char = truncated[i];
+            if (escapeNext) {
+              escapeNext = false;
+              continue;
+            }
+            if (char === '\\') {
+              escapeNext = true;
+              continue;
+            }
+            if (char === '"' && !escapeNext) {
+              inString = !inString;
+              continue;
+            }
+            if (inString) continue;
+            if (char === '{') openBraces++;
+            if (char === '}') openBraces--;
+            if (char === '[') openBrackets++;
+            if (char === ']') openBrackets--;
+          }
+          
+          truncated = truncated.replace(/,\s*$/, '');
+          truncated = truncated.replace(/:\s*$/, ': []');
+          
+          while (openBrackets > 0) {
+            truncated += ']';
+            openBrackets--;
+          }
+          while (openBraces > 0) {
+            truncated += '}';
+            openBraces--;
+          }
+          
+          jsonText = truncated;
+        }
+      } else {
+        jsonText = jsonText.substring(firstBrace, lastBrace + 1);
+      }
+      
+      // Fix trailing commas
+      jsonText = jsonText.replace(/,(\s*[}\]])/g, '$1');
+      
       parsed = JSON.parse(jsonText);
     } catch (error) {
       console.warn('Failed to parse semantic retrieval response, using all knowledge base items:', error);
+      console.warn('Response text (first 500 chars):', generatedText.substring(0, 500));
       return {
         products: knowledgeBase.products || [],
         caseStudies: knowledgeBase.caseStudies || [],
@@ -652,4 +770,6 @@ Generate the base post and optimized versions for ALL platforms listed above:`;
     }, { status: 500 });
   }
 }
+
+
 

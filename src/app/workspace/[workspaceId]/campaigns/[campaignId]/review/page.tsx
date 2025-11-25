@@ -3411,7 +3411,7 @@ export default function CampaignReviewPage() {
 
       {/* Main Content */}
       <div className="flex-1 overflow-auto h-full">
-      <div className="max-w-7xl mx-auto p-6 md:p-8">
+      <div className="max-w-7xl mx-auto px-6 md:px-8 pt-6 md:pt-8 pb-0">
         {/* Summary View */}
         {currentView === 'summary' && (
           <div className="space-y-6">
@@ -3928,25 +3928,6 @@ export default function CampaignReviewPage() {
                                 </Tooltip>
                               </>
                             )}
-                            {/* Theme toggle - always visible */}
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <Button
-                                  size="icon"
-                                  onClick={() => setPreviewTheme(prev => prev === 'light' ? 'dark' : 'light')}
-                                  className="h-9 w-9 bg-gray-600 hover:bg-gray-700 text-white"
-                                >
-                                  {previewTheme === 'light' ? (
-                                    <Moon className="h-5 w-5" />
-                                  ) : (
-                                    <Sun className="h-5 w-5" />
-                                  )}
-                                </Button>
-                              </TooltipTrigger>
-                              <TooltipContent className="bg-gray-800 text-white">
-                                <p>{previewTheme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}</p>
-                              </TooltipContent>
-                            </Tooltip>
                           </TooltipProvider>
                         </div>
                       </div>
@@ -4052,10 +4033,10 @@ export default function CampaignReviewPage() {
                                                 })
                                               }}
                                               className={cn(
-                                                "relative transition-all rounded-lg p-1 cursor-pointer",
+                                                "relative transition-all rounded-full p-1 cursor-pointer",
                                                 isSelectedForView
-                                                  ? "ring-2 ring-palette-gold shadow-md scale-105 bg-palette-gold/10"
-                                                  : "opacity-70 hover:opacity-100"
+                                                  ? "scale-105"
+                                                  : "opacity-100"
                                               )}
                                               title={hasTextForPlatform 
                                                 ? `View ${account.platform} optimized text for ${account.accountName || account.platform}` 
@@ -4068,6 +4049,7 @@ export default function CampaignReviewPage() {
                                                   showConnectedDate={false}
                                                   hideAccountInfo={true}
                                                   selectable={false}
+                                                  borderColor={isSelectedForView ? 'border-palette-gold' : undefined}
                                                 />
                                               </div>
                                             </button>
@@ -4135,9 +4117,9 @@ export default function CampaignReviewPage() {
                                                 }
                                               }}
                                               disabled={isDisabled}
-                                              className={`relative transition-opacity ${
+                                              className={`relative transition-opacity rounded-full ${
                                                 isSelected 
-                                                  ? 'opacity-100 ring-2 ring-palette-gold' 
+                                                  ? 'opacity-100' 
                                                   : isDisabled
                                                   ? 'opacity-30 cursor-not-allowed'
                                                   : 'opacity-50 hover:opacity-75'
@@ -4150,11 +4132,12 @@ export default function CampaignReviewPage() {
                                                 showConnectedDate={false}
                                                 hideAccountInfo={true}
                                                 selectable={false}
+                                                borderColor={isSelected ? 'border-palette-gold' : undefined}
                                               />
                                             </button>
                                           </TooltipTrigger>
                                           {isDisabled && validation.reason && (
-                                            <TooltipContent>
+                                            <TooltipContent className="bg-gray-900 text-white px-4 py-2 max-w-xs">
                                               <p>{validation.reason}</p>
                                             </TooltipContent>
                                           )}
@@ -4284,9 +4267,9 @@ export default function CampaignReviewPage() {
                                                   })
                                                 }}
                                                 className={cn(
-                                                  "relative transition-all rounded-lg p-1 cursor-pointer",
+                                                  "relative transition-all rounded-full p-1 cursor-pointer",
                                                   isSelected 
-                                                    ? "ring-2 ring-palette-gold shadow-md scale-105 bg-palette-gold/10" 
+                                                    ? "scale-105" 
                                                     : "opacity-70 hover:opacity-100"
                                                 )}
                                                 title={hasTextForPlatform 
@@ -4300,6 +4283,7 @@ export default function CampaignReviewPage() {
                                                     showConnectedDate={false}
                                                     hideAccountInfo={true}
                                                     selectable={false}
+                                                    borderColor={isSelected ? 'border-palette-gold' : undefined}
                                                   />
                                                 </div>
                                               </button>
@@ -4376,9 +4360,9 @@ export default function CampaignReviewPage() {
                                                 })
                                               }}
                                               className={cn(
-                                                "relative transition-all rounded-lg p-1 cursor-pointer",
+                                                "relative transition-all rounded-full p-1 cursor-pointer",
                                                 isSelected 
-                                                  ? "ring-2 ring-palette-gold shadow-md scale-105 bg-palette-gold/10" 
+                                                  ? "scale-105" 
                                                   : "opacity-70 hover:opacity-100"
                                               )}
                                               title={`View base post text for ${account.accountName || account.platform}`}
@@ -4390,6 +4374,7 @@ export default function CampaignReviewPage() {
                                                   showConnectedDate={false}
                                                   hideAccountInfo={true}
                                                   selectable={false}
+                                                  borderColor={isSelected ? 'border-palette-gold' : undefined}
                                                 />
                                               </div>
                                             </button>

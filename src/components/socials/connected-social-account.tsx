@@ -20,6 +20,7 @@ interface ConnectedSocialAccountProps {
   hideAccountInfo?: boolean;
   disabled?: boolean;
   disabledReason?: string;
+  borderColor?: string; // Custom border color class (e.g., 'border-palette-gold')
 }
 
 const getPlatformIcon = (platform: string) => {
@@ -64,6 +65,7 @@ export function ConnectedSocialAccount({
   hideAccountInfo = false,
   disabled = false,
   disabledReason,
+  borderColor,
 }: ConnectedSocialAccountProps) {
   const platformIcon = getPlatformIcon(account.platform);
 
@@ -113,14 +115,18 @@ export function ConnectedSocialAccount({
         <Avatar
           className={cn(
             sizes.avatar,
-            'border-2 shadow-md transition-all relative overflow-hidden',
-            selectable
-              ? selected
-                ? 'border-palette-navy ring-2 ring-palette-navy/30'
-                : disabled
-                ? 'border-gray-200 opacity-50 cursor-not-allowed'
-                : 'border-gray-200 hover:border-palette-navy/50 cursor-pointer'
-              : 'border-gray-200 group-hover:shadow-lg',
+            borderColor 
+              ? 'border-4 transition-all relative overflow-hidden'
+              : 'border-2 shadow-md transition-all relative overflow-hidden',
+            borderColor 
+              ? borderColor
+              : (selectable
+                ? selected
+                  ? 'border-palette-navy ring-2 ring-palette-navy/30'
+                  : disabled
+                  ? 'border-gray-200 opacity-50 cursor-not-allowed'
+                  : 'border-gray-200 hover:border-palette-navy/50 cursor-pointer'
+                : 'border-gray-200 group-hover:shadow-lg'),
             selectable && !disabled && 'cursor-pointer'
           )}
           onClick={selectable && !disabled ? handleClick : undefined}
@@ -166,11 +172,16 @@ export function ConnectedSocialAccount({
           )}
         </div>
         {/* Selected indicator */}
-        {selectable && selected && (
-          <div className="absolute top-0 right-0 w-5 h-5 bg-palette-navy rounded-full flex items-center justify-center border-2 border-white shadow-md z-10">
+        {(selectable && selected) || borderColor ? (
+          <div className={cn(
+            "absolute top-0 right-0 rounded-full flex items-center justify-center border-2 border-white shadow-md z-10",
+            borderColor 
+              ? "w-5 h-5 bg-palette-gold"
+              : "w-5 h-5 bg-palette-navy"
+          )}>
             <Check className="w-3 h-3 text-white" />
           </div>
-        )}
+        ) : null}
       </div>
 
       {/* Account Info */}
