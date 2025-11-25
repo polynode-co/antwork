@@ -5,16 +5,14 @@ import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useAuth } from '@/components/auth/auth-context'
 import { BrandedLoading } from '@/components/ui/branded-loading'
-import { SimpleComposeForm } from '@/components/forms/posts/simple-compose-form'
 import { MediaFile } from '@/components/ui/media-upload'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
-import { InstagramPreview } from '@/components/posts/platform-previews'
-import { usePreviewTheme } from '@/components/posts/platform-previews/use-preview-theme'
 import { DatabaseService } from '@/services/database-service'
 import { StorageService } from '@/services/storage-service'
 import { ScheduledPost } from '@/types/database'
 import { toast } from 'sonner'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { ChevronLeft, ChevronRight, FileText } from 'lucide-react'
+import { ComposeCanvas } from '@/components/workspace/compose-canvas'
 
 export default function ComposePage() {
   const params = useParams()
@@ -50,17 +48,7 @@ export default function ComposePage() {
   }, [searchParams, workspaceCampaigns])
   const [isSaving, setIsSaving] = useState(false)
   const [draftId, setDraftId] = useState<string | null>(null)
-  const [handlePublish, setHandlePublish] = useState<(() => void) | null>(null)
   const [isPublishing, setIsPublishing] = useState(false)
-  const [canPublish, setCanPublish] = useState(false)
-  const [formWidth, setFormWidth] = useState<'half' | 'full' | 'collapsed'>('full')
-  
-  // Memoize the callback to prevent recreating it on every render
-  const handlePublishReady = useCallback((publishFn: () => void, publishing: boolean, canPublishState: boolean) => {
-    setHandlePublish(() => publishFn)
-    setIsPublishing(publishing)
-    setCanPublish(canPublishState)
-  }, [])
 
   // State for draft selector
   const [availableDrafts, setAvailableDrafts] = useState<ScheduledPost[]>([])
@@ -385,75 +373,189 @@ export default function ComposePage() {
     router.push(`/workspace/${workspaceId}/posts`)
   }
 
-  // Create a temporary ScheduledPost for preview
-  // Use preview URLs from mediaFiles (including blob URLs) for preview
-  const previewMediaUrls = mediaFiles
-    .map(file => file.preview)
-    .filter((url): url is string => !!url)
+
+
+  // Get workspace-specific posts for ComposeCanvas
+  const workspacePostsForCanvas = scheduledPosts.filter(p => p.workspaceId === workspaceId)
   
-  const previewPost: ScheduledPost = {
-    id: draftId || 'preview',
-    workspaceId,
-    ownerId: user?.uid || '',
-    createdBy: user?.uid || '',
-    updatedBy: user?.uid || '',
-    createdAt: new Date(),
-    updatedAt: new Date(),
-    content: {
-      text: content,
-      mediaUrls: previewMediaUrls, // Use preview URLs (blob or Firebase) for preview
-      hashtags: [],
-      mentions: []
-    },
-    platforms: selectedPlatforms.map(accountId => {
-      const account = socialAccounts.find(a => a.id === accountId)
-      return account?.platform || 'x'
-    }) as ('x' | 'linkedin' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'reddit' | 'tiktok' | 'pinterest')[],
-    scheduledFor: publishMode === 'schedule' && scheduledDate && scheduledTime
-      ? (() => {
-          const date = new Date(scheduledDate)
-          const [hours, minutes] = scheduledTime.split(':')
-          date.setHours(parseInt(hours), parseInt(minutes), 0, 0)
-          return date
-        })()
-      : new Date(),
-    status: 'draft' as const,
-    campaignId: selectedCampaign || null,
-    platformStatus: {}
-  }
+  // Determine selected campaign ID for canvas
+  const selectedCampaignId = selectedCampaign || undefined
+  const selectedCampaignObj = workspaceCampaigns.find(c => c.id === selectedCampaign)
 
-  // Get selected accounts for preview
-  const selectedAccounts = socialAccounts.filter(account => selectedPlatforms.includes(account.id))
+  // Create draft post for ComposeCanvas if we have content
+  // NOTE: This hook must be called before any early returns to maintain hook order
+  const draftPostForCanvas: ScheduledPost | null = React.useMemo(() => {
+    // Always create a draft post for compose mode, even if empty, so user can start typing
+    const previewMediaUrls = mediaFiles
+      .map(file => file.preview)
+      .filter((url): url is string => !!url && (url.startsWith('http') || url.startsWith('blob:')))
 
-  // Get the first selected account for theme management
-  const firstAccount = selectedAccounts[0]
-  const { theme, toggleTheme } = usePreviewTheme(firstAccount?.platform || 'instagram')
-
-  // Create media types mapping for preview
-  const mediaTypesMap = new Map<string, 'image' | 'video' | 'pdf' | 'other'>()
-  mediaFiles.forEach(file => {
-    if (file.preview) {
-      mediaTypesMap.set(file.preview, file.type)
+    // Calculate scheduled date
+    let scheduledFor = new Date()
+    if (publishMode === 'schedule' && scheduledDate && scheduledTime) {
+      scheduledFor = new Date(scheduledDate)
+      const [hours, minutes] = scheduledTime.split(':')
+      scheduledFor.setHours(parseInt(hours), parseInt(minutes), 0, 0)
+    } else {
+      // For 'now' mode, set a default future time
+      scheduledFor = new Date()
+      scheduledFor.setMinutes(scheduledFor.getMinutes() + 1)
     }
-  })
 
-  // Use a single unified preview with mobile phone frame for all platforms
-  const renderUnifiedPreview = () => {
-    // Use the first selected account as the initial platform
-    if (!firstAccount) return null
+    return {
+      id: draftId || 'draft-preview',
+      workspaceId,
+      ownerId: user?.uid || '',
+      createdBy: user?.uid || '',
+      updatedBy: user?.uid || '',
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      content: {
+        text: content,
+        mediaUrls: previewMediaUrls.filter(url => url.startsWith('http')), // Only HTTP URLs for final post
+        hashtags: [],
+        mentions: []
+      },
+      platforms: selectedPlatforms.map(accountId => {
+        const account = socialAccounts.find(a => a.id === accountId)
+        return account?.platform || 'x'
+      }) as ('x' | 'linkedin' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'reddit' | 'tiktok' | 'pinterest')[],
+      scheduledFor,
+      status: 'draft' as const,
+      campaignId: selectedCampaign || null,
+      platformStatus: {}
+    }
+  }, [content, mediaFiles, selectedPlatforms, draftId, workspaceId, user?.uid, publishMode, scheduledDate, scheduledTime, selectedCampaign, socialAccounts])
 
-    return (
-      <InstagramPreview 
-        post={previewPost} 
-        account={firstAccount} 
-        mediaTypes={mediaTypesMap} 
-        theme={theme}
-        selectedAccounts={selectedAccounts}
-        toggleTheme={toggleTheme}
-      />
-    )
-  }
+  // Handle draft update callback
+  const handleDraftUpdate = React.useCallback(async (updates: Partial<ScheduledPost>) => {
+    if (!user?.uid || !workspaceId) return
 
+    // Update local state based on updates
+    if (updates.content?.text !== undefined) {
+      setContent(updates.content.text)
+    }
+    if (updates.platforms) {
+      setSelectedPlatforms(updates.platforms as string[])
+    }
+    if (updates.scheduledFor) {
+      const date = new Date(updates.scheduledFor)
+      setScheduledDate(date.toISOString().split('T')[0])
+      const hours = date.getHours().toString().padStart(2, '0')
+      const minutes = date.getMinutes().toString().padStart(2, '0')
+      setScheduledTime(`${hours}:${minutes}`)
+    }
+    if (updates.content?.mediaUrls) {
+      // Update media files if needed
+      // This is a simplified update - in a real scenario you'd need to handle this more carefully
+    }
+  }, [user?.uid, workspaceId, setContent, setSelectedPlatforms, setScheduledDate, setScheduledTime])
+
+  // Handle post now action
+  const handlePostNow = useCallback(async () => {
+    if (!user?.uid || !workspaceId) {
+      toast.error('You must be logged in to post')
+      return
+    }
+
+    if (!content.trim() && mediaFiles.length === 0) {
+      toast.error('Please enter some content or add media before posting')
+      return
+    }
+
+    if (selectedPlatforms.length === 0) {
+      toast.error('Please select at least one platform')
+      return
+    }
+
+    setIsPublishing(true)
+    try {
+      // Upload media files if any are attached
+      let finalMediaUrls: string[] = []
+      if (mediaFiles.length > 0) {
+        finalMediaUrls = await uploadMediaFiles(mediaFiles)
+      }
+
+      // Create post scheduled for now
+      const scheduledFor = new Date()
+      scheduledFor.setMinutes(scheduledFor.getMinutes() + 1)
+
+      await DatabaseService.createScheduledPost(user.uid, workspaceId, {
+        content: {
+          text: content,
+          mediaUrls: finalMediaUrls
+        },
+        platforms: selectedPlatforms as ('x' | 'linkedin' | 'facebook' | 'threads')[],
+        scheduledFor,
+        campaignId: selectedCampaign || null,
+        status: 'scheduled' as const
+      } as ScheduledPost)
+
+      await handleSuccess()
+    } catch (error) {
+      console.error('Error posting:', error)
+      toast.error('Failed to post')
+    } finally {
+      setIsPublishing(false)
+    }
+  }, [user?.uid, workspaceId, content, mediaFiles, selectedPlatforms, selectedCampaign, uploadMediaFiles, handleSuccess])
+
+  // Handle schedule action
+  const handleSchedule = useCallback(async () => {
+    if (!user?.uid || !workspaceId) {
+      toast.error('You must be logged in to schedule')
+      return
+    }
+
+    if (!content.trim() && mediaFiles.length === 0) {
+      toast.error('Please enter some content or add media before scheduling')
+      return
+    }
+
+    if (selectedPlatforms.length === 0) {
+      toast.error('Please select at least one platform')
+      return
+    }
+
+    if (!scheduledDate || !scheduledTime) {
+      toast.error('Please select a date and time')
+      return
+    }
+
+    setIsSaving(true)
+    try {
+      // Upload media files if any are attached
+      let finalMediaUrls: string[] = []
+      if (mediaFiles.length > 0) {
+        finalMediaUrls = await uploadMediaFiles(mediaFiles)
+      }
+
+      // Create scheduled post
+      const scheduledFor = new Date(scheduledDate)
+      const [hours, minutes] = scheduledTime.split(':')
+      scheduledFor.setHours(parseInt(hours), parseInt(minutes), 0, 0)
+
+      await DatabaseService.createScheduledPost(user.uid, workspaceId, {
+        content: {
+          text: content,
+          mediaUrls: finalMediaUrls
+        },
+        platforms: selectedPlatforms as ('x' | 'linkedin' | 'facebook' | 'threads')[],
+        scheduledFor,
+        campaignId: selectedCampaign || null,
+        status: 'scheduled' as const
+      } as ScheduledPost)
+
+      await handleSuccess()
+    } catch (error) {
+      console.error('Error scheduling:', error)
+      toast.error('Failed to schedule post')
+    } finally {
+      setIsSaving(false)
+    }
+  }, [user?.uid, workspaceId, content, mediaFiles, selectedPlatforms, selectedCampaign, scheduledDate, scheduledTime, uploadMediaFiles, handleSuccess])
+
+  // Early return check must come AFTER all hooks are called
   if (!currentWorkspace) {
     return (
       <div className="flex items-center justify-center h-full">
@@ -464,164 +566,49 @@ export default function ComposePage() {
 
   return (
     <div className="h-screen overflow-hidden flex flex-col bg-palette-cream">
-      {/* Main Content Area - Side by Side Layout */}
       <div className="flex-1 overflow-hidden relative">
         <div className="w-full h-full py-3 sm:py-4 md:py-6 lg:py-8">
-          <div className={`flex items-stretch gap-6 h-full max-w-full relative transition-all duration-300 ${
-            formWidth === 'collapsed' ? 'lg:justify-center' : ''
-          }`}>
-            {/* Left Column - Compose Form */}
-            <div className={`transition-all duration-300 flex-shrink-0 flex flex-col ${
-              formWidth === 'collapsed'
-                ? 'hidden lg:block lg:w-0 lg:overflow-hidden lg:opacity-0 lg:min-w-0' 
-                : formWidth === 'full'
-                ? 'w-full'
-                : 'w-full lg:w-1/2 lg:min-w-[400px]'
-            }`}>
-              <SimpleComposeForm
-                campaigns={workspaceCampaigns}
-                content={content}
-                setContent={setContent}
-                mediaFiles={mediaFiles}
-                setMediaFiles={handleMediaFilesChange}
-                selectedPlatforms={selectedPlatforms}
-                setSelectedPlatforms={setSelectedPlatforms}
-                publishMode={publishMode}
-                scheduledDate={scheduledDate}
-                setScheduledDate={setScheduledDate}
-                scheduledTime={scheduledTime}
-                setScheduledTime={setScheduledTime}
-                onSuccess={handleSuccess}
-                onSaveDraft={handleSaveDraft}
-                isSavingDraft={isSaving}
-                selectedCampaign={selectedCampaign}
-                setSelectedCampaign={setSelectedCampaign}
-                onPublishReady={handlePublishReady}
-                hidePublishButton={false}
-                onPublish={handlePublish || undefined}
-                isPublishing={isPublishing}
-                canPublish={canPublish}
-                onPublishModeChange={setPublishMode}
-                socialAccounts={socialAccounts}
-                formWidth={formWidth}
-                draftId={draftId}
-                onDeleteDraft={handleDeleteDraft}
-                onResetDraftId={handleResetDraftId}
-                availableDrafts={availableDrafts}
-                isLoadingDrafts={isLoadingDrafts}
-                onLoadDraft={loadDraft}
-                onShowDraftSelection={async () => {
-                  await loadAvailableDrafts(false) // Use workspace context data for normal load
-                  setShowDraftSelection(true)
-                }}
-                onHideDraftSelection={() => {
-                  setShowDraftSelection(false)
-                }}
-                showDraftSelection={showDraftSelection}
-              />
-            </div>
-
-            {/* Single Toggle Button - Split clickable areas */}
-            {formWidth === 'half' && (
-              <div className="hidden lg:flex items-center justify-center absolute left-[calc(50%-1.5rem)] top-1/2 -translate-y-1/2 z-20">
-                <div className="relative h-10 w-10 rounded-full bg-white border-gray-300 shadow-lg overflow-hidden">
-                  <button
-                    onClick={() => setFormWidth('collapsed')}
-                    className="absolute left-0 top-0 w-1/2 h-full hover:bg-gray-50 transition-colors flex items-center justify-center"
-                    aria-label="Collapse form"
-                    title="Collapse form"
-                  >
-                    <ChevronLeft className="h-5 w-5 text-gray-700" />
-                  </button>
-                  <button
-                    onClick={() => setFormWidth('full')}
-                    className="absolute right-0 top-0 w-1/2 h-full hover:bg-gray-50 transition-colors flex items-center justify-center border-l border-gray-300"
-                    aria-label="Expand to full width"
-                    title="Expand to full width"
-                  >
-                    <ChevronRight className="h-5 w-5 text-gray-700" />
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {formWidth === 'full' && (
-              <div className="hidden lg:flex items-center justify-center absolute right-0 top-1/2 -translate-y-1/2 translate-x-1/2 z-20">
-                <div className="relative h-10 w-10 rounded-full bg-white border-gray-300 shadow-lg overflow-hidden">
-                  <button
-                    onClick={() => setFormWidth('half')}
-                    className="absolute left-0 top-0 w-1/2 h-full hover:bg-gray-50 transition-colors flex items-center justify-center"
-                    aria-label="Reduce to half width"
-                    title="Reduce to half width"
-                  >
-                    <ChevronLeft className="h-5 w-5 text-gray-700" />
-                  </button>
-                  <div className="absolute right-0 top-0 w-1/2 h-full flex items-center justify-center border-l border-gray-300 opacity-50">
-                    <ChevronRight className="h-5 w-5 text-gray-400" />
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {formWidth === 'collapsed' && (
-              <div className="hidden lg:flex items-center justify-center fixed left-[calc(var(--sidebar-width,16rem)+1rem)] top-1/2 -translate-y-1/2 z-20 md:left-[calc(var(--sidebar-width,16rem)+1rem)]">
-                <div className="relative h-10 w-10 rounded-full bg-white border-gray-300 shadow-lg overflow-hidden">
-                  <div className="absolute left-0 top-0 w-1/2 h-full flex items-center justify-center opacity-50">
-                    <ChevronLeft className="h-5 w-5 text-gray-400" />
-                  </div>
-                  <button
-                    onClick={() => setFormWidth('half')}
-                    className="absolute right-0 top-0 w-1/2 h-full hover:bg-gray-50 transition-colors flex items-center justify-center border-l border-gray-300"
-                    aria-label="Expand form"
-                    title="Expand form"
-                  >
-                    <ChevronRight className="h-5 w-5 text-gray-700" />
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {/* Right Column - Preview */}
-            <div className={`hidden lg:block transition-all duration-300 ${
-              formWidth === 'collapsed'
-                ? 'w-full min-w-0 flex-1' 
-                : formWidth === 'full'
-                ? 'w-0 overflow-hidden opacity-0'
-                : 'w-full lg:w-1/2 min-w-0 flex-1'
-            }`}>
-              <div>
-                {socialAccountsLoading ? (
-                  <div className={`${formWidth === 'collapsed' ? 'grid grid-cols-2 gap-6' : 'space-y-4'} animate-pulse`}>
-                    <div className="h-4 bg-gray-200 rounded w-32"></div>
-                    <div className="bg-white border border-gray-300 rounded-lg p-4">
-                      <div className="flex gap-3">
-                        <div className="w-12 h-12 bg-gray-200 rounded-full"></div>
-                        <div className="flex-1 space-y-3">
-                          <div className="flex items-center gap-2">
-                            <div className="h-4 bg-gray-200 rounded w-24"></div>
-                            <div className="h-3 bg-gray-200 rounded w-20"></div>
-                          </div>
-                          <div className="space-y-2">
-                            <div className="h-4 bg-gray-200 rounded w-full"></div>
-                            <div className="h-4 bg-gray-200 rounded w-5/6"></div>
-                            <div className="h-4 bg-gray-200 rounded w-4/6"></div>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                ) : selectedAccounts.length === 0 ? (
-                  <div className="text-center text-gray-500 py-8">
-                    <p className="text-sm">Select platforms to see preview</p>
-                  </div>
-                ) : (
-                  <div className="flex justify-center">
-                    {renderUnifiedPreview()}
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
+          <ComposeCanvas
+              workspaceId={workspaceId}
+              campaignId={selectedCampaignId}
+              campaign={selectedCampaignObj || null}
+              reviewPosts={workspacePostsForCanvas.filter(p => p.campaignId === selectedCampaignId || !selectedCampaignId)}
+              scheduledPosts={workspacePostsForCanvas}
+              campaigns={workspaceCampaigns}
+              socialAccounts={socialAccounts}
+              currentView="post"
+              selectedPostId={draftPostForCanvas.id}
+              onPostSelect={() => {}}
+              onViewChange={() => {}}
+              refreshPosts={refreshPosts}
+              user={user}
+              draftPost={draftPostForCanvas}
+              onDraftUpdate={handleDraftUpdate}
+              // Compose page specific props
+              mode="compose"
+              availableDrafts={availableDrafts}
+              isLoadingDrafts={isLoadingDrafts}
+              onLoadDraft={loadDraft}
+              onShowDraftSelection={async () => {
+                await loadAvailableDrafts(false)
+                setShowDraftSelection(true)
+              }}
+              onHideDraftSelection={() => {
+                setShowDraftSelection(false)
+              }}
+              showDraftSelection={showDraftSelection}
+              onSaveDraft={handleSaveDraft}
+              isSavingDraft={isSaving}
+              onPostNow={handlePostNow}
+              isPosting={isPublishing}
+              onSchedule={handleSchedule}
+              publishMode={publishMode}
+              scheduledDate={scheduledDate}
+              scheduledTime={scheduledTime}
+              onPublishModeChange={setPublishMode}
+              onScheduledDateChange={setScheduledDate}
+              onScheduledTimeChange={setScheduledTime}
+            />
         </div>
       </div>
     </div>

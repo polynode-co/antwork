@@ -38,8 +38,7 @@ import { MediaPreviewDialog } from '@/components/posts/media-preview-dialog'
 import { FixedActionButton } from '@/components/ui/fixed-action-button'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
 import { ConnectedSocialAccount } from '@/components/socials/connected-social-account'
-import { XPreview, LinkedInPreview, FacebookPreview, ThreadsPreview, RedditPreview, InstagramPreview, YouTubePreview, PinterestPreview, TikTokPreview } from '@/components/posts/platform-previews'
-import { MobilePhoneFrame } from '@/components/posts/platform-previews/mobile-phone-frame'
+import { MobilePreview } from '@/components/posts/mobile-preview'
 import { MediaFile } from '@/components/ui/media-upload'
 import { StorageService } from '@/services/storage-service'
 import { 
@@ -797,152 +796,6 @@ export default function CampaignReviewPage() {
     }
   }, [campaignId, campaign, campaignsLoading])
   
-  // Helper function to get account for a platform or account ID
-  const getAccountForPlatform = (platformOrId: string) => {
-    // First check if it's an account ID
-    const accountById = socialAccounts.find(account => account.id === platformOrId && account.isActive)
-    if (accountById) {
-      return accountById
-    }
-    // Otherwise, treat it as a platform name
-    return socialAccounts.find(account => account.platform === platformOrId && account.isActive)
-  }
-
-  // Helper function to render a single mobile preview with platform switching
-  const renderSingleMobilePreview = (post: ScheduledPost) => {
-    // Get the currently selected account/platform from selectedPlatformForView (used by "View text for:" selector)
-    const selectedValue = selectedPlatformForView.get(post.id)
-    
-    let account: SocialAccount | null = null
-    
-    if (selectedValue) {
-      // Check if it's an account ID or platform name
-      const accountById = socialAccounts.find(acc => acc.id === selectedValue && acc.isActive)
-      if (accountById) {
-        account = accountById
-      } else {
-        // It might be a platform name, find first active account for that platform
-        const platformAccounts = socialAccounts.filter(acc => 
-          acc.platform.toLowerCase() === selectedValue.toLowerCase() && acc.isActive
-        )
-        // Also check if any account in post.platforms matches this platform
-        const postAccount = post.platforms
-          .map(platformOrId => socialAccounts.find(acc => 
-            (acc.id === platformOrId || acc.platform === platformOrId) && 
-            acc.isActive &&
-            acc.platform.toLowerCase() === selectedValue.toLowerCase()
-          ))
-          .find(acc => acc !== undefined)
-        account = postAccount || platformAccounts[0] || null
-      }
-    }
-    
-    // If no selection, default to first account in post.platforms
-    if (!account) {
-      const firstAccountId = post.platforms.find(platformOrId => {
-        return socialAccounts.some(acc => acc.id === platformOrId && acc.isActive)
-      })
-      account = getAccountForPlatform(firstAccountId || post.platforms[0]) || null
-    }
-    
-    if (!account) {
-      return (
-        <div className="text-sm text-gray-500 p-4 bg-gray-50 rounded-lg border border-gray-200">
-          No active account found
-        </div>
-      )
-    }
-
-    // Create media types mapping for preview
-    const mediaTypesMap = new Map<string, 'image' | 'video' | 'pdf' | 'other'>()
-    if (post.content?.mediaUrls) {
-      post.content.mediaUrls.forEach(url => {
-        // Determine media type from URL/file extension
-        const pathMatch = url.match(/\/o\/(.+?)(\?|$)/)
-        const path = pathMatch ? decodeURIComponent(pathMatch[1]) : url
-        
-        let mediaType: 'image' | 'video' | 'pdf' | 'other' = 'other'
-        
-        if (/\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i.test(path)) {
-          mediaType = 'image'
-        } else if (/\.(mp4|mov|avi|wmv|flv|webm|mkv|m4v|3gp)$/i.test(path)) {
-          mediaType = 'video'
-        } else if (/\.pdf$/i.test(path)) {
-          mediaType = 'pdf'
-        } else {
-          const urlLower = url.toLowerCase()
-          if (/\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i.test(urlLower)) {
-            mediaType = 'image'
-          } else if (/\.(mp4|mov|avi|wmv|flv|webm|mkv|m4v|3gp)$/i.test(urlLower)) {
-            mediaType = 'video'
-          } else if (/\.pdf$/i.test(urlLower)) {
-            mediaType = 'pdf'
-          }
-        }
-        
-        mediaTypesMap.set(url, mediaType)
-      })
-    }
-
-    const handleToggleTheme = () => {
-      setPreviewTheme(prev => prev === 'light' ? 'dark' : 'light')
-    }
-
-    // Instagram preview includes its own MobilePhoneFrame, so render it separately
-    if (account.platform === 'instagram') {
-      return (
-        <InstagramPreview
-          post={post}
-          account={account}
-          mediaTypes={mediaTypesMap}
-          theme={previewTheme}
-          selectedAccounts={[]}
-          onPlatformChange={() => {}}
-          toggleTheme={handleToggleTheme}
-        />
-      )
-    }
-
-    const renderContent = () => {
-      const platform = account.platform
-      switch (platform) {
-        case 'x':
-          return <XPreview post={post} account={account} mediaTypes={mediaTypesMap} theme={previewTheme} />
-        case 'linkedin':
-          return <LinkedInPreview post={post} account={account} mediaTypes={mediaTypesMap} theme={previewTheme} />
-        case 'facebook':
-          return <FacebookPreview post={post} account={account} mediaTypes={mediaTypesMap} theme={previewTheme} />
-        case 'threads':
-          return <ThreadsPreview post={post} account={account} mediaTypes={mediaTypesMap} theme={previewTheme} />
-        case 'reddit':
-          return <RedditPreview post={post} account={account} mediaTypes={mediaTypesMap} theme={previewTheme} />
-        case 'youtube':
-          return <YouTubePreview post={post} account={account} mediaTypes={mediaTypesMap} theme={previewTheme} />
-        case 'pinterest':
-          return <PinterestPreview post={post} account={account} mediaTypes={mediaTypesMap} theme={previewTheme} />
-        case 'tiktok':
-          return <TikTokPreview post={post} account={account} mediaTypes={mediaTypesMap} theme={previewTheme} />
-        default:
-          // All supported platforms should have dedicated previews
-          console.warn(`No preview component found for platform: ${platform}`)
-          return <div className="p-4 text-center text-gray-500">Preview not available for this platform</div>
-      }
-    }
-
-    return (
-      <MobilePhoneFrame
-        currentAccount={account}
-        selectedAccounts={[]}
-        hideSidebar={true}
-        hideThemeToggle={true}
-        theme={previewTheme}
-        toggleTheme={handleToggleTheme}
-        onPlatformChange={() => {}}
-      >
-        {renderContent()}
-      </MobilePhoneFrame>
-    )
-  }
 
 
   // Helper function to match a post to a plan entry
@@ -3346,7 +3199,7 @@ export default function CampaignReviewPage() {
 
   if (reviewPosts.length === 0) {
     return (
-      <div className="flex-1 overflow-auto bg-palette-cream">
+      <div className="flex-1 overflow-auto bg-white">
         <div className="max-w-7xl mx-auto p-6 md:p-8">
           <Button
             variant="ghost"
@@ -3383,7 +3236,7 @@ export default function CampaignReviewPage() {
   }
 
   return (
-    <div className="flex-1 overflow-hidden bg-palette-cream flex flex-col md:flex-row h-full">
+    <div className="flex-1 overflow-hidden bg-white flex flex-col md:flex-row h-full">
       {/* Sidebar - Always visible */}
       <div className="w-full md:w-[320px] flex-shrink-0 h-full overflow-hidden">
         <CampaignPostsSidebar
@@ -3630,7 +3483,15 @@ export default function CampaignReviewPage() {
               return (
                   <div className="relative min-h-[600px]">
                   <div className="flex justify-center">
-                    {renderSingleMobilePreview(post)}
+                    <MobilePreview
+                      post={post}
+                      socialAccounts={socialAccounts}
+                      selectedPlatformForView={selectedPlatformForView.get(post.id)}
+                      theme={previewTheme}
+                      onThemeChange={setPreviewTheme}
+                      isVisible={true}
+                      onToggleVisibility={() => {}}
+                    />
                   </div>
                   </div>
               )
@@ -3645,34 +3506,6 @@ export default function CampaignReviewPage() {
                     ? 'flex-1 min-w-0 flex-shrink-0 max-w-4xl'
                     : 'flex-1 min-w-0 w-full'
                 }`}>
-                  {/* Toggle Button - Only right chevron to hide/show preview */}
-                  {previewVisible ? (
-                    <div className="hidden lg:flex items-center justify-center absolute right-0 top-1/2 -translate-y-1/2 translate-x-1/2 z-20">
-                      <div className="relative h-10 w-10 rounded-full bg-white border-gray-300 shadow-lg overflow-hidden">
-                        <button
-                          onClick={() => setPreviewVisible(false)}
-                          className="w-full h-full hover:bg-gray-50 transition-colors flex items-center justify-center"
-                          aria-label="Hide preview"
-                          title="Hide preview"
-                        >
-                          <ChevronRight className="h-5 w-5 text-gray-700" />
-                        </button>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="hidden lg:flex items-center justify-center absolute right-0 top-1/2 -translate-y-1/2 translate-x-1/2 z-20">
-                      <div className="relative h-10 w-10 rounded-full bg-white border-gray-300 shadow-lg overflow-hidden">
-                        <button
-                          onClick={() => setPreviewVisible(true)}
-                          className="w-full h-full hover:bg-gray-50 transition-colors flex items-center justify-center"
-                          aria-label="Show preview"
-                          title="Show preview"
-                        >
-                          <ChevronLeft className="h-5 w-5 text-gray-700" />
-                        </button>
-                      </div>
-                    </div>
-                  )}
 
                   <div className="transition-all relative flex flex-col">
                 <div className="py-4">
@@ -6379,13 +6212,15 @@ export default function CampaignReviewPage() {
                 </div>
                 
                 {/* Right Column: Mobile Preview */}
-                {previewVisible && (
-                  <div className="hidden lg:block flex-shrink-0 sticky top-0 transition-all duration-300 ml-8">
-                    <div className="flex justify-end">
-                      {renderSingleMobilePreview(post)}
-                    </div>
-                  </div>
-                )}
+                <MobilePreview
+                  post={post}
+                  socialAccounts={socialAccounts}
+                  selectedPlatformForView={selectedPlatformForView.get(post.id)}
+                  theme={previewTheme}
+                  onThemeChange={setPreviewTheme}
+                  isVisible={previewVisible}
+                  onToggleVisibility={() => setPreviewVisible(!previewVisible)}
+                />
               </div>
               )
             })()}
