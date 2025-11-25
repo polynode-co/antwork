@@ -444,10 +444,14 @@ export function ComposeCanvas({
       }
       
       // Always update media when loading a new draft, otherwise only if it changed
+      // Filter out blob URLs - they should not be saved in drafts, only Firebase URLs
+      const draftMediaUrls = (draftPost.content?.mediaUrls || []).filter(url => 
+        !url.startsWith('blob:') && (url.startsWith('http') || url.startsWith('https'))
+      )
       const currentMediaStr = [...keptMediaUrls].sort().join(',')
-      const draftMediaStr = [...(draftPost.content?.mediaUrls || [])].sort().join(',')
+      const draftMediaStr = [...draftMediaUrls].sort().join(',')
       if (isNewDraft || currentMediaStr !== draftMediaStr) {
-        setKeptMediaUrls(draftPost.content?.mediaUrls || [])
+        setKeptMediaUrls(draftMediaUrls)
       }
       
       if (draftPost.scheduledFor) {
@@ -465,13 +469,16 @@ export function ComposeCanvas({
           return account && account.platform.toLowerCase() === firstPlatform
         })
         if (firstAccount) {
-          setSelectedPlatformForView(prev => {
-            const newMap = new Map(prev)
-            if (!newMap.has(draftPost.id)) {
-              newMap.set(draftPost.id, firstAccount)
-            }
-            return newMap
-          })
+          // Defer state update to avoid React warning about updating during render
+          setTimeout(() => {
+            setSelectedPlatformForView(prev => {
+              const newMap = new Map(prev)
+              if (!newMap.has(draftPost.id)) {
+                newMap.set(draftPost.id, firstAccount)
+              }
+              return newMap
+            })
+          }, 0)
         }
       }
     }
@@ -1279,11 +1286,21 @@ export function ComposeCanvas({
   }
 
   // In compose mode, use keptMediaUrls or draftPost media, otherwise use post media
-  const currentMediaUrls = mode === 'compose' 
-    ? (keptMediaUrls.length > 0 ? keptMediaUrls : (draftPost?.content?.mediaUrls || []))
-    : (editingPost?.id === displayPost?.id && keptMediaUrls.length > 0
-        ? keptMediaUrls
-        : (displayPost?.content?.mediaUrls || []))
+  // Also include blob URLs from newMediaFiles for preview
+  const currentMediaUrls = React.useMemo(() => {
+    const baseUrls = mode === 'compose' 
+      ? (keptMediaUrls.length > 0 ? keptMediaUrls : (draftPost?.content?.mediaUrls || []))
+      : (editingPost?.id === displayPost?.id && keptMediaUrls.length > 0
+          ? keptMediaUrls
+          : (displayPost?.content?.mediaUrls || []))
+    
+    // Add blob URLs from newMediaFiles for preview (these are temporary until uploaded)
+    const blobUrls = newMediaFiles
+      .map(f => f.preview)
+      .filter((url): url is string => !!url && url.startsWith('blob:'))
+    
+    return [...baseUrls, ...blobUrls]
+  }, [mode, keptMediaUrls, draftPost?.content?.mediaUrls, editingPost?.id, displayPost?.content?.mediaUrls, newMediaFiles])
 
   return (
     <div className="flex gap-0 items-center h-full">
@@ -1403,7 +1420,7 @@ export function ComposeCanvas({
 
                 // Show normal editor
                 return (
-                  <PostContentEditor
+                      <PostContentEditor
                     content={editContent}
                     onChange={(newValue) => {
                       setEditContent(newValue)
@@ -1421,8 +1438,14 @@ export function ComposeCanvas({
                           }
                         }
                         
+                        // Only include Firebase URLs (keptMediaUrls), not blob URLs from newMediaFiles
+                        // Blob URLs are temporary and should not be saved to the draft
+                        const mediaUrlsToSave = keptMediaUrls.filter(url => 
+                          !url.startsWith('blob:') && (url.startsWith('http') || url.startsWith('https'))
+                        )
+                        
                         onDraftUpdate({ 
-                          content: { ...draftPost.content, text: newValue, mediaUrls: currentMediaUrls },
+                          content: { ...draftPost.content, text: newValue, mediaUrls: mediaUrlsToSave },
                           platformTexts: platformTexts
                         })
                       }
@@ -1639,10 +1662,14 @@ export function ComposeCanvas({
             }
           }
           
-          // Add new files to upload
-          if (filesToUpload.length > 0) {
+          // Add new files to upload (filter out files without preview)
+          const validFilesToUpload = filesToUpload.filter(f => f.preview && f.file)
+          if (validFilesToUpload.length > 0) {
             setNewMediaFiles(prev => {
-              const combined = [...prev, ...filesToUpload]
+              // Filter out duplicates by checking preview URL
+              const existingPreviews = new Set(prev.map(f => f.preview).filter(Boolean))
+              const newFiles = validFilesToUpload.filter(f => f.preview && !existingPreviews.has(f.preview))
+              const combined = [...prev, ...newFiles]
               // In compose mode, update draft with preview URLs
               if (mode === 'compose' && onDraftUpdate && draftPost) {
                 const previewUrls = combined

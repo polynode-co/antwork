@@ -1,7 +1,7 @@
 'use client'
 
 import React from 'react'
-import { Upload, ImageIcon, X as XIcon } from 'lucide-react'
+import { Upload, ImageIcon, X as XIcon, Play } from 'lucide-react'
 import Image from 'next/image'
 import {
   DndContext,
@@ -20,6 +20,7 @@ import {
 } from '@dnd-kit/sortable'
 import { SortableMediaItem } from './sortable-media-item'
 import { MediaFile } from '@/components/ui/media-upload'
+import { detectMediaTypeFromPath } from '@/lib/platforms/client'
 
 interface MediaCarouselProps {
   mediaUrls: string[]
@@ -98,10 +99,10 @@ export function MediaCarousel({
             {mediaUrls.map((url, index) => {
               const pathMatch = url.match(/\/o\/(.+?)(\?|$)/) || url.match(/storage\.googleapis\.com\/(.+?)(\?|$)/)
               const path = pathMatch ? decodeURIComponent(pathMatch[1]) : url
-              const isImage = /\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i.test(path) || 
-                             /\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i.test(url) || 
-                             url.includes('image') ||
-                             url.includes('generated-image')
+              // Use detectMediaTypeFromPath for better detection
+              const detectedType = detectMediaTypeFromPath(path) || detectMediaTypeFromPath(url)
+              const isImage = detectedType === 'image' || detectedType === 'gif' || 
+                             url.includes('image') || url.includes('generated-image')
               const isSelectedForRefinement = isImageRefinementMode && url === selectedImageForRefinement
               
               return (
@@ -130,32 +131,75 @@ export function MediaCarousel({
         </DndContext>
       )}
       
-      {newMediaFiles.map((file, index) => (
-        <div key={`new-${index}`} className="relative group">
-          <div className="w-24 h-24 rounded-lg border border-gray-300 bg-gray-50 overflow-hidden">
-            {file.preview ? (
-              <Image
-                src={file.preview}
-                alt={`New media ${index + 1}`}
-                width={96}
-                height={96}
-                className="object-cover w-full h-full"
-                unoptimized
-              />
-            ) : (
-              <div className="flex items-center justify-center h-full">
-                <ImageIcon className="h-8 w-8 text-gray-400" />
-              </div>
-            )}
+      {newMediaFiles.map((file, index) => {
+        // Improved type detection - check both file.type and file.file.type
+        const fileType = file.type || (file.file?.type?.startsWith('video/') ? 'video' : 
+                                      file.file?.type?.startsWith('image/') ? 'image' : 
+                                      file.file?.type === 'application/pdf' ? 'pdf' : 'other')
+        const isVideo = fileType === 'video' || file.file?.type?.startsWith('video/') || false
+        const isImage = fileType === 'image' || file.file?.type?.startsWith('image/') || false
+        
+        return (
+          <div key={`new-${index}`} className="relative group">
+            <div className="w-24 h-24 rounded-lg border border-gray-300 bg-gray-50 overflow-hidden">
+              {file.preview ? (
+                isVideo ? (
+                  <div className="relative w-full h-full">
+                    <video
+                      src={file.preview}
+                      className="w-full h-full object-cover"
+                      preload="metadata"
+                      muted
+                      playsInline
+                      onError={(e) => {
+                        // Fallback to play icon if video fails to load
+                        const target = e.target as HTMLVideoElement
+                        target.style.display = 'none'
+                        const fallback = target.parentElement?.querySelector('.video-fallback')
+                        if (fallback) {
+                          (fallback as HTMLElement).style.display = 'flex'
+                        }
+                      }}
+                    />
+                    <div className="video-fallback absolute inset-0 flex items-center justify-center bg-gray-100" style={{ display: 'none' }}>
+                      <Play className="h-8 w-8 text-gray-400" />
+                    </div>
+                    {/* Play icon overlay */}
+                    <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                      <div className="bg-black/30 rounded-full p-2">
+                        <Play className="h-6 w-6 text-white fill-white" />
+                      </div>
+                    </div>
+                  </div>
+                ) : isImage ? (
+                  <Image
+                    src={file.preview}
+                    alt={`New media ${index + 1}`}
+                    width={96}
+                    height={96}
+                    className="object-cover w-full h-full"
+                    unoptimized
+                  />
+                ) : (
+                  <div className="flex items-center justify-center h-full">
+                    <ImageIcon className="h-8 w-8 text-gray-400" />
+                  </div>
+                )
+              ) : (
+                <div className="flex items-center justify-center h-full">
+                  <ImageIcon className="h-8 w-8 text-gray-400" />
+                </div>
+              )}
+            </div>
+            <button
+              onClick={() => handleRemoveNewMedia(index)}
+              className="absolute -top-2 -right-2 w-6 h-6 bg-red-500 text-white rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+            >
+              <XIcon className="h-4 w-4" />
+            </button>
           </div>
-          <button
-            onClick={() => handleRemoveNewMedia(index)}
-            className="absolute -top-2 -right-2 w-6 h-6 bg-red-500 text-white rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
-          >
-            <XIcon className="h-4 w-4" />
-          </button>
-        </div>
-      ))}
+        )
+      })}
       
       <button
         onClick={onAddMedia}

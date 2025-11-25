@@ -153,6 +153,7 @@ export function TikTokPreview({ post, account, mediaTypes }: TikTokPreviewProps)
                   loop
                   muted
                   autoPlay
+                  crossOrigin="anonymous"
                   onPlay={handleVideoPlay}
                   onPause={handleVideoPause}
                   onEnded={handleVideoEnded}

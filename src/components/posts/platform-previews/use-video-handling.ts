@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import { detectMediaTypeFromPath } from '@/lib/platforms/client'
 
 export interface MediaTypes {
   [url: string]: 'image' | 'video' | 'pdf' | 'other'
@@ -21,6 +22,61 @@ export function useVideoHandling(
     return url.toLowerCase().includes('.pdf') || url.toLowerCase().includes('application/pdf')
   }
 
+  // State to cache blob URL types
+  const [blobUrlTypes, setBlobUrlTypes] = useState<Map<string, 'image' | 'video' | 'pdf' | 'other'>>(new Map())
+
+  // Check blob URL type by fetching and checking MIME type
+  useEffect(() => {
+    const checkBlobTypes = async () => {
+      const blobUrls = mediaUrls.filter(url => url.startsWith('blob:'))
+      if (blobUrls.length === 0) return
+
+      setBlobUrlTypes(prevTypes => {
+        const newTypes = new Map(prevTypes)
+        const urlsToCheck = blobUrls.filter(url => !newTypes.has(url))
+        
+        if (urlsToCheck.length === 0) return prevTypes
+
+        // Check each blob URL
+        urlsToCheck.forEach(async (blobUrl) => {
+          try {
+            const response = await fetch(blobUrl)
+            const blob = await response.blob()
+            const mimeType = blob.type
+
+            let detectedType: 'image' | 'video' | 'pdf' | 'other' = 'other'
+            if (mimeType.startsWith('video/')) {
+              detectedType = 'video'
+            } else if (mimeType.startsWith('image/')) {
+              detectedType = 'image'
+            } else if (mimeType === 'application/pdf') {
+              detectedType = 'pdf'
+            }
+
+            setBlobUrlTypes(prev => {
+              const updated = new Map(prev)
+              updated.set(blobUrl, detectedType)
+              return updated
+            })
+          } catch (error) {
+            console.warn('Failed to check blob URL type:', blobUrl, error)
+            // Default to 'other' if we can't determine
+            setBlobUrlTypes(prev => {
+              const updated = new Map(prev)
+              updated.set(blobUrl, 'other')
+              return updated
+            })
+          }
+        })
+
+        return prevTypes
+      })
+    }
+
+    checkBlobTypes()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mediaUrls.join(',')]) // Only depend on mediaUrls, not blobUrlTypes
+
   // Check if media is a video
   const isVideo = (url: string): boolean => {
     // First check if we have explicit type information from mediaTypes prop
@@ -35,25 +91,28 @@ export function useVideoHandling(
       }
     }
     
-    // Check file extension in URL - try multiple patterns
-    const videoExtensions = /\.(mp4|mov|avi|wmv|flv|webm|mkv|m4v|3gp)$/i
+    // For blob URLs, check our cached type
+    if (url.startsWith('blob:')) {
+      const cachedType = blobUrlTypes.get(url)
+      return cachedType === 'video'
+    }
     
     // Extract path from Firebase Storage URL if needed
     // Firebase Storage URLs have format: .../o/path%2Fto%2Ffile.mp4?alt=media&token=...
-    const pathMatch = url.match(/\/o\/(.+?)(\?|$)/)
+    const pathMatch = url.match(/\/o\/(.+?)(\?|$)/) || url.match(/storage\.googleapis\.com\/(.+?)(\?|$)/)
     const path = pathMatch ? decodeURIComponent(pathMatch[1]) : url
     
-    // Check the decoded path
-    const isVideoByExtension = videoExtensions.test(path)
+    // Use centralized media type detection
+    const detectedType = detectMediaTypeFromPath(path) || detectMediaTypeFromPath(url)
+    if (detectedType === 'video') {
+      return true
+    }
     
-    // Also check the original URL in case path extraction fails
-    const isVideoInUrl = videoExtensions.test(url)
-    
-    // Check for video MIME type indicators
+    // Fallback: Check for video MIME type indicators in URL
     const hasVideoMimeType = url.toLowerCase().includes('video/') || 
                               url.toLowerCase().includes('contenttype=video')
     
-    return isVideoByExtension || isVideoInUrl || hasVideoMimeType
+    return hasVideoMimeType
   }
 
   // Categorize media URLs

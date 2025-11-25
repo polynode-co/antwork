@@ -227,3 +227,4 @@ export function allChangesAccepted(suggestions: TextSuggestions | undefined): bo
   return !suggestions.chunks.some(c => c.type === 'added' && c.accepted !== true)
 }
 
+

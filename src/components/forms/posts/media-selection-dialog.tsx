@@ -6,7 +6,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { MediaFile } from '@/components/ui/media-upload'
-import { Upload, Image as ImageIcon, Video, File as FileIcon, Loader2, X } from 'lucide-react'
+import { Upload, Image as ImageIcon, Video, File as FileIcon, Loader2, X, Play } from 'lucide-react'
 import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
 import {
@@ -14,6 +14,69 @@ import {
   validateImageDimensions,
   type MediaType,
 } from '@/lib/platforms/client'
+
+// Video thumbnail component for workspace media
+function VideoThumbnail({ url }: { url: string }) {
+  const [videoUrl, setVideoUrl] = useState<string>(url)
+  const [isLoading, setIsLoading] = useState(false)
+  const [hasError, setHasError] = useState(false)
+
+  useEffect(() => {
+    // Fetch signed URL for Firebase Storage videos to avoid CORS issues
+    if (url.startsWith('https://firebasestorage.googleapis.com')) {
+      setIsLoading(true)
+      fetch(`/api/media/signed-url?url=${encodeURIComponent(url)}`)
+        .then(res => res.json())
+        .then(data => {
+          if (data.signedUrl) {
+            setVideoUrl(data.signedUrl)
+          }
+        })
+        .catch(err => {
+          console.warn('Failed to get signed URL for video:', err)
+          setVideoUrl(url) // Fallback to original URL
+        })
+        .finally(() => {
+          setIsLoading(false)
+        })
+    } else {
+      setVideoUrl(url)
+    }
+  }, [url])
+
+  if (hasError || isLoading) {
+    return (
+      <div className="w-full h-full flex items-center justify-center">
+        {isLoading ? (
+          <Loader2 className="w-6 h-6 text-gray-400 animate-spin" />
+        ) : (
+          <Video className="w-8 h-8 text-gray-400" />
+        )}
+      </div>
+    )
+  }
+
+  return (
+    <div className="relative w-full h-full">
+      <video
+        src={videoUrl}
+        className="w-full h-full object-cover"
+        preload="metadata"
+        muted
+        playsInline
+        onError={() => {
+          setHasError(true)
+        }}
+      />
+      {/* Play icon overlay */}
+      <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+        <div className="bg-black/30 rounded-full p-2">
+          <Play className="h-6 w-6 text-white fill-white" />
+        </div>
+      </div>
+    </div>
+  )
+}
 
 interface WorkspaceMediaItem {
   id: string
@@ -234,37 +297,69 @@ export function MediaSelectionDialog({
                 <div className="space-y-2">
                   <h4 className="text-sm font-semibold text-gray-700">Selected Files:</h4>
                   <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
-                    {uploadFiles.map((file, index) => (
-                      <div key={index} className="relative group">
-                        <div className="aspect-square rounded-lg overflow-hidden bg-gray-100 border border-gray-300">
-                          {file.type.startsWith('image/') ? (
-                            // eslint-disable-next-line @next/next/no-img-element
-                            <img
-                              src={URL.createObjectURL(file)}
-                              alt={file.name}
-                              className="w-full h-full object-cover"
-                            />
-                          ) : file.type.startsWith('video/') ? (
-                            <div className="w-full h-full flex items-center justify-center">
-                              <Video className="w-8 h-8 text-gray-400" />
-                            </div>
-                          ) : (
-                            <div className="w-full h-full flex items-center justify-center">
-                              <FileIcon className="w-8 h-8 text-gray-400" />
-                            </div>
-                          )}
+                    {uploadFiles.map((file, index) => {
+                      const previewUrl = URL.createObjectURL(file)
+                      const isVideo = file.type.startsWith('video/')
+                      const isImage = file.type.startsWith('image/')
+                      
+                      return (
+                        <div key={index} className="relative group">
+                          <div className="aspect-square rounded-lg overflow-hidden bg-gray-100 border border-gray-300">
+                            {isImage ? (
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img
+                                src={previewUrl}
+                                alt={file.name}
+                                className="w-full h-full object-cover"
+                              />
+                            ) : isVideo ? (
+                              <div className="relative w-full h-full">
+                                <video
+                                  src={previewUrl}
+                                  className="w-full h-full object-cover"
+                                  preload="metadata"
+                                  muted
+                                  playsInline
+                                  onError={(e) => {
+                                    const target = e.target as HTMLVideoElement
+                                    target.style.display = 'none'
+                                    const fallback = target.parentElement?.querySelector('.video-fallback')
+                                    if (fallback) {
+                                      (fallback as HTMLElement).style.display = 'flex'
+                                    }
+                                  }}
+                                />
+                                <div className="video-fallback absolute inset-0 flex items-center justify-center bg-gray-100" style={{ display: 'none' }}>
+                                  <Video className="w-8 h-8 text-gray-400" />
+                                </div>
+                                {/* Play icon overlay */}
+                                <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                                  <div className="bg-black/30 rounded-full p-2">
+                                    <Play className="h-6 w-6 text-white fill-white" />
+                                  </div>
+                                </div>
+                              </div>
+                            ) : (
+                              <div className="w-full h-full flex items-center justify-center">
+                                <FileIcon className="w-8 h-8 text-gray-400" />
+                              </div>
+                            )}
+                          </div>
+                          <button
+                            onClick={() => {
+                              URL.revokeObjectURL(previewUrl)
+                              setUploadFiles(prev => prev.filter((_, i) => i !== index))
+                            }}
+                            className="absolute top-1 right-1 bg-red-500 text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity"
+                          >
+                            <X className="w-3 h-3" />
+                          </button>
+                          <p className="text-xs text-gray-600 mt-1 truncate" title={file.name}>
+                            {file.name}
+                          </p>
                         </div>
-                        <button
-                          onClick={() => setUploadFiles(prev => prev.filter((_, i) => i !== index))}
-                          className="absolute top-1 right-1 bg-red-500 text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity"
-                        >
-                          <X className="w-3 h-3" />
-                        </button>
-                        <p className="text-xs text-gray-600 mt-1 truncate" title={file.name}>
-                          {file.name}
-                        </p>
-                      </div>
-                    ))}
+                      )
+                    })}
                   </div>
                 </div>
               )}
@@ -296,7 +391,7 @@ export function MediaSelectionDialog({
                           : "border-gray-300 hover:border-gray-400"
                       )}
                     >
-                      <div className="aspect-square bg-gray-100">
+                      <div className="aspect-square bg-gray-100 relative">
                         {item.type === 'image' ? (
                           <Image
                             src={item.url}
@@ -307,9 +402,7 @@ export function MediaSelectionDialog({
                             unoptimized
                           />
                         ) : item.type === 'video' ? (
-                          <div className="w-full h-full flex items-center justify-center">
-                            <Video className="w-8 h-8 text-gray-400" />
-                          </div>
+                          <VideoThumbnail url={item.url} />
                         ) : (
                           <div className="w-full h-full flex items-center justify-center">
                             <FileIcon className="w-8 h-8 text-gray-400" />

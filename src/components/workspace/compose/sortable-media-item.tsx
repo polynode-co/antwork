@@ -1,12 +1,13 @@
 'use client'
 
-import React from 'react'
+import React, { useState, useEffect } from 'react'
 import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { FileText, Play, X as XIcon, GripVertical, Check } from 'lucide-react'
 import Image from 'next/image'
 import { getImageUrl } from '@/lib/image-utils'
 import { cn } from '@/lib/utils'
+import { detectMediaTypeFromPath } from '@/lib/platforms/client'
 
 interface SortableMediaItemProps {
   url: string
@@ -44,17 +45,44 @@ export function SortableMediaItem({
     opacity: isDragging ? 0.5 : 1,
   }
 
+  // Extract path from Firebase Storage URL or use URL directly
   const pathMatch = url.match(/\/o\/(.+?)(\?|$)/) || url.match(/storage\.googleapis\.com\/(.+?)(\?|$)/)
   const path = pathMatch ? decodeURIComponent(pathMatch[1]) : url
-  const isImage = /\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i.test(path) || 
-                 /\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i.test(url) || 
-                 url.includes('image') ||
-                 url.includes('generated-image')
-  const isVideo = /\.(mp4|mov|avi|wmv|flv|webm|mkv|m4v|3gp)$/i.test(path) || 
-                 /\.(mp4|mov|avi|wmv|flv|webm|mkv|m4v|3gp)$/i.test(url) || 
-                 url.includes('video')
+  
+  // Use centralized media type detection
+  const detectedType = detectMediaTypeFromPath(path) || detectMediaTypeFromPath(url)
+  const isVideo = detectedType === 'video' || url.toLowerCase().includes('video/') || url.toLowerCase().includes('contenttype=video')
+  const isImage = detectedType === 'image' || detectedType === 'gif' || 
+                 url.includes('image') || url.includes('generated-image')
   
   const imageUrl = isImage ? (getImageUrl(url) || url) : url
+  
+  // Fetch signed URL for Firebase Storage videos to avoid CORS issues
+  const [videoUrl, setVideoUrl] = useState<string>(url)
+  const [isLoadingVideo, setIsLoadingVideo] = useState(false)
+  
+  useEffect(() => {
+    if (isVideo && url.startsWith('https://firebasestorage.googleapis.com')) {
+      setIsLoadingVideo(true)
+      fetch(`/api/media/signed-url?url=${encodeURIComponent(url)}`)
+        .then(res => res.json())
+        .then(data => {
+          if (data.signedUrl) {
+            setVideoUrl(data.signedUrl)
+          }
+        })
+        .catch(err => {
+          console.warn('Failed to get signed URL for video:', err)
+          // Use original URL as fallback
+          setVideoUrl(url)
+        })
+        .finally(() => {
+          setIsLoadingVideo(false)
+        })
+    } else {
+      setVideoUrl(url)
+    }
+  }, [isVideo, url])
 
   return (
     <div ref={setNodeRef} style={style} className="relative group overflow-visible">
@@ -113,8 +141,46 @@ export function SortableMediaItem({
             )}
           </>
         ) : isVideo ? (
-          <div className="w-full h-full flex items-center justify-center">
-            <Play className="h-8 w-8 text-gray-400" />
+          <div className="relative w-full h-full rounded-lg overflow-hidden">
+            {isLoadingVideo ? (
+              <div className="w-full h-full flex items-center justify-center bg-gray-100">
+                <Play className="h-8 w-8 text-gray-400 animate-pulse" />
+              </div>
+            ) : (
+              <>
+                <video
+                  src={videoUrl}
+                  className="w-full h-full object-cover"
+                  preload="metadata"
+                  muted
+                  playsInline
+                  crossOrigin="anonymous"
+                  onError={(e) => {
+                    // Fallback to play icon if video fails to load
+                    const target = e.target as HTMLVideoElement
+                    console.error('Video load error in carousel:', {
+                      error: target.error,
+                      videoUrl,
+                      originalUrl: url
+                    })
+                    target.style.display = 'none'
+                    const fallback = target.parentElement?.querySelector('.video-fallback')
+                    if (fallback) {
+                      (fallback as HTMLElement).style.display = 'flex'
+                    }
+                  }}
+                />
+                <div className="video-fallback absolute inset-0 flex items-center justify-center bg-gray-100" style={{ display: 'none' }}>
+                  <Play className="h-8 w-8 text-gray-400" />
+                </div>
+                {/* Play icon overlay */}
+                <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                  <div className="bg-black/30 rounded-full p-2">
+                    <Play className="h-6 w-6 text-white fill-white" />
+                  </div>
+                </div>
+              </>
+            )}
           </div>
         ) : (
           <FileText className="h-8 w-8 text-gray-400" />

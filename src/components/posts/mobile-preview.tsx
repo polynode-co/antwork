@@ -5,6 +5,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { ScheduledPost, SocialAccount } from '@/types/database'
 import { XPreview, LinkedInPreview, FacebookPreview, ThreadsPreview, RedditPreview, InstagramPreview, YouTubePreview, PinterestPreview, TikTokPreview } from '@/components/posts/platform-previews'
 import { MobilePhoneFrame } from '@/components/posts/platform-previews/mobile-phone-frame'
+import { detectMediaTypeFromPath } from '@/lib/platforms/client'
 
 interface MobilePreviewProps {
   post: ScheduledPost
@@ -60,34 +61,48 @@ export function MobilePreview({
     )
   }
 
-  const mediaTypesMap = new Map<string, 'image' | 'video' | 'pdf' | 'other'>()
-  if (post.content?.mediaUrls) {
-    post.content.mediaUrls.forEach(url => {
-      const pathMatch = url.match(/\/o\/(.+?)(\?|$)/)
-      const path = pathMatch ? decodeURIComponent(pathMatch[1]) : url
-      
-      let mediaType: 'image' | 'video' | 'pdf' | 'other' = 'other'
-      
-      if (/\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i.test(path)) {
-        mediaType = 'image'
-      } else if (/\.(mp4|mov|avi|wmv|flv|webm|mkv|m4v|3gp)$/i.test(path)) {
-        mediaType = 'video'
-      } else if (/\.pdf$/i.test(path)) {
-        mediaType = 'pdf'
-      } else {
-        const urlLower = url.toLowerCase()
-        if (/\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i.test(urlLower)) {
-          mediaType = 'image'
-        } else if (/\.(mp4|mov|avi|wmv|flv|webm|mkv|m4v|3gp)$/i.test(urlLower)) {
-          mediaType = 'video'
-        } else if (/\.pdf$/i.test(urlLower)) {
-          mediaType = 'pdf'
+  const mediaTypesMap = React.useMemo(() => {
+    const map = new Map<string, 'image' | 'video' | 'pdf' | 'other'>()
+    if (post.content?.mediaUrls) {
+      post.content.mediaUrls.forEach(url => {
+        // Check if it's a blob URL - don't set type in map, let useVideoHandling hook detect it
+        // The hook will fetch the blob and check its MIME type
+        if (url.startsWith('blob:')) {
+          // Don't add blob URLs to the map - let the hook handle detection
+          return
         }
-      }
-      
-      mediaTypesMap.set(url, mediaType)
-    })
-  }
+        
+        // Extract path from Firebase Storage URL or use URL directly
+        const pathMatch = url.match(/\/o\/(.+?)(\?|$)/) || url.match(/storage\.googleapis\.com\/(.+?)(\?|$)/)
+        const path = pathMatch ? decodeURIComponent(pathMatch[1]) : url
+        
+        // Use centralized media type detection
+        const detectedType = detectMediaTypeFromPath(path) || detectMediaTypeFromPath(url)
+        
+        let mediaType: 'image' | 'video' | 'pdf' | 'other' = 'other'
+        if (detectedType === 'video') {
+          mediaType = 'video'
+        } else if (detectedType === 'image' || detectedType === 'gif') {
+          mediaType = 'image'
+        } else if (detectedType === 'document' || path.toLowerCase().includes('.pdf') || url.toLowerCase().includes('.pdf')) {
+          mediaType = 'pdf'
+        } else {
+          // Fallback: check for MIME type indicators in URL
+          const urlLower = url.toLowerCase()
+          if (urlLower.includes('video/') || urlLower.includes('contenttype=video')) {
+            mediaType = 'video'
+          } else if (urlLower.includes('image/') || urlLower.includes('contenttype=image')) {
+            mediaType = 'image'
+          } else if (urlLower.includes('application/pdf') || urlLower.includes('contenttype=application/pdf')) {
+            mediaType = 'pdf'
+          }
+        }
+        
+        map.set(url, mediaType)
+      })
+    }
+    return map
+  }, [post.content?.mediaUrls])
 
   const handleToggleTheme = () => {
     onThemeChange(theme === 'light' ? 'dark' : 'light')

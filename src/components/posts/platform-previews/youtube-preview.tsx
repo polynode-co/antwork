@@ -57,6 +57,12 @@ export function YouTubePreview({ post, account, mediaTypes }: YouTubePreviewProp
   const getVideoUrl = () => {
     if (!firstMedia || !isVideoContent) return ''
     
+    // For blob URLs, use them directly (they should be valid)
+    const isBlobUrl = firstMedia.startsWith('blob:')
+    if (isBlobUrl) {
+      return firstMedia
+    }
+    
     // Check if we have a signed URL for this video
     const signedUrl = videoSignedUrls.get(firstMedia)
     if (signedUrl) {
@@ -72,7 +78,7 @@ export function YouTubePreview({ post, account, mediaTypes }: YouTubePreviewProp
       return ''
     }
     
-    // For blob URLs, other public URLs, or Firebase Storage URLs that failed to get signed URL,
+    // For other public URLs or Firebase Storage URLs that failed to get signed URL,
     // use the original URL directly
     return firstMedia
   }
@@ -142,6 +148,7 @@ export function YouTubePreview({ post, account, mediaTypes }: YouTubePreviewProp
                   loop
                   muted
                   autoPlay
+                  crossOrigin="anonymous"
                   onPlay={handleVideoPlay}
                   onPause={handleVideoPause}
                   onError={(e) => {
@@ -156,7 +163,8 @@ export function YouTubePreview({ post, account, mediaTypes }: YouTubePreviewProp
                       firstMedia,
                       hasVideos,
                       videoUrls,
-                      videoSignedUrls: Array.from(videoSignedUrls.entries())
+                      videoSignedUrls: Array.from(videoSignedUrls.entries()),
+                      isBlobUrl: videoUrl.startsWith('blob:')
                     })
                   }}
                   onLoadedData={() => {
@@ -179,6 +187,9 @@ export function YouTubePreview({ post, account, mediaTypes }: YouTubePreviewProp
                         console.log('Autoplay prevented:', err)
                       })
                     }
+                  }}
+                  onLoadedMetadata={() => {
+                    console.log('YouTube video metadata loaded:', videoUrl)
                   }}
                 />
                 {!isPlaying && (
