@@ -10,6 +10,7 @@ import { useRouter } from 'next/navigation';
 import { useAuth } from '@/components/auth/auth-context';
 import { StructuredData } from '@/components/seo/structured-data';
 import { organizationStructuredData, softwareApplicationStructuredData, faqStructuredData } from '@/lib/seo';
+import { getConfig } from '@/lib/config';
 
 const Container = ({ children, className }: { children: React.ReactNode, className?: string }) => (
   <div className={`container mx-auto px-4 ${className || ''}`}>{children}</div>
@@ -31,31 +32,53 @@ export default function LandingPage() {
   const router = useRouter();
   const { user } = useAuth();
   const [openFAQ, setOpenFAQ] = useState<number | null>(null);
+  const config = getConfig();
+  const isProduction = config.environment === 'prd';
+  
+  const handleSignInClick = () => {
+    if (isProduction) {
+      // Don't navigate to login in production
+      return;
+    }
+    router.push('/login');
+  };
   
   const faqs = [
     {
       question: "How does Antwork create content?",
-      answer: "Antwork uses advanced AI to analyze your brand voice, audience preferences, and trending news in your industry. It then generates engaging, contextually relevant posts that sound like you wrote them."
+      answer: "Antwork uses advanced AI to analyze your Brand DNA (mission, values, target audience, and tone of voice), along with real-time industry news and trends. It then generates engaging, contextually relevant posts that perfectly match your brand voice and resonate with your audience."
     },
     {
       question: "Can I review posts before they go live?",
-      answer: "Absolutely! You can choose to auto-post or review every piece of content before it's published. You have full control over your social media presence."
+      answer: "Absolutely! You have full control over your content. You can choose to auto-post or review every piece of content before it's published. Our review and approval workflow ensures you maintain complete control over your social media presence."
     },
     {
       question: "Which social media platforms are supported?",
-      answer: "Antwork currently supports X, LinkedIn, Facebook, and Threads. We're constantly adding more platforms based on user feedback."
+      answer: "Antwork supports 9+ major platforms including LinkedIn, X (Twitter), YouTube, Facebook, Threads, Instagram, Reddit, TikTok, and Pinterest. All platforms can be managed from a single dashboard, making it easy to maintain a consistent presence across all your channels."
+    },
+    {
+      question: "What is Brand DNA and why do I need it?",
+      answer: "Brand DNA is your brand's unique identity profile that includes your mission, values, target audience, and tone of voice. By completing your Brand DNA, our AI learns your brand's personality and generates content that sounds authentically like you. It's the foundation that makes all AI-generated content personalized to your brand."
+    },
+    {
+      question: "How does the AI auto-generation work?",
+      answer: "Once you've set up your Brand DNA and connected your accounts, you can create campaigns with AI auto-generation enabled. Our AI analyzes your brand voice, current industry trends, and your audience preferences to automatically generate multiple post variations. You can then review, edit, and approve posts before they're scheduled and published."
     },
     {
       question: "What happens to my data and accounts?",
-      answer: "Your data is encrypted and secure. We never share your information with third parties. You can disconnect accounts and delete your data anytime."
+      answer: "Your data is encrypted and secure. We never share your information with third parties. You maintain full control—you can disconnect accounts, delete your data, or export your content anytime. We're committed to your privacy and data security."
     },
     {
       question: "Can I cancel my subscription anytime?",
-      answer: "Yes! No long-term contracts or commitments. Cancel anytime from your account settings, and you'll retain access until the end of your billing period."
+      answer: "Yes! No long-term contracts or commitments. Cancel anytime from your account settings, and you'll retain access until the end of your billing period. We believe in flexibility and transparency."
     },
     {
       question: "Is there a free plan?",
-      answer: "Yes! Our free plan lets you connect up to 3 social accounts with automated scheduling, content calendar, and AI generated content. No credit card required to get started."
+      answer: "Yes! Our free plan lets you connect up to 3 social accounts with automated scheduling, content calendar, and AI-generated content. No credit card required to get started. Perfect for trying out Antwork and seeing how it can transform your social media workflow."
+    },
+    {
+      question: "How does scheduling work?",
+      answer: "Antwork uses smart scheduling to post your content at optimal times for maximum engagement. You can set your preferred posting times, or let our AI automatically schedule posts based on when your audience is most active. All posts are queued in your content calendar for easy review and management."
     }
   ];
   
@@ -64,7 +87,7 @@ export default function LandingPage() {
       <div className="relative bg-palette-cream">
         
         <Header
-          onSignIn={() => router.push('/login')}
+          onSignIn={isProduction ? undefined : handleSignInClick}
         />
         
         <Hero
@@ -206,11 +229,18 @@ export default function LandingPage() {
             {/* Prominent CTA Section */}
             <div className="mt-4 md:mt-8 flex flex-col items-center gap-3 md:gap-6 w-full max-w-2xl mx-auto">
               <Button 
-                onClick={() => user ? router.push('/home') : router.push('/login')}
+                onClick={() => {
+                  if (user) {
+                    router.push('/home');
+                  } else if (!isProduction) {
+                    router.push('/login');
+                  }
+                }}
                 size="lg" 
-                className="bg-palette-gold hover:bg-palette-gold/90 text-palette-navy font-bold px-8 md:px-12 py-6 md:py-7 text-lg md:text-xl shadow-2xl hover:shadow-3xl hover:scale-105 transition-all duration-300 rounded-xl w-full md:w-auto"
+                disabled={isProduction && !user}
+                className="bg-palette-gold hover:bg-palette-gold/90 text-palette-navy font-bold px-8 md:px-12 py-6 md:py-7 text-lg md:text-xl shadow-2xl hover:shadow-3xl hover:scale-105 transition-all duration-300 rounded-xl w-full md:w-auto disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                Get Started Free
+                {isProduction && !user ? 'Sign-In Temporarily Disabled' : 'Get Started Free'}
                 <svg className="w-5 h-5 md:w-6 md:h-6 ml-2 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7l5 5m0 0l-5 5m5-5H6" />
                 </svg>
@@ -355,7 +385,7 @@ export default function LandingPage() {
                     </h3>
                     
                     <p className="text-palette-navy/70 leading-relaxed text-center mb-6 text-base md:text-lg z-10 relative">
-                      Build your Brand DNA with mission, values, target audience, and tone of voice. Our AI uses Discovery Engine (RAG) to learn your unique brand identity.
+                      Build your Brand DNA with mission, values, target audience, and tone of voice. Our AI learns your unique brand identity to generate personalized content.
                     </p>
 
                     {/* Feature highlights */}
@@ -430,8 +460,15 @@ export default function LandingPage() {
             {/* Enhanced Bottom CTA */}
             <div className="mt-16 md:mt-20 text-center">
               <Button
-                onClick={() => user ? router.push('/home') : router.push('/login')}
-                className="inline-flex items-center gap-4 bg-white/90 backdrop-blur-md border-2 border-palette-gold/40 rounded-full px-8 py-5 shadow-xl hover:shadow-2xl hover:border-palette-gold/60 transition-all duration-300 hover:scale-105 group"
+                onClick={() => {
+                  if (user) {
+                    router.push('/home');
+                  } else if (!isProduction) {
+                    router.push('/login');
+                  }
+                }}
+                disabled={isProduction && !user}
+                className="inline-flex items-center gap-4 bg-white/90 backdrop-blur-md border-2 border-palette-gold/40 rounded-full px-8 py-5 shadow-xl hover:shadow-2xl hover:border-palette-gold/60 transition-all duration-300 hover:scale-105 group disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <div className="flex -space-x-2">
                   <div className="w-10 h-10 bg-gradient-to-br from-palette-gold to-palette-blue rounded-full border-2 border-white shadow-lg group-hover:scale-110 transition-transform"></div>

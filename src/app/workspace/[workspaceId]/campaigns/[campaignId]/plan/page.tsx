@@ -1582,6 +1582,14 @@ export default function CampaignPlanPage() {
     return decisions
   }, [postDecisions, plan?.posts])
 
+  // Calculate total publications (sum of platforms across all planned posts)
+  const totalPublications = React.useMemo(() => {
+    if (!plan?.posts) return 0
+    return plan.posts.reduce((total, post) => {
+      return total + (post.platforms?.length || 0)
+    }, 0)
+  }, [plan?.posts])
+
   if (planApproved) {
     return (
       <div className="container mx-auto px-4 py-8">
@@ -1687,6 +1695,7 @@ export default function CampaignPlanPage() {
         onClearAll={handleClearAll}
         pendingPostsCount={pendingPostsCount}
         postsWithDecisionsCount={postsWithDecisionsCount}
+        totalPublications={totalPublications}
       />
 
       {/* Main Content */}
@@ -1705,6 +1714,24 @@ export default function CampaignPlanPage() {
           {/* Render different views based on currentView */}
           {currentView === 'summary' && (
             <div className="space-y-6">
+              {/* Total Posts Card */}
+              <Card className="bg-white border border-gray-300">
+                <CardContent className="p-6">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-sm text-gray-600 mb-1">Total Posts</p>
+                      <p className="text-3xl font-bold text-palette-navy">{plan.posts.length}</p>
+                      {totalPublications > 0 && (
+                        <p className="text-xs text-gray-500 mt-1">Total Publications: {totalPublications}</p>
+                      )}
+                    </div>
+                    <div className="p-3 bg-blue-100 rounded-lg">
+                      <FileText className="h-6 w-6 text-blue-600" />
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+
               {/* Campaign Description */}
               <Card className="border-0 shadow-none">
                 <CardHeader className="pb-2">

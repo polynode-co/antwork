@@ -108,12 +108,36 @@ export default function PrivacyPolicyPage() {
               </div>
 
               <div>
-                <h3 className="text-lg font-semibold mb-2">2.3 Usage Data</h3>
+                <h3 className="text-lg font-semibold mb-2">2.3 Brand Profile and Knowledge Base Data</h3>
+                <ul className="list-disc pl-6 space-y-1 text-sidebar-foreground">
+                  <li>Brand identity information (brand name, tagline, mission, values, tone of voice)</li>
+                  <li>Target audience demographics and psychographics</li>
+                  <li>Content guidelines and brand preferences</li>
+                  <li>Branding assets (logos, colors, fonts, typography)</li>
+                  <li>Knowledge base content (products, case studies, metrics, recent news, content assets)</li>
+                  <li>Campaign information and settings</li>
+                </ul>
+              </div>
+
+              <div>
+                <h3 className="text-lg font-semibold mb-2">2.4 AI-Generated Content and Usage Data</h3>
+                <ul className="list-disc pl-6 space-y-1 text-sidebar-foreground">
+                  <li>AI-generated content created using our AI features</li>
+                  <li>AI credit usage and token consumption data</li>
+                  <li>Content generation requests and prompts</li>
+                  <li>Campaign planning data and post scheduling information</li>
+                </ul>
+              </div>
+
+              <div>
+                <h3 className="text-lg font-semibold mb-2">2.5 Usage Data</h3>
                 <ul className="list-disc pl-6 space-y-1 text-sidebar-foreground">
                   <li>Platform usage patterns and analytics</li>
                   <li>Device information and IP addresses</li>
                   <li>Browser type and version</li>
                   <li>Log files and error reports</li>
+                  <li>Workspace and team collaboration data</li>
+                  <li>Media uploads and storage usage</li>
                 </ul>
               </div>
             </CardContent>
@@ -132,8 +156,11 @@ export default function PrivacyPolicyPage() {
                 <ul className="list-disc pl-6 space-y-1 text-sidebar-foreground">
                   <li>Provide and maintain our social media management services</li>
                   <li>Schedule and publish content to your connected social media accounts</li>
-                  <li>Generate AI-powered content suggestions (with your approval)</li>
+                  <li>Generate AI-powered content using your brand profile and knowledge base data</li>
+                  <li>Create and manage campaigns with automated post generation</li>
                   <li>Provide analytics and performance insights</li>
+                  <li>Store and manage your brand profile, knowledge base, and media assets</li>
+                  <li>Enable workspace collaboration and team management features</li>
                 </ul>
               </div>
 
@@ -147,11 +174,22 @@ export default function PrivacyPolicyPage() {
               </div>
 
               <div>
-                <h3 className="text-lg font-semibold mb-2">3.3 Platform Improvement</h3>
+                <h3 className="text-lg font-semibold mb-2">3.3 AI Content Generation</h3>
+                <ul className="list-disc pl-6 space-y-1 text-sidebar-foreground">
+                  <li>Process your brand profile and knowledge base data to generate personalized content</li>
+                  <li>Use your brand profile data stored in our database to generate AI content</li>
+                  <li>Track AI credit usage based on actual token consumption from AI models</li>
+                  <li>Store AI-generated content for your review and approval before publishing</li>
+                </ul>
+              </div>
+
+              <div>
+                <h3 className="text-lg font-semibold mb-2">3.4 Platform Improvement</h3>
                 <ul className="list-disc pl-6 space-y-1 text-sidebar-foreground">
                   <li>Analyze usage patterns to improve our services</li>
                   <li>Develop new features and functionality</li>
                   <li>Ensure platform security and prevent fraud</li>
+                  <li>Train and improve AI models (using aggregated, anonymized data only)</li>
                 </ul>
               </div>
             </CardContent>
@@ -172,11 +210,16 @@ export default function PrivacyPolicyPage() {
               <div>
                 <h3 className="text-lg font-semibold mb-2">4.1 Service Providers</h3>
                 <ul className="list-disc pl-6 space-y-1 text-sidebar-foreground">
-                  <li>Google Cloud Platform (hosting and infrastructure)</li>
+                  <li>Google Cloud Platform (hosting, infrastructure, and Cloud Tasks for scheduled publishing)</li>
                   <li>Firebase (authentication and database)</li>
+                  <li>Google Gemini API (AI content generation)</li>
                   <li>Stripe (payment processing)</li>
                   <li>Social media platforms (LinkedIn, X, YouTube, Facebook, Instagram, Pinterest, Reddit, Threads, and TikTok APIs)</li>
                 </ul>
+                <p className="text-sidebar-foreground mt-2">
+                  When we use third-party AI services, your brand profile data is sent to these services to generate personalized content. 
+                  We ensure that data is processed securely and in accordance with our privacy commitments.
+                </p>
               </div>
 
               <div>
@@ -215,6 +258,8 @@ export default function PrivacyPolicyPage() {
                 <li>Regular security audits and monitoring</li>
                 <li>Compliance with industry security standards</li>
                 <li>Secure cloud infrastructure through Google Cloud Platform</li>
+                <li>Encrypted storage of OAuth tokens and social media credentials</li>
+                <li>Access controls for workspace and team collaboration features</li>
               </ul>
             </CardContent>
             </Card>
@@ -232,16 +277,18 @@ export default function PrivacyPolicyPage() {
               </p>
               
               <ul className="list-disc pl-6 space-y-1 text-sidebar-foreground">
-                <li><strong>Access:</strong> Request a copy of your personal information</li>
-                <li><strong>Correction:</strong> Update or correct inaccurate information</li>
-                <li><strong>Deletion:</strong> Request deletion of your personal information</li>
-                <li><strong>Portability:</strong> Export your data in a portable format</li>
+                <li><strong>Access:</strong> Request a copy of your personal information, brand profile data, and usage statistics</li>
+                <li><strong>Correction:</strong> Update or correct inaccurate information, including brand profile and knowledge base data</li>
+                <li><strong>Deletion:</strong> Request deletion of your personal information, brand profile, and associated content</li>
+                <li><strong>Portability:</strong> Export your data in a portable format, including posts, campaigns, and brand information</li>
                 <li><strong>Opt-out:</strong> Unsubscribe from marketing communications</li>
-                <li><strong>Account Deletion:</strong> Delete your Antwork account and associated data</li>
+                <li><strong>Account Deletion:</strong> Delete your Antwork account and associated data, including workspaces, campaigns, and posts</li>
+                <li><strong>Disconnect Social Accounts:</strong> Remove social media account connections at any time through your account settings</li>
               </ul>
 
               <p className="text-sidebar-foreground">
-                To exercise these rights, please contact us at privacy@antwork.com.
+                To exercise these rights, please contact us at <a href="mailto:hello@antwork.io" className="text-blue-600 hover:underline">hello@antwork.io</a>. 
+                You can also manage many of these settings directly through your account dashboard.
               </p>
             </CardContent>
             </Card>
@@ -266,7 +313,13 @@ export default function PrivacyPolicyPage() {
               </ul>
 
               <p className="text-sidebar-foreground">
-                When you delete your account, we will delete your personal information within 30 days, except where retention is required by law.
+                When you delete your account, we will delete your personal information, brand profile data, knowledge base content, 
+                campaigns, and scheduled posts within 30 days, except where retention is required by law. Published posts on social 
+                media platforms will remain on those platforms unless you delete them directly through the platform.
+              </p>
+              <p className="text-sidebar-foreground mt-2">
+                AI-generated content and usage statistics may be retained in aggregated, anonymized form for platform improvement purposes, 
+                but will not be associated with your personal information.
               </p>
             </CardContent>
             </Card>
@@ -293,8 +346,13 @@ export default function PrivacyPolicyPage() {
                 <li><strong>Reddit:</strong> <a href="https://www.reddit.com/policies/privacy-policy" className="text-blue-600 hover:underline" target="_blank" rel="noopener noreferrer">Reddit Privacy Policy</a></li>
                 <li><strong>Threads:</strong> <a href="https://www.threads.net/privacy" className="text-blue-600 hover:underline" target="_blank" rel="noopener noreferrer">Threads Privacy Policy</a></li>
                 <li><strong>TikTok:</strong> <a href="https://www.tiktok.com/legal/privacy-policy" className="text-blue-600 hover:underline" target="_blank" rel="noopener noreferrer">TikTok Privacy Policy</a></li>
+                <li><strong>Google Cloud (Gemini API):</strong> <a href="https://policies.google.com/privacy" className="text-blue-600 hover:underline" target="_blank" rel="noopener noreferrer">Google Privacy Policy</a></li>
                 <li><strong>Stripe:</strong> <a href="https://stripe.com/privacy" className="text-blue-600 hover:underline" target="_blank" rel="noopener noreferrer">Stripe Privacy Policy</a></li>
               </ul>
+              <p className="text-sidebar-foreground mt-2">
+                When you use our AI content generation features, your brand profile data is processed by Google Gemini API. 
+                Please review Google&apos;s privacy policy to understand how they handle your data.
+              </p>
             </CardContent>
             </Card>
 

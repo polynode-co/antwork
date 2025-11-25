@@ -189,6 +189,12 @@ export default function PostsPage() {
           }
         }
         if (!matchesStatus) return false
+      } else {
+        // By default, exclude drafts when no status filter is applied
+        // Check both platform status and post status
+        if (platformStatus === 'draft' || post.status === 'draft') {
+          return false
+        }
       }
 
       // Platform filter - for publications view, check platform; for posts view, check if post has any matching platform

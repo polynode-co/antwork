@@ -275,13 +275,119 @@ Generate optimized versions for ALL platforms listed above:`;
       
       // Fix common JSON issues
       const firstBrace = jsonText.indexOf('{');
-      if (firstBrace > 0) {
-        jsonText = jsonText.substring(firstBrace);
+      if (firstBrace < 0) {
+        throw new Error('No JSON object found in response');
       }
       
       const lastBrace = jsonText.lastIndexOf('}');
-      if (lastBrace !== -1 && lastBrace < jsonText.length - 1) {
-        jsonText = jsonText.substring(0, lastBrace + 1);
+      
+      if (lastBrace <= firstBrace) {
+        // Incomplete JSON - try to fix it
+        let openBraces = 0;
+        let openBrackets = 0;
+        let inString = false;
+        let escapeNext = false;
+        let lastValidIndex = -1;
+        
+        for (let i = firstBrace; i < jsonText.length; i++) {
+          const char = jsonText[i];
+          
+          if (escapeNext) {
+            escapeNext = false;
+            continue;
+          }
+          
+          if (char === '\\') {
+            escapeNext = true;
+            continue;
+          }
+          
+          if (char === '"' && !escapeNext) {
+            inString = !inString;
+            continue;
+          }
+          
+          if (inString) continue;
+          
+          if (char === '{') openBraces++;
+          if (char === '}') {
+            openBraces--;
+            if (openBraces === 0 && openBrackets === 0) {
+              lastValidIndex = i;
+            }
+          }
+          if (char === '[') openBrackets++;
+          if (char === ']') openBrackets--;
+        }
+        
+        if (lastValidIndex >= firstBrace) {
+          jsonText = jsonText.substring(firstBrace, lastValidIndex + 1);
+        } else {
+          // No valid closing - try to close incomplete structures
+          let truncated = jsonText.substring(firstBrace);
+          
+          // Close any open strings
+          let stringOpen = false;
+          let escape = false;
+          for (let i = truncated.length - 1; i >= 0; i--) {
+            if (truncated[i] === '\\') {
+              escape = !escape;
+              continue;
+            }
+            if (truncated[i] === '"' && !escape) {
+              stringOpen = !stringOpen;
+              break;
+            }
+            escape = false;
+          }
+          
+          if (stringOpen) {
+            truncated = truncated.replace(/"([^"]*)$/, '"$1"');
+          }
+          
+          // Count structures properly
+          openBraces = 0;
+          openBrackets = 0;
+          inString = false;
+          escapeNext = false;
+          
+          for (let i = 0; i < truncated.length; i++) {
+            const char = truncated[i];
+            if (escapeNext) {
+              escapeNext = false;
+              continue;
+            }
+            if (char === '\\') {
+              escapeNext = true;
+              continue;
+            }
+            if (char === '"' && !escapeNext) {
+              inString = !inString;
+              continue;
+            }
+            if (inString) continue;
+            if (char === '{') openBraces++;
+            if (char === '}') openBraces--;
+            if (char === '[') openBrackets++;
+            if (char === ']') openBrackets--;
+          }
+          
+          truncated = truncated.replace(/,\s*$/, '');
+          truncated = truncated.replace(/:\s*$/, ': ""');
+          
+          while (openBrackets > 0) {
+            truncated += ']';
+            openBrackets--;
+          }
+          while (openBraces > 0) {
+            truncated += '}';
+            openBraces--;
+          }
+          
+          jsonText = truncated;
+        }
+      } else {
+        jsonText = jsonText.substring(firstBrace, lastBrace + 1);
       }
       
       // Fix trailing commas

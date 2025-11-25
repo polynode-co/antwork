@@ -1,9 +1,10 @@
 'use client';
 
 import { useAuth } from '@/components/auth/auth-context';
-import { useRouter, usePathname } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { BrandedLoading } from '@/components/ui/branded-loading';
+import { useSafePathname } from '@/hooks/use-safe-pathname';
 
 interface OnboardingGuardProps {
   children: React.ReactNode;
@@ -16,7 +17,7 @@ interface OnboardingGuardProps {
 export function OnboardingGuard({ children }: OnboardingGuardProps) {
   const { user, userProfile, loading } = useAuth();
   const router = useRouter();
-  const pathname = usePathname();
+  const pathname = useSafePathname();
 
   useEffect(() => {
     // Don't redirect while loading
@@ -25,7 +26,7 @@ export function OnboardingGuard({ children }: OnboardingGuardProps) {
     // Allow access to public routes
     const publicRoutes = ['/', '/login', '/onboarding', '/pricing', '/privacy', '/terms', '/data-deletion-status'];
     // Allow any route starting with /onboarding (includes /onboarding/complete, etc.)
-    const isPublicRoute = publicRoutes.includes(pathname) || 
+    const isPublicRoute = (pathname && publicRoutes.includes(pathname)) || 
                          pathname?.startsWith('/onboarding') || 
                          pathname?.startsWith('/api/');
     

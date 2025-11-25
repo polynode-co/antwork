@@ -418,7 +418,7 @@ export async function POST(
         const successStatus: PlatformSuccess = {
           status: 'success',
           postId: firstSuccessResult.result.postId,
-          publishedUrl: firstSuccessResult.result.publishedUrl,
+          ...(firstSuccessResult.result.publishedUrl !== undefined && { publishedUrl: firstSuccessResult.result.publishedUrl }),
         };
         platformStatusUpdate[`platformStatus.${platform}`] = successStatus;
         

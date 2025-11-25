@@ -1,9 +1,10 @@
 'use client'
 
 import React, { useEffect, useState } from 'react'
-import { useRouter, usePathname } from 'next/navigation'
+import { useRouter } from 'next/navigation'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useAuth } from '@/components/auth/auth-context'
+import { useSafePathname } from '@/hooks/use-safe-pathname'
 import {
   LayoutDashboard,
   Calendar,
@@ -33,7 +34,7 @@ import {
 
 export function MobileBottomNav() {
   const router = useRouter()
-  const pathname = usePathname()
+  const pathname = useSafePathname()
   const isMobile = useIsMobile()
   const { currentWorkspace } = useWorkspace()
   const { user: authUser, userProfile, logout } = useAuth()

@@ -195,14 +195,24 @@ export function InstagramPreview({
   const mockContent = getMockContent(currentPlatformAccount.platform)
   const hasUserContent = post.content?.text && post.content.text.trim().length > 0
   const displayContent = hasUserContent ? post.content.text : ('text' in mockContent ? mockContent.text : '')
-  const mediaUrls = post.content?.mediaUrls || []
+  const mediaUrls = React.useMemo(() => post.content?.mediaUrls || [], [post.content?.mediaUrls])
   const userName = currentPlatformAccount.accountName
   const userAvatar = currentPlatformAccount.profileImageUrl
 
   const { videoSignedUrls, videoLoadingStates, isVideo } = useVideoHandling(mediaUrls, mediaTypes)
   
   // Use original mediaUrls array to preserve insertion order (left to right)
-  const allMediaUrls = mediaUrls
+  // Deduplicate URLs to prevent duplicate rendering
+  const allMediaUrls = React.useMemo(() => {
+    const seen = new Set<string>()
+    return mediaUrls.filter(url => {
+      if (seen.has(url)) {
+        return false
+      }
+      seen.add(url)
+      return true
+    })
+  }, [mediaUrls])
   const hasMedia = allMediaUrls.length > 0
   const [api, setApi] = useState<CarouselApi>()
   const [current, setCurrent] = useState(0)
@@ -419,7 +429,7 @@ export function InstagramPreview({
                         const isLoading = videoLoadingStates.get(url) ?? false
 
                         return (
-                          <CarouselItem key={index} className="basis-full pl-0">
+                          <CarouselItem key={`media-${url}-${index}`} className="basis-full pl-0">
                             <VideoItem
                               url={url}
                               isVideo={isVideoUrl}

@@ -61,8 +61,32 @@ export function XPreview({ post, account, mediaTypes, theme = 'light' }: XPrevie
   const userAvatar = account.profileImageUrl
 
   const { videoUrls, imageUrls, videoSignedUrls, videoLoadingStates } = useVideoHandling(mediaUrls, mediaTypes)
-  const hasVideos = videoUrls.length > 0
-  const hasImages = imageUrls.length > 0 && !hasVideos
+  
+  // Deduplicate video and image URLs to prevent duplicate rendering
+  const uniqueVideoUrls = React.useMemo(() => {
+    const seen = new Set<string>()
+    return videoUrls.filter(url => {
+      if (seen.has(url)) {
+        return false
+      }
+      seen.add(url)
+      return true
+    })
+  }, [videoUrls])
+  
+  const uniqueImageUrls = React.useMemo(() => {
+    const seen = new Set<string>()
+    return imageUrls.filter(url => {
+      if (seen.has(url)) {
+        return false
+      }
+      seen.add(url)
+      return true
+    })
+  }, [imageUrls])
+  
+  const hasVideos = uniqueVideoUrls.length > 0
+  const hasImages = uniqueImageUrls.length > 0 && !hasVideos
   const hasMedia = hasVideos || hasImages
   
   // Extract URLs from content - only use the last URL for link preview
@@ -269,11 +293,11 @@ export function XPreview({ post, account, mediaTypes, theme = 'light' }: XPrevie
                 {/* Videos */}
                 {hasVideos && (
                   <div className={`rounded-2xl overflow-hidden border ${borderColor}`}>
-                    {videoUrls.map((url, index) => {
+                    {uniqueVideoUrls.map((url, index) => {
                       const videoUrl = videoSignedUrls.get(url) || url
                       const isLoading = videoLoadingStates.get(url) ?? false
                       return (
-                        <div key={`video-${index}`} className={`relative ${mediaBg} aspect-video`}>
+                        <div key={`video-${url}-${index}`} className={`relative ${mediaBg} aspect-video`}>
                           {isLoading ? (
                             <div className="w-full h-full flex items-center justify-center">
                               <div className={`text-sm ${secondaryTextColor}`}>Loading video...</div>
@@ -297,12 +321,12 @@ export function XPreview({ post, account, mediaTypes, theme = 'light' }: XPrevie
                 {/* Images */}
                 {hasImages && (
                   <div className={`rounded-2xl overflow-hidden border ${borderColor} ${
-                    imageUrls.length === 1 ? '' : 'grid grid-cols-2 gap-0.5'
+                    uniqueImageUrls.length === 1 ? '' : 'grid grid-cols-2 gap-0.5'
                   }`}>
-                    {imageUrls.slice(0, 4).map((url, index) => {
+                    {uniqueImageUrls.slice(0, 4).map((url, index) => {
                       const imageUrl = getImageUrl(url) || url
                       return (
-                        <div key={index} className={`relative ${mediaBg} aspect-video`}>
+                        <div key={`image-${url}-${index}`} className={`relative ${mediaBg} aspect-video`}>
                           <Image
                             src={imageUrl}
                             alt=""

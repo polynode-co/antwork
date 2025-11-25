@@ -60,8 +60,32 @@ export function RedditPreview({ post, account, mediaTypes, theme = 'light' }: Re
   const userAvatar = account.profileImageUrl
 
   const { videoUrls, imageUrls, videoSignedUrls, videoLoadingStates } = useVideoHandling(mediaUrls, mediaTypes)
-  const hasVideos = videoUrls.length > 0
-  const hasImages = imageUrls.length > 0 && !hasVideos
+  
+  // Deduplicate video and image URLs to prevent duplicate rendering
+  const uniqueVideoUrls = React.useMemo(() => {
+    const seen = new Set<string>()
+    return videoUrls.filter(url => {
+      if (seen.has(url)) {
+        return false
+      }
+      seen.add(url)
+      return true
+    })
+  }, [videoUrls])
+  
+  const uniqueImageUrls = React.useMemo(() => {
+    const seen = new Set<string>()
+    return imageUrls.filter(url => {
+      if (seen.has(url)) {
+        return false
+      }
+      seen.add(url)
+      return true
+    })
+  }, [imageUrls])
+  
+  const hasVideos = uniqueVideoUrls.length > 0
+  const hasImages = uniqueImageUrls.length > 0 && !hasVideos
   const hasMedia = hasVideos || hasImages
   
   const isDark = theme === 'dark'
@@ -245,11 +269,11 @@ export function RedditPreview({ post, account, mediaTypes, theme = 'light' }: Re
         {/* Videos */}
         {hasVideos && (
           <div className="mb-3 rounded-lg overflow-hidden">
-            {videoUrls.map((url, index) => {
+            {uniqueVideoUrls.map((url, index) => {
               const videoUrl = videoSignedUrls.get(url) || url
               const isLoading = videoLoadingStates.get(url) ?? false
               return (
-                <div key={`video-${index}`} className="relative bg-gray-100 mb-2 last:mb-0 aspect-video rounded-lg overflow-hidden">
+                <div key={`video-${url}-${index}`} className="relative bg-gray-100 mb-2 last:mb-0 aspect-video rounded-lg overflow-hidden">
                   {isLoading ? (
                     <div className="w-full h-full flex items-center justify-center">
                       <div className="text-sm text-gray-500">Loading video...</div>
@@ -275,10 +299,10 @@ export function RedditPreview({ post, account, mediaTypes, theme = 'light' }: Re
         {/* Images */}
         {hasImages && (
           <div className="mb-3 rounded-lg overflow-hidden">
-            {imageUrls.map((url, index) => {
+            {uniqueImageUrls.map((url, index) => {
               const imageUrl = getImageUrl(url) || url
               return (
-              <div key={index} className="relative bg-gray-100 mb-2 last:mb-0 aspect-video rounded-lg overflow-hidden">
+              <div key={`image-${url}-${index}`} className="relative bg-gray-100 mb-2 last:mb-0 aspect-video rounded-lg overflow-hidden">
                 <Image
                   src={imageUrl}
                   alt=""

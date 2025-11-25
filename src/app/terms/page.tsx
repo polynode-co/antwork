@@ -122,9 +122,12 @@ export default function TermsPage() {
                   <h3 className="text-lg font-semibold text-palette-navy mb-2">You are responsible for:</h3>
                   <ul className="list-disc pl-6 space-y-2 text-gray-700">
                     <li>Safeguarding your password and any other credentials used to access the Service</li>
-                    <li>All activities that occur under your account</li>
+                    <li>All activities that occur under your account and any workspaces you own or manage</li>
                     <li>Notifying us immediately of any unauthorized access or security breaches</li>
                     <li>Ensuring your use of connected social media accounts complies with their terms of service</li>
+                    <li>Reviewing and approving AI-generated content before it is published</li>
+                    <li>Ensuring all content you create, schedule, or publish complies with applicable laws and platform policies</li>
+                    <li>Maintaining the accuracy of your brand profile and knowledge base information</li>
                   </ul>
                 </div>
               </CardContent>
@@ -154,7 +157,11 @@ export default function TermsPage() {
                   <h3 className="text-lg font-semibold text-palette-navy mb-2">Usage Limits</h3>
                   <p className="text-gray-700 leading-relaxed">
                     Your use of the Service may be subject to limitations based on your subscription plan, including but not limited to:
-                    number of social accounts, posts per month, storage limits, and API rate limits.
+                    number of social accounts, scheduled posts per month, AI credits per month, number of workspaces, storage limits, and API rate limits.
+                  </p>
+                  <p className="text-gray-700 leading-relaxed mt-2">
+                    AI credits are consumed when you use AI-powered features such as content generation, campaign planning, and post optimization. 
+                    Credits are calculated based on actual token usage from our AI models. Unused credits do not roll over to the next billing cycle unless otherwise specified.
                   </p>
                 </div>
               </CardContent>
@@ -181,6 +188,24 @@ export default function TermsPage() {
                   <p className="text-gray-700 leading-relaxed">
                     You retain all rights to the content you create and publish through the Service. By using the Service, you grant us a 
                     limited license to use, store, and process your content solely for the purpose of providing the Service to you.
+                  </p>
+                  <p className="text-gray-700 leading-relaxed mt-2">
+                    This includes content you create manually, AI-generated content created using our AI features, brand profile information, 
+                    knowledge base data, campaign information, and any media you upload. You are solely responsible for ensuring you have 
+                    the rights to use and publish all content through the Service.
+                  </p>
+                </div>
+                <div>
+                  <h3 className="text-lg font-semibold text-palette-navy mb-2">AI-Generated Content</h3>
+                  <p className="text-gray-700 leading-relaxed">
+                    Our Service includes AI-powered content generation features. AI-generated content is provided as-is and may require 
+                    your review and editing before publication. You are responsible for reviewing, approving, and ensuring the accuracy 
+                    and appropriateness of all AI-generated content before it is published to your social media accounts.
+                  </p>
+                  <p className="text-gray-700 leading-relaxed mt-2">
+                    We do not guarantee the accuracy, completeness, or suitability of AI-generated content. You acknowledge that AI-generated 
+                    content may contain errors, inaccuracies, or may not align with your brand voice or requirements. You are solely responsible 
+                    for any content published through the Service, whether manually created or AI-generated.
                   </p>
                 </div>
               </CardContent>
@@ -227,12 +252,25 @@ export default function TermsPage() {
                     Certain features of the Service require payment. You agree to provide current, complete, and accurate purchase and 
                     account information. You agree to promptly update your account and payment information as needed.
                   </p>
+                  <p className="text-gray-700 leading-relaxed mt-2">
+                    Subscription plans include different limits for social accounts, scheduled posts, AI credits, and workspaces. 
+                    Usage is tracked in real-time and displayed in your account dashboard. If you exceed your plan limits, certain 
+                    features may be restricted until you upgrade your plan or your billing cycle renews.
+                  </p>
+                </div>
+                <div>
+                  <h3 className="text-lg font-semibold text-palette-navy mb-2">AI Credits</h3>
+                  <p className="text-gray-700 leading-relaxed">
+                    AI credits are consumed when you use AI-powered features such as content generation and campaign planning. 
+                    Credits are calculated based on actual token usage from our AI models. Unused credits do not roll over to the 
+                    next billing cycle unless otherwise specified in your plan. Credits reset at the beginning of each billing cycle.
+                  </p>
                 </div>
                 <div>
                   <h3 className="text-lg font-semibold text-palette-navy mb-2">Cancellation and Refunds</h3>
                   <p className="text-gray-700 leading-relaxed">
                     You may cancel your subscription at any time through your account settings. Refunds are handled on a case-by-case 
-                    basis according to our refund policy. No refunds will be provided for partial subscription periods.
+                    basis according to our refund policy. No refunds will be provided for partial subscription periods or unused AI credits.
                   </p>
                 </div>
               </CardContent>
@@ -276,7 +314,32 @@ export default function TermsPage() {
               <CardHeader className="bg-white">
                 <CardTitle className="text-palette-navy flex items-center gap-3">
                   <Scale className="w-6 h-6 text-palette-gold" />
-                  10. Changes to Terms
+                  10. Social Media Platform Integration
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4 pt-6">
+                <p className="text-gray-700 leading-relaxed">
+                  Our Service integrates with multiple social media platforms including LinkedIn, X (Twitter), YouTube, Facebook, 
+                  Instagram, Pinterest, Reddit, Threads, and TikTok. By connecting your social media accounts, you authorize us to:
+                </p>
+                <ul className="list-disc pl-6 space-y-2 text-gray-700">
+                  <li>Access your account information and profile data</li>
+                  <li>Publish content on your behalf according to your scheduled posts</li>
+                  <li>Manage your social media presence as directed by you</li>
+                </ul>
+                <p className="text-gray-700 leading-relaxed mt-2">
+                  You are responsible for ensuring your use of our Service complies with each platform&apos;s terms of service and 
+                  community guidelines. We are not responsible for any actions taken by social media platforms that may affect your 
+                  accounts or content.
+                </p>
+              </CardContent>
+            </Card>
+
+            <Card className="border-gray-300 shadow-sm hover:shadow-md transition-shadow">
+              <CardHeader className="bg-white">
+                <CardTitle className="text-palette-navy flex items-center gap-3">
+                  <Scale className="w-6 h-6 text-palette-gold" />
+                  11. Changes to Terms
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-4 pt-6">
@@ -295,7 +358,7 @@ export default function TermsPage() {
               <CardHeader className="bg-white">
                 <CardTitle className="text-palette-navy flex items-center gap-3">
                   <Scale className="w-6 h-6 text-palette-gold" />
-                  11. Legal Entity Information
+                  12. Legal Entity Information
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-4 pt-6">
@@ -326,7 +389,7 @@ export default function TermsPage() {
               <CardHeader className="bg-white">
                 <CardTitle className="text-palette-navy flex items-center gap-3">
                   <Mail className="w-6 h-6 text-palette-gold" />
-                  12. Contact Information
+                  13. Contact Information
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-4 pt-6">

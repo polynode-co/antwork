@@ -15,8 +15,6 @@ import {
   FileText,
   ChevronLeft,
   ChevronRight,
-  Sun,
-  Moon,
   Users,
   Calendar as CalendarIcon
 } from 'lucide-react'
@@ -38,8 +36,7 @@ import { MediaPreviewDialog } from '@/components/posts/media-preview-dialog'
 import { FixedActionButton } from '@/components/ui/fixed-action-button'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
 import { ConnectedSocialAccount } from '@/components/socials/connected-social-account'
-import { XPreview, LinkedInPreview, FacebookPreview, ThreadsPreview, RedditPreview, InstagramPreview, YouTubePreview, PinterestPreview, TikTokPreview } from '@/components/posts/platform-previews'
-import { MobilePhoneFrame } from '@/components/posts/platform-previews/mobile-phone-frame'
+import { MobilePreview } from '@/components/posts/mobile-preview'
 import { MediaFile } from '@/components/ui/media-upload'
 import { StorageService } from '@/services/storage-service'
 import { 
@@ -630,7 +627,7 @@ export default function CampaignReviewPage() {
   const [keptMediaUrls, setKeptMediaUrls] = React.useState<string[]>([])
   const [newMediaFiles, setNewMediaFiles] = React.useState<MediaFile[]>([])
   const [editPlatforms, setEditPlatforms] = React.useState<string[]>([])
-  const [bulkActionDialog, setBulkActionDialog] = React.useState<{ open: boolean; action: 'approve' | 'discard'; count: number }>({ open: false, action: 'approve', count: 0 })
+  const [bulkActionDialog, setBulkActionDialog] = React.useState<{ open: boolean; action: 'approve' | 'discard' | 'clear'; count: number }>({ open: false, action: 'approve', count: 0 })
   const [showAvailablePlatforms, setShowAvailablePlatforms] = React.useState(false)
   const [selectedAvailablePlatforms, setSelectedAvailablePlatforms] = React.useState<string[]>([])
   // Track selected platform for viewing platform-specific text (key: postId, value: platform name)
@@ -797,152 +794,6 @@ export default function CampaignReviewPage() {
     }
   }, [campaignId, campaign, campaignsLoading])
   
-  // Helper function to get account for a platform or account ID
-  const getAccountForPlatform = (platformOrId: string) => {
-    // First check if it's an account ID
-    const accountById = socialAccounts.find(account => account.id === platformOrId && account.isActive)
-    if (accountById) {
-      return accountById
-    }
-    // Otherwise, treat it as a platform name
-    return socialAccounts.find(account => account.platform === platformOrId && account.isActive)
-  }
-
-  // Helper function to render a single mobile preview with platform switching
-  const renderSingleMobilePreview = (post: ScheduledPost) => {
-    // Get the currently selected account/platform from selectedPlatformForView (used by "View text for:" selector)
-    const selectedValue = selectedPlatformForView.get(post.id)
-    
-    let account: SocialAccount | null = null
-    
-    if (selectedValue) {
-      // Check if it's an account ID or platform name
-      const accountById = socialAccounts.find(acc => acc.id === selectedValue && acc.isActive)
-      if (accountById) {
-        account = accountById
-      } else {
-        // It might be a platform name, find first active account for that platform
-        const platformAccounts = socialAccounts.filter(acc => 
-          acc.platform.toLowerCase() === selectedValue.toLowerCase() && acc.isActive
-        )
-        // Also check if any account in post.platforms matches this platform
-        const postAccount = post.platforms
-          .map(platformOrId => socialAccounts.find(acc => 
-            (acc.id === platformOrId || acc.platform === platformOrId) && 
-            acc.isActive &&
-            acc.platform.toLowerCase() === selectedValue.toLowerCase()
-          ))
-          .find(acc => acc !== undefined)
-        account = postAccount || platformAccounts[0] || null
-      }
-    }
-    
-    // If no selection, default to first account in post.platforms
-    if (!account) {
-      const firstAccountId = post.platforms.find(platformOrId => {
-        return socialAccounts.some(acc => acc.id === platformOrId && acc.isActive)
-      })
-      account = getAccountForPlatform(firstAccountId || post.platforms[0]) || null
-    }
-    
-    if (!account) {
-      return (
-        <div className="text-sm text-gray-500 p-4 bg-gray-50 rounded-lg border border-gray-200">
-          No active account found
-        </div>
-      )
-    }
-
-    // Create media types mapping for preview
-    const mediaTypesMap = new Map<string, 'image' | 'video' | 'pdf' | 'other'>()
-    if (post.content?.mediaUrls) {
-      post.content.mediaUrls.forEach(url => {
-        // Determine media type from URL/file extension
-        const pathMatch = url.match(/\/o\/(.+?)(\?|$)/)
-        const path = pathMatch ? decodeURIComponent(pathMatch[1]) : url
-        
-        let mediaType: 'image' | 'video' | 'pdf' | 'other' = 'other'
-        
-        if (/\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i.test(path)) {
-          mediaType = 'image'
-        } else if (/\.(mp4|mov|avi|wmv|flv|webm|mkv|m4v|3gp)$/i.test(path)) {
-          mediaType = 'video'
-        } else if (/\.pdf$/i.test(path)) {
-          mediaType = 'pdf'
-        } else {
-          const urlLower = url.toLowerCase()
-          if (/\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i.test(urlLower)) {
-            mediaType = 'image'
-          } else if (/\.(mp4|mov|avi|wmv|flv|webm|mkv|m4v|3gp)$/i.test(urlLower)) {
-            mediaType = 'video'
-          } else if (/\.pdf$/i.test(urlLower)) {
-            mediaType = 'pdf'
-          }
-        }
-        
-        mediaTypesMap.set(url, mediaType)
-      })
-    }
-
-    const handleToggleTheme = () => {
-      setPreviewTheme(prev => prev === 'light' ? 'dark' : 'light')
-    }
-
-    // Instagram preview includes its own MobilePhoneFrame, so render it separately
-    if (account.platform === 'instagram') {
-      return (
-        <InstagramPreview
-          post={post}
-          account={account}
-          mediaTypes={mediaTypesMap}
-          theme={previewTheme}
-          selectedAccounts={[]}
-          onPlatformChange={() => {}}
-          toggleTheme={handleToggleTheme}
-        />
-      )
-    }
-
-    const renderContent = () => {
-      const platform = account.platform
-      switch (platform) {
-        case 'x':
-          return <XPreview post={post} account={account} mediaTypes={mediaTypesMap} theme={previewTheme} />
-        case 'linkedin':
-          return <LinkedInPreview post={post} account={account} mediaTypes={mediaTypesMap} theme={previewTheme} />
-        case 'facebook':
-          return <FacebookPreview post={post} account={account} mediaTypes={mediaTypesMap} theme={previewTheme} />
-        case 'threads':
-          return <ThreadsPreview post={post} account={account} mediaTypes={mediaTypesMap} theme={previewTheme} />
-        case 'reddit':
-          return <RedditPreview post={post} account={account} mediaTypes={mediaTypesMap} theme={previewTheme} />
-        case 'youtube':
-          return <YouTubePreview post={post} account={account} mediaTypes={mediaTypesMap} theme={previewTheme} />
-        case 'pinterest':
-          return <PinterestPreview post={post} account={account} mediaTypes={mediaTypesMap} theme={previewTheme} />
-        case 'tiktok':
-          return <TikTokPreview post={post} account={account} mediaTypes={mediaTypesMap} theme={previewTheme} />
-        default:
-          // All supported platforms should have dedicated previews
-          console.warn(`No preview component found for platform: ${platform}`)
-          return <div className="p-4 text-center text-gray-500">Preview not available for this platform</div>
-      }
-    }
-
-    return (
-      <MobilePhoneFrame
-        currentAccount={account}
-        selectedAccounts={[]}
-        hideSidebar={true}
-        hideThemeToggle={true}
-        theme={previewTheme}
-        toggleTheme={handleToggleTheme}
-        onPlatformChange={() => {}}
-      >
-        {renderContent()}
-      </MobilePhoneFrame>
-    )
-  }
 
 
   // Helper function to match a post to a plan entry
@@ -2902,6 +2753,9 @@ export default function CampaignReviewPage() {
     
     toast.success(`Approved ${pendingPosts.length} ${pendingPosts.length === 1 ? 'post' : 'posts'}`)
     setBulkActionDialog({ open: false, action: 'approve', count: 0 })
+    
+    // Redirect to summary view
+    setCurrentView('summary')
   }
 
   const handleDiscardAll = () => {
@@ -2939,11 +2793,46 @@ export default function CampaignReviewPage() {
     
     toast.success(`Marked ${pendingPosts.length} ${pendingPosts.length === 1 ? 'post' : 'posts'} as discarded`)
     setBulkActionDialog({ open: false, action: 'discard', count: 0 })
+    
+    // Redirect to summary view
+    setCurrentView('summary')
+  }
+
+  const handleClearAll = () => {
+    const postsWithDecisions = reviewPosts.filter(post => reviewDecisions.has(post.id))
+    
+    if (postsWithDecisions.length === 0) {
+      toast.info('No posts to clear')
+      return
+    }
+    
+    setBulkActionDialog({ open: true, action: 'clear', count: postsWithDecisions.length })
+  }
+
+  const confirmClearAll = () => {
+    const postsWithDecisions = reviewPosts.filter(post => reviewDecisions.has(post.id))
+    
+    // Clear all decisions
+    const newDecisions = new Map<string, 'approve' | 'draft' | 'discard'>()
+    setReviewDecisions(newDecisions)
+    
+    // Clear selected post if it had a decision
+    if (selectedPostId && postsWithDecisions.some(p => p.id === selectedPostId)) {
+      // Keep the post selected, just clear its decision
+    }
+    
+    toast.success(`Cleared ${postsWithDecisions.length} ${postsWithDecisions.length === 1 ? 'post' : 'posts'}`)
+    setBulkActionDialog({ open: false, action: 'clear', count: 0 })
   }
 
   // Calculate pending posts count
   const pendingPostsCount = React.useMemo(() => {
     return reviewPosts.filter(post => !reviewDecisions.has(post.id)).length
+  }, [reviewPosts, reviewDecisions])
+
+  // Calculate posts with decisions count (for Clear All button)
+  const postsWithDecisionsCount = React.useMemo(() => {
+    return reviewPosts.filter(post => reviewDecisions.has(post.id)).length
   }, [reviewPosts, reviewDecisions])
 
   // Calculate total publications (sum of platforms across all posts)
@@ -3346,7 +3235,7 @@ export default function CampaignReviewPage() {
 
   if (reviewPosts.length === 0) {
     return (
-      <div className="flex-1 overflow-auto bg-palette-cream">
+      <div className="flex-1 overflow-auto bg-white">
         <div className="max-w-7xl mx-auto p-6 md:p-8">
           <Button
             variant="ghost"
@@ -3400,7 +3289,9 @@ export default function CampaignReviewPage() {
           backLabel="Back to Campaign"
           onApproveAll={handleApproveAll}
           onDiscardAll={handleDiscardAll}
+          onClearAll={handleClearAll}
           pendingPostsCount={pendingPostsCount}
+          postsWithDecisionsCount={postsWithDecisionsCount}
           onAddPost={handleAddPost}
           showNavigation={true}
           currentView={currentView}
@@ -3411,7 +3302,7 @@ export default function CampaignReviewPage() {
 
       {/* Main Content */}
       <div className="flex-1 overflow-auto h-full">
-      <div className="max-w-7xl mx-auto p-6 md:p-8">
+      <div className="max-w-7xl mx-auto px-6 md:px-8 pt-6 md:pt-8 pb-0">
         {/* Summary View */}
         {currentView === 'summary' && (
           <div className="space-y-6">
@@ -3630,7 +3521,15 @@ export default function CampaignReviewPage() {
               return (
                   <div className="relative min-h-[600px]">
                   <div className="flex justify-center">
-                    {renderSingleMobilePreview(post)}
+                    <MobilePreview
+                      post={post}
+                      socialAccounts={socialAccounts}
+                      selectedPlatformForView={selectedPlatformForView.get(post.id)}
+                      theme={previewTheme}
+                      onThemeChange={setPreviewTheme}
+                      isVisible={true}
+                      onToggleVisibility={() => {}}
+                    />
                   </div>
                   </div>
               )
@@ -3645,34 +3544,6 @@ export default function CampaignReviewPage() {
                     ? 'flex-1 min-w-0 flex-shrink-0 max-w-4xl'
                     : 'flex-1 min-w-0 w-full'
                 }`}>
-                  {/* Toggle Button - Only right chevron to hide/show preview */}
-                  {previewVisible ? (
-                    <div className="hidden lg:flex items-center justify-center absolute right-0 top-1/2 -translate-y-1/2 translate-x-1/2 z-20">
-                      <div className="relative h-10 w-10 rounded-full bg-white border-gray-300 shadow-lg overflow-hidden">
-                        <button
-                          onClick={() => setPreviewVisible(false)}
-                          className="w-full h-full hover:bg-gray-50 transition-colors flex items-center justify-center"
-                          aria-label="Hide preview"
-                          title="Hide preview"
-                        >
-                          <ChevronRight className="h-5 w-5 text-gray-700" />
-                        </button>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="hidden lg:flex items-center justify-center absolute right-0 top-1/2 -translate-y-1/2 translate-x-1/2 z-20">
-                      <div className="relative h-10 w-10 rounded-full bg-white border-gray-300 shadow-lg overflow-hidden">
-                        <button
-                          onClick={() => setPreviewVisible(true)}
-                          className="w-full h-full hover:bg-gray-50 transition-colors flex items-center justify-center"
-                          aria-label="Show preview"
-                          title="Show preview"
-                        >
-                          <ChevronLeft className="h-5 w-5 text-gray-700" />
-                        </button>
-                      </div>
-                    </div>
-                  )}
 
                   <div className="transition-all relative flex flex-col">
                 <div className="py-4">
@@ -3928,25 +3799,6 @@ export default function CampaignReviewPage() {
                                 </Tooltip>
                               </>
                             )}
-                            {/* Theme toggle - always visible */}
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <Button
-                                  size="icon"
-                                  onClick={() => setPreviewTheme(prev => prev === 'light' ? 'dark' : 'light')}
-                                  className="h-9 w-9 bg-gray-600 hover:bg-gray-700 text-white"
-                                >
-                                  {previewTheme === 'light' ? (
-                                    <Moon className="h-5 w-5" />
-                                  ) : (
-                                    <Sun className="h-5 w-5" />
-                                  )}
-                                </Button>
-                              </TooltipTrigger>
-                              <TooltipContent className="bg-gray-800 text-white">
-                                <p>{previewTheme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}</p>
-                              </TooltipContent>
-                            </Tooltip>
                           </TooltipProvider>
                         </div>
                       </div>
@@ -4052,10 +3904,10 @@ export default function CampaignReviewPage() {
                                                 })
                                               }}
                                               className={cn(
-                                                "relative transition-all rounded-lg p-1 cursor-pointer",
+                                                "relative transition-all rounded-full p-1 cursor-pointer",
                                                 isSelectedForView
-                                                  ? "ring-2 ring-palette-gold shadow-md scale-105 bg-palette-gold/10"
-                                                  : "opacity-70 hover:opacity-100"
+                                                  ? "scale-105"
+                                                  : "opacity-100"
                                               )}
                                               title={hasTextForPlatform 
                                                 ? `View ${account.platform} optimized text for ${account.accountName || account.platform}` 
@@ -4068,6 +3920,7 @@ export default function CampaignReviewPage() {
                                                   showConnectedDate={false}
                                                   hideAccountInfo={true}
                                                   selectable={false}
+                                                  borderColor={isSelectedForView ? 'border-palette-gold' : undefined}
                                                 />
                                               </div>
                                             </button>
@@ -4135,9 +3988,9 @@ export default function CampaignReviewPage() {
                                                 }
                                               }}
                                               disabled={isDisabled}
-                                              className={`relative transition-opacity ${
+                                              className={`relative transition-opacity rounded-full ${
                                                 isSelected 
-                                                  ? 'opacity-100 ring-2 ring-palette-gold' 
+                                                  ? 'opacity-100' 
                                                   : isDisabled
                                                   ? 'opacity-30 cursor-not-allowed'
                                                   : 'opacity-50 hover:opacity-75'
@@ -4150,11 +4003,12 @@ export default function CampaignReviewPage() {
                                                 showConnectedDate={false}
                                                 hideAccountInfo={true}
                                                 selectable={false}
+                                                borderColor={isSelected ? 'border-palette-gold' : undefined}
                                               />
                                             </button>
                                           </TooltipTrigger>
                                           {isDisabled && validation.reason && (
-                                            <TooltipContent>
+                                            <TooltipContent className="bg-gray-900 text-white px-4 py-2 max-w-xs">
                                               <p>{validation.reason}</p>
                                             </TooltipContent>
                                           )}
@@ -4284,9 +4138,9 @@ export default function CampaignReviewPage() {
                                                   })
                                                 }}
                                                 className={cn(
-                                                  "relative transition-all rounded-lg p-1 cursor-pointer",
+                                                  "relative transition-all rounded-full p-1 cursor-pointer",
                                                   isSelected 
-                                                    ? "ring-2 ring-palette-gold shadow-md scale-105 bg-palette-gold/10" 
+                                                    ? "scale-105" 
                                                     : "opacity-70 hover:opacity-100"
                                                 )}
                                                 title={hasTextForPlatform 
@@ -4300,6 +4154,7 @@ export default function CampaignReviewPage() {
                                                     showConnectedDate={false}
                                                     hideAccountInfo={true}
                                                     selectable={false}
+                                                    borderColor={isSelected ? 'border-palette-gold' : undefined}
                                                   />
                                                 </div>
                                               </button>
@@ -4376,9 +4231,9 @@ export default function CampaignReviewPage() {
                                                 })
                                               }}
                                               className={cn(
-                                                "relative transition-all rounded-lg p-1 cursor-pointer",
+                                                "relative transition-all rounded-full p-1 cursor-pointer",
                                                 isSelected 
-                                                  ? "ring-2 ring-palette-gold shadow-md scale-105 bg-palette-gold/10" 
+                                                  ? "scale-105" 
                                                   : "opacity-70 hover:opacity-100"
                                               )}
                                               title={`View base post text for ${account.accountName || account.platform}`}
@@ -4390,6 +4245,7 @@ export default function CampaignReviewPage() {
                                                   showConnectedDate={false}
                                                   hideAccountInfo={true}
                                                   selectable={false}
+                                                  borderColor={isSelected ? 'border-palette-gold' : undefined}
                                                 />
                                               </div>
                                             </button>
@@ -6394,13 +6250,15 @@ export default function CampaignReviewPage() {
                 </div>
                 
                 {/* Right Column: Mobile Preview */}
-                {previewVisible && (
-                  <div className="hidden lg:block flex-shrink-0 sticky top-0 transition-all duration-300 ml-8">
-                    <div className="flex justify-end">
-                      {renderSingleMobilePreview(post)}
-                    </div>
-                  </div>
-                )}
+                <MobilePreview
+                  post={post}
+                  socialAccounts={socialAccounts}
+                  selectedPlatformForView={selectedPlatformForView.get(post.id)}
+                  theme={previewTheme}
+                  onThemeChange={setPreviewTheme}
+                  isVisible={previewVisible}
+                  onToggleVisibility={() => setPreviewVisible(!previewVisible)}
+                />
               </div>
               )
             })()}
@@ -6622,29 +6480,29 @@ export default function CampaignReviewPage() {
         />
       )}
 
-            {/* Fixed Finish Review Button - Bottom Right */}
-            {allPostsResolved && draftPosts.length > 0 && (
-              <FixedActionButton
-                onClick={handleFinishReview}
-                disabled={isFinishingReview}
-                loading={isFinishingReview}
-                icon={<CheckCheck className="h-6 w-6" />}
-                title="Finish review and process all decisions"
-                className="bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 text-white"
-              >
-                {isFinishingReview ? 'Processing...' : `Finish Review (${pendingDecisionsCount} decision${pendingDecisionsCount === 1 ? '' : 's'})`}
-              </FixedActionButton>
-            )}
-
             {/* Bulk Action Confirmation Dialog */}
             <BulkActionConfirmationDialog
               open={bulkActionDialog.open}
               onOpenChange={(open) => setBulkActionDialog({ ...bulkActionDialog, open })}
-              onConfirm={bulkActionDialog.action === 'approve' ? confirmApproveAll : confirmDiscardAll}
+              onConfirm={bulkActionDialog.action === 'approve' ? confirmApproveAll : bulkActionDialog.action === 'discard' ? confirmDiscardAll : confirmClearAll}
               action={bulkActionDialog.action}
               count={bulkActionDialog.count}
             />
           </>
+        )}
+
+        {/* Fixed Finish Review Button - Bottom Right (shown in all views) */}
+        {allPostsResolved && draftPosts.length > 0 && (
+          <FixedActionButton
+            onClick={handleFinishReview}
+            disabled={isFinishingReview}
+            loading={isFinishingReview}
+            icon={<CheckCheck className="h-6 w-6" />}
+            title="Finish review and process all decisions"
+            className="bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 text-white"
+          >
+            {isFinishingReview ? 'Processing...' : `Finish Review (${pendingDecisionsCount} decision${pendingDecisionsCount === 1 ? '' : 's'})`}
+          </FixedActionButton>
         )}
         </div>
       </div>

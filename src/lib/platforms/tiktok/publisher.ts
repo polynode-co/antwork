@@ -380,77 +380,11 @@ export async function publishToTikTok(account: SocialAccount, post: ScheduledPos
     // If status check is not available or we exited the loop, try to get video ID
     // This handles the case where direct post publishes immediately and status endpoint doesn't exist
     if (uploadStatus === 'PUBLISH_COMPLETE' || !statusCheckAvailable) {
-      // First, try video ID from upload response if available
+      // Use video ID from upload response if available
       if (videoIdFromUpload) {
         videoId = videoIdFromUpload;
-      } else {
-        // Retry status check with increasing delays - TikTok might need time to process
-        // For public posts, post_id is only available after moderation completes
-        const retryDelays = [5000, 10000, 15000, 20000]; // 5s, 10s, 15s, 20s
-        
-        for (let i = 0; i < retryDelays.length && !videoId; i++) {
-          console.log(`Retrying status check (attempt ${i + 1}/${retryDelays.length}) after ${retryDelays[i]}ms...`);
-          await new Promise(resolve => setTimeout(resolve, retryDelays[i]));
-          
-          try {
-            // Use correct POST method with publish_id in body
-            const retryStatusResponse = await fetch(
-              'https://open.tiktokapis.com/v2/post/publish/status/fetch/',
-              {
-                method: 'POST',
-                headers: {
-                  'Authorization': `Bearer ${account.accessToken}`,
-                  'Content-Type': 'application/json; charset=UTF-8',
-                },
-                body: JSON.stringify({
-                  publish_id: publishId,
-                }),
-              }
-            );
-            
-            if (retryStatusResponse.ok) {
-              const retryStatusData = await retryStatusResponse.json();
-              const retryStatus = retryStatusData.data?.status || retryStatusData.status;
-              
-              if (retryStatus === 'PUBLISH_COMPLETE') {
-                // Extract video ID from publicaly_available_post_id array (for public posts)
-                const publicPostIds = retryStatusData.data?.publicaly_available_post_id || retryStatusData.data?.publicly_available_post_id || [];
-                
-                // Also check for other possible fields
-                const possibleVideoId = retryStatusData.data?.video_id || retryStatusData.data?.post_id || retryStatusData.video_id || retryStatusData.post_id;
-                
-                if (publicPostIds && publicPostIds.length > 0) {
-                  videoId = String(publicPostIds[0]);
-                  console.log('Found video ID from retry status check (public post):', videoId);
-                  break;
-                } else if (possibleVideoId) {
-                  videoId = String(possibleVideoId);
-                  console.log('Found video ID from retry status check (alternative field):', videoId);
-                  break;
-                } else {
-                  console.log('Status is PUBLISH_COMPLETE but no public post ID yet (may be private or still in moderation)...');
-                  console.log('Full status response:', JSON.stringify(retryStatusData.data, null, 2));
-                }
-              } else if (retryStatus === 'FAILED') {
-                // Real failure - but upload succeeded, so log and continue
-                const failureReason = retryStatusData.data?.fail_reason || 'Unknown error';
-                console.warn(`Status check shows FAILED: ${failureReason}, but upload succeeded. Continuing...`);
-                break;
-              }
-            } else if (retryStatusResponse.status === 400) {
-              // Invalid publish_id - may need more time
-              console.log('Publish ID not found yet, may need more processing time...');
-            } else {
-              // Other errors - log but continue
-              const errorText = await retryStatusResponse.text();
-              console.log(`Status check returned ${retryStatusResponse.status}:`, errorText);
-            }
-          } catch (error) {
-            console.log('Retry status check failed:', error);
-            // Continue to next retry attempt
-          }
-        }
       }
+      // Otherwise, we'll return with publishId and no URL (for private posts)
     }
   } catch (error) {
     // Check if this is a real upload failure (FAILED status) or just video ID retrieval error
@@ -476,7 +410,7 @@ export async function publishToTikTok(account: SocialAccount, post: ScheduledPos
     // For private posts, the video URL won't be available until:
     // 1. The post is made public (then publicaly_available_post_id will be populated)
     // 2. TikTok provides it via webhook (if webhooks are configured)
-    return { postId: publishId, publishedUrl: undefined };
+    return { postId: publishId };
   }
   
   const publishedUrl = constructPlatformUrl('tiktok', videoId, account);

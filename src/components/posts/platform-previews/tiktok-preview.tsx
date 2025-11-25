@@ -153,6 +153,7 @@ export function TikTokPreview({ post, account, mediaTypes }: TikTokPreviewProps)
                   loop
                   muted
                   autoPlay
+                  crossOrigin={videoUrl.startsWith('blob:') || !videoUrl.startsWith('https://firebasestorage.googleapis.com') ? 'anonymous' : undefined}
                   onPlay={handleVideoPlay}
                   onPause={handleVideoPause}
                   onEnded={handleVideoEnded}
@@ -168,7 +169,8 @@ export function TikTokPreview({ post, account, mediaTypes }: TikTokPreviewProps)
                       firstMedia,
                       hasVideos,
                       videoUrls,
-                      videoSignedUrls: Array.from(videoSignedUrls.entries())
+                      videoSignedUrls: Array.from(videoSignedUrls.entries()),
+                      isFirebaseUrl: videoUrl.startsWith('https://firebasestorage.googleapis.com')
                     })
                   }}
                   onLoadedData={() => {

@@ -54,6 +54,21 @@ export function MobilePhoneFrame({
     <div className={`flex items-center justify-center pt-0 ${hasRightSidebar || showThemeToggle ? 'gap-6' : ''}`}>
       {/* iPhone Frame - Center */}
       <div className="relative w-[375px] max-w-full flex-shrink-0">
+        {/* Theme toggle button - Outside top right corner of phone */}
+        {showThemeToggle && (
+          <div className="absolute -top-4 -right-2 z-30">
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={toggleTheme}
+              className="h-8 w-8 rounded-lg bg-transparent border-0 shadow-none"
+              aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+            >
+              {isDark ? <Sun className="h-4 w-4 text-gray-500" /> : <Moon className="h-4 w-4 text-gray-500" />}
+            </Button>
+          </div>
+        )}
+
         {/* Phone Chassis */}
         <div className="relative bg-gray-900 rounded-[3rem] p-2 shadow-2xl">
           {/* Screen Bezel */}
@@ -68,6 +83,7 @@ export function MobilePhoneFrame({
 
             {/* Screen Content */}
             <div className={`relative ${hasTransparentBackground ? 'bg-transparent' : (isDark ? 'bg-black' : 'bg-white')} min-h-[812px] max-h-[812px] overflow-hidden flex flex-col`}>
+
               {/* Status Bar */}
               <div className={`absolute top-0 left-0 right-0 h-11 ${hasTransparentBackground ? 'bg-transparent' : (statusBarIsDark ? 'bg-black' : 'bg-white')} z-10 flex items-center justify-between px-6 pt-2`} style={hasTransparentBackground ? { backgroundColor: 'transparent' } : undefined}>
                 <div className={`text-[13px] font-semibold ${hasTransparentBackground || statusBarIsDark ? 'text-white' : 'text-black'}`}>9:41</div>
@@ -106,26 +122,12 @@ export function MobilePhoneFrame({
         </div>
       </div>
 
-      {/* Right side controls - Platform switcher and theme toggle */}
-      {(hasRightSidebar || showThemeToggle) && (
+      {/* Right side controls - Platform switcher */}
+      {hasRightSidebar && (
         <div className="flex flex-col gap-2 flex-shrink-0">
-          {/* Theme toggle button - Top of right sidebar */}
-          {showThemeToggle && (
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={toggleTheme}
-              className="h-10 w-10 rounded-lg bg-transparent hover:bg-gray-100/80 border-0 shadow-none"
-              aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-            >
-              {isDark ? <Sun className="h-5 w-5 text-gray-700" /> : <Moon className="h-5 w-5 text-gray-700" />}
-            </Button>
-          )}
-          
           {/* Platform switcher menu */}
-          {hasRightSidebar && (
-            <>
-              {selectedAccounts.map((acc) => {
+          <>
+            {selectedAccounts.map((acc) => {
                 const logoPath = getPlatformLogo(acc.platform)
                 const isActive = acc.id === currentAccount.id
                 return (
@@ -153,8 +155,7 @@ export function MobilePhoneFrame({
                   </button>
                 )
               })}
-            </>
-          )}
+          </>
         </div>
       )}
     </div>

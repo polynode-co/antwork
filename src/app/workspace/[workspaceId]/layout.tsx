@@ -7,11 +7,11 @@ import { AppSidebar } from '@/components/navigation/app-sidebar'
 import { MobileBottomNav } from '@/components/navigation/mobile-bottom-nav'
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
 import { BrandedLoading } from '@/components/ui/branded-loading'
-import { useParams, useRouter, usePathname } from 'next/navigation'
+import { useParams, useRouter } from 'next/navigation'
+import { useSafePathname } from '@/hooks/use-safe-pathname'
 
 export default function WorkspaceLayout({ children }: { children: React.ReactNode }) {
   const [mounted, setMounted] = useState(false)
-  const [pathname, setPathname] = useState<string | null>(null)
   const { user, loading: authLoading } = useAuth()
   const { 
     workspaces,
@@ -22,24 +22,11 @@ export default function WorkspaceLayout({ children }: { children: React.ReactNod
   const params = useParams()
   const router = useRouter()
   const workspaceId = params.workspaceId as string
-
-  // Safely get pathname after mount to avoid SSR/ErrorBoundary issues
-  const pathnameHook = usePathname()
+  const pathname = useSafePathname()
 
   useEffect(() => {
     setMounted(true)
-    // Set pathname after mount to avoid issues during SSR or error recovery
-    if (pathnameHook) {
-      setPathname(pathnameHook)
-    }
-  }, [pathnameHook])
-
-  // Update pathname when it changes
-  useEffect(() => {
-    if (mounted && pathnameHook) {
-      setPathname(pathnameHook)
-    }
-  }, [mounted, pathnameHook])
+  }, [])
 
   // Find the workspace
   const workspace = workspaces.find(w => w.id === workspaceId)

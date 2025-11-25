@@ -1,9 +1,10 @@
 'use client';
 
 import { useAuth } from './auth-context';
-import { useRouter, usePathname } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { BrandedLoading } from '@/components/ui/branded-loading';
+import { useSafePathname } from '@/hooks/use-safe-pathname';
 
 interface PaymentGuardProps {
   children: React.ReactNode;
@@ -23,7 +24,7 @@ const exemptRoutes = [
 export function PaymentGuard({ children }: PaymentGuardProps) {
   const { user, userProfile, loading } = useAuth();
   const router = useRouter();
-  const pathname = usePathname();
+  const pathname = useSafePathname();
 
   useEffect(() => {
     // Wait for auth to load
