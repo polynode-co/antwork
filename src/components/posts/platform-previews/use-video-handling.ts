@@ -85,7 +85,7 @@ export function useVideoHandling(
       if (type === 'video') {
         return true
       }
-      if (type) {
+      if (type && type !== 'other') {
         // If we have type info and it's not video, it's definitely not a video
         return false
       }
@@ -94,7 +94,14 @@ export function useVideoHandling(
     // For blob URLs, check our cached type
     if (url.startsWith('blob:')) {
       const cachedType = blobUrlTypes.get(url)
-      return cachedType === 'video'
+      if (cachedType === 'video') {
+        return true
+      }
+      // If we have cached type and it's not video, return false
+      if (cachedType && cachedType !== 'other') {
+        return false
+      }
+      // If no cached type yet, continue to detection below
     }
     
     // Extract path from Firebase Storage URL if needed
@@ -109,10 +116,21 @@ export function useVideoHandling(
     }
     
     // Fallback: Check for video MIME type indicators in URL
-    const hasVideoMimeType = url.toLowerCase().includes('video/') || 
-                              url.toLowerCase().includes('contenttype=video')
+    const urlLower = url.toLowerCase()
+    const hasVideoMimeType = urlLower.includes('video/') || 
+                              urlLower.includes('contenttype=video') ||
+                              urlLower.includes('contenttype%3dvideo') // URL encoded
     
-    return hasVideoMimeType
+    if (hasVideoMimeType) {
+      return true
+    }
+    
+    // Additional check: Look for video file extensions in the path even if not at the end
+    // Some Firebase Storage URLs might have the extension in the middle of the path
+    const videoExtensions = ['.mp4', '.mov', '.avi', '.wmv', '.flv', '.webm', '.mkv', '.m4v', '.3gp']
+    const hasVideoExtension = videoExtensions.some(ext => path.toLowerCase().includes(ext))
+    
+    return hasVideoExtension
   }
 
   // Categorize media URLs
@@ -138,17 +156,26 @@ export function useVideoHandling(
             const response = await fetch(`/api/media/signed-url?url=${encodeURIComponent(url)}`)
             if (response.ok) {
               const data = await response.json()
-              newSignedUrls.set(url, data.signedUrl)
+              // Check if we got a real signed URL or if it's just the original URL
+              if (data.signedUrl && data.signedUrl !== url && !data.isOriginalUrl) {
+                newSignedUrls.set(url, data.signedUrl)
+              } else {
+                // If signed URL API returned original URL (can't sign), use proxy endpoint instead
+                // This avoids CORS issues with Firebase Storage URLs
+                const proxyUrl = `/api/image/proxy?url=${encodeURIComponent(url)}`
+                newSignedUrls.set(url, proxyUrl)
+              }
             } else {
               console.warn('Failed to get signed URL for:', url)
-              // For Firebase Storage URLs, if signed URL fails, still try the original URL
-              // but it may have CORS issues - the video element will handle the error
-              newSignedUrls.set(url, url)
+              // Use proxy endpoint as fallback to avoid CORS issues
+              const proxyUrl = `/api/image/proxy?url=${encodeURIComponent(url)}`
+              newSignedUrls.set(url, proxyUrl)
             }
           } catch (error) {
             console.error('Error fetching signed URL:', error)
-            // Fallback to original URL
-            newSignedUrls.set(url, url)
+            // Use proxy endpoint as fallback to avoid CORS issues
+            const proxyUrl = `/api/image/proxy?url=${encodeURIComponent(url)}`
+            newSignedUrls.set(url, proxyUrl)
           } finally {
             loadingStates.set(url, false)
           }
@@ -165,9 +192,13 @@ export function useVideoHandling(
     
     if (videoUrls.length > 0) {
       fetchSignedUrls()
+    } else {
+      // Clear signed URLs if no videos
+      setVideoSignedUrls(new Map())
+      setVideoLoadingStates(new Map())
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [videoUrls.length])
+  }, [videoUrls.join(',')]) // Use join to create a stable dependency string
 
   return {
     isVideo,

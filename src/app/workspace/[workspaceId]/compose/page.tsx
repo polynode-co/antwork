@@ -460,40 +460,52 @@ export default function ComposePage() {
     setIsSaving(true)
     
     try {
+      // Get current media URLs from draftPostForCanvas (synced from ComposeCanvas)
+      // This includes both Firebase URLs (already uploaded) and blob URLs (need uploading)
+      const currentMediaUrls = draftPostForCanvas?.content?.mediaUrls || []
+      
       // Upload media files if any are attached
       let finalMediaUrls: string[] = []
-      if (mediaFiles.length > 0) {
+      
+      // Separate blob URLs (need uploading) from Firebase URLs (already uploaded)
+      const blobUrls = currentMediaUrls.filter(url => url.startsWith('blob:'))
+      const firebaseUrls = currentMediaUrls.filter(url => url.startsWith('http'))
+      
+      // Upload blob URLs if any
+      if (blobUrls.length > 0) {
+        try {
+          // Convert blob URLs to MediaFile objects for upload
+          const blobFiles: MediaFile[] = await Promise.all(
+            blobUrls.map(async (blobUrl) => {
+              const response = await fetch(blobUrl)
+              const blob = await response.blob()
+              const file = new File([blob], `media-${Date.now()}.${blob.type.split('/')[1] || 'png'}`, { type: blob.type })
+              return {
+                file,
+                preview: blobUrl,
+                type: blob.type.startsWith('video/') ? 'video' : blob.type.startsWith('image/') ? 'image' : 'other',
+                firebaseUrl: undefined
+              }
+            })
+          )
+          
+          const uploadedUrls = await uploadMediaFiles(blobFiles)
+          finalMediaUrls = [...firebaseUrls, ...uploadedUrls]
+        } catch (error) {
+          console.error('Error uploading media files:', error)
+          toast.error('Failed to upload media files. Please try again.')
+          setIsSaving(false)
+          return
+        }
+      } else {
+        // All URLs are already Firebase URLs
+        finalMediaUrls = firebaseUrls
+      }
+      
+      // Also handle mediaFiles for backward compatibility (in case some files aren't synced)
+      if (mediaFiles.length > 0 && finalMediaUrls.length === 0) {
         try {
           finalMediaUrls = await uploadMediaFiles(mediaFiles)
-          
-          // Update mediaFiles with Firebase URLs
-          
-          // Map blob URLs to Firebase URLs
-          const blobToFirebaseMap = new Map<string, string>()
-          let blobIndex = 0
-          mediaFiles.forEach(file => {
-            if (file.preview?.startsWith('blob:')) {
-              if (blobIndex < finalMediaUrls.length) {
-                blobToFirebaseMap.set(file.preview, finalMediaUrls[blobIndex])
-                blobIndex++
-              }
-            }
-          })
-          
-          setMediaFiles(prevFiles => {
-            return prevFiles.map(file => {
-              // If file has a blob URL, replace it with Firebase URL
-              if (file.preview?.startsWith('blob:') && blobToFirebaseMap.has(file.preview)) {
-                const firebaseUrl = blobToFirebaseMap.get(file.preview)!
-                return {
-                  ...file,
-                  preview: firebaseUrl,
-                  firebaseUrl: firebaseUrl
-                }
-              }
-              return file
-            })
-          })
         } catch (error) {
           console.error('Error uploading media files:', error)
           toast.error('Failed to upload media files. Please try again.')
@@ -554,7 +566,17 @@ export default function ComposePage() {
       // This avoids race condition where workspacePosts might not be updated yet
       await loadAvailableDrafts(true)
       
-      // Clear persisted state after successfully saving draft
+      // Clear all form state after successfully saving draft
+      setContent('')
+      setMediaFiles([])
+      setSelectedPlatforms([])
+      setSelectedCampaign('')
+      setPublishMode('now')
+      setScheduledDate('')
+      setScheduledTime('')
+      setDraftId(null)
+      
+      // Clear persisted state
       clearPersistedState()
       
       toast.success('Draft saved successfully')

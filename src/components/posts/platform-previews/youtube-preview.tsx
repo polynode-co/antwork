@@ -148,7 +148,7 @@ export function YouTubePreview({ post, account, mediaTypes }: YouTubePreviewProp
                   loop
                   muted
                   autoPlay
-                  crossOrigin="anonymous"
+                  crossOrigin={videoUrl.startsWith('blob:') || !videoUrl.startsWith('https://firebasestorage.googleapis.com') ? 'anonymous' : undefined}
                   onPlay={handleVideoPlay}
                   onPause={handleVideoPause}
                   onError={(e) => {
@@ -164,7 +164,8 @@ export function YouTubePreview({ post, account, mediaTypes }: YouTubePreviewProp
                       hasVideos,
                       videoUrls,
                       videoSignedUrls: Array.from(videoSignedUrls.entries()),
-                      isBlobUrl: videoUrl.startsWith('blob:')
+                      isBlobUrl: videoUrl.startsWith('blob:'),
+                      isFirebaseUrl: videoUrl.startsWith('https://firebasestorage.googleapis.com')
                     })
                   }}
                   onLoadedData={() => {

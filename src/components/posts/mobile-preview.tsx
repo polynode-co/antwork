@@ -123,11 +123,21 @@ export function MobilePreview({
         } else {
           // Fallback: check for MIME type indicators in URL
           const urlLower = url.toLowerCase()
-          if (urlLower.includes('video/') || urlLower.includes('contenttype=video')) {
+          const pathLower = path.toLowerCase()
+          
+          // Check for video indicators
+          if (urlLower.includes('video/') || 
+              urlLower.includes('contenttype=video') || 
+              urlLower.includes('contenttype%3dvideo') ||
+              pathLower.includes('.mp4') ||
+              pathLower.includes('.mov') ||
+              pathLower.includes('.avi') ||
+              pathLower.includes('.webm') ||
+              pathLower.includes('.mkv')) {
             mediaType = 'video'
-          } else if (urlLower.includes('image/') || urlLower.includes('contenttype=image')) {
+          } else if (urlLower.includes('image/') || urlLower.includes('contenttype=image') || urlLower.includes('contenttype%3dimage')) {
             mediaType = 'image'
-          } else if (urlLower.includes('application/pdf') || urlLower.includes('contenttype=application/pdf')) {
+          } else if (urlLower.includes('application/pdf') || urlLower.includes('contenttype=application/pdf') || urlLower.includes('contenttype%3dapplication%2fpdf')) {
             mediaType = 'pdf'
           }
         }

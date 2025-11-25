@@ -261,6 +261,29 @@ export function ComposeCanvas({
     return { canSelect: true }
   }, [hasImageMedia, hasVideoMedia])
 
+  // Sync media state when draftPost changes in compose mode
+  React.useEffect(() => {
+    if (mode === 'compose') {
+      const draftMediaUrls = draftPost?.content?.mediaUrls || []
+      // Sync keptMediaUrls with draftPost mediaUrls
+      setKeptMediaUrls(draftMediaUrls)
+      
+      // Clear newMediaFiles when draftPost is cleared or has no media
+      // This happens after saving a draft and clearing the form
+      if (draftMediaUrls.length === 0) {
+        setNewMediaFiles(prevFiles => {
+          // Clean up blob URLs to prevent memory leaks
+          prevFiles.forEach(file => {
+            if (file.preview?.startsWith('blob:')) {
+              URL.revokeObjectURL(file.preview)
+            }
+          })
+          return []
+        })
+      }
+    }
+  }, [mode, draftPost?.content?.mediaUrls, draftPost?.id])
+
   // Track previous media state to detect removals
   const prevMediaRef = React.useRef<{ urls: string[]; files: number }>({ urls: [], files: 0 })
 

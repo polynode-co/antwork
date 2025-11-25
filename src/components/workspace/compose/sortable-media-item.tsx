@@ -51,9 +51,29 @@ export function SortableMediaItem({
   
   // Use centralized media type detection
   const detectedType = detectMediaTypeFromPath(path) || detectMediaTypeFromPath(url)
-  const isVideo = detectedType === 'video' || url.toLowerCase().includes('video/') || url.toLowerCase().includes('contenttype=video')
-  const isImage = detectedType === 'image' || detectedType === 'gif' || 
-                 url.includes('image') || url.includes('generated-image')
+  const urlLower = url.toLowerCase()
+  const pathLower = path.toLowerCase()
+  
+  // Enhanced video detection
+  const isVideo = detectedType === 'video' || 
+                 urlLower.includes('video/') || 
+                 urlLower.includes('contenttype=video') ||
+                 urlLower.includes('contenttype%3dvideo') ||
+                 pathLower.includes('.mp4') ||
+                 pathLower.includes('.mov') ||
+                 pathLower.includes('.avi') ||
+                 pathLower.includes('.webm') ||
+                 pathLower.includes('.mkv') ||
+                 pathLower.includes('.m4v') ||
+                 pathLower.includes('.3gp')
+  
+  const isImage = detectedType === 'image' || 
+                 detectedType === 'gif' || 
+                 urlLower.includes('image/') ||
+                 urlLower.includes('contenttype=image') ||
+                 urlLower.includes('contenttype%3dimage') ||
+                 url.includes('image') || 
+                 url.includes('generated-image')
   
   const imageUrl = isImage ? (getImageUrl(url) || url) : url
   
@@ -67,14 +87,21 @@ export function SortableMediaItem({
       fetch(`/api/media/signed-url?url=${encodeURIComponent(url)}`)
         .then(res => res.json())
         .then(data => {
-          if (data.signedUrl) {
+          // Check if we got a real signed URL or if it's just the original URL
+          if (data.signedUrl && data.signedUrl !== url && !data.isOriginalUrl) {
             setVideoUrl(data.signedUrl)
+          } else {
+            // If signed URL API returned original URL (can't sign), use proxy endpoint instead
+            // This avoids CORS issues with Firebase Storage URLs
+            const proxyUrl = `/api/image/proxy?url=${encodeURIComponent(url)}`
+            setVideoUrl(proxyUrl)
           }
         })
         .catch(err => {
           console.warn('Failed to get signed URL for video:', err)
-          // Use original URL as fallback
-          setVideoUrl(url)
+          // Use proxy endpoint as fallback to avoid CORS issues
+          const proxyUrl = `/api/image/proxy?url=${encodeURIComponent(url)}`
+          setVideoUrl(proxyUrl)
         })
         .finally(() => {
           setIsLoadingVideo(false)
