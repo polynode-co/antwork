@@ -1272,19 +1272,6 @@ export function ComposeCanvas({
     }
   }
 
-  // If no post in review mode, show empty state
-  // In compose mode, we always show the canvas even if draftPost is empty
-  if (!displayPost && mode === 'review') {
-    return (
-      <div className="flex items-center justify-center h-full text-gray-500">
-        <div className="text-center">
-          <FileText className="h-12 w-12 mx-auto mb-4 text-gray-400" />
-          <p className="text-sm">No post selected</p>
-        </div>
-      </div>
-    )
-  }
-
   // In compose mode, use keptMediaUrls or draftPost media, otherwise use post media
   // Also include blob URLs from newMediaFiles for preview
   const currentMediaUrls = React.useMemo(() => {
@@ -1300,7 +1287,20 @@ export function ComposeCanvas({
       .filter((url): url is string => !!url && url.startsWith('blob:'))
     
     return [...baseUrls, ...blobUrls]
-  }, [mode, keptMediaUrls, draftPost?.content?.mediaUrls, editingPost?.id, displayPost?.content?.mediaUrls, newMediaFiles])
+  }, [mode, keptMediaUrls, draftPost?.content?.mediaUrls, editingPost?.id, displayPost?.id, displayPost?.content?.mediaUrls, newMediaFiles])
+
+  // If no post in review mode, show empty state
+  // In compose mode, we always show the canvas even if draftPost is empty
+  if (!displayPost && mode === 'review') {
+    return (
+      <div className="flex items-center justify-center h-full text-gray-500">
+        <div className="text-center">
+          <FileText className="h-12 w-12 mx-auto mb-4 text-gray-400" />
+          <p className="text-sm">No post selected</p>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className="flex gap-0 items-center h-full">

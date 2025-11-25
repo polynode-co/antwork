@@ -53,14 +53,6 @@ export function MobilePreview({
 
   const account = getAccountForPreview()
 
-  if (!account) {
-    return (
-      <div className="text-sm text-gray-500 p-4 bg-gray-50 rounded-lg border border-gray-200">
-        No active account found
-      </div>
-    )
-  }
-
   const mediaTypesMap = React.useMemo(() => {
     const map = new Map<string, 'image' | 'video' | 'pdf' | 'other'>()
     if (post.content?.mediaUrls) {
@@ -106,6 +98,14 @@ export function MobilePreview({
 
   const handleToggleTheme = () => {
     onThemeChange(theme === 'light' ? 'dark' : 'light')
+  }
+
+  if (!account) {
+    return (
+      <div className="text-sm text-gray-500 p-4 bg-gray-50 rounded-lg border border-gray-200">
+        No active account found
+      </div>
+    )
   }
 
   if (account.platform === 'instagram') {
