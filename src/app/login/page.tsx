@@ -60,8 +60,17 @@ function AuthForm() {
 
   const { signIn, signUp, signInWithGoogle } = useAuth();
   const router = useRouter();
+  const searchParams = useSearchParams();
   const config = getConfig();
   const isProduction = config.environment === 'prd';
+
+  // Check for error in URL params (e.g., from PaymentGuard redirect)
+  useEffect(() => {
+    const errorParam = searchParams?.get('error');
+    if (errorParam === 'not-authorized') {
+      setError('This email is not authorized for beta access. Please contact support if you believe this is an error.');
+    }
+  }, [searchParams]);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
@@ -99,9 +108,14 @@ function AuthForm() {
         await signUp(formData.email, formData.password, formData.displayName || undefined);
         // Success will be handled by the useEffect in the parent component
       } catch (error: unknown) {
-        const firebaseError = error as { code?: string };
-        const errorMessage = getAuthErrorMessage(firebaseError.code || 'unknown-error');
-        setError(errorMessage);
+        // Check if it's a custom error message (from email whitelist check)
+        if (error instanceof Error && error.message) {
+          setError(error.message);
+        } else {
+          const firebaseError = error as { code?: string };
+          const errorMessage = getAuthErrorMessage(firebaseError.code || 'unknown-error');
+          setError(errorMessage);
+        }
       } finally {
         setLoading(false);
       }
@@ -113,9 +127,14 @@ function AuthForm() {
         await signIn(formData.email, formData.password);
         // Success will be handled by the useEffect in the parent component
       } catch (error: unknown) {
-        const firebaseError = error as { code?: string };
-        const errorMessage = getAuthErrorMessage(firebaseError.code || 'unknown-error');
-        setError(errorMessage);
+        // Check if it's a custom error message (from email whitelist check)
+        if (error instanceof Error && error.message) {
+          setError(error.message);
+        } else {
+          const firebaseError = error as { code?: string };
+          const errorMessage = getAuthErrorMessage(firebaseError.code || 'unknown-error');
+          setError(errorMessage);
+        }
       } finally {
         setLoading(false);
       }
@@ -134,9 +153,14 @@ function AuthForm() {
       await signInWithGoogle();
       // Success will be handled by the useEffect in the parent component
     } catch (error: unknown) {
-      const firebaseError = error as { code?: string };
-      const errorMessage = getAuthErrorMessage(firebaseError.code || 'unknown-error');
-      setError(errorMessage);
+      // Check if it's a custom error message (from email whitelist check)
+      if (error instanceof Error && error.message) {
+        setError(error.message);
+      } else {
+        const firebaseError = error as { code?: string };
+        const errorMessage = getAuthErrorMessage(firebaseError.code || 'unknown-error');
+        setError(errorMessage);
+      }
     } finally {
       setLoading(false);
     }

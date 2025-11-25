@@ -12,7 +12,19 @@ service cloud.firestore {
 
     // Users collection
     match /users/{userId} {
-      allow read, write: if isOwner(userId);
+      // Allow users to read their own profile
+      allow read: if isOwner(userId);
+      
+      // Allow users to create their own profile (for initial signup)
+      allow create: if isAuthenticated() && 
+        request.auth.uid == userId &&
+        request.auth.uid == request.resource.data.uid;
+      
+      // Allow users to update their own profile
+      allow update: if isOwner(userId);
+      
+      // Allow users to delete their own profile
+      allow delete: if isOwner(userId);
     }
 
     // Workspaces collection

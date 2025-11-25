@@ -88,13 +88,32 @@ export function AuthProvider({ children }: AuthProviderProps) {
     return fetchUserProfile(user.uid);
   }, [fetchUserProfile]);
 
+  // Helper function to check if email is whitelisted
+  const checkEmailWhitelist = async (email: string): Promise<void> => {
+    const response = await fetch('/api/auth/check-email', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email }),
+    });
+    
+    const data = await response.json();
+    if (!data.allowed) {
+      throw new Error(data.message || 'This email is not authorized for beta access');
+    }
+  };
+
   // Sign in with email and password
   const signIn = async (email: string, password: string): Promise<UserCredential> => {
+    // Check if email is whitelisted before signing in
+    await checkEmailWhitelist(email);
     return signInWithEmailAndPassword(auth, email, password);
   };
 
   // Sign up with email and password
   const signUp = async (email: string, password: string, displayName?: string): Promise<UserCredential> => {
+    // Check if email is whitelisted before creating account
+    await checkEmailWhitelist(email);
+    
     const result = await createUserWithEmailAndPassword(auth, email, password);
     
     // Update display name if provided
@@ -136,6 +155,17 @@ export function AuthProvider({ children }: AuthProviderProps) {
   // Sign in with Google
   const signInWithGoogle = async (): Promise<UserCredential> => {
     const result = await signInWithPopup(auth, googleProvider);
+    
+    // Check if email is whitelisted (for both new and existing users)
+    if (result.user?.email) {
+      try {
+        await checkEmailWhitelist(result.user.email);
+      } catch (error) {
+        // If email is not whitelisted, sign them out immediately
+        await signOut(auth);
+        throw error;
+      }
+    }
     
     // Check if this is a new user and send welcome email
     const additionalUserInfo = (result as unknown as { _tokenResponse?: { isNewUser?: boolean } })._tokenResponse;
@@ -221,7 +251,35 @@ export function AuthProvider({ children }: AuthProviderProps) {
       setUser(user);
       
       if (user) {
-        // User is signed in, fetch their profile
+        // Check if email is whitelisted before allowing access
+        if (user.email) {
+          try {
+            const response = await fetch('/api/auth/check-email', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ email: user.email }),
+            });
+            const data = await response.json();
+            
+            if (!data.allowed) {
+              // Email not whitelisted - sign them out
+              console.warn('🚫 User email not in whitelist, signing out:', user.email);
+              await signOut(auth);
+              setUserProfile(null);
+              setLoading(false);
+              return;
+            }
+          } catch (error) {
+            console.error('Error checking email whitelist:', error);
+            // On error, sign out for security (fail closed)
+            await signOut(auth);
+            setUserProfile(null);
+            setLoading(false);
+            return;
+          }
+        }
+        
+        // User is signed in and whitelisted, fetch their profile
         let profile = await fetchUserProfile(user.uid);
         
         // If no profile exists, create one
