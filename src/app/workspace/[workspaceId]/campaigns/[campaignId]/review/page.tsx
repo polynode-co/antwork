@@ -627,7 +627,7 @@ export default function CampaignReviewPage() {
   const [keptMediaUrls, setKeptMediaUrls] = React.useState<string[]>([])
   const [newMediaFiles, setNewMediaFiles] = React.useState<MediaFile[]>([])
   const [editPlatforms, setEditPlatforms] = React.useState<string[]>([])
-  const [bulkActionDialog, setBulkActionDialog] = React.useState<{ open: boolean; action: 'approve' | 'discard'; count: number }>({ open: false, action: 'approve', count: 0 })
+  const [bulkActionDialog, setBulkActionDialog] = React.useState<{ open: boolean; action: 'approve' | 'discard' | 'clear'; count: number }>({ open: false, action: 'approve', count: 0 })
   const [showAvailablePlatforms, setShowAvailablePlatforms] = React.useState(false)
   const [selectedAvailablePlatforms, setSelectedAvailablePlatforms] = React.useState<string[]>([])
   // Track selected platform for viewing platform-specific text (key: postId, value: platform name)
@@ -2753,6 +2753,9 @@ export default function CampaignReviewPage() {
     
     toast.success(`Approved ${pendingPosts.length} ${pendingPosts.length === 1 ? 'post' : 'posts'}`)
     setBulkActionDialog({ open: false, action: 'approve', count: 0 })
+    
+    // Redirect to summary view
+    setCurrentView('summary')
   }
 
   const handleDiscardAll = () => {
@@ -2790,11 +2793,46 @@ export default function CampaignReviewPage() {
     
     toast.success(`Marked ${pendingPosts.length} ${pendingPosts.length === 1 ? 'post' : 'posts'} as discarded`)
     setBulkActionDialog({ open: false, action: 'discard', count: 0 })
+    
+    // Redirect to summary view
+    setCurrentView('summary')
+  }
+
+  const handleClearAll = () => {
+    const postsWithDecisions = reviewPosts.filter(post => reviewDecisions.has(post.id))
+    
+    if (postsWithDecisions.length === 0) {
+      toast.info('No posts to clear')
+      return
+    }
+    
+    setBulkActionDialog({ open: true, action: 'clear', count: postsWithDecisions.length })
+  }
+
+  const confirmClearAll = () => {
+    const postsWithDecisions = reviewPosts.filter(post => reviewDecisions.has(post.id))
+    
+    // Clear all decisions
+    const newDecisions = new Map<string, 'approve' | 'draft' | 'discard'>()
+    setReviewDecisions(newDecisions)
+    
+    // Clear selected post if it had a decision
+    if (selectedPostId && postsWithDecisions.some(p => p.id === selectedPostId)) {
+      // Keep the post selected, just clear its decision
+    }
+    
+    toast.success(`Cleared ${postsWithDecisions.length} ${postsWithDecisions.length === 1 ? 'post' : 'posts'}`)
+    setBulkActionDialog({ open: false, action: 'clear', count: 0 })
   }
 
   // Calculate pending posts count
   const pendingPostsCount = React.useMemo(() => {
     return reviewPosts.filter(post => !reviewDecisions.has(post.id)).length
+  }, [reviewPosts, reviewDecisions])
+
+  // Calculate posts with decisions count (for Clear All button)
+  const postsWithDecisionsCount = React.useMemo(() => {
+    return reviewPosts.filter(post => reviewDecisions.has(post.id)).length
   }, [reviewPosts, reviewDecisions])
 
   // Calculate total publications (sum of platforms across all posts)
@@ -3234,7 +3272,7 @@ export default function CampaignReviewPage() {
   }
 
   return (
-    <div className="flex-1 overflow-hidden bg-white flex flex-col md:flex-row h-full">
+    <div className="flex-1 overflow-hidden bg-palette-cream flex flex-col md:flex-row h-full">
       {/* Sidebar - Always visible */}
       <div className="w-full md:w-[320px] flex-shrink-0 h-full overflow-hidden">
         <CampaignPostsSidebar
@@ -3251,7 +3289,9 @@ export default function CampaignReviewPage() {
           backLabel="Back to Campaign"
           onApproveAll={handleApproveAll}
           onDiscardAll={handleDiscardAll}
+          onClearAll={handleClearAll}
           pendingPostsCount={pendingPostsCount}
+          postsWithDecisionsCount={postsWithDecisionsCount}
           onAddPost={handleAddPost}
           showNavigation={true}
           currentView={currentView}
@@ -6440,29 +6480,29 @@ export default function CampaignReviewPage() {
         />
       )}
 
-            {/* Fixed Finish Review Button - Bottom Right */}
-            {allPostsResolved && draftPosts.length > 0 && (
-              <FixedActionButton
-                onClick={handleFinishReview}
-                disabled={isFinishingReview}
-                loading={isFinishingReview}
-                icon={<CheckCheck className="h-6 w-6" />}
-                title="Finish review and process all decisions"
-                className="bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 text-white"
-              >
-                {isFinishingReview ? 'Processing...' : `Finish Review (${pendingDecisionsCount} decision${pendingDecisionsCount === 1 ? '' : 's'})`}
-              </FixedActionButton>
-            )}
-
             {/* Bulk Action Confirmation Dialog */}
             <BulkActionConfirmationDialog
               open={bulkActionDialog.open}
               onOpenChange={(open) => setBulkActionDialog({ ...bulkActionDialog, open })}
-              onConfirm={bulkActionDialog.action === 'approve' ? confirmApproveAll : confirmDiscardAll}
+              onConfirm={bulkActionDialog.action === 'approve' ? confirmApproveAll : bulkActionDialog.action === 'discard' ? confirmDiscardAll : confirmClearAll}
               action={bulkActionDialog.action}
               count={bulkActionDialog.count}
             />
           </>
+        )}
+
+        {/* Fixed Finish Review Button - Bottom Right (shown in all views) */}
+        {allPostsResolved && draftPosts.length > 0 && (
+          <FixedActionButton
+            onClick={handleFinishReview}
+            disabled={isFinishingReview}
+            loading={isFinishingReview}
+            icon={<CheckCheck className="h-6 w-6" />}
+            title="Finish review and process all decisions"
+            className="bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 text-white"
+          >
+            {isFinishingReview ? 'Processing...' : `Finish Review (${pendingDecisionsCount} decision${pendingDecisionsCount === 1 ? '' : 's'})`}
+          </FixedActionButton>
         )}
         </div>
       </div>
