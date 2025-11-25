@@ -15,8 +15,6 @@ import {
   FileText,
   ChevronLeft,
   ChevronRight,
-  Sun,
-  Moon,
   Users,
   Calendar as CalendarIcon
 } from 'lucide-react'

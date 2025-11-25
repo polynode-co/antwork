@@ -22,7 +22,8 @@ export function DateTimePicker({
   onDateChange,
   onTimeChange,
   onDateTimeUpdate,
-  mode = 'review',
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  mode: _mode = 'review',
 }: DateTimePickerProps) {
   const handleDateSelect = (selectedDate: Date | undefined) => {
     if (selectedDate) {

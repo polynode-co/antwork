@@ -9,7 +9,6 @@ import { PostPreviewDialog } from '@/components/posts/post-preview-dialog'
 import { MediaFile } from '@/components/ui/media-upload'
 import { MediaSelectionDialog } from '@/components/forms/posts/media-selection-dialog'
 import { MediaPreviewDialog } from '@/components/posts/media-preview-dialog'
-import { DateTimePicker } from './compose/date-time-picker'
 import { PlatformSelector } from './compose/platform-selector'
 import { PostContentEditor } from './compose/post-content-editor'
 import { MediaCarousel } from './compose/media-carousel'
@@ -17,11 +16,22 @@ import { RefineSection } from './compose/refine-section'
 import { ComposeActions } from './compose/compose-actions'
 import { MobilePreview } from '@/components/posts/mobile-preview'
 import { DraftSelectionDialog } from './compose/draft-selection-dialog'
+import { TextSuggestionsView, TextSuggestionsSkeleton } from './compose/text-suggestions-view'
 import { 
   getPlatformSpecs,
   getRequiredMediaTypes,
   detectMediaTypeFromPath
 } from '@/lib/platforms/client'
+import { DatabaseService } from '@/services/database-service'
+import { StorageService } from '@/services/storage-service'
+import { BrandDNA } from '@/types/database'
+import { 
+  createTextDiff, 
+  consolidateChunks, 
+  rebuildTextFromChunks, 
+  hasPendingChanges,
+  TextSuggestions 
+} from '@/lib/text-refinement'
 
 interface ComposeCanvasProps {
   workspaceId: string
@@ -63,16 +73,22 @@ interface ComposeCanvasProps {
 
 export function ComposeCanvas({
   workspaceId,
-  campaignId,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  campaignId: _campaignId,
   campaign,
   reviewPosts,
-  scheduledPosts,
-  campaigns,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  scheduledPosts: _scheduledPosts,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  campaigns: _campaigns,
   socialAccounts,
-  currentView,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  currentView: _currentView,
   selectedPostId,
-  onPostSelect,
-  onViewChange,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  onPostSelect: _onPostSelect,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  onViewChange: _onViewChange,
   refreshPosts,
   user,
   draftPost,
@@ -100,23 +116,25 @@ export function ComposeCanvas({
   const post = draftPost || (selectedPostId ? reviewPosts.find(p => p.id === selectedPostId) : null)
   
   // In compose mode, use draftPost or create a default post
-  const displayPost = mode === 'compose' 
-    ? (draftPost || {
-        id: 'draft-preview',
-        workspaceId,
-        ownerId: user?.uid || '',
-        createdBy: user?.uid || '',
-        updatedBy: user?.uid || '',
-        createdAt: new Date(),
-        updatedAt: new Date(),
-        content: { text: '', mediaUrls: [], hashtags: [], mentions: [] },
-        platforms: [],
-        scheduledFor: new Date(),
-        status: 'draft' as const,
-        campaignId: null,
-        platformStatus: {}
-      } as ScheduledPost)
-    : post
+  const displayPost = React.useMemo(() => {
+    return mode === 'compose' 
+      ? (draftPost || {
+          id: 'draft-preview',
+          workspaceId,
+          ownerId: user?.uid || '',
+          createdBy: user?.uid || '',
+          updatedBy: user?.uid || '',
+          createdAt: new Date(),
+          updatedAt: new Date(),
+          content: { text: '', mediaUrls: [], hashtags: [], mentions: [] },
+          platforms: [],
+          scheduledFor: new Date(),
+          status: 'draft' as const,
+          campaignId: null,
+          platformStatus: {}
+        } as ScheduledPost)
+      : post
+  }, [mode, draftPost, post, workspaceId, user?.uid])
   
   // State management
   const [editingPost, setEditingPost] = React.useState<ScheduledPost | null>(displayPost || null)
@@ -127,7 +145,19 @@ export function ComposeCanvas({
   const [previewTheme, setPreviewTheme] = React.useState<'light' | 'dark'>('light')
   const [selectedPostForPreview, setSelectedPostForPreview] = React.useState<ScheduledPost | null>(null)
   const [selectedPlatformForView, setSelectedPlatformForView] = React.useState<Map<string, string>>(new Map())
-  const [editPlatforms, setEditPlatforms] = React.useState<string[]>(displayPost?.platforms || [])
+  // Convert platform names to account IDs for editPlatforms
+  const initialPlatforms = React.useMemo(() => {
+    if (!displayPost?.platforms) return []
+    return displayPost.platforms.map(platformName => {
+      // Check if it's already an account ID
+      const accountById = socialAccounts.find(a => a.id === platformName)
+      if (accountById) return accountById.id
+      // Otherwise find by platform name
+      const accountByPlatform = socialAccounts.find(a => a.platform === platformName)
+      return accountByPlatform?.id || platformName
+    })
+  }, [displayPost?.platforms, socialAccounts])
+  const [editPlatforms, setEditPlatforms] = React.useState<string[]>(initialPlatforms)
   const [keptMediaUrls, setKeptMediaUrls] = React.useState<string[]>(displayPost?.content?.mediaUrls || [])
   const [newMediaFiles, setNewMediaFiles] = React.useState<MediaFile[]>([])
   const [showAvailablePlatforms, setShowAvailablePlatforms] = React.useState(false)
@@ -137,6 +167,8 @@ export function ComposeCanvas({
   const [refinementModes, setRefinementModes] = React.useState<Map<string, 'text' | 'image'>>(new Map())
   const [aiPrompts, setAiPrompts] = React.useState<Map<string, string>>(new Map())
   const [isGeneratingAI, setIsGeneratingAI] = React.useState<Map<string, boolean>>(new Map())
+  const [selectedImageForRefinement, setSelectedImageForRefinement] = React.useState<Map<string, { original: string, refined?: string }>>(new Map()) // Post ID -> { original image URL, optional refined image URL }
+  const [textSuggestions, setTextSuggestions] = React.useState<Map<string, TextSuggestions>>(new Map()) // Post ID -> text suggestions with diff chunks
 
   // Helper function to check if image media is present
   const hasImageMedia = React.useCallback((keptUrls: string[], newFiles: MediaFile[]): boolean => {
@@ -337,7 +369,7 @@ export function ComposeCanvas({
         }
       }
     }
-  }, [displayPost?.id, getPostText, socialAccounts, mode])
+  }, [displayPost?.id, displayPost, getPostText, socialAccounts, mode])
 
   // Sync editContent when platform selection changes for viewing platform-specific text
   React.useEffect(() => {
@@ -352,33 +384,69 @@ export function ComposeCanvas({
         setEditContent(platformText)
       }
     }
-  }, [selectedPlatformForView, displayPost?.id, displayPost?.platformTexts, socialAccounts])
+  }, [selectedPlatformForView, displayPost?.id, displayPost?.platformTexts, displayPost, socialAccounts])
 
+  // Track previous draftPost.id to detect when a new draft is loaded
+  const prevDraftPostIdRef = React.useRef<string | undefined>(undefined)
+  
+  // Extract complex expressions for dependency array
+  const draftPostMediaUrls = React.useMemo(() => 
+    draftPost?.content?.mediaUrls?.join(',') || '', 
+    [draftPost?.content?.mediaUrls]
+  )
+  const draftPostPlatforms = React.useMemo(() => 
+    draftPost?.platforms?.join(',') || '', 
+    [draftPost?.platforms]
+  )
+  
   // In compose mode, sync state with draftPost updates (but don't reset platforms when content changes)
   React.useEffect(() => {
     if (mode === 'compose' && draftPost) {
-      // Only sync content if it's different (to avoid overwriting user input)
       const postText = getPostText(draftPost)
-      if (postText !== editContent && !editContent) {
+      const isNewDraft = prevDraftPostIdRef.current !== draftPost.id
+      
+      // Always sync content when loading a new draft (draftPost.id changed)
+      // Otherwise, only sync if editContent is empty (to avoid overwriting user input)
+      if (isNewDraft || (postText !== editContent && !editContent)) {
         setEditContent(postText)
+        prevDraftPostIdRef.current = draftPost.id
       }
       
-      // Only update platforms if they actually changed (not on every content update)
-      // Use a ref or memoized comparison to avoid resetting when user is interacting
-      const currentPlatformsStr = [...editPlatforms].sort().join(',')
-      const draftPlatformsStr = [...(draftPost.platforms || [])].sort().join(',')
-      if (currentPlatformsStr !== draftPlatformsStr && draftPlatformsStr.length > 0) {
-        // Only update if draftPost has platforms and they're different
-        setEditPlatforms(draftPost.platforms || [])
-      } else if (currentPlatformsStr === '' && draftPlatformsStr.length > 0) {
-        // Initialize if we have no platforms but draftPost does
-        setEditPlatforms(draftPost.platforms || [])
+      // Only sync platforms when loading a new draft (draftPost.id changed)
+      // Don't sync on every draftPost update to avoid overwriting user selections
+      // When user selects platforms, they flow: editPlatforms -> onDraftUpdate -> selectedPlatforms -> draftPostForCanvas
+      // We only need to sync back when loading a saved draft
+      if (isNewDraft) {
+        // draftPost.platforms can contain either account IDs (from draftPostForCanvas) or platform names (from saved drafts)
+        const draftPlatformAccountIds: string[] = []
+        const usedAccountIds = new Set<string>()
+        
+        draftPost.platforms?.forEach(platformOrId => {
+          // First check if it's already an account ID (from draftPostForCanvas)
+          const accountById = socialAccounts.find(a => a.id === platformOrId && a.isActive)
+          if (accountById && !usedAccountIds.has(accountById.id)) {
+            draftPlatformAccountIds.push(accountById.id)
+            usedAccountIds.add(accountById.id)
+            return
+          }
+          
+          // Otherwise it's a platform name from a saved draft - find ALL accounts with this platform name
+          const accountsForPlatform = socialAccounts.filter(a => 
+            a.platform === platformOrId && a.isActive && !usedAccountIds.has(a.id)
+          )
+          accountsForPlatform.forEach(account => {
+            draftPlatformAccountIds.push(account.id)
+            usedAccountIds.add(account.id)
+          })
+        })
+        
+        setEditPlatforms(draftPlatformAccountIds)
       }
       
-      // Only update media if it changed
+      // Always update media when loading a new draft, otherwise only if it changed
       const currentMediaStr = [...keptMediaUrls].sort().join(',')
       const draftMediaStr = [...(draftPost.content?.mediaUrls || [])].sort().join(',')
-      if (currentMediaStr !== draftMediaStr) {
+      if (isNewDraft || currentMediaStr !== draftMediaStr) {
         setKeptMediaUrls(draftPost.content?.mediaUrls || [])
       }
       
@@ -407,12 +475,88 @@ export function ComposeCanvas({
         }
       }
     }
-  }, [mode, draftPost?.id, draftPost?.content?.mediaUrls?.join(','), draftPost?.platforms?.join(','), draftPost?.platformTexts, getPostText, socialAccounts])
+  }, [mode, draftPost, draftPostMediaUrls, draftPostPlatforms, draftPost?.platformTexts, editContent, keptMediaUrls, getPostText, socialAccounts])
 
+
+  // Helper function to convert image URL to base64
+  const imageUrlToBase64 = React.useCallback(async (imageUrl: string): Promise<string> => {
+    try {
+      const blobToBase64 = (blob: Blob): Promise<string> => {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader()
+          reader.onloadend = () => {
+            if (!reader.result || typeof reader.result !== 'string') {
+              reject(new Error('FileReader returned invalid result'))
+              return
+            }
+            const base64String = reader.result
+            const base64 = base64String.includes(',') ? base64String.split(',')[1] : base64String
+            if (!base64 || base64.length === 0) {
+              reject(new Error('Empty base64 string after processing'))
+              return
+            }
+            resolve(base64)
+          }
+          reader.onerror = (error) => {
+            reject(new Error(`FileReader error: ${error}`))
+          }
+          reader.readAsDataURL(blob)
+        })
+      }
+
+      if (imageUrl.startsWith('blob:')) {
+        const response = await fetch(imageUrl)
+        if (!response.ok) {
+          throw new Error(`Failed to fetch blob URL: ${response.statusText}`)
+        }
+        const blob = await response.blob()
+        return await blobToBase64(blob)
+      }
+
+      if (imageUrl.includes('firebasestorage.googleapis.com')) {
+        const proxyUrl = `/api/image/proxy?url=${encodeURIComponent(imageUrl)}`
+        const response = await fetch(proxyUrl)
+        if (!response.ok) {
+          throw new Error(`Failed to fetch image via proxy: ${response.statusText}`)
+        }
+        const blob = await response.blob()
+        return await blobToBase64(blob)
+      }
+
+      const response = await fetch(imageUrl)
+      if (!response.ok) {
+        throw new Error(`Failed to fetch image: ${response.statusText}`)
+      }
+      const blob = await response.blob()
+      return await blobToBase64(blob)
+    } catch (error) {
+      console.error('Error converting image to base64:', error)
+      throw error
+    }
+  }, [])
+
+  // Helper function to process base64 image
+  const processBase64Image = React.useCallback((base64Data: string, mimeType: string): MediaFile => {
+    const byteCharacters = atob(base64Data)
+    const byteNumbers = new Array(byteCharacters.length)
+    for (let i = 0; i < byteCharacters.length; i++) {
+      byteNumbers[i] = byteCharacters.charCodeAt(i)
+    }
+    const byteArray = new Uint8Array(byteNumbers)
+    const blob = new Blob([byteArray], { type: mimeType })
+    const file = new File([blob], `refined-image.${mimeType.split('/')[1] || 'png'}`, { type: mimeType })
+    const preview = URL.createObjectURL(blob)
+    
+    return {
+      file,
+      preview,
+      type: 'image',
+    }
+  }, [])
 
   // Handle AI prompt submission
   const handleAIPrompt = async (postId: string, prompt: string) => {
-    if (!user?.uid || !post) return
+    if (!user?.uid || !workspaceId) return
 
     setIsGeneratingAI(prev => {
       const newMap = new Map(prev)
@@ -421,34 +565,322 @@ export function ComposeCanvas({
     })
 
     try {
+      // Get brand DNA
+      let brandDna: BrandDNA | null = null
+      try {
+        const brandDnaDoc = await DatabaseService.getDoc(`brand_dna/${workspaceId}`)
+        if (brandDnaDoc.exists()) {
+          brandDna = brandDnaDoc.data() as BrandDNA
+        } else {
+          brandDna = {
+            workspaceId,
+            brandIdentity: {
+              brandName: 'Brand'
+            },
+            targetAudience: {},
+            contentGuidelines: {}
+          }
+        }
+      } catch (error) {
+        console.error('Error loading brand DNA:', error)
+        brandDna = {
+          workspaceId,
+          brandIdentity: {
+            brandName: 'Brand'
+          },
+          targetAudience: {},
+          contentGuidelines: {}
+        }
+      }
+
+      const brandName = brandDna?.brandIdentity?.brandName || 'Brand'
+      const postText = editContent
+      const isRefinement = postText.trim().length > 0
       const refinementMode = refinementModes.get(postId) || 'text'
-      const response = await fetch('/api/posts/refine', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          postId,
-          prompt,
-          mode: refinementMode,
-          userId: user.uid,
-        }),
+      const hasExistingImages = currentMediaUrls.some(url => {
+        const urlLower = url.toLowerCase()
+        return urlLower.includes('.jpg') || urlLower.includes('.jpeg') || urlLower.includes('.png') || urlLower.includes('.webp') || urlLower.includes('image')
       })
 
-      if (response.ok) {
-        await refreshPosts()
-        toast.success('Content refined successfully!')
+      const refineText = isRefinement && refinementMode === 'text'
+      const refineImage = isRefinement && hasExistingImages && refinementMode === 'image'
+      const generateNew = !isRefinement // Generate new content when there's no existing content
+      const generateNewImage = generateNew && refinementMode === 'image' // Generate image when in image mode with no content
+
+      let refinedText = postText
+      let newMediaFile: MediaFile | undefined
+
+      // Generate new content (not refinement)
+      if (generateNew) {
+        const format = generateNewImage ? ['Text+Image'] : ['Text-only']
+        
+        const response = await fetch('/api/posts/generate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            workspaceId,
+            brandName,
+            campaign: {
+              name: campaign?.name || 'General Content',
+              description: prompt, // Use prompt as campaign description for new content generation
+            },
+            format,
+          }),
+        })
+
+        if (!response.ok) {
+          const errorData = await response.json()
+          throw new Error(errorData.error || errorData.details || 'Failed to generate content')
+        }
+
+        const result = await response.json()
+        if (result.success && result.content) {
+          refinedText = result.content
+          
+          // Update content directly (not as suggestions since there's no original)
+          setEditContent(refinedText)
+          
+          // Update draft if in compose mode
+          if (mode === 'compose' && onDraftUpdate && draftPost) {
+            await onDraftUpdate({
+              content: { ...draftPost.content, text: refinedText }
+            })
+          }
+          
+          // Handle generated image if present
+          if (result.image?.base64Data) {
+            try {
+              newMediaFile = processBase64Image(result.image.base64Data, result.image.mimeType || 'image/png')
+            } catch (imageError) {
+              console.error('Error processing generated image:', imageError)
+              toast.error(`Failed to process generated image: ${imageError instanceof Error ? imageError.message : 'Unknown error'}`)
+            }
+          }
+          
+          // Clear prompt
+          setAiPrompts(prev => {
+            const newMap = new Map(prev)
+            newMap.delete(postId)
+            return newMap
+          })
+          
+          toast.success('AI content generated successfully!')
+        } else {
+          throw new Error('No content generated')
+        }
+      }
+
+      // Refine text
+      if (refineText) {
+        const response = await fetch('/api/posts/generate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            workspaceId,
+            brandName,
+            campaign: {
+              name: campaign?.name || 'General Content',
+              description: campaign?.description || '',
+            },
+            existingContent: postText,
+            refinementPrompt: prompt,
+            format: ['Text-only'],
+          }),
+        })
+
+        if (!response.ok) {
+          const errorData = await response.json()
+          throw new Error(errorData.error || errorData.details || 'Failed to refine text')
+        }
+
+        const result = await response.json()
+        if (result.success && result.content) {
+          refinedText = result.content
+        } else {
+          throw new Error('No content generated')
+        }
+      }
+
+      // Refine image
+      if (refineImage) {
+        const imageSelection = selectedImageForRefinement.get(postId)
+        const selectedImageUrl = imageSelection?.original || currentMediaUrls.find(url => {
+          const urlLower = url.toLowerCase()
+          return urlLower.includes('.jpg') || urlLower.includes('.jpeg') || urlLower.includes('.png') || urlLower.includes('.webp') || urlLower.includes('image')
+        })
+
+        if (selectedImageUrl) {
+          try {
+            let existingImageBase64: string | undefined
+            let existingImageMimeType = 'image/png'
+
+            try {
+              existingImageBase64 = await imageUrlToBase64(selectedImageUrl)
+              if (selectedImageUrl.includes('.jpg') || selectedImageUrl.includes('.jpeg')) {
+                existingImageMimeType = 'image/jpeg'
+              } else if (selectedImageUrl.includes('.png')) {
+                existingImageMimeType = 'image/png'
+              } else if (selectedImageUrl.includes('.webp')) {
+                existingImageMimeType = 'image/webp'
+              }
+            } catch (error) {
+              console.error('Error converting image to base64:', error)
+              toast.error(`Failed to process existing image: ${error instanceof Error ? error.message : 'Unknown error'}. Refining without image reference.`)
+            }
+
+            const imageResponse = await fetch('/api/posts/generate-image', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                workspaceId,
+                brandName,
+                postText: refinedText,
+                refinementPrompt: prompt,
+                existingImageBase64,
+                existingImageMimeType,
+              }),
+            })
+
+            if (!imageResponse.ok) {
+              const errorData = await imageResponse.json()
+              throw new Error(errorData.error || errorData.details || 'Failed to refine image')
+            }
+
+            const imageResult = await imageResponse.json()
+            if (imageResult.success && imageResult.image?.base64Data) {
+              newMediaFile = processBase64Image(imageResult.image.base64Data, imageResult.image.mimeType || 'image/png')
+            } else {
+              throw new Error('No image generated')
+            }
+          } catch (error) {
+            console.error('Error refining image:', error)
+            toast.error(`Image refinement failed: ${error instanceof Error ? error.message : 'Unknown error'}. ${refineText ? 'Text has been updated.' : ''}`)
+          }
+        }
+      }
+
+      // For text refinement: Store suggestions instead of auto-applying
+      if (refineText && refinedText !== postText) {
+        const chunks = createTextDiff(postText, refinedText)
+        
+        // Get the selected platform to scope suggestions to that platform only
+        const selectedValue = selectedPlatformForView.get(postId)
+        const account = selectedValue ? socialAccounts.find(acc => acc.id === selectedValue) : null
+        const platformKey = account ? account.platform.toLowerCase() : (selectedValue ? selectedValue.toLowerCase() : null)
+        
+        const suggestionsData: TextSuggestions = {
+          original: postText,
+          refined: refinedText,
+          chunks,
+          platformKey: platformKey || undefined
+        }
+        
+        setTextSuggestions(prev => {
+          const newMap = new Map(prev)
+          newMap.set(postId, suggestionsData)
+          return newMap
+        })
+        
         // Clear prompt
         setAiPrompts(prev => {
           const newMap = new Map(prev)
           newMap.delete(postId)
           return newMap
         })
-      } else {
-        const error = await response.json()
-        toast.error(error.error || 'Failed to refine content')
+        
+        toast.success('Text suggestions generated! Review and accept or reject changes.')
+      }
+
+      // Upload and add refined image
+      if (newMediaFile) {
+        try {
+          const uploadedUrl = await StorageService.uploadWorkspaceMedia(workspaceId, newMediaFile.file)
+          
+          let fileType: 'image' | 'video' | 'other' = 'other'
+          if (newMediaFile.file.type.startsWith('image/')) {
+            fileType = 'image'
+          } else if (newMediaFile.file.type.startsWith('video/')) {
+            fileType = 'video'
+          }
+          
+          await fetch(`/api/workspace/${workspaceId}/media`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              url: uploadedUrl,
+              name: newMediaFile.file.name,
+              type: fileType,
+              size: newMediaFile.file.size,
+              userId: user.uid,
+              tags: ['compose', 'ai-generated']
+            })
+          })
+
+          // Store refined image in state
+          if (refineImage) {
+            const imageSelection = selectedImageForRefinement.get(postId)
+            if (imageSelection) {
+              const newSelection = new Map(selectedImageForRefinement)
+              newSelection.set(postId, { ...imageSelection, refined: uploadedUrl })
+              setSelectedImageForRefinement(newSelection)
+            }
+            
+            // Add refined image to keptMediaUrls
+            const selectedImageUrl = imageSelection?.original
+            setKeptMediaUrls(prev => {
+              const selectedIndex = selectedImageUrl ? prev.indexOf(selectedImageUrl) : -1
+              if (selectedIndex >= 0) {
+                const newUrls = [...prev]
+                newUrls.splice(selectedIndex + 1, 0, uploadedUrl)
+                return newUrls
+              } else {
+                return [...prev, uploadedUrl]
+              }
+            })
+
+            // Update draft if in compose mode
+            if (mode === 'compose' && onDraftUpdate && draftPost) {
+              const updatedUrls = [...keptMediaUrls]
+              const selectedIndex = selectedImageUrl ? updatedUrls.indexOf(selectedImageUrl) : -1
+              if (selectedIndex >= 0) {
+                updatedUrls.splice(selectedIndex + 1, 0, uploadedUrl)
+              } else {
+                updatedUrls.push(uploadedUrl)
+              }
+              await onDraftUpdate({ 
+                content: { ...draftPost.content, mediaUrls: updatedUrls }
+              })
+            }
+          } else {
+            // Add new image normally (either refined or newly generated)
+            setKeptMediaUrls(prev => [uploadedUrl, ...prev])
+            if (mode === 'compose' && onDraftUpdate && draftPost) {
+              await onDraftUpdate({ 
+                content: { ...draftPost.content, mediaUrls: [uploadedUrl, ...keptMediaUrls] }
+              })
+            }
+          }
+          
+          // Show success message for newly generated images
+          if (generateNewImage) {
+            toast.success('AI image generated and added to your post!')
+          }
+
+          if (newMediaFile.preview?.startsWith('blob:')) {
+            URL.revokeObjectURL(newMediaFile.preview)
+          }
+        } catch (uploadError) {
+          console.error('Error uploading refined image:', uploadError)
+          toast.error(`Failed to upload refined image: ${uploadError instanceof Error ? uploadError.message : 'Unknown error'}`)
+        }
+      }
+
+      if (mode === 'review') {
+        await refreshPosts()
       }
     } catch (error) {
       console.error('Error refining content:', error)
-      toast.error('Failed to refine content')
+      toast.error(error instanceof Error ? error.message : 'Failed to refine content')
     } finally {
       setIsGeneratingAI(prev => {
         const newMap = new Map(prev)
@@ -457,6 +889,350 @@ export function ComposeCanvas({
       })
     }
   }
+
+  // Handle accept all changes
+  const handleAcceptAll = React.useCallback(async (postId: string) => {
+    const suggestions = textSuggestions.get(postId)
+    if (!suggestions) return
+
+    // Build final text by accepting all pending chunks
+    const finalText = rebuildTextFromChunks(suggestions.chunks)
+
+    // Update editContent immediately
+    setEditContent(finalText.trim())
+
+    // Clear suggestions
+    setTextSuggestions(prev => {
+      const newMap = new Map(prev)
+      newMap.delete(postId)
+      return newMap
+    })
+
+    // Get current media URLs
+    const mediaUrls = mode === 'compose' 
+      ? (keptMediaUrls.length > 0 ? keptMediaUrls : (draftPost?.content?.mediaUrls || []))
+      : (editingPost?.id === displayPost?.id && keptMediaUrls.length > 0
+          ? keptMediaUrls
+          : (displayPost?.content?.mediaUrls || []))
+
+    // Update draft if in compose mode
+    if (mode === 'compose' && onDraftUpdate && draftPost) {
+      try {
+        await onDraftUpdate({
+          content: { ...draftPost.content, text: finalText.trim() }
+        })
+        toast.success('All changes applied successfully!')
+      } catch (error) {
+        console.error('Error updating draft:', error)
+        toast.error('Failed to save changes')
+      }
+    } else if (mode === 'review') {
+      // In review mode, save to post
+      try {
+        const response = await fetch('/api/posts/update', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            postId,
+            content: {
+              text: finalText.trim(),
+              mediaUrls: mediaUrls
+            },
+            textSuggestions: null,
+            userId: user?.uid
+          })
+        })
+
+        if (response.ok) {
+          await refreshPosts()
+          toast.success('All changes applied successfully!')
+        } else {
+          toast.error('Failed to apply changes')
+        }
+      } catch (error) {
+        console.error('Error applying changes:', error)
+        toast.error('Failed to apply changes')
+      }
+    }
+  }, [textSuggestions, mode, draftPost, onDraftUpdate, keptMediaUrls, editingPost, displayPost, user?.uid, refreshPosts])
+
+  // Handle discard all changes
+  const handleDiscardAll = React.useCallback(async (postId: string) => {
+    const suggestions = textSuggestions.get(postId)
+    if (!suggestions) return
+
+    // Get original text
+    const originalText = suggestions.original
+
+    // Clear suggestions
+    setTextSuggestions(prev => {
+      const newMap = new Map(prev)
+      newMap.delete(postId)
+      return newMap
+    })
+
+    // Restore original text
+    setEditContent(originalText)
+
+    // Get current media URLs
+    const mediaUrls = mode === 'compose' 
+      ? (keptMediaUrls.length > 0 ? keptMediaUrls : (draftPost?.content?.mediaUrls || []))
+      : (editingPost?.id === displayPost?.id && keptMediaUrls.length > 0
+          ? keptMediaUrls
+          : (displayPost?.content?.mediaUrls || []))
+
+    // Update draft if in compose mode
+    if (mode === 'compose' && onDraftUpdate && draftPost) {
+      try {
+        await onDraftUpdate({
+          content: { ...draftPost.content, text: originalText.trim() }
+        })
+        toast.success('All changes discarded')
+      } catch (error) {
+        console.error('Error updating draft:', error)
+        toast.error('Failed to discard changes')
+      }
+    } else if (mode === 'review') {
+      // In review mode, save to post
+      try {
+        const response = await fetch('/api/posts/update', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            postId,
+            content: {
+              text: originalText.trim(),
+              mediaUrls: mediaUrls
+            },
+            textSuggestions: null,
+            userId: user?.uid
+          })
+        })
+
+        if (response.ok) {
+          await refreshPosts()
+          toast.success('All changes discarded')
+        } else {
+          toast.error('Failed to discard changes')
+        }
+      } catch (error) {
+        console.error('Error discarding changes:', error)
+        toast.error('Failed to discard changes')
+      }
+    }
+  }, [textSuggestions, mode, draftPost, onDraftUpdate, keptMediaUrls, editingPost, displayPost, user?.uid, refreshPosts])
+
+  // Handle chunk discard
+  const handleDiscardChunk = React.useCallback(async (postId: string, chunkId: string) => {
+    const suggestions = textSuggestions.get(postId)
+    if (!suggestions) return
+
+    setTextSuggestions(prev => {
+      const newMap = new Map(prev)
+      const current = prev.get(postId)
+      if (!current) return newMap
+
+      const chunkIndex = current.chunks.findIndex(c => c.id === chunkId)
+      if (chunkIndex === -1) return newMap
+
+      let updatedChunks: typeof current.chunks
+
+      // When discarding an added chunk:
+      // 1. Remove the added chunk completely (green highlight disappears)
+      // 2. Convert the immediately preceding removed chunk to unchanged (red strikethrough becomes normal text, no highlight)
+      //    This restores the original text that was proposed for removal
+      if (chunkIndex > 0 && current.chunks[chunkIndex - 1].type === 'removed') {
+        // Convert the preceding removed chunk to unchanged and remove the added chunk
+        updatedChunks = current.chunks
+          .map((c, idx) => {
+            if (idx === chunkIndex - 1) {
+              return { 
+                ...c, 
+                type: 'unchanged' as const,
+                accepted: undefined
+              }
+            }
+            if (c.id === chunkId) {
+              return null // Mark for removal
+            }
+            return { ...c }
+          })
+          .filter((c): c is NonNullable<typeof c> => c !== null)
+      } else {
+        // No preceding removed chunk, just remove the added chunk
+        updatedChunks = current.chunks
+          .filter(c => c.id !== chunkId)
+          .map(c => ({ ...c }))
+      }
+
+      // Consolidate adjacent unchanged chunks
+      updatedChunks = consolidateChunks(updatedChunks)
+
+      // Check if all changes are now accepted
+      const allAccepted = !updatedChunks.some(c => c.type === 'added' && c.accepted !== true)
+
+      // Rebuild editable text
+      const rebuiltEditableText = rebuildTextFromChunks(updatedChunks)
+
+      // Update suggestions
+      const updatedSuggestions: TextSuggestions = {
+        original: current.original,
+        refined: current.refined,
+        chunks: updatedChunks,
+        platformKey: current.platformKey
+      }
+      newMap.set(postId, updatedSuggestions)
+
+      // Update editContent
+      setEditContent(rebuiltEditableText)
+
+      // Update draft in compose mode (always, not just when all accepted)
+      if (mode === 'compose' && onDraftUpdate && draftPost) {
+        // Update draft with current text (async, don't await in setState callback)
+        onDraftUpdate({
+          content: { ...draftPost.content, text: rebuiltEditableText.trim() }
+        }).catch((error) => {
+          console.error('Error updating draft:', error)
+          toast.error('Failed to save changes')
+        })
+      }
+
+      // If all accepted, clear suggestions
+      if (allAccepted) {
+        if (mode === 'compose') {
+          // Clear suggestions after a short delay
+          setTimeout(() => {
+            setTextSuggestions(prev => {
+              const finalMap = new Map(prev)
+              finalMap.delete(postId)
+              return finalMap
+            })
+          }, 100)
+          toast.success('All changes accepted!')
+        } else if (mode === 'review') {
+          // In review mode, save to post
+          const mediaUrls = editingPost?.id === displayPost?.id && keptMediaUrls.length > 0
+            ? keptMediaUrls
+            : (displayPost?.content?.mediaUrls || [])
+          
+          fetch('/api/posts/update', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              postId,
+              content: {
+                text: rebuiltEditableText.trim(),
+                mediaUrls: mediaUrls
+              },
+              textSuggestions: null,
+              userId: user?.uid
+            })
+          }).then(async () => {
+            await refreshPosts()
+            setTimeout(() => {
+              setTextSuggestions(prev => {
+                const finalMap = new Map(prev)
+                finalMap.delete(postId)
+                return finalMap
+              })
+            }, 100)
+            toast.success('All changes accepted!')
+          }).catch((error) => {
+            console.error('Error updating post:', error)
+            toast.error('Failed to save changes')
+          })
+        }
+      }
+
+      return newMap
+    })
+  }, [textSuggestions, mode, draftPost, onDraftUpdate, keptMediaUrls, editingPost, displayPost, user?.uid, refreshPosts])
+
+  // Handle chunk acceptance
+  const handleAcceptChunk = React.useCallback(async (postId: string, chunkId: string) => {
+    const suggestions = textSuggestions.get(postId)
+    if (!suggestions) return
+
+    setTextSuggestions(prev => {
+      const newMap = new Map(prev)
+      const current = prev.get(postId)
+      if (!current) return prev
+
+      const chunkIndex = current.chunks.findIndex(c => c.id === chunkId)
+      if (chunkIndex === -1) return prev
+
+      let updatedChunks: typeof current.chunks
+
+      // When accepting an added chunk:
+      // 1. Remove the immediately preceding removed chunk if it exists
+      // 2. Convert the added chunk to unchanged
+      if (chunkIndex > 0 && current.chunks[chunkIndex - 1].type === 'removed') {
+        updatedChunks = current.chunks
+          .map((c, idx) => {
+            if (idx === chunkIndex - 1) {
+              return null // Mark for removal
+            }
+            if (c.id === chunkId) {
+              return { ...c, type: 'unchanged' as const, accepted: undefined }
+            }
+            return { ...c }
+          })
+          .filter((c): c is NonNullable<typeof c> => c !== null)
+      } else {
+        updatedChunks = current.chunks.map(c => {
+          if (c.id === chunkId) {
+            return { ...c, type: 'unchanged' as const, accepted: undefined }
+          }
+          return { ...c }
+        })
+      }
+
+      // Consolidate adjacent unchanged chunks
+      updatedChunks = consolidateChunks(updatedChunks)
+
+      // Check if all changes are now accepted
+      const allAccepted = !updatedChunks.some(c => c.type === 'added' && c.accepted !== true)
+
+      // Rebuild editable text
+      const rebuiltEditableText = rebuildTextFromChunks(updatedChunks)
+
+      // Update suggestions
+      const updatedSuggestions: TextSuggestions = {
+        original: current.original,
+        refined: current.refined,
+        chunks: updatedChunks,
+        platformKey: current.platformKey
+      }
+      newMap.set(postId, updatedSuggestions)
+
+      // Update editContent
+      setEditContent(rebuiltEditableText)
+
+      // If all accepted, update draft and clear suggestions
+      if (allAccepted && mode === 'compose' && onDraftUpdate && draftPost) {
+        // Update draft with final text (async, don't await in setState callback)
+        onDraftUpdate({
+          content: { ...draftPost.content, text: rebuiltEditableText.trim() }
+        }).then(() => {
+          // Clear suggestions after a short delay
+          setTimeout(() => {
+            setTextSuggestions(prev => {
+              const finalMap = new Map(prev)
+              finalMap.delete(postId)
+              return finalMap
+            })
+          }, 100)
+          
+          toast.success('All changes accepted!')
+        }).catch((error) => {
+          console.error('Error updating draft:', error)
+          toast.error('Failed to save changes')
+        })
+      }
+
+      return newMap
+    })
+  }, [textSuggestions, mode, draftPost, onDraftUpdate])
 
   // Handle date/time update
   const handleDateTimeUpdate = async (postId: string, date: string, time: string) => {
@@ -510,7 +1286,7 @@ export function ComposeCanvas({
         : (displayPost?.content?.mediaUrls || []))
 
   return (
-    <div className="flex gap-0 items-start h-full">
+    <div className="flex gap-0 items-center h-full">
       {/* Left Column: Post Card */}
       <div className={`transition-all duration-300 flex-1 min-w-0 ${
         previewVisible ? 'max-w-5xl' : 'w-full'
@@ -518,33 +1294,6 @@ export function ComposeCanvas({
         <Card className="bg-white border border-gray-300">
           <CardContent className="p-6">
             <div className="space-y-4">
-              {/* Date and Time Picker */}
-              {mode === 'compose' && publishMode === 'schedule' && (
-                <DateTimePicker
-                  date={scheduledDate}
-                  time={scheduledTime}
-                  onDateChange={(date) => onScheduledDateChange?.(date)}
-                  onTimeChange={(time) => onScheduledTimeChange?.(time)}
-                  mode="compose"
-                />
-              )}
-              
-              {/* Date and Time Picker for Review Mode */}
-              {mode === 'review' && post && (
-                <DateTimePicker
-                  date={editDate}
-                  time={editTime}
-                  onDateChange={setEditDate}
-                  onTimeChange={setEditTime}
-                  onDateTimeUpdate={(date, time) => {
-                    if (post) {
-                      handleDateTimeUpdate(post.id, date, time)
-                    }
-                  }}
-                  mode="review"
-                />
-              )}
-
               {/* Target Platforms */}
               <PlatformSelector
                 platforms={editPlatforms}
@@ -566,13 +1315,31 @@ export function ComposeCanvas({
                   }
                 }}
                 onPlatformRemove={(platformOrId) => {
-                  setEditPlatforms(prev => prev.filter(p => p !== platformOrId))
+                  setEditPlatforms(prev => {
+                    const updated = prev.filter(p => p !== platformOrId)
+                    // Sync to parent draft in compose mode - pass account IDs directly to preserve multiple accounts from same platform
+                    if (mode === 'compose' && onDraftUpdate && draftPost) {
+                      // Pass account IDs directly instead of converting to platform names
+                      // This preserves the distinction between multiple accounts from the same platform
+                      onDraftUpdate({ platforms: updated as unknown as ScheduledPost['platforms'] }).catch(console.error)
+                    }
+                    return updated
+                  })
                 }}
                 onPlatformAdd={(platformId) => {
                   // Find the account to get platform name
                   const account = socialAccounts.find(acc => acc.id === platformId)
                   if (!account) {
-                    setEditPlatforms(prev => [...prev, platformId])
+                    setEditPlatforms(prev => {
+                      const updated = [...prev, platformId]
+                      // Sync to parent draft in compose mode - pass account IDs directly to preserve multiple accounts from same platform
+                      if (mode === 'compose' && onDraftUpdate && draftPost) {
+                        // Pass account IDs directly instead of converting to platform names
+                        // This preserves the distinction between multiple accounts from the same platform
+                        onDraftUpdate({ platforms: updated as unknown as ScheduledPost['platforms'] }).catch(console.error)
+                      }
+                      return updated
+                    })
                     return
                   }
 
@@ -583,7 +1350,16 @@ export function ComposeCanvas({
                     return
                   }
 
-                  setEditPlatforms(prev => [...prev, platformId])
+                  setEditPlatforms(prev => {
+                    const updated = [...prev, platformId]
+                    // Sync to parent draft in compose mode - pass account IDs directly to preserve multiple accounts from same platform
+                    if (mode === 'compose' && onDraftUpdate && draftPost) {
+                      // Pass account IDs directly instead of converting to platform names
+                      // This preserves the distinction between multiple accounts from the same platform
+                      onDraftUpdate({ platforms: updated as unknown as ScheduledPost['platforms'] }).catch(console.error)
+                    }
+                    return updated
+                  })
                 }}
                 showAvailablePlatforms={showAvailablePlatforms}
                 onToggleAvailablePlatforms={() => setShowAvailablePlatforms(!showAvailablePlatforms)}
@@ -591,82 +1367,165 @@ export function ComposeCanvas({
               />
 
               {/* Post Content */}
-              <PostContentEditor
-                content={editContent}
-                onChange={(newValue) => {
-                  setEditContent(newValue)
-                  // Update draft if callback provided
-                  if (onDraftUpdate && draftPost) {
-                    // If post has platform-specific texts, update only the selected platform's text
-                    let platformTexts: Record<string, string> | undefined
-                    if (draftPost.platformTexts && Object.keys(draftPost.platformTexts).length > 0) {
-                      const selectedValue = selectedPlatformForView.get(draftPost.id)
-                      if (selectedValue) {
-                        const account = socialAccounts.find(acc => acc.id === selectedValue)
-                        const platformKey = account ? account.platform.toLowerCase() : selectedValue.toLowerCase()
-                        platformTexts = { ...draftPost.platformTexts }
-                        platformTexts[platformKey] = newValue
+              {(() => {
+                const postId = post?.id || draftPost?.id || 'draft-preview'
+                const isGenerating = isGeneratingAI.get(postId) || false
+                const refinementMode = refinementModes.get(postId)
+                const hasExistingText = editContent.trim().length > 0
+                const isRefiningText = isGenerating && hasExistingText && refinementMode === 'text'
+                const suggestions = textSuggestions.get(postId)
+                const hasPending = hasPendingChanges(suggestions)
+
+                // Show skeleton when generating text refinement
+                if (isRefiningText) {
+                  return (
+                    <div className="border border-gray-300 bg-gray-100 rounded-lg p-4 pr-0 relative">
+                      <TextSuggestionsSkeleton />
+                    </div>
+                  )
+                }
+
+                // Show suggestions if available (even if all accepted, to show the consolidated view)
+                if (suggestions && suggestions.chunks.length > 0) {
+                  return (
+                    <div className="border border-gray-300 bg-gray-100 rounded-lg p-4 pr-0 relative">
+                      <TextSuggestionsView
+                        suggestions={suggestions}
+                        onAcceptChunk={(chunkId) => handleAcceptChunk(postId, chunkId)}
+                        onDiscardChunk={(chunkId) => handleDiscardChunk(postId, chunkId)}
+                        onAcceptAll={hasPending ? () => handleAcceptAll(postId) : undefined}
+                        onDiscardAll={hasPending ? () => handleDiscardAll(postId) : undefined}
+                        hasPendingChanges={hasPending}
+                      />
+                    </div>
+                  )
+                }
+
+                // Show normal editor
+                return (
+                  <PostContentEditor
+                    content={editContent}
+                    onChange={(newValue) => {
+                      setEditContent(newValue)
+                      // Update draft if callback provided
+                      if (onDraftUpdate && draftPost) {
+                        // If post has platform-specific texts, update only the selected platform's text
+                        let platformTexts: Record<string, string> | undefined
+                        if (draftPost.platformTexts && Object.keys(draftPost.platformTexts).length > 0) {
+                          const selectedValue = selectedPlatformForView.get(draftPost.id)
+                          if (selectedValue) {
+                            const account = socialAccounts.find(acc => acc.id === selectedValue)
+                            const platformKey = account ? account.platform.toLowerCase() : selectedValue.toLowerCase()
+                            platformTexts = { ...draftPost.platformTexts }
+                            platformTexts[platformKey] = newValue
+                          }
+                        }
+                        
+                        onDraftUpdate({ 
+                          content: { ...draftPost.content, text: newValue, mediaUrls: currentMediaUrls },
+                          platformTexts: platformTexts
+                        })
                       }
-                    }
-                    
-                    onDraftUpdate({ 
-                      content: { ...draftPost.content, text: newValue, mediaUrls: currentMediaUrls },
-                      platformTexts: platformTexts
-                    })
-                  }
-                }}
-                maxLength={3000}
-                placeholder="Post content..."
-              />
+                    }}
+                    maxLength={3000}
+                    placeholder="Post content..."
+                    isGenerating={isGenerating && !isRefiningText}
+                  />
+                )
+              })()}
 
               {/* Media Carousel - Always show in compose mode, or when there's media */}
-              {(mode === 'compose' || currentMediaUrls.length > 0 || newMediaFiles.length > 0) && (
-                <MediaCarousel
-                  mediaUrls={keptMediaUrls}
-                  newMediaFiles={newMediaFiles}
-                  onMediaUrlsChange={(urls) => {
-                    setKeptMediaUrls(urls)
-                    if (mode === 'compose' && onDraftUpdate && draftPost) {
-                      onDraftUpdate({ 
-                        content: { ...draftPost.content, mediaUrls: urls }
-                      })
-                    }
-                  }}
-                  onNewMediaFilesChange={setNewMediaFiles}
-                  onMediaClick={(urls, index) => {
-                    setSelectedMediaUrls(urls)
-                    setSelectedMediaIndex(index)
-                  }}
-                  onAddMedia={() => setMediaSelectionDialogOpen(true)}
-                  isEditing={true}
-                  alwaysShow={mode === 'compose'}
-                />
-              )}
+              {(mode === 'compose' || currentMediaUrls.length > 0 || newMediaFiles.length > 0) && (() => {
+                const postId = post?.id || draftPost?.id || 'draft-preview'
+                const currentRefinementMode = refinementModes.get(postId)
+                const isImageRefinementMode = currentRefinementMode === 'image'
+                const selectedImageUrl = selectedImageForRefinement.get(postId)?.original
+                
+                return (
+                  <MediaCarousel
+                    mediaUrls={keptMediaUrls}
+                    newMediaFiles={newMediaFiles}
+                    onMediaUrlsChange={(urls) => {
+                      setKeptMediaUrls(urls)
+                      if (mode === 'compose' && onDraftUpdate && draftPost) {
+                        onDraftUpdate({ 
+                          content: { ...draftPost.content, mediaUrls: urls }
+                        })
+                      }
+                    }}
+                    onNewMediaFilesChange={setNewMediaFiles}
+                    onMediaClick={(urls, index) => {
+                      setSelectedMediaUrls(urls)
+                      setSelectedMediaIndex(index)
+                    }}
+                    onAddMedia={() => setMediaSelectionDialogOpen(true)}
+                    isEditing={true}
+                    alwaysShow={mode === 'compose'}
+                    isImageRefinementMode={isImageRefinementMode}
+                    selectedImageForRefinement={selectedImageUrl}
+                    onSelectImageForRefinement={(imageUrl) => {
+                      const newSelection = new Map(selectedImageForRefinement)
+                      const existing = selectedImageForRefinement.get(postId)
+                      newSelection.set(postId, { original: imageUrl, refined: existing?.refined })
+                      setSelectedImageForRefinement(newSelection)
+                    }}
+                  />
+                )
+              })()}
 
               {/* Refine Section */}
-              {post && (
+              {(post || mode === 'compose') && (
                 <RefineSection
-                  postId={post.id}
+                  postId={post?.id || draftPost?.id || 'draft-preview'}
                   content={editContent}
                   mediaUrls={currentMediaUrls}
-                  refinementMode={refinementModes.get(post.id) || 'text'}
-                  aiPrompt={aiPrompts.get(post.id) || ''}
-                  isGenerating={isGeneratingAI.get(post.id) || false}
+                  refinementMode={refinementModes.get(post?.id || draftPost?.id || 'draft-preview') || 'text'}
+                  aiPrompt={aiPrompts.get(post?.id || draftPost?.id || 'draft-preview') || ''}
+                  isGenerating={isGeneratingAI.get(post?.id || draftPost?.id || 'draft-preview') || false}
+                  mode={mode}
                   onRefinementModeChange={(mode) => {
+                    const postId = post?.id || draftPost?.id || 'draft-preview'
                     const newModes = new Map(refinementModes)
-                    newModes.set(post.id, mode)
+                    newModes.set(postId, mode)
                     setRefinementModes(newModes)
+                    
+                    // Auto-select first image if none selected when switching to image mode
+                    if (mode === 'image' && !selectedImageForRefinement.get(postId)) {
+                      const firstImageUrl = currentMediaUrls.find(url => {
+                        const pathMatch = url.match(/\/o\/(.+?)(\?|$)/) || url.match(/storage\.googleapis\.com\/(.+?)(\?|$)/)
+                        const path = pathMatch ? decodeURIComponent(pathMatch[1]) : url
+                        return /\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i.test(path) || 
+                               /\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i.test(url) || 
+                               url.includes('image') ||
+                               url.includes('generated-image')
+                      })
+                      if (firstImageUrl) {
+                        const newSelection = new Map(selectedImageForRefinement)
+                        newSelection.set(postId, { original: firstImageUrl })
+                        setSelectedImageForRefinement(newSelection)
+                      }
+                    }
                   }}
                   onPromptChange={(prompt) => {
+                    const postId = post?.id || draftPost?.id || 'draft-preview'
                     const newPrompts = new Map(aiPrompts)
-                    newPrompts.set(post.id, prompt)
+                    newPrompts.set(postId, prompt)
                     setAiPrompts(newPrompts)
                   }}
                   onPromptSubmit={() => {
-                    const prompt = aiPrompts.get(post.id) || ''
+                    const postId = post?.id || draftPost?.id || 'draft-preview'
+                    const prompt = aiPrompts.get(postId) || ''
                     if (prompt.trim()) {
-                      handleAIPrompt(post.id, prompt)
+                      handleAIPrompt(postId, prompt)
                     }
+                  }}
+                  selectedImageForRefinement={selectedImageForRefinement.get(post?.id || draftPost?.id || 'draft-preview')}
+                  onImageSelectForRefinement={(imageUrl) => {
+                    const postId = post?.id || draftPost?.id || 'draft-preview'
+                    const newSelection = new Map(selectedImageForRefinement)
+                    const existing = selectedImageForRefinement.get(postId)
+                    newSelection.set(postId, { original: imageUrl, refined: existing?.refined })
+                    setSelectedImageForRefinement(newSelection)
                   }}
                 />
               )}
@@ -677,6 +1536,8 @@ export function ComposeCanvas({
                 publishMode={publishMode}
                 scheduledDate={scheduledDate}
                 scheduledTime={scheduledTime}
+                editDate={editDate}
+                editTime={editTime}
                 isSavingDraft={isSavingDraft}
                 isPosting={isPosting}
                 previewTheme={previewTheme}
@@ -686,6 +1547,15 @@ export function ComposeCanvas({
                 onSchedule={onSchedule}
                 onPublishModeChange={onPublishModeChange}
                 onPreviewThemeChange={setPreviewTheme}
+                onScheduledDateChange={onScheduledDateChange}
+                onScheduledTimeChange={onScheduledTimeChange}
+                onEditDateChange={setEditDate}
+                onEditTimeChange={setEditTime}
+                onDateTimeUpdate={(date, time) => {
+                  if (post) {
+                    handleDateTimeUpdate(post.id, date, time)
+                  }
+                }}
                 isLoadingDrafts={isLoadingDrafts}
               />
             </div>
@@ -694,26 +1564,45 @@ export function ComposeCanvas({
       </div>
 
       {/* Right Column: Phone Preview */}
-      {displayPost && (
-        <MobilePreview
-          post={mode === 'compose' ? {
-            ...(draftPost || displayPost),
-            content: {
-              ...(draftPost || displayPost).content,
-              text: editContent,
-              mediaUrls: currentMediaUrls
-            },
-            platforms: editPlatforms.length > 0 ? editPlatforms : (draftPost?.platforms || displayPost.platforms || []),
-            platformTexts: draftPost?.platformTexts || displayPost?.platformTexts
-          } : displayPost}
-          socialAccounts={socialAccounts}
-          selectedPlatformForView={selectedPlatformForView.get(displayPost?.id || '')}
-          theme={previewTheme}
-          onThemeChange={setPreviewTheme}
-          isVisible={previewVisible}
-          onToggleVisibility={() => setPreviewVisible(!previewVisible)}
-        />
-      )}
+      {displayPost && (() => {
+        const postId = post?.id || draftPost?.id || 'draft-preview'
+        const suggestions = textSuggestions.get(postId)
+        
+        // Build consolidated text from suggestions if available
+        // This shows all proposed changes (accepted + pending) in the preview
+        let previewText = editContent
+        if (suggestions && suggestions.chunks.length > 0) {
+          previewText = rebuildTextFromChunks(suggestions.chunks)
+        }
+        
+        return (
+          <MobilePreview
+            post={mode === 'compose' ? {
+              ...(draftPost || displayPost),
+              content: {
+                ...(draftPost || displayPost).content,
+                text: previewText,
+                mediaUrls: currentMediaUrls
+              },
+              platforms: (editPlatforms.length > 0 ? editPlatforms : (draftPost?.platforms || displayPost.platforms || [])) as ('x' | 'linkedin' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'reddit' | 'tiktok' | 'pinterest')[],
+              platformTexts: draftPost?.platformTexts || displayPost?.platformTexts
+            } as ScheduledPost : {
+              ...displayPost,
+              content: {
+                ...displayPost.content,
+                text: previewText,
+                mediaUrls: currentMediaUrls
+              }
+            }}
+            socialAccounts={socialAccounts}
+            selectedPlatformForView={selectedPlatformForView.get(displayPost?.id || '')}
+            theme={previewTheme}
+            onThemeChange={setPreviewTheme}
+            isVisible={previewVisible}
+            onToggleVisibility={() => setPreviewVisible(!previewVisible)}
+          />
+        )
+      })()}
 
       {/* Media Selection Dialog */}
       <MediaSelectionDialog

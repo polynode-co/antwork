@@ -3,7 +3,7 @@
 import React from 'react'
 import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { FileText, Play, X as XIcon, GripVertical } from 'lucide-react'
+import { FileText, Play, X as XIcon, GripVertical, Check } from 'lucide-react'
 import Image from 'next/image'
 import { getImageUrl } from '@/lib/image-utils'
 import { cn } from '@/lib/utils'
@@ -14,6 +14,9 @@ interface SortableMediaItemProps {
   isEditing?: boolean
   onRemove?: () => void
   onClick?: () => void
+  isImageRefinementMode?: boolean
+  isSelectedForRefinement?: boolean
+  onSelectForRefinement?: () => void
 }
 
 export function SortableMediaItem({ 
@@ -22,6 +25,9 @@ export function SortableMediaItem({
   isEditing = false,
   onRemove,
   onClick,
+  isImageRefinementMode = false,
+  isSelectedForRefinement = false,
+  onSelectForRefinement,
 }: SortableMediaItemProps) {
   const {
     attributes,
@@ -54,17 +60,26 @@ export function SortableMediaItem({
     <div ref={setNodeRef} style={style} className="relative group overflow-visible">
       <div 
         className={cn(
-          "w-24 h-24 rounded-lg border bg-gray-50 overflow-visible flex items-center justify-center relative transition-all duration-200 border-gray-300",
-          onClick && "cursor-pointer hover:border-gray-400 hover:bg-gray-100"
+          "w-24 h-24 rounded-lg border bg-gray-50 overflow-visible flex items-center justify-center relative transition-all duration-200",
+          isImageRefinementMode && isImage && isSelectedForRefinement
+            ? "border-2 border-palette-gold shadow-md ring-2 ring-palette-gold/20 bg-palette-gold/5"
+            : isImageRefinementMode && isImage
+            ? "border-2 border-gray-300 hover:border-gray-400 hover:bg-gray-100"
+            : "border border-gray-300",
+          isImage && (onClick || (isImageRefinementMode && onSelectForRefinement)) ? "cursor-pointer" : ""
         )}
         onClick={(e) => {
-          if (onClick && !(e.target as HTMLElement).closest('[data-drag-handle]')) {
+          if (isImageRefinementMode && isImage && onSelectForRefinement) {
+            e.preventDefault()
+            e.stopPropagation()
+            onSelectForRefinement()
+          } else if (onClick && !(e.target as HTMLElement).closest('[data-drag-handle]')) {
             onClick()
           }
         }}
       >
         {/* Drag handle - top left corner, shows on hover */}
-        {isEditing && (
+        {isEditing && !isImageRefinementMode && (
           <div
             {...attributes}
             {...listeners}
@@ -81,13 +96,22 @@ export function SortableMediaItem({
         )}
         
         {isImage ? (
-          <Image
-            src={imageUrl}
-            alt={`Media ${index + 1}`}
-            fill
-            className="object-cover rounded-lg pointer-events-none"
-            sizes="96px"
-          />
+          <>
+            <Image
+              src={imageUrl}
+              alt={`Media ${index + 1}`}
+              fill
+              className="object-cover rounded-lg pointer-events-none"
+              sizes="96px"
+            />
+            {isImageRefinementMode && isSelectedForRefinement && (
+              <div className="absolute inset-0 bg-palette-gold/20 flex items-center justify-center pointer-events-none z-20 rounded-lg">
+                <div className="bg-palette-gold rounded-full p-1.5">
+                  <Check className="w-4 h-4 text-white" />
+                </div>
+              </div>
+            )}
+          </>
         ) : isVideo ? (
           <div className="w-full h-full flex items-center justify-center">
             <Play className="h-8 w-8 text-gray-400" />
@@ -96,7 +120,7 @@ export function SortableMediaItem({
           <FileText className="h-8 w-8 text-gray-400" />
         )}
         
-        {isEditing && onRemove && (
+        {isEditing && onRemove && !isImageRefinementMode && (
           <button
             onClick={(e) => {
               e.stopPropagation()

@@ -36,8 +36,9 @@ export function PlatformSelector({
   onToggleAvailablePlatforms,
   canSelectPlatform,
 }: PlatformSelectorProps) {
+  // Only filter by account ID to allow multiple accounts from the same platform
   const availableAccounts = socialAccounts.filter(account => 
-    !platforms.includes(account.id) && !platforms.includes(account.platform)
+    !platforms.includes(account.id)
   )
 
   // Group platforms by platform type (like in review page)

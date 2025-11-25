@@ -30,6 +30,9 @@ interface MediaCarouselProps {
   onAddMedia: () => void
   isEditing?: boolean
   alwaysShow?: boolean // If true, always show the carousel even when empty (for compose mode)
+  isImageRefinementMode?: boolean
+  selectedImageForRefinement?: string
+  onSelectImageForRefinement?: (imageUrl: string) => void
 }
 
 export function MediaCarousel({
@@ -41,6 +44,9 @@ export function MediaCarousel({
   onAddMedia,
   isEditing = true,
   alwaysShow = false,
+  isImageRefinementMode = false,
+  selectedImageForRefinement,
+  onSelectImageForRefinement,
 }: MediaCarouselProps) {
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -89,22 +95,37 @@ export function MediaCarousel({
           onDragEnd={handleMediaDragEnd}
         >
           <SortableContext items={mediaUrls} strategy={horizontalListSortingStrategy}>
-            {mediaUrls.map((url, index) => (
-              <SortableMediaItem
-                key={url}
-                url={url}
-                index={index}
-                isEditing={isEditing}
-                onClick={() => {
-                  if (onMediaClick) {
-                    onMediaClick(mediaUrls, index)
-                  }
-                }}
-                onRemove={() => {
-                  onMediaUrlsChange(mediaUrls.filter((_, i) => i !== index))
-                }}
-              />
-            ))}
+            {mediaUrls.map((url, index) => {
+              const pathMatch = url.match(/\/o\/(.+?)(\?|$)/) || url.match(/storage\.googleapis\.com\/(.+?)(\?|$)/)
+              const path = pathMatch ? decodeURIComponent(pathMatch[1]) : url
+              const isImage = /\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i.test(path) || 
+                             /\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i.test(url) || 
+                             url.includes('image') ||
+                             url.includes('generated-image')
+              const isSelectedForRefinement = isImageRefinementMode && url === selectedImageForRefinement
+              
+              return (
+                <SortableMediaItem
+                  key={url}
+                  url={url}
+                  index={index}
+                  isEditing={isEditing && !isImageRefinementMode}
+                  onClick={() => {
+                    if (isImageRefinementMode && isImage && onSelectImageForRefinement) {
+                      onSelectImageForRefinement(url)
+                    } else if (onMediaClick) {
+                      onMediaClick(mediaUrls, index)
+                    }
+                  }}
+                  onRemove={() => {
+                    onMediaUrlsChange(mediaUrls.filter((_, i) => i !== index))
+                  }}
+                  isImageRefinementMode={isImageRefinementMode}
+                  isSelectedForRefinement={isSelectedForRefinement}
+                  onSelectForRefinement={isImage && onSelectImageForRefinement ? () => onSelectImageForRefinement(url) : undefined}
+                />
+              )
+            })}
           </SortableContext>
         </DndContext>
       )}

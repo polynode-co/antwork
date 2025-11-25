@@ -16,10 +16,14 @@ interface RefineSectionProps {
   onRefinementModeChange: (mode: 'text' | 'image') => void
   onPromptChange: (prompt: string) => void
   onPromptSubmit: () => void
+  selectedImageForRefinement?: { original: string, refined?: string }
+  onImageSelectForRefinement?: (imageUrl: string) => void
+  mode?: 'compose' | 'review' // Add mode prop to control visibility
 }
 
 export function RefineSection({
-  postId,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  postId: _postId,
   content,
   mediaUrls,
   refinementMode,
@@ -28,16 +32,23 @@ export function RefineSection({
   onRefinementModeChange,
   onPromptChange,
   onPromptSubmit,
+  selectedImageForRefinement,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  onImageSelectForRefinement: _onImageSelectForRefinement,
+  mode = 'review',
 }: RefineSectionProps) {
   const hasImages = mediaUrls.some(url => {
     const urlLower = url.toLowerCase()
     return urlLower.includes('.jpg') || urlLower.includes('.jpeg') || urlLower.includes('.png') || urlLower.includes('.webp') || urlLower.includes('image')
   })
 
+  // Show refine buttons in compose mode always, or in review mode when there's content
+  const shouldShowRefineButtons = mode === 'compose' || content.trim()
+
   return (
     <>
       {/* Refine Section */}
-      {content.trim() && (
+      {shouldShowRefineButtons && (
         <div className="flex items-center gap-2 text-xs text-gray-600">
           <span className="font-medium">Refine:</span>
           <div className="flex gap-1">
@@ -73,6 +84,14 @@ export function RefineSection({
 
       {/* AI Prompt Box */}
       <div className="relative group">
+        {/* Block overlay when in image refinement mode and no image is selected */}
+        {refinementMode === 'image' && !selectedImageForRefinement?.original && (
+          <div className="absolute inset-0 bg-white/90 backdrop-blur-sm rounded-lg z-10 flex items-center justify-center border-2 border-gray-200">
+            <div className="text-sm text-gray-600 font-medium">
+              Click an image above to select it for refinement
+            </div>
+          </div>
+        )}
         <Textarea
           placeholder="Enter a prompt to refine or regenerate this post content..."
           value={aiPrompt}
@@ -86,11 +105,11 @@ export function RefineSection({
             }
           }}
           className="min-h-[100px] resize-none border-2 border-gray-200 pr-14 bg-gray-100 focus:bg-gray-50 focus:border-palette-gold/60 rounded-xl shadow-md hover:shadow-lg focus:shadow-xl transition-all duration-300 placeholder:text-gray-400 text-gray-900 focus:ring-4 focus:ring-palette-gold/15"
-          disabled={isGenerating}
+          disabled={isGenerating || (refinementMode === 'image' && !selectedImageForRefinement?.original)}
         />
         <Button
           onClick={onPromptSubmit}
-          disabled={!aiPrompt.trim() || isGenerating}
+          disabled={!aiPrompt.trim() || isGenerating || (refinementMode === 'image' && !selectedImageForRefinement)}
           className="absolute right-3 bottom-3 h-10 w-10 rounded-full bg-gradient-to-br from-palette-gold via-palette-gold to-amber-600 hover:from-palette-gold/95 text-white border-0 p-0 flex items-center justify-center shadow-lg hover:shadow-xl disabled:opacity-50"
         >
           {isGenerating ? (

@@ -98,15 +98,15 @@ export function MobilePreview({
       <>
         {isVisible && (
           <div className="hidden lg:block flex-shrink-0 sticky top-0 transition-all duration-300 ml-16">
-            <div className="flex justify-end">
-              <div className="absolute left-0 top-1/2 -translate-x-1/2 z-20">
-                <div className="relative h-10 w-10 rounded-full bg-white border-gray-300 shadow-lg overflow-hidden">
+            <div className="flex justify-end relative">
+              <div className="absolute -left-16 top-1/2 -translate-y-1/2 z-20">
+                <div className="relative h-10 w-10 rounded-full bg-white border border-gray-300 shadow-lg overflow-hidden">
                   <button
                     onClick={onToggleVisibility}
                     className="w-full h-full hover:bg-gray-50 transition-colors flex items-center justify-center"
                     aria-label="Hide preview"
                   >
-                    <ChevronRight className="h-5 w-5 text-gray-700" />
+                    <ChevronRight className="h-5 w-5 text-gray-500" />
                   </button>
                 </div>
               </div>
@@ -124,13 +124,13 @@ export function MobilePreview({
         )}
         {!isVisible && (
           <div className="hidden lg:flex items-center justify-center fixed right-0 top-1/2 -translate-y-1/2 translate-x-1/2 z-20">
-            <div className="relative h-10 w-10 rounded-full bg-white border-gray-300 shadow-lg overflow-hidden">
+            <div className="relative h-10 w-10 rounded-full bg-white border border-gray-300 shadow-lg overflow-hidden">
               <button
                 onClick={onToggleVisibility}
                 className="w-full h-full hover:bg-gray-50 transition-colors flex items-center justify-center"
                 aria-label="Show preview"
               >
-                <ChevronLeft className="h-5 w-5 text-gray-700" />
+                <ChevronLeft className="h-5 w-5 text-gray-500" />
               </button>
             </div>
           </div>
@@ -167,15 +167,15 @@ export function MobilePreview({
     <>
       {isVisible && (
         <div className="hidden lg:block flex-shrink-0 sticky top-0 transition-all duration-300 ml-16">
-          <div className="flex justify-end">
-            <div className="absolute left-0 top-1/2 -translate-x-1/2 z-20">
-              <div className="relative h-10 w-10 rounded-full bg-white border-gray-300 shadow-lg overflow-hidden">
+          <div className="flex justify-end relative">
+            <div className="absolute -left-16 top-1/2 -translate-y-1/2 z-20">
+              <div className="relative h-10 w-10 rounded-full bg-white border border-gray-300 shadow-lg overflow-hidden">
                 <button
                   onClick={onToggleVisibility}
                   className="w-full h-full hover:bg-gray-50 transition-colors flex items-center justify-center"
                   aria-label="Hide preview"
                 >
-                  <ChevronRight className="h-5 w-5 text-gray-700" />
+                  <ChevronRight className="h-5 w-5 text-gray-500" />
                 </button>
               </div>
             </div>
@@ -183,7 +183,7 @@ export function MobilePreview({
               currentAccount={account}
               selectedAccounts={[]}
               hideSidebar={true}
-              hideThemeToggle={true}
+              hideThemeToggle={false}
               theme={theme}
               toggleTheme={handleToggleTheme}
               onPlatformChange={() => {}}
@@ -195,13 +195,13 @@ export function MobilePreview({
       )}
       {!isVisible && (
         <div className="hidden lg:flex items-center justify-center fixed right-0 top-1/2 -translate-y-1/2 translate-x-1/2 z-20">
-          <div className="relative h-10 w-10 rounded-full bg-white border-gray-300 shadow-lg overflow-hidden">
+          <div className="relative h-10 w-10 rounded-full bg-white border border-gray-300 shadow-lg overflow-hidden">
             <button
               onClick={onToggleVisibility}
               className="w-full h-full hover:bg-gray-50 transition-colors flex items-center justify-center"
               aria-label="Show preview"
             >
-              <ChevronLeft className="h-5 w-5 text-gray-700" />
+              <ChevronLeft className="h-5 w-5 text-gray-500" />
             </button>
           </div>
         </div>

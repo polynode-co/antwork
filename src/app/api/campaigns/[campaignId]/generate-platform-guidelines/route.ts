@@ -347,7 +347,7 @@ Generate the optimized guidelines for ${platformName} that maintain strict brand
       } catch (finalParseError) {
         // Last resort: try to extract what we can from the partial JSON
         // Look for completed key-value pairs
-        const partialGuidelines: any = {};
+        const partialGuidelines: PlatformGuidelines = {};
         
         // Try to extract toneOfVoice array
         const toneMatch = jsonText.match(/"toneOfVoice"\s*:\s*\[([^\]]*)\]/);

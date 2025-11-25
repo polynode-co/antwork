@@ -388,7 +388,8 @@ export interface CreateCampaignData {
 }
 
 export interface CreateScheduledPostData {
-  campaignId: string;
+  workspaceId: string;
+  campaignId: string | null;
   content: ScheduledPost['content'];
   scheduledFor: Date;
   platforms: ScheduledPost['platforms'];
