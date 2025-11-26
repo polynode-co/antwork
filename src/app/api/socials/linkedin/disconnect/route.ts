@@ -22,6 +22,51 @@ export async function POST(request: NextRequest) {
       .get();
 
     if (!snapshot.empty) {
+      // Revoke tokens with LinkedIn before deleting from our database
+      const revokePromises = snapshot.docs.map(async (docSnap) => {
+        const accountData = docSnap.data();
+        const accessToken = accountData.accessToken;
+        const refreshToken = accountData.refreshToken;
+        
+        if (accessToken) {
+          try {
+            await fetch('https://www.linkedin.com/oauth/v2/revoke', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+              },
+              body: new URLSearchParams({
+                token: accessToken,
+                client_id: process.env.LINKEDIN_CLIENT_ID || '',
+                client_secret: process.env.LINKEDIN_CLIENT_SECRET || '',
+              }),
+            });
+          } catch (error) {
+            console.error('Failed to revoke LinkedIn access token:', error);
+          }
+        }
+        
+        if (refreshToken) {
+          try {
+            await fetch('https://www.linkedin.com/oauth/v2/revoke', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+              },
+              body: new URLSearchParams({
+                token: refreshToken,
+                client_id: process.env.LINKEDIN_CLIENT_ID || '',
+                client_secret: process.env.LINKEDIN_CLIENT_SECRET || '',
+              }),
+            });
+          } catch (error) {
+            console.error('Failed to revoke LinkedIn refresh token:', error);
+          }
+        }
+      });
+
+      await Promise.all(revokePromises);
+
       // Delete all LinkedIn accounts for this user using batch
       const batch = adminDb.batch();
       snapshot.docs.forEach((docSnap) => {

@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react'
 import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { FileText, Play, X as XIcon, GripVertical, Check } from 'lucide-react'
+import { FileText, Play, X as XIcon, GripVertical, Check, Eye } from 'lucide-react'
 import Image from 'next/image'
 import { getImageUrl } from '@/lib/image-utils'
 import { cn } from '@/lib/utils'
@@ -115,116 +115,153 @@ export function SortableMediaItem({
     <div ref={setNodeRef} style={style} className="relative group overflow-visible">
       <div 
         className={cn(
-          "w-24 h-24 rounded-lg border bg-gray-50 overflow-visible flex items-center justify-center relative transition-all duration-200",
+          "w-24 h-24 rounded-lg border overflow-hidden relative transition-all duration-200",
           isImageRefinementMode && isImage && isSelectedForRefinement
             ? "border-2 border-palette-gold shadow-md ring-2 ring-palette-gold/20 bg-palette-gold/5"
             : isImageRefinementMode && isImage
             ? "border-2 border-gray-300 hover:border-gray-400 hover:bg-gray-100"
             : "border border-gray-300",
+          !isImage && !isVideo ? "bg-gray-50 flex items-center justify-center" : "",
           isImage && (onClick || (isImageRefinementMode && onSelectForRefinement)) ? "cursor-pointer" : ""
         )}
         onClick={(e) => {
+          // Don't handle click if clicking on drag handle, remove button, or preview button
+          if ((e.target as HTMLElement).closest('[data-drag-handle]') ||
+              (e.target as HTMLElement).closest('[data-remove-button]') ||
+              (e.target as HTMLElement).closest('[data-preview-button]')) {
+            return
+          }
+          
+          // In image refinement mode, clicking an image selects it for refinement
           if (isImageRefinementMode && isImage && onSelectForRefinement) {
             e.preventDefault()
             e.stopPropagation()
             onSelectForRefinement()
-          } else if (onClick && !(e.target as HTMLElement).closest('[data-drag-handle]')) {
+          } else if (isImage && onClick) {
+            // For images, always allow preview click (when not in image refinement mode)
+            // Prevent default and stop propagation to ensure click works with DndContext
+            e.preventDefault()
+            e.stopPropagation()
             onClick()
           }
         }}
       >
-        {/* Drag handle - top left corner, shows on hover */}
-        {isEditing && !isImageRefinementMode && (
-          <div
-            {...attributes}
-            {...listeners}
-            data-drag-handle
-            className="absolute top-0 left-0 z-20 w-6 h-6 bg-gray-800/70 hover:bg-gray-800 flex items-center justify-center cursor-grab active:cursor-grabbing rounded-tl-lg pointer-events-auto opacity-0 group-hover:opacity-100 transition-opacity"
-            title="Drag to reorder"
-            style={{ touchAction: 'none' }}
-            onClick={(e) => {
-              e.stopPropagation()
-            }}
-          >
-            <GripVertical className="h-3 w-3 text-white" />
-          </div>
-        )}
-        
-        {isImage ? (
-          <>
-            <Image
-              src={imageUrl}
-              alt={`Media ${index + 1}`}
-              fill
-              className="object-cover rounded-lg pointer-events-none"
-              sizes="96px"
-            />
-            {isImageRefinementMode && isSelectedForRefinement && (
-              <div className="absolute inset-0 bg-palette-gold/20 flex items-center justify-center pointer-events-none z-20 rounded-lg">
-                <div className="bg-palette-gold rounded-full p-1.5">
-                  <Check className="w-4 h-4 text-white" />
-                </div>
-              </div>
-            )}
-          </>
-        ) : isVideo ? (
-          <div className="relative w-full h-full rounded-lg overflow-hidden">
-            {isLoadingVideo ? (
-              <div className="w-full h-full flex items-center justify-center bg-gray-100">
-                <Play className="h-8 w-8 text-gray-400 animate-pulse" />
-              </div>
-            ) : (
-              <>
-                <video
-                  src={videoUrl}
-                  className="w-full h-full object-cover"
-                  preload="metadata"
-                  muted
-                  playsInline
-                  crossOrigin="anonymous"
-                  onError={(e) => {
-                    // Fallback to play icon if video fails to load
-                    const target = e.target as HTMLVideoElement
-                    console.error('Video load error in carousel:', {
-                      error: target.error,
-                      videoUrl,
-                      originalUrl: url
-                    })
-                    target.style.display = 'none'
-                    const fallback = target.parentElement?.querySelector('.video-fallback')
-                    if (fallback) {
-                      (fallback as HTMLElement).style.display = 'flex'
-                    }
-                  }}
-                />
-                <div className="video-fallback absolute inset-0 flex items-center justify-center bg-gray-100" style={{ display: 'none' }}>
-                  <Play className="h-8 w-8 text-gray-400" />
-                </div>
-                {/* Play icon overlay */}
-                <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                  <div className="bg-black/30 rounded-full p-2">
-                    <Play className="h-6 w-6 text-white fill-white" />
+        <div className="absolute inset-0">
+          {isImage ? (
+            <>
+              <Image
+                src={imageUrl}
+                alt={`Media ${index + 1}`}
+                fill
+                className="object-cover pointer-events-none rounded-lg"
+                sizes="96px"
+                style={{ borderRadius: '0.5rem' }}
+              />
+              {isImageRefinementMode && isSelectedForRefinement && (
+                <div className="absolute inset-0 bg-palette-gold/20 flex items-center justify-center pointer-events-none z-20">
+                  <div className="bg-palette-gold rounded-full p-1.5">
+                    <Check className="w-4 h-4 text-white" />
                   </div>
                 </div>
-              </>
-            )}
-          </div>
-        ) : (
-          <FileText className="h-8 w-8 text-gray-400" />
-        )}
-        
-        {isEditing && onRemove && !isImageRefinementMode && (
-          <button
-            onClick={(e) => {
-              e.stopPropagation()
-              onRemove()
-            }}
-            className="absolute -top-2 -right-2 w-6 h-6 bg-red-500 text-white rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity shadow-lg z-10"
-          >
-            <XIcon className="h-4 w-4" />
-          </button>
-        )}
+              )}
+            </>
+          ) : isVideo ? (
+            <div className="absolute inset-0">
+              {isLoadingVideo ? (
+                <div className="absolute inset-0 flex items-center justify-center bg-gray-100">
+                  <Play className="h-8 w-8 text-gray-400 animate-pulse" />
+                </div>
+              ) : (
+                <>
+                  <video
+                    src={videoUrl}
+                    className="absolute inset-0 w-full h-full object-cover rounded-lg"
+                    style={{ borderRadius: '0.5rem' }}
+                    preload="metadata"
+                    muted
+                    playsInline
+                    crossOrigin="anonymous"
+                    onError={(e) => {
+                      // Fallback to play icon if video fails to load
+                      const target = e.target as HTMLVideoElement
+                      console.error('Video load error in carousel:', {
+                        error: target.error,
+                        videoUrl,
+                        originalUrl: url
+                      })
+                      target.style.display = 'none'
+                      const fallback = target.parentElement?.querySelector('.video-fallback')
+                      if (fallback) {
+                        (fallback as HTMLElement).style.display = 'flex'
+                      }
+                    }}
+                  />
+                  <div className="video-fallback absolute inset-0 flex items-center justify-center bg-gray-100 rounded-lg" style={{ display: 'none' }}>
+                    <Play className="h-8 w-8 text-gray-400" />
+                  </div>
+                  {/* Play icon overlay */}
+                  <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                    <div className="bg-black/30 rounded-full p-2">
+                      <Play className="h-6 w-6 text-white fill-white" />
+                    </div>
+                  </div>
+                </>
+              )}
+            </div>
+          ) : (
+            <FileText className="h-8 w-8 text-gray-400" />
+          )}
+        </div>
       </div>
+      
+      {/* Drag handle - always visible when editing and not in image refinement mode - positioned relative to outer wrapper */}
+      {isEditing && !isImageRefinementMode && (
+        <div
+          {...attributes}
+          {...listeners}
+          data-drag-handle
+          className="absolute top-0 left-0 z-20 w-6 h-6 bg-gray-800/70 hover:bg-gray-800 flex items-center justify-center cursor-grab active:cursor-grabbing rounded-br-lg pointer-events-auto"
+          title="Drag to reorder"
+          style={{ touchAction: 'none' }}
+          onClick={(e) => {
+            e.stopPropagation()
+          }}
+        >
+          <GripVertical className="h-3 w-3 text-white" />
+        </div>
+      )}
+      
+      {/* Remove button - show in both normal and image refinement mode - positioned relative to outer wrapper */}
+      {isEditing && onRemove && (
+        <button
+          data-remove-button
+          onClick={(e) => {
+            e.stopPropagation()
+            e.preventDefault()
+            onRemove()
+          }}
+          className="absolute -top-2 -right-2 w-6 h-6 bg-red-500 text-white rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity shadow-lg z-10"
+          title="Remove image"
+        >
+          <XIcon className="h-4 w-4" />
+        </button>
+      )}
+      
+      {/* Preview button - show in image refinement mode for images - positioned relative to outer wrapper */}
+      {isImageRefinementMode && isImage && onClick && (
+        <button
+          data-preview-button
+          onClick={(e) => {
+            e.stopPropagation()
+            e.preventDefault()
+            onClick()
+          }}
+          className="absolute -top-2 -left-2 w-6 h-6 bg-blue-500 text-white rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity shadow-lg z-10"
+          title="Preview image"
+        >
+          <Eye className="h-4 w-4" />
+        </button>
+      )}
     </div>
   )
 }
