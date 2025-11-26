@@ -199,7 +199,22 @@ export function ComposeCanvas({
       const hasVideoExtension = /\.(mp4|mov|avi|wmv|flv|webm|mkv|m4v|3gp)(\?|$)/i.test(url)
       return type === 'video' || hasVideoExtension
     }) || newFiles.some(file => {
-      return file.file.type.startsWith('video/')
+      // Check file.type property first (set when workspace media is selected)
+      if (file.type === 'video') return true
+      
+      // Check file.file.type for local uploads
+      if (file.file?.type?.startsWith('video/')) return true
+      
+      // Check firebaseUrl or preview URL for video detection (workspace media)
+      const urlToCheck = file.firebaseUrl || file.preview
+      if (urlToCheck && (urlToCheck.startsWith('http') || urlToCheck.startsWith('https'))) {
+        const urlWithoutQuery = urlToCheck.split('?')[0]
+        const type = detectMediaTypeFromPath(urlWithoutQuery)
+        const hasVideoExtension = /\.(mp4|mov|avi|wmv|flv|webm|mkv|m4v|3gp)(\?|$)/i.test(urlToCheck)
+        return type === 'video' || hasVideoExtension
+      }
+      
+      return false
     })
     
     return hasVideos
@@ -281,33 +296,100 @@ export function ComposeCanvas({
       const blobUrls = draftMediaUrls.filter(url => url.startsWith('blob:'))
       const firebaseUrls = draftMediaUrls.filter(url => !url.startsWith('blob:') && (url.startsWith('http') || url.startsWith('https')))
       
-      // Determine which Firebase URLs are in keptMediaUrls (existing saved media) vs newMediaFiles (newly added workspace media)
-      // Firebase URLs that are already in keptMediaUrls should stay there
-      // Firebase URLs that are in newMediaFiles (as firebaseUrl property) should stay in newMediaFiles
-      setKeptMediaUrls(prevKept => {
-        // Keep only Firebase URLs that are already in keptMediaUrls or are not in newMediaFiles
-        const newMediaFirebaseUrls = new Set(newMediaFilesRef.current.map(f => f.firebaseUrl).filter(Boolean))
-        return firebaseUrls.filter(url => prevKept.includes(url) || !newMediaFirebaseUrls.has(url))
+      // Helper to normalize URLs for comparison (remove query params and fragments)
+      const normalizeUrl = (url: string) => url.split('?')[0].split('#')[0]
+      
+      // Get current state values
+      const currentNewMediaFiles = newMediaFilesRef.current
+      const currentKeptMediaUrls = keptMediaUrlsRef.current
+      
+      // Build sets of normalized URLs that are in newMediaFiles (check both firebaseUrl and preview)
+      const newMediaFirebaseUrls = new Set(
+        currentNewMediaFiles
+          .map(f => f.firebaseUrl)
+          .filter((url): url is string => !!url)
+          .map(normalizeUrl)
+      )
+      const newMediaPreviews = new Set(
+        currentNewMediaFiles
+          .map(f => f.preview)
+          .filter((url): url is string => !!url && (url.startsWith('http') || url.startsWith('https')))
+          .map(normalizeUrl)
+      )
+      
+      // Determine which Firebase URLs should be in keptMediaUrls vs newMediaFiles
+      // Compute keptMediaUrls first: URLs that are already kept OR new URLs not in newMediaFiles
+      const updatedKeptMediaUrls = firebaseUrls.filter(url => {
+        const normalizedUrl = normalizeUrl(url)
+        // Keep if already in keptMediaUrls (check normalized)
+        if (currentKeptMediaUrls.some(kept => normalizeUrl(kept) === normalizedUrl)) return true
+        // Exclude if in newMediaFiles (check both firebaseUrl and preview, normalized)
+        if (newMediaFirebaseUrls.has(normalizedUrl) || newMediaPreviews.has(normalizedUrl)) return false
+        // Otherwise include (new URL not yet categorized)
+        return true
       })
+      
+      // Update keptMediaUrls
+      setKeptMediaUrls(updatedKeptMediaUrls)
       
       // Sync newMediaFiles with both blob URLs and Firebase URLs that are newly added workspace media
       setNewMediaFiles(prevFiles => {
+        // Normalize URLs for comparison
+        const normalizedBlobUrls = new Set(blobUrls.map(normalizeUrl))
+        const normalizedFirebaseUrls = new Set(firebaseUrls.map(normalizeUrl))
+        const normalizedKeptUrls = new Set(updatedKeptMediaUrls.map(normalizeUrl))
+        
         // Keep existing MediaFile objects that match URLs in draft (both blob and Firebase)
+        // Also preserve Firebase URLs in newMediaFiles even if they're not in draft (they're workspace media that was just selected)
         const existingFiles = prevFiles.filter(f => {
           const preview = f.preview
           const firebaseUrl = f.firebaseUrl
-          return (preview && (blobUrls.includes(preview) || firebaseUrls.includes(preview))) ||
-                 (firebaseUrl && firebaseUrls.includes(firebaseUrl))
+          
+          // Always keep blob URLs
+          if (preview && preview.startsWith('blob:')) {
+            const normalizedPreview = normalizeUrl(preview)
+            if (normalizedBlobUrls.has(normalizedPreview)) {
+              return true
+            }
+          }
+          
+          // Keep Firebase URLs that match draft URLs
+          if (firebaseUrl || (preview && preview.startsWith('http'))) {
+            const urlToCheck = firebaseUrl || preview
+            if (urlToCheck) {
+              const normalized = normalizeUrl(urlToCheck)
+              if (normalizedFirebaseUrls.has(normalized)) {
+                return true
+              }
+            }
+          }
+          
+          // Preserve Firebase URLs in newMediaFiles even if not in draft (workspace media that was just selected)
+          // This prevents them from being removed when handleDraftUpdate ignores them
+          if (firebaseUrl && !preview?.startsWith('blob:')) {
+            // This is a Firebase URL from workspace media - keep it
+            return true
+          }
+          
+          return false
         })
         
         // Find URLs in draft that don't have corresponding MediaFile objects
-        const existingPreviews = new Set(existingFiles.map(f => f.preview).filter(Boolean))
-        const existingFirebaseUrls = new Set(existingFiles.map(f => f.firebaseUrl).filter(Boolean))
-        
-        const newBlobUrls = blobUrls.filter(url => !existingPreviews.has(url))
-        const newFirebaseUrls = firebaseUrls.filter(url => 
-          !existingPreviews.has(url) && !existingFirebaseUrls.has(url) && !keptMediaUrlsRef.current.includes(url)
+        const existingPreviews = new Set(
+          existingFiles.map(f => f.preview).filter((url): url is string => !!url).map(normalizeUrl)
         )
+        const existingFirebaseUrls = new Set(
+          existingFiles.map(f => f.firebaseUrl).filter((url): url is string => !!url).map(normalizeUrl)
+        )
+        
+        const newBlobUrls = blobUrls.filter(url => !existingPreviews.has(normalizeUrl(url)))
+        // Use computed keptMediaUrls instead of ref to avoid race conditions
+        const newFirebaseUrls = firebaseUrls.filter(url => {
+          const normalized = normalizeUrl(url)
+          return !existingPreviews.has(normalized) && 
+                 !existingFirebaseUrls.has(normalized) && 
+                 !normalizedKeptUrls.has(normalized)
+        })
         
           // Create placeholder MediaFile objects for new URLs
           const newPlaceholderFiles: MediaFile[] = [
@@ -349,7 +431,9 @@ export function ComposeCanvas({
             })
           ]
           
-          // Only return empty array if draft has no media at all
+          // If draft has no media, clean up blob URLs but preserve Firebase URLs from workspace media
+          // Firebase URLs in newMediaFiles represent workspace media that was just selected
+          // and may not be in draftPost.mediaUrls because handleDraftUpdate ignores them
           if (draftMediaUrls.length === 0) {
             // Clean up blob URLs to prevent memory leaks
             prevFiles.forEach(file => {
@@ -357,7 +441,9 @@ export function ComposeCanvas({
                 URL.revokeObjectURL(file.preview)
               }
             })
-            return []
+            // Return existingFiles which includes preserved Firebase URLs
+            // existingFiles already contains Firebase URLs due to the preservation logic above
+            return existingFiles
           }
           
           return [...existingFiles, ...newPlaceholderFiles]
@@ -1382,20 +1468,34 @@ export function ComposeCanvas({
   }
 
   // In compose mode, use keptMediaUrls or draftPost media, otherwise use post media
-  // Also include blob URLs from newMediaFiles for preview
+  // Also include blob URLs and Firebase URLs from newMediaFiles for preview
   const currentMediaUrls = React.useMemo(() => {
+    // Helper to normalize URLs for comparison (remove query params and fragments)
+    const normalizeUrl = (url: string) => url.split('?')[0].split('#')[0]
+    
     const baseUrls = mode === 'compose' 
       ? (keptMediaUrls.length > 0 ? keptMediaUrls : (draftPost?.content?.mediaUrls || []))
       : (editingPost?.id === displayPost?.id && keptMediaUrls.length > 0
           ? keptMediaUrls
           : (displayPost?.content?.mediaUrls || []))
     
-    // Add blob URLs from newMediaFiles for preview (these are temporary until uploaded)
+    // Add blob URLs and Firebase URLs from newMediaFiles for preview
+    // Blob URLs are temporary until uploaded, Firebase URLs are workspace media that was just selected
     const blobUrls = newMediaFiles
       .map(f => f.preview)
       .filter((url): url is string => !!url && url.startsWith('blob:'))
     
-    return [...baseUrls, ...blobUrls]
+    const firebaseUrlsFromNewFiles = newMediaFiles
+      .map(f => f.firebaseUrl || (f.preview && f.preview.startsWith('http') ? f.preview : null))
+      .filter((url): url is string => !!url && (url.startsWith('http') || url.startsWith('https')))
+    
+    // Combine base URLs with new media, avoiding duplicates using normalized URLs
+    const normalizedBaseUrls = new Set(baseUrls.map(normalizeUrl))
+    const uniqueFirebaseUrls = firebaseUrlsFromNewFiles.filter(url => 
+      !normalizedBaseUrls.has(normalizeUrl(url))
+    )
+    
+    return [...baseUrls, ...uniqueFirebaseUrls, ...blobUrls]
   }, [mode, keptMediaUrls, draftPost?.content?.mediaUrls, editingPost?.id, displayPost?.id, displayPost?.content?.mediaUrls, newMediaFiles])
 
   // If no post in review mode, show empty state
@@ -1580,9 +1680,21 @@ export function ComposeCanvas({
                 const isImageRefinementMode = currentRefinementMode === 'image'
                 const selectedImageUrl = selectedImageForRefinement.get(postId)?.original
                 
+                // Filter out URLs from keptMediaUrls that are already in newMediaFiles to prevent duplication
+                const normalizeUrl = (url: string) => url.split('?')[0].split('#')[0]
+                const newMediaUrlsSet = new Set(
+                  newMediaFiles
+                    .map(f => f.firebaseUrl || (f.preview && f.preview.startsWith('http') ? f.preview : null))
+                    .filter((url): url is string => !!url && (url.startsWith('http') || url.startsWith('https')))
+                    .map(normalizeUrl)
+                )
+                const filteredKeptMediaUrls = keptMediaUrls.filter(url => 
+                  !newMediaUrlsSet.has(normalizeUrl(url))
+                )
+                
                 return (
                   <MediaCarousel
-                    mediaUrls={keptMediaUrls}
+                    mediaUrls={filteredKeptMediaUrls}
                     newMediaFiles={newMediaFiles}
                     onMediaUrlsChange={(urls) => {
                       setKeptMediaUrls(urls)

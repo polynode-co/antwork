@@ -231,3 +231,6 @@ my_env.tfvars
 .env
 .requirements.txt
 .ruff_cachestripe-price-ids.json
+
+# Test account credentials (sensitive)
+scripts/review-test-accounts-credentials.json

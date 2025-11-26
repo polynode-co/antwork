@@ -79,13 +79,6 @@ export async function publishToYouTube(account: SocialAccount, post: ScheduledPo
 
       const path = decodeURIComponent(pathMatch[1]);
       
-      // Check if this is a video file using centralized detection
-      const isVideo = isPathMediaType(path, 'video');
-      if (!isVideo) {
-        console.log(`Skipping non-video file: ${path}`);
-        continue;
-      }
-
       // Download from Firebase Storage to verify it exists and get metadata
       const bucket = admin.storage().bucket();
       const file = bucket.file(path);
@@ -96,7 +89,19 @@ export async function publishToYouTube(account: SocialAccount, post: ScheduledPo
         continue;
       }
 
+      // Get metadata to check content type (files may not have extensions)
       const [metadata] = await file.getMetadata();
+      
+      // Check if this is a video file using both path detection and metadata contentType
+      const isVideoFromPath = isPathMediaType(path, 'video');
+      const isVideoFromContentType = metadata.contentType?.startsWith('video/') ?? false;
+      const isVideo = isVideoFromPath || isVideoFromContentType;
+      
+      if (!isVideo) {
+        console.log(`Skipping non-video file: ${path} (contentType: ${metadata.contentType || 'unknown'})`);
+        continue;
+      }
+
       const extension = path.split('.').pop();
       const contentType = resolveMediaContentType(metadata.contentType, extension, true);
 
