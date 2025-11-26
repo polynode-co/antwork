@@ -1157,6 +1157,9 @@ export default function CampaignReviewPage() {
 
       // Refine or generate text
       if (refineText || !isRefinement) {
+        // Extract media URLs from post (filter out blob URLs if any)
+        const postMediaUrls = post.content.mediaUrls?.filter(url => !url.startsWith('blob:')) || []
+        
         const response = await fetch('/api/posts/generate', {
           method: 'POST',
           headers: {
@@ -1172,6 +1175,7 @@ export default function CampaignReviewPage() {
             existingContent: isRefinement ? postText : undefined,
             refinementPrompt: isRefinement ? prompt : undefined,
             format: generateNewImage ? ['Text+Image'] : ['Text-only'],
+            mediaUrls: postMediaUrls.length > 0 ? postMediaUrls : undefined,
           })
         })
 
@@ -1360,10 +1364,10 @@ export default function CampaignReviewPage() {
           return newMap
         })
         toast.success('Refined image generated! Review and accept or discard it.')
-      } else if (refineText) {
-        // Text refinement - store suggestions for inline review
-        // Get the text for the currently selected platform
-        const postTextForRefinement = getPostText(post)
+      } else if (refineText || (!isRefinement && refinedText)) {
+        // Text refinement or new content generation - always store suggestions for inline review
+        // Get the text for the currently selected platform (or empty string for new content)
+        const postTextForRefinement = isRefinement ? getPostText(post) : (postText || '')
         const chunks = createTextDiff(postTextForRefinement, refinedText)
         
         // Get the selected platform to scope suggestions to that platform only
@@ -1443,47 +1447,30 @@ export default function CampaignReviewPage() {
           }
         }
         
-        toast.success('Text suggestions generated! Review and accept or reject changes.')
+        const message = isRefinement 
+          ? 'Text suggestions generated! Review and accept or reject changes.'
+          : 'AI content suggestions generated! Review and accept or reject changes.'
+        toast.success(message)
       } else {
-        // New content generation (not refinement) - save immediately
-        const updateResponse = await fetch('/api/posts/update', {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            postId: post.id,
-            content: {
-              text: refinedText,
-              ...(finalMediaUrls.length > 0 && { mediaUrls: finalMediaUrls })
-            },
-            scheduledFor: post.scheduledFor.toISOString(),
-            platforms: post.platforms,
-            userId: user.uid
-          })
+        // This else block should not be reached anymore since we handle both refinement and generation above
+        // But keeping it as fallback for edge cases
+        console.warn('Unexpected flow: neither refineText nor new content generation')
+        
+        // Clean up state in case of unexpected flow
+        setAiPrompts(prev => {
+          const newMap = new Map(prev)
+          newMap.delete(postId)
+          return newMap
         })
-
-        if (updateResponse.ok) {
-          await refreshPosts()
-          setAiPrompts(prev => {
-            const newMap = new Map(prev)
-            newMap.delete(postId)
-            return newMap
-          })
-          
-          // Clear refinement mode after successful completion
-          setRefinementModes(prev => {
-            const newModes = new Map(prev)
-            newModes.delete(postId)
-            return newModes
-          })
-          
-          if (newMediaFile) {
-            toast.success('Content and image generated successfully!')
-          } else {
-            toast.success('Post content updated with AI refinement!')
-          }
-        } else {
-          throw new Error('Failed to update post')
-        }
+        
+        // Clear refinement mode after completion
+        setRefinementModes(prev => {
+          const newModes = new Map(prev)
+          newModes.delete(postId)
+          return newModes
+        })
+        
+        toast.error('Unexpected flow encountered. Please try again.')
       }
     } catch (error) {
       console.error('Error processing AI request:', error)

@@ -24,7 +24,7 @@ import { Button } from '@/components/ui/button'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { Skeleton } from '@/components/ui/skeleton'
-import { ScheduledPost, Campaign, SocialAccount } from '@/types/database'
+import { ScheduledPost, Campaign, SocialAccount, PlatformError } from '@/types/database'
 import { 
   PostPlatformRow,
   getPlatformStatus,
@@ -66,10 +66,67 @@ const getStatusIcon = (post: ScheduledPost) => {
   }
   
   if (status === 'failed') {
+    // Collect all failed platform errors
+    const failedPlatforms: Array<{ platform: string; error: PlatformError }> = []
+    
+    if (post.platformStatus) {
+      Object.entries(post.platformStatus).forEach(([platform, platformStatus]) => {
+        if (typeof platformStatus === 'object' && platformStatus !== null && 'status' in platformStatus && platformStatus.status === 'failed') {
+          failedPlatforms.push({
+            platform,
+            error: platformStatus as PlatformError
+          })
+        } else if (platformStatus === 'failed') {
+          // Handle string 'failed' status - create a basic error object
+          failedPlatforms.push({
+            platform,
+            error: {
+              status: 'failed',
+              errorMessage: 'Failed to publish',
+              actionableAdvice: ''
+            }
+          })
+        }
+      })
+    }
+    
+    // Build tooltip content
+    let tooltipContent = ''
+    if (failedPlatforms.length > 0) {
+      const errorMessages = failedPlatforms.map(({ platform, error }) => {
+        const platformName = getPlatformDisplayName(platform)
+        const errorMsg = error.errorMessage || 'Failed to publish'
+        const advice = error.actionableAdvice || ''
+        
+        if (advice) {
+          return `${platformName}:\n${errorMsg}\n${advice}`
+        }
+        return `${platformName}: ${errorMsg}`
+      })
+      
+      tooltipContent = errorMessages.join('\n\n')
+    } else {
+      tooltipContent = 'Failed to publish'
+    }
+    
     return (
-      <div className="flex items-center justify-center w-8 h-8 rounded-full bg-red-100 group-hover:bg-red-200 transition-colors">
-        <AlertCircle className="h-5 w-5 text-red-600" />
-      </div>
+      <TooltipProvider>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <div className="flex items-center justify-center w-8 h-8 rounded-full bg-red-100 group-hover:bg-red-200 transition-colors cursor-help">
+              <AlertCircle className="h-5 w-5 text-red-600" />
+            </div>
+          </TooltipTrigger>
+          <TooltipContent 
+            side="right" 
+            className="max-w-xs bg-gray-900 text-white border-gray-700"
+          >
+            <div className="whitespace-pre-line text-xs">
+              {tooltipContent}
+            </div>
+          </TooltipContent>
+        </Tooltip>
+      </TooltipProvider>
     )
   }
   

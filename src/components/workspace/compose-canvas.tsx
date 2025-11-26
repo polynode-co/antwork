@@ -625,83 +625,86 @@ export function ComposeCanvas({
 
       const brandName = brandDna?.brandIdentity?.brandName || 'Brand'
       const postText = editContent
-      const isRefinement = postText.trim().length > 0
       const refinementMode = refinementModes.get(postId) || 'text'
       const hasExistingImages = currentMediaUrls.some(url => {
         const urlLower = url.toLowerCase()
         return urlLower.includes('.jpg') || urlLower.includes('.jpeg') || urlLower.includes('.png') || urlLower.includes('.webp') || urlLower.includes('image')
       })
 
-      const refineText = isRefinement && refinementMode === 'text'
-      const refineImage = isRefinement && hasExistingImages && refinementMode === 'image'
-      const generateNew = !isRefinement // Generate new content when there's no existing content
-      const generateNewImage = generateNew && refinementMode === 'image' // Generate image when in image mode with no content
+      // Always treat as refinement - no distinction between create and refine
+      // If there's no existing content, use empty string and the prompt as refinement instructions
+      const refineText = refinementMode === 'text'
+      const refineImage = hasExistingImages && refinementMode === 'image'
+      const generateNewImage = !postText.trim() && refinementMode === 'image' // Generate image when in image mode with no content
 
       let refinedText = postText
       let newMediaFile: MediaFile | undefined
 
-      // Generate new content (not refinement)
-      if (generateNew) {
-        const format = generateNewImage ? ['Text+Image'] : ['Text-only']
-        
-        const response = await fetch('/api/posts/generate', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            workspaceId,
-            brandName,
-            campaign: {
-              name: campaign?.name || 'General Content',
-              description: prompt, // Use prompt as campaign description for new content generation
-            },
-            format,
-          }),
-        })
-
-        if (!response.ok) {
-          const errorData = await response.json()
-          throw new Error(errorData.error || errorData.details || 'Failed to generate content')
-        }
-
-        const result = await response.json()
-        if (result.success && result.content) {
-          refinedText = result.content
-          
-          // Update content directly (not as suggestions since there's no original)
-          setEditContent(refinedText)
-          
-          // Update draft if in compose mode
-          if (mode === 'compose' && onDraftUpdate && draftPost) {
-            await onDraftUpdate({
-              content: { ...draftPost.content, text: refinedText }
-            })
-          }
-          
-          // Handle generated image if present
-          if (result.image?.base64Data) {
-            try {
-              newMediaFile = processBase64Image(result.image.base64Data, result.image.mimeType || 'image/png')
-            } catch (imageError) {
-              console.error('Error processing generated image:', imageError)
-              toast.error(`Failed to process generated image: ${imageError instanceof Error ? imageError.message : 'Unknown error'}`)
-            }
-          }
-          
-          // Clear prompt
-          setAiPrompts(prev => {
-            const newMap = new Map(prev)
-            newMap.delete(postId)
-            return newMap
-          })
-          
-          toast.success('AI content generated successfully!')
-        } else {
-          throw new Error('No content generated')
-        }
-      }
-
-      // Refine text
+      // Always use refinement API format - pass existingContent (even if empty) and refinementPrompt
       if (refineText) {
+        // First, collect Firebase URLs (already uploaded)
+        const firebaseUrls = [
+          ...keptMediaUrls.filter(url => !url.startsWith('blob:') && (url.startsWith('http://') || url.startsWith('https://'))),
+          ...currentMediaUrls.filter(url => !url.startsWith('blob:') && (url.startsWith('http://') || url.startsWith('https://'))),
+          ...newMediaFiles
+            .map(file => file.firebaseUrl)
+            .filter((url): url is string => !!url && (url.startsWith('http://') || url.startsWith('https://')))
+        ]
+        
+        // Upload files that don't have Firebase URLs yet (have blob URLs or File objects)
+        const filesToUpload = newMediaFiles.filter(file => !file.firebaseUrl && file.file)
+        const uploadedUrls: string[] = []
+        
+        if (filesToUpload.length > 0 && user?.uid) {
+          try {
+            toast.info(`Uploading ${filesToUpload.length} media file(s)...`)
+            const uploadPromises = filesToUpload.map(file => 
+              StorageService.uploadWorkspaceMedia(workspaceId, file.file)
+            )
+            const urls = await Promise.all(uploadPromises)
+            uploadedUrls.push(...urls)
+            
+            // Update newMediaFiles with Firebase URLs
+            const updatedFiles = newMediaFiles.map(file => {
+              const uploadIndex = filesToUpload.indexOf(file)
+              if (uploadIndex >= 0 && urls[uploadIndex]) {
+                return { ...file, firebaseUrl: urls[uploadIndex] }
+              }
+              return file
+            })
+            setNewMediaFiles(updatedFiles)
+            
+            // Also update keptMediaUrls with the new URLs
+            const updatedKeptUrls = [...keptMediaUrls, ...urls]
+            setKeptMediaUrls(updatedKeptUrls)
+            
+            toast.success(`Uploaded ${uploadedUrls.length} media file(s)`)
+          } catch (error) {
+            console.error('Error uploading media files:', error)
+            toast.error('Failed to upload media files. Please try again.')
+            // Continue without uploaded files
+          }
+        }
+        
+        // Combine all Firebase URLs
+        const allMediaUrls = [...firebaseUrls, ...uploadedUrls]
+        const uniqueMediaUrls = Array.from(new Set(allMediaUrls.filter(Boolean)))
+        
+        console.log('📎 Collecting media URLs for text refinement/generation:', {
+          currentMediaUrls: currentMediaUrls.length,
+          currentMediaUrlsFirebase: currentMediaUrls.filter(url => !url.startsWith('blob:') && (url.startsWith('http://') || url.startsWith('https://'))).length,
+          keptMediaUrls: keptMediaUrls.length,
+          newMediaFiles: newMediaFiles.length,
+          newMediaFilesWithFirebaseUrl: newMediaFiles.filter(f => f.firebaseUrl).length,
+          filesToUpload: filesToUpload.length,
+          uploadedUrls: uploadedUrls.length,
+          totalMediaUrls: uniqueMediaUrls.length,
+          urls: uniqueMediaUrls,
+          hasPrompt: !!prompt,
+          existingContentLength: postText.length
+        })
+        
+        // Always pass as refinement - use existingContent (even if empty) and refinementPrompt
         const response = await fetch('/api/posts/generate', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -712,9 +715,10 @@ export function ComposeCanvas({
               name: campaign?.name || 'General Content',
               description: campaign?.description || '',
             },
-            existingContent: postText,
-            refinementPrompt: prompt,
+            existingContent: postText || '', // Always pass, even if empty
+            refinementPrompt: prompt || 'Create engaging social media content', // Always pass prompt
             format: ['Text-only'],
+            mediaUrls: uniqueMediaUrls.length > 0 ? uniqueMediaUrls : undefined,
           }),
         })
 
@@ -789,9 +793,10 @@ export function ComposeCanvas({
         }
       }
 
-      // For text refinement: Store suggestions instead of auto-applying
-      if (refineText && refinedText !== postText) {
-        const chunks = createTextDiff(postText, refinedText)
+      // Always store suggestions - no distinction between create and refine
+      if (refineText && refinedText) {
+        const originalText = postText || ''
+        const chunks = createTextDiff(originalText, refinedText)
         
         // Get the selected platform to scope suggestions to that platform only
         const selectedValue = selectedPlatformForView.get(postId)
@@ -799,7 +804,7 @@ export function ComposeCanvas({
         const platformKey = account ? account.platform.toLowerCase() : (selectedValue ? selectedValue.toLowerCase() : null)
         
         const suggestionsData: TextSuggestions = {
-          original: postText,
+          original: originalText,
           refined: refinedText,
           chunks,
           platformKey: platformKey || undefined
@@ -818,7 +823,7 @@ export function ComposeCanvas({
           return newMap
         })
         
-        toast.success('Text suggestions generated! Review and accept or reject changes.')
+        toast.success('Content suggestions generated! Review and accept or reject changes.')
       }
 
       // Upload and add refined image
