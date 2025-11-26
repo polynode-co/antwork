@@ -12,6 +12,7 @@ import { Separator } from '@/components/ui/separator';
 import { ArrowLeft, Mail, Lock, User, Loader2 } from 'lucide-react';
 import { useAuth } from '@/components/auth/auth-context';
 import { BrandedLoading } from '@/components/ui/branded-loading';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 
 
 
@@ -56,16 +57,29 @@ function AuthForm() {
   });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [showPasswordReset, setShowPasswordReset] = useState(false);
+  const [resetEmail, setResetEmail] = useState('');
+  const [resetLoading, setResetLoading] = useState(false);
+  const [resetSuccess, setResetSuccess] = useState(false);
+  const [resetError, setResetError] = useState<string | null>(null);
 
-  const { signIn, signUp, signInWithGoogle } = useAuth();
+  const { signIn, signUp, signInWithGoogle, resetPassword } = useAuth();
   const router = useRouter();
   const searchParams = useSearchParams();
 
-  // Check for error in URL params (e.g., from PaymentGuard redirect)
+  // Check for error or success in URL params
   useEffect(() => {
     const errorParam = searchParams?.get('error');
+    const resetParam = searchParams?.get('reset');
+    
     if (errorParam === 'not-authorized') {
       setError('This email is not authorized for beta access. Please contact support if you believe this is an error.');
+    }
+    
+    if (resetParam === 'success') {
+      // Show success message for password reset
+      setError(null);
+      // You could add a success state here if needed
     }
   }, [searchParams]);
 
@@ -168,6 +182,38 @@ function AuthForm() {
     router.push('/');
   };
 
+  const handlePasswordReset = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!resetEmail) {
+      setResetError('Please enter your email address');
+      return;
+    }
+
+    try {
+      setResetLoading(true);
+      setResetError(null);
+      await resetPassword(resetEmail);
+      setResetSuccess(true);
+    } catch (error: unknown) {
+      if (error instanceof Error && error.message) {
+        setResetError(error.message);
+      } else {
+        const firebaseError = error as { code?: string };
+        const errorMessage = getAuthErrorMessage(firebaseError.code || 'unknown-error');
+        setResetError(errorMessage);
+      }
+    } finally {
+      setResetLoading(false);
+    }
+  };
+
+  const handleClosePasswordReset = () => {
+    setShowPasswordReset(false);
+    setResetEmail('');
+    setResetError(null);
+    setResetSuccess(false);
+  };
+
   return (
     <div className="min-h-screen bg-palette-cream flex items-center justify-center p-4 relative">
       {/* Scattered Ants Decoration - Hidden on mobile */}
@@ -267,10 +313,23 @@ function AuthForm() {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="password" className="flex items-center gap-2 text-palette-navy font-medium">
-                  <Lock className="w-4 h-4 text-palette-gold" />
-                  Password
-                </Label>
+                <div className="flex items-center justify-between">
+                  <Label htmlFor="password" className="flex items-center gap-2 text-palette-navy font-medium">
+                    <Lock className="w-4 h-4 text-palette-gold" />
+                    Password
+                  </Label>
+                  {!isSignUp && (
+                    <Button
+                      type="button"
+                      variant="link"
+                      onClick={() => setShowPasswordReset(true)}
+                      disabled={loading}
+                      className="p-0 h-auto text-sm text-palette-gold hover:text-palette-gold/80 font-medium"
+                    >
+                      Forgot password?
+                    </Button>
+                  )}
+                </div>
                 <Input
                   id="password"
                   name="password"
@@ -378,21 +437,119 @@ function AuthForm() {
             </div>
           </CardContent>
         </Card>
+
+        {/* Password Reset Dialog */}
+        <Dialog open={showPasswordReset} onOpenChange={setShowPasswordReset}>
+          <DialogContent className="sm:max-w-md">
+            <DialogHeader>
+              <DialogTitle>Reset Password</DialogTitle>
+              <DialogDescription>
+                {resetSuccess
+                  ? 'Check your email for a password reset link. If you don&apos;t see it, check your spam folder.'
+                  : 'Enter your email address and we&apos;ll send you a link to reset your password.'}
+              </DialogDescription>
+            </DialogHeader>
+            {resetSuccess ? (
+              <div className="space-y-4">
+                <Alert>
+                  <AlertDescription className="text-green-600">
+                    Password reset email sent successfully! Please check your inbox.
+                  </AlertDescription>
+                </Alert>
+                <Button
+                  onClick={handleClosePasswordReset}
+                  className="w-full bg-palette-gold text-palette-navy hover:bg-palette-gold/90"
+                >
+                  Close
+                </Button>
+              </div>
+            ) : (
+              <form onSubmit={handlePasswordReset} className="space-y-4">
+                {resetError && (
+                  <Alert variant="destructive">
+                    <AlertDescription>{resetError}</AlertDescription>
+                  </Alert>
+                )}
+                <div className="space-y-2">
+                  <Label htmlFor="resetEmail" className="flex items-center gap-2 text-palette-navy font-medium">
+                    <Mail className="w-4 h-4 text-palette-gold" />
+                    Email
+                  </Label>
+                  <Input
+                    id="resetEmail"
+                    type="email"
+                    placeholder="Enter your email"
+                    value={resetEmail}
+                    onChange={(e) => {
+                      setResetEmail(e.target.value);
+                      setResetError(null);
+                    }}
+                    required
+                    disabled={resetLoading}
+                    className="border-gray-200 focus:border-palette-gold focus:ring-palette-gold/20 h-11"
+                  />
+                </div>
+                <div className="flex gap-3">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={handleClosePasswordReset}
+                    disabled={resetLoading}
+                    className="flex-1 border-gray-200"
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    type="submit"
+                    disabled={resetLoading}
+                    className="flex-1 bg-palette-gold text-palette-navy hover:bg-palette-gold/90"
+                  >
+                    {resetLoading && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+                    Send Reset Link
+                  </Button>
+                </div>
+              </form>
+            )}
+          </DialogContent>
+        </Dialog>
       </div>
     </div>
   );
 }
 
 function AuthPageContent() {
-  const { user, userProfile, loading } = useAuth();
+  const { user, userProfile, loading, sendVerificationEmail, logout } = useAuth();
   const router = useRouter();
   const searchParams = useSearchParams();
+  const [verificationSent, setVerificationSent] = useState(false);
+  const [verificationError, setVerificationError] = useState<string | null>(null);
+  const [sendingVerification, setSendingVerification] = useState(false);
 
   useEffect(() => {
     // Wait for auth to finish loading before redirecting
     if (loading) return;
     
+    // Handle email verification success callback
+    const verified = searchParams.get('verified');
+    if (verified === 'true' && user) {
+      // Reload user to get latest emailVerified status
+      user.reload().then(() => {
+        console.log('✅ Email verification confirmed');
+      });
+    }
+    
     if (user) {
+      // For email/password signups, require email verification before redirecting
+      // Google OAuth emails are automatically verified by Firebase
+      const isEmailPasswordUser = user.providerData.some(
+        provider => provider.providerId === 'password'
+      );
+      
+      if (isEmailPasswordUser && !user.emailVerified) {
+        // Don't redirect - show verification notice instead
+        return;
+      }
+      
       // Check if there's a return URL from the search params
       const returnUrl = searchParams.get('returnUrl');
       
@@ -415,9 +572,85 @@ function AuthPageContent() {
     }
   }, [user, userProfile, loading, router, searchParams]);
 
+  const handleResendVerification = async () => {
+    try {
+      setSendingVerification(true);
+      setVerificationError(null);
+      await sendVerificationEmail();
+      setVerificationSent(true);
+    } catch (error: unknown) {
+      if (error instanceof Error && error.message) {
+        setVerificationError(error.message);
+      } else {
+        setVerificationError('Failed to send verification email. Please try again.');
+      }
+    } finally {
+      setSendingVerification(false);
+    }
+  };
+
   // Show loading while auth is initializing or redirecting
-  if (loading || user) {
+  if (loading || (user && user.emailVerified)) {
     return <BrandedLoading message="Redirecting..." />;
+  }
+
+  // Show email verification notice if user is logged in but email is not verified
+  // (Google OAuth emails are automatically verified, so this mainly affects email/password signups)
+  if (user && !user.emailVerified) {
+    return (
+      <div className="min-h-screen bg-palette-cream flex items-center justify-center p-4">
+        <Card className="w-full max-w-md border-gray-200 bg-white shadow-xl">
+          <CardHeader className="space-y-3 pb-6">
+            <CardTitle className="text-2xl font-bold text-center text-palette-navy">
+              Verify Your Email
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-5">
+            {verificationSent && (
+              <Alert>
+                <AlertDescription className="text-green-600">
+                  Verification email sent! Please check your inbox and click the verification link.
+                </AlertDescription>
+              </Alert>
+            )}
+            {verificationError && (
+              <Alert variant="destructive">
+                <AlertDescription>{verificationError}</AlertDescription>
+              </Alert>
+            )}
+            <div className="text-center space-y-4">
+              <p className="text-palette-navy/70">
+                We&apos;ve sent a verification email to <strong>{user.email}</strong>. 
+                Please check your inbox and click the verification link to continue.
+              </p>
+              <p className="text-sm text-palette-navy/60">
+                Didn&apos;t receive the email? Check your spam folder or click below to resend.
+              </p>
+              <div className="flex gap-3">
+                <Button
+                  variant="outline"
+                  onClick={async () => {
+                    await logout();
+                    router.push('/login');
+                  }}
+                  className="flex-1 border-gray-200"
+                >
+                  Sign Out
+                </Button>
+                <Button
+                  onClick={handleResendVerification}
+                  disabled={sendingVerification || verificationSent}
+                  className="flex-1 bg-palette-gold text-palette-navy hover:bg-palette-gold/90"
+                >
+                  {sendingVerification && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+                  Resend Email
+                </Button>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    );
   }
 
   return <AuthForm />;

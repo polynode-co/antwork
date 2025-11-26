@@ -24,6 +24,18 @@ export interface WorkspaceInvitationEmailData {
   declineUrl: string;
 }
 
+export interface EmailVerificationData {
+  email: string;
+  displayName: string;
+  verificationLink: string;
+}
+
+export interface PasswordResetData {
+  email: string;
+  displayName: string;
+  resetLink: string;
+}
+
 export class EmailService {
   // Using notifications.polynode.co subdomain (already configured in DNS and Resend)
   // IMPORTANT: Must use @notifications.polynode.co (the verified subdomain), not @polynode.co
@@ -220,6 +232,54 @@ export class EmailService {
     } catch (error) {
       console.error('❌ Failed to send workspace invitation email:', error);
       throw error; // Throw error so we know invitation email failed
+    }
+  }
+
+  /**
+   * Send email verification email
+   */
+  static async sendEmailVerification(data: EmailVerificationData): Promise<void> {
+    try {
+      const resend = this.getResendClient();
+      const result = await resend.emails.send({
+        from: this.fromEmail,
+        to: data.email,
+        subject: 'Verify Your Email Address - Antwork',
+        html: TemplateEngine.render('email-verification', {
+          displayName: data.displayName || 'there',
+          verificationLink: data.verificationLink,
+          currentYear: new Date().getFullYear().toString(),
+        }),
+      });
+      
+      console.log('✅ Email verification sent successfully to', data.email, '- Result:', result);
+    } catch (error) {
+      console.error('❌ Failed to send email verification:', error);
+      throw error; // Throw error so caller knows verification email failed
+    }
+  }
+
+  /**
+   * Send password reset email
+   */
+  static async sendPasswordReset(data: PasswordResetData): Promise<void> {
+    try {
+      const resend = this.getResendClient();
+      const result = await resend.emails.send({
+        from: this.fromEmail,
+        to: data.email,
+        subject: 'Reset Your Password - Antwork',
+        html: TemplateEngine.render('password-reset', {
+          displayName: data.displayName || 'there',
+          resetLink: data.resetLink,
+          currentYear: new Date().getFullYear().toString(),
+        }),
+      });
+      
+      console.log('✅ Password reset email sent successfully to', data.email, '- Result:', result);
+    } catch (error) {
+      console.error('❌ Failed to send password reset email:', error);
+      throw error; // Throw error so caller knows password reset email failed
     }
   }
 

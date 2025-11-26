@@ -25,6 +25,8 @@ interface AuthContextType {
   logout: () => Promise<void>;
   updateUserProfile: (profileData: Partial<UserProfile>) => Promise<void>;
   refreshUserProfile: () => Promise<void>;
+  resetPassword: (email: string) => Promise<void>;
+  sendVerificationEmail: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -194,35 +196,92 @@ export function AuthProvider({ children }: AuthProviderProps) {
       await updateProfile(result.user, { displayName });
     }
 
-    // Send welcome email to new user
+    // Send email verification after signup using custom email template
+    // Note: Welcome email will be sent AFTER email verification is complete
     try {
-      const idToken = await result.user.getIdToken();
-      const response = await fetch('/api/user/send-welcome-email', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${idToken}`,
-        },
-        body: JSON.stringify({
-          email: result.user.email,
-          displayName: displayName || result.user.displayName || 'there',
-          userId: result.user.uid,
-          signupMethod: 'Email/Password',
-        }),
-      });
-      
-      const data = await response.json();
-      if (response.ok) {
-        console.log('✅ Welcome email sent successfully:', data);
-      } else {
-        console.error('❌ Welcome email failed:', data);
+      if (result.user && !result.user.emailVerified) {
+        const idToken = await result.user.getIdToken();
+        const response = await fetch('/api/user/send-verification-email', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${idToken}`,
+          },
+          body: JSON.stringify({
+            email: result.user.email,
+            displayName: displayName || result.user.displayName || 'there',
+            userId: result.user.uid,
+          }),
+        });
+
+        if (!response.ok) {
+          const errorData = await response.json();
+          throw new Error(errorData.error || 'Failed to send verification email');
+        }
+
+        console.log('✅ Email verification sent to', result.user.email);
       }
-    } catch (emailError) {
-      // Don't block signup if email fails
-      console.error('❌ Failed to send welcome email:', emailError);
+    } catch (emailVerificationError) {
+      // Don't block signup if email verification fails
+      console.error('❌ Failed to send email verification:', emailVerificationError);
     }
 
     return result;
+  };
+
+  // Reset password using custom email template
+  const resetPassword = async (email: string): Promise<void> => {
+    // Check if email is whitelisted before sending reset email
+    const isAllowed = await checkEmailWhitelist(email, false);
+    if (!isAllowed) {
+      throw new Error('This email is not authorized for beta access');
+    }
+
+    // Send password reset email via custom API endpoint
+    const response = await fetch('/api/user/send-password-reset', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        email,
+        displayName: user?.displayName || null,
+      }),
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json();
+      throw new Error(errorData.error || 'Failed to send password reset email');
+    }
+  };
+
+  // Send email verification using custom email template
+  const sendVerificationEmail = async (): Promise<void> => {
+    if (!user) {
+      throw new Error('No user logged in');
+    }
+    if (user.emailVerified) {
+      throw new Error('Email is already verified');
+    }
+
+    const idToken = await user.getIdToken();
+    const response = await fetch('/api/user/send-verification-email', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${idToken}`,
+      },
+      body: JSON.stringify({
+        email: user.email,
+        displayName: user.displayName || userProfile?.displayName || 'there',
+        userId: user.uid,
+      }),
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json();
+      throw new Error(errorData.error || 'Failed to send verification email');
+    }
   };
 
   // Sign in with Google
@@ -317,9 +376,21 @@ export function AuthProvider({ children }: AuthProviderProps) {
     }
   }, [user, refreshUserProfile]);
 
+  // Track previous verification status to detect when email becomes verified
+  const prevEmailVerifiedRef = React.useRef<boolean | null>(null);
+
   // Monitor authentication state
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
+      // Reload user to get latest emailVerified status
+      // This is important when user verifies their email via the link
+      if (user) {
+        await user.reload();
+      }
+      
+      const wasVerified = prevEmailVerifiedRef.current;
+      const isNowVerified = user?.emailVerified ?? false;
+      
       setUser(user);
       
       if (user) {
@@ -341,15 +412,52 @@ export function AuthProvider({ children }: AuthProviderProps) {
         // User is signed in and whitelisted, fetch their profile
         let profile = await fetchUserProfile(user.uid);
         
-        // If no profile exists, create one
-        if (!profile) {
+        // Only create profile if email is verified
+        // This ensures unverified users don't have data in Firestore
+        if (!profile && user.emailVerified) {
+          console.log('✅ Email verified - creating user profile for', user.email);
           profile = await createUserProfile(user);
+          
+          // Send welcome email when email is first verified
+          // Check if this is a new verification (was not verified before, now is verified)
+          if (wasVerified === false && isNowVerified) {
+            try {
+              const idToken = await user.getIdToken();
+              const response = await fetch('/api/user/send-welcome-email', {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json',
+                  'Authorization': `Bearer ${idToken}`,
+                },
+                body: JSON.stringify({
+                  email: user.email,
+                  displayName: user.displayName || profile?.displayName || 'there',
+                  userId: user.uid,
+                  signupMethod: 'Email/Password',
+                }),
+              });
+              
+              if (response.ok) {
+                console.log('✅ Welcome email sent after verification');
+              } else {
+                console.error('❌ Failed to send welcome email after verification');
+              }
+            } catch (emailError) {
+              // Don't block verification if welcome email fails
+              console.error('❌ Failed to send welcome email after verification:', emailError);
+            }
+          }
         }
         
-        setUserProfile(profile);
+        // Only set profile if user is verified (unverified users will have null profile)
+        setUserProfile(user.emailVerified ? profile : null);
+        
+        // Update previous verification status
+        prevEmailVerifiedRef.current = user.emailVerified;
       } else {
         // User is signed out
         setUserProfile(null);
+        prevEmailVerifiedRef.current = null;
       }
       
       setLoading(false);
@@ -368,6 +476,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
     logout,
     updateUserProfile,
     refreshUserProfile,
+    resetPassword,
+    sendVerificationEmail,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
