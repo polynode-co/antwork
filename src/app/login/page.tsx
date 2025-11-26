@@ -256,6 +256,7 @@ function AuthForm() {
                   id="email"
                   name="email"
                   type="email"
+                  autoComplete={isSignUp ? "email" : "username"}
                   placeholder="Enter your email"
                   value={formData.email}
                   onChange={handleInputChange}
@@ -274,6 +275,7 @@ function AuthForm() {
                   id="password"
                   name="password"
                   type="password"
+                  autoComplete={isSignUp ? "new-password" : "current-password"}
                   placeholder="Enter your password"
                   value={formData.password}
                   onChange={handleInputChange}
@@ -294,6 +296,7 @@ function AuthForm() {
                     id="confirmPassword"
                     name="confirmPassword"
                     type="password"
+                    autoComplete="new-password"
                     placeholder="Confirm your password"
                     value={formData.confirmPassword}
                     onChange={handleInputChange}
