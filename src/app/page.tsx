@@ -10,7 +10,6 @@ import { useRouter } from 'next/navigation';
 import { useAuth } from '@/components/auth/auth-context';
 import { StructuredData } from '@/components/seo/structured-data';
 import { organizationStructuredData, softwareApplicationStructuredData, faqStructuredData } from '@/lib/seo';
-import { getConfig } from '@/lib/config';
 
 const Container = ({ children, className }: { children: React.ReactNode, className?: string }) => (
   <div className={`container mx-auto px-4 ${className || ''}`}>{children}</div>
@@ -32,14 +31,8 @@ export default function LandingPage() {
   const router = useRouter();
   const { user } = useAuth();
   const [openFAQ, setOpenFAQ] = useState<number | null>(null);
-  const config = getConfig();
-  const isProduction = config.environment === 'prd';
   
   const handleSignInClick = () => {
-    if (isProduction) {
-      // Don't navigate to login in production
-      return;
-    }
     router.push('/login');
   };
   
@@ -87,7 +80,7 @@ export default function LandingPage() {
       <div className="relative bg-palette-cream">
         
         <Header
-          onSignIn={isProduction ? undefined : handleSignInClick}
+          onSignIn={handleSignInClick}
         />
         
         <Hero
@@ -232,15 +225,14 @@ export default function LandingPage() {
                 onClick={() => {
                   if (user) {
                     router.push('/home');
-                  } else if (!isProduction) {
+                  } else {
                     router.push('/login');
                   }
                 }}
                 size="lg" 
-                disabled={isProduction && !user}
-                className="bg-palette-gold hover:bg-palette-gold/90 text-palette-navy font-bold px-8 md:px-12 py-6 md:py-7 text-lg md:text-xl shadow-2xl hover:shadow-3xl hover:scale-105 transition-all duration-300 rounded-xl w-full md:w-auto disabled:opacity-50 disabled:cursor-not-allowed"
+                className="bg-palette-gold hover:bg-palette-gold/90 text-palette-navy font-bold px-8 md:px-12 py-6 md:py-7 text-lg md:text-xl shadow-2xl hover:shadow-3xl hover:scale-105 transition-all duration-300 rounded-xl w-full md:w-auto"
               >
-                {isProduction && !user ? 'Sign-In Temporarily Disabled' : 'Get Started Free'}
+                Get Started Free
                 <svg className="w-5 h-5 md:w-6 md:h-6 ml-2 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7l5 5m0 0l-5 5m5-5H6" />
                 </svg>
@@ -463,12 +455,11 @@ export default function LandingPage() {
                 onClick={() => {
                   if (user) {
                     router.push('/home');
-                  } else if (!isProduction) {
+                  } else {
                     router.push('/login');
                   }
                 }}
-                disabled={isProduction && !user}
-                className="inline-flex items-center gap-4 bg-white/90 backdrop-blur-md border-2 border-palette-gold/40 rounded-full px-8 py-5 shadow-xl hover:shadow-2xl hover:border-palette-gold/60 transition-all duration-300 hover:scale-105 group disabled:opacity-50 disabled:cursor-not-allowed"
+                className="inline-flex items-center gap-4 bg-white/90 backdrop-blur-md border-2 border-palette-gold/40 rounded-full px-8 py-5 shadow-xl hover:shadow-2xl hover:border-palette-gold/60 transition-all duration-300 hover:scale-105 group"
               >
                 <div className="flex -space-x-2">
                   <div className="w-10 h-10 bg-gradient-to-br from-palette-gold to-palette-blue rounded-full border-2 border-white shadow-lg group-hover:scale-110 transition-transform"></div>

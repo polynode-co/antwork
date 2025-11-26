@@ -6,7 +6,6 @@ import Image from 'next/image';
 import { useAuth } from '@/components/auth/auth-context';
 import { useRouter } from 'next/navigation';
 import { Menu, X } from 'lucide-react';
-import { getConfig } from '@/lib/config';
 
 interface HeaderProps {
   onSignIn?: () => void;
@@ -18,9 +17,7 @@ export function Header({
   const { user, logout } = useAuth();
   const router = useRouter();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const config = getConfig();
-  const isProduction = config.environment === 'prd';
-  const showSignIn = !isProduction && onSignIn;
+  const showSignIn = onSignIn;
   
   const handleLogoClick = () => {
     router.push('/');
