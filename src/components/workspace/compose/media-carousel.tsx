@@ -1,6 +1,6 @@
 'use client'
 
-import React from 'react'
+import React, { useState, useEffect } from 'react'
 import { Upload, ImageIcon, X as XIcon, Play } from 'lucide-react'
 import Image from 'next/image'
 import {
@@ -21,6 +21,124 @@ import {
 import { SortableMediaItem } from './sortable-media-item'
 import { MediaFile } from '@/components/ui/media-upload'
 import { detectMediaTypeFromPath } from '@/lib/platforms/client'
+
+// Component to handle video thumbnails with CORS-safe URL handling
+function VideoThumbnailItem({ 
+  file, 
+  index, 
+  isVideo, 
+  isImage, 
+  onRemove 
+}: { 
+  file: MediaFile
+  index: number
+  isVideo: boolean
+  isImage: boolean
+  onRemove: () => void
+}) {
+  const [videoUrl, setVideoUrl] = useState<string>(file.preview || '')
+  const [isLoadingVideo, setIsLoadingVideo] = useState(false)
+
+  useEffect(() => {
+    // For Firebase Storage video URLs, fetch signed URL or use proxy to avoid CORS issues
+    if (isVideo && file.preview && file.preview.startsWith('https://firebasestorage.googleapis.com')) {
+      setIsLoadingVideo(true)
+      fetch(`/api/media/signed-url?url=${encodeURIComponent(file.preview)}`)
+        .then(res => res.json())
+        .then(data => {
+          // Check if we got a real signed URL or if it's just the original URL
+          if (data.signedUrl && data.signedUrl !== file.preview && !data.isOriginalUrl) {
+            setVideoUrl(data.signedUrl)
+          } else {
+            // If signed URL API returned original URL (can't sign), use proxy endpoint instead
+            // This avoids CORS issues with Firebase Storage URLs
+            const proxyUrl = `/api/image/proxy?url=${encodeURIComponent(file.preview)}`
+            setVideoUrl(proxyUrl)
+          }
+        })
+        .catch(err => {
+          console.warn('Failed to get signed URL for video:', err)
+          // Use proxy endpoint as fallback to avoid CORS issues
+          const proxyUrl = `/api/image/proxy?url=${encodeURIComponent(file.preview)}`
+          setVideoUrl(proxyUrl)
+        })
+        .finally(() => {
+          setIsLoadingVideo(false)
+        })
+    } else if (file.preview) {
+      setVideoUrl(file.preview)
+    }
+  }, [isVideo, file.preview])
+
+  return (
+    <div className="relative group">
+      <div className="w-24 h-24 rounded-lg border border-gray-300 bg-gray-50 overflow-hidden">
+        {file.preview ? (
+          isVideo ? (
+            <div className="relative w-full h-full">
+              {isLoadingVideo ? (
+                <div className="w-full h-full flex items-center justify-center bg-gray-100">
+                  <Play className="h-6 w-6 text-gray-400 animate-pulse" />
+                </div>
+              ) : (
+                <>
+                  <video
+                    src={videoUrl}
+                    className="w-full h-full object-cover"
+                    preload="metadata"
+                    muted
+                    playsInline
+                    onError={(e) => {
+                      // Fallback to play icon if video fails to load
+                      const target = e.target as HTMLVideoElement
+                      target.style.display = 'none'
+                      const fallback = target.parentElement?.querySelector('.video-fallback')
+                      if (fallback) {
+                        (fallback as HTMLElement).style.display = 'flex'
+                      }
+                    }}
+                  />
+                  <div className="video-fallback absolute inset-0 flex items-center justify-center bg-gray-100" style={{ display: 'none' }}>
+                    <Play className="h-8 w-8 text-gray-400" />
+                  </div>
+                  {/* Play icon overlay */}
+                  <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                    <div className="bg-black/30 rounded-full p-2">
+                      <Play className="h-6 w-6 text-white fill-white" />
+                    </div>
+                  </div>
+                </>
+              )}
+            </div>
+          ) : isImage ? (
+            <Image
+              src={file.preview}
+              alt={`New media ${index + 1}`}
+              width={96}
+              height={96}
+              className="object-cover w-full h-full"
+              unoptimized
+            />
+          ) : (
+            <div className="flex items-center justify-center h-full">
+              <ImageIcon className="h-8 w-8 text-gray-400" />
+            </div>
+          )
+        ) : (
+          <div className="flex items-center justify-center h-full">
+            <ImageIcon className="h-8 w-8 text-gray-400" />
+          </div>
+        )}
+      </div>
+      <button
+        onClick={onRemove}
+        className="absolute -top-2 -right-2 w-6 h-6 bg-red-500 text-white rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+      >
+        <XIcon className="h-4 w-4" />
+      </button>
+    </div>
+  )
+}
 
 interface MediaCarouselProps {
   mediaUrls: string[]
@@ -140,64 +258,14 @@ export function MediaCarousel({
         const isImage = fileType === 'image' || file.file?.type?.startsWith('image/') || false
         
         return (
-          <div key={`new-${index}`} className="relative group">
-            <div className="w-24 h-24 rounded-lg border border-gray-300 bg-gray-50 overflow-hidden">
-              {file.preview ? (
-                isVideo ? (
-                  <div className="relative w-full h-full">
-                    <video
-                      src={file.preview}
-                      className="w-full h-full object-cover"
-                      preload="metadata"
-                      muted
-                      playsInline
-                      onError={(e) => {
-                        // Fallback to play icon if video fails to load
-                        const target = e.target as HTMLVideoElement
-                        target.style.display = 'none'
-                        const fallback = target.parentElement?.querySelector('.video-fallback')
-                        if (fallback) {
-                          (fallback as HTMLElement).style.display = 'flex'
-                        }
-                      }}
-                    />
-                    <div className="video-fallback absolute inset-0 flex items-center justify-center bg-gray-100" style={{ display: 'none' }}>
-                      <Play className="h-8 w-8 text-gray-400" />
-                    </div>
-                    {/* Play icon overlay */}
-                    <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                      <div className="bg-black/30 rounded-full p-2">
-                        <Play className="h-6 w-6 text-white fill-white" />
-                      </div>
-                    </div>
-                  </div>
-                ) : isImage ? (
-                  <Image
-                    src={file.preview}
-                    alt={`New media ${index + 1}`}
-                    width={96}
-                    height={96}
-                    className="object-cover w-full h-full"
-                    unoptimized
-                  />
-                ) : (
-                  <div className="flex items-center justify-center h-full">
-                    <ImageIcon className="h-8 w-8 text-gray-400" />
-                  </div>
-                )
-              ) : (
-                <div className="flex items-center justify-center h-full">
-                  <ImageIcon className="h-8 w-8 text-gray-400" />
-                </div>
-              )}
-            </div>
-            <button
-              onClick={() => handleRemoveNewMedia(index)}
-              className="absolute -top-2 -right-2 w-6 h-6 bg-red-500 text-white rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
-            >
-              <XIcon className="h-4 w-4" />
-            </button>
-          </div>
+          <VideoThumbnailItem
+            key={`new-${index}`}
+            file={file}
+            index={index}
+            isVideo={isVideo}
+            isImage={isImage}
+            onRemove={() => handleRemoveNewMedia(index)}
+          />
         )
       })}
       

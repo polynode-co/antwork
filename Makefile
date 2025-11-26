@@ -73,6 +73,15 @@ setup-dev-env:
 	PROJECT_ID=$$(gcloud config get-value project) && \
 	(cd deployment/terraform/dev && terraform init && terraform apply --var-file vars/env.tfvars --var dev_project_id=$$PROJECT_ID --auto-approve)
 
+# Configure CORS for Firebase Storage buckets
+configure-storage-cors:
+	@echo "Configuring CORS for Firebase Storage..."
+	@node scripts/configure-storage-cors.js dev
+
+configure-storage-cors-prd:
+	@echo "Configuring CORS for Firebase Storage (production)..."
+	@node scripts/configure-storage-cors.js prd
+
 test:
 	@echo "Running tests..."
 	@echo "Frontend: Running tests..."		
