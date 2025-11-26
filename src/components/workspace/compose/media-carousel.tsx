@@ -1,7 +1,8 @@
 'use client'
 
 import React, { useState, useEffect } from 'react'
-import { Upload, ImageIcon, X as XIcon, Play } from 'lucide-react'
+import { Upload, ImageIcon, X as XIcon, Play, Check, Eye, Loader2 } from 'lucide-react'
+import { cn } from '@/lib/utils'
 import Image from 'next/image'
 import {
   DndContext,
@@ -28,13 +29,21 @@ function VideoThumbnailItem({
   index, 
   isVideo, 
   isImage, 
-  onRemove 
+  onRemove,
+  isImageRefinementMode = false,
+  isSelectedForRefinement = false,
+  onSelectForRefinement,
+  onClick
 }: { 
   file: MediaFile
   index: number
   isVideo: boolean
   isImage: boolean
   onRemove: () => void
+  isImageRefinementMode?: boolean
+  isSelectedForRefinement?: boolean
+  onSelectForRefinement?: () => void
+  onClick?: () => void
 }) {
   const [videoUrl, setVideoUrl] = useState<string>(file.preview || '')
   const [isLoadingVideo, setIsLoadingVideo] = useState(false)
@@ -71,71 +80,132 @@ function VideoThumbnailItem({
   }, [isVideo, file.preview])
 
   return (
-    <div className="relative group">
-      <div className="w-24 h-24 rounded-lg border border-gray-300 bg-gray-50 overflow-hidden">
-        {file.preview ? (
-          isVideo ? (
-            <div className="relative w-full h-full">
-              {isLoadingVideo ? (
-                <div className="w-full h-full flex items-center justify-center bg-gray-100">
-                  <Play className="h-6 w-6 text-gray-400 animate-pulse" />
-                </div>
-              ) : (
-                <>
-                  <video
-                    src={videoUrl}
-                    className="w-full h-full object-cover"
-                    preload="metadata"
-                    muted
-                    playsInline
-                    onError={(e) => {
-                      // Fallback to play icon if video fails to load
-                      const target = e.target as HTMLVideoElement
-                      target.style.display = 'none'
-                      const fallback = target.parentElement?.querySelector('.video-fallback')
-                      if (fallback) {
-                        (fallback as HTMLElement).style.display = 'flex'
-                      }
-                    }}
-                  />
-                  <div className="video-fallback absolute inset-0 flex items-center justify-center bg-gray-100" style={{ display: 'none' }}>
-                    <Play className="h-8 w-8 text-gray-400" />
+    <div className="relative group overflow-visible">
+      <div 
+        className={cn(
+          "w-24 h-24 rounded-lg border overflow-hidden transition-all duration-200",
+          isImageRefinementMode && isImage && isSelectedForRefinement
+            ? "border-2 border-palette-gold shadow-md ring-2 ring-palette-gold/20 bg-palette-gold/5"
+            : isImageRefinementMode && isImage
+            ? "border-2 border-gray-300 hover:border-gray-400 hover:bg-gray-100"
+            : "border border-gray-300",
+          !isImage && !isVideo ? "bg-gray-50 flex items-center justify-center" : "",
+          isImage && isImageRefinementMode && onSelectForRefinement ? "cursor-pointer" : ""
+        )}
+        onClick={(e) => {
+          // Don't handle click if clicking on remove button or preview button
+          if ((e.target as HTMLElement).closest('[data-remove-button]') ||
+              (e.target as HTMLElement).closest('[data-preview-button]')) {
+            return
+          }
+          
+          // In image refinement mode, clicking an image selects it for refinement
+          if (isImageRefinementMode && isImage && onSelectForRefinement) {
+            e.preventDefault()
+            e.stopPropagation()
+            onSelectForRefinement()
+          }
+        }}
+      >
+        <div className="absolute inset-0">
+          {file.preview ? (
+            isVideo ? (
+              <div className="absolute inset-0">
+                {isLoadingVideo ? (
+                  <div className="absolute inset-0 flex items-center justify-center bg-gray-100">
+                    <Play className="h-6 w-6 text-gray-400 animate-pulse" />
                   </div>
-                  {/* Play icon overlay */}
-                  <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                    <div className="bg-black/30 rounded-full p-2">
-                      <Play className="h-6 w-6 text-white fill-white" />
+                ) : (
+                  <>
+                    <video
+                      src={videoUrl}
+                      className="absolute inset-0 w-full h-full object-cover rounded-lg"
+                      style={{ borderRadius: '0.5rem' }}
+                      preload="metadata"
+                      muted
+                      playsInline
+                      onError={(e) => {
+                        // Fallback to play icon if video fails to load
+                        const target = e.target as HTMLVideoElement
+                        target.style.display = 'none'
+                        const fallback = target.parentElement?.querySelector('.video-fallback')
+                        if (fallback) {
+                          (fallback as HTMLElement).style.display = 'flex'
+                        }
+                      }}
+                    />
+                    <div className="video-fallback absolute inset-0 flex items-center justify-center bg-gray-100 rounded-lg" style={{ display: 'none' }}>
+                      <Play className="h-8 w-8 text-gray-400" />
+                    </div>
+                    {/* Play icon overlay */}
+                    <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                      <div className="bg-black/30 rounded-full p-2">
+                        <Play className="h-6 w-6 text-white fill-white" />
+                      </div>
+                    </div>
+                  </>
+                )}
+              </div>
+            ) : isImage ? (
+              <>
+                <Image
+                  src={file.preview}
+                  alt={`New media ${index + 1}`}
+                  fill
+                  className="object-cover pointer-events-none rounded-lg"
+                  sizes="96px"
+                  style={{ borderRadius: '0.5rem' }}
+                  unoptimized
+                />
+                {isImageRefinementMode && isSelectedForRefinement && (
+                  <div className="absolute inset-0 bg-palette-gold/20 flex items-center justify-center pointer-events-none z-20">
+                    <div className="bg-palette-gold rounded-full p-1.5">
+                      <Check className="w-4 h-4 text-white" />
                     </div>
                   </div>
-                </>
-              )}
-            </div>
-          ) : isImage ? (
-            <Image
-              src={file.preview}
-              alt={`New media ${index + 1}`}
-              width={96}
-              height={96}
-              className="object-cover w-full h-full"
-              unoptimized
-            />
+                )}
+              </>
+            ) : (
+              <div className="flex items-center justify-center h-full">
+                <ImageIcon className="h-8 w-8 text-gray-400" />
+              </div>
+            )
           ) : (
             <div className="flex items-center justify-center h-full">
               <ImageIcon className="h-8 w-8 text-gray-400" />
             </div>
-          )
-        ) : (
-          <div className="flex items-center justify-center h-full">
-            <ImageIcon className="h-8 w-8 text-gray-400" />
-          </div>
-        )}
+          )}
+        </div>
       </div>
+      {/* Remove button - show in both normal and image refinement mode */}
       <button
-        onClick={onRemove}
-        className="absolute -top-2 -right-2 w-6 h-6 bg-red-500 text-white rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+        data-remove-button
+        onClick={(e) => {
+          e.stopPropagation()
+          e.preventDefault()
+          onRemove()
+        }}
+        className="absolute -top-2 -right-2 w-6 h-6 bg-red-500 text-white rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity shadow-lg z-10"
+        title="Remove image"
       >
         <XIcon className="h-4 w-4" />
       </button>
+      
+      {/* Preview button - show in image refinement mode for images */}
+      {isImageRefinementMode && isImage && onClick && (
+        <button
+          data-preview-button
+          onClick={(e) => {
+            e.stopPropagation()
+            e.preventDefault()
+            onClick()
+          }}
+          className="absolute -top-2 -left-2 w-6 h-6 bg-blue-500 text-white rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity shadow-lg z-10"
+          title="Preview image"
+        >
+          <Eye className="h-4 w-4" />
+        </button>
+      )}
     </div>
   )
 }
@@ -152,6 +222,7 @@ interface MediaCarouselProps {
   isImageRefinementMode?: boolean
   selectedImageForRefinement?: string
   onSelectImageForRefinement?: (imageUrl: string) => void
+  isGeneratingImage?: boolean // Whether an image is currently being refined/generated
 }
 
 export function MediaCarousel({
@@ -166,6 +237,7 @@ export function MediaCarousel({
   isImageRefinementMode = false,
   selectedImageForRefinement,
   onSelectImageForRefinement,
+  isGeneratingImage = false,
 }: MediaCarouselProps) {
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -205,8 +277,16 @@ export function MediaCarousel({
     return null
   }
 
+  // Find the index of the selected image being refined
+  const selectedImageIndex = selectedImageForRefinement && mediaUrls.length > 0
+    ? mediaUrls.findIndex(url => url === selectedImageForRefinement)
+    : -1
+
   return (
-    <div className="flex gap-2 items-center overflow-x-auto">
+    <div 
+      className="flex gap-2 items-center overflow-x-auto overflow-y-visible py-2 px-3"
+      style={{ scrollPaddingLeft: '0.75rem', scrollPaddingRight: '0.75rem' }}
+    >
       {mediaUrls.length > 0 && (
         <DndContext
           sensors={sensors}
@@ -224,25 +304,34 @@ export function MediaCarousel({
               const isSelectedForRefinement = isImageRefinementMode && url === selectedImageForRefinement
               
               return (
-                <SortableMediaItem
-                  key={url}
-                  url={url}
-                  index={index}
-                  isEditing={isEditing && !isImageRefinementMode}
-                  onClick={() => {
-                    if (isImageRefinementMode && isImage && onSelectImageForRefinement) {
-                      onSelectImageForRefinement(url)
-                    } else if (onMediaClick) {
+                <React.Fragment key={url}>
+                  <SortableMediaItem
+                    url={url}
+                    index={index}
+                    // Pass isEditing and isImageRefinementMode separately - SortableMediaItem will check both
+                    isEditing={isEditing}
+                    onClick={onMediaClick ? () => {
+                      // Call onMediaClick for preview (works in both normal and image refinement mode)
+                      // In image refinement mode, this is called via the eye icon button
                       onMediaClick(mediaUrls, index)
-                    }
-                  }}
-                  onRemove={() => {
-                    onMediaUrlsChange(mediaUrls.filter((_, i) => i !== index))
-                  }}
-                  isImageRefinementMode={isImageRefinementMode}
-                  isSelectedForRefinement={isSelectedForRefinement}
-                  onSelectForRefinement={isImage && onSelectImageForRefinement ? () => onSelectImageForRefinement(url) : undefined}
-                />
+                    } : undefined}
+                    onRemove={() => {
+                      onMediaUrlsChange(mediaUrls.filter((_, i) => i !== index))
+                    }}
+                    isImageRefinementMode={isImageRefinementMode}
+                    isSelectedForRefinement={isSelectedForRefinement}
+                    onSelectForRefinement={isImage && onSelectImageForRefinement ? () => onSelectImageForRefinement(url) : undefined}
+                  />
+                  {/* Show skeleton loading placeholder right after the selected image being refined */}
+                  {isGeneratingImage && isSelectedForRefinement && index === selectedImageIndex && (
+                    <div className="w-24 h-24 rounded-lg border-2 border-dashed border-gray-300 bg-gray-50 flex items-center justify-center animate-pulse">
+                      <div className="flex flex-col items-center gap-2">
+                        <Loader2 className="h-6 w-6 text-gray-400 animate-spin" />
+                        <span className="text-xs text-gray-500">Refining...</span>
+                      </div>
+                    </div>
+                  )}
+                </React.Fragment>
               )
             })}
           </SortableContext>
@@ -257,15 +346,40 @@ export function MediaCarousel({
         const isVideo = fileType === 'video' || file.file?.type?.startsWith('video/') || false
         const isImage = fileType === 'image' || file.file?.type?.startsWith('image/') || false
         
+        // Check if this image is selected for refinement
+        const imageUrl = file.firebaseUrl || file.preview
+        const isSelectedForRefinement = isImageRefinementMode && isImage && imageUrl === selectedImageForRefinement
+        
         return (
-          <VideoThumbnailItem
-            key={`new-${index}`}
-            file={file}
-            index={index}
-            isVideo={isVideo}
-            isImage={isImage}
-            onRemove={() => handleRemoveNewMedia(index)}
-          />
+          <React.Fragment key={`new-${index}`}>
+            <VideoThumbnailItem
+              file={file}
+              index={index}
+              isVideo={isVideo}
+              isImage={isImage}
+              onRemove={() => handleRemoveNewMedia(index)}
+              isImageRefinementMode={isImageRefinementMode}
+              isSelectedForRefinement={isSelectedForRefinement}
+              onSelectForRefinement={isImage && imageUrl && onSelectImageForRefinement ? () => onSelectImageForRefinement(imageUrl) : undefined}
+              onClick={isImage && imageUrl && onMediaClick ? () => {
+                // Find the index of this image in the combined media list for preview
+                const allMediaUrls = [...mediaUrls, ...newMediaFiles.map(f => f.firebaseUrl || f.preview).filter(Boolean)]
+                const previewIndex = allMediaUrls.indexOf(imageUrl)
+                if (previewIndex >= 0) {
+                  onMediaClick(allMediaUrls, previewIndex)
+                }
+              } : undefined}
+            />
+            {/* Show skeleton loading placeholder right after the selected image being refined (for newMediaFiles) */}
+            {isGeneratingImage && isSelectedForRefinement && (
+              <div className="w-24 h-24 rounded-lg border-2 border-dashed border-gray-300 bg-gray-50 flex items-center justify-center animate-pulse">
+                <div className="flex flex-col items-center gap-2">
+                  <Loader2 className="h-6 w-6 text-gray-400 animate-spin" />
+                  <span className="text-xs text-gray-500">Refining...</span>
+                </div>
+              </div>
+            )}
+          </React.Fragment>
         )
       })}
       

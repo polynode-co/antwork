@@ -8,14 +8,6 @@ const getAllowedEmails = (): string[] => {
     .map(email => email.trim().toLowerCase())
     .filter(email => email.length > 0);
   
-  // Log for debugging
-  console.log('📧 Email whitelist check:', {
-    rawEnv: process.env.ALLOWED_EMAILS ? 'set' : 'not set',
-    envValue: process.env.ALLOWED_EMAILS || '(empty)',
-    parsedCount: emailList.length,
-    parsedEmails: emailList
-  });
-  
   return emailList;
 };
 
@@ -33,14 +25,6 @@ export async function POST(request: NextRequest) {
     const allowedEmails = getAllowedEmails();
     const normalizedEmail = email.toLowerCase().trim();
     
-    // Log the check attempt
-    console.log('🔍 Checking email:', {
-      requestedEmail: email,
-      normalizedEmail,
-      isInWhitelist: allowedEmails.includes(normalizedEmail),
-      whitelistSize: allowedEmails.length
-    });
-    
     // If no whitelist is configured, deny access (fail closed for security)
     if (allowedEmails.length === 0) {
       console.error('❌ ALLOWED_EMAILS not configured or empty - denying access for security');
@@ -51,13 +35,6 @@ export async function POST(request: NextRequest) {
     }
 
     const isAllowed = allowedEmails.includes(normalizedEmail);
-
-    if (!isAllowed) {
-      console.warn('🚫 Email not in whitelist:', {
-        email: normalizedEmail,
-        whitelist: allowedEmails
-      });
-    }
 
     return NextResponse.json({ 
       allowed: isAllowed,
