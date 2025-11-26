@@ -791,22 +791,15 @@ export default function ComposePage() {
     setIsPublishing(true)
     try {
       // Upload media files if any are attached
-      // Combine workspace media Firebase URLs with blob URLs from mediaFiles
+      // Use currentMediaUrls from draftPostForCanvas as the source of truth (includes workspace media + local uploads)
       let finalMediaUrls: string[] = []
       
-      // Start with workspace media Firebase URLs (already uploaded)
-      const workspaceFirebaseUrls = workspaceMediaUrls.filter(url => url.startsWith('http'))
-      
-      // Upload blob URLs from mediaFiles (local uploads)
-      if (mediaFiles.length > 0) {
-        const uploadedUrls = await uploadMediaFiles(mediaFiles)
-        finalMediaUrls = [...workspaceFirebaseUrls, ...uploadedUrls]
-      } else if (currentMediaUrls.length > 0) {
-        // Fallback: use URLs from draftPostForCanvas (includes workspace media)
+      if (currentMediaUrls.length > 0) {
+        // Separate blob URLs (need uploading) from Firebase URLs (already uploaded)
         const blobUrls = currentMediaUrls.filter(url => url.startsWith('blob:'))
         const firebaseUrls = currentMediaUrls.filter(url => url.startsWith('http'))
         
-        // Upload blob URLs
+        // Upload blob URLs if any
         if (blobUrls.length > 0) {
           // Convert blob URLs to MediaFile objects for upload
           const blobFiles: MediaFile[] = await Promise.all(
@@ -824,11 +817,19 @@ export default function ComposePage() {
           const uploadedUrls = await uploadMediaFiles(blobFiles)
           finalMediaUrls = [...firebaseUrls, ...uploadedUrls]
         } else {
+          // All URLs are already Firebase URLs (workspace media or previously uploaded)
           finalMediaUrls = firebaseUrls
         }
       } else {
-        // No blob URLs, just use workspace media URLs
-        finalMediaUrls = workspaceFirebaseUrls
+        // Fallback: check mediaFiles for backward compatibility
+        if (mediaFiles.length > 0) {
+          const uploadedUrls = await uploadMediaFiles(mediaFiles)
+          finalMediaUrls = uploadedUrls
+        } else {
+          // Use workspace media URLs as last resort
+          const workspaceFirebaseUrls = workspaceMediaUrls.filter(url => url.startsWith('http'))
+          finalMediaUrls = workspaceFirebaseUrls
+        }
       }
 
       // Create post scheduled for now
@@ -909,22 +910,15 @@ export default function ComposePage() {
     setIsSaving(true)
     try {
       // Upload media files if any are attached
-      // Combine workspace media Firebase URLs with blob URLs from mediaFiles
+      // Use currentMediaUrls from draftPostForCanvas as the source of truth (includes workspace media + local uploads)
       let finalMediaUrls: string[] = []
       
-      // Start with workspace media Firebase URLs (already uploaded)
-      const workspaceFirebaseUrls = workspaceMediaUrls.filter(url => url.startsWith('http'))
-      
-      // Upload blob URLs from mediaFiles (local uploads)
-      if (mediaFiles.length > 0) {
-        const uploadedUrls = await uploadMediaFiles(mediaFiles)
-        finalMediaUrls = [...workspaceFirebaseUrls, ...uploadedUrls]
-      } else if (currentMediaUrls.length > 0) {
-        // Fallback: use URLs from draftPostForCanvas (includes workspace media)
+      if (currentMediaUrls.length > 0) {
+        // Separate blob URLs (need uploading) from Firebase URLs (already uploaded)
         const blobUrls = currentMediaUrls.filter(url => url.startsWith('blob:'))
         const firebaseUrls = currentMediaUrls.filter(url => url.startsWith('http'))
         
-        // Upload blob URLs
+        // Upload blob URLs if any
         if (blobUrls.length > 0) {
           // Convert blob URLs to MediaFile objects for upload
           const blobFiles: MediaFile[] = await Promise.all(
@@ -942,11 +936,19 @@ export default function ComposePage() {
           const uploadedUrls = await uploadMediaFiles(blobFiles)
           finalMediaUrls = [...firebaseUrls, ...uploadedUrls]
         } else {
+          // All URLs are already Firebase URLs (workspace media or previously uploaded)
           finalMediaUrls = firebaseUrls
         }
       } else {
-        // No blob URLs, just use workspace media URLs
-        finalMediaUrls = workspaceFirebaseUrls
+        // Fallback: check mediaFiles for backward compatibility
+        if (mediaFiles.length > 0) {
+          const uploadedUrls = await uploadMediaFiles(mediaFiles)
+          finalMediaUrls = uploadedUrls
+        } else {
+          // Use workspace media URLs as last resort
+          const workspaceFirebaseUrls = workspaceMediaUrls.filter(url => url.startsWith('http'))
+          finalMediaUrls = workspaceFirebaseUrls
+        }
       }
 
       // Create scheduled post
