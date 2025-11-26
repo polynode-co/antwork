@@ -135,6 +135,9 @@ export default function ComposePage() {
   const [scheduledDate, setScheduledDate] = useState(persistedState?.scheduledDate || '')
   const [scheduledTime, setScheduledTime] = useState(persistedState?.scheduledTime || '')
   const [selectedCampaign, setSelectedCampaign] = useState(persistedState?.selectedCampaign || '')
+  
+  // Track Firebase URLs from workspace media (managed by ComposeCanvas, not in mediaFiles)
+  const [workspaceMediaUrls, setWorkspaceMediaUrls] = useState<string[]>([])
 
   // Initialize campaign from URL query parameter if present
   useEffect(() => {
@@ -221,15 +224,28 @@ export default function ComposePage() {
       
       // Load media URLs if they exist
       if (draftPost.content?.mediaUrls && draftPost.content.mediaUrls.length > 0) {
-        const files: MediaFile[] = draftPost.content.mediaUrls.map((url) => ({
-          file: new File([], url.split('/').pop() || 'media'),
-          preview: url,
-          type: url.includes('video') ? 'video' : 'image',
-          firebaseUrl: url
-        }))
-        setMediaFiles(files)
+        // Separate Firebase URLs (workspace media) from blob URLs (local uploads)
+        const firebaseUrls = draftPost.content.mediaUrls.filter(url => url.startsWith('http'))
+        const blobUrls = draftPost.content.mediaUrls.filter(url => url.startsWith('blob:'))
+        
+        // Set workspace media URLs
+        setWorkspaceMediaUrls(firebaseUrls)
+        
+        // Set blob URLs in mediaFiles (if any)
+        if (blobUrls.length > 0) {
+          const files: MediaFile[] = blobUrls.map((url) => ({
+            file: new File([], url.split('/').pop() || 'media'),
+            preview: url,
+            type: url.includes('video') ? 'video' : 'image',
+            firebaseUrl: undefined
+          }))
+          setMediaFiles(files)
+        } else {
+          setMediaFiles([])
+        }
       } else {
         setMediaFiles([])
+        setWorkspaceMediaUrls([])
       }
       
       if (draftPost.scheduledFor) {
@@ -569,6 +585,7 @@ export default function ComposePage() {
       // Clear all form state after successfully saving draft
       setContent('')
       setMediaFiles([])
+      setWorkspaceMediaUrls([])
       setSelectedPlatforms([])
       setSelectedCampaign('')
       setPublishMode('now')
@@ -631,10 +648,13 @@ export default function ComposePage() {
   // NOTE: This hook must be called before any early returns to maintain hook order
   const draftPostForCanvas: ScheduledPost | null = React.useMemo(() => {
     // Always create a draft post for compose mode, even if empty, so user can start typing
-    // Include both HTTP URLs (already uploaded) and blob URLs (need uploading)
-    const previewMediaUrls = mediaFiles
+    // Include blob URLs from mediaFiles (local uploads) and Firebase URLs from workspaceMediaUrls (workspace media)
+    const blobUrls = mediaFiles
       .map(file => file.preview)
-      .filter((url): url is string => !!url && (url.startsWith('http') || url.startsWith('blob:')))
+      .filter((url): url is string => !!url && url.startsWith('blob:'))
+    
+    // Combine blob URLs with workspace media Firebase URLs
+    const previewMediaUrls = [...workspaceMediaUrls, ...blobUrls]
 
     // Calculate scheduled date
     let scheduledFor = new Date()
@@ -670,7 +690,7 @@ export default function ComposePage() {
       campaignId: selectedCampaign || null,
       platformStatus: {}
     }
-  }, [content, mediaFiles, selectedPlatforms, draftId, workspaceId, user?.uid, publishMode, scheduledDate, scheduledTime, selectedCampaign])
+  }, [content, mediaFiles, workspaceMediaUrls, selectedPlatforms, draftId, workspaceId, user?.uid, publishMode, scheduledDate, scheduledTime, selectedCampaign])
 
   // Handle draft update callback
   const handleDraftUpdate = React.useCallback(async (updates: Partial<ScheduledPost>) => {
@@ -707,25 +727,41 @@ export default function ComposePage() {
       setScheduledTime(`${hours}:${minutes}`)
     }
     if (updates.content?.mediaUrls) {
-      // Sync media URLs back to mediaFiles state
-      // Preserve existing MediaFile objects with blob URLs to avoid losing newly uploaded files
+      const mediaUrls = updates.content!.mediaUrls!
+      
+      // Separate blob URLs (local uploads) from Firebase URLs (workspace media)
+      const blobUrls = mediaUrls.filter(url => url.startsWith('blob:'))
+      const firebaseUrls = mediaUrls.filter(url => !url.startsWith('blob:') && (url.startsWith('http') || url.startsWith('https')))
+      
+      // Track Firebase URLs separately (workspace media managed by ComposeCanvas)
+      setWorkspaceMediaUrls(firebaseUrls)
+      
+      // Sync only blob URLs (local uploads) to mediaFiles
+      // Firebase URLs are managed by ComposeCanvas via keptMediaUrls and newMediaFiles
       setMediaFiles((currentMediaFiles) => {
-        const mediaUrls = updates.content!.mediaUrls!
-        const blobUrls = new Set(mediaUrls.filter(url => url.startsWith('blob:')))
-        const existingBlobFiles = currentMediaFiles.filter(f => f.preview && blobUrls.has(f.preview))
+        const blobUrlsSet = new Set(blobUrls)
         
-        // Convert non-blob URLs to MediaFile objects
-        const mediaFilesFromUrls: MediaFile[] = mediaUrls
-          .filter(url => !url.startsWith('blob:') || !existingBlobFiles.some(f => f.preview === url))
-          .map((url) => ({
-            file: new File([], url.split('/').pop() || 'media'),
-            preview: url,
-            type: url.includes('video') ? 'video' : 'image',
-            firebaseUrl: url.startsWith('http') ? url : undefined
-          }))
+        // Track existing blob URLs to avoid duplicates
+        const existingBlobPreviews = new Set(
+          currentMediaFiles
+            .filter(f => f.preview?.startsWith('blob:'))
+            .map(f => f.preview!)
+        )
         
-        // Merge existing blob files with new URLs, preserving blob files
-        return [...existingBlobFiles, ...mediaFilesFromUrls]
+        // Keep existing blob files
+        const existingBlobFiles = currentMediaFiles.filter(f => f.preview && blobUrlsSet.has(f.preview))
+        
+        // Add new blob URLs (local uploads only)
+        const newBlobUrls = blobUrls.filter(url => !existingBlobPreviews.has(url))
+        const newBlobFiles: MediaFile[] = newBlobUrls.map((url) => ({
+          file: new File([], url.split('/').pop() || 'media'),
+          preview: url,
+          type: url.includes('video') ? 'video' : 'image',
+          firebaseUrl: undefined
+        }))
+        
+        // Keep only blob URLs (local uploads), Firebase URLs are tracked separately
+        return [...existingBlobFiles, ...newBlobFiles]
       })
     }
   }, [user?.uid, workspaceId, setContent, setSelectedPlatforms, setScheduledDate, setScheduledTime, socialAccounts])
@@ -755,12 +791,18 @@ export default function ComposePage() {
     setIsPublishing(true)
     try {
       // Upload media files if any are attached
-      // Use mediaFiles if available, otherwise use URLs from draftPostForCanvas
+      // Combine workspace media Firebase URLs with blob URLs from mediaFiles
       let finalMediaUrls: string[] = []
+      
+      // Start with workspace media Firebase URLs (already uploaded)
+      const workspaceFirebaseUrls = workspaceMediaUrls.filter(url => url.startsWith('http'))
+      
+      // Upload blob URLs from mediaFiles (local uploads)
       if (mediaFiles.length > 0) {
-        finalMediaUrls = await uploadMediaFiles(mediaFiles)
+        const uploadedUrls = await uploadMediaFiles(mediaFiles)
+        finalMediaUrls = [...workspaceFirebaseUrls, ...uploadedUrls]
       } else if (currentMediaUrls.length > 0) {
-        // Some URLs might be blob URLs that need uploading, others are already Firebase URLs
+        // Fallback: use URLs from draftPostForCanvas (includes workspace media)
         const blobUrls = currentMediaUrls.filter(url => url.startsWith('blob:'))
         const firebaseUrls = currentMediaUrls.filter(url => url.startsWith('http'))
         
@@ -784,6 +826,9 @@ export default function ComposePage() {
         } else {
           finalMediaUrls = firebaseUrls
         }
+      } else {
+        // No blob URLs, just use workspace media URLs
+        finalMediaUrls = workspaceFirebaseUrls
       }
 
       // Create post scheduled for now
@@ -832,7 +877,7 @@ export default function ComposePage() {
     } finally {
       setIsPublishing(false)
     }
-  }, [user?.uid, workspaceId, content, mediaFiles, selectedPlatforms, selectedCampaign, uploadMediaFiles, handleSuccess, draftPostForCanvas, socialAccounts])
+  }, [user?.uid, workspaceId, content, mediaFiles, workspaceMediaUrls, selectedPlatforms, selectedCampaign, uploadMediaFiles, handleSuccess, draftPostForCanvas, socialAccounts])
 
   // Handle schedule action
   const handleSchedule = useCallback(async () => {
@@ -864,12 +909,18 @@ export default function ComposePage() {
     setIsSaving(true)
     try {
       // Upload media files if any are attached
-      // Use mediaFiles if available, otherwise use URLs from draftPostForCanvas
+      // Combine workspace media Firebase URLs with blob URLs from mediaFiles
       let finalMediaUrls: string[] = []
+      
+      // Start with workspace media Firebase URLs (already uploaded)
+      const workspaceFirebaseUrls = workspaceMediaUrls.filter(url => url.startsWith('http'))
+      
+      // Upload blob URLs from mediaFiles (local uploads)
       if (mediaFiles.length > 0) {
-        finalMediaUrls = await uploadMediaFiles(mediaFiles)
+        const uploadedUrls = await uploadMediaFiles(mediaFiles)
+        finalMediaUrls = [...workspaceFirebaseUrls, ...uploadedUrls]
       } else if (currentMediaUrls.length > 0) {
-        // Some URLs might be blob URLs that need uploading, others are already Firebase URLs
+        // Fallback: use URLs from draftPostForCanvas (includes workspace media)
         const blobUrls = currentMediaUrls.filter(url => url.startsWith('blob:'))
         const firebaseUrls = currentMediaUrls.filter(url => url.startsWith('http'))
         
@@ -893,6 +944,9 @@ export default function ComposePage() {
         } else {
           finalMediaUrls = firebaseUrls
         }
+      } else {
+        // No blob URLs, just use workspace media URLs
+        finalMediaUrls = workspaceFirebaseUrls
       }
 
       // Create scheduled post
@@ -942,7 +996,7 @@ export default function ComposePage() {
     } finally {
       setIsSaving(false)
     }
-  }, [user?.uid, workspaceId, content, mediaFiles, selectedPlatforms, selectedCampaign, scheduledDate, scheduledTime, uploadMediaFiles, handleSuccess, draftPostForCanvas, socialAccounts])
+  }, [user?.uid, workspaceId, content, mediaFiles, workspaceMediaUrls, selectedPlatforms, selectedCampaign, scheduledDate, scheduledTime, uploadMediaFiles, handleSuccess, draftPostForCanvas, socialAccounts])
 
   // Early return check must come AFTER all hooks are called
   if (!currentWorkspace) {
