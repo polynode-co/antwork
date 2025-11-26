@@ -71,6 +71,10 @@ const getStatusIcon = (row: PostPlatformRow) => {
       const errorDetails = platformStatusObj as PlatformError
       errorMessage = errorDetails.errorMessage || 'Failed to publish'
       actionableAdvice = errorDetails.actionableAdvice || ''
+    } else if (platformStatusObj === 'failed') {
+      // Handle string 'failed' status - use default message
+      errorMessage = 'Failed to publish'
+      actionableAdvice = ''
     }
     
     const tooltipContent = actionableAdvice 

@@ -708,14 +708,25 @@ export default function ComposePage() {
     }
     if (updates.content?.mediaUrls) {
       // Sync media URLs back to mediaFiles state
-      // Convert URLs to MediaFile objects for consistency
-      const mediaFilesFromUrls: MediaFile[] = updates.content.mediaUrls.map((url) => ({
-        file: new File([], url.split('/').pop() || 'media'),
-        preview: url,
-        type: url.includes('video') ? 'video' : 'image',
-        firebaseUrl: url.startsWith('http') ? url : undefined
-      }))
-      setMediaFiles(mediaFilesFromUrls)
+      // Preserve existing MediaFile objects with blob URLs to avoid losing newly uploaded files
+      setMediaFiles((currentMediaFiles) => {
+        const mediaUrls = updates.content!.mediaUrls!
+        const blobUrls = new Set(mediaUrls.filter(url => url.startsWith('blob:')))
+        const existingBlobFiles = currentMediaFiles.filter(f => f.preview && blobUrls.has(f.preview))
+        
+        // Convert non-blob URLs to MediaFile objects
+        const mediaFilesFromUrls: MediaFile[] = mediaUrls
+          .filter(url => !url.startsWith('blob:') || !existingBlobFiles.some(f => f.preview === url))
+          .map((url) => ({
+            file: new File([], url.split('/').pop() || 'media'),
+            preview: url,
+            type: url.includes('video') ? 'video' : 'image',
+            firebaseUrl: url.startsWith('http') ? url : undefined
+          }))
+        
+        // Merge existing blob files with new URLs, preserving blob files
+        return [...existingBlobFiles, ...mediaFilesFromUrls]
+      })
     }
   }, [user?.uid, workspaceId, setContent, setSelectedPlatforms, setScheduledDate, setScheduledTime, socialAccounts])
 

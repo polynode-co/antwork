@@ -747,6 +747,11 @@ export function SimpleComposeForm({
     try {
       // Refine text if needed
       if (refineText) {
+        // Extract uploaded media URLs from mediaFiles (prefer firebaseUrl, filter out blob URLs)
+        const uploadedMediaUrls = mediaFiles
+          .map(file => file.firebaseUrl || (file.preview && !file.preview.startsWith('blob:') ? file.preview : null))
+          .filter((url): url is string => !!url)
+        
         const response = await fetch('/api/posts/generate', {
           method: 'POST',
           headers: {
@@ -758,6 +763,7 @@ export function SimpleComposeForm({
             existingContent: content,
             refinementPrompt: aiPrompt,
             format: ['Text-only'], // Always refine text separately, image is handled separately
+            mediaUrls: uploadedMediaUrls.length > 0 ? uploadedMediaUrls : undefined,
           })
         })
 
@@ -934,6 +940,11 @@ export function SimpleComposeForm({
 
       // Generate new content (not refinement)
       if (!isRefinement) {
+        // Extract uploaded media URLs from mediaFiles (prefer firebaseUrl, filter out blob URLs)
+        const uploadedMediaUrls = mediaFiles
+          .map(file => file.firebaseUrl || (file.preview && !file.preview.startsWith('blob:') ? file.preview : null))
+          .filter((url): url is string => !!url)
+        
         const response = await fetch('/api/posts/generate', {
           method: 'POST',
           headers: {
@@ -947,6 +958,7 @@ export function SimpleComposeForm({
               description: aiPrompt,
             },
             format: generateNewImage ? ['Text+Image'] : ['Text-only'],
+            mediaUrls: uploadedMediaUrls.length > 0 ? uploadedMediaUrls : undefined,
           })
         })
 

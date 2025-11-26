@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { VertexAI } from '@google-cloud/vertexai';
-import { getAdminDb } from '@/lib/firebase-admin';
+import { getAdminDb, admin, initializeAdmin } from '@/lib/firebase-admin';
 import { BrandDNA, KnowledgeBase, ProductService, CaseStudy, BusinessMetric, RecentNews, ContentAsset } from '@/types/database';
 import { retryWithBackoff } from '@/lib/utils/retry';
 
@@ -169,7 +169,7 @@ If no items are relevant, return empty arrays. Ensure all strings are properly q
       }],
       generationConfig: {
         temperature: 0.1, // Low temperature for consistent retrieval
-        maxOutputTokens: 1024,
+        maxOutputTokens: 2048, // Increased to prevent truncation
         topP: 0.95,
         topK: 40,
         responseMimeType: 'application/json', // Force JSON response format
@@ -342,6 +342,102 @@ If no items are relevant, return empty arrays. Ensure all strings are properly q
       jsonText = jsonText.replace(/,\s*"[^"]*"\s*:\s*$/, '');
       jsonText = jsonText.replace(/,\s*"[^"]*"\s*:\s*\[?\s*$/, '');
       
+      // 7. Handle incomplete/truncated JSON responses
+      // Check if JSON ends with incomplete string (common truncation pattern)
+      if (jsonText.match(/"[^"]*$/)) {
+        // Find the last complete property
+        const propertyPatterns = [
+          /"products"\s*:\s*\[[^\]]*\]/g,
+          /"caseStudies"\s*:\s*\[[^\]]*\]/g,
+          /"metrics"\s*:\s*\[[^\]]*\]/g,
+          /"recentNews"\s*:\s*\[[^\]]*\]/g,
+          /"contentAssets"\s*:\s*\[[^\]]*\]/g,
+        ];
+        
+        let lastCompleteIndex = -1;
+        for (const pattern of propertyPatterns) {
+          const matches = Array.from(jsonText.matchAll(pattern));
+          if (matches.length > 0) {
+            const lastMatch = matches[matches.length - 1];
+            const matchEnd = lastMatch.index! + lastMatch[0].length;
+            if (matchEnd > lastCompleteIndex) {
+              lastCompleteIndex = matchEnd;
+            }
+          }
+        }
+        
+        // If we found a complete property, truncate everything after it
+        if (lastCompleteIndex >= 0) {
+          const afterComplete = jsonText.substring(lastCompleteIndex).trim();
+          // If there's incomplete content after the last complete property, remove it
+          if (afterComplete && !afterComplete.match(/^\s*[,}\]]/)) {
+            jsonText = jsonText.substring(0, lastCompleteIndex);
+          }
+        } else {
+          // No complete properties found - remove incomplete trailing content
+          // Find the last valid closing bracket/brace
+          const lastValidClose = Math.max(
+            jsonText.lastIndexOf(']'),
+            jsonText.lastIndexOf('}')
+          );
+          if (lastValidClose >= 0) {
+            jsonText = jsonText.substring(0, lastValidClose + 1);
+          }
+        }
+      }
+      
+      // 8. Remove incomplete property definitions at the end
+      // Pattern: ,\n  "propertyName": "incomplete or ,\n  "propertyName": [
+      jsonText = jsonText.replace(/,\s*"[^"]*"\s*:\s*"[^"]*$/, '');
+      jsonText = jsonText.replace(/,\s*"[^"]*"\s*:\s*\[[^\]]*$/, '');
+      
+      // 9. Ensure JSON is properly closed
+      // Count braces and brackets to ensure they're balanced
+      let openBraces = 0;
+      let openBrackets = 0;
+      let inString = false;
+      let escapeNext = false;
+      
+      for (let i = 0; i < jsonText.length; i++) {
+        const char = jsonText[i];
+        if (escapeNext) {
+          escapeNext = false;
+          continue;
+        }
+        if (char === '\\') {
+          escapeNext = true;
+          continue;
+        }
+        if (char === '"' && !escapeNext) {
+          inString = !inString;
+          continue;
+        }
+        if (inString) continue;
+        
+        if (char === '{') openBraces++;
+        if (char === '}') openBraces--;
+        if (char === '[') openBrackets++;
+        if (char === ']') openBrackets--;
+      }
+      
+      // Close any unclosed structures
+      while (openBrackets > 0) {
+        jsonText += ']';
+        openBrackets--;
+      }
+      while (openBraces > 0) {
+        jsonText += '}';
+        openBraces--;
+      }
+      
+      // Validate JSON structure before parsing
+      // Check that we have at least one complete property
+      const hasCompleteProperty = /"(?:products|caseStudies|metrics|recentNews|contentAssets)"\s*:\s*\[[^\]]*\]/.test(jsonText);
+      if (!hasCompleteProperty && jsonText.includes('{')) {
+        // If we have a JSON object but no complete properties, it's likely truncated
+        throw new Error('JSON response appears to be truncated - no complete properties found');
+      }
+      
       // Try parsing
       parsed = JSON.parse(jsonText);
       
@@ -349,6 +445,13 @@ If no items are relevant, return empty arrays. Ensure all strings are properly q
       if (typeof parsed !== 'object' || parsed === null) {
         throw new Error('Parsed result is not an object');
       }
+      
+      // Ensure all expected properties exist (even if empty)
+      if (!parsed.products) parsed.products = [];
+      if (!parsed.caseStudies) parsed.caseStudies = [];
+      if (!parsed.metrics) parsed.metrics = [];
+      if (!parsed.recentNews) parsed.recentNews = [];
+      if (!parsed.contentAssets) parsed.contentAssets = [];
       
     } catch (error) {
       console.warn('Failed to parse semantic retrieval response, using all knowledge base items:', error);
@@ -553,6 +656,78 @@ const HOOK_STYLES = [
   'Start with an emoji and energy',
 ];
 
+/**
+ * Helper function to download image from URL and convert to base64
+ */
+async function imageUrlToBase64(imageUrl: string): Promise<{ data: string; mimeType: string }> {
+  try {
+    // For Firebase Storage URLs, use admin SDK directly
+    if (imageUrl.includes('firebasestorage.googleapis.com')) {
+      // Ensure Firebase Admin is initialized
+      initializeAdmin();
+      
+      // Extract the path from Firebase Storage URL
+      // Format: https://firebasestorage.googleapis.com/v0/b/bucket-name/o/path%2Fto%2Ffile.webp?alt=media&token=...
+      const pathMatch = imageUrl.match(/\/o\/(.+?)(\?|$)/);
+      if (pathMatch && pathMatch[1]) {
+        const path = decodeURIComponent(pathMatch[1]);
+        const bucket = admin.storage().bucket();
+        const file = bucket.file(path);
+        
+        // Check if file exists
+        const [exists] = await file.exists();
+        if (!exists) {
+          throw new Error(`File not found in storage: ${path}`);
+        }
+        
+        // Download file
+        const [fileBuffer] = await file.download();
+        
+        // Get content type from metadata
+        const [metadata] = await file.getMetadata();
+        const contentType = metadata.contentType || 'image/png';
+        
+        // Convert to base64
+        const base64 = fileBuffer.toString('base64');
+        
+        return { data: base64, mimeType: contentType };
+      }
+    }
+
+    // For other URLs, fetch directly
+    const response = await fetch(imageUrl, {
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (compatible; AntworkBot/1.0)',
+      },
+    });
+    
+    if (!response.ok) {
+      throw new Error(`Failed to fetch image: ${response.statusText}`);
+    }
+    
+    const arrayBuffer = await response.arrayBuffer();
+    const buffer = Buffer.from(arrayBuffer);
+    const base64 = buffer.toString('base64');
+    const mimeType = response.headers.get('content-type') || 'image/png';
+    
+    return { data: base64, mimeType };
+  } catch (error) {
+    console.error('Error converting image URL to base64:', error);
+    throw error;
+  }
+}
+
+/**
+ * Helper function to determine if a URL is an image
+ */
+function isImageUrl(url: string): boolean {
+  const urlLower = url.toLowerCase();
+  // Allow query parameters (e.g. ?alt=media) by checking for ? or end of string after extension
+  return /\.(jpg|jpeg|png|gif|webp|bmp|svg)(\?|$)/i.test(urlLower) || 
+         urlLower.includes('image') || 
+         urlLower.includes('generated-image');
+}
+
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
@@ -569,8 +744,23 @@ export async function POST(req: NextRequest) {
       includeHashtags,
       format, // Array of formats like ['Text', 'Image']
       existingContent, // For refinement: existing post content
-      refinementPrompt // For refinement: user's refinement instructions
+      refinementPrompt, // For refinement: user's refinement instructions
+      mediaUrls // Array of media URLs (for carousel images)
     } = body;
+
+    // Debug logging for media URLs
+    console.log('📎 API received mediaUrls:', {
+      mediaUrls,
+      isArray: Array.isArray(mediaUrls),
+      length: Array.isArray(mediaUrls) ? mediaUrls.length : 0,
+      type: typeof mediaUrls,
+      urls: Array.isArray(mediaUrls) ? mediaUrls : []
+    });
+
+    // Determine if this is a refinement request
+    // If existingContent has text, it's a refinement; if empty/undefined, it's new generation
+    // We always pass both existingContent and refinementPrompt now, so check if content exists
+    const isRefinement = existingContent && existingContent.trim().length > 0 && refinementPrompt;
 
     console.log('Gemini API Request:', { 
       workspaceId, 
@@ -580,7 +770,10 @@ export async function POST(req: NextRequest) {
       primaryPurpose,
       toneOfVoice,
       length,
-      targetAudience
+      targetAudience,
+      isRefinement,
+      hasMediaUrls: !!(mediaUrls && Array.isArray(mediaUrls) && mediaUrls.length > 0),
+      mediaUrlsCount: mediaUrls && Array.isArray(mediaUrls) ? mediaUrls.length : 0
     });
 
     if (!workspaceId || !brandName) {
@@ -614,9 +807,6 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Check if this is a refinement request
-    const isRefinement = existingContent && refinementPrompt;
-
     // For refinement, skip knowledge base retrieval and variety parameters
     let contentAngle = '';
     let hookStyle = '';
@@ -645,17 +835,77 @@ export async function POST(req: NextRequest) {
     const needsImage = formats.includes('Text+Image') || formats.includes('Image') || formats.some(f => f.toLowerCase().includes('image'));
     const needsText = formats.includes('Text-only') || formats.includes('Text+Image') || formats.includes('Text') || formats.length === 0;
 
-    // Build the prompt with brand context and variety instructions
-    const prompt = isRefinement 
-      ? `You are a social media content creator. Refine and improve the following social media post based on the user's instructions.
+    // Process media URLs for both refinement and new content generation (download images and convert to base64)
+    let mediaImages: Array<{ data: string; mimeType: string }> = [];
+    if (mediaUrls && Array.isArray(mediaUrls) && mediaUrls.length > 0) {
+      try {
+        // Filter to only image URLs
+        const imageUrls = mediaUrls.filter(isImageUrl);
+        console.log(`🖼️ Image URL filtering: ${imageUrls.length} valid image(s) out of ${mediaUrls.length} media URL(s)`);
+        if (imageUrls.length < mediaUrls.length) {
+          const filteredOut = mediaUrls.filter(url => !isImageUrl(url));
+          console.log(`⚠️ Filtered out ${filteredOut.length} non-image URL(s):`, filteredOut);
+        }
+        
+        if (imageUrls.length > 0) {
+          const context = isRefinement ? 'text refinement' : 'content generation';
+          console.log(`📸 Processing ${imageUrls.length} carousel image(s) for ${context}`);
+          
+          // Download and convert images to base64 (limit to 10 images max for performance)
+          const imagesToProcess = imageUrls.slice(0, 10);
+          mediaImages = await Promise.all(
+            imagesToProcess.map(url => imageUrlToBase64(url))
+          );
+          
+          console.log(`✅ Successfully processed ${mediaImages.length} image(s) for ${context}`);
+        }
+      } catch (error) {
+        console.warn('⚠️ Failed to process some carousel images, continuing without them:', error);
+        // Continue without images if processing fails
+      }
+    }
+    
+    // Unified prompt for both generation and refinement
+    // If existingContent is provided and not empty, treat as refinement; otherwise, treat as new generation
+    const hasExistingContent = existingContent && existingContent.trim().length > 0;
+    const actionWord = hasExistingContent ? 'refining' : 'creating';
+    
+    // Check if the refinement prompt mentions describing an image (define early so it can be used in warning check)
+    const refinementPromptLower = (refinementPrompt || '').toLowerCase();
+    const wantsImageDescription = refinementPromptLower.includes('describe') && 
+      (refinementPromptLower.includes('image') || refinementPromptLower.includes('picture') || refinementPromptLower.includes('photo'));
+    
+    // Warn if user wants to describe image but no media URLs were provided (check after processing)
+    if (wantsImageDescription && mediaImages.length === 0) {
+      console.warn('⚠️ User requested image description but no media URLs were provided or could be processed. Media URLs:', mediaUrls);
+    }
 
-EXISTING POST CONTENT:
+    const completePostInstructions = `- IMPORTANT: Write a COMPLETE, FINISHED post - do not cut off mid-sentence
+- Complete all thoughts and ideas - never truncate the message
+- Write a full, coherent post from start to finish
+`;
+    
+    const prompt = hasExistingContent ? `You are a social media content creator. Refine and improve the following social media post based on the user's instructions.
+
+CRITICAL: The user's instructions below are your PRIMARY priority. Follow them exactly and prioritize them over any other guidance in this prompt.
+
+${hasExistingContent ? `EXISTING POST CONTENT:
 ${existingContent}
 
-USER'S REFINEMENT INSTRUCTIONS:
-${refinementPrompt}
+` : ''}USER'S ${hasExistingContent ? 'REFINEMENT ' : ''}INSTRUCTIONS (HIGHEST PRIORITY):
+${refinementPrompt || 'Create engaging social media content'}
 
-BRAND PROFILE:
+IMPORTANT: The user's instructions above take precedence over all other instructions. Follow them first and foremost.
+
+${mediaImages.length > 0 ? `ATTACHED MEDIA:
+This post includes ${mediaImages.length} image(s) in a carousel. Please review the attached image(s) and ensure your text:
+- Accurately describes or references what is shown in the images (if the user's instructions mention describing the image, make this your primary focus)
+- Provides context that complements the visual content
+- Works cohesively with the images to tell a complete story
+- Does not contradict what is visible in the images
+- If the user's instructions specifically request describing the image(s), provide detailed descriptions of visual elements, colors, composition, text, logos, and any visible content
+
+` : ''}BRAND PROFILE:
 - Brand Name: ${brandDna.brandIdentity?.brandName || 'N/A'}
 - Tagline: ${brandDna.brandIdentity?.tagline || 'N/A'}
 - Mission: ${brandDna.brandIdentity?.mission || 'N/A'}
@@ -666,20 +916,63 @@ BRAND PROFILE:
 - Key Messages: ${brandDna.contentGuidelines?.keyMessages || 'N/A'}
 - Content Themes: ${brandDna.contentGuidelines?.contentThemes || contentTheme || 'N/A'}
 
-INSTRUCTIONS:
-- Follow the user's refinement instructions carefully
+${!hasExistingContent && businessContext ? `KNOWLEDGE BASE CONTEXT (RAG-RETRIEVED RELEVANT DATA - USE THIS REAL DATA TO GROUND YOUR CONTENT):
+${businessContext}
+
+CRITICAL INSTRUCTIONS FOR USING KNOWLEDGE BASE DATA:
+- IMPORTANT: The user's instructions above take priority. Only use knowledge base data if it aligns with what the user requested.
+- These items were specifically selected because they are RELEVANT to this post's theme and purpose
+- You MUST reference specific products, customer stories, metrics, or news from the Knowledge Base Context above
+- Use REAL names, facts, and details from the Knowledge Base - DO NOT make up or fabricate information
+- When the theme is "Customer Stories" or "Case Studies", prioritize using the actual customer success stories listed above
+- When the theme is "Product Education", reference the specific products/services listed above
+- When the purpose is to "Educate", use concrete metrics and facts from the Knowledge Base
+- Ground your content in these real examples to make it credible and authentic
+- However, if the user's instructions conflict with or don't require knowledge base content, prioritize the user's instructions
+
+` : ''}${!hasExistingContent ? `CAMPAIGN:
+- Name: ${campaign?.name || 'General Content'}
+- Description: ${campaign?.description || 'N/A'}
+- Target Audience: ${targetAudience || 'N/A'}
+- Theme: ${contentTheme || 'N/A'}
+
+POST REQUIREMENTS:
+${postStructure && postStructure.trim() ? `- Post Structure: ${postStructure} (follow this structure exactly)` : `- Content Angle: ${contentAngle}`}
+${postStructure && postStructure.trim() ? `- Hook Style: Use a hook that matches the ${postStructure} structure` : `- Hook Style: ${hookStyle}`}
+${primaryPurpose && primaryPurpose.trim() ? `- Primary Purpose: ${primaryPurpose} (this post should ${primaryPurpose.toLowerCase()} the audience)` : ''}
+${toneOfVoice && toneOfVoice.trim() ? `- Tone of Voice: ${toneOfVoice} (use this specific tone throughout)` : `- Match the brand's tone (${Array.isArray(brandDna.contentGuidelines?.toneOfVoice) ? brandDna.contentGuidelines.toneOfVoice.join(', ') : (brandDna.contentGuidelines?.toneOfVoice || 'Professional')})`}
+${length && length.trim() ? `- Length: ${length} (strictly adhere to this length requirement)` : '- Keep it concise and engaging (ideal for social media)'}
+${contentTheme && contentTheme.trim() ? `- Content Theme: ${contentTheme} (focus on this theme)` : ''}
+${needsImage ? '- CRITICAL: This post will include an image. Write the text so it either: (1) describes or references what the image shows, (2) provides context for the image, or (3) complements the image content. The text and image should work together to tell a cohesive story.' : ''}
+- Make this post UNIQUE and DIFFERENT from others in the campaign
+- Match the brand's values (${Array.isArray(brandDna.brandIdentity?.values) ? brandDna.brandIdentity.values.join(', ') : (brandDna.brandIdentity?.values || 'N/A')})
+${businessContext ? `- NOTE: Knowledge Base Context is available above. Use it to support your content, but prioritize the user's instructions above all else. Only reference knowledge base data if it aligns with what the user requested.
+` : ''}
+${includeHashtags === 'never' ? '- DO NOT include any hashtags in this post' : includeHashtags === 'always' ? '- MUST include relevant hashtags at the end of the post' : '- Include relevant hashtags if appropriate'}
+` : ''}INSTRUCTIONS:
+${hasExistingContent ? `- CRITICAL: Follow the user's refinement instructions above as your PRIMARY priority. The user's instructions take precedence over all other guidance.
 - Maintain the brand's tone and voice
 - Keep the core message and intent of the original post
 - Apply the requested changes while preserving what works well
-- Ensure the refined post is complete and ready to publish
+` : ''}${mediaImages.length > 0 ? `- IMPORTANT: Consider the attached image(s) when ${actionWord} the text - ensure the text accurately describes or complements what is shown in the images
+- If the user's instructions mention describing the image(s), make that your primary focus
+` : ''}- Ensure the post is complete and ready to publish
 - DO NOT include explanations, preambles, or meta-commentary
 - DO NOT include placeholder links like "[Link to...]"
 - CRITICAL: DO NOT use any markdown formatting (no **bold**, *italic*, __underline__, etc.)
 - Social media platforms do not support rich text formatting - use plain text only
-- Return ONLY the refined post text in plain text format, ready to publish
+${!hasExistingContent ? completePostInstructions : ''}
+- Return ONLY the ${hasExistingContent ? 'refined' : 'complete'} post text in plain text format, ready to publish
 
 Generate the REFINED social media post:`
       : `You are a social media content creator. Generate a unique social media post based on the following:
+
+CRITICAL: The user's instructions below are your PRIMARY priority. Follow them exactly and prioritize them over any other guidance in this prompt.
+
+USER'S INSTRUCTIONS (HIGHEST PRIORITY):
+${refinementPrompt || 'Create engaging social media content'}
+
+IMPORTANT: The user's instructions above take precedence over all other instructions. Follow them first and foremost.
 
 BRAND PROFILE:
 - Brand Name: ${brandDna.brandIdentity?.brandName || 'N/A'}
@@ -699,6 +992,7 @@ ${businessContext ? `KNOWLEDGE BASE CONTEXT (RAG-RETRIEVED RELEVANT DATA - USE T
 ${businessContext}
 
 CRITICAL INSTRUCTIONS FOR USING KNOWLEDGE BASE DATA:
+- IMPORTANT: The user's instructions above take priority. Only use knowledge base data if it aligns with what the user requested.
 - These items were specifically selected because they are RELEVANT to this post's theme and purpose
 - You MUST reference specific products, customer stories, metrics, or news from the Knowledge Base Context above
 - Use REAL names, facts, and details from the Knowledge Base - DO NOT make up or fabricate information
@@ -706,6 +1000,7 @@ CRITICAL INSTRUCTIONS FOR USING KNOWLEDGE BASE DATA:
 - When the theme is "Product Education", reference the specific products/services listed above
 - When the purpose is to "Educate", use concrete metrics and facts from the Knowledge Base
 - Ground your content in these real examples to make it credible and authentic
+- However, if the user's instructions conflict with or don't require knowledge base content, prioritize the user's instructions
 
 ` : ''}
 
@@ -722,11 +1017,22 @@ ${primaryPurpose && primaryPurpose.trim() ? `- Primary Purpose: ${primaryPurpose
 ${toneOfVoice && toneOfVoice.trim() ? `- Tone of Voice: ${toneOfVoice} (use this specific tone throughout)` : `- Match the brand's tone (${Array.isArray(brandDna.contentGuidelines?.toneOfVoice) ? brandDna.contentGuidelines.toneOfVoice.join(', ') : (brandDna.contentGuidelines?.toneOfVoice || 'Professional')})`}
 ${length && length.trim() ? `- Length: ${length} (strictly adhere to this length requirement)` : '- Keep it concise and engaging (ideal for social media)'}
 ${contentTheme && contentTheme.trim() ? `- Content Theme: ${contentTheme} (focus on this theme)` : ''}
-${needsImage ? '- CRITICAL: This post will include an image. Write the text so it either: (1) describes or references what the image shows, (2) provides context for the image, or (3) complements the image content. The text and image should work together to tell a cohesive story.' : ''}
+${mediaImages.length > 0 ? `ATTACHED MEDIA:
+This post includes ${mediaImages.length} image(s) in a carousel. Please review the attached image(s) and create text that:
+- Accurately describes or references what is shown in the images
+- Provides context that complements the visual content
+- Works cohesively with the images to tell a complete story
+- Does not contradict what is visible in the images
+- Enhances the viewer's understanding of the images
+
+` : needsImage ? '- CRITICAL: This post will include an image. Write the text so it either: (1) describes or references what the image shows, (2) provides context for the image, or (3) complements the image content. The text and image should work together to tell a cohesive story.' : ''}
 - Make this post UNIQUE and DIFFERENT from others in the campaign
 - Match the brand's values (${Array.isArray(brandDna.brandIdentity?.values) ? brandDna.brandIdentity.values.join(', ') : (brandDna.brandIdentity?.values || 'N/A')})
-${businessContext ? '- CRITICAL: The Knowledge Base Context above contains RAG-retrieved relevant data. You MUST use this real data to ground your content. Reference specific products, customer stories, metrics, or news from that section. DO NOT make up or fabricate information - only use what is provided in the Knowledge Base Context.' : ''}
+${businessContext ? `- NOTE: Knowledge Base Context is available above. Use it to support your content, but prioritize the user's instructions above all else. Only reference knowledge base data if it aligns with what the user requested.
+` : ''}
 ${includeHashtags === 'never' ? '- DO NOT include any hashtags in this post' : includeHashtags === 'always' ? '- MUST include relevant hashtags at the end of the post' : '- Include relevant hashtags if appropriate'}
+INSTRUCTIONS:
+- CRITICAL: Follow the user's instructions above as your PRIMARY priority. The user's instructions take precedence over all other guidance.
 - IMPORTANT: Write a COMPLETE, FINISHED post - do not cut off mid-sentence
 - Complete all thoughts and ideas - never truncate the message
 - Write a full, coherent post from start to finish
@@ -751,13 +1057,33 @@ Generate the COMPLETE social media post:`;
 
     // Generate text content if needed
     if (needsText) {
+      // Build parts array - include images if carousel media is attached (for both refinement and generation)
+      const parts: Array<{ text?: string; inlineData?: { data: string; mimeType: string } }> = [];
+      
+      // Add images FIRST if carousel media is attached (Gemini processes images before text)
+      if (mediaImages.length > 0) {
+        const context = isRefinement ? 'text refinement' : 'content generation';
+        console.log(`🖼️ Including ${mediaImages.length} carousel image(s) in ${context} request`);
+        for (const image of mediaImages) {
+          parts.push({
+            inlineData: {
+              data: image.data,
+              mimeType: image.mimeType,
+            }
+          });
+        }
+      }
+      
+      // Add text prompt AFTER images
+      parts.push({ text: prompt });
+
       // Use retry logic to handle 429 rate limit errors
       const textResult = await retryWithBackoff(
         async () => {
           return await textModel.generateContent({
             contents: [{
               role: 'user',
-              parts: [{ text: prompt }]
+              parts: parts as Array<{ text: string } | { inlineData: { data: string; mimeType: string } }>
             }],
             generationConfig: {
               temperature: 0.9, // Higher temperature for more creativity and variety

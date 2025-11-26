@@ -88,31 +88,104 @@ export function AuthProvider({ children }: AuthProviderProps) {
     return fetchUserProfile(user.uid);
   }, [fetchUserProfile]);
 
-  // Helper function to check if email is whitelisted
-  const checkEmailWhitelist = async (email: string): Promise<void> => {
-    const response = await fetch('/api/auth/check-email', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email }),
-    });
+  // Helper function to check if email is whitelisted with caching
+  const checkEmailWhitelist = async (email: string, useCache = true): Promise<boolean> => {
+    const cacheKey = `email_whitelist_${email.toLowerCase().trim()}`;
+    const cacheExpiryKey = `${cacheKey}_expiry`;
+    const isDevelopment = process.env.NODE_ENV === 'development';
     
-    const data = await response.json();
-    if (!data.allowed) {
-      throw new Error(data.message || 'This email is not authorized for beta access');
+    // Check cache first if enabled
+    if (useCache && typeof window !== 'undefined') {
+      try {
+        const cached = sessionStorage.getItem(cacheKey);
+        const expiry = sessionStorage.getItem(cacheExpiryKey);
+        
+        if (cached && expiry) {
+          const now = Date.now();
+          const expiryTime = parseInt(expiry, 10);
+          
+          // Cache is valid for 5 minutes
+          if (now < expiryTime) {
+            return cached === 'true';
+          }
+        }
+      } catch (error) {
+        // Ignore cache errors
+        console.warn('Cache read error:', error);
+      }
+    }
+    
+    try {
+      const response = await fetch('/api/auth/check-email', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email }),
+      });
+      
+      if (!response.ok) {
+        throw new Error(`API returned ${response.status}`);
+      }
+      
+      const data = await response.json();
+      
+      // Cache the result
+      if (typeof window !== 'undefined') {
+        try {
+          const expiryTime = Date.now() + 5 * 60 * 1000; // 5 minutes
+          sessionStorage.setItem(cacheKey, data.allowed ? 'true' : 'false');
+          sessionStorage.setItem(cacheExpiryKey, expiryTime.toString());
+        } catch (error) {
+          // Ignore cache write errors
+          console.warn('Cache write error:', error);
+        }
+      }
+      
+      return data.allowed;
+    } catch (error) {
+      console.error('Error checking email whitelist:', error);
+      
+      // In development, if API fails, check cache as fallback
+      if (isDevelopment && useCache && typeof window !== 'undefined') {
+        try {
+          const cached = sessionStorage.getItem(cacheKey);
+          if (cached !== null) {
+            console.warn('⚠️ API check failed, using cached whitelist result:', cached === 'true');
+            return cached === 'true';
+          }
+        } catch {
+          // Ignore cache errors
+        }
+      }
+      
+      // In development, if we have no cache and API fails, allow access to prevent logout loops
+      // This prevents repeated sign-ins during development when server restarts
+      if (isDevelopment) {
+        console.warn('⚠️ API check failed in development, allowing access to prevent logout loops');
+        return true;
+      }
+      
+      // In production, fail closed (deny access on error)
+      return false;
     }
   };
 
   // Sign in with email and password
   const signIn = async (email: string, password: string): Promise<UserCredential> => {
     // Check if email is whitelisted before signing in
-    await checkEmailWhitelist(email);
+    const isAllowed = await checkEmailWhitelist(email, false); // Don't use cache on sign-in
+    if (!isAllowed) {
+      throw new Error('This email is not authorized for beta access');
+    }
     return signInWithEmailAndPassword(auth, email, password);
   };
 
   // Sign up with email and password
   const signUp = async (email: string, password: string, displayName?: string): Promise<UserCredential> => {
     // Check if email is whitelisted before creating account
-    await checkEmailWhitelist(email);
+    const isAllowed = await checkEmailWhitelist(email, false); // Don't use cache on sign-up
+    if (!isAllowed) {
+      throw new Error('This email is not authorized for beta access');
+    }
     
     const result = await createUserWithEmailAndPassword(auth, email, password);
     
@@ -158,12 +231,11 @@ export function AuthProvider({ children }: AuthProviderProps) {
     
     // Check if email is whitelisted (for both new and existing users)
     if (result.user?.email) {
-      try {
-        await checkEmailWhitelist(result.user.email);
-      } catch (error) {
+      const isAllowed = await checkEmailWhitelist(result.user.email, false); // Don't use cache on sign-in
+      if (!isAllowed) {
         // If email is not whitelisted, sign them out immediately
         await signOut(auth);
-        throw error;
+        throw new Error('This email is not authorized for beta access');
       }
     }
     
@@ -253,25 +325,12 @@ export function AuthProvider({ children }: AuthProviderProps) {
       if (user) {
         // Check if email is whitelisted before allowing access
         if (user.email) {
-          try {
-            const response = await fetch('/api/auth/check-email', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ email: user.email }),
-            });
-            const data = await response.json();
-            
-            if (!data.allowed) {
-              // Email not whitelisted - sign them out
-              console.warn('🚫 User email not in whitelist, signing out:', user.email);
-              await signOut(auth);
-              setUserProfile(null);
-              setLoading(false);
-              return;
-            }
-          } catch (error) {
-            console.error('Error checking email whitelist:', error);
-            // On error, sign out for security (fail closed)
+          // Use cached result to avoid repeated API calls during hot reloads
+          const isAllowed = await checkEmailWhitelist(user.email, true);
+          
+          if (!isAllowed) {
+            // Email not whitelisted - sign them out
+            console.warn('🚫 User email not in whitelist, signing out:', user.email);
             await signOut(auth);
             setUserProfile(null);
             setLoading(false);

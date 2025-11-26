@@ -261,6 +261,70 @@ export default function OnboardingPage() {
     checkExistingWorkspace();
   }, [user, workspaceId, getUserLocalStorage, removeUserLocalStorage, setUserLocalStorage]);
 
+  // Load saved answers from database when workspace or userProfile is available
+  useEffect(() => {
+    const loadSavedAnswers = async () => {
+      if (!user?.uid) return;
+
+      console.log('[Onboarding] Loading saved answers...', { workspaceId, hasUserProfile: !!userProfile });
+
+      const loadedData: { brandType?: string; website?: string; referralSource?: string } = {};
+      const completedSteps = new Set<number>([1]); // Always include step 1 as visited
+
+      // Load referralSource from userProfile (saved in step 2)
+      if (userProfile?.referralSource) {
+        loadedData.referralSource = userProfile.referralSource;
+        completedSteps.add(2);
+        console.log('[Onboarding] Loaded referralSource from userProfile:', userProfile.referralSource);
+      }
+
+      // Load brandType and website from brand_dna (saved in steps 1 and 3)
+      if (workspaceId) {
+        try {
+          const brandDnaRef = doc(db, 'brand_dna', workspaceId);
+          const brandDnaSnap = await getDoc(brandDnaRef);
+          
+          if (brandDnaSnap.exists()) {
+            const brandData = brandDnaSnap.data();
+            const brandIdentity = brandData?.brandIdentity || {};
+            
+            if (brandIdentity.brandType) {
+              loadedData.brandType = brandIdentity.brandType;
+              completedSteps.add(1);
+              console.log('[Onboarding] Loaded brandType from brand_dna:', brandIdentity.brandType);
+            }
+            
+            if (brandIdentity.website) {
+              loadedData.website = brandIdentity.website;
+              completedSteps.add(3);
+              console.log('[Onboarding] Loaded website from brand_dna:', brandIdentity.website);
+            }
+          }
+        } catch (error) {
+          console.error('[Onboarding] Error loading brand_dna:', error);
+        }
+      }
+
+      // Update formData if we found any saved answers
+      if (Object.keys(loadedData).length > 0) {
+        console.log('[Onboarding] Restoring formData:', loadedData);
+        setFormData(prev => ({
+          ...prev,
+          ...loadedData
+        }));
+        
+        // Update visitedSteps to include completed steps
+        setVisitedSteps(prev => {
+          const updated = new Set(prev);
+          completedSteps.forEach(step => updated.add(step));
+          return updated;
+        });
+      }
+    };
+
+    loadSavedAnswers();
+  }, [user?.uid, workspaceId, userProfile]);
+
   // Load connected social accounts
   const loadConnectedAccounts = useCallback(async () => {
     if (!user?.uid || !workspaceId) {
@@ -324,12 +388,22 @@ export default function OnboardingPage() {
     
     console.log('[Onboarding] OAuth callback check:', { success, error, returnStep });
     
-    if (returnStep) {
+    // If there's an error and we don't have a return step saved, assume we were on step 4 (social connections)
+    if (error && !returnStep && currentStep === 1) {
+      console.log('[Onboarding] Error detected without return step, restoring to step 4');
+      setCurrentStep(4);
+      setVisitedSteps(prev => new Set([...Array.from(prev), 4]));
+      // Save the return step so it persists across reloads
+      setUserLocalStorage('onboarding_return_step', '4');
+    } else if (returnStep) {
       console.log('[Onboarding] Restoring to step:', returnStep);
       const stepNum = parseInt(returnStep);
       setCurrentStep(stepNum);
       setVisitedSteps(prev => new Set([...Array.from(prev), stepNum]));
-      removeUserLocalStorage('onboarding_return_step');
+      // Only remove return step on success, keep it on error so it persists
+      if (success) {
+        removeUserLocalStorage('onboarding_return_step');
+      }
     }
     
     // Check if there's a success message from social connection
