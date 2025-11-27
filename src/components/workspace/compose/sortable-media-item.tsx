@@ -18,6 +18,8 @@ interface SortableMediaItemProps {
   isImageRefinementMode?: boolean
   isSelectedForRefinement?: boolean
   onSelectForRefinement?: () => void
+  sortableId?: string // Optional prefixed ID for unified DndContext
+  fileType?: 'image' | 'video' | 'pdf' | 'other' // Optional file type hint for blob URLs
 }
 
 export function SortableMediaItem({ 
@@ -29,6 +31,8 @@ export function SortableMediaItem({
   isImageRefinementMode = false,
   isSelectedForRefinement = false,
   onSelectForRefinement,
+  sortableId,
+  fileType,
 }: SortableMediaItemProps) {
   const {
     attributes,
@@ -37,7 +41,7 @@ export function SortableMediaItem({
     transform,
     transition,
     isDragging,
-  } = useSortable({ id: url })
+  } = useSortable({ id: sortableId || url })
 
   const style = {
     transform: CSS.Transform.toString(transform),
@@ -45,35 +49,44 @@ export function SortableMediaItem({
     opacity: isDragging ? 0.5 : 1,
   }
 
-  // Extract path from Firebase Storage URL or use URL directly
-  const pathMatch = url.match(/\/o\/(.+?)(\?|$)/) || url.match(/storage\.googleapis\.com\/(.+?)(\?|$)/)
-  const path = pathMatch ? decodeURIComponent(pathMatch[1]) : url
+  // If fileType is provided (for blob URLs), use it directly
+  let isVideo = false
+  let isImage = false
   
-  // Use centralized media type detection
-  const detectedType = detectMediaTypeFromPath(path) || detectMediaTypeFromPath(url)
-  const urlLower = url.toLowerCase()
-  const pathLower = path.toLowerCase()
-  
-  // Enhanced video detection
-  const isVideo = detectedType === 'video' || 
-                 urlLower.includes('video/') || 
-                 urlLower.includes('contenttype=video') ||
-                 urlLower.includes('contenttype%3dvideo') ||
-                 pathLower.includes('.mp4') ||
-                 pathLower.includes('.mov') ||
-                 pathLower.includes('.avi') ||
-                 pathLower.includes('.webm') ||
-                 pathLower.includes('.mkv') ||
-                 pathLower.includes('.m4v') ||
-                 pathLower.includes('.3gp')
-  
-  const isImage = detectedType === 'image' || 
-                 detectedType === 'gif' || 
-                 urlLower.includes('image/') ||
-                 urlLower.includes('contenttype=image') ||
-                 urlLower.includes('contenttype%3dimage') ||
-                 url.includes('image') || 
-                 url.includes('generated-image')
+  if (fileType) {
+    isVideo = fileType === 'video'
+    isImage = fileType === 'image'
+  } else {
+    // Extract path from Firebase Storage URL or use URL directly
+    const pathMatch = url.match(/\/o\/(.+?)(\?|$)/) || url.match(/storage\.googleapis\.com\/(.+?)(\?|$)/)
+    const path = pathMatch ? decodeURIComponent(pathMatch[1]) : url
+    
+    // Use centralized media type detection
+    const detectedType = detectMediaTypeFromPath(path) || detectMediaTypeFromPath(url)
+    const urlLower = url.toLowerCase()
+    const pathLower = path.toLowerCase()
+    
+    // Enhanced video detection
+    isVideo = detectedType === 'video' || 
+               urlLower.includes('video/') || 
+               urlLower.includes('contenttype=video') ||
+               urlLower.includes('contenttype%3dvideo') ||
+               pathLower.includes('.mp4') ||
+               pathLower.includes('.mov') ||
+               pathLower.includes('.avi') ||
+               pathLower.includes('.webm') ||
+               pathLower.includes('.mkv') ||
+               pathLower.includes('.m4v') ||
+               pathLower.includes('.3gp')
+    
+    isImage = detectedType === 'image' || 
+               detectedType === 'gif' || 
+               urlLower.includes('image/') ||
+               urlLower.includes('contenttype=image') ||
+               urlLower.includes('contenttype%3dimage') ||
+               url.includes('image') || 
+               url.includes('generated-image')
+  }
   
   const imageUrl = isImage ? (getImageUrl(url) || url) : url
   
@@ -111,9 +124,39 @@ export function SortableMediaItem({
     }
   }, [isVideo, url])
 
+  // Track if we're doing HTML5 drag (for dropping into text editor) vs @dnd-kit drag (for reordering)
+  const isHtml5DragRef = React.useRef(false)
+
+  // Handle HTML5 drag for dropping into textarea (only when not in image refinement mode)
+  const handleDragStart = (e: React.DragEvent) => {
+    if (!isImageRefinementMode) {
+      // Mark that we're doing HTML5 drag (not @dnd-kit drag)
+      isHtml5DragRef.current = true
+      
+      e.dataTransfer.setData('text/plain', url)
+      e.dataTransfer.effectAllowed = 'copy'
+      // Add a visual indicator
+      if (e.currentTarget instanceof HTMLElement) {
+        e.currentTarget.style.opacity = '0.5'
+      }
+    }
+  }
+
+  const handleDragEnd = (e: React.DragEvent) => {
+    // Reset opacity
+    if (e.currentTarget instanceof HTMLElement) {
+      e.currentTarget.style.opacity = '1'
+    }
+    // Reset HTML5 drag flag
+    isHtml5DragRef.current = false
+  }
+
   return (
     <div ref={setNodeRef} style={style} className="relative group overflow-visible">
       <div 
+        draggable={!isImageRefinementMode}
+        onDragStart={!isImageRefinementMode ? handleDragStart : undefined}
+        onDragEnd={!isImageRefinementMode ? handleDragEnd : undefined}
         className={cn(
           "w-24 h-24 rounded-lg border overflow-hidden relative transition-all duration-200",
           isImageRefinementMode && isImage && isSelectedForRefinement
@@ -122,7 +165,8 @@ export function SortableMediaItem({
             ? "border-2 border-gray-300 hover:border-gray-400 hover:bg-gray-100"
             : "border border-gray-300",
           !isImage && !isVideo ? "bg-gray-50 flex items-center justify-center" : "",
-          isImage && (onClick || (isImageRefinementMode && onSelectForRefinement)) ? "cursor-pointer" : ""
+          isImage && (onClick || (isImageRefinementMode && onSelectForRefinement)) ? "cursor-pointer" : "",
+          !isImageRefinementMode ? "cursor-grab active:cursor-grabbing" : ""
         )}
         onClick={(e) => {
           // Don't handle click if clicking on drag handle, remove button, or preview button
@@ -225,6 +269,13 @@ export function SortableMediaItem({
           style={{ touchAction: 'none' }}
           onClick={(e) => {
             e.stopPropagation()
+          }}
+          onDragStart={(e) => {
+            // When dragging the handle, mark that we're NOT doing HTML5 drag
+            // This allows @dnd-kit to handle the drag for reordering
+            isHtml5DragRef.current = false
+            // Prevent HTML5 drag when using drag handle for reordering
+            e.preventDefault()
           }}
         >
           <GripVertical className="h-3 w-3 text-white" />

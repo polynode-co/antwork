@@ -11,6 +11,7 @@ interface PostContentEditorProps {
   maxLength?: number
   placeholder?: string
   isGenerating?: boolean
+  refinementMode?: 'text' | 'image'
 }
 
 export function PostContentEditor({
@@ -19,11 +20,75 @@ export function PostContentEditor({
   maxLength = 3000,
   placeholder = 'Post content...',
   isGenerating = false,
+  refinementMode = 'text',
 }: PostContentEditorProps) {
+  const [isDraggingOver, setIsDraggingOver] = React.useState(false)
+
+  const handleDragOver = (e: React.DragEvent<HTMLTextAreaElement>) => {
+    // Only allow drag and drop in text refinement mode
+    if (refinementMode === 'text' && !isGenerating) {
+      e.preventDefault()
+      e.stopPropagation()
+      setIsDraggingOver(true)
+      e.dataTransfer.dropEffect = 'copy'
+    }
+  }
+
+  const handleDragLeave = (e: React.DragEvent<HTMLTextAreaElement>) => {
+    e.preventDefault()
+    e.stopPropagation()
+    setIsDraggingOver(false)
+  }
+
+  const handleDrop = (e: React.DragEvent<HTMLTextAreaElement>) => {
+    e.preventDefault()
+    e.stopPropagation()
+    setIsDraggingOver(false)
+
+    // Only allow drop in text refinement mode
+    if (refinementMode !== 'text' || isGenerating) {
+      return
+    }
+
+    // Get the media URL from drag data
+    const mediaUrl = e.dataTransfer.getData('text/plain')
+    if (!mediaUrl) {
+      return
+    }
+
+    // Get cursor position in textarea
+    const textarea = e.currentTarget
+    const cursorPosition = textarea.selectionStart || content.length
+
+    // Insert the media URL at cursor position
+    const beforeCursor = content.substring(0, cursorPosition)
+    const afterCursor = content.substring(cursorPosition)
+    
+    // Add a space before if needed
+    const spaceBefore = beforeCursor.length > 0 && !beforeCursor.endsWith(' ') && !beforeCursor.endsWith('\n') ? ' ' : ''
+    // Add a space after if needed
+    const spaceAfter = afterCursor.length > 0 && !afterCursor.startsWith(' ') && !afterCursor.startsWith('\n') ? ' ' : ''
+    
+    const newContent = `${beforeCursor}${spaceBefore}${mediaUrl}${spaceAfter}${afterCursor}`
+    
+    // Check if new content exceeds maxLength
+    if (newContent.length <= maxLength) {
+      onChange(newContent)
+      
+      // Set cursor position after inserted URL
+      setTimeout(() => {
+        const newCursorPosition = cursorPosition + spaceBefore.length + mediaUrl.length + spaceAfter.length
+        textarea.setSelectionRange(newCursorPosition, newCursorPosition)
+        textarea.focus()
+      }, 0)
+    }
+  }
+
   return (
     <div className={cn(
       "border border-gray-300 rounded-lg p-4 pr-6 relative",
-      isGenerating ? "bg-gray-200" : "bg-gray-100"
+      isGenerating ? "bg-gray-200" : "bg-gray-100",
+      isDraggingOver && refinementMode === 'text' && !isGenerating ? "ring-2 ring-purple-500 ring-offset-2" : ""
     )}>
       <Textarea
         value={content}
@@ -33,6 +98,9 @@ export function PostContentEditor({
             onChange(newValue)
           }
         }}
+        onDragOver={handleDragOver}
+        onDragLeave={handleDragLeave}
+        onDrop={handleDrop}
         maxLength={maxLength}
         disabled={isGenerating}
         className={cn(

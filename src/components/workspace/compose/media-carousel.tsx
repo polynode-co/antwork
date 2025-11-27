@@ -1,7 +1,7 @@
 'use client'
 
 import React, { useState, useEffect } from 'react'
-import { Upload, ImageIcon, X as XIcon, Play, Check, Eye, Loader2 } from 'lucide-react'
+import { Upload, ImageIcon, X as XIcon, Play, Check, Eye, Loader2, GripVertical } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import Image from 'next/image'
 import {
@@ -18,10 +18,81 @@ import {
   SortableContext,
   sortableKeyboardCoordinates,
   horizontalListSortingStrategy,
+  useSortable,
 } from '@dnd-kit/sortable'
+import { CSS } from '@dnd-kit/utilities'
 import { SortableMediaItem } from './sortable-media-item'
 import { MediaFile } from '@/components/ui/media-upload'
 import { detectMediaTypeFromPath } from '@/lib/platforms/client'
+
+// Sortable wrapper for VideoThumbnailItem
+function SortableVideoThumbnailItem({
+  file,
+  index,
+  isVideo,
+  isImage,
+  onRemove,
+  isImageRefinementMode = false,
+  isSelectedForRefinement = false,
+  onSelectForRefinement,
+  onClick,
+  draggable,
+  dragData,
+  isEditing = true,
+  sortableId,
+}: {
+  file: MediaFile
+  index: number
+  isVideo: boolean
+  isImage: boolean
+  onRemove: () => void
+  isImageRefinementMode?: boolean
+  isSelectedForRefinement?: boolean
+  onSelectForRefinement?: () => void
+  onClick?: () => void
+  draggable?: boolean
+  dragData?: string
+  isEditing?: boolean
+  sortableId?: string
+}) {
+  // Use provided sortableId or generate one
+  const fileId = file.firebaseUrl || file.preview || `blob-${index}`
+  const itemId = sortableId || `file-${fileId}`
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id: itemId })
+
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0.5 : 1,
+  }
+
+  return (
+    <div ref={setNodeRef} style={style} className="relative group overflow-visible">
+      <VideoThumbnailItem
+        file={file}
+        index={index}
+        isVideo={isVideo}
+        isImage={isImage}
+        onRemove={onRemove}
+        isImageRefinementMode={isImageRefinementMode}
+        isSelectedForRefinement={isSelectedForRefinement}
+        onSelectForRefinement={onSelectForRefinement}
+        onClick={onClick}
+        draggable={draggable}
+        dragData={dragData}
+        dragHandleAttributes={isEditing && !isImageRefinementMode ? attributes : undefined}
+        dragHandleListeners={isEditing && !isImageRefinementMode ? listeners : undefined}
+      />
+    </div>
+  )
+}
 
 // Component to handle video thumbnails with CORS-safe URL handling
 function VideoThumbnailItem({ 
@@ -33,7 +104,11 @@ function VideoThumbnailItem({
   isImageRefinementMode = false,
   isSelectedForRefinement = false,
   onSelectForRefinement,
-  onClick
+  onClick,
+  draggable,
+  dragData,
+  dragHandleAttributes,
+  dragHandleListeners
 }: { 
   file: MediaFile
   index: number
@@ -44,6 +119,10 @@ function VideoThumbnailItem({
   isSelectedForRefinement?: boolean
   onSelectForRefinement?: () => void
   onClick?: () => void
+  draggable?: boolean
+  dragData?: string
+  dragHandleAttributes?: any
+  dragHandleListeners?: any
 }) {
   const [videoUrl, setVideoUrl] = useState<string>(file.preview || '')
   const [isLoadingVideo, setIsLoadingVideo] = useState(false)
@@ -79,9 +158,30 @@ function VideoThumbnailItem({
     }
   }, [isVideo, file.preview])
 
+  const handleDragStart = (e: React.DragEvent) => {
+    if (draggable && dragData) {
+      e.dataTransfer.setData('text/plain', dragData)
+      e.dataTransfer.effectAllowed = 'copy'
+      // Add a visual indicator
+      if (e.currentTarget instanceof HTMLElement) {
+        e.currentTarget.style.opacity = '0.5'
+      }
+    }
+  }
+
+  const handleDragEnd = (e: React.DragEvent) => {
+    // Reset opacity
+    if (e.currentTarget instanceof HTMLElement) {
+      e.currentTarget.style.opacity = '1'
+    }
+  }
+
   return (
     <div className="relative group overflow-visible">
       <div 
+        draggable={draggable}
+        onDragStart={draggable ? handleDragStart : undefined}
+        onDragEnd={draggable ? handleDragEnd : undefined}
         className={cn(
           "w-24 h-24 rounded-lg border overflow-hidden transition-all duration-200",
           isImageRefinementMode && isImage && isSelectedForRefinement
@@ -90,12 +190,14 @@ function VideoThumbnailItem({
             ? "border-2 border-gray-300 hover:border-gray-400 hover:bg-gray-100"
             : "border border-gray-300",
           !isImage && !isVideo ? "bg-gray-50 flex items-center justify-center" : "",
-          isImage && isImageRefinementMode && onSelectForRefinement ? "cursor-pointer" : ""
+          isImage && isImageRefinementMode && onSelectForRefinement ? "cursor-pointer" : "",
+          draggable ? "cursor-grab active:cursor-grabbing" : ""
         )}
         onClick={(e) => {
-          // Don't handle click if clicking on remove button or preview button
+          // Don't handle click if clicking on remove button, preview button, or drag handle
           if ((e.target as HTMLElement).closest('[data-remove-button]') ||
-              (e.target as HTMLElement).closest('[data-preview-button]')) {
+              (e.target as HTMLElement).closest('[data-preview-button]') ||
+              (e.target as HTMLElement).closest('[data-drag-handle]')) {
             return
           }
           
@@ -177,6 +279,30 @@ function VideoThumbnailItem({
           )}
         </div>
       </div>
+      
+      {/* Drag handle - show when draggable and not in image refinement mode - positioned relative to outer wrapper */}
+      {draggable && !isImageRefinementMode && (
+        <div
+          {...(dragHandleAttributes || {})}
+          {...(dragHandleListeners || {})}
+          data-drag-handle
+          className="absolute top-0 left-0 z-20 w-6 h-6 bg-gray-800/70 hover:bg-gray-800 flex items-center justify-center cursor-grab active:cursor-grabbing rounded-br-lg pointer-events-auto"
+          title={dragHandleListeners ? "Drag to reorder" : "Drag to insert into text"}
+          style={{ touchAction: 'none' }}
+          onClick={(e) => {
+            e.stopPropagation()
+          }}
+          onDragStart={(e) => {
+            // Prevent HTML5 drag when using drag handle for reordering
+            if (dragHandleListeners) {
+              e.preventDefault()
+            }
+          }}
+        >
+          <GripVertical className="h-3 w-3 text-white" />
+        </div>
+      )}
+      
       {/* Remove button - show in both normal and image refinement mode */}
       <button
         data-remove-button
@@ -209,6 +335,11 @@ function VideoThumbnailItem({
     </div>
   )
 }
+
+// Unified media item type
+type UnifiedMediaItem = 
+  | { type: 'url'; url: string }
+  | { type: 'file'; file: MediaFile; url: string }
 
 interface MediaCarouselProps {
   mediaUrls: string[]
@@ -244,25 +375,111 @@ export function MediaCarousel({
       activationConstraint: {
         distance: 8,
       },
+      // Only activate @dnd-kit when dragging the drag handle, not when doing HTML5 drag on the media item
+      // This prevents conflicts when dragging locally uploaded media to drop into text editor
     }),
     useSensor(KeyboardSensor, {
       coordinateGetter: sortableKeyboardCoordinates,
     })
   )
 
-  const handleMediaDragEnd = (event: DragEndEvent) => {
+  // Create unified media list - convert files to URLs for unified rendering
+  const unifiedMedia = React.useMemo<UnifiedMediaItem[]>(() => {
+    const urlItems: UnifiedMediaItem[] = mediaUrls
+      .filter(url => url && url.trim() !== '') // Filter out empty URLs
+      .map(url => ({ type: 'url' as const, url }))
+    // Convert files to URL format for unified handling - preserve file reference for state updates
+    const fileItems: UnifiedMediaItem[] = newMediaFiles
+      .filter(file => {
+        // Ensure file has a valid preview or firebaseUrl
+        const hasUrl = file && (file.firebaseUrl || file.preview)
+        if (!hasUrl) {
+          console.warn('Media file missing URL:', file)
+        }
+        return hasUrl
+      })
+      .map(file => {
+        const url = file.firebaseUrl || file.preview
+        return {
+          type: 'file' as const, 
+          file,
+          url: url || ''
+        }
+      })
+    return [...urlItems, ...fileItems]
+  }, [mediaUrls, newMediaFiles])
+
+  // Generate stable IDs for all media items
+  const getAllMediaIds = React.useMemo(() => {
+    return unifiedMedia.map((item, idx) => {
+      if (item.type === 'url') {
+        return `media-${idx}-${item.url}`
+      } else {
+        const fileId = item.file.firebaseUrl || item.file.preview || `blob-${idx}`
+        return `media-${idx}-${fileId}`
+      }
+    })
+  }, [unifiedMedia])
+
+  const handleDragEnd = React.useCallback((event: DragEndEvent) => {
     const { active, over } = event
 
-    if (over && active.id !== over.id) {
-      const oldIndex = mediaUrls.indexOf(active.id as string)
-      const newIndex = mediaUrls.indexOf(over.id as string)
-
-      if (oldIndex !== -1 && newIndex !== -1) {
-        const newOrder = arrayMove(mediaUrls, oldIndex, newIndex)
-        onMediaUrlsChange(newOrder)
-      }
+    // If dropping outside the carousel (no over target), don't do anything
+    // This allows HTML5 drag to work for dropping into text editor without interference
+    // This is critical for locally uploaded media (blob URLs) - they should remain in the carousel
+    // when dragged to drop elsewhere (like the text editor)
+    if (!over || active.id === over.id) {
+      return
     }
-  }
+
+    // Ensure the over target is within our sortable context (not outside the carousel)
+    // Check if over.id is in our getAllMediaIds array
+    const overId = over.id as string
+    if (!getAllMediaIds.includes(overId)) {
+      // Dropping outside the carousel - don't process, allow HTML5 drag to handle it
+      return
+    }
+
+    const activeId = active.id as string
+
+    // Find indices in unified media array
+    const activeIndex = getAllMediaIds.indexOf(activeId)
+    const overIndex = getAllMediaIds.indexOf(overId)
+
+    if (activeIndex === -1 || overIndex === -1) {
+      return
+    }
+
+    // Create a fresh copy of unified media using current props to avoid stale closure issues
+    const currentUnifiedMedia: UnifiedMediaItem[] = mediaUrls.map(url => ({ type: 'url' as const, url }))
+    const fileItems: UnifiedMediaItem[] = newMediaFiles.map(file => ({ 
+      type: 'file' as const, 
+      file,
+      url: file.firebaseUrl || file.preview || ''
+    }))
+    const allUnifiedMedia = [...currentUnifiedMedia, ...fileItems]
+
+    // Reorder unified media
+    const reorderedMedia = arrayMove(allUnifiedMedia, activeIndex, overIndex)
+
+    // Split back into workspace URLs and local files - preserve all items exactly as they are
+    const reorderedMediaUrls: string[] = []
+    const reorderedMediaFiles: MediaFile[] = []
+
+    reorderedMedia.forEach(item => {
+      if (item.type === 'url') {
+        reorderedMediaUrls.push(item.url)
+      } else {
+        // Preserve the exact file object to maintain all properties
+        // This is critical for blob URLs - they must be preserved exactly as they are
+        reorderedMediaFiles.push(item.file)
+      }
+    })
+
+    // Update both states atomically
+    onMediaUrlsChange(reorderedMediaUrls)
+    onNewMediaFilesChange(reorderedMediaFiles)
+  }, [mediaUrls, newMediaFiles, getAllMediaIds, onMediaUrlsChange, onNewMediaFilesChange])
 
   const handleRemoveNewMedia = (index: number) => {
     const file = newMediaFiles[index]
@@ -277,119 +494,112 @@ export function MediaCarousel({
     return null
   }
 
-  // Find the index of the selected image being refined
-  const selectedImageIndex = selectedImageForRefinement && mediaUrls.length > 0
-    ? mediaUrls.findIndex(url => url === selectedImageForRefinement)
-    : -1
+  // Find the index of the selected image being refined in unified media
+  const selectedImageIndex = React.useMemo(() => {
+    if (!selectedImageForRefinement) return -1
+    return unifiedMedia.findIndex(item => {
+      if (item.type === 'url') {
+        return item.url === selectedImageForRefinement
+      } else {
+        const fileUrl = item.file.firebaseUrl || item.file.preview
+        return fileUrl === selectedImageForRefinement
+      }
+    })
+  }, [selectedImageForRefinement, unifiedMedia])
+
+  // Build combined media URLs array for preview - use unified URL from each item
+  const allMediaUrls = React.useMemo(() => {
+    return unifiedMedia.map(item => item.url).filter(Boolean) as string[]
+  }, [unifiedMedia])
 
   return (
-    <div 
-      className="flex gap-2 items-center overflow-x-auto overflow-y-visible py-2 px-3"
-      style={{ scrollPaddingLeft: '0.75rem', scrollPaddingRight: '0.75rem' }}
+    <DndContext
+      sensors={sensors}
+      collisionDetection={closestCenter}
+      onDragEnd={handleDragEnd}
     >
-      {mediaUrls.length > 0 && (
-        <DndContext
-          sensors={sensors}
-          collisionDetection={closestCenter}
-          onDragEnd={handleMediaDragEnd}
+      <SortableContext items={getAllMediaIds} strategy={horizontalListSortingStrategy}>
+        <div 
+          className="flex gap-2 items-center overflow-x-auto overflow-y-visible py-2 px-3"
+          style={{ scrollPaddingLeft: '0.75rem', scrollPaddingRight: '0.75rem' }}
         >
-          <SortableContext items={mediaUrls} strategy={horizontalListSortingStrategy}>
-            {mediaUrls.map((url, index) => {
+          {unifiedMedia.map((item, unifiedIndex) => {
+            // Get URL and determine media type
+            const url = item.url
+            let isImage = false
+            let isVideo = false
+            
+            if (item.type === 'file') {
+              // For local files, use the file's type property for accurate detection
+              const fileType = item.file.type || (item.file.file?.type?.startsWith('video/') ? 'video' : 
+                                                  item.file.file?.type?.startsWith('image/') ? 'image' : 
+                                                  item.file.file?.type === 'application/pdf' ? 'pdf' : 'other')
+              isVideo = fileType === 'video' || item.file.file?.type?.startsWith('video/') || false
+              isImage = fileType === 'image' || item.file.file?.type?.startsWith('image/') || false
+            } else {
+              // For workspace URLs, detect from URL path
               const pathMatch = url.match(/\/o\/(.+?)(\?|$)/) || url.match(/storage\.googleapis\.com\/(.+?)(\?|$)/)
               const path = pathMatch ? decodeURIComponent(pathMatch[1]) : url
-              // Use detectMediaTypeFromPath for better detection
               const detectedType = detectMediaTypeFromPath(path) || detectMediaTypeFromPath(url)
-              const isImage = detectedType === 'image' || detectedType === 'gif' || 
-                             url.includes('image') || url.includes('generated-image')
-              const isSelectedForRefinement = isImageRefinementMode && url === selectedImageForRefinement
-              
-              return (
-                <React.Fragment key={url}>
-                  <SortableMediaItem
-                    url={url}
-                    index={index}
-                    // Pass isEditing and isImageRefinementMode separately - SortableMediaItem will check both
-                    isEditing={isEditing}
-                    onClick={onMediaClick ? () => {
-                      // Call onMediaClick for preview (works in both normal and image refinement mode)
-                      // In image refinement mode, this is called via the eye icon button
-                      onMediaClick(mediaUrls, index)
-                    } : undefined}
-                    onRemove={() => {
-                      onMediaUrlsChange(mediaUrls.filter((_, i) => i !== index))
-                    }}
-                    isImageRefinementMode={isImageRefinementMode}
-                    isSelectedForRefinement={isSelectedForRefinement}
-                    onSelectForRefinement={isImage && onSelectImageForRefinement ? () => onSelectImageForRefinement(url) : undefined}
-                  />
-                  {/* Show skeleton loading placeholder right after the selected image being refined */}
-                  {isGeneratingImage && isSelectedForRefinement && index === selectedImageIndex && (
-                    <div className="w-24 h-24 rounded-lg border-2 border-dashed border-gray-300 bg-gray-50 flex items-center justify-center animate-pulse">
-                      <div className="flex flex-col items-center gap-2">
-                        <Loader2 className="h-6 w-6 text-gray-400 animate-spin" />
-                        <span className="text-xs text-gray-500">Refining...</span>
-                      </div>
+              isImage = detectedType === 'image' || detectedType === 'gif' || 
+                       url.includes('image') || url.includes('generated-image')
+              isVideo = detectedType === 'video' || url.toLowerCase().includes('video')
+            }
+            
+            const isSelectedForRefinement = isImageRefinementMode && url === selectedImageForRefinement
+            
+            return (
+              <React.Fragment key={getAllMediaIds[unifiedIndex]}>
+                <SortableMediaItem
+                  url={url}
+                  index={unifiedIndex}
+                  isEditing={isEditing}
+                  onClick={onMediaClick ? () => {
+                    onMediaClick(allMediaUrls, unifiedIndex)
+                  } : undefined}
+                  onRemove={() => {
+                    if (item.type === 'url') {
+                      // Remove from workspace URLs
+                      onMediaUrlsChange(mediaUrls.filter(u => u !== url))
+                    } else {
+                      // Remove from local files - preserve file reference
+                      const fileId = item.file.firebaseUrl || item.file.preview
+                      if (item.file.preview && item.file.preview.startsWith('blob:')) {
+                        URL.revokeObjectURL(item.file.preview)
+                      }
+                      onNewMediaFilesChange(newMediaFiles.filter(f => {
+                        const fId = f.firebaseUrl || f.preview
+                        return fId !== fileId
+                      }))
+                    }
+                  }}
+                  isImageRefinementMode={isImageRefinementMode}
+                  isSelectedForRefinement={isSelectedForRefinement}
+                  onSelectForRefinement={isImage && onSelectImageForRefinement ? () => onSelectImageForRefinement(url) : undefined}
+                  sortableId={getAllMediaIds[unifiedIndex]}
+                  fileType={item.type === 'file' ? item.file.type : undefined}
+                />
+                {isGeneratingImage && isSelectedForRefinement && unifiedIndex === selectedImageIndex && (
+                  <div className="w-24 h-24 rounded-lg border-2 border-dashed border-gray-300 bg-gray-50 flex items-center justify-center animate-pulse">
+                    <div className="flex flex-col items-center gap-2">
+                      <Loader2 className="h-6 w-6 text-gray-400 animate-spin" />
+                      <span className="text-xs text-gray-500">Refining...</span>
                     </div>
-                  )}
-                </React.Fragment>
-              )
-            })}
-          </SortableContext>
-        </DndContext>
-      )}
-      
-      {newMediaFiles.map((file, index) => {
-        // Improved type detection - check both file.type and file.file.type
-        const fileType = file.type || (file.file?.type?.startsWith('video/') ? 'video' : 
-                                      file.file?.type?.startsWith('image/') ? 'image' : 
-                                      file.file?.type === 'application/pdf' ? 'pdf' : 'other')
-        const isVideo = fileType === 'video' || file.file?.type?.startsWith('video/') || false
-        const isImage = fileType === 'image' || file.file?.type?.startsWith('image/') || false
-        
-        // Check if this image is selected for refinement
-        const imageUrl = file.firebaseUrl || file.preview
-        const isSelectedForRefinement = isImageRefinementMode && isImage && imageUrl === selectedImageForRefinement
-        
-        return (
-          <React.Fragment key={`new-${index}`}>
-            <VideoThumbnailItem
-              file={file}
-              index={index}
-              isVideo={isVideo}
-              isImage={isImage}
-              onRemove={() => handleRemoveNewMedia(index)}
-              isImageRefinementMode={isImageRefinementMode}
-              isSelectedForRefinement={isSelectedForRefinement}
-              onSelectForRefinement={isImage && imageUrl && onSelectImageForRefinement ? () => onSelectImageForRefinement(imageUrl) : undefined}
-              onClick={isImage && imageUrl && onMediaClick ? () => {
-                // Find the index of this image in the combined media list for preview
-                const allMediaUrls = [...mediaUrls, ...newMediaFiles.map(f => f.firebaseUrl || f.preview).filter(Boolean)]
-                const previewIndex = allMediaUrls.indexOf(imageUrl)
-                if (previewIndex >= 0) {
-                  onMediaClick(allMediaUrls, previewIndex)
-                }
-              } : undefined}
-            />
-            {/* Show skeleton loading placeholder right after the selected image being refined (for newMediaFiles) */}
-            {isGeneratingImage && isSelectedForRefinement && (
-              <div className="w-24 h-24 rounded-lg border-2 border-dashed border-gray-300 bg-gray-50 flex items-center justify-center animate-pulse">
-                <div className="flex flex-col items-center gap-2">
-                  <Loader2 className="h-6 w-6 text-gray-400 animate-spin" />
-                  <span className="text-xs text-gray-500">Refining...</span>
-                </div>
-              </div>
-            )}
-          </React.Fragment>
-        )
-      })}
-      
-      <button
-        onClick={onAddMedia}
-        className="w-24 h-24 rounded-lg border-2 border-dashed border-gray-300 bg-gray-50 hover:border-purple-400 hover:bg-purple-50 flex items-center justify-center transition-colors flex-shrink-0"
-      >
-        <Upload className="w-6 h-6 text-gray-400" />
-      </button>
-    </div>
+                  </div>
+                )}
+              </React.Fragment>
+            )
+          })}
+          
+          <button
+            onClick={onAddMedia}
+            className="w-24 h-24 rounded-lg border-2 border-dashed border-gray-300 bg-gray-50 hover:border-purple-400 hover:bg-purple-50 flex items-center justify-center transition-colors flex-shrink-0"
+          >
+            <Upload className="w-6 h-6 text-gray-400" />
+          </button>
+        </div>
+      </SortableContext>
+    </DndContext>
   )
 }
 
