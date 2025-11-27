@@ -63,16 +63,17 @@ export async function GET(request: NextRequest) {
   // - Retrieving video URLs after upload (readonly)
   const scope = 'https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly';
 
-  // Force user to enter email/login and select account instead of auto-selecting logged-in account
-  // prompt=select_account shows account picker, prompt=login forces login screen
-  // Using both select_account and consent ensures user sees login screen and can choose account
+  // Force OAuth consent screen to always show, even if user has previously granted permissions
+  // prompt=consent forces the consent screen to appear every time
+  // prompt=select_account shows account picker to allow user to choose which Google account to use
+  // Using both ensures user sees both account selection and consent screens
   const authUrl = `https://accounts.google.com/o/oauth2/v2/auth?` +
     `client_id=${encodeURIComponent(clientId)}&` +
     `redirect_uri=${encodeURIComponent(redirectUri)}&` +
     `response_type=code&` +
     `scope=${encodeURIComponent(scope)}&` +
     `access_type=offline&` +
-    `prompt=select_account+consent&` +
+    `prompt=consent+select_account&` +
     `state=${encodeURIComponent(state)}`;
 
   return NextResponse.redirect(authUrl);
