@@ -443,6 +443,8 @@ export default function OnboardingPage() {
         'linkedin_auth_failed': 'Failed to connect LinkedIn. Please try again.',
         'x_auth_failed': 'Failed to connect X (Twitter). Please try again.',
         'facebook_auth_failed': 'Failed to connect Facebook. Please try again.',
+        'facebook_invalid_scope': 'Facebook connection failed due to invalid permissions. Please contact support or check your Facebook app settings.',
+        'facebook_user_denied': 'Facebook connection was cancelled. Please try again.',
         'threads_auth_failed': 'Failed to connect Threads. Please try again.',
         'threads_auth_invalid': 'Invalid Threads authentication. Please try again.',
         'token_exchange_failed': 'Failed to authenticate. Please try again.',

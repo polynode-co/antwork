@@ -66,8 +66,7 @@ export async function GET(request: NextRequest) {
     // Threads OAuth scopes
     const scopes = [
       'threads_basic',
-      'threads_content_publish',
-      'threads_manage_insights'
+      'threads_content_publish'
     ].join(',');
 
     const state = Buffer.from(JSON.stringify({

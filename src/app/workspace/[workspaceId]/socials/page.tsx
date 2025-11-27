@@ -165,7 +165,14 @@ export default function SocialsPage() {
             toast.error('Failed to connect LinkedIn account. Please try again.');
             break;
           case 'facebook_connection_failed':
+          case 'facebook_auth_failed':
             toast.error('Failed to connect Facebook account. Please try again.');
+            break;
+          case 'facebook_invalid_scope':
+            toast.error('Facebook connection failed due to invalid permissions. Please contact support or check your Facebook app settings.');
+            break;
+          case 'facebook_user_denied':
+            toast.error('Facebook connection was cancelled. Please try again.');
             break;
           case 'threads_auth_failed':
             toast.error('Failed to connect Threads account. Please try again.');
