@@ -159,10 +159,8 @@ export function ComposeCanvas({
   }, [displayPost?.platforms, socialAccounts])
   const [editPlatforms, setEditPlatforms] = React.useState<string[]>(initialPlatforms)
   const [keptMediaUrls, setKeptMediaUrls] = React.useState<string[]>(displayPost?.content?.mediaUrls || [])
-  const [newMediaFiles, setNewMediaFiles] = React.useState<MediaFile[]>([])
   // Refs to access current values in useEffect without causing dependency issues
   const keptMediaUrlsRef = React.useRef(keptMediaUrls)
-  const newMediaFilesRef = React.useRef(newMediaFiles)
   const [showAvailablePlatforms, setShowAvailablePlatforms] = React.useState(false)
   const [mediaSelectionDialogOpen, setMediaSelectionDialogOpen] = React.useState(false)
   const [selectedMediaUrls, setSelectedMediaUrls] = React.useState<string[] | null>(null)
@@ -283,53 +281,31 @@ export function ComposeCanvas({
   React.useEffect(() => {
     keptMediaUrlsRef.current = keptMediaUrls
   }, [keptMediaUrls])
-  
-  React.useEffect(() => {
-    newMediaFilesRef.current = newMediaFiles
-  }, [newMediaFiles])
 
   // Sync media state when draftPost changes in compose mode
   React.useEffect(() => {
     if (mode === 'compose') {
       const draftMediaUrls = draftPost?.content?.mediaUrls || []
-      // Separate blob URLs (temporary, stay in newMediaFiles) from Firebase URLs
-      const blobUrls = draftMediaUrls.filter(url => url.startsWith('blob:'))
-      const firebaseUrls = draftMediaUrls.filter(url => !url.startsWith('blob:') && (url.startsWith('http') || url.startsWith('https')))
+      // Filter out blob URLs - they should be uploaded immediately, but handle legacy drafts
+      const firebaseUrls = draftMediaUrls.filter(url => 
+        !url.startsWith('blob:') && (url.startsWith('http') || url.startsWith('https'))
+      )
       
       // Helper to normalize URLs for comparison (remove query params and fragments)
       const normalizeUrl = (url: string) => url.split('?')[0].split('#')[0]
       
-      // Get current state values
-      const currentNewMediaFiles = newMediaFilesRef.current
+      // Update keptMediaUrls with Firebase URLs from draft
       const currentKeptMediaUrls = keptMediaUrlsRef.current
-      
-      // Migrate Firebase URLs from newMediaFiles to keptMediaUrls for drag-and-drop support
-      const firebaseUrlsInNewFiles: string[] = []
-      currentNewMediaFiles.forEach(file => {
-        const firebaseUrl = file.firebaseUrl || (file.preview && file.preview.startsWith('http') ? file.preview : null)
-        if (firebaseUrl && !firebaseUrl.startsWith('blob:')) {
-          const normalized = normalizeUrl(firebaseUrl)
-          // Check if not already in keptMediaUrls
-          if (!currentKeptMediaUrls.some(kept => normalizeUrl(kept) === normalized)) {
-            firebaseUrlsInNewFiles.push(firebaseUrl)
-          }
-        }
-      })
-      
-      // Determine which Firebase URLs should be in keptMediaUrls
-      // Include: URLs from draft, URLs migrated from newMediaFiles
-      const allFirebaseUrls = [...firebaseUrls, ...firebaseUrlsInNewFiles]
       const normalizedKeptUrls = new Set(currentKeptMediaUrls.map(normalizeUrl))
-      const updatedKeptMediaUrls = allFirebaseUrls.filter(url => {
+      const updatedKeptMediaUrls = firebaseUrls.filter(url => {
         const normalized = normalizeUrl(url)
         return !normalizedKeptUrls.has(normalized)
       })
       
-      // Update keptMediaUrls with new Firebase URLs
-      if (updatedKeptMediaUrls.length > 0 || firebaseUrlsInNewFiles.length > 0) {
+      if (updatedKeptMediaUrls.length > 0) {
         setKeptMediaUrls(prev => {
           const existingNormalized = new Set(prev.map(normalizeUrl))
-          const newUrls = [...prev, ...updatedKeptMediaUrls].filter(url => {
+          const newUrls = updatedKeptMediaUrls.filter(url => {
             const normalized = normalizeUrl(url)
             return !existingNormalized.has(normalized)
           })
@@ -337,90 +313,26 @@ export function ComposeCanvas({
         })
       }
       
-      // Sync newMediaFiles - only keep blob URLs (temporary local uploads)
-      // Firebase URLs should be in keptMediaUrls for drag-and-drop support
-      setNewMediaFiles(prevFiles => {
-        // Normalize URLs for comparison
-        const normalizedBlobUrls = new Set(blobUrls.map(normalizeUrl))
-        
-        // Only keep blob URLs in newMediaFiles (Firebase URLs go to keptMediaUrls)
-        // Also remove any Firebase URLs that were migrated to keptMediaUrls
-        const blobFiles = prevFiles.filter(f => {
-          const preview = f.preview
-          const firebaseUrl = f.firebaseUrl
-          
-          // Remove Firebase URLs - they should be in keptMediaUrls now
-          if (firebaseUrl || (preview && preview.startsWith('http') && !preview.startsWith('blob:'))) {
-            return false
-          }
-          
-          // Keep blob URLs that are in the draft
-          if (preview && preview.startsWith('blob:')) {
-            const normalizedPreview = normalizeUrl(preview)
-            return normalizedBlobUrls.has(normalizedPreview)
-          }
-          return false
-        })
-        
-        // Find new blob URLs that don't have corresponding MediaFile objects
-        const existingBlobPreviews = new Set(
-          blobFiles.map(f => f.preview).filter((url): url is string => !!url).map(normalizeUrl)
-        )
-        const newBlobUrls = blobUrls.filter(url => !existingBlobPreviews.has(normalizeUrl(url)))
-        
-        // Create placeholder MediaFile objects for new blob URLs
-        const newPlaceholderFiles: MediaFile[] = newBlobUrls.map(url => {
-          const urlWithoutQuery = url.split('?')[0]
-          const detectedType = detectMediaTypeFromPath(urlWithoutQuery)
-          let mediaType: 'image' | 'video' | 'pdf' | 'other' = 'other'
-          if (detectedType === 'video') {
-            mediaType = 'video'
-          } else if (detectedType === 'image' || detectedType === 'gif') {
-            mediaType = 'image'
-          } else if (detectedType === 'document') {
-            mediaType = 'pdf'
-          }
-          return {
-            file: new File([], url.split('/').pop() || 'media'),
-            preview: url,
-            type: mediaType,
-            firebaseUrl: undefined
-          }
-        })
-        
-        // If draft has no media, clean up blob URLs
-        if (draftMediaUrls.length === 0) {
-          // Clean up blob URLs to prevent memory leaks
-          prevFiles.forEach(file => {
-            if (file.preview?.startsWith('blob:')) {
-              URL.revokeObjectURL(file.preview)
-            }
-          })
-          return []
-        }
-        
-        return [...blobFiles, ...newPlaceholderFiles]
-      })
+      // All media should be in keptMediaUrls as Firebase URLs
+      // Legacy blob URLs in drafts are filtered out above
     }
   }, [mode, draftPost?.content?.mediaUrls, draftPost?.id])
 
   // Track previous media state to detect removals
-  const prevMediaRef = React.useRef<{ urls: string[]; files: number }>({ urls: [], files: 0 })
+  const prevMediaRef = React.useRef<{ urls: string[] }>({ urls: [] })
 
   // Effect to remove incompatible platforms when media is detached
   React.useEffect(() => {
     if (mode !== 'compose' || editPlatforms.length === 0) return
 
     const currentUrls = keptMediaUrls.length
-    const currentFiles = newMediaFiles.length
     const prevUrls = prevMediaRef.current.urls.length
-    const prevFiles = prevMediaRef.current.files
 
     // Only check when media count decreases (media was removed)
-    const mediaDecreased = currentUrls < prevUrls || currentFiles < prevFiles
+    const mediaDecreased = currentUrls < prevUrls
 
     // Update ref for next comparison
-    prevMediaRef.current = { urls: [...keptMediaUrls], files: currentFiles }
+    prevMediaRef.current = { urls: [...keptMediaUrls] }
 
     // Only validate and remove platforms when media was actually removed
     if (!mediaDecreased && prevUrls > 0) return
@@ -432,7 +344,7 @@ export function ComposeCanvas({
       const account = socialAccounts.find(acc => acc.id === platformOrId || acc.platform === platformOrId)
       if (!account) return
 
-      const validation = canSelectPlatform(account.platform, keptMediaUrls, newMediaFiles)
+      const validation = canSelectPlatform(account.platform, keptMediaUrls, [])
       if (!validation.canSelect) {
         incompatiblePlatforms.push({
           id: account.id,
@@ -454,7 +366,7 @@ export function ComposeCanvas({
         toast.error(`${displayName} was removed: ${reason}`)
       })
     }
-  }, [keptMediaUrls, newMediaFiles, editPlatforms, socialAccounts, canSelectPlatform, mode])
+  }, [keptMediaUrls, editPlatforms, socialAccounts, canSelectPlatform, mode])
 
   // Get post text (platform-specific if available)
   const getPostText = React.useCallback((post: ScheduledPost): string => {
@@ -587,7 +499,7 @@ export function ComposeCanvas({
       }
       
       // Always update media when loading a new draft, otherwise only if it changed
-      // Filter out blob URLs - they should not be saved in drafts, only Firebase URLs
+      // Filter out blob URLs - all media should be Firebase URLs
       const draftMediaUrls = (draftPost.content?.mediaUrls || []).filter(url => 
         !url.startsWith('blob:') && (url.startsWith('http') || url.startsWith('https'))
       )
@@ -759,62 +671,14 @@ export function ComposeCanvas({
       // Only refine text if NOT in image refinement mode
       // When in image refinement mode, skip text refinement entirely
       if (refineText && !refineImage) {
-        // First, collect Firebase URLs (already uploaded)
-        const firebaseUrls = [
-          ...keptMediaUrls.filter(url => !url.startsWith('blob:') && (url.startsWith('http://') || url.startsWith('https://'))),
-          ...currentMediaUrls.filter(url => !url.startsWith('blob:') && (url.startsWith('http://') || url.startsWith('https://'))),
-          ...newMediaFiles
-            .map(file => file.firebaseUrl)
-            .filter((url): url is string => !!url && (url.startsWith('http://') || url.startsWith('https://')))
-        ]
-        
-        // Upload files that don't have Firebase URLs yet (have blob URLs or File objects)
-        const filesToUpload = newMediaFiles.filter(file => !file.firebaseUrl && file.file)
-        const uploadedUrls: string[] = []
-        
-        if (filesToUpload.length > 0 && user?.uid) {
-          try {
-            toast.info(`Uploading ${filesToUpload.length} media file(s)...`)
-            const uploadPromises = filesToUpload.map(file => 
-              StorageService.uploadWorkspaceMedia(workspaceId, file.file)
-            )
-            const urls = await Promise.all(uploadPromises)
-            uploadedUrls.push(...urls)
-            
-            // Update newMediaFiles with Firebase URLs
-            const updatedFiles = newMediaFiles.map(file => {
-              const uploadIndex = filesToUpload.indexOf(file)
-              if (uploadIndex >= 0 && urls[uploadIndex]) {
-                return { ...file, firebaseUrl: urls[uploadIndex] }
-              }
-              return file
-            })
-            setNewMediaFiles(updatedFiles)
-            
-            // Also update keptMediaUrls with the new URLs
-            const updatedKeptUrls = [...keptMediaUrls, ...urls]
-            setKeptMediaUrls(updatedKeptUrls)
-            
-            toast.success(`Uploaded ${uploadedUrls.length} media file(s)`)
-          } catch (error) {
-            console.error('Error uploading media files:', error)
-            toast.error('Failed to upload media files. Please try again.')
-            // Continue without uploaded files
-          }
-        }
-        
-        // Combine all Firebase URLs
-        const allMediaUrls = [...firebaseUrls, ...uploadedUrls]
-        const uniqueMediaUrls = Array.from(new Set(allMediaUrls.filter(Boolean)))
+        // All media should already be Firebase URLs (uploaded immediately when selected)
+        const uniqueMediaUrls = Array.from(new Set(
+          currentMediaUrls.filter(Boolean)
+        ))
         
         console.log('📎 Collecting media URLs for text refinement/generation:', {
           currentMediaUrls: currentMediaUrls.length,
-          currentMediaUrlsFirebase: currentMediaUrls.filter(url => !url.startsWith('blob:') && (url.startsWith('http://') || url.startsWith('https://'))).length,
           keptMediaUrls: keptMediaUrls.length,
-          newMediaFiles: newMediaFiles.length,
-          newMediaFilesWithFirebaseUrl: newMediaFiles.filter(f => f.firebaseUrl).length,
-          filesToUpload: filesToUpload.length,
-          uploadedUrls: uploadedUrls.length,
           totalMediaUrls: uniqueMediaUrls.length,
           urls: uniqueMediaUrls,
           hasPrompt: !!prompt,
@@ -1035,7 +899,8 @@ export function ComposeCanvas({
             toast.success('AI image generated and added to your post!')
           }
 
-          if (newMediaFile.preview?.startsWith('blob:')) {
+          // Clean up blob URL if it exists
+          if (newMediaFile.preview && newMediaFile.preview.startsWith('blob:')) {
             URL.revokeObjectURL(newMediaFile.preview)
           }
         } catch (uploadError) {
@@ -1435,35 +1300,18 @@ export function ComposeCanvas({
   }
 
   // In compose mode, use keptMediaUrls or draftPost media, otherwise use post media
-  // Also include blob URLs and Firebase URLs from newMediaFiles for preview
   const currentMediaUrls = React.useMemo(() => {
-    // Helper to normalize URLs for comparison (remove query params and fragments)
-    const normalizeUrl = (url: string) => url.split('?')[0].split('#')[0]
-    
     const baseUrls = mode === 'compose' 
       ? (keptMediaUrls.length > 0 ? keptMediaUrls : (draftPost?.content?.mediaUrls || []))
       : (editingPost?.id === displayPost?.id && keptMediaUrls.length > 0
           ? keptMediaUrls
           : (displayPost?.content?.mediaUrls || []))
     
-    // Add blob URLs and Firebase URLs from newMediaFiles for preview
-    // Blob URLs are temporary until uploaded, Firebase URLs are workspace media that was just selected
-    const blobUrls = newMediaFiles
-      .map(f => f.preview)
-      .filter((url): url is string => !!url && url.startsWith('blob:'))
-    
-    const firebaseUrlsFromNewFiles = newMediaFiles
-      .map(f => f.firebaseUrl || (f.preview && f.preview.startsWith('http') ? f.preview : null))
-      .filter((url): url is string => !!url && (url.startsWith('http') || url.startsWith('https')))
-    
-    // Combine base URLs with new media, avoiding duplicates using normalized URLs
-    const normalizedBaseUrls = new Set(baseUrls.map(normalizeUrl))
-    const uniqueFirebaseUrls = firebaseUrlsFromNewFiles.filter(url => 
-      !normalizedBaseUrls.has(normalizeUrl(url))
+    // Filter out blob URLs - all media should be Firebase URLs
+    return baseUrls.filter(url => 
+      !url.startsWith('blob:') && (url.startsWith('http') || url.startsWith('https'))
     )
-    
-    return [...baseUrls, ...uniqueFirebaseUrls, ...blobUrls]
-  }, [mode, keptMediaUrls, draftPost?.content?.mediaUrls, editingPost?.id, displayPost?.id, displayPost?.content?.mediaUrls, newMediaFiles])
+  }, [mode, keptMediaUrls, draftPost?.content?.mediaUrls, editingPost?.id, displayPost?.id, displayPost?.content?.mediaUrls])
 
   // If no post in review mode, show empty state
   // In compose mode, we always show the canvas even if draftPost is empty
@@ -1537,7 +1385,7 @@ export function ComposeCanvas({
                   }
 
                   // Validate platform can be selected based on media requirements
-                  const validation = canSelectPlatform(account.platform, keptMediaUrls, newMediaFiles)
+                  const validation = canSelectPlatform(account.platform, keptMediaUrls, [])
                   if (!validation.canSelect) {
                     toast.error(validation.reason || `Cannot select ${account.platform}`)
                     return
@@ -1556,7 +1404,7 @@ export function ComposeCanvas({
                 }}
                 showAvailablePlatforms={showAvailablePlatforms}
                 onToggleAvailablePlatforms={() => setShowAvailablePlatforms(!showAvailablePlatforms)}
-                canSelectPlatform={(platform: string) => canSelectPlatform(platform, keptMediaUrls, newMediaFiles)}
+                canSelectPlatform={(platform: string) => canSelectPlatform(platform, keptMediaUrls, [])}
               />
 
               {/* Post Content */}
@@ -1618,15 +1466,10 @@ export function ComposeCanvas({
                           }
                         }
                         
-                        // Include Firebase URLs from keptMediaUrls and blob URLs from newMediaFiles
-                        // Blob URLs need to be preserved so they don't disappear when typing
-                        const firebaseUrls = keptMediaUrls.filter(url => 
+                        // All media should be Firebase URLs (uploaded immediately when selected)
+                        const mediaUrlsToSave = keptMediaUrls.filter(url => 
                           !url.startsWith('blob:') && (url.startsWith('http') || url.startsWith('https'))
                         )
-                        const blobUrls = newMediaFiles
-                          .map(f => f.preview)
-                          .filter((url): url is string => !!url && url.startsWith('blob:'))
-                        const mediaUrlsToSave = [...firebaseUrls, ...blobUrls]
                         
                         onDraftUpdate({ 
                           content: { ...draftPost.content, text: newValue, mediaUrls: mediaUrlsToSave },
@@ -1638,29 +1481,18 @@ export function ComposeCanvas({
                     placeholder="Post content..."
                     // Don't show loading in text editor when refining images
                     isGenerating={isGenerating && !isRefiningText && !isRefiningImage}
+                    refinementMode={refinementMode}
                   />
                 )
               })()}
 
               {/* Media Carousel - Always show in compose mode, or when there's media */}
-              {(mode === 'compose' || currentMediaUrls.length > 0 || newMediaFiles.length > 0) && (() => {
+              {(mode === 'compose' || currentMediaUrls.length > 0) && (() => {
                 const postId = post?.id || draftPost?.id || 'draft-preview'
                 // Default to 'text' mode if not set (enables drag and drop by default)
                 const currentRefinementMode = refinementModes.get(postId) || 'text'
                 const isImageRefinementMode = currentRefinementMode === 'image'
                 const selectedImageUrl = selectedImageForRefinement.get(postId)?.original
-                
-                // Filter out URLs from keptMediaUrls that are already in newMediaFiles to prevent duplication
-                const normalizeUrl = (url: string) => url.split('?')[0].split('#')[0]
-                const newMediaUrlsSet = new Set(
-                  newMediaFiles
-                    .map(f => f.firebaseUrl || (f.preview && f.preview.startsWith('http') ? f.preview : null))
-                    .filter((url): url is string => !!url && (url.startsWith('http') || url.startsWith('https')))
-                    .map(normalizeUrl)
-                )
-                const filteredKeptMediaUrls = keptMediaUrls.filter(url => 
-                  !newMediaUrlsSet.has(normalizeUrl(url))
-                )
                 
                 // Check if an image is currently being refined
                 const isGeneratingImage = isGeneratingAI.get(postId) || false
@@ -1668,8 +1500,8 @@ export function ComposeCanvas({
                 
                 return (
                   <MediaCarousel
-                    mediaUrls={filteredKeptMediaUrls}
-                    newMediaFiles={newMediaFiles}
+                    mediaUrls={keptMediaUrls}
+                    newMediaFiles={[]}
                     onMediaUrlsChange={(urls) => {
                       setKeptMediaUrls(urls)
                       if (mode === 'compose' && onDraftUpdate && draftPost) {
@@ -1678,7 +1510,7 @@ export function ComposeCanvas({
                         })
                       }
                     }}
-                    onNewMediaFilesChange={setNewMediaFiles}
+                    onNewMediaFilesChange={() => {}}
                     onMediaClick={(urls, index) => {
                       setSelectedMediaUrls(urls)
                       setSelectedMediaIndex(index)
@@ -1843,63 +1675,103 @@ export function ComposeCanvas({
       <MediaSelectionDialog
         open={mediaSelectionDialogOpen}
         onOpenChange={setMediaSelectionDialogOpen}
-        onSelectMedia={(newFiles) => {
+        onSelectMedia={async (newFiles) => {
           const firebaseUrlsToAdd: string[] = []
-          const blobFilesToAdd: MediaFile[] = []
+          const blobFilesToUpload: MediaFile[] = []
           
+          // Separate workspace media (already have Firebase URLs) from local uploads (blob URLs)
           newFiles.forEach(file => {
             if (file.firebaseUrl) {
-              // Existing workspace media - add Firebase URL to keptMediaUrls for drag-and-drop support
-              // Check if URL is already in keptMediaUrls or newMediaFiles
+              // Existing workspace media - add Firebase URL to keptMediaUrls
+              // Check if URL is already in keptMediaUrls
               const isInKeptUrls = keptMediaUrls.includes(file.firebaseUrl)
-              const isInNewFiles = newMediaFiles.some(f => f.firebaseUrl === file.firebaseUrl || f.preview === file.firebaseUrl)
               
-              if (!isInKeptUrls && !isInNewFiles) {
-                // This is new workspace media - add to keptMediaUrls so it can be dragged
+              if (!isInKeptUrls) {
                 firebaseUrlsToAdd.push(file.firebaseUrl)
               }
-            } else if (file.preview && file.preview.startsWith('blob:')) {
-              // New file from local computer (blob URL) - add to newMediaFiles
-              // Check for duplicates
-              const isInNewFiles = newMediaFiles.some(f => f.preview === file.preview)
-              if (!isInNewFiles) {
-                blobFilesToAdd.push(file)
-              }
+            } else if (file.preview && file.preview.startsWith('blob:') && file.file) {
+              // New file from local computer (blob URL) - upload immediately to Firebase Storage
+              blobFilesToUpload.push(file)
             }
           })
           
+          // Upload locally uploaded files immediately to Firebase Storage
+          // This ensures they behave exactly like workspace media
+          if (blobFilesToUpload.length > 0 && user?.uid && workspaceId) {
+            try {
+              toast.info(`Uploading ${blobFilesToUpload.length} media file(s)...`)
+              
+              const uploadPromises = blobFilesToUpload.map(async (mediaFile) => {
+                // Upload to workspace media storage
+                const firebaseUrl = await StorageService.uploadWorkspaceMedia(workspaceId, mediaFile.file)
+                
+                // Determine file type
+                let fileType: 'image' | 'video' | 'pdf' | 'other' = 'other'
+                if (mediaFile.file.type.startsWith('image/')) {
+                  fileType = 'image'
+                } else if (mediaFile.file.type.startsWith('video/')) {
+                  fileType = 'video'
+                } else if (mediaFile.file.type === 'application/pdf') {
+                  fileType = 'pdf'
+                }
+                
+                // Save metadata to Firestore media collection
+                await fetch(`/api/workspace/${workspaceId}/media`, {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({
+                    url: firebaseUrl,
+                    name: mediaFile.file.name,
+                    type: fileType,
+                    size: mediaFile.file.size,
+                    userId: user.uid,
+                    tags: ['compose'] // Tag media from compose page
+                  })
+                })
+                
+                // Revoke blob URL to free memory
+                URL.revokeObjectURL(mediaFile.preview)
+                
+                return firebaseUrl
+              })
+              
+              const uploadedUrls = await Promise.all(uploadPromises)
+              
+              // Add uploaded Firebase URLs to keptMediaUrls (same as workspace media)
+              firebaseUrlsToAdd.push(...uploadedUrls)
+              
+              toast.success(`Uploaded ${uploadedUrls.length} media file(s)`)
+            } catch (error) {
+              console.error('Error uploading media files:', error)
+              toast.error('Failed to upload media files. Please try again.')
+              // Don't add files if upload failed
+              return
+            }
+          }
+          
           // Add Firebase URLs to keptMediaUrls (for drag-and-drop)
+          // Now all media (workspace + locally uploaded) are Firebase URLs
           if (firebaseUrlsToAdd.length > 0) {
             setKeptMediaUrls(prev => [...prev, ...firebaseUrlsToAdd])
-          }
-          
-          // Add blob URLs to newMediaFiles (temporary until uploaded)
-          if (blobFilesToAdd.length > 0) {
-            setNewMediaFiles(prev => [...prev, ...blobFilesToAdd])
-          }
-          
-          // Update draft with all media URLs (both Firebase URLs and blob URLs)
-          if (mode === 'compose' && onDraftUpdate && draftPost && (firebaseUrlsToAdd.length > 0 || blobFilesToAdd.length > 0)) {
-            const blobUrls = [...newMediaFiles, ...blobFilesToAdd]
-              .map(f => f.preview)
-              .filter((url): url is string => !!url && url.startsWith('blob:'))
-            const firebaseUrlsFromKept = [...keptMediaUrls, ...firebaseUrlsToAdd].filter(url => 
-              !url.startsWith('blob:') && (url.startsWith('http') || url.startsWith('https'))
-            )
-            // Combine: Firebase URLs first (from keptMediaUrls), then blob URLs
-            const mediaUrlsToSave = [...firebaseUrlsFromKept, ...blobUrls]
-            onDraftUpdate({ 
-              content: { 
-                ...draftPost.content, 
-                mediaUrls: mediaUrlsToSave
-              } 
-            })
+            
+            // Update draft with Firebase URLs
+            if (mode === 'compose' && onDraftUpdate && draftPost) {
+              const updatedMediaUrls = [...keptMediaUrls, ...firebaseUrlsToAdd].filter(url => 
+                !url.startsWith('blob:') && (url.startsWith('http') || url.startsWith('https'))
+              )
+              onDraftUpdate({ 
+                content: { 
+                  ...draftPost.content, 
+                  mediaUrls: updatedMediaUrls
+                } 
+              })
+            }
           }
         }}
         workspaceId={workspaceId}
         selectedPlatforms={editPlatforms}
         socialAccounts={socialAccounts}
-        existingMediaFiles={newMediaFiles}
+        existingMediaFiles={[]}
         acceptTypes="image/jpeg,image/jpg,image/png,image/gif,image/avif,image/apng,video/*"
       />
 
