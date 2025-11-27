@@ -375,8 +375,6 @@ export function MediaCarousel({
       activationConstraint: {
         distance: 8,
       },
-      // Only activate @dnd-kit when dragging the drag handle, not when doing HTML5 drag on the media item
-      // This prevents conflicts when dragging locally uploaded media to drop into text editor
     }),
     useSensor(KeyboardSensor, {
       coordinateGetter: sortableKeyboardCoordinates,
