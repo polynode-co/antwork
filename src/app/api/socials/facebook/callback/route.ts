@@ -167,7 +167,22 @@ export async function GET(request: NextRequest) {
       throw new Error('No access token received');
     }
 
-    // Skip user profile fetch since we only need pages
+    // Get app-scoped user ID for deletion callback matching
+    // Meta sends this ID in deletion requests
+    let appScopedUserId: string | null = null;
+    try {
+      const meResponse = await fetch(
+        `https://graph.facebook.com/v18.0/me?fields=id&access_token=${access_token}`
+      );
+      if (meResponse.ok) {
+        const meData = await meResponse.json();
+        appScopedUserId = meData.id;
+        console.log(`Facebook app-scoped user ID: ${appScopedUserId}`);
+      }
+    } catch (error) {
+      console.warn('Failed to fetch Facebook app-scoped user ID:', error);
+      // Continue without it - deletion matching will fall back to accountId
+    }
 
     // Get user's pages (for business accounts)
     // Request picture field with width/height to get high-quality page logo
@@ -244,6 +259,7 @@ export async function GET(request: NextRequest) {
       expiresAt,
       expiresIn: longLivedExpiresIn,
       accounts,
+      appScopedUserId: appScopedUserId || null, // Store app-scoped user ID for deletion callback matching
       onboarding: stateData.onboarding || false,
       createdAt: admin.firestore.FieldValue.serverTimestamp(),
       expiresAtTimestamp: admin.firestore.Timestamp.fromDate(new Date(Date.now() + 10 * 60 * 1000)), // 10 minutes

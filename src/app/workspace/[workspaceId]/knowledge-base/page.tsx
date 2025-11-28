@@ -4,7 +4,7 @@ import React, { useState, useEffect, useMemo } from 'react'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useAuth } from '@/components/auth/auth-context'
 import { DatabaseService } from '@/services/database-service'
-import { BrandDNA, KnowledgeBase, ProductService, CaseStudy, BusinessMetric, RecentNews, ContentAsset } from '@/types/database'
+import { BrandDNA, KnowledgeBase, ProductService, CaseStudy, BusinessMetric, RecentNews, ContentAsset, ProvisionalProduct, ProvisionalCaseStudy, ProvisionalMetric, ProvisionalNews, ProvisionalAsset } from '@/types/database'
 import { toast } from 'sonner'
 import { BrandedLoading } from '@/components/ui/branded-loading'
 import { BusinessContextForm } from '@/components/forms/brand-dna/business-context-form'
@@ -12,32 +12,6 @@ import { Card, CardContent } from '@/components/ui/card'
 import { FiltersSearch } from '@/components/ui/filters-search'
 import { PageHeader } from '@/components/ui/page-header'
 import { Globe, Package, Award, TrendingUp, Newspaper, FileText, Database } from 'lucide-react'
-
-// Provisional item types
-interface ProvisionalProduct extends ProductService {
-  _provisional?: boolean
-  _provisionalId?: string
-}
-
-interface ProvisionalCaseStudy extends CaseStudy {
-  _provisional?: boolean
-  _provisionalId?: string
-}
-
-interface ProvisionalMetric extends BusinessMetric {
-  _provisional?: boolean
-  _provisionalId?: string
-}
-
-interface ProvisionalNews extends RecentNews {
-  _provisional?: boolean
-  _provisionalId?: string
-}
-
-interface ProvisionalAsset extends ContentAsset {
-  _provisional?: boolean
-  _provisionalId?: string
-}
 
 export default function KnowledgeBasePage() {
   const { currentWorkspace } = useWorkspace()
@@ -105,6 +79,12 @@ export default function KnowledgeBasePage() {
             setMetrics(Array.isArray(kb.metrics) ? kb.metrics : [])
             setRecentNews(Array.isArray(kb.recentNews) ? kb.recentNews : [])
             setContentAssets(Array.isArray(kb.contentAssets) ? kb.contentAssets : [])
+            // Load provisional items (suggestions) from Firestore
+            setProvisionalProducts(Array.isArray(kb.provisionalProducts) ? kb.provisionalProducts : [])
+            setProvisionalCaseStudies(Array.isArray(kb.provisionalCaseStudies) ? kb.provisionalCaseStudies : [])
+            setProvisionalMetrics(Array.isArray(kb.provisionalMetrics) ? kb.provisionalMetrics : [])
+            setProvisionalNews(Array.isArray(kb.provisionalNews) ? kb.provisionalNews : [])
+            setProvisionalAssets(Array.isArray(kb.provisionalAssets) ? kb.provisionalAssets : [])
           }
           // If document doesn't exist, that's fine - just start with empty arrays
         } catch (error) {
@@ -129,6 +109,85 @@ export default function KnowledgeBasePage() {
 
     loadKnowledgeBase()
   }, [currentWorkspace])
+
+  // Save provisional items to Firestore
+  const saveProvisionalItems = async (provisionalState: {
+    provisionalProducts: ProvisionalProduct[]
+    provisionalCaseStudies: ProvisionalCaseStudy[]
+    provisionalMetrics: ProvisionalMetric[]
+    provisionalNews: ProvisionalNews[]
+    provisionalAssets: ProvisionalAsset[]
+  }) => {
+    if (!currentWorkspace) return
+
+    try {
+      // Load existing knowledge base
+      const kbDoc = await DatabaseService.getDoc(
+        `knowledge_base/${currentWorkspace.id}`
+      )
+      
+      // Build the knowledge base object, preserving existing fields
+      const kb: Record<string, unknown> = {
+        workspaceId: currentWorkspace.id,
+      }
+
+      if (kbDoc.exists()) {
+        const existingData = kbDoc.data()
+        // Preserve all existing fields except provisional ones
+        Object.keys(existingData).forEach(key => {
+          if (key !== 'provisionalProducts' && key !== 'provisionalCaseStudies' && 
+              key !== 'provisionalMetrics' && key !== 'provisionalNews' && 
+              key !== 'provisionalAssets' && key !== 'updatedAt') {
+            kb[key] = existingData[key]
+          }
+        })
+      } else {
+        kb.createdAt = new Date()
+      }
+
+      // Set provisional arrays (even if empty, to ensure they're saved)
+      if (provisionalState.provisionalProducts.length > 0) {
+        kb.provisionalProducts = provisionalState.provisionalProducts
+      } else {
+        delete kb.provisionalProducts
+      }
+      
+      if (provisionalState.provisionalCaseStudies.length > 0) {
+        kb.provisionalCaseStudies = provisionalState.provisionalCaseStudies
+      } else {
+        delete kb.provisionalCaseStudies
+      }
+      
+      if (provisionalState.provisionalMetrics.length > 0) {
+        kb.provisionalMetrics = provisionalState.provisionalMetrics
+      } else {
+        delete kb.provisionalMetrics
+      }
+      
+      if (provisionalState.provisionalNews.length > 0) {
+        kb.provisionalNews = provisionalState.provisionalNews
+      } else {
+        delete kb.provisionalNews
+      }
+      
+      if (provisionalState.provisionalAssets.length > 0) {
+        kb.provisionalAssets = provisionalState.provisionalAssets
+      } else {
+        delete kb.provisionalAssets
+      }
+
+      kb.updatedAt = new Date()
+
+      // Save to knowledge_base collection
+      await DatabaseService.setDoc(
+        `knowledge_base/${currentWorkspace.id}`,
+        kb
+      )
+    } catch (error) {
+      console.error('[Knowledge Base] Error saving provisional items:', error)
+      // Don't show error toast - this is a background operation
+    }
+  }
 
   // Sync knowledge base from website
   const handleSyncFromWebsite = async () => {
@@ -224,20 +283,49 @@ export default function KnowledgeBasePage() {
         }))
 
       // Add to provisional lists
+      const updatedProvisionalProducts = newProducts.length > 0 
+        ? [...newProducts, ...provisionalProducts]
+        : provisionalProducts
+      const updatedProvisionalCaseStudies = newCaseStudies.length > 0
+        ? [...newCaseStudies, ...provisionalCaseStudies]
+        : provisionalCaseStudies
+      const updatedProvisionalMetrics = newMetrics.length > 0
+        ? [...newMetrics, ...provisionalMetrics]
+        : provisionalMetrics
+      const updatedProvisionalNews = newNews.length > 0
+        ? [...newNews, ...provisionalNews]
+        : provisionalNews
+      const updatedProvisionalAssets = newAssets.length > 0
+        ? [...newAssets, ...provisionalAssets]
+        : provisionalAssets
+
+      // Update state
       if (newProducts.length > 0) {
-        setProvisionalProducts([...newProducts, ...provisionalProducts])
+        setProvisionalProducts(updatedProvisionalProducts)
       }
       if (newCaseStudies.length > 0) {
-        setProvisionalCaseStudies([...newCaseStudies, ...provisionalCaseStudies])
+        setProvisionalCaseStudies(updatedProvisionalCaseStudies)
       }
       if (newMetrics.length > 0) {
-        setProvisionalMetrics([...newMetrics, ...provisionalMetrics])
+        setProvisionalMetrics(updatedProvisionalMetrics)
       }
       if (newNews.length > 0) {
-        setProvisionalNews([...newNews, ...provisionalNews])
+        setProvisionalNews(updatedProvisionalNews)
       }
       if (newAssets.length > 0) {
-        setProvisionalAssets([...newAssets, ...provisionalAssets])
+        setProvisionalAssets(updatedProvisionalAssets)
+      }
+
+      // Save provisional items to Firestore so they persist across reloads
+      if (newProducts.length > 0 || newCaseStudies.length > 0 || newMetrics.length > 0 || 
+          newNews.length > 0 || newAssets.length > 0) {
+        await saveProvisionalItems({
+          provisionalProducts: updatedProvisionalProducts,
+          provisionalCaseStudies: updatedProvisionalCaseStudies,
+          provisionalMetrics: updatedProvisionalMetrics,
+          provisionalNews: updatedProvisionalNews,
+          provisionalAssets: updatedProvisionalAssets,
+        })
       }
 
       const totalNew = newProducts.length + newCaseStudies.length + newMetrics.length + newNews.length + newAssets.length
@@ -273,9 +361,8 @@ export default function KnowledgeBasePage() {
         const { _provisional, _provisionalId, ...itemToAccept } = provisionalItem
         
         // Update state to remove the provisional item
-        setProvisionalProducts(prevProvisional => 
-          prevProvisional.filter(p => p._provisionalId !== provisionalId)
-        )
+        const updatedProvisionalProducts = provisionalProducts.filter(p => p._provisionalId !== provisionalId)
+        setProvisionalProducts(updatedProvisionalProducts)
         
         // Load existing products from database to ensure we merge correctly
         const kbDoc = await DatabaseService.getDoc(
@@ -312,6 +399,15 @@ export default function KnowledgeBasePage() {
           contentAssets
         }, true)
         
+        // Save updated provisional items (without the accepted one)
+        await saveProvisionalItems({
+          provisionalProducts: updatedProvisionalProducts,
+          provisionalCaseStudies,
+          provisionalMetrics,
+          provisionalNews,
+          provisionalAssets,
+        })
+        
         toast.success(`Added "${itemToAccept.name}" to your products`)
       } else if (type === 'caseStudy') {
         // Find the item first (before state update)
@@ -326,9 +422,8 @@ export default function KnowledgeBasePage() {
         const { _provisional, _provisionalId, ...itemToAccept } = provisionalItem
         
         // Update state to remove the provisional item
-        setProvisionalCaseStudies(prevProvisional => 
-          prevProvisional.filter(cs => cs._provisionalId !== provisionalId)
-        )
+        const updatedProvisionalCaseStudies = provisionalCaseStudies.filter(cs => cs._provisionalId !== provisionalId)
+        setProvisionalCaseStudies(updatedProvisionalCaseStudies)
         
         // Load existing case studies from database
         const kbDoc = await DatabaseService.getDoc(
@@ -352,6 +447,15 @@ export default function KnowledgeBasePage() {
           contentAssets
         }, true)
         
+        // Save updated provisional items (without the accepted one)
+        await saveProvisionalItems({
+          provisionalProducts,
+          provisionalCaseStudies: updatedProvisionalCaseStudies,
+          provisionalMetrics,
+          provisionalNews,
+          provisionalAssets,
+        })
+        
         toast.success(`Added "${itemToAccept.customerName}" to your case studies`)
       } else if (type === 'metric') {
         // Find the item first (before state update)
@@ -366,9 +470,8 @@ export default function KnowledgeBasePage() {
         const { _provisional, _provisionalId, ...itemToAccept } = provisionalItem
         
         // Update state to remove the provisional item
-        setProvisionalMetrics(prevProvisional => 
-          prevProvisional.filter(m => m._provisionalId !== provisionalId)
-        )
+        const updatedProvisionalMetrics = provisionalMetrics.filter(m => m._provisionalId !== provisionalId)
+        setProvisionalMetrics(updatedProvisionalMetrics)
         
         // Load existing metrics from database
         const kbDoc = await DatabaseService.getDoc(
@@ -392,6 +495,15 @@ export default function KnowledgeBasePage() {
           contentAssets
         }, true)
         
+        // Save updated provisional items (without the accepted one)
+        await saveProvisionalItems({
+          provisionalProducts,
+          provisionalCaseStudies,
+          provisionalMetrics: updatedProvisionalMetrics,
+          provisionalNews,
+          provisionalAssets,
+        })
+        
         toast.success('Added metric to your knowledge base')
       } else if (type === 'news') {
         // Find the item first (before state update)
@@ -406,9 +518,8 @@ export default function KnowledgeBasePage() {
         const { _provisional, _provisionalId, ...itemToAccept } = provisionalItem
         
         // Update state to remove the provisional item
-        setProvisionalNews(prevProvisional => 
-          prevProvisional.filter(n => n._provisionalId !== provisionalId)
-        )
+        const updatedProvisionalNews = provisionalNews.filter(n => n._provisionalId !== provisionalId)
+        setProvisionalNews(updatedProvisionalNews)
         
         // Load existing news from database
         const kbDoc = await DatabaseService.getDoc(
@@ -432,6 +543,15 @@ export default function KnowledgeBasePage() {
           contentAssets
         }, true)
         
+        // Save updated provisional items (without the accepted one)
+        await saveProvisionalItems({
+          provisionalProducts,
+          provisionalCaseStudies,
+          provisionalMetrics,
+          provisionalNews: updatedProvisionalNews,
+          provisionalAssets,
+        })
+        
         toast.success(`Added "${itemToAccept.headline}" to your news`)
       } else if (type === 'asset') {
         // Find the item first (before state update)
@@ -446,9 +566,8 @@ export default function KnowledgeBasePage() {
         const { _provisional, _provisionalId, ...itemToAccept } = provisionalItem
         
         // Update state to remove the provisional item
-        setProvisionalAssets(prevProvisional => 
-          prevProvisional.filter(a => a._provisionalId !== provisionalId)
-        )
+        const updatedProvisionalAssets = provisionalAssets.filter(a => a._provisionalId !== provisionalId)
+        setProvisionalAssets(updatedProvisionalAssets)
         
         // Load existing assets from database
         const kbDoc = await DatabaseService.getDoc(
@@ -472,6 +591,15 @@ export default function KnowledgeBasePage() {
           contentAssets: mergedAssets
         }, true)
         
+        // Save updated provisional items (without the accepted one)
+        await saveProvisionalItems({
+          provisionalProducts,
+          provisionalCaseStudies,
+          provisionalMetrics,
+          provisionalNews,
+          provisionalAssets: updatedProvisionalAssets,
+        })
+        
         toast.success(`Added "${itemToAccept.title}" to your content assets`)
       }
     } catch (error) {
@@ -481,30 +609,65 @@ export default function KnowledgeBasePage() {
   }
 
   // Discard provisional items
-  const handleDiscardProvisional = (
+  const handleDiscardProvisional = async (
     type: 'product' | 'caseStudy' | 'metric' | 'news' | 'asset',
     provisionalId: string
   ) => {
-    if (type === 'product') {
-      const item = provisionalProducts.find(p => p._provisionalId === provisionalId)
-      setProvisionalProducts(provisionalProducts.filter(p => p._provisionalId !== provisionalId))
-      if (item) toast.success(`Discarded "${item.name}"`)
-    } else if (type === 'caseStudy') {
-      const item = provisionalCaseStudies.find(cs => cs._provisionalId === provisionalId)
-      setProvisionalCaseStudies(provisionalCaseStudies.filter(cs => cs._provisionalId !== provisionalId))
-      if (item) toast.success(`Discarded "${item.customerName}"`)
-    } else if (type === 'metric') {
-      const item = provisionalMetrics.find(m => m._provisionalId === provisionalId)
-      setProvisionalMetrics(provisionalMetrics.filter(m => m._provisionalId !== provisionalId))
-      if (item) toast.success('Discarded metric')
-    } else if (type === 'news') {
-      const item = provisionalNews.find(n => n._provisionalId === provisionalId)
-      setProvisionalNews(provisionalNews.filter(n => n._provisionalId !== provisionalId))
-      if (item) toast.success(`Discarded "${item.headline}"`)
-    } else if (type === 'asset') {
-      const item = provisionalAssets.find(a => a._provisionalId === provisionalId)
-      setProvisionalAssets(provisionalAssets.filter(a => a._provisionalId !== provisionalId))
-      if (item) toast.success(`Discarded "${item.title}"`)
+    try {
+      let updatedProvisionalProducts = provisionalProducts
+      let updatedProvisionalCaseStudies = provisionalCaseStudies
+      let updatedProvisionalMetrics = provisionalMetrics
+      let updatedProvisionalNews = provisionalNews
+      let updatedProvisionalAssets = provisionalAssets
+
+      if (type === 'product') {
+        const item = provisionalProducts.find(p => p._provisionalId === provisionalId)
+        updatedProvisionalProducts = provisionalProducts.filter(p => p._provisionalId !== provisionalId)
+        setProvisionalProducts(updatedProvisionalProducts)
+        if (item) {
+          toast.success(`Discarded "${item.name}"`)
+        }
+      } else if (type === 'caseStudy') {
+        const item = provisionalCaseStudies.find(cs => cs._provisionalId === provisionalId)
+        updatedProvisionalCaseStudies = provisionalCaseStudies.filter(cs => cs._provisionalId !== provisionalId)
+        setProvisionalCaseStudies(updatedProvisionalCaseStudies)
+        if (item) {
+          toast.success(`Discarded "${item.customerName}"`)
+        }
+      } else if (type === 'metric') {
+        const item = provisionalMetrics.find(m => m._provisionalId === provisionalId)
+        updatedProvisionalMetrics = provisionalMetrics.filter(m => m._provisionalId !== provisionalId)
+        setProvisionalMetrics(updatedProvisionalMetrics)
+        if (item) {
+          toast.success('Discarded metric')
+        }
+      } else if (type === 'news') {
+        const item = provisionalNews.find(n => n._provisionalId === provisionalId)
+        updatedProvisionalNews = provisionalNews.filter(n => n._provisionalId !== provisionalId)
+        setProvisionalNews(updatedProvisionalNews)
+        if (item) {
+          toast.success(`Discarded "${item.headline}"`)
+        }
+      } else if (type === 'asset') {
+        const item = provisionalAssets.find(a => a._provisionalId === provisionalId)
+        updatedProvisionalAssets = provisionalAssets.filter(a => a._provisionalId !== provisionalId)
+        setProvisionalAssets(updatedProvisionalAssets)
+        if (item) {
+          toast.success(`Discarded "${item.title}"`)
+        }
+      }
+
+      // Save updated provisional items to Firestore
+      await saveProvisionalItems({
+        provisionalProducts: updatedProvisionalProducts,
+        provisionalCaseStudies: updatedProvisionalCaseStudies,
+        provisionalMetrics: updatedProvisionalMetrics,
+        provisionalNews: updatedProvisionalNews,
+        provisionalAssets: updatedProvisionalAssets,
+      })
+    } catch (error) {
+      console.error('[Knowledge Base] Error discarding provisional item:', error)
+      toast.error('Failed to discard item')
     }
   }
 

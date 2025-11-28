@@ -32,6 +32,7 @@ interface ThreadsAccountDoc {
   lastSyncAt: Date;
   expiresAt?: admin.firestore.Timestamp; // Firestore Timestamp for proper storage
   profileImageUrl?: string;
+  appScopedUserId?: string; // App-scoped user ID for deletion callback matching
 }
 
 /**
@@ -100,8 +101,21 @@ export async function GET(request: NextRequest) {
       return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/workspace/${workspaceId}/socials?error=threads_auth_failed`);
     }
 
+    // Get app-scoped user ID for deletion callback matching
+    // Meta sends this ID in deletion requests, not the Threads user ID
+    // For Threads, the 'id' field from /me is the app-scoped user ID (what Meta sends in deletion requests)
+    // Note: For Threads, the accountId and appScopedUserId might be the same or very similar
+    // This is expected behavior - Meta uses the app-scoped user ID for deletion callbacks
+    const appScopedUserId = profileResponse.appScopedUserId || profileResponse.id || (tokenResponse.user_id ? String(tokenResponse.user_id) : null);
+    
+    if (appScopedUserId) {
+      console.log(`Threads app-scoped user ID: ${appScopedUserId}, Threads profile ID: ${profileResponse.id}`);
+    } else {
+      console.warn('Failed to get Threads app-scoped user ID');
+    }
+
     // Save Threads account to database
-    await saveThreadsAccount(userId, workspaceId, profileResponse, tokenResponse);
+    await saveThreadsAccount(userId, workspaceId, profileResponse, tokenResponse, appScopedUserId);
 
     // Redirect based on onboarding flag
     const redirectPath = stateData.onboarding 
@@ -173,8 +187,12 @@ async function exchangeCodeForToken(code: string): Promise<ThreadsTokenResponse>
 
 /**
  * Get user profile from Threads API
+ * Returns both the profile data and app-scoped user ID
  */
-async function getThreadsProfile(accessToken: string): Promise<ThreadsProfile> {
+async function getThreadsProfile(accessToken: string): Promise<ThreadsProfile & { appScopedUserId?: string }> {
+  // Request all available fields to ensure we get the app-scoped user ID
+  // For Threads, similar to Instagram, the 'id' field from /me is the app-scoped user ID
+  // This is what Meta sends in deletion requests
   const fields = 'id,username,name,threads_profile_picture_url,threads_biography';
   const url = `https://graph.threads.net/v1.0/me?fields=${fields}&access_token=${accessToken}`;
   
@@ -188,7 +206,15 @@ async function getThreadsProfile(accessToken: string): Promise<ThreadsProfile> {
     throw new Error(`Profile fetch failed: ${response.statusText}`);
   }
 
-  return await response.json();
+  const profileData = await response.json();
+  
+  // For Threads, the 'id' field from /me is the app-scoped user ID (what Meta sends in deletion requests)
+  // This is different from the Threads-specific user ID if one exists
+  // We'll use this as the app-scoped user ID for deletion matching
+  return {
+    ...profileData,
+    appScopedUserId: profileData.id, // The id field is the app-scoped user ID
+  };
 }
 
 /**
@@ -198,7 +224,8 @@ async function saveThreadsAccount(
   userId: string,
   workspaceId: string,
   profile: ThreadsProfile, 
-  tokenResponse: ThreadsTokenResponse
+  tokenResponse: ThreadsTokenResponse,
+  appScopedUserId?: string | null
 ) {
   const db = getAdminDb();
   
@@ -207,7 +234,7 @@ async function saveThreadsAccount(
     workspaceId: workspaceId,
     ownerId: userId,
     platform: 'threads',
-    accountId: profile.id,
+    accountId: profile.id, // Threads user ID
     accountName: profile.name || profile.username,
     accountHandle: profile.username,
     accountType: 'personal',
@@ -215,6 +242,9 @@ async function saveThreadsAccount(
     isActive: true,
     connectedAt: new Date(),
     lastSyncAt: new Date(),
+    // Store app-scoped user ID for deletion callback matching
+    // Meta sends this ID in deletion requests, not the Threads user ID
+    appScopedUserId: appScopedUserId ? String(appScopedUserId) : undefined,
   };
 
   // Add optional fields only if they exist

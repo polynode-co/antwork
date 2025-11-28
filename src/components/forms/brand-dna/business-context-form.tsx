@@ -958,20 +958,6 @@ export function BusinessContextForm({
                             <Button
                               variant="ghost"
                               size="sm"
-                              className="h-9 w-9 p-0 bg-green-50 hover:bg-green-100 text-green-600 hover:text-green-700 rounded-md border-2 border-green-200 hover:border-green-300 transition-all"
-                              onClick={(e) => {
-                                e.stopPropagation()
-                                if (entry.provisionalId && onAcceptProvisional) {
-                                  onAcceptProvisional(entry.type, entry.provisionalId)
-                                }
-                              }}
-                              title="Accept and Add"
-                            >
-                              <Check className="h-5 w-5" />
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="sm"
                               className="h-9 w-9 p-0 bg-red-50 hover:bg-red-100 text-red-600 hover:text-red-700 rounded-md border-2 border-red-200 hover:border-red-300 transition-all"
                               onClick={(e) => {
                                 e.stopPropagation()
@@ -982,6 +968,20 @@ export function BusinessContextForm({
                               title="Discard"
                             >
                               <X className="h-5 w-5" />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="h-9 w-9 p-0 bg-green-50 hover:bg-green-100 text-green-600 hover:text-green-700 rounded-md border-2 border-green-200 hover:border-green-300 transition-all"
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                if (entry.provisionalId && onAcceptProvisional) {
+                                  onAcceptProvisional(entry.type, entry.provisionalId)
+                                }
+                              }}
+                              title="Accept and Add"
+                            >
+                              <Check className="h-5 w-5" />
                             </Button>
                           </>
                         ) : (
