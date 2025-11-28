@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { EmailService } from '@/services/email-service';
 import { FieldValue } from 'firebase-admin/firestore';
+import crypto from 'crypto';
 
 /**
  * Admin API Endpoint to Process Data Deletion Requests
@@ -42,7 +43,13 @@ function verifyAdminAuth(request: NextRequest): boolean {
   }
 
   // Use constant-time comparison to prevent timing attacks
-  return providedToken === adminToken;
+  if (providedToken.length !== adminToken.length) {
+    return false;
+  }
+  return crypto.timingSafeEqual(
+    Buffer.from(providedToken),
+    Buffer.from(adminToken)
+  );
 }
 
 export async function POST(
