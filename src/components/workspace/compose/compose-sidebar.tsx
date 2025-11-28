@@ -1,0 +1,206 @@
+'use client'
+
+import React from 'react'
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
+import { MobilePreview } from '@/components/posts/mobile-preview'
+import { ComposeActions } from './compose-actions'
+import { ScheduledPost, SocialAccount } from '@/types/database'
+import { rebuildTextFromChunks } from '@/lib/text-refinement'
+import { TextSuggestions } from '@/lib/text-refinement'
+
+interface ComposeSidebarProps {
+  mode: 'compose' | 'review'
+  displayPost: ScheduledPost | null
+  draftPost: ScheduledPost | null
+  editContent: string
+  currentMediaUrls: string[]
+  editPlatforms: string[]
+  socialAccounts: SocialAccount[]
+  selectedPlatformForView: string | undefined
+  previewTheme: 'light' | 'dark'
+  onPreviewThemeChange: (theme: 'light' | 'dark') => void
+  textSuggestions: Map<string, TextSuggestions>
+  
+  // Compose mode selector props
+  composeMode?: 'reels-shorts' | 'posts'
+  onComposeModeChange?: (mode: 'reels-shorts' | 'posts') => void
+  
+  // Schedule tab props
+  publishMode?: 'now' | 'schedule'
+  scheduledDate?: string
+  scheduledTime?: string
+  editDate?: string
+  editTime?: string
+  isSavingDraft?: boolean
+  isPosting?: boolean
+  onShowDraftSelection?: () => void
+  onSaveDraft?: () => void
+  onPostNow?: () => void
+  onSchedule?: () => void
+  onPublishModeChange?: (mode: 'now' | 'schedule') => void
+  onScheduledDateChange?: (date: string) => void
+  onScheduledTimeChange?: (time: string) => void
+  onEditDateChange?: (date: string) => void
+  onEditTimeChange?: (time: string) => void
+  onDateTimeUpdate?: (date: string, time: string) => void
+  isLoadingDrafts?: boolean
+  post?: ScheduledPost | null
+  onDateTimeUpdateForPost?: (postId: string, date: string, time: string) => void
+  
+  // Platform selection props
+  onPlatformSelect?: (platformId: string) => void
+  onPlatformRemove?: (platformOrId: string) => void
+  onPlatformAdd?: (platformId: string) => void
+  showAvailablePlatforms?: boolean
+  onToggleAvailablePlatforms?: () => void
+  canSelectPlatform?: (platform: string) => { canSelect: boolean; reason?: string }
+  hasPlatformTexts?: boolean
+  platformTexts?: Record<string, string>
+}
+
+export function ComposeSidebar({
+  mode,
+  displayPost,
+  draftPost,
+  editContent,
+  currentMediaUrls,
+  editPlatforms,
+  socialAccounts,
+  selectedPlatformForView,
+  previewTheme,
+  onPreviewThemeChange,
+  textSuggestions,
+  composeMode,
+  onComposeModeChange,
+  publishMode = 'now',
+  scheduledDate,
+  scheduledTime,
+  editDate,
+  editTime,
+  isSavingDraft = false,
+  isPosting = false,
+  onShowDraftSelection,
+  onSaveDraft,
+  onPostNow,
+  onSchedule,
+  onPublishModeChange,
+  onScheduledDateChange,
+  onScheduledTimeChange,
+  onEditDateChange,
+  onEditTimeChange,
+  onDateTimeUpdate,
+  isLoadingDrafts = false,
+  post,
+  onDateTimeUpdateForPost,
+  onPlatformSelect,
+  onPlatformRemove,
+  onPlatformAdd,
+  showAvailablePlatforms = false,
+  onToggleAvailablePlatforms,
+  canSelectPlatform,
+  hasPlatformTexts = false,
+  platformTexts,
+}: ComposeSidebarProps) {
+  // Build preview text from suggestions if available
+  const postId = post?.id || draftPost?.id || 'draft-preview'
+  const suggestions = textSuggestions.get(postId)
+  let previewText = editContent
+  if (suggestions && suggestions.chunks.length > 0) {
+    previewText = rebuildTextFromChunks(suggestions.chunks)
+  }
+
+  // Prepare post for preview
+  const previewPost = mode === 'compose' 
+    ? {
+        ...(draftPost || displayPost)!,
+        content: {
+          ...(draftPost || displayPost)!.content,
+          text: previewText,
+          mediaUrls: currentMediaUrls
+        },
+        platforms: editPlatforms as ('x' | 'linkedin' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'reddit' | 'tiktok' | 'pinterest')[],
+        platformTexts: draftPost?.platformTexts || displayPost?.platformTexts
+      } as ScheduledPost
+    : {
+        ...displayPost!,
+        content: {
+          ...displayPost!.content,
+          text: previewText,
+          mediaUrls: currentMediaUrls
+        }
+      }
+
+  return (
+    <div className="w-[448px] border-l border-gray-300 bg-white flex flex-col h-screen overflow-hidden fixed top-0 right-0">
+      <Tabs defaultValue="preview" className="flex flex-col h-full w-full overflow-hidden">
+        <div className="border-b border-gray-300 px-4 pt-4 flex-shrink-0 overflow-hidden">
+          <TabsList className="w-full bg-gray-100 flex">
+            <TabsTrigger value="preview" className="flex-1 overflow-hidden">
+              <span className="truncate">Preview</span>
+            </TabsTrigger>
+            <TabsTrigger value="schedule" className="flex-1 overflow-hidden">
+              <span className="truncate">Schedule</span>
+            </TabsTrigger>
+          </TabsList>
+        </div>
+        
+        <TabsContent value="preview" className="flex-1 overflow-hidden m-0 mt-0 p-0">
+          {displayPost && (
+            <div className="h-full overflow-y-auto overflow-x-hidden flex items-start justify-center pt-4 pb-4 pr-4">
+              <div className="flex-shrink-0 -ml-16">
+                <MobilePreview
+                  post={previewPost}
+                  socialAccounts={socialAccounts}
+                  selectedPlatformForView={selectedPlatformForView}
+                  theme={previewTheme}
+                  onThemeChange={onPreviewThemeChange}
+                  isVisible={true}
+                  onToggleVisibility={() => {}}
+                />
+              </div>
+            </div>
+          )}
+        </TabsContent>
+        
+        <TabsContent value="schedule" className="flex-1 overflow-y-auto overflow-x-hidden m-0 mt-0 pl-4 pr-6 py-4">
+          <div className="flex flex-col gap-4 w-full min-w-0">
+            <ComposeActions
+              mode={mode}
+              publishMode={publishMode}
+              scheduledDate={scheduledDate}
+              scheduledTime={scheduledTime}
+              editDate={editDate}
+              editTime={editTime}
+              isSavingDraft={isSavingDraft}
+              isPosting={isPosting}
+              previewTheme={previewTheme}
+              onShowDraftSelection={onShowDraftSelection}
+              onSaveDraft={onSaveDraft}
+              onPostNow={onPostNow}
+              onSchedule={onSchedule}
+              onPublishModeChange={onPublishModeChange}
+              onPreviewThemeChange={onPreviewThemeChange}
+              onScheduledDateChange={onScheduledDateChange}
+              onScheduledTimeChange={onScheduledTimeChange}
+              onEditDateChange={onEditDateChange}
+              onEditTimeChange={onEditTimeChange}
+              onDateTimeUpdate={post && onDateTimeUpdateForPost 
+                ? (date, time) => onDateTimeUpdateForPost(post.id, date, time)
+                : onDateTimeUpdate
+              }
+              isLoadingDrafts={isLoadingDrafts}
+              composeMode={composeMode}
+              onComposeModeChange={onComposeModeChange}
+              socialAccounts={socialAccounts}
+              editPlatforms={editPlatforms}
+              onPlatformAdd={onPlatformAdd}
+              onPlatformRemove={onPlatformRemove}
+              canSelectPlatform={canSelectPlatform}
+            />
+          </div>
+        </TabsContent>
+      </Tabs>
+    </div>
+  )
+}
+

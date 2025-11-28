@@ -65,6 +65,7 @@ export default function ComposePage() {
 
   // Save compose state to localStorage
   const savePersistedState = useCallback((state: {
+    composeMode: 'reels-shorts' | 'posts'
     content: string
     mediaFiles: MediaFile[]
     selectedPlatforms: string[]
@@ -118,6 +119,7 @@ export default function ComposePage() {
 
   // Initialize state from localStorage or defaults
   const persistedState = loadPersistedState()
+  const [composeMode, setComposeMode] = useState<'reels-shorts' | 'posts'>(persistedState?.composeMode || 'posts')
   const [content, setContent] = useState(persistedState?.content || '')
   const [mediaFiles, setMediaFiles] = useState<MediaFile[]>(() => {
     if (!persistedState?.mediaFiles) return []
@@ -441,6 +443,7 @@ export default function ComposePage() {
     // Debounce the save
     const timeoutId = setTimeout(() => {
       savePersistedState({
+        composeMode,
         content,
         mediaFiles,
         selectedPlatforms,
@@ -452,7 +455,7 @@ export default function ComposePage() {
     }, 500) // Save after 500ms of no changes
 
     return () => clearTimeout(timeoutId)
-  }, [content, mediaFiles, selectedPlatforms, publishMode, scheduledDate, scheduledTime, selectedCampaign, draftId, savePersistedState])
+  }, [composeMode, content, mediaFiles, selectedPlatforms, publishMode, scheduledDate, scheduledTime, selectedCampaign, draftId, savePersistedState])
 
   // Load drafts when component mounts or when draft IDs change (using string to avoid infinite loops)
   useEffect(() => {
@@ -636,6 +639,44 @@ export default function ComposePage() {
   }, [draftId, clearPersistedState, refreshPosts, router, workspaceId])
 
 
+
+  // Filter social accounts based on compose mode
+  const filteredSocialAccounts = useMemo(() => {
+    if (composeMode === 'reels-shorts') {
+      // Reels/Shorts mode: Facebook, Instagram, TikTok, YouTube
+      return socialAccounts.filter(account => 
+        ['facebook', 'instagram', 'tiktok', 'youtube'].includes(account.platform.toLowerCase())
+      )
+    } else {
+      // Posts mode: Facebook, Instagram, and all the rest (excluding TikTok and YouTube)
+      return socialAccounts.filter(account => 
+        !['tiktok', 'youtube'].includes(account.platform.toLowerCase())
+      )
+    }
+  }, [socialAccounts, composeMode])
+
+  // Clear selected platforms when switching modes if they're incompatible
+  useEffect(() => {
+    setSelectedPlatforms(prev => {
+      const incompatiblePlatforms = prev.filter(platformId => {
+        const account = socialAccounts.find(a => a.id === platformId)
+        if (!account) return false
+        
+        if (composeMode === 'reels-shorts') {
+          // In reels-shorts mode, only allow facebook, instagram, tiktok, youtube
+          return !['facebook', 'instagram', 'tiktok', 'youtube'].includes(account.platform.toLowerCase())
+        } else {
+          // In posts mode, exclude tiktok and youtube
+          return ['tiktok', 'youtube'].includes(account.platform.toLowerCase())
+        }
+      })
+      
+      if (incompatiblePlatforms.length > 0) {
+        return prev.filter(id => !incompatiblePlatforms.includes(id))
+      }
+      return prev
+    })
+  }, [composeMode, socialAccounts]) // Only depend on composeMode and socialAccounts
 
   // Get workspace-specific posts for ComposeCanvas
   const workspacePostsForCanvas = scheduledPosts.filter(p => p.workspaceId === workspaceId)
@@ -1010,9 +1051,9 @@ export default function ComposePage() {
   }
 
   return (
-    <div className="h-screen overflow-hidden flex flex-col bg-palette-cream">
+    <div className="h-full flex flex-col bg-palette-cream overflow-hidden" style={{ overflow: 'hidden', height: '100%' }}>
       <div className="flex-1 overflow-hidden relative">
-        <div className="w-full h-full py-3 sm:py-4 md:py-6 lg:py-8">
+        <div className="w-full h-full py-3 sm:py-4 md:py-6 lg:py-8 pl-4 sm:pl-6 md:pl-8 ml-8 xl:ml-12 2xl:ml-16 overflow-hidden">
           <ComposeCanvas
               workspaceId={workspaceId}
               campaignId={selectedCampaignId}
@@ -1020,7 +1061,7 @@ export default function ComposePage() {
               reviewPosts={workspacePostsForCanvas.filter(p => p.campaignId === selectedCampaignId || !selectedCampaignId)}
               scheduledPosts={workspacePostsForCanvas}
               campaigns={workspaceCampaigns}
-              socialAccounts={socialAccounts}
+              socialAccounts={filteredSocialAccounts}
               currentView="post"
               selectedPostId={draftPostForCanvas.id}
               onPostSelect={() => {}}
@@ -1053,6 +1094,8 @@ export default function ComposePage() {
               onPublishModeChange={setPublishMode}
               onScheduledDateChange={setScheduledDate}
               onScheduledTimeChange={setScheduledTime}
+              composeMode={composeMode}
+              onComposeModeChange={setComposeMode}
             />
         </div>
       </div>

@@ -1,7 +1,7 @@
 'use client'
 
 import React from 'react'
-import { Plus, X as XIcon, XCircle } from 'lucide-react'
+import { XCircle } from 'lucide-react'
 import { ConnectedSocialAccount } from '@/components/socials/connected-social-account'
 import { SocialAccount } from '@/types/database'
 import { cn } from '@/lib/utils'
@@ -123,17 +123,6 @@ export function PlatformSelector({
                         />
                       </div>
                     </button>
-                    <button
-                      onClick={(e) => {
-                        e.preventDefault()
-                        e.stopPropagation()
-                        onPlatformRemove(account.id)
-                      }}
-                      className="absolute -top-1 -right-1 w-4 h-4 bg-red-500 text-white rounded-full flex items-center justify-center text-xs opacity-0 group-hover:opacity-100 transition-opacity z-10"
-                      title="Remove platform"
-                    >
-                      ×
-                    </button>
                   </div>
                 )
               })}
@@ -171,76 +160,55 @@ export function PlatformSelector({
         )
       })}
       
-      {!showAvailablePlatforms && (
-        <button
-          onClick={onToggleAvailablePlatforms}
-          className="w-12 h-12 rounded-full border-2 border-gray-300 hover:border-palette-gold bg-white hover:bg-gray-50 flex items-center justify-center transition-colors"
-          title="Add platform"
-        >
-          <Plus className="h-5 w-5 text-gray-600" />
-        </button>
-      )}
-      
-      {showAvailablePlatforms && (
-        <>
-          <TooltipProvider>
-            {availableAccounts.map((account) => {
-              const validation = canSelectPlatform ? canSelectPlatform(account.platform) : { canSelect: true }
-              const isDisabled = !validation.canSelect
-              
-              return (
-                <Tooltip key={account.id}>
-                  <TooltipTrigger asChild>
-                    <button
-                      onClick={() => {
-                        if (isDisabled) {
-                          return
-                        }
-                        onPlatformAdd(account.id)
-                        onToggleAvailablePlatforms()
-                      }}
-                      disabled={isDisabled}
-                      className={cn(
-                        "relative transition-opacity rounded-full",
-                        isDisabled 
-                          ? "opacity-30 cursor-not-allowed" 
-                          : "opacity-50 hover:opacity-70"
-                      )}
-                    >
-                      <div className="relative">
-                        <ConnectedSocialAccount
-                          account={account}
-                          size="sm"
-                          showConnectedDate={false}
-                          hideAccountInfo={true}
-                          selectable={false}
-                        />
-                        {isDisabled && (
-                          <div className="absolute top-0 left-0 w-4 h-4 bg-red-500 rounded-full flex items-center justify-center border-2 border-white shadow-md z-10">
-                            <XCircle className="h-2.5 w-2.5 text-white" strokeWidth={3} fill="currentColor" />
-                          </div>
-                        )}
-                      </div>
-                    </button>
-                  </TooltipTrigger>
-                  {isDisabled && validation.reason && (
-                    <TooltipContent className="bg-gray-900 text-white px-4 py-2 max-w-xs">
-                      <p>{validation.reason}</p>
-                    </TooltipContent>
+      {/* Always show available platforms */}
+      <TooltipProvider>
+        {availableAccounts.map((account) => {
+          const validation = canSelectPlatform ? canSelectPlatform(account.platform) : { canSelect: true }
+          const isDisabled = !validation.canSelect
+          
+          return (
+            <Tooltip key={account.id}>
+              <TooltipTrigger asChild>
+                <button
+                  onClick={() => {
+                    if (isDisabled) {
+                      return
+                    }
+                    onPlatformAdd(account.id)
+                  }}
+                  disabled={isDisabled}
+                  className={cn(
+                    "relative transition-opacity rounded-full",
+                    isDisabled 
+                      ? "opacity-30 cursor-not-allowed" 
+                      : "opacity-50 hover:opacity-70"
                   )}
-                </Tooltip>
-              )
-            })}
-          </TooltipProvider>
-          <button
-            onClick={onToggleAvailablePlatforms}
-            className="w-12 h-12 rounded-full border-2 border-gray-300 hover:border-palette-gold bg-white hover:bg-gray-50 flex items-center justify-center transition-colors"
-            title="Close"
-          >
-            <XIcon className="h-5 w-5 text-gray-600" />
-          </button>
-        </>
-      )}
+                >
+                  <div className="relative">
+                    <ConnectedSocialAccount
+                      account={account}
+                      size="sm"
+                      showConnectedDate={false}
+                      hideAccountInfo={true}
+                      selectable={false}
+                    />
+                    {isDisabled && (
+                      <div className="absolute top-0 left-0 w-4 h-4 bg-red-500 rounded-full flex items-center justify-center border-2 border-white shadow-md z-10">
+                        <XCircle className="h-2.5 w-2.5 text-white" strokeWidth={3} fill="currentColor" />
+                      </div>
+                    )}
+                  </div>
+                </button>
+              </TooltipTrigger>
+              {isDisabled && validation.reason && (
+                <TooltipContent className="bg-gray-900 text-white px-4 py-2 max-w-xs">
+                  <p>{validation.reason}</p>
+                </TooltipContent>
+              )}
+            </Tooltip>
+          )
+        })}
+      </TooltipProvider>
     </div>
   )
 }
