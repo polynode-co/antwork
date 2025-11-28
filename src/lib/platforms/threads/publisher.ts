@@ -3,6 +3,7 @@ import type { ScheduledPost, SocialAccount } from '@/types/database';
 import { constructPlatformUrl } from '../common/url-constructor';
 import { isThreadsTokenExpired } from './token';
 import { isPathMediaType, extractFirebaseStorageUrl } from '../common/media-specs';
+import { assertTextValidForPlatform } from '../common/text-validations';
 
 const adminDb = getAdminDb();
 
@@ -43,6 +44,11 @@ export async function publishToThreads(account: SocialAccount, post: ScheduledPo
   }
 
   const postText = post.content?.text?.trim() || '';
+  
+  // Validate text length before publishing (Threads has a 500 character limit)
+  if (postText) {
+    assertTextValidForPlatform('threads', postText);
+  }
   
   // Process media if available - Threads supports carousels with mixed images and videos
   // Per Threads API: "You may publish up to 20 images, videos, or a mix of the two in a carousel post"

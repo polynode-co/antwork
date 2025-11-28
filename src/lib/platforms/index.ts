@@ -9,6 +9,17 @@
 export { constructPlatformUrl } from './common/url-constructor';
 export { parsePlatformError } from './common/error-parser';
 
+// Text validations
+export {
+  type Platform,
+  type TextValidationResult,
+  PLATFORM_TEXT_LIMITS,
+  validateTextForPlatform,
+  validateTextForPlatforms,
+  getPlatformTextLimit,
+  assertTextValidForPlatform,
+} from './common/text-validations';
+
 // Media specifications (re-exported for server-side use)
 export {
   type MediaType,

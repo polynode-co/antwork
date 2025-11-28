@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDb, admin } from '@/lib/firebase-admin';
 import { CloudTasksService } from '@/services/cloud-tasks-service';
 import { isMediaRequired } from '@/lib/platforms/common/media-specs';
+import { validateTextForPlatform, type Platform } from '@/lib/platforms/common/text-validations';
 
 const adminDb = getAdminDb();
 
@@ -11,6 +12,8 @@ export async function POST(request: NextRequest) {
     const { userId, workspaceId, campaignId, content, scheduledFor, platforms, status } = body;
 
     // Validate required fields (campaignId is optional, content can be empty for drafts)
+    // NOTE: Both "Post Now" and "Schedule" buttons use status: 'scheduled' (not 'draft')
+    // So all validations below apply to both actions equally
     const isDraft = status === 'draft';
     if (!userId || !workspaceId || !scheduledFor || platforms === undefined) {
       return NextResponse.json(
@@ -52,8 +55,9 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Validate media requirements for platforms that require media (e.g., Instagram)
-    // This must happen BEFORE creating Cloud Tasks to prevent unnecessary task creation
+    // CRITICAL: Validate media and text requirements BEFORE creating post in Firestore
+    // If validation fails, we return early and NO post is created, NO Cloud Tasks are scheduled
+    // This prevents invalid posts from being stored in the database
     if (!isDraft && platforms && Array.isArray(platforms) && platforms.length > 0) {
       const mediaUrls = content?.mediaUrls || [];
       const hasMedia = mediaUrls.length > 0;
@@ -112,7 +116,8 @@ export async function POST(request: NextRequest) {
         }
       }
       
-      // If any platforms require media but none is provided, fail before creating Cloud Tasks
+      // If any platforms require media but none is provided, fail BEFORE creating post in Firestore
+      // This ensures NO post document is created in the database
       if (platformsMissingMedia.length > 0) {
         const platformList = platformsMissingMedia.join(', ');
         console.error(`❌ Validation failed: Platforms requiring media have no media attached: ${platformList}`);
@@ -126,9 +131,74 @@ export async function POST(request: NextRequest) {
       }
       
       console.log('✓ Media requirements validation passed');
+      
+      // Validate text length for all platforms BEFORE creating post in Firestore
+      // This ensures NO post document is created in the database if validation fails
+      const postText = content?.text?.trim() || '';
+      const textValidationErrors: string[] = [];
+      
+      for (const platformOrId of platforms) {
+        // Skip if it's not a string
+        if (typeof platformOrId !== 'string') continue;
+        
+        let platformName: Platform | null = null;
+        let accountName: string | null = null;
+        
+        // Try to find the account to get the platform name
+        try {
+          const accountSnap = await adminDb.collection('social_accounts').doc(platformOrId).get();
+          if (accountSnap.exists) {
+            const accountData = accountSnap.data();
+            if (accountData?.platform && accountData.workspaceId === workspaceId) {
+              platformName = accountData.platform.toLowerCase() as Platform;
+              accountName = accountData.accountName || platformName;
+            }
+          }
+        } catch {
+          // If lookup fails, check if it's a known platform name instead
+          const knownPlatforms: Platform[] = ['x', 'linkedin', 'facebook', 'threads', 'instagram', 'youtube', 'tiktok', 'pinterest', 'reddit'];
+          const lowerPlatform = platformOrId.toLowerCase();
+          if (knownPlatforms.includes(lowerPlatform as Platform)) {
+            platformName = lowerPlatform as Platform;
+            accountName = platformName;
+          }
+        }
+        
+        // Skip validation if we couldn't determine the platform
+        if (!platformName) {
+          console.log(`Skipping text validation for platform/account ID: ${platformOrId} (could not determine platform)`);
+          continue;
+        }
+        
+        // Validate text for this platform
+        const validation = validateTextForPlatform(platformName, postText);
+        if (!validation.valid) {
+          const displayName = accountName || platformName.charAt(0).toUpperCase() + platformName.slice(1);
+          textValidationErrors.push(`${displayName}: ${validation.error || `Text exceeds ${platformName} character limit`}`);
+        }
+      }
+      
+      // If any text validation failed, fail BEFORE creating post in Firestore
+      // This ensures NO post document is created in the database
+      if (textValidationErrors.length > 0) {
+        const errorMessage = textValidationErrors.length === 1
+          ? textValidationErrors[0]
+          : `Text validation failed for ${textValidationErrors.length} platform(s): ${textValidationErrors.join('; ')}`;
+        console.error(`❌ Text validation failed:`, textValidationErrors);
+        return NextResponse.json(
+          { 
+            error: errorMessage,
+            details: textValidationErrors.join('; ')
+          },
+          { status: 400 }
+        );
+      }
+      
+      console.log('✓ Text validation passed for all platforms');
     }
 
-    // Create the post in Firestore
+    // Only reach this point if all validations passed (or if it's a draft)
+    // Create the post in Firestore - this will only execute if validation succeeded
     const postData = {
       workspaceId,
       campaignId,
