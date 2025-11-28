@@ -10,8 +10,9 @@ import crypto from 'crypto';
  * This endpoint allows admins to process pending deletion requests.
  * It:
  * 1. Deletes all social accounts for the user
- * 2. Updates deletion request status to 'completed'
- * 3. Sends confirmation email to user
+ * 2. Deletes all OAuth sessions for the user (contains access tokens, refresh tokens, etc.)
+ * 3. Updates deletion request status to 'completed'
+ * 4. Sends confirmation email to user
  * 
  * SECURITY: Protected with ADMIN_API_TOKEN
  */
@@ -124,6 +125,7 @@ export async function POST(
     // Delete all social accounts for this user
     let deletedCount = 0;
     const deletedPlatforms: string[] = [];
+    let deletedOAuthSessions = 0;
 
     if (userId) {
       // Find ALL social accounts for this user (all platforms)
@@ -142,6 +144,20 @@ export async function POST(
         });
         await batch.commit();
       }
+
+      // Delete all OAuth sessions for this user (contains access tokens, refresh tokens, etc.)
+      const oauthSessionsQuery = await db.collection('oauth_sessions')
+        .where('userId', '==', userId)
+        .get();
+
+      if (!oauthSessionsQuery.empty) {
+        const oauthBatch = db.batch();
+        oauthSessionsQuery.docs.forEach(doc => {
+          oauthBatch.delete(doc.ref);
+          deletedOAuthSessions++;
+        });
+        await oauthBatch.commit();
+      }
     }
 
     // Update deletion request status to completed
@@ -150,6 +166,7 @@ export async function POST(
       completedAt: FieldValue.serverTimestamp(),
       deletedAccountsCount: deletedCount,
       deletedPlatforms: Array.from(new Set(deletedPlatforms)), // Unique platforms
+      deletedOAuthSessionsCount: deletedOAuthSessions,
     });
 
     // Send confirmation email to user
@@ -182,11 +199,18 @@ export async function POST(
       // Don't fail the request if email fails - deletion is already complete
     }
 
+    // Build response message
+    let message = `Successfully processed deletion request. Deleted ${deletedCount} social account(s).`;
+    if (deletedOAuthSessions > 0) {
+      message += ` Also deleted ${deletedOAuthSessions} OAuth session(s).`;
+    }
+
     return NextResponse.json({
       success: true,
-      message: `Successfully processed deletion request. Deleted ${deletedCount} social account(s).`,
+      message,
       deletedAccountsCount: deletedCount,
       deletedPlatforms: Array.from(new Set(deletedPlatforms)),
+      deletedOAuthSessionsCount: deletedOAuthSessions,
     });
 
   } catch (error) {

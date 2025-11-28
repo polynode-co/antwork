@@ -159,7 +159,7 @@ export function MediaSelectionDialog({
   const handleConfirm = async () => {
     const selectedFiles: MediaFile[] = []
 
-    // Process selected workspace media
+    // Process selected workspace media first
     for (const itemId of Array.from(selectedWorkspaceItems)) {
       const item = workspaceMedia.find(m => m.id === itemId)
       if (!item) continue
@@ -184,6 +184,29 @@ export function MediaSelectionDialog({
         }
       })
 
+      // Build existing media array from both existingMediaFiles prop AND files already processed in this batch
+      const buildExistingMedia = (): Array<{ type: MediaType }> => {
+        const existing: Array<{ type: MediaType }> = []
+        
+        // Add existing media files from prop
+        existingMediaFiles.forEach(f => {
+          existing.push({
+            type: (f.type === 'pdf' ? 'document' : f.type) as MediaType
+          })
+        })
+        
+        // Add files already processed in this batch (workspace media + previously validated uploads)
+        selectedFiles.forEach(f => {
+          if (f.type === 'pdf') {
+            existing.push({ type: 'document' })
+          } else if (f.type === 'image' || f.type === 'video') {
+            existing.push({ type: f.type })
+          }
+        })
+        
+        return existing
+      }
+
       for (const file of uploadFiles) {
         // Reject SVG and WebP files
         if (file.type === 'image/svg+xml' || file.name.toLowerCase().endsWith('.svg')) {
@@ -206,14 +229,15 @@ export function MediaSelectionDialog({
         }
 
         // Validate against selected platforms
+        // If no platforms are selected, skip validation and allow all files
         let isValidForAtLeastOnePlatform = true
         if (selectedPlatformNames.size > 0) {
           isValidForAtLeastOnePlatform = false
+          
+          // Build existing media including files already processed in this batch
+          const existingMedia = buildExistingMedia()
+          
           for (const platform of Array.from(selectedPlatformNames)) {
-            const existingMedia = existingMediaFiles.map(f => ({
-              type: (f.type === 'pdf' ? 'document' : f.type) as MediaType
-            }))
-            
             const validation = validateMediaForPlatform(platform, file, existingMedia)
             if (validation.valid) {
               if (type === 'image') {
@@ -221,6 +245,9 @@ export function MediaSelectionDialog({
                 if (dimensionValidation.valid) {
                   isValidForAtLeastOnePlatform = true
                   break
+                } else if (dimensionValidation.error) {
+                  // Show dimension error but continue checking other platforms
+                  console.warn(`${file.name} dimension validation failed for ${platform}: ${dimensionValidation.error}`)
                 }
               } else {
                 isValidForAtLeastOnePlatform = true
@@ -249,7 +276,12 @@ export function MediaSelectionDialog({
       setSelectedWorkspaceItems(new Set())
       setUploadFiles([])
     } else {
-      toast.error('Please select at least one media file')
+      // Provide more helpful error message
+      if (uploadFiles.length > 0 && selectedPlatforms.length > 0) {
+        toast.error('None of the selected files are valid for the selected platforms. Please check file types, sizes, and dimensions.')
+      } else {
+        toast.error('Please select at least one media file')
+      }
     }
   }
 
