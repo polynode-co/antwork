@@ -94,26 +94,33 @@ export default function WorkspaceDashboard() {
     // If post is draft, all platforms are draft
     if (post.status === 'draft') return 'draft'
     
+    // Check if scheduled time has passed
+    const isPastScheduledTime = post.scheduledFor <= new Date()
+    
     // If post is scheduled and not yet published, check if platform has status
-    if (post.status === 'scheduled' && post.scheduledFor > new Date()) {
+    if (post.status === 'scheduled' && !isPastScheduledTime) {
       if (!status) return 'scheduled'
     }
     
-    // Handle string status
+    // Handle explicit string status
     if (status === 'success') return 'success'
     if (status === 'failed') return 'failed'
     
-    // Handle object status
+    // Handle explicit object status
     if (typeof status === 'object' && status !== null && 'status' in status) {
       if (status.status === 'success') return 'success'
       if (status.status === 'failed') return 'failed'
     }
     
-    // If post is published but platform status is not set, assume success
-    if (post.status === 'published' || (post.status === 'scheduled' && post.scheduledFor <= new Date())) {
-      return 'success'
+    // If there's no explicit status recorded:
+    // - If scheduled time has passed, it means publishing should have happened but didn't = failed
+    // - If scheduled time hasn't passed, it's still scheduled
+    if (isPastScheduledTime) {
+      // Time has passed but no status recorded = failed (publishing should have happened)
+      return 'failed'
     }
     
+    // Still scheduled, no status yet
     return 'scheduled'
   }, [])
 

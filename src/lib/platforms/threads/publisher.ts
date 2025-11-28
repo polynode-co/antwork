@@ -24,7 +24,9 @@ export async function publishToThreads(account: SocialAccount, post: ScheduledPo
     throw new Error(`No Threads access token found for account: ${account.accountName}`);
   }
 
-  // Check token expiration before publishing
+  // Check token expiration before publishing (only warn, don't block - let API decide)
+  // Threads tokens can be revoked by Meta even if they haven't technically expired
+  // So we check expiration date but let the API call determine if token is actually valid
   if (isThreadsTokenExpired(account)) {
     const expiresAt = account.expiresAt instanceof Date 
       ? account.expiresAt 
@@ -35,7 +37,9 @@ export async function publishToThreads(account: SocialAccount, post: ScheduledPo
       ? `expires on ${expiresAt.toLocaleDateString()}`
       : 'is expiring soon';
     
-    throw new Error(`Threads access token ${expiryMessage}. Please reconnect your Threads account in Settings > Social Connections.`);
+    console.warn(`Threads access token ${expiryMessage} for account ${account.accountName}. Attempting to publish - API will validate token.`);
+    // Don't throw here - let the API call determine if token is actually invalid
+    // This handles cases where Meta revokes tokens before expiration date
   }
 
   const postText = post.content?.text?.trim() || '';
@@ -178,10 +182,16 @@ export async function publishToThreads(account: SocialAccount, post: ScheduledPo
     if (!containerResponse.ok) {
       const errorText = await containerResponse.text();
       
-      // Check for expired token error
-      if (containerResponse.status === 400 && 
-          (errorText.includes('Session has expired') || 
-           errorText.includes('access token') && errorText.includes('expired'))) {
+      // Check for expired/invalid token error - Threads API can return various error formats
+      const errorTextLower = errorText.toLowerCase();
+      const isTokenError = containerResponse.status === 400 && (
+        errorTextLower.includes('session has expired') || 
+        errorTextLower.includes('access token') && (errorTextLower.includes('expired') || errorTextLower.includes('invalid')) ||
+        errorTextLower.includes('invalid access token') ||
+        errorTextLower.includes('token') && (errorTextLower.includes('expired') || errorTextLower.includes('invalid'))
+      );
+      
+      if (isTokenError) {
         // Mark account as needing reconnection
         const accountRef = adminDb.collection('social_accounts').doc(account.id);
         await accountRef.update({
@@ -190,7 +200,7 @@ export async function publishToThreads(account: SocialAccount, post: ScheduledPo
           expiresAt: admin.firestore.FieldValue.delete(),
         });
         
-        throw new Error(`Threads access token has expired. Please reconnect your Threads account in Settings > Social Connections.`);
+        throw new Error(`Threads access token has expired or been revoked. Please reconnect your Threads account in Settings > Social Connections.`);
       }
       
       console.error('Threads container creation error:', {
@@ -233,10 +243,16 @@ export async function publishToThreads(account: SocialAccount, post: ScheduledPo
     if (!containerResponse.ok) {
       const errorText = await containerResponse.text();
       
-      // Check for expired token error
-      if (containerResponse.status === 400 && 
-          (errorText.includes('Session has expired') || 
-           errorText.includes('access token') && errorText.includes('expired'))) {
+      // Check for expired/invalid token error - Threads API can return various error formats
+      const errorTextLower = errorText.toLowerCase();
+      const isTokenError = containerResponse.status === 400 && (
+        errorTextLower.includes('session has expired') || 
+        errorTextLower.includes('access token') && (errorTextLower.includes('expired') || errorTextLower.includes('invalid')) ||
+        errorTextLower.includes('invalid access token') ||
+        errorTextLower.includes('token') && (errorTextLower.includes('expired') || errorTextLower.includes('invalid'))
+      );
+      
+      if (isTokenError) {
         // Mark account as needing reconnection
         const accountRef = adminDb.collection('social_accounts').doc(account.id);
         await accountRef.update({
@@ -245,7 +261,7 @@ export async function publishToThreads(account: SocialAccount, post: ScheduledPo
           expiresAt: admin.firestore.FieldValue.delete(),
         });
         
-        throw new Error(`Threads access token has expired. Please reconnect your Threads account in Settings > Social Connections.`);
+        throw new Error(`Threads access token has expired or been revoked. Please reconnect your Threads account in Settings > Social Connections.`);
       }
       
       console.error('Threads container creation error:', {
@@ -290,10 +306,16 @@ export async function publishToThreads(account: SocialAccount, post: ScheduledPo
       if (!itemResponse.ok) {
         const errorText = await itemResponse.text();
         
-        // Check for expired token error
-        if (itemResponse.status === 400 && 
-            (errorText.includes('Session has expired') || 
-             errorText.includes('access token') && errorText.includes('expired'))) {
+        // Check for expired/invalid token error - Threads API can return various error formats
+        const errorTextLower = errorText.toLowerCase();
+        const isTokenError = itemResponse.status === 400 && (
+          errorTextLower.includes('session has expired') || 
+          errorTextLower.includes('access token') && (errorTextLower.includes('expired') || errorTextLower.includes('invalid')) ||
+          errorTextLower.includes('invalid access token') ||
+          errorTextLower.includes('token') && (errorTextLower.includes('expired') || errorTextLower.includes('invalid'))
+        );
+        
+        if (isTokenError) {
           // Mark account as needing reconnection
           const accountRef = adminDb.collection('social_accounts').doc(account.id);
           await accountRef.update({
@@ -302,7 +324,7 @@ export async function publishToThreads(account: SocialAccount, post: ScheduledPo
             expiresAt: admin.firestore.FieldValue.delete(),
           });
           
-          throw new Error(`Threads access token has expired. Please reconnect your Threads account in Settings > Social Connections.`);
+          throw new Error(`Threads access token has expired or been revoked. Please reconnect your Threads account in Settings > Social Connections.`);
         }
         
         console.error(`Error creating carousel item container:`, errorText);
@@ -358,10 +380,16 @@ export async function publishToThreads(account: SocialAccount, post: ScheduledPo
     if (!carouselResponse.ok) {
       const errorText = await carouselResponse.text();
       
-      // Check for expired token error
-      if (carouselResponse.status === 400 && 
-          (errorText.includes('Session has expired') || 
-           errorText.includes('access token') && errorText.includes('expired'))) {
+      // Check for expired/invalid token error - Threads API can return various error formats
+      const errorTextLower = errorText.toLowerCase();
+      const isTokenError = carouselResponse.status === 400 && (
+        errorTextLower.includes('session has expired') || 
+        errorTextLower.includes('access token') && (errorTextLower.includes('expired') || errorTextLower.includes('invalid')) ||
+        errorTextLower.includes('invalid access token') ||
+        errorTextLower.includes('token') && (errorTextLower.includes('expired') || errorTextLower.includes('invalid'))
+      );
+      
+      if (isTokenError) {
         // Mark account as needing reconnection
         const accountRef = adminDb.collection('social_accounts').doc(account.id);
         await accountRef.update({
@@ -370,7 +398,7 @@ export async function publishToThreads(account: SocialAccount, post: ScheduledPo
           expiresAt: admin.firestore.FieldValue.delete(),
         });
         
-        throw new Error(`Threads access token has expired. Please reconnect your Threads account in Settings > Social Connections.`);
+        throw new Error(`Threads access token has expired or been revoked. Please reconnect your Threads account in Settings > Social Connections.`);
       }
       
       console.error('Threads carousel container creation error:', {
@@ -432,10 +460,16 @@ export async function publishToThreads(account: SocialAccount, post: ScheduledPo
   if (!publishResponse.ok) {
     const errorText = await publishResponse.text();
     
-    // Check for expired token error
-    if (publishResponse.status === 400 && 
-        (errorText.includes('Session has expired') || 
-         errorText.includes('access token') && errorText.includes('expired'))) {
+    // Check for expired/invalid token error - Threads API can return various error formats
+    const errorTextLower = errorText.toLowerCase();
+    const isTokenError = publishResponse.status === 400 && (
+      errorTextLower.includes('session has expired') || 
+      errorTextLower.includes('access token') && (errorTextLower.includes('expired') || errorTextLower.includes('invalid')) ||
+      errorTextLower.includes('invalid access token') ||
+      errorTextLower.includes('token') && (errorTextLower.includes('expired') || errorTextLower.includes('invalid'))
+    );
+    
+    if (isTokenError) {
       // Mark account as needing reconnection
       const accountRef = adminDb.collection('social_accounts').doc(account.id);
       await accountRef.update({
@@ -444,7 +478,7 @@ export async function publishToThreads(account: SocialAccount, post: ScheduledPo
         expiresAt: admin.firestore.FieldValue.delete(),
       });
       
-      throw new Error(`Threads access token has expired. Please reconnect your Threads account in Settings > Social Connections.`);
+      throw new Error(`Threads access token has expired or been revoked. Please reconnect your Threads account in Settings > Social Connections.`);
     }
     
     console.error('Threads publish error:', {

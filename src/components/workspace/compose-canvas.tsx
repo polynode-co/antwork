@@ -174,12 +174,33 @@ export function ComposeCanvas({
   // Helper function to check if image media is present
   const hasImageMedia = React.useCallback((keptUrls: string[], newFiles: MediaFile[]): boolean => {
     const hasImages = keptUrls.some(url => {
-      // Extract path before query parameters for Firebase Storage URLs
-      const urlWithoutQuery = url.split('?')[0]
-      const type = detectMediaTypeFromPath(urlWithoutQuery)
-      // Also check if URL contains image extension anywhere (for Firebase Storage URLs)
-      const hasImageExtension = /\.(jpg|jpeg|png|gif|webp|bmp)(\?|$)/i.test(url)
-      return type === 'image' || hasImageExtension
+      if (!url) return false
+      
+      try {
+        // Extract path before query parameters for Firebase Storage URLs
+        const urlWithoutQuery = url.split('?')[0]
+        
+        // Decode URL-encoded path to properly detect file extensions
+        // Firebase Storage URLs have encoded paths like: .../o/workspaces%2Fid%2Fmedia%2Ffile.png
+        let decodedUrl = urlWithoutQuery
+        try {
+          decodedUrl = decodeURIComponent(urlWithoutQuery)
+        } catch {
+          // If decoding fails, use original URL
+          decodedUrl = urlWithoutQuery
+        }
+        
+        const type = detectMediaTypeFromPath(decodedUrl)
+        // Also check if URL contains image extension anywhere (for Firebase Storage URLs)
+        // Check both encoded and decoded versions
+        const hasImageExtension = /\.(jpg|jpeg|png|gif|webp|bmp)(\?|$|%|&)/i.test(urlWithoutQuery) ||
+                                 /\.(jpg|jpeg|png|gif|webp|bmp)(\?|$|%|&)/i.test(decodedUrl) ||
+                                 /\.(jpg|jpeg|png|gif|webp|bmp)(\?|$|%|&)/i.test(url)
+        return type === 'image' || hasImageExtension
+      } catch {
+        // If URL parsing fails, check for image extensions in the raw URL
+        return /\.(jpg|jpeg|png|gif|webp|bmp)(\?|$|%|&)/i.test(url)
+      }
     }) || newFiles.some(file => {
       return file.file.type.startsWith('image/')
     })
@@ -190,12 +211,33 @@ export function ComposeCanvas({
   // Helper function to check if video media is present
   const hasVideoMedia = React.useCallback((keptUrls: string[], newFiles: MediaFile[]): boolean => {
     const hasVideos = keptUrls.some(url => {
-      // Extract path before query parameters for Firebase Storage URLs
-      const urlWithoutQuery = url.split('?')[0]
-      const type = detectMediaTypeFromPath(urlWithoutQuery)
-      // Also check if URL contains video extension anywhere (for Firebase Storage URLs)
-      const hasVideoExtension = /\.(mp4|mov|avi|wmv|flv|webm|mkv|m4v|3gp)(\?|$)/i.test(url)
-      return type === 'video' || hasVideoExtension
+      if (!url) return false
+      
+      try {
+        // Extract path before query parameters for Firebase Storage URLs
+        const urlWithoutQuery = url.split('?')[0]
+        
+        // Decode URL-encoded path to properly detect file extensions
+        // Firebase Storage URLs have encoded paths like: .../o/workspaces%2Fid%2Fmedia%2Ffile.mp4
+        let decodedUrl = urlWithoutQuery
+        try {
+          decodedUrl = decodeURIComponent(urlWithoutQuery)
+        } catch {
+          // If decoding fails, use original URL
+          decodedUrl = urlWithoutQuery
+        }
+        
+        const type = detectMediaTypeFromPath(decodedUrl)
+        // Also check if URL contains video extension anywhere (for Firebase Storage URLs)
+        // Check both encoded and decoded versions
+        const hasVideoExtension = /\.(mp4|mov|avi|wmv|flv|webm|mkv|m4v|3gp)(\?|$|%|&)/i.test(urlWithoutQuery) ||
+                                 /\.(mp4|mov|avi|wmv|flv|webm|mkv|m4v|3gp)(\?|$|%|&)/i.test(decodedUrl) ||
+                                 /\.(mp4|mov|avi|wmv|flv|webm|mkv|m4v|3gp)(\?|$|%|&)/i.test(url)
+        return type === 'video' || hasVideoExtension
+      } catch {
+        // If URL parsing fails, check for video extensions in the raw URL
+        return /\.(mp4|mov|avi|wmv|flv|webm|mkv|m4v|3gp)(\?|$|%|&)/i.test(url)
+      }
     }) || newFiles.some(file => {
       // Check file.type property first (set when workspace media is selected)
       if (file.type === 'video') return true
@@ -206,10 +248,21 @@ export function ComposeCanvas({
       // Check firebaseUrl or preview URL for video detection (workspace media)
       const urlToCheck = file.firebaseUrl || file.preview
       if (urlToCheck && (urlToCheck.startsWith('http') || urlToCheck.startsWith('https'))) {
-        const urlWithoutQuery = urlToCheck.split('?')[0]
-        const type = detectMediaTypeFromPath(urlWithoutQuery)
-        const hasVideoExtension = /\.(mp4|mov|avi|wmv|flv|webm|mkv|m4v|3gp)(\?|$)/i.test(urlToCheck)
-        return type === 'video' || hasVideoExtension
+        try {
+          const urlWithoutQuery = urlToCheck.split('?')[0]
+          let decodedUrl = urlWithoutQuery
+          try {
+            decodedUrl = decodeURIComponent(urlWithoutQuery)
+          } catch {
+            decodedUrl = urlWithoutQuery
+          }
+          const type = detectMediaTypeFromPath(decodedUrl)
+          const hasVideoExtension = /\.(mp4|mov|avi|wmv|flv|webm|mkv|m4v|3gp)(\?|$|%|&)/i.test(urlToCheck) ||
+                                   /\.(mp4|mov|avi|wmv|flv|webm|mkv|m4v|3gp)(\?|$|%|&)/i.test(decodedUrl)
+          return type === 'video' || hasVideoExtension
+        } catch {
+          return /\.(mp4|mov|avi|wmv|flv|webm|mkv|m4v|3gp)(\?|$|%|&)/i.test(urlToCheck || '')
+        }
       }
       
       return false
@@ -318,56 +371,6 @@ export function ComposeCanvas({
     }
   }, [mode, draftPost?.content?.mediaUrls, draftPost?.id])
 
-  // Track previous media state to detect removals
-  const prevMediaRef = React.useRef<{ urls: string[] }>({ urls: [] })
-
-  // Effect to remove incompatible platforms when media is detached
-  React.useEffect(() => {
-    if (mode !== 'compose' || editPlatforms.length === 0) return
-
-    const currentUrls = keptMediaUrls.length
-    const prevUrls = prevMediaRef.current.urls.length
-
-    // Only check when media count decreases (media was removed)
-    const mediaDecreased = currentUrls < prevUrls
-
-    // Update ref for next comparison
-    prevMediaRef.current = { urls: [...keptMediaUrls] }
-
-    // Only validate and remove platforms when media was actually removed
-    if (!mediaDecreased && prevUrls > 0) return
-
-    // Check each selected platform to see if it's still valid
-    const incompatiblePlatforms: Array<{ id: string; platform: string; reason: string }> = []
-
-    editPlatforms.forEach(platformOrId => {
-      const account = socialAccounts.find(acc => acc.id === platformOrId || acc.platform === platformOrId)
-      if (!account) return
-
-      const validation = canSelectPlatform(account.platform, keptMediaUrls, [])
-      if (!validation.canSelect) {
-        incompatiblePlatforms.push({
-          id: account.id,
-          platform: account.platform,
-          reason: validation.reason || `${account.platform} requires media`
-        })
-      }
-    })
-
-    // Remove incompatible platforms (only if media was removed)
-    if (incompatiblePlatforms.length > 0 && mediaDecreased) {
-      const removedIds = incompatiblePlatforms.map(p => p.id)
-      setEditPlatforms(prev => prev.filter(p => !removedIds.includes(p)))
-
-      // Show toast notifications for each removed platform
-      incompatiblePlatforms.forEach(({ platform, reason }) => {
-        const account = socialAccounts.find(acc => acc.platform === platform)
-        const displayName = account?.accountName || platform
-        toast.error(`${displayName} was removed: ${reason}`)
-      })
-    }
-  }, [keptMediaUrls, editPlatforms, socialAccounts, canSelectPlatform, mode])
-
   // Get post text (platform-specific if available)
   const getPostText = React.useCallback((post: ScheduledPost): string => {
     const selectedValue = selectedPlatformForView.get(post.id)
@@ -461,8 +464,9 @@ export function ComposeCanvas({
       const isNewDraft = prevDraftPostIdRef.current !== draftPost.id
       
       // Always sync content when loading a new draft (draftPost.id changed)
+      // Also sync if postText is empty (draft was cleared after posting) to clear editContent
       // Otherwise, only sync if editContent is empty (to avoid overwriting user input)
-      if (isNewDraft || (postText !== editContent && !editContent)) {
+      if (isNewDraft || (postText !== editContent && (!editContent || !postText))) {
         setEditContent(postText)
         prevDraftPostIdRef.current = draftPost.id
       }
@@ -1312,6 +1316,76 @@ export function ComposeCanvas({
       !url.startsWith('blob:') && (url.startsWith('http') || url.startsWith('https'))
     )
   }, [mode, keptMediaUrls, draftPost?.content?.mediaUrls, editingPost?.id, displayPost?.id, displayPost?.content?.mediaUrls])
+
+  // Track previous media state to detect removals (using currentMediaUrls for accurate tracking)
+  const prevMediaRef = React.useRef<{ urls: string[] }>({ urls: [] })
+
+  // Effect to remove incompatible platforms when media is detached
+  // DISABLED: This was causing false positives when media detection failed temporarily
+  // Backend validation handles media requirements properly before creating posts
+  // React.useEffect(() => {
+  //   if (mode !== 'compose' || editPlatforms.length === 0) return
+
+  //   // Use currentMediaUrls (source of truth) instead of keptMediaUrls
+  //   const currentUrls = currentMediaUrls.length
+  //   const prevUrls = prevMediaRef.current.urls.length
+
+  //   // Only check when media count decreases (media was removed)
+  //   const mediaDecreased = currentUrls < prevUrls
+
+  //   // Update ref for next comparison (use currentMediaUrls)
+  //   prevMediaRef.current = { urls: [...currentMediaUrls] }
+
+  //   // Skip validation on initial load when media is being added (not removed)
+  //   // This prevents false removals when component first mounts with media
+  //   if (prevUrls === 0 && currentUrls > 0) {
+  //     return
+  //   }
+
+  //   // Only validate and remove platforms when media was actually removed
+  //   // Skip if media count hasn't changed or increased
+  //   if (!mediaDecreased) {
+  //     // Media count stayed the same or increased - no need to remove platforms
+  //     return
+  //   }
+
+  //   // Media was removed - validate platforms that require media
+  //   // Check each selected platform to see if it's still valid
+  //   const incompatiblePlatforms: Array<{ id: string; platform: string; reason: string }> = []
+
+  //   editPlatforms.forEach(platformOrId => {
+  //     const account = socialAccounts.find(acc => acc.id === platformOrId || acc.platform === platformOrId)
+  //     if (!account) return
+
+  //     // Use currentMediaUrls for validation - this includes all media (keptMediaUrls + draftPost media)
+  //     const validation = canSelectPlatform(account.platform, currentMediaUrls, [])
+  //     if (!validation.canSelect) {
+  //       incompatiblePlatforms.push({
+  //         id: account.id,
+  //         platform: account.platform,
+  //         reason: validation.reason || `${account.platform} requires media`
+  //       })
+  //     }
+  //   })
+
+  //   // Remove incompatible platforms (only if media was removed)
+  //   if (incompatiblePlatforms.length > 0 && mediaDecreased) {
+  //     const removedIds = incompatiblePlatforms.map(p => p.id)
+  //     setEditPlatforms(prev => prev.filter(p => !removedIds.includes(p)))
+
+  //     // Show toast notifications for each removed platform
+  //     incompatiblePlatforms.forEach(({ platform, reason }) => {
+  //       const account = socialAccounts.find(acc => acc.platform === platform)
+  //       const displayName = account?.accountName || platform
+  //       toast.error(`${displayName} was removed: ${reason}`)
+  //     })
+  //   }
+  // }, [currentMediaUrls, editPlatforms, socialAccounts, canSelectPlatform, mode, hasImageMedia, hasVideoMedia])
+
+  // Keep the ref updated for potential future use, but don't run validation
+  React.useEffect(() => {
+    prevMediaRef.current = { urls: [...currentMediaUrls] }
+  }, [currentMediaUrls])
 
   // If no post in review mode, show empty state
   // In compose mode, we always show the canvas even if draftPost is empty

@@ -77,7 +77,7 @@ export default function SocialAccountPage() {
     draft: false,
     failed: false
   });
-  const [sortBy, setSortBy] = useState<'date' | 'status' | 'platform'>('date');
+  const [sortBy, setSortBy] = useState<'date' | 'status' | 'platform' | 'created'>('date');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
 
   const toggleGroup = (group: 'scheduled' | 'published' | 'draft' | 'failed') => {
@@ -214,7 +214,7 @@ export default function SocialAccountPage() {
     setSelectedPost(post);
   };
 
-  const handleSortChange = (column: 'date' | 'status' | 'platform') => {
+  const handleSortChange = (column: 'date' | 'status' | 'platform' | 'created') => {
     if (sortBy === column) {
       setSortOrder(sortOrder === 'asc' ? 'desc' : 'asc');
     } else {

@@ -32,6 +32,7 @@ import {
   getPlatformDisplayName,
   getPublishedUrl,
   getDateDisplay,
+  getCreatedDateDisplay,
   isVideoUrl,
   getPostOverallStatus
 } from './table-utils'
@@ -43,9 +44,9 @@ interface PostsTableViewProps {
   rows: (PostPlatformRow & { platformAccounts: Array<{ platform: string; account: SocialAccount | null }> })[]
   campaigns: Campaign[]
   loading?: boolean
-  sortBy: 'date' | 'status' | 'platform'
+  sortBy: 'date' | 'status' | 'platform' | 'created'
   sortOrder: 'asc' | 'desc'
-  onSortChange: (column: 'date' | 'status' | 'platform') => void
+  onSortChange: (column: 'date' | 'status' | 'platform' | 'created') => void
   onPreviewClick: (row: PostPlatformRow & { platformAccounts?: Array<{ platform: string; account: SocialAccount | null }> }, e: React.MouseEvent) => void
   onViewPost: (post: ScheduledPost, e: React.MouseEvent) => void
   onEditPost: (post: ScheduledPost) => void
@@ -54,8 +55,9 @@ interface PostsTableViewProps {
   onRowClick?: (post: ScheduledPost) => void
 }
 
-const getStatusIcon = (post: ScheduledPost) => {
-  const status = getPostOverallStatus(post)
+const getStatusIcon = (post: ScheduledPost, platformAccounts?: Array<{ platform: string; account: SocialAccount | null }>) => {
+  // Pass platformAccounts to getPostOverallStatus so it checks ALL target accounts
+  const status = getPostOverallStatus(post, undefined, platformAccounts)
   
   if (status === 'success') {
     return (
@@ -149,7 +151,7 @@ const getStatusIcon = (post: ScheduledPost) => {
   return <div className="h-8 w-8" />
 }
 
-const getSortIcon = (column: 'date' | 'status' | 'platform', sortBy: 'date' | 'status' | 'platform', sortOrder: 'asc' | 'desc') => {
+const getSortIcon = (column: 'date' | 'status' | 'platform' | 'created', sortBy: 'date' | 'status' | 'platform' | 'created', sortOrder: 'asc' | 'desc') => {
   if (sortBy !== column) {
     return <ArrowUpDown className="h-4 w-4 text-gray-400" />
   }
@@ -174,7 +176,7 @@ export function PostsTableView({
 }: PostsTableViewProps) {
   const [previewMedia, setPreviewMedia] = useState<{ urls: string[]; initialIndex: number } | null>(null)
 
-  const handleHeaderClick = (column: 'date' | 'status' | 'platform') => {
+  const handleHeaderClick = (column: 'date' | 'status' | 'platform' | 'created') => {
     onSortChange(column)
   }
 
@@ -210,6 +212,15 @@ export function PostsTableView({
               </TableHead>
               <TableHead 
                 className="w-[180px] px-5 py-3 cursor-pointer hover:bg-gray-100/70 transition-all duration-200 select-none font-semibold text-gray-700 text-xs uppercase tracking-wider"
+                onClick={() => handleHeaderClick('created')}
+              >
+                <div className="flex items-center gap-2">
+                  <span>Created</span>
+                  {getSortIcon('created', sortBy, sortOrder)}
+                </div>
+              </TableHead>
+              <TableHead 
+                className="w-[180px] px-5 py-3 cursor-pointer hover:bg-gray-100/70 transition-all duration-200 select-none font-semibold text-gray-700 text-xs uppercase tracking-wider"
                 onClick={() => handleHeaderClick('date')}
               >
                 <div className="flex items-center gap-2">
@@ -238,6 +249,9 @@ export function PostsTableView({
                       <Skeleton className="h-6 w-6 rounded" />
                       <Skeleton className="h-6 w-6 rounded" />
                     </div>
+                  </TableCell>
+                  <TableCell className="px-5 py-2.5">
+                    <Skeleton className="h-4 w-32" />
                   </TableCell>
                   <TableCell className="px-5 py-2.5">
                     <Skeleton className="h-4 w-32" />
@@ -283,7 +297,7 @@ export function PostsTableView({
                   >
                     <TableCell className="pl-2 pr-2 py-2.5">
                       <div className="flex items-center justify-center">
-                        {getStatusIcon(post)}
+                        {getStatusIcon(post, platformAccounts)}
                       </div>
                     </TableCell>
                     <TableCell className="px-5 py-2.5">
@@ -334,6 +348,11 @@ export function PostsTableView({
                         ) : (
                           <span className="text-xs text-gray-400 italic">No platforms</span>
                         )}
+                      </div>
+                    </TableCell>
+                    <TableCell className="px-5 py-2.5">
+                      <div className="text-sm text-gray-600">
+                        {getCreatedDateDisplay(post)}
                       </div>
                     </TableCell>
                     <TableCell className="px-5 py-2.5">

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDb, admin } from '@/lib/firebase-admin';
 import { CloudTasksService } from '@/services/cloud-tasks-service';
+import { isMediaRequired } from '@/lib/platforms/common/media-specs';
 
 const adminDb = getAdminDb();
 
@@ -49,6 +50,82 @@ export async function POST(request: NextRequest) {
         { error: 'Scheduled time must be in the future' },
         { status: 400 }
       );
+    }
+
+    // Validate media requirements for platforms that require media (e.g., Instagram)
+    // This must happen BEFORE creating Cloud Tasks to prevent unnecessary task creation
+    if (!isDraft && platforms && Array.isArray(platforms) && platforms.length > 0) {
+      const mediaUrls = content?.mediaUrls || [];
+      const hasMedia = mediaUrls.length > 0;
+      
+      console.log('Validating media requirements:', {
+        platformsCount: platforms.length,
+        platforms: platforms,
+        mediaUrlsCount: mediaUrls.length,
+        mediaUrls: mediaUrls,
+        hasMedia
+      });
+      
+      // Check each platform to see if it requires media
+      const platformsMissingMedia: string[] = [];
+      
+      for (const platformOrId of platforms) {
+        // Skip if it's not a string
+        if (typeof platformOrId !== 'string') continue;
+        
+        let platformName: string | null = null;
+        let accountName: string | null = null;
+        
+        // Try to find the account to get the platform name
+        try {
+          const accountSnap = await adminDb.collection('social_accounts').doc(platformOrId).get();
+          if (accountSnap.exists) {
+            const accountData = accountSnap.data();
+            if (accountData?.platform && accountData.workspaceId === workspaceId) {
+              platformName = accountData.platform.toLowerCase();
+              accountName = accountData.accountName || platformName;
+            }
+          }
+        } catch {
+          // If lookup fails, treat as account ID that might not exist yet
+          // Check if it's a known platform name instead
+          const knownPlatforms = ['x', 'twitter', 'linkedin', 'facebook', 'instagram', 'threads', 'youtube', 'tiktok', 'pinterest', 'reddit'];
+          if (knownPlatforms.includes(platformOrId.toLowerCase())) {
+            platformName = platformOrId.toLowerCase();
+            accountName = platformName;
+          }
+        }
+        
+        // If we couldn't determine the platform, skip validation for this item
+        // (it might be an invalid account ID, but we'll let the publish endpoint handle that)
+        if (!platformName) {
+          console.log(`Skipping validation for platform/account ID: ${platformOrId} (could not determine platform)`);
+          continue;
+        }
+        
+        // Check if this platform requires media
+        const requiresMedia = isMediaRequired(platformName);
+        console.log(`Platform ${platformName} (${accountName || platformOrId}): requiresMedia=${requiresMedia}, hasMedia=${hasMedia}`);
+        
+        if (requiresMedia && !hasMedia) {
+          platformsMissingMedia.push(accountName || platformName);
+        }
+      }
+      
+      // If any platforms require media but none is provided, fail before creating Cloud Tasks
+      if (platformsMissingMedia.length > 0) {
+        const platformList = platformsMissingMedia.join(', ');
+        console.error(`❌ Validation failed: Platforms requiring media have no media attached: ${platformList}`);
+        return NextResponse.json(
+          { 
+            error: `${platformList} requires an image or video to be attached`,
+            details: `The following platform(s) require media: ${platformList}. Please add media to your post before publishing.`
+          },
+          { status: 400 }
+        );
+      }
+      
+      console.log('✓ Media requirements validation passed');
     }
 
     // Create the post in Firestore

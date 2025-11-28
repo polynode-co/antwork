@@ -132,7 +132,7 @@ export function SimpleComposeForm({
   const { currentWorkspace } = useWorkspace()
   
   // State for draft selection sorting
-  const [draftSortBy, setDraftSortBy] = useState<'date' | 'status' | 'platform'>('date')
+  const [draftSortBy, setDraftSortBy] = useState<'date' | 'status' | 'platform' | 'created'>('date')
   const [draftSortOrder, setDraftSortOrder] = useState<'asc' | 'desc'>('desc')
   
   // Form state
@@ -1284,7 +1284,8 @@ export function SimpleComposeForm({
               // Transform drafts into PostsTableView format - using same logic as posts page
               const draftRows: (PostPlatformRow & { platformAccounts: Array<{ platform: string; account: SocialAccount | null }> })[] = availableDrafts.map(draft => {
                 const platformAccounts = getPostPlatformAccounts(draft, socialAccounts)
-                const overallStatus = getPostOverallStatus(draft)
+                // Pass platformAccounts to ensure we check ALL target accounts, including multiple accounts of the same platform
+                const overallStatus = getPostOverallStatus(draft, socialAccounts, platformAccounts)
                 
                 return {
                   post: draft,
@@ -1314,6 +1315,9 @@ export function SimpleComposeForm({
                     const platformsA = a.platformAccounts?.length || 0
                     const platformsB = b.platformAccounts?.length || 0
                     comparison = platformsA - platformsB
+                    break
+                  case 'created':
+                    comparison = (a.post.createdAt?.getTime() || 0) - (b.post.createdAt?.getTime() || 0)
                     break
                 }
                 
