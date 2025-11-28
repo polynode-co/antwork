@@ -14,6 +14,7 @@ import { PostContentEditor } from './compose/post-content-editor'
 import { MediaCarousel } from './compose/media-carousel'
 import { RefineSection } from './compose/refine-section'
 import { ComposeActions } from './compose/compose-actions'
+import { ValidationBar } from './compose/validation-bar'
 import { MobilePreview } from '@/components/posts/mobile-preview'
 import { DraftSelectionDialog } from './compose/draft-selection-dialog'
 import { TextSuggestionsView } from './compose/text-suggestions-view'
@@ -170,6 +171,7 @@ export function ComposeCanvas({
   const [isGeneratingAI, setIsGeneratingAI] = React.useState<Map<string, boolean>>(new Map())
   const [selectedImageForRefinement, setSelectedImageForRefinement] = React.useState<Map<string, { original: string, refined?: string }>>(new Map()) // Post ID -> { original image URL, optional refined image URL }
   const [textSuggestions, setTextSuggestions] = React.useState<Map<string, TextSuggestions>>(new Map()) // Post ID -> text suggestions with diff chunks
+  const [hasValidationErrors, setHasValidationErrors] = React.useState(false)
 
   // Helper function to check if image media is present
   const hasImageMedia = React.useCallback((keptUrls: string[], newFiles: MediaFile[]): boolean => {
@@ -1481,6 +1483,16 @@ export function ComposeCanvas({
                 canSelectPlatform={(platform: string) => canSelectPlatform(platform, keptMediaUrls, [])}
               />
 
+              {/* Validation Bar */}
+              <ValidationBar
+                text={editContent}
+                mediaUrls={currentMediaUrls}
+                selectedPlatforms={editPlatforms}
+                socialAccounts={socialAccounts}
+                platformTexts={displayPost?.platformTexts || draftPost?.platformTexts}
+                onValidationChange={setHasValidationErrors}
+              />
+
               {/* Post Content */}
               {(() => {
                 const postId = post?.id || draftPost?.id || 'draft-preview'
@@ -1698,6 +1710,7 @@ export function ComposeCanvas({
                   }
                 }}
                 isLoadingDrafts={isLoadingDrafts}
+                hasValidationErrors={hasValidationErrors}
               />
             </div>
           </CardContent>
