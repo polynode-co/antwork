@@ -79,6 +79,23 @@ export async function GET(request: NextRequest) {
       verifiedAt: new Date(),
     });
 
+    // SECURITY: Check for existing pending request AFTER email verification
+    // This ensures only the email owner can discover their pending requests
+    const existingPendingRequest = await db.collection('dataDeletionRequests')
+      .where('email', '==', email.toLowerCase())
+      .where('status', '==', 'pending')
+      .orderBy('requestedAt', 'desc')
+      .limit(1)
+      .get();
+
+    if (!existingPendingRequest.empty) {
+      const existingRequest = existingPendingRequest.docs[0].data();
+      // Redirect to status page - user has verified their email, so it's safe to show
+      return NextResponse.redirect(
+        new URL(`/data-deletion-status?id=${existingRequest.confirmationCode}`, origin)
+      );
+    }
+
     // Now process the actual deletion request
     let socialAccountsQuery;
     if (targetUserId) {

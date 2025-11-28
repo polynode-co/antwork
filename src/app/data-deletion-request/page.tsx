@@ -34,6 +34,7 @@ export default function DataDeletionRequestPage() {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [confirmationCode, setConfirmationCode] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [infoMessage, setInfoMessage] = useState<string | null>(null)
 
   // Check for error in URL params (from verification redirect)
   React.useEffect(() => {
@@ -98,8 +99,16 @@ export default function DataDeletionRequestPage() {
       if (data.requiresVerification) {
         // Show verification message instead of confirmation code
         setConfirmationCode('VERIFICATION_REQUIRED')
+        // Show informational message if email was already sent
+        if (data.alreadySent && data.message) {
+          setInfoMessage(data.message)
+          setError(null) // Clear any previous errors
+        } else {
+          setInfoMessage(null)
+        }
       } else {
         setConfirmationCode(data.confirmationCode)
+        setInfoMessage(null)
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'An error occurred')
@@ -139,6 +148,14 @@ export default function DataDeletionRequestPage() {
               </div>
             </CardHeader>
             <CardContent className="space-y-4">
+              {infoMessage && (
+                <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
+                  <div className="flex items-start gap-2">
+                    <AlertCircle className="w-4 h-4 text-yellow-600 mt-0.5 flex-shrink-0" />
+                    <p className="text-sm text-yellow-800">{infoMessage}</p>
+                  </div>
+                </div>
+              )}
               <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
                 <p className="text-sm font-semibold text-blue-900 mb-2">
                   Next Steps
@@ -168,6 +185,7 @@ export default function DataDeletionRequestPage() {
                     setConfirmationCode(null)
                     setEmail('')
                     setError(null)
+                    setInfoMessage(null)
                   }}
                 >
                   Submit Another Request

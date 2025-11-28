@@ -66,6 +66,33 @@ export async function POST(request: NextRequest) {
       userDisplayName = email.split('@')[0] || 'there';
     }
 
+    // SECURITY: Do NOT check for existing requests before email verification
+    // This prevents privacy leaks where attackers could discover if someone has a pending request
+    // We only check after email verification in the verify endpoint
+
+    // Check if there's an unverified verification token for this email (within expiration)
+    const unverifiedVerificationsQuery = await db.collection('dataDeletionVerifications')
+      .where('email', '==', email.toLowerCase())
+      .where('verified', '==', false)
+      .get();
+
+    // Filter out expired tokens
+    const validUnverifiedTokens = unverifiedVerificationsQuery.docs.filter(doc => {
+      const data = doc.data();
+      const expiresAt = data.expiresAt?.toDate();
+      return expiresAt && expiresAt > new Date();
+    });
+
+    if (validUnverifiedTokens.length > 0) {
+      // User already has a pending verification email
+      return NextResponse.json({
+        success: true,
+        message: 'A verification email has already been sent to your email address. Please check your inbox and click the verification link. If you didn\'t receive it, please check your spam folder or wait a few minutes before requesting again.',
+        requiresVerification: true,
+        alreadySent: true,
+      });
+    }
+
     // Generate secure verification token
     const verificationToken = crypto.randomBytes(32).toString('hex');
     const expiresAt = new Date();

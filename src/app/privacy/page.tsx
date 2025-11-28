@@ -1,4 +1,5 @@
 import React from 'react';
+import Link from 'next/link';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Header } from '@/components/layout/header';
@@ -286,8 +287,51 @@ export default function PrivacyPolicyPage() {
                 <li><strong>Disconnect Social Accounts:</strong> Remove social media account connections at any time through your account settings</li>
               </ul>
 
-              <p className="text-sidebar-foreground">
-                To exercise these rights, please contact us at <a href="mailto:hello@antwork.io" className="text-blue-600 hover:underline">hello@antwork.io</a>. 
+              <div className="mt-4">
+                <h3 className="text-lg font-semibold mb-2">6.1 Data Deletion Request</h3>
+                <p className="text-sidebar-foreground mb-3">
+                  You have the right to request deletion of your social media account data stored in Antwork. We provide a dedicated 
+                  <Link href="/data-deletion-request" className="text-blue-600 hover:underline font-medium"> Data Deletion Request page</Link> 
+                  {' '}that allows you to request deletion of your connected social media account data.
+                </p>
+                
+                <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-3">
+                  <h4 className="font-semibold text-blue-900 mb-2">How to Request Data Deletion:</h4>
+                  <ol className="list-decimal pl-6 space-y-2 text-blue-800 text-sm">
+                    <li>Visit our <Link href="/data-deletion-request" className="text-blue-600 hover:underline font-medium">Data Deletion Request page</Link></li>
+                    <li>Enter the email address associated with your Antwork account</li>
+                    <li>Check your email inbox for a verification link</li>
+                    <li>Click the verification link to confirm your deletion request</li>
+                    <li>You will receive a confirmation code to track your request status</li>
+                  </ol>
+                </div>
+
+                <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 mb-3">
+                  <h4 className="font-semibold text-yellow-900 mb-2">What Gets Deleted:</h4>
+                  <ul className="list-disc pl-6 space-y-1 text-yellow-800 text-sm">
+                    <li>All stored social account connections (Facebook, Instagram, Threads, LinkedIn, X, YouTube, etc.)</li>
+                    <li>Authentication tokens and access tokens</li>
+                    <li>Any cached content from these platforms</li>
+                  </ul>
+                  <p className="text-yellow-800 text-sm mt-2">
+                    <strong>Note:</strong> Your AntWork account and other data (workspaces, posts, campaigns) will not be affected. 
+                    Only social media account connections will be removed.
+                  </p>
+                </div>
+
+                <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
+                  <h4 className="font-semibold text-gray-900 mb-2">Request Processing:</h4>
+                  <ul className="list-disc pl-6 space-y-1 text-gray-700 text-sm">
+                    <li>Deletion requests are reviewed manually by our team to prevent unintended deletions</li>
+                    <li>Processing typically takes 24-48 hours after review</li>
+                    <li>You will receive an email confirmation once deletion is complete</li>
+                    <li>You can check the status of your request using your confirmation code at our <Link href="/data-deletion-status" className="text-blue-600 hover:underline">Data Deletion Status page</Link></li>
+                  </ul>
+                </div>
+              </div>
+
+              <p className="text-sidebar-foreground mt-4">
+                To exercise these rights or for other privacy-related requests, please contact us at <a href="mailto:hello@antwork.io" className="text-blue-600 hover:underline">hello@antwork.io</a>. 
                 You can also manage many of these settings directly through your account dashboard.
               </p>
             </CardContent>
