@@ -13,11 +13,10 @@ export interface DataDeletionRequest {
 
 /**
  * Service for handling Facebook, Instagram, and Threads data deletion requests
- * Implements Meta's requirements for data deletion callbacks
+ * Used for user-initiated data deletion requests via the data deletion instructions URL
  * 
- * Note: Meta uses the same callback URL for all platforms (Facebook, Instagram, Threads)
- * when they're part of the same app. The user_id in the signed_request is app-scoped
- * and we need to check all three platforms to find the matching account.
+ * Supports deletion across all Meta platforms (Facebook, Instagram, Threads).
+ * When platform is not specified, searches all Meta platforms to find matching accounts.
  */
 export class FacebookDataDeletionService {
   

@@ -394,7 +394,7 @@ export interface SocialAccount {
   facebookPageId?: string; // Facebook Page ID (for Instagram accounts connected via Facebook)
   facebookPageName?: string; // Facebook Page name (for Instagram accounts connected via Facebook)
   mainAccessToken?: string; // Main access token (for Instagram accounts connected via Facebook Pages)
-  appScopedUserId?: string; // App-scoped user ID (for Facebook/Instagram/Threads deletion callback matching)
+  appScopedUserId?: string; // App-scoped user ID (for Facebook/Instagram/Threads data deletion matching)
 }
 
 // Helper types for creating new documents

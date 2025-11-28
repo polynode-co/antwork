@@ -167,7 +167,7 @@ export async function GET(request: NextRequest) {
       throw new Error('No access token received');
     }
 
-    // Get app-scoped user ID for deletion callback matching
+    // Get app-scoped user ID for data deletion matching
     // Meta sends this ID in deletion requests
     let appScopedUserId: string | null = null;
     try {
@@ -259,7 +259,7 @@ export async function GET(request: NextRequest) {
       expiresAt,
       expiresIn: longLivedExpiresIn,
       accounts,
-      appScopedUserId: appScopedUserId || null, // Store app-scoped user ID for deletion callback matching
+      appScopedUserId: appScopedUserId || null, // Store app-scoped user ID for data deletion matching
       onboarding: stateData.onboarding || false,
       createdAt: admin.firestore.FieldValue.serverTimestamp(),
       expiresAtTimestamp: admin.firestore.Timestamp.fromDate(new Date(Date.now() + 10 * 60 * 1000)), // 10 minutes

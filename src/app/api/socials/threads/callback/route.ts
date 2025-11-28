@@ -32,7 +32,7 @@ interface ThreadsAccountDoc {
   lastSyncAt: Date;
   expiresAt?: admin.firestore.Timestamp; // Firestore Timestamp for proper storage
   profileImageUrl?: string;
-  appScopedUserId?: string; // App-scoped user ID for deletion callback matching
+  appScopedUserId?: string; // App-scoped user ID for data deletion matching
 }
 
 /**
@@ -101,7 +101,7 @@ export async function GET(request: NextRequest) {
       return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/workspace/${workspaceId}/socials?error=threads_auth_failed`);
     }
 
-    // Get app-scoped user ID for deletion callback matching
+    // Get app-scoped user ID for data deletion matching
     // Meta sends this ID in deletion requests, not the Threads user ID
     // For Threads, the 'id' field from /me is the app-scoped user ID (what Meta sends in deletion requests)
     // Note: For Threads, the accountId and appScopedUserId might be the same or very similar
@@ -242,7 +242,7 @@ async function saveThreadsAccount(
     isActive: true,
     connectedAt: new Date(),
     lastSyncAt: new Date(),
-    // Store app-scoped user ID for deletion callback matching
+    // Store app-scoped user ID for data deletion matching
     // Meta sends this ID in deletion requests, not the Threads user ID
     appScopedUserId: appScopedUserId ? String(appScopedUserId) : undefined,
   };

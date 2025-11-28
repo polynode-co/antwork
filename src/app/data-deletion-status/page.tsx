@@ -15,7 +15,7 @@ interface DataDeletionStatusPageProps {
 /**
  * Data Deletion Status Page
  * Shows users the status of their data deletion request
- * Required by Facebook's data deletion callback requirements
+ * Used for tracking user-initiated data deletion requests
  */
 
 // Force dynamic rendering since this page uses searchParams

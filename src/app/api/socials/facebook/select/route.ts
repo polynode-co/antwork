@@ -18,7 +18,7 @@ interface FacebookSessionData {
     accessToken: string;
     profileImageUrl?: string | null;
   }>;
-  appScopedUserId?: string | null; // App-scoped user ID for deletion callback matching
+  appScopedUserId?: string | null; // App-scoped user ID for data deletion matching
   onboarding?: boolean;
   expiresAtTimestamp?: admin.firestore.Timestamp;
 }
@@ -199,7 +199,7 @@ export async function POST(request: NextRequest) {
         expiresAt,
         // Store the main user access token (long-lived) for future API calls and token refresh
         mainAccessToken: accessToken,
-        // Store app-scoped user ID for deletion callback matching
+        // Store app-scoped user ID for data deletion matching
         // Meta sends this ID in deletion requests, not the Page ID
         appScopedUserId: appScopedUserId,
       };

@@ -1,0 +1,119 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { getAdminDb } from '@/lib/firebase-admin';
+import { EmailService } from '@/services/email-service';
+import crypto from 'crypto';
+
+/**
+ * Data Deletion Request API
+ * 
+ * Handles user-initiated data deletion requests.
+ * This is used by the "Data deletion instructions URL" page.
+ * Works for ALL platforms (Facebook, Instagram, Threads, LinkedIn, X, etc.).
+ * 
+ * SECURITY: Requires email verification before processing deletion request.
+ * Step 1: User submits email → System sends verification email
+ * Step 2: User clicks verification link → Deletion request is created
+ */
+
+export const dynamic = 'force-dynamic';
+
+export async function POST(request: NextRequest) {
+  try {
+    const { email, userId } = await request.json();
+
+    if (!email) {
+      return NextResponse.json(
+        { error: 'Email address is required' },
+        { status: 400 }
+      );
+    }
+
+    const db = getAdminDb();
+    
+    // If userId is provided (user is logged in), verify they match the email
+    if (userId) {
+      try {
+        const { auth } = await import('firebase-admin');
+        const userRecord = await auth().getUser(userId);
+        if (userRecord.email?.toLowerCase() !== email.toLowerCase()) {
+          return NextResponse.json(
+            { error: 'Email address does not match your account' },
+            { status: 403 }
+          );
+        }
+      } catch (authError) {
+        console.error('Error verifying user:', authError);
+        // Continue with email verification flow if auth check fails
+      }
+    }
+
+    // Check if user exists
+    let targetUserId: string | null = null;
+    let userDisplayName = 'there';
+    
+    const usersQuery = await db.collection('users')
+      .where('email', '==', email.toLowerCase())
+      .limit(1)
+      .get();
+
+    if (!usersQuery.empty) {
+      targetUserId = usersQuery.docs[0].id;
+      const userData = usersQuery.docs[0].data();
+      userDisplayName = userData.displayName || userData.email?.split('@')[0] || 'there';
+    } else {
+      // User not found - still allow verification to proceed
+      // This handles cases where users request deletion but account doesn't exist
+      userDisplayName = email.split('@')[0] || 'there';
+    }
+
+    // Generate secure verification token
+    const verificationToken = crypto.randomBytes(32).toString('hex');
+    const expiresAt = new Date();
+    expiresAt.setHours(expiresAt.getHours() + 24); // 24 hour expiration
+
+    // Store verification token in Firestore
+    await db.collection('dataDeletionVerifications').doc(verificationToken).set({
+      email: email.toLowerCase(),
+      userId: targetUserId,
+      token: verificationToken,
+      createdAt: new Date(),
+      expiresAt,
+      verified: false,
+    });
+
+    // Generate verification link
+    const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://antwork.io';
+    const verificationLink = `${appUrl}/api/data-deletion-request/verify?token=${verificationToken}`;
+
+    // Send verification email
+    try {
+      await EmailService.sendDataDeletionVerification({
+        email,
+        displayName: userDisplayName,
+        verificationLink,
+      });
+    } catch (emailError) {
+      console.error('Failed to send verification email:', emailError);
+      // Clean up the verification token if email fails
+      await db.collection('dataDeletionVerifications').doc(verificationToken).delete();
+      return NextResponse.json(
+        { error: 'Failed to send verification email. Please try again.' },
+        { status: 500 }
+      );
+    }
+
+    return NextResponse.json({
+      success: true,
+      message: 'A verification email has been sent to your email address. Please click the link in the email to confirm your deletion request.',
+      requiresVerification: true,
+    });
+
+  } catch (error) {
+    console.error('Error processing data deletion request:', error);
+    return NextResponse.json(
+      { error: 'Failed to process deletion request' },
+      { status: 500 }
+    );
+  }
+}
+

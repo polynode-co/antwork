@@ -24,7 +24,7 @@ export function OnboardingGuard({ children }: OnboardingGuardProps) {
     if (loading || pathname === null) return;
 
     // Allow access to public routes
-    const publicRoutes = ['/', '/login', '/onboarding', '/pricing', '/privacy', '/terms', '/data-deletion-status'];
+    const publicRoutes = ['/', '/login', '/onboarding', '/pricing', '/privacy', '/terms', '/data-deletion-request', '/data-deletion-status'];
     // Allow any route starting with /onboarding (includes /onboarding/complete, etc.)
     const isPublicRoute = (pathname && publicRoutes.includes(pathname)) || 
                          pathname?.startsWith('/onboarding') || 

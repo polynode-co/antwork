@@ -7,6 +7,7 @@ const publicRoutes = [
   '/pricing',
   '/privacy',
   '/terms',
+  '/data-deletion-request', // Required for GDPR/CCPA compliance and platform requirements (Facebook, Instagram, etc.)
   '/data-deletion-status',
 ]
 

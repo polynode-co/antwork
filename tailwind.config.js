@@ -4,8 +4,10 @@ module.exports = {
   content: [
     './pages/**/*.{ts,tsx}',
     './components/**/*.{ts,tsx}',
-    './app/**/*.{ts,tsx}',
-    './src/**/*.{ts,tsx}',
+    './src/components/**/*.{ts,tsx}',
+    './src/app/**/page.{ts,tsx}',
+    './src/app/**/layout.{ts,tsx}',
+    './src/app/**/*.tsx',
     './*.{ts,tsx}',
   ],
   prefix: "",

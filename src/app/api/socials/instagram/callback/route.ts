@@ -187,7 +187,7 @@ export async function GET(request: NextRequest) {
     
     // Business Login returns:
     // - user_id: Instagram account ID (for API calls)
-    // - id: app-scoped user ID (for deletion callback matching)
+    // - id: app-scoped user ID (for data deletion matching)
     // We store both: accountId = user_id, appScopedUserId = id
     const instagramUserId = instagramAccountData.user_id || instagramAccountData.id;
     const appScopedUserId = instagramAccountData.id; // This is what Meta sends in deletion requests
@@ -258,7 +258,7 @@ export async function GET(request: NextRequest) {
         mainAccessToken: longLivedToken,
         // Add flag to indicate this uses Business Login (graph.instagram.com)
         loginType: 'instagram_business_login',
-        // Store app-scoped user ID for deletion callback matching
+        // Store app-scoped user ID for data deletion matching
         // Meta sends this ID in deletion requests, not the Instagram account ID
         appScopedUserId: appScopedUserId,
       };
