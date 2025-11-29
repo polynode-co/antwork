@@ -33,10 +33,13 @@ function requireEnv(name: string, fallback?: string): string {
       return fallback;
     }
     // In production builds, throw a clear error that will be caught by error boundary
-    const error = new Error(`Missing required environment variable: ${name}. This variable must be set at build time.`);
+    const error = new Error(`Missing required environment variable: ${name}. This variable must be set at build time.`) as Error & {
+      code: string;
+      envVarName: string;
+    };
     // Add helpful context for debugging
-    (error as any).code = 'MISSING_ENV_VAR';
-    (error as any).envVarName = name;
+    error.code = 'MISSING_ENV_VAR';
+    error.envVarName = name;
     throw error;
   }
   return value;
