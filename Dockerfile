@@ -65,7 +65,8 @@ RUN node scripts/validate-env-vars.js
 # Create a hash of environment variables to use as cache key
 # This ensures the Next.js cache is invalidated when any env var changes
 ARG CACHE_BUST_KEY
-RUN echo "Cache key: ${NEXT_PUBLIC_PROJECT_ID}-${NEXT_PUBLIC_ENV}-${NEXT_PUBLIC_FIREBASE_PROJECT_ID}" > /tmp/env-cache-key.txt
+# Force rebuild timestamp: 2025-11-29-v2
+RUN echo "Cache key: ${NEXT_PUBLIC_PROJECT_ID}-${NEXT_PUBLIC_ENV}-${NEXT_PUBLIC_FIREBASE_PROJECT_ID}-$(date +%s)" > /tmp/env-cache-key.txt
 
 # Build the application
 # NOTE: Temporarily disabled cache mount to force clean rebuild

@@ -20,8 +20,9 @@ export interface AppConfig {
 }
 
 // Check if we're in local development (not in production build)
-// In Next.js, NODE_ENV is 'development' when running `npm run dev`
-const isLocalDevelopment = process.env.NODE_ENV === 'development';
+// OR if we are in the 'dev' environment (even if built for production)
+// This allows using fallbacks in the dev deployment on Cloud Run
+const isLocalDevelopment = process.env.NODE_ENV === 'development' || process.env.NEXT_PUBLIC_ENV === 'dev';
 
 function requireEnv(name: string, fallback?: string): string {
   const value = process.env[name];
