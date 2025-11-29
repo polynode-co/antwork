@@ -163,6 +163,9 @@ export default function PrivacyPolicyPage() {
                   <li>Store and manage your brand profile, knowledge base, and media assets</li>
                   <li>Enable workspace collaboration and team management features</li>
                 </ul>
+                <p className="text-sidebar-foreground mt-3">
+                  <strong>Social Media Platform Data:</strong> When you connect your social media accounts (including but not limited to LinkedIn, X/Twitter, YouTube, Facebook, Instagram, Pinterest, Reddit, Threads, and TikTok) to Antwork, we use the data from these platforms solely to provide and improve user-facing features of our application, such as publishing content, managing your accounts, and providing analytics. We do not use social media platform data for advertising, selling to data brokers, training AI models, or any other purpose beyond providing or improving our application&apos;s functionality.
+                </p>
               </div>
 
               <div>
@@ -170,7 +173,7 @@ export default function PrivacyPolicyPage() {
                 <ul className="list-disc pl-6 space-y-1 text-sidebar-foreground">
                   <li>Send service-related notifications and updates</li>
                   <li>Respond to your inquiries and support requests</li>
-                  <li>Send marketing communications (with your consent)</li>
+                  <li>Send marketing communications (with your consent, using only your Antwork account information, not social media platform data)</li>
                 </ul>
               </div>
 
@@ -190,7 +193,6 @@ export default function PrivacyPolicyPage() {
                   <li>Analyze usage patterns to improve our services</li>
                   <li>Develop new features and functionality</li>
                   <li>Ensure platform security and prevent fraud</li>
-                  <li>Train and improve AI models (using aggregated, anonymized data only)</li>
                 </ul>
               </div>
             </CardContent>
@@ -235,7 +237,7 @@ export default function PrivacyPolicyPage() {
               <div>
                 <h3 className="text-lg font-semibold mb-2">4.3 Business Transfers</h3>
                 <p className="text-sidebar-foreground">
-                  In the event of a merger, acquisition, or sale of assets, your information may be transferred as part of the transaction.
+                  In the event of a merger, acquisition, or sale of assets, your information may be transferred as part of the transaction. However, social media platform data will only be transferred in compliance with the applicable platform&apos;s policies and user consent requirements.
                 </p>
               </div>
             </CardContent>
@@ -363,7 +365,7 @@ export default function PrivacyPolicyPage() {
               </p>
               <p className="text-sidebar-foreground mt-2">
                 AI-generated content and usage statistics may be retained in aggregated, anonymized form for platform improvement purposes, 
-                but will not be associated with your personal information.
+                but will not be associated with your personal information. <strong>Social media platform data (including Google/YouTube user data) is never used for AI model training or improvement purposes.</strong>
               </p>
             </CardContent>
             </Card>

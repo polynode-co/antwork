@@ -20,3 +20,4 @@ console.log('\n📋 Add this to your .env.local file:');
 console.log(`ADMIN_API_TOKEN=${token}`);
 console.log('\n⚠️  Keep this token secure and never commit it to version control!');
 
+
