@@ -110,7 +110,7 @@ export function EmptyState({
         {action && (
           <Button
             onClick={action.onClick}
-            className="bg-gradient-to-r from-palette-gold via-yellow-500 to-palette-gold hover:from-palette-gold/90 hover:via-yellow-400 hover:to-palette-gold/90 text-palette-navy font-semibold shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105 px-6 py-2.5"
+            className="bg-palette-navy hover:bg-palette-navy/90 text-white font-semibold shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105 px-6 py-2.5"
           >
             {action.icon && <action.icon className="w-4 h-4 mr-2" />}
             {action.label}

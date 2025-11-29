@@ -1155,7 +1155,7 @@ export default function BrandProfilePage() {
           <TabsList className="bg-white border border-gray-200 rounded-lg p-1 h-auto shadow-sm mb-6">
             <TabsTrigger 
               value="brand-identity" 
-              className="flex items-center gap-2 px-4 py-2.5 data-[state=active]:bg-gradient-to-r data-[state=active]:from-red-500 data-[state=active]:to-red-600 data-[state=active]:text-white data-[state=active]:font-semibold transition-all duration-200"
+              className="flex items-center gap-2 px-4 py-2.5 data-[state=active]:bg-palette-navy data-[state=active]:text-white data-[state=active]:font-semibold transition-all duration-200"
             >
               <Heart className="h-4 w-4" />
               Brand Identity
@@ -1163,7 +1163,7 @@ export default function BrandProfilePage() {
             </TabsTrigger>
             <TabsTrigger 
               value="target-audience" 
-              className="flex items-center gap-2 px-4 py-2.5 data-[state=active]:bg-gradient-to-r data-[state=active]:from-green-500 data-[state=active]:to-green-600 data-[state=active]:text-white data-[state=active]:font-semibold transition-all duration-200"
+              className="flex items-center gap-2 px-4 py-2.5 data-[state=active]:bg-palette-navy data-[state=active]:text-white data-[state=active]:font-semibold transition-all duration-200"
             >
               <Users className="h-4 w-4" />
               Target Audience
@@ -1171,7 +1171,7 @@ export default function BrandProfilePage() {
             </TabsTrigger>
             <TabsTrigger 
               value="content-guidelines" 
-              className="flex items-center gap-2 px-4 py-2.5 data-[state=active]:bg-gradient-to-r data-[state=active]:from-purple-500 data-[state=active]:to-purple-600 data-[state=active]:text-white data-[state=active]:font-semibold transition-all duration-200"
+              className="flex items-center gap-2 px-4 py-2.5 data-[state=active]:bg-palette-navy data-[state=active]:text-white data-[state=active]:font-semibold transition-all duration-200"
             >
               <FileText className="h-4 w-4" />
               Content Guidelines
