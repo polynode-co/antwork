@@ -23,8 +23,8 @@ module.exports = {
     policies: [
       {
         userAgent: '*',
-        // For dev environment: disallow all crawling
-        ...(process.env.NEXT_PUBLIC_ENV === 'dev' ? {
+        // For dev and stg environments: disallow all crawling
+        ...(process.env.NEXT_PUBLIC_ENV === 'dev' || process.env.NEXT_PUBLIC_ENV === 'stg' ? {
           disallow: ['/'],
           noindex: true,
         } : {
@@ -70,18 +70,18 @@ module.exports = {
         disallow: ['/'],
       },
     ],
-    // For dev environment: add noindex meta tag
+    // For dev and stg environments: add noindex meta tag
     additionalSitemaps: process.env.NEXT_PUBLIC_ENV === 'prd' ? [
       'https://antwork.io/sitemap.xml',
     ] : [],
   },
   // Environment-specific configurations
-  ...(process.env.NEXT_PUBLIC_ENV === 'dev' ? {
-    // Dev environment: generate blocking robots.txt but no sitemap
+  ...(process.env.NEXT_PUBLIC_ENV === 'dev' || process.env.NEXT_PUBLIC_ENV === 'stg' ? {
+    // Dev and stg environments: generate blocking robots.txt but no sitemap
     generateRobotsTxt: true, // Generate robots.txt that blocks all crawling
-    generateIndexSitemap: false, // Don't generate sitemap for dev
-    outDir: 'public', // Generate in public directory for dev
-    // Completely disable sitemap generation for dev
+    generateIndexSitemap: false, // Don't generate sitemap for dev/stg
+    outDir: 'public', // Generate in public directory for dev/stg
+    // Completely disable sitemap generation for dev/stg
     exclude: ['/*'], // Exclude all routes from sitemap
     sitemapSize: 0, // No sitemap entries
   } : {
@@ -96,14 +96,14 @@ module.exports = {
   }),
   // Transform function to add environment-specific metadata
   transform: async (config, path) => {
-    // For dev environment: add noindex meta
-    if (process.env.NEXT_PUBLIC_ENV === 'dev') {
+    // For dev and stg environments: add noindex meta
+    if (process.env.NEXT_PUBLIC_ENV === 'dev' || process.env.NEXT_PUBLIC_ENV === 'stg') {
       return {
         loc: path,
         changefreq: 'never',
         priority: 0.0,
         lastmod: new Date().toISOString(),
-        // Add noindex directive for dev
+        // Add noindex directive for dev/stg
         noindex: true,
       };
     }

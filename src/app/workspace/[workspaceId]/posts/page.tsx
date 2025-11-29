@@ -9,7 +9,8 @@ import {
   Clock,
   CheckCircle2,
   AlertCircle,
-  Info
+  Info,
+  Plus
 } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { PostPreviewDialog } from '@/components/posts/post-preview-dialog'
@@ -411,6 +412,7 @@ export default function PostsPage() {
             <CorporateButton 
               onClick={() => router.push(`/workspace/${workspaceId}/compose`)}
             >
+              <Plus className="h-4 w-4 mr-2" />
               Create Post
             </CorporateButton>
           }

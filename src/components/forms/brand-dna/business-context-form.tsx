@@ -25,7 +25,6 @@ import { Card, CardContent } from '@/components/ui/card'
 import { ProductService, CaseStudy, BusinessMetric, RecentNews, ContentAsset } from '@/types/database'
 import { Plus, Package, Award, TrendingUp, Newspaper, FileText, Edit, Trash2, ArrowLeft, ArrowUp, ArrowDown, ArrowUpDown, RefreshCw, Check, X } from 'lucide-react'
 import { toast } from 'sonner'
-import Image from 'next/image'
 
 type EntryType = 'product' | 'caseStudy' | 'metric' | 'news' | 'asset'
 
@@ -854,13 +853,6 @@ export function BusinessContextForm({
           >
             <RefreshCw className={`h-4 w-4 ${isSyncing ? 'animate-spin' : ''}`} />
             {isSyncing ? 'Syncing...' : 'Sync from Website'}
-            <Image 
-              src="/logo.svg" 
-              alt="Antwork Logo" 
-              width={16} 
-              height={16}
-              className="object-contain"
-            />
           </Button>
         )}
         <div className={onSyncFromWebsite ? '' : 'ml-auto'}>
@@ -870,13 +862,6 @@ export function BusinessContextForm({
           >
             <Plus className="h-4 w-4" />
             Add Entry
-            <Image 
-              src="/logo.svg" 
-              alt="Antwork Logo" 
-              width={16} 
-              height={16}
-              className="object-contain"
-            />
           </Button>
         </div>
       </div>
