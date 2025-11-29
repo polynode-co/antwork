@@ -115,6 +115,8 @@ celerybeat.pid
 .env.test.local
 .env.production
 .env.production.local
+.env.secrets.*
+.env.secrets
 .venv
 .venv*
 env/
@@ -225,6 +227,10 @@ Thumbs.db
 tests/load_test/.results/*.html
 tests/load_test/.results/*.csv
 locust_env
+# Terraform variable files (may contain sensitive or environment-specific data)
+*.tfvars
+*.tfvars.json
+!*.tfvars.example
 my_env.tfvars
 .streamlit_chats
 .saved_chats
