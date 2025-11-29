@@ -50,6 +50,10 @@ ENV NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET=$NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET
 ENV NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID=$NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID
 ENV NEXT_PUBLIC_FIREBASE_APP_ID=$NEXT_PUBLIC_FIREBASE_APP_ID
 
+# Validate environment variables before building
+# This will fail fast if any required NEXT_PUBLIC_* variables are missing
+RUN node scripts/validate-env-vars.js
+
 # Build the application
 # Use BuildKit cache mount for Next.js build cache
 RUN --mount=type=cache,target=/app/.next/cache \

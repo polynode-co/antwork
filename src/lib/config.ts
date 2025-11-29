@@ -25,13 +25,19 @@ const isLocalDevelopment = process.env.NODE_ENV === 'development';
 
 function requireEnv(name: string, fallback?: string): string {
   const value = process.env[name];
-  if (!value) {
+  // Check for empty string, null, or undefined
+  if (!value || value.trim() === '') {
     // In local development, allow fallbacks; in production/staging, fail fast
     if (isLocalDevelopment && fallback !== undefined) {
       console.warn(`⚠️  Missing ${name}, using fallback value for local development`);
       return fallback;
     }
-    throw new Error(`Missing required environment variable: ${name}`);
+    // In production builds, throw a clear error that will be caught by error boundary
+    const error = new Error(`Missing required environment variable: ${name}. This variable must be set at build time.`);
+    // Add helpful context for debugging
+    (error as any).code = 'MISSING_ENV_VAR';
+    (error as any).envVarName = name;
+    throw error;
   }
   return value;
 }
