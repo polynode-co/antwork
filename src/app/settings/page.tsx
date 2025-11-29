@@ -76,7 +76,7 @@ export default function SettingsPage() {
   };
 
   return (
-    <div className="flex-1 overflow-auto bg-palette-cream">
+    <div className="flex-1 overflow-auto bg-white">
       <div className="max-w-7xl mx-auto p-6 md:p-8">
         {/* Header */}
         <PageHeader
@@ -434,7 +434,7 @@ export default function SettingsPage() {
                       </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter className="gap-3 mt-6">
-                      <AlertDialogCancel className="bg-palette-cream border-gray-300 text-palette-navy hover:bg-palette-cream/80 font-medium h-11 px-6">
+                      <AlertDialogCancel className="bg-white border-gray-300 text-palette-navy hover:bg-gray-50 font-medium h-11 px-6">
                         Cancel
                       </AlertDialogCancel>
                       <AlertDialogAction 

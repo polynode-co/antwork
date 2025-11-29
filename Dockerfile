@@ -26,6 +26,7 @@ COPY . .
 ARG NEXT_PUBLIC_ENV
 ARG NEXT_PUBLIC_PROJECT_ID
 ARG NEXT_PUBLIC_LOCATION
+ARG NEXT_PUBLIC_APP_NAME
 ARG NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY
 ARG NEXT_PUBLIC_GA4_MEASUREMENT_ID
 ARG NEXT_PUBLIC_FIREBASE_API_KEY
@@ -39,6 +40,7 @@ ARG NEXT_PUBLIC_FIREBASE_APP_ID
 ENV NEXT_PUBLIC_ENV=$NEXT_PUBLIC_ENV
 ENV NEXT_PUBLIC_PROJECT_ID=$NEXT_PUBLIC_PROJECT_ID
 ENV NEXT_PUBLIC_LOCATION=$NEXT_PUBLIC_LOCATION
+ENV NEXT_PUBLIC_APP_NAME=$NEXT_PUBLIC_APP_NAME
 ENV NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=$NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY
 ENV NEXT_PUBLIC_GA4_MEASUREMENT_ID=$NEXT_PUBLIC_GA4_MEASUREMENT_ID
 ENV NEXT_PUBLIC_FIREBASE_API_KEY=$NEXT_PUBLIC_FIREBASE_API_KEY
@@ -48,10 +50,30 @@ ENV NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET=$NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET
 ENV NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID=$NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID
 ENV NEXT_PUBLIC_FIREBASE_APP_ID=$NEXT_PUBLIC_FIREBASE_APP_ID
 
+# Debug: Print key environment variables for troubleshooting build issues
+# This helps verify that build args are being passed correctly
+RUN echo "🔍 Build Debug Info:" && \
+    echo "  NEXT_PUBLIC_ENV=${NEXT_PUBLIC_ENV}" && \
+    echo "  NEXT_PUBLIC_PROJECT_ID=${NEXT_PUBLIC_PROJECT_ID}" && \
+    echo "  NEXT_PUBLIC_FIREBASE_PROJECT_ID=${NEXT_PUBLIC_FIREBASE_PROJECT_ID}" && \
+    echo "  NEXT_PUBLIC_FIREBASE_API_KEY=${NEXT_PUBLIC_FIREBASE_API_KEY:0:20}..." || true
+
+# Validate environment variables before building
+# This will fail fast if any required NEXT_PUBLIC_* variables are missing
+RUN node scripts/validate-env-vars.js
+
+# Create a hash of environment variables to use as cache key
+# This ensures the Next.js cache is invalidated when any env var changes
+ARG CACHE_BUST_KEY
+# Force rebuild timestamp: 2025-11-29-v2
+RUN echo "Cache key: ${NEXT_PUBLIC_PROJECT_ID}-${NEXT_PUBLIC_ENV}-${NEXT_PUBLIC_FIREBASE_PROJECT_ID}-$(date +%s)" > /tmp/env-cache-key.txt
+
 # Build the application
-# Use BuildKit cache mount for Next.js build cache
-RUN --mount=type=cache,target=/app/.next/cache \
-    npm run build
+# NOTE: Temporarily disabled cache mount to force clean rebuild
+# The previous cache contained bundles compiled without environment variables
+# After this build succeeds, cache can be re-enabled with:
+# RUN --mount=type=cache,target=/app/.next/cache,id=nextjs-${NEXT_PUBLIC_PROJECT_ID}-${NEXT_PUBLIC_ENV} npm run build
+RUN npm run build
 
 # Production image, copy all the files and run next
 FROM base AS runner

@@ -3,16 +3,16 @@ import { CloudTasksClient } from '@google-cloud/tasks';
 const client = new CloudTasksClient();
 
 export class CloudTasksService {
-  private static projectId = process.env.GCP_PROJECT_ID || process.env.NEXT_PUBLIC_PROJECT_ID || '';
-  private static location = process.env.GCP_LOCATION || process.env.NEXT_PUBLIC_LOCATION || 'us-central1';
-  private static queue = process.env.CLOUD_TASKS_QUEUE || 'post-scheduler';
+  private static projectId = process.env.NEXT_PUBLIC_PROJECT_ID;
+  private static location = process.env.NEXT_PUBLIC_LOCATION;
+  private static queue = process.env.CLOUD_TASKS_QUEUE;
 
   private static validateConfig() {
     if (!this.projectId) {
-      throw new Error('GCP_PROJECT_ID or NEXT_PUBLIC_PROJECT_ID environment variable is required');
+      throw new Error('NEXT_PUBLIC_PROJECT_ID environment variable is required');
     }
     if (!this.location) {
-      throw new Error('GCP_LOCATION or NEXT_PUBLIC_LOCATION environment variable is required');
+      throw new Error('NEXT_PUBLIC_LOCATION environment variable is required');
     }
     if (!this.queue) {
       throw new Error('CLOUD_TASKS_QUEUE environment variable is required');
@@ -42,10 +42,15 @@ export class CloudTasksService {
   ): Promise<{ [platform: string]: string }> {
     this.validateConfig();
     
+    // After validation, these are guaranteed to be defined
+    const projectId = this.projectId!;
+    const location = this.location!;
+    const queue = this.queue!;
+    
     const parent = client.queuePath(
-      this.projectId,
-      this.location,
-      this.queue
+      projectId,
+      location,
+      queue
     );
 
     // Use APP_URL for Cloud Tasks

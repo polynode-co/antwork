@@ -20,18 +20,28 @@ export interface AppConfig {
 }
 
 // Check if we're in local development (not in production build)
-// In Next.js, NODE_ENV is 'development' when running `npm run dev`
-const isLocalDevelopment = process.env.NODE_ENV === 'development';
+// OR if we are in the 'dev' environment (even if built for production)
+// This allows using fallbacks in the dev deployment on Cloud Run
+const isLocalDevelopment = process.env.NODE_ENV === 'development' || process.env.NEXT_PUBLIC_ENV === 'dev';
 
 function requireEnv(name: string, fallback?: string): string {
   const value = process.env[name];
-  if (!value) {
+  // Check for empty string, null, or undefined
+  if (!value || value.trim() === '') {
     // In local development, allow fallbacks; in production/staging, fail fast
     if (isLocalDevelopment && fallback !== undefined) {
       console.warn(`⚠️  Missing ${name}, using fallback value for local development`);
       return fallback;
     }
-    throw new Error(`Missing required environment variable: ${name}`);
+    // In production builds, throw a clear error that will be caught by error boundary
+    const error = new Error(`Missing required environment variable: ${name}. This variable must be set at build time.`) as Error & {
+      code: string;
+      envVarName: string;
+    };
+    // Add helpful context for debugging
+    error.code = 'MISSING_ENV_VAR';
+    error.envVarName = name;
+    throw error;
   }
   return value;
 }

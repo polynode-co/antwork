@@ -258,7 +258,7 @@ export function FiltersSearch({
                         }}
                         className={cn(
                           "cursor-pointer flex items-center justify-between px-3 py-2",
-                          "hover:bg-palette-cream/50 transition-colors",
+                          "hover:bg-white/50 transition-colors",
                           isSelected && "bg-palette-gold/10"
                         )}
                       >
@@ -366,7 +366,7 @@ export function FiltersSearch({
                 <SelectTrigger
                   className={cn(
                     "h-10 border-gray-300 bg-white",
-                    "hover:border-palette-gold/50 hover:bg-palette-cream/20",
+                    "hover:border-palette-gold/50 hover:bg-white/20",
                     "transition-all duration-200",
                     "focus:border-palette-gold focus:ring-2 focus:ring-palette-gold/20"
                   )}
@@ -378,7 +378,7 @@ export function FiltersSearch({
                     <SelectItem
                       key={option.value}
                       value={option.value}
-                      className="hover:bg-palette-cream/50 focus:bg-palette-cream/50"
+                      className="hover:bg-white/50 focus:bg-white/50"
                     >
                       {option.label}
                     </SelectItem>

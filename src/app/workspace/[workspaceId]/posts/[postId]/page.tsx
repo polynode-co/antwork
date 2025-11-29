@@ -492,7 +492,7 @@ export default function PostDetailPage() {
 
   if (!primaryPlatformAccount) {
     return (
-      <div className="min-h-screen bg-palette-cream">
+      <div className="min-h-screen bg-white">
         <div className="container mx-auto px-4 py-8 max-w-5xl">
           <Button
             variant="ghost"
@@ -517,7 +517,7 @@ export default function PostDetailPage() {
   }
 
   return (
-    <div className="min-h-screen bg-palette-cream">
+    <div className="min-h-screen bg-white">
       <div className="container mx-auto px-4 py-6 md:py-8 max-w-7xl">
         {/* Back Button */}
         <Button

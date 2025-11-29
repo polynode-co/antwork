@@ -302,7 +302,7 @@ export default function EditCampaignPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-palette-cream flex items-center justify-center">
+      <div className="min-h-screen bg-white flex items-center justify-center">
         <BrandedLoading message="Loading campaign..." />
       </div>
     )
@@ -313,7 +313,7 @@ export default function EditCampaignPage() {
   }
 
   return (
-    <div className="flex-1 overflow-auto p-6 bg-sidebar">
+    <div className="flex-1 overflow-auto p-6 bg-white">
       <div className="max-w-7xl mx-auto space-y-8 pr-24">
         {/* Header */}
         <div className="mb-6">

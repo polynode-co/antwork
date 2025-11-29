@@ -156,7 +156,7 @@ function ScheduleOverviewCalendar({
   }, [allPosts, campaigns, campaignId])
 
   return (
-    <Card className={`border-0 bg-palette-cream shadow-none ${className}`}>
+    <Card className={`border-0 bg-white shadow-none ${className}`}>
       <CardHeader className="py-3">
         <CardTitle className="text-base text-palette-navy flex items-center justify-between">
           <button aria-label="Previous month" onClick={goPrev} className="p-1 rounded hover:bg-gray-100 border border-gray-200">
@@ -186,7 +186,7 @@ function ScheduleOverviewCalendar({
                 return (
                   <div
                     key={key}
-                    className={`h-16 border-b ${rightBorder} border-gray-300 bg-palette-cream flex flex-col items-center justify-between p-1 ${isToday ? 'ring-1 ring-palette-gold' : ''}`}
+                    className={`h-16 border-b ${rightBorder} border-gray-300 bg-white flex flex-col items-center justify-between p-1 ${isToday ? 'ring-1 ring-palette-gold' : ''}`}
                   >
                     <div className="self-start text-[10px] text-gray-500">{cell.day || ''}</div>
                     {dayPosts.length > 0 ? (
@@ -1673,7 +1673,7 @@ export default function CampaignPlanPage() {
   }
 
   return (
-    <div className="flex-1 overflow-auto bg-palette-cream flex flex-col md:flex-row min-h-screen">
+    <div className="flex-1 overflow-auto bg-white flex flex-col md:flex-row min-h-screen">
       {/* Sidebar */}
       <CampaignPostsSidebar
         posts={plannedPostsForSidebar as Partial<ScheduledPost>[] as ScheduledPost[]}

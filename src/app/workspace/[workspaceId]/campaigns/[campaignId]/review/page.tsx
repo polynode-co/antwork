@@ -3259,7 +3259,7 @@ export default function CampaignReviewPage() {
   }
 
   return (
-    <div className="flex-1 overflow-hidden bg-palette-cream flex flex-col md:flex-row h-full">
+    <div className="flex-1 overflow-hidden bg-white flex flex-col md:flex-row h-full">
       {/* Sidebar - Always visible */}
       <div className="w-full md:w-[320px] flex-shrink-0 h-full overflow-hidden">
         <CampaignPostsSidebar

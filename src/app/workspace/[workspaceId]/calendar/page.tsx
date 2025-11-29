@@ -489,9 +489,9 @@ export default function WorkspaceCalendar() {
   const today = useMemo(() => new Date(), [])
 
   return (
-    <div className="h-full flex flex-col bg-sidebar overflow-hidden" style={{ overflow: 'hidden', height: '100%' }}>
+    <div className="h-full flex flex-col bg-white overflow-hidden" style={{ overflow: 'hidden', height: '100%' }}>
       {/* Header */}
-      <header className="flex h-20 shrink-0 items-center justify-between px-8 bg-sidebar border-1 border-black shadow-sm">
+      <header className="flex h-20 shrink-0 items-center justify-between px-8 bg-white border-1 border-black shadow-sm">
         <div className="flex items-center gap-4">
           {/* Navigation Controls */}
           <div className="flex items-center gap-0 border border-gray-300 rounded-lg overflow-hidden">
@@ -602,7 +602,7 @@ export default function WorkspaceCalendar() {
               return (
                 <div
                   key={index}
-                  className="border-r border-b border-gray-300 last:border-r-0 overflow-hidden bg-sidebar"
+                  className="border-r border-b border-gray-300 last:border-r-0 overflow-hidden bg-white"
                   onDragOver={handleDragOverDay}
                   onDrop={(e) => handleDropOnDay(e, day.fullDate)}
                 >
@@ -651,8 +651,8 @@ export default function WorkspaceCalendar() {
           <div className="flex-1 min-h-0 overflow-hidden">
             <div className="grid grid-cols-8 gap-0 h-full">
               {/* Hour labels column */}
-              <div className="border-r border-gray-400 bg-sidebar flex flex-col h-full">
-                <div className="h-20 border-b border-gray-300 shrink-0 bg-sidebar" />
+              <div className="border-r border-gray-400 bg-white flex flex-col h-full">
+                <div className="h-20 border-b border-gray-300 shrink-0 bg-white" />
                 <div className="flex-1 grid grid-rows-24">
                   {Array.from({ length: 24 }).map((_, hr) => (
                     <div key={hr} className="border-b border-gray-300 px-2 text-xs text-gray-600 flex items-start pt-1">
@@ -769,9 +769,9 @@ export default function WorkspaceCalendar() {
                 })
                 
                 return (
-                  <div key={i} className="border-r last:border-r-0 border-gray-400 relative bg-sidebar flex flex-col h-full">
+                  <div key={i} className="border-r last:border-r-0 border-gray-400 relative bg-white flex flex-col h-full">
                     {/* Day header */}
-                    <div className={`h-20 border-b border-gray-400 flex items-center justify-center text-sm font-medium shrink-0 bg-sidebar ${isToday ? '' : ''}`}>
+                    <div className={`h-20 border-b border-gray-400 flex items-center justify-center text-sm font-medium shrink-0 bg-white ${isToday ? '' : ''}`}>
                       <span className={isToday ? 'bg-yellow-400 text-black rounded-full w-6 h-6 flex items-center justify-center text-xs font-semibold' : 'text-gray-900'}>
                         {d.getDate()}
                       </span>
@@ -781,7 +781,7 @@ export default function WorkspaceCalendar() {
                       {/* Hour grid lines */}
                       <div className="absolute inset-0 grid grid-rows-24 pointer-events-none">
                         {Array.from({ length: 24 }).map((_, hr) => (
-                          <div key={hr} className="border-b border-gray-300 bg-sidebar" />
+                          <div key={hr} className="border-b border-gray-300 bg-white" />
                         ))}
                       </div>
                       {/* Posts positioned absolutely by time */}

@@ -7,7 +7,7 @@ import { OnboardingGuard } from '@/components/auth/onboarding-guard'
 import { PaymentGuard } from '@/components/auth/payment-guard'
 import { WorkspaceProvider } from '@/contexts/workspace-context'
 import { TourProvider } from '@/contexts/tour-context'
-// Error boundary removed - customize as needed
+import { ErrorBoundary } from '@/components/error-boundary'
 import { Toaster } from '@/components/ui/sonner'
 import { GoogleAnalytics } from '@/components/analytics/google-analytics'
 import { generatePageMetadata } from '@/lib/seo'
@@ -40,19 +40,21 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className={inter.className}>
-        <GoogleAnalytics />
-        <AuthProvider>
-          <OnboardingGuard>
-            <PaymentGuard>
-              <WorkspaceProvider>
-                <TourProvider>
-                  {children}
-                  <Toaster position="bottom-right" richColors />
-                </TourProvider>
-              </WorkspaceProvider>
-            </PaymentGuard>
-          </OnboardingGuard>
-        </AuthProvider>
+        <ErrorBoundary>
+          <GoogleAnalytics />
+          <AuthProvider>
+            <OnboardingGuard>
+              <PaymentGuard>
+                <WorkspaceProvider>
+                  <TourProvider>
+                    {children}
+                    <Toaster position="bottom-right" richColors />
+                  </TourProvider>
+                </WorkspaceProvider>
+              </PaymentGuard>
+            </OnboardingGuard>
+          </AuthProvider>
+        </ErrorBoundary>
       </body>
     </html>
   )

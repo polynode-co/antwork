@@ -391,7 +391,7 @@ export default function CampaignsPage() {
   }
 
   return (
-    <div className="flex-1 overflow-auto bg-palette-cream">
+    <div className="flex-1 overflow-auto bg-white">
       <div className="max-w-[1600px] mx-auto py-4 sm:py-6 md:py-8">
         {/* Header */}
         <PageHeader
@@ -1988,7 +1988,7 @@ export default function CampaignsPage() {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel className="bg-palette-cream border-palette-navy/20 text-palette-navy hover:bg-palette-cream/80">
+            <AlertDialogCancel className="bg-white border-palette-navy/20 text-palette-navy hover:bg-white/80">
               Cancel
             </AlertDialogCancel>
             <AlertDialogAction 

@@ -182,7 +182,7 @@ export function UpdateWorkspaceDialog({ trigger, workspace, onSuccess }: UpdateW
 
     {/* Delete Workspace Confirmation Dialog */}
     <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
-      <AlertDialogContent className="bg-palette-cream border-gray-200">
+      <AlertDialogContent className="bg-white border-gray-200">
         <AlertDialogHeader>
           <AlertDialogTitle>Delete Workspace</AlertDialogTitle>
           <AlertDialogDescription className="space-y-4 text-left">
