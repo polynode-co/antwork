@@ -401,7 +401,7 @@ export default function CampaignsPage() {
           action={
           <Button
             onClick={() => router.push(`/workspace/${workspaceId}/campaigns/create`)}
-            className="bg-palette-navy hover:bg-palette-navy/90 text-white font-semibold text-sm sm:text-base w-full sm:w-auto"
+            className="bg-palette-navy hover:bg-palette-navy/90 text-white font-semibold text-sm sm:text-base w-full sm:w-auto py-2.5"
           >
             <Plus className="h-4 w-4 mr-2" />
             <span>Create Campaign</span>

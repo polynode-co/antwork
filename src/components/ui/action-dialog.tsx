@@ -453,16 +453,7 @@ export function ActionDialog({
                     Submitting...
                   </>
                 ) : (
-                  <>
-                    {submitLabel}
-                    <Image 
-                      src="/logo.svg" 
-                      alt="Antwork Logo" 
-                      width={16} 
-                      height={16}
-                      className="object-contain"
-                    />
-                  </>
+                  submitLabel
                 )}
               </Button>
             </>

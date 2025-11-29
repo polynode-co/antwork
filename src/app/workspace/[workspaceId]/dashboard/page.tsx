@@ -304,7 +304,7 @@ export default function WorkspaceDashboard() {
             <div className="max-w-[1600px] mx-auto space-y-4 sm:space-y-6 relative z-10">
               {/* Decorative Header */}
               <div className="relative">
-                <div className="absolute inset-0 bg-gradient-to-r from-blue-500/5 via-purple-500/5 to-pink-500/5 rounded-2xl blur-xl" />
+                <div className="absolute inset-0 bg-gradient-to-r from-blue-500/5 to-blue-400/5 rounded-2xl blur-xl" />
                 <div className="relative bg-transparent backdrop-blur-0 border-transparent rounded-2xl p-4 sm:p-6 md:p-8 shadow-none">
                   <div className="flex items-center gap-3 sm:gap-4">
                     <div className="relative">

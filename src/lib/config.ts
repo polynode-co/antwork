@@ -28,13 +28,17 @@ function requireEnv(name: string, fallback?: string): string {
   const value = process.env[name];
   // Check for empty string, null, or undefined
   if (!value || value.trim() === '') {
-    // In local development, allow fallbacks; in production/staging, fail fast
-    if (isLocalDevelopment && fallback !== undefined) {
-      console.warn(`⚠️  Missing ${name}, using fallback value for local development`);
+    // Use fallback if provided (for all environments)
+    if (fallback !== undefined) {
+      if (isLocalDevelopment) {
+        console.warn(`⚠️  Missing ${name}, using fallback value for local development`);
+      } else {
+        console.warn(`⚠️  Missing ${name}, using fallback value. This should be set at build time.`);
+      }
       return fallback;
     }
-    // In production builds, throw a clear error that will be caught by error boundary
-    const error = new Error(`Missing required environment variable: ${name}. This variable must be set at build time.`) as Error & {
+    // If no fallback provided, throw a clear error that will be caught by error boundary
+    const error = new Error(`Missing required environment variable: ${name}. This variable must be set at build time.. Please check that Firebase configuration is properly set in src/lib/config.ts.`) as Error & {
       code: string;
       envVarName: string;
     };
