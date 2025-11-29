@@ -52,9 +52,9 @@ export async function GET(request: NextRequest) {
     onboarding
   })).toString('base64');
   
-  // Facebook permissions - only request page management permissions
+  // Facebook permissions - only request page posting permission
   // All these permissions are available in Development mode for testing
-  const scope = 'pages_manage_posts,pages_read_engagement,pages_manage_metadata,business_management';
+  const scope = 'pages_manage_posts';
   
   // Force user to enter email/login instead of auto-selecting logged-in account
   // auth_type=reauthenticate forces the login screen to appear

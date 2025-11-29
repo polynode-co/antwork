@@ -1,4 +1,4 @@
-import { getAdminDb, admin, canSignUrls } from '@/lib/firebase-admin';
+import { getAdminDb, admin } from '@/lib/firebase-admin';
 import type { ScheduledPost, SocialAccount } from '@/types/database';
 import { constructPlatformUrl } from '../common/url-constructor';
 import { refreshInstagramToken, isInstagramTokenExpired } from './token';
@@ -16,7 +16,8 @@ export async function publishToInstagram(account: SocialAccount, post: Scheduled
     accountId: account.accountId,
     hasAccessToken: !!account.accessToken,
     contentLength: post.content?.text?.length || 0,
-    mediaCount: post.content?.mediaUrls?.length || 0
+    mediaCount: post.content?.mediaUrls?.length || 0,
+    mediaUrls: post.content?.mediaUrls || []
   });
 
   if (!account.accessToken) {
@@ -57,76 +58,156 @@ export async function publishToInstagram(account: SocialAccount, post: Scheduled
 
   // Process all media files
   if (post.content?.mediaUrls && post.content.mediaUrls.length > 0) {
+    console.log(`Processing ${post.content.mediaUrls.length} media URL(s) for Instagram:`, post.content.mediaUrls);
+    
     for (const mediaUrl of post.content.mediaUrls) {
       try {
+        console.log(`Processing Instagram media URL: ${mediaUrl}`);
+        
         // Extract Firebase Storage URL (handles both direct URLs and proxy URLs)
         const firebaseStorageUrl = extractFirebaseStorageUrl(mediaUrl);
         if (!firebaseStorageUrl) {
-          console.warn(`Invalid Firebase Storage URL format: ${mediaUrl}`);
-          continue;
+          console.error(`❌ Invalid Firebase Storage URL format for Instagram: ${mediaUrl}`);
+          // Don't silently skip - throw error so user knows what went wrong
+          throw new Error(`Invalid media URL format: ${mediaUrl}. Expected Firebase Storage URL.`);
         }
+
+        console.log(`Extracted Firebase Storage URL: ${firebaseStorageUrl}`);
 
         // Extract the path from the Firebase Storage URL
-        const pathMatch = firebaseStorageUrl.match(/\/o\/(.+?)\?/);
-        if (!pathMatch || !pathMatch[1]) {
-          console.warn(`Invalid Firebase Storage URL format: ${firebaseStorageUrl}`);
-          continue;
+        // Handle both formats:
+        // 1. https://firebasestorage.googleapis.com/v0/b/bucket/o/path%2Fto%2Ffile?alt=media&token=...
+        // 2. https://storage.googleapis.com/bucket/path/to/file
+        let path: string | null = null;
+        
+        // Try Firebase Storage format first
+        const pathMatch = firebaseStorageUrl.match(/\/o\/(.+?)(\?|$)/);
+        if (pathMatch && pathMatch[1]) {
+          path = decodeURIComponent(pathMatch[1]);
+        } else {
+          // Try Google Cloud Storage format
+          const gcsMatch = firebaseStorageUrl.match(/storage\.googleapis\.com\/[^\/]+\/(.+?)(\?|$)/);
+          if (gcsMatch && gcsMatch[1]) {
+            path = decodeURIComponent(gcsMatch[1]);
+          }
+        }
+        
+        if (!path) {
+          console.error(`❌ Could not extract file path from Firebase Storage URL: ${firebaseStorageUrl}`);
+          throw new Error(`Invalid Firebase Storage URL format: could not extract file path from ${firebaseStorageUrl}`);
         }
 
-        const path = decodeURIComponent(pathMatch[1]);
+        console.log(`Extracted file path: ${path}`);
         
         // Check if this is a video file using centralized detection
         const isVideo = isPathMediaType(path, 'video');
+        console.log(`Detected media type: ${isVideo ? 'video' : 'image'}`);
         
         const bucket = admin.storage().bucket();
         const file = bucket.file(path);
         
         const [exists] = await file.exists();
         if (!exists) {
-          console.warn(`File not found in storage: ${path}`);
-          continue;
+          console.error(`❌ File not found in storage: ${path} (from URL: ${mediaUrl})`);
+          throw new Error(`Media file not found in storage: ${path}. The file may have been deleted or the URL is incorrect.`);
         }
 
+        console.log(`✓ File exists in storage: ${path}`);
+
+        // Instagram API requires publicly accessible URLs
+        // Similar to Facebook, we download the file and use it, but Instagram needs a URL
+        // So we need to generate a signed URL that Instagram can access
+        // Try multiple approaches to get a publicly accessible URL
+        
         let publicUrl: string | null = null;
 
-        // Try to get signed URL first (if credentials are available)
-        if (canSignUrls()) {
-          try {
-            const [signedUrl] = await file.getSignedUrl({
-              action: 'read',
-              expires: Date.now() + 3600000, // 1 hour
-            });
-            publicUrl = signedUrl;
-          } catch (signError: unknown) {
-            // Only log if it's not a credential error
-            const errorMessage = signError instanceof Error ? signError.message : String(signError);
-            if (!errorMessage.includes('client_email') && 
-                !errorMessage.includes('Cannot sign data')) {
-              console.warn(`Could not generate signed URL for ${isVideo ? 'video' : 'image'}: ${signError}`);
-            }
-            // Fall through to try making file public
+        // Approach 1: Try to get signed URL directly (best option)
+        try {
+          // Use longer expiration for Instagram (2 hours) since they need time to download and process
+          const expirationTime = Date.now() + 7200000; // 2 hours
+          const [signedUrl] = await file.getSignedUrl({
+            action: 'read',
+            expires: expirationTime,
+            version: 'v4',
+          });
+          publicUrl = signedUrl;
+          console.log(`✓ Generated 2-hour signed URL for Instagram ${isVideo ? 'video' : 'image'}`);
+        } catch (signError: unknown) {
+          // Log the error for debugging
+          const errorMessage = signError instanceof Error ? signError.message : String(signError);
+          const isCredentialError = errorMessage.includes('client_email') || 
+                                   errorMessage.includes('Cannot sign data') ||
+                                   errorMessage.includes('Could not load the default credentials');
+          
+          if (isCredentialError) {
+            console.log(`ℹ️ Signed URL generation skipped (credential issue) for Instagram ${isVideo ? 'video' : 'image'}. Will try fallback methods.`);
+            console.log(`ℹ️ Note: Firebase Storage URLs with tokens work fine for Instagram, so this is not a problem.`);
+          } else {
+            console.warn(`⚠️ Could not generate signed URL for Instagram ${isVideo ? 'video' : 'image'}: ${errorMessage}. Will try fallback methods.`);
           }
+          // Fall through to try other approaches
         }
         
-        // If we don't have a signed URL, try making the file public
+        // Approach 2: Try making the file public (works if bucket allows it)
         if (!publicUrl) {
           try {
             await file.makePublic();
             publicUrl = `https://storage.googleapis.com/${bucket.name}/${encodeURIComponent(path)}`;
-            console.log(`Made ${isVideo ? 'video' : 'image'} file public, using public URL`);
+            console.log(`✓ Made ${isVideo ? 'video' : 'image'} file public for Instagram`);
           } catch (publicError: unknown) {
-            // Check if it's a uniform bucket-level access error
             const errorMessage = publicError instanceof Error ? publicError.message : String(publicError);
             if (errorMessage.includes('uniform bucket-level access')) {
-              console.warn('Cannot make file public (uniform bucket-level access enabled). Using original URL.');
-              // Use original URL - it may work if the file has public read access or valid tokens
-              publicUrl = mediaUrl;
+              console.warn(`⚠️ Cannot make ${isVideo ? 'video' : 'image'} file public (uniform bucket-level access enabled).`);
             } else {
-              console.error(`Could not make ${isVideo ? 'video' : 'image'} file public: ${publicError}`);
-              // Last resort: use original URL (might work if token is valid)
-              publicUrl = mediaUrl;
+              console.warn(`⚠️ Could not make ${isVideo ? 'video' : 'image'} file public: ${errorMessage}`);
+            }
+            // Fall through to try API endpoint
+          }
+        }
+        
+        // Approach 3: Try using the /api/media/signed-url endpoint as fallback
+        // This endpoint might work even if direct signing fails (different credential context)
+        if (!publicUrl) {
+          try {
+            console.log(`ℹ️ Attempting to get signed URL via /api/media/signed-url endpoint...`);
+            // Use internal URL if available (Cloud Run), otherwise use public URL
+            const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 
+                           process.env.VERCEL_URL || 
+                           'http://localhost:3000';
+            const signedUrlResponse = await fetch(`${baseUrl}/api/media/signed-url?url=${encodeURIComponent(firebaseStorageUrl)}`, {
+              // Add timeout to prevent hanging
+              signal: AbortSignal.timeout(10000) // 10 second timeout
+            });
+            
+            if (signedUrlResponse.ok) {
+              const signedUrlData = await signedUrlResponse.json();
+              // Only use if it's actually a signed URL, not the original URL
+              if (signedUrlData.signedUrl && !signedUrlData.isOriginalUrl && !signedUrlData.isPublicUrl) {
+                publicUrl = signedUrlData.signedUrl;
+                console.log(`✓ Got signed URL via API endpoint for Instagram ${isVideo ? 'video' : 'image'}`);
+              } else {
+                // Use original URL - Firebase Storage URLs with tokens are accessible to Instagram
+                if (signedUrlData.signedUrl) {
+                  publicUrl = signedUrlData.signedUrl;
+                  console.log(`✓ Using ${signedUrlData.isOriginalUrl ? 'original Firebase Storage URL' : 'public URL'} for Instagram (this is acceptable)`);
+                }
+              }
+            } else {
+              const errorText = await signedUrlResponse.text();
+              console.warn(`⚠️ API endpoint failed (${signedUrlResponse.status}): ${errorText.substring(0, 200)}`);
+            }
+          } catch (apiError) {
+            const errorMsg = apiError instanceof Error ? apiError.message : String(apiError);
+            if (!errorMsg.includes('timeout') && !errorMsg.includes('aborted')) {
+              console.warn(`⚠️ Failed to call /api/media/signed-url endpoint: ${errorMsg}`);
             }
           }
+        }
+        
+        // If we still don't have a URL, we cannot proceed
+        // Note: Firebase Storage URLs with download tokens are acceptable for Instagram
+        if (!publicUrl) {
+          throw new Error(`Instagram requires accessible media URLs. Unable to generate signed URL, make file public, or get URL via API endpoint. Please ensure service account credentials are configured for URL signing (GOOGLE_APPLICATION_CREDENTIALS environment variable).`);
         }
 
         if (publicUrl) {
@@ -134,17 +215,27 @@ export async function publishToInstagram(account: SocialAccount, post: Scheduled
             url: publicUrl,
             type: isVideo ? 'video' : 'image'
           });
+          console.log(`✓ Added ${isVideo ? 'video' : 'image'} to media items (${mediaItems.length}/${post.content.mediaUrls.length})`);
+        } else {
+          throw new Error(`Failed to generate publicly accessible URL for media file: ${path}`);
         }
       } catch (error) {
-        console.error(`Error processing media file ${mediaUrl}:`, error);
-        continue;
+        const errorMessage = error instanceof Error ? error.message : String(error);
+        console.error(`❌ Error processing media file ${mediaUrl}:`, errorMessage);
+        // Don't silently continue - throw the error so it's properly reported
+        throw new Error(`Failed to process media for Instagram: ${errorMessage}`);
       }
     }
   }
 
   // Instagram requires at least one media item
   if (mediaItems.length === 0) {
-    throw new Error('Instagram requires at least one image or video. Please add media to your post.');
+    const mediaUrlCount = post.content?.mediaUrls?.length || 0;
+    if (mediaUrlCount > 0) {
+      throw new Error(`Instagram requires at least one image or video. ${mediaUrlCount} media URL(s) were provided but could not be processed. Please check that the media files exist and are accessible.`);
+    } else {
+      throw new Error('Instagram requires at least one image or video. Please add media to your post.');
+    }
   }
 
   const hasVideo = mediaItems.some(m => m.type === 'video');

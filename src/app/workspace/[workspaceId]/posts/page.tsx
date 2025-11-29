@@ -66,7 +66,8 @@ export default function PostsPage() {
   // State management
   const [viewMode, setViewMode] = React.useState<'publications' | 'posts'>('posts')
   const [searchQuery, setSearchQuery] = React.useState('')
-  const [statusFilter, setStatusFilter] = React.useState<string[]>([])
+  const [statusTab, setStatusTab] = React.useState<'drafts' | 'scheduled' | 'published' | 'failed'>('published')
+  const [statusFilter, setStatusFilter] = React.useState<string[]>(['published'])
   const [platformFilter, setPlatformFilter] = React.useState<string[]>([])
   const [campaignFilter, setCampaignFilter] = React.useState<string[]>([])
   const [selectedPost, setSelectedPost] = React.useState<ScheduledPost | null>(null)
@@ -77,7 +78,7 @@ export default function PostsPage() {
   const [postToDelete, setPostToDelete] = React.useState<ScheduledPost | null>(null)
   const [showDeleteConfirmation, setShowDeleteConfirmation] = React.useState(false)
   const [isDeleting, setIsDeleting] = React.useState(false)
-  const [sortBy, setSortBy] = React.useState<'date' | 'status' | 'platform'>('date')
+  const [sortBy, setSortBy] = React.useState<'date' | 'status' | 'platform' | 'created'>('date')
   const [sortOrder, setSortOrder] = React.useState<'asc' | 'desc'>('desc')
   const [currentPage, setCurrentPage] = React.useState(1)
   const [rowsPerPage, setRowsPerPage] = React.useState(25)
@@ -85,11 +86,24 @@ export default function PostsPage() {
   // Reset local state when workspace changes
   React.useEffect(() => {
     setSearchQuery('')
-    setStatusFilter([])
+    setStatusTab('published')
+    setStatusFilter(['published'])
     setPlatformFilter([])
     setCampaignFilter([])
     setSelectedPost(null)
   }, [workspaceId])
+
+  // Update statusFilter when statusTab changes
+  React.useEffect(() => {
+    // Map tab value to status filter value
+    const statusMap: Record<string, string> = {
+      'drafts': 'draft',
+      'scheduled': 'scheduled',
+      'published': 'published',
+      'failed': 'failed'
+    }
+    setStatusFilter([statusMap[statusTab]])
+  }, [statusTab])
 
   // Get workspace-specific data
   const workspaceCampaigns = campaigns.filter(c => c.workspaceId === workspaceId)
@@ -120,7 +134,8 @@ export default function PostsPage() {
   const contentPiecesRows = React.useMemo(() => {
     return workspacePosts.map(post => {
       const platformAccounts = getPostPlatformAccounts(post, socialAccounts)
-      const overallStatus = getPostOverallStatus(post)
+      // Pass platformAccounts to ensure we check ALL target accounts, including multiple accounts of the same platform
+      const overallStatus = getPostOverallStatus(post, socialAccounts, platformAccounts)
       
       return {
         post,
@@ -170,7 +185,7 @@ export default function PostsPage() {
         return false
       }
 
-      // Status filter
+      // Status filter - always applied since we have tabs
       if (statusFilter.length > 0) {
         let matchesStatus = false
         for (const status of statusFilter) {
@@ -189,12 +204,6 @@ export default function PostsPage() {
           }
         }
         if (!matchesStatus) return false
-      } else {
-        // By default, exclude drafts when no status filter is applied
-        // Check both platform status and post status
-        if (platformStatus === 'draft' || post.status === 'draft') {
-          return false
-        }
       }
 
       // Platform filter - for publications view, check platform; for posts view, check if post has any matching platform
@@ -231,6 +240,11 @@ export default function PostsPage() {
       switch (sortBy) {
         case 'date':
           comparison = a.post.scheduledFor.getTime() - b.post.scheduledFor.getTime()
+          break
+        case 'created':
+          const createdAtA = a.post.createdAt?.getTime() || 0
+          const createdAtB = b.post.createdAt?.getTime() || 0
+          comparison = createdAtA - createdAtB
           break
         case 'status':
           comparison = a.platformStatus.localeCompare(b.platformStatus)
@@ -366,7 +380,7 @@ export default function PostsPage() {
     }
   }
 
-  const handleSortChange = (column: 'date' | 'status' | 'platform') => {
+  const handleSortChange = (column: 'date' | 'status' | 'platform' | 'created') => {
     if (sortBy === column) {
       // Toggle sort order if clicking the same column
       setSortOrder(sortOrder === 'asc' ? 'desc' : 'asc')
@@ -508,16 +522,6 @@ export default function PostsPage() {
           searchPlaceholder="Search publications by content..."
           searchValue={searchQuery}
           onSearchChange={setSearchQuery}
-          statusFilter={{
-            options: [
-              { value: 'scheduled', label: 'Scheduled' },
-              { value: 'draft', label: 'Draft' },
-              { value: 'published', label: 'Published' },
-              { value: 'failed', label: 'Failed' },
-            ],
-            selected: statusFilter,
-            onSelectionChange: setStatusFilter,
-          }}
           platformFilter={{
             options: [
               { value: 'x', label: 'X (Twitter)' },
@@ -554,6 +558,38 @@ export default function PostsPage() {
           }}
           className="mb-6"
         />
+
+        {/* Status Tabs */}
+        <div className="mb-6">
+          <Tabs value={statusTab} onValueChange={(value) => setStatusTab(value as 'drafts' | 'scheduled' | 'published' | 'failed')}>
+            <TabsList className="bg-white border border-gray-300 w-full md:w-auto">
+              <TabsTrigger 
+                value="drafts" 
+                className="data-[state=active]:bg-palette-gold data-[state=active]:text-palette-navy"
+              >
+                Drafts ({stats.drafts})
+              </TabsTrigger>
+              <TabsTrigger 
+                value="scheduled" 
+                className="data-[state=active]:bg-palette-gold data-[state=active]:text-palette-navy"
+              >
+                Scheduled ({stats.scheduled})
+              </TabsTrigger>
+              <TabsTrigger 
+                value="published" 
+                className="data-[state=active]:bg-palette-gold data-[state=active]:text-palette-navy"
+              >
+                Published ({stats.published})
+              </TabsTrigger>
+              <TabsTrigger 
+                value="failed" 
+                className="data-[state=active]:bg-palette-gold data-[state=active]:text-palette-navy"
+              >
+                Failed ({stats.failed})
+              </TabsTrigger>
+            </TabsList>
+          </Tabs>
+        </div>
 
         {/* Table */}
         {(loading || campaignsLoading || sortedRows.length > 0) ? (

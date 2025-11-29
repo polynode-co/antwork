@@ -73,6 +73,15 @@ export async function POST(
 
     const post = postSnap.data() as ScheduledPost;
 
+    // Log post data for debugging
+    console.log(`Publishing to ${platform} for post ${postId}:`, {
+      hasContent: !!post.content,
+      hasText: !!post.content?.text,
+      mediaUrlsCount: post.content?.mediaUrls?.length || 0,
+      mediaUrls: post.content?.mediaUrls || [],
+      platforms: post.platforms
+    });
+
     // Check if post is still scheduled
     if (post.status !== 'scheduled') {
       return NextResponse.json(
@@ -204,7 +213,32 @@ export async function POST(
         validAccountIds = accountsQuery.docs.map(doc => doc.id);
         console.log(`Final fallback: Found ${validAccountIds.length} active accounts for platform ${platform} via query:`, validAccountIds);
       } else {
-        throw new Error(`No active ${platform} accounts found for workspace. Please connect a ${platform} account first.`);
+        // No active accounts found - set platform status to failed and return
+        const errorMessage = `No active ${platform} accounts found for workspace. Please connect a ${platform} account first.`;
+        const platformError: PlatformError = {
+          status: 'failed',
+          errorMessage,
+          actionableAdvice: `Please reconnect your ${platform} account in Settings > Social Connections.`
+        };
+        
+        try {
+          await postRef.update({
+            [`platformStatus.${platform}`]: platformError,
+            updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+          });
+          console.log(`✓ Set ${platform} status to failed (no active accounts) for post ${postId}`);
+        } catch (updateErr) {
+          console.error(`Error updating failed status for ${platform} on post ${postId}:`, updateErr);
+        }
+        
+        // Return 410 (Gone) - non-retryable, requires user action
+        return NextResponse.json({
+          message: errorMessage,
+          postId,
+          platform,
+          status: 'failed',
+          error: platformError,
+        }, { status: 410 });
       }
     }
     

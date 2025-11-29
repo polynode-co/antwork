@@ -53,7 +53,7 @@ export async function GET(request: NextRequest) {
   })).toString('base64');
   
   // LinkedIn API v2 scopes
-  const scope = 'r_basicprofile w_member_social r_member_postAnalytics r_member_profileAnalytics r_1st_connections_size w_member_social_feed r_organization_social rw_organization_admin r_organization_followers r_organization_social_feed w_organization_social w_organization_social_feed';
+  const scope = 'r_basicprofile w_member_social r_1st_connections_size w_member_social_feed r_organization_social rw_organization_admin r_organization_followers r_organization_social_feed w_organization_social w_organization_social_feed';
   
   const authUrl = `https://www.linkedin.com/oauth/v2/authorization?` +
     `response_type=code&` +

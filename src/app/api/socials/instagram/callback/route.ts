@@ -185,9 +185,12 @@ export async function GET(request: NextRequest) {
 
     const instagramAccountData = await instagramAccountResponse.json();
     
-    // Business Login returns user_id (the Instagram account ID) and id (app-scoped user ID)
-    // We should use user_id as the Instagram account ID
+    // Business Login returns:
+    // - user_id: Instagram account ID (for API calls)
+    // - id: app-scoped user ID (for data deletion matching)
+    // We store both: accountId = user_id, appScopedUserId = id
     const instagramUserId = instagramAccountData.user_id || instagramAccountData.id;
+    const appScopedUserId = instagramAccountData.id; // This is what Meta sends in deletion requests
     
     if (!instagramUserId || !instagramAccountData.username) {
       console.error('Invalid Instagram account data received:', JSON.stringify(instagramAccountData, null, 2));
@@ -195,7 +198,8 @@ export async function GET(request: NextRequest) {
     }
 
     console.log('Successfully fetched Instagram account:', {
-      id: instagramUserId,
+      accountId: instagramUserId,
+      appScopedUserId: appScopedUserId,
       user_id: instagramAccountData.user_id,
       username: instagramAccountData.username,
       account_type: instagramAccountData.account_type
@@ -254,6 +258,9 @@ export async function GET(request: NextRequest) {
         mainAccessToken: longLivedToken,
         // Add flag to indicate this uses Business Login (graph.instagram.com)
         loginType: 'instagram_business_login',
+        // Store app-scoped user ID for data deletion matching
+        // Meta sends this ID in deletion requests, not the Instagram account ID
+        appScopedUserId: appScopedUserId,
       };
       
       // Add profile image if available

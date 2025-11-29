@@ -28,6 +28,7 @@ interface ComposeActionsProps {
   onEditTimeChange?: (time: string) => void
   onDateTimeUpdate?: (date: string, time: string) => void
   isLoadingDrafts?: boolean
+  hasValidationErrors?: boolean
 }
 
 export function ComposeActions({
@@ -54,6 +55,7 @@ export function ComposeActions({
   onEditTimeChange,
   onDateTimeUpdate,
   isLoadingDrafts = false,
+  hasValidationErrors = false,
 }: ComposeActionsProps) {
   return (
     <div className="flex items-center justify-between pt-4 border-t border-gray-200">
@@ -147,8 +149,8 @@ export function ComposeActions({
         {onSchedule && publishMode === 'schedule' && (
           <Button
             onClick={onSchedule}
-            disabled={!scheduledDate || !scheduledTime || isSavingDraft}
-            className="flex items-center gap-2 h-9 px-4 bg-blue-600 hover:bg-blue-700 text-white font-medium shadow-sm transition-all"
+            disabled={!scheduledDate || !scheduledTime || isSavingDraft || hasValidationErrors}
+            className="flex items-center gap-2 h-9 px-4 bg-blue-600 hover:bg-blue-700 text-white font-medium shadow-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <Calendar className="h-4 w-4" />
             Schedule
@@ -159,8 +161,8 @@ export function ComposeActions({
         {onPostNow && publishMode === 'now' && (
           <Button
             onClick={onPostNow}
-            disabled={isPosting || isSavingDraft}
-            className="flex items-center gap-2 h-9 px-4 bg-palette-gold hover:bg-palette-gold/90 text-white font-medium shadow-sm transition-all"
+            disabled={isPosting || isSavingDraft || hasValidationErrors}
+            className="flex items-center gap-2 h-9 px-4 bg-palette-gold hover:bg-palette-gold/90 text-white font-medium shadow-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {isPosting ? (
               <Loader2 className="h-4 w-4 animate-spin" />

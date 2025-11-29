@@ -18,6 +18,7 @@ const exemptRoutes = [
   '/pricing',
   '/privacy',
   '/terms',
+  '/data-deletion-request', // Required for GDPR/CCPA compliance and platform requirements
   '/data-deletion-status',
 ];
 

@@ -18,6 +18,7 @@ interface FacebookSessionData {
     accessToken: string;
     profileImageUrl?: string | null;
   }>;
+  appScopedUserId?: string | null; // App-scoped user ID for data deletion matching
   onboarding?: boolean;
   expiresAtTimestamp?: admin.firestore.Timestamp;
 }
@@ -82,6 +83,11 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Track which account IDs were part of THIS OAuth session
+    // We only want to deactivate accounts that were in this session but not selected
+    // This prevents deactivating previously connected accounts that weren't part of this OAuth flow
+    const sessionAccountIds = new Set(accounts.map((acc: { id: string }) => String(acc.id)));
+
     // Filter accounts to only selected ones
     const selectedAccounts = accounts.filter((acc: { id: string }) => 
       selectedAccountIds.includes(acc.id)
@@ -95,19 +101,21 @@ export async function POST(request: NextRequest) {
     }
 
     // Check social account limit before creating new accounts
-    try {
-      // Check if we're adding new accounts (not just reconnecting)
-      const existingFacebookAccounts = await adminDb.collection('social_accounts')
-        .where('workspaceId', '==', workspaceId)
-        .where('ownerId', '==', userId)
-        .where('platform', '==', 'facebook')
-        .where('isActive', '==', true)
-        .get();
+    // Also track which accounts were already connected before this OAuth session
+    // This prevents deactivating accounts that were already connected
+    const existingFacebookAccounts = await adminDb.collection('social_accounts')
+      .where('workspaceId', '==', workspaceId)
+      .where('ownerId', '==', userId)
+      .where('platform', '==', 'facebook')
+      .where('isActive', '==', true)
+      .get();
 
-      const existingAccountIds = new Set(existingFacebookAccounts.docs.map(doc => {
-        const data = doc.data();
-        return data.accountId;
-      }));
+    const existingAccountIds = new Set(existingFacebookAccounts.docs.map(doc => {
+      const data = doc.data();
+      return String(data.accountId);
+    }));
+
+    try {
 
       const newAccounts = selectedAccounts.filter((acc: { id: string }) => 
         !existingAccountIds.has(acc.id)
@@ -162,6 +170,9 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Get app-scoped user ID from session (stored during OAuth callback)
+    const appScopedUserId = sessionData?.appScopedUserId || null;
+
     // Sync selected accounts
     for (const account of selectedAccounts) {
       const accountId = String(account.id); // Ensure ID is always stored as string
@@ -188,6 +199,9 @@ export async function POST(request: NextRequest) {
         expiresAt,
         // Store the main user access token (long-lived) for future API calls and token refresh
         mainAccessToken: accessToken,
+        // Store app-scoped user ID for data deletion matching
+        // Meta sends this ID in deletion requests, not the Page ID
+        appScopedUserId: appScopedUserId,
       };
 
       if (!existingAccounts.empty) {
@@ -209,7 +223,9 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // Deactivate pages that are no longer selected
+    // Deactivate pages that were part of THIS OAuth session but are no longer selected
+    // IMPORTANT: Only deactivate accounts that were in the current session, not all existing accounts
+    // This prevents deactivating previously connected accounts that weren't part of this OAuth flow
     const allFacebookQuery = await adminDb
       .collection('social_accounts')
       .where('workspaceId', '==', workspaceId)
@@ -220,8 +236,18 @@ export async function POST(request: NextRequest) {
 
     for (const accountDoc of allFacebookQuery.docs) {
       const accountData = accountDoc.data();
-      if (!selectedAccountIds.includes(accountData.accountId)) {
-        // Page no longer selected - mark as inactive
+      const accountId = String(accountData.accountId);
+      
+      // Only deactivate if:
+      // 1. The account was part of THIS OAuth session (in sessionAccountIds)
+      // 2. AND it's not in the selected accounts list
+      // 3. AND it was NOT already connected before this OAuth session (not in existingAccountIds)
+      // This prevents deactivating accounts that were already connected before this session
+      if (sessionAccountIds.has(accountId) && 
+          !selectedAccountIds.includes(accountId) &&
+          !existingAccountIds.has(accountId)) {
+        // Page was in this session but no longer selected - mark as inactive
+        // Only deactivate if it wasn't already connected before this session
         await accountDoc.ref.update({
           isActive: false,
           lastSyncAt: admin.firestore.FieldValue.serverTimestamp(),

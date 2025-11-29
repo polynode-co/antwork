@@ -67,7 +67,7 @@ export default function CampaignDetailsPage() {
   const [searchQuery, setSearchQuery] = React.useState('')
   const [statusFilter, setStatusFilter] = React.useState<string[]>([])
   const [platformFilter, setPlatformFilter] = React.useState<string[]>([])
-  const [sortBy, setSortBy] = React.useState<'date' | 'status' | 'platform'>('date')
+  const [sortBy, setSortBy] = React.useState<'date' | 'status' | 'platform' | 'created'>('date')
   const [sortOrder, setSortOrder] = React.useState<'asc' | 'desc'>('desc')
   
   const [showDeleteCampaignDialog, setShowDeleteCampaignDialog] = React.useState(false)
@@ -160,6 +160,15 @@ export default function CampaignDetailsPage() {
         case 'status':
           comparison = a.status.localeCompare(b.status)
           break
+        case 'created':
+          comparison = (a.createdAt?.getTime() || 0) - (b.createdAt?.getTime() || 0)
+          break
+        case 'platform':
+          // Sort by first platform alphabetically
+          const aPlatforms = a.platforms.join(',')
+          const bPlatforms = b.platforms.join(',')
+          comparison = aPlatforms.localeCompare(bPlatforms)
+          break
       }
 
       return sortOrder === 'asc' ? comparison : -comparison
@@ -238,7 +247,7 @@ export default function CampaignDetailsPage() {
     setShowDeleteConfirmation(true)
   }
 
-  const handleSortChange = (column: 'date' | 'status' | 'platform') => {
+  const handleSortChange = (column: 'date' | 'status' | 'platform' | 'created') => {
     if (sortBy === column) {
       setSortOrder(sortOrder === 'asc' ? 'desc' : 'asc')
     } else {
@@ -251,7 +260,8 @@ export default function CampaignDetailsPage() {
   const convertPostsToRows = (posts: ScheduledPost[]) => {
     return posts.map(post => {
       const platformAccounts = getPostPlatformAccounts(post, socialAccounts)
-      const overallStatus = getPostOverallStatus(post)
+      // Pass platformAccounts to ensure we check ALL target accounts, including multiple accounts of the same platform
+      const overallStatus = getPostOverallStatus(post, socialAccounts, platformAccounts)
       
       return {
         post,

@@ -154,6 +154,32 @@ export interface BrandIdentity {
   branding?: BrandingInfo; // Logo, colors, fonts, typography
 }
 
+// Provisional item types (with metadata for tracking)
+export interface ProvisionalProduct extends ProductService {
+  _provisional?: boolean;
+  _provisionalId?: string;
+}
+
+export interface ProvisionalCaseStudy extends CaseStudy {
+  _provisional?: boolean;
+  _provisionalId?: string;
+}
+
+export interface ProvisionalMetric extends BusinessMetric {
+  _provisional?: boolean;
+  _provisionalId?: string;
+}
+
+export interface ProvisionalNews extends RecentNews {
+  _provisional?: boolean;
+  _provisionalId?: string;
+}
+
+export interface ProvisionalAsset extends ContentAsset {
+  _provisional?: boolean;
+  _provisionalId?: string;
+}
+
 // Knowledge Base - separate collection for business context data
 export interface KnowledgeBase {
   workspaceId: string;
@@ -162,6 +188,12 @@ export interface KnowledgeBase {
   metrics?: BusinessMetric[];
   recentNews?: RecentNews[];
   contentAssets?: ContentAsset[];
+  // Provisional items (pending review) - stored permanently until accepted/discarded
+  provisionalProducts?: ProvisionalProduct[];
+  provisionalCaseStudies?: ProvisionalCaseStudy[];
+  provisionalMetrics?: ProvisionalMetric[];
+  provisionalNews?: ProvisionalNews[];
+  provisionalAssets?: ProvisionalAsset[];
   updatedAt?: Date;
   createdAt?: Date;
 }
@@ -346,7 +378,7 @@ export interface SocialAccount {
   workspaceId: string; // Workspace ID this account belongs to
   ownerId: string; // User ID who owns this account
   platform: 'x' | 'linkedin' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'reddit' | 'tiktok' | 'pinterest';
-  accountId: string; // Platform-specific account ID
+  accountId: string; // Platform-specific account ID (Page ID for Facebook, Instagram User ID, etc.)
   accountName: string; // Display name on the platform
   accountHandle: string; // @username or handle
   accountType?: 'personal' | 'organization' | 'page'; // Type of account (for LinkedIn, Facebook, etc.)
@@ -362,6 +394,7 @@ export interface SocialAccount {
   facebookPageId?: string; // Facebook Page ID (for Instagram accounts connected via Facebook)
   facebookPageName?: string; // Facebook Page name (for Instagram accounts connected via Facebook)
   mainAccessToken?: string; // Main access token (for Instagram accounts connected via Facebook Pages)
+  appScopedUserId?: string; // App-scoped user ID (for Facebook/Instagram/Threads data deletion matching)
 }
 
 // Helper types for creating new documents

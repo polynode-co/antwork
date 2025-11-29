@@ -19,26 +19,31 @@ export const getPlatformStatus = (post: ScheduledPost, platform: string): 'succe
   // If post is draft, all platforms are draft
   if (post.status === 'draft') return 'draft'
   
+  // Check if scheduled time has passed
+  const isPastScheduledTime = post.scheduledFor <= new Date()
+  
   // If post is scheduled and not yet published, check if platform has status
-  if (post.status === 'scheduled' && post.scheduledFor > new Date()) {
+  if (post.status === 'scheduled' && !isPastScheduledTime) {
     if (!status) return 'scheduled'
   }
   
-  // Handle string status
+  // Handle explicit string status
   if (status === 'success') return 'success'
   if (status === 'failed') return 'failed'
   
-  // Handle object status
+  // Handle explicit object status
   if (typeof status === 'object' && status !== null && 'status' in status) {
     if (status.status === 'success') return 'success'
     if (status.status === 'failed') return 'failed'
   }
   
-  // If post is published but platform status is not set, assume success
-  if (post.status === 'published' || (post.status === 'scheduled' && post.scheduledFor <= new Date())) {
-    return 'success'
-  }
+  // If there's no explicit status recorded:
+  // - Keep as 'scheduled' even if time has passed, since platforms publish asynchronously
+  // - Only mark as 'failed' if we have explicit failure status or if publishing has definitely completed
+  // - Platforms publish via Cloud Tasks independently, so we need to wait for all to complete
+  // - Don't mark as failed prematurely - wait for explicit status from the platform
   
+  // Still scheduled, no status yet (publishing may still be in progress)
   return 'scheduled'
 }
 
@@ -194,8 +199,27 @@ export const getDateDisplay = (post: ScheduledPost): string => {
   })}`
 }
 
+export const getCreatedDateDisplay = (post: ScheduledPost): string => {
+  if (!post.createdAt) {
+    return '—'
+  }
+  
+  return `${post.createdAt.toLocaleDateString('en-US', { 
+    month: 'short', 
+    day: 'numeric',
+    year: 'numeric'
+  })} at ${post.createdAt.toLocaleTimeString('en-US', { 
+    hour: '2-digit', 
+    minute: '2-digit' 
+  })}`
+}
+
 // Helper function to get overall post status (for content pieces view)
-export const getPostOverallStatus = (post: ScheduledPost): 'success' | 'failed' | 'scheduled' | 'draft' => {
+export const getPostOverallStatus = (
+  post: ScheduledPost, 
+  socialAccounts?: SocialAccount[],
+  platformAccounts?: Array<{ platform: string; account: SocialAccount | null }>
+): 'success' | 'failed' | 'scheduled' | 'draft' => {
   if (post.status === 'draft') return 'draft'
   
   // Get all platforms that this post should be published to
@@ -206,46 +230,97 @@ export const getPostOverallStatus = (post: ScheduledPost): 'success' | 'failed' 
     return 'scheduled'
   }
   
-  // Check if scheduled time has passed
-  const isPastScheduledTime = post.scheduledFor <= new Date()
+  // Extract platform names from ALL target accounts
+  // platformStatus is keyed by platform name, so we need to determine which platform names to check
+  // We need to check ALL platforms that have accounts, including multiple accounts of the same platform
+  const supportedPlatforms = ['x', 'linkedin', 'facebook', 'threads', 'youtube', 'instagram', 'reddit', 'tiktok', 'pinterest']
+  const platformNamesToCheck = new Set<string>()
   
-  // If we have platformStatus, check each platform
-  if (post.platformStatus && Object.keys(post.platformStatus).length > 0) {
-    // Get all platform statuses from platformStatus object
-    // platformStatus is keyed by platform name (e.g., 'x', 'linkedin', etc.)
-    const platformStatuses = Object.values(post.platformStatus).map(status => {
-      if (typeof status === 'object' && status !== null && 'status' in status) {
-        return status.status
+  // If platformAccounts are provided directly, use them (most accurate - includes all accounts)
+  if (platformAccounts && platformAccounts.length > 0) {
+    // Extract unique platform names from all accounts
+    platformAccounts.forEach(({ platform }) => {
+      if (platform && supportedPlatforms.includes(platform)) {
+        platformNamesToCheck.add(platform)
       }
-      return status
     })
-    
-    // Check if any platform has failed
-    const hasFailure = platformStatuses.some(status => status === 'failed')
-    if (hasFailure) return 'failed'
-    
-    // Check if all platforms have succeeded
-    // IMPORTANT: Unless ALL platforms have 'success', the overall status should be 'failed'
-    const allSuccess = platformStatuses.every(status => status === 'success')
-    
-    if (!allSuccess) {
-      // Not all platforms succeeded - check if scheduled time has passed
-      if (isPastScheduledTime) {
-        // Time has passed but not all succeeded = failed
-        return 'failed'
+  } else {
+    // Otherwise, extract from platformsToPublish
+    // First, collect platform names directly from platforms array
+    for (const platformOrId of platformsToPublish) {
+      if (supportedPlatforms.includes(platformOrId)) {
+        platformNamesToCheck.add(platformOrId)
+      } else if (socialAccounts) {
+        // If we have socialAccounts, look up ALL account IDs to get platform names
+        // This ensures we check all accounts, including multiple accounts of the same platform
+        const matchingAccounts = socialAccounts.filter(acc => acc.id === platformOrId)
+        matchingAccounts.forEach(account => {
+          if (account?.platform) {
+            platformNamesToCheck.add(account.platform)
+          }
+        })
       }
-      // Still scheduled, some platforms may not have been published yet
+    }
+  }
+  
+  // If we have platformStatus, check each platform that should be published
+  if (post.platformStatus && Object.keys(post.platformStatus).length > 0 && platformNamesToCheck.size > 0) {
+    // Get statuses only for platforms that are in platformsToPublish
+    // This ensures we don't check old platform statuses for platforms that were removed
+    const platformStatuses: Array<'success' | 'failed' | undefined> = []
+    
+    for (const platformName of Array.from(platformNamesToCheck)) {
+      const status = post.platformStatus[platformName as keyof typeof post.platformStatus]
+      if (status) {
+        if (typeof status === 'object' && status !== null && 'status' in status) {
+          platformStatuses.push(status.status as 'success' | 'failed')
+        } else if (status === 'success' || status === 'failed') {
+          platformStatuses.push(status)
+        }
+      } else {
+        // Platform is in platformsToPublish but has no status yet
+        platformStatuses.push(undefined)
+      }
+    }
+    
+    // If no platform statuses found, keep as scheduled
+    // Publishing may still be in progress, don't mark as failed prematurely
+    if (platformStatuses.length === 0) {
       return 'scheduled'
     }
     
-    // All platforms succeeded
-    return 'success'
-  } else {
-    // No platformStatus at all
-    // If scheduled time has passed, it means publishing should have happened but didn't
-    if (isPastScheduledTime) {
+    // Check if all platforms have completed (no undefined statuses)
+    const allCompleted = platformStatuses.every(status => status !== undefined)
+    
+    if (!allCompleted) {
+      // Not all platforms have completed yet - keep as scheduled
+      // Platforms publish asynchronously via Cloud Tasks, so we need to wait for all to complete
+      // Don't mark as failed just because time has passed - publishing may still be in progress
+      return 'scheduled'
+    }
+    
+    // All platforms have completed - now we can determine final status
+    // Check if all platforms have succeeded
+    const allSuccess = platformStatuses.every(status => status === 'success')
+    
+    if (allSuccess) {
+      // All platforms succeeded
+      return 'success'
+    }
+    
+    // Check if any platform has failed
+    const hasFailure = platformStatuses.some(status => status === 'failed')
+    if (hasFailure) {
+      // At least one platform failed
       return 'failed'
     }
+    
+    // All completed but status is neither all success nor any failure (shouldn't happen, but handle it)
+    return 'scheduled'
+  } else {
+    // No platformStatus at all, or no platform names found in post.platforms
+    // Keep as scheduled - publishing may not have started yet or may still be in progress
+    // Don't mark as failed just because time has passed - wait for explicit status
   }
   
   return 'scheduled'

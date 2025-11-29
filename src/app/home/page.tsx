@@ -83,6 +83,10 @@ export default function HomeRedirect() {
           errorMessage = 'Failed to fetch profile information. Please try again.';
         } else if (error === 'connection_failed') {
           errorMessage = 'Connection failed. Please try again.';
+        } else if (error === 'facebook_invalid_scope') {
+          errorMessage = 'Facebook connection failed due to invalid permissions. Please contact support or check your Facebook app settings.';
+        } else if (error === 'facebook_user_denied') {
+          errorMessage = 'Facebook connection was cancelled. Please try again.';
         } else if (error === 'missing_parameters') {
           errorMessage = 'Missing required parameters. Please try again.';
         }

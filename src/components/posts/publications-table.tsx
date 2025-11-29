@@ -40,9 +40,9 @@ interface PublicationsTableProps {
   campaigns: Campaign[]
   socialAccounts?: SocialAccount[]
   loading?: boolean
-  sortBy: 'date' | 'status' | 'platform'
+  sortBy: 'date' | 'status' | 'platform' | 'created'
   sortOrder: 'asc' | 'desc'
-  onSortChange: (column: 'date' | 'status' | 'platform') => void
+  onSortChange: (column: 'date' | 'status' | 'platform' | 'created') => void
   onPreviewClick: (row: PostPlatformRow & { platformAccounts?: Array<{ platform: string; account: SocialAccount | null }> }, e: React.MouseEvent) => void
   onEditPost: (post: ScheduledPost) => void
   onDeletePost: (post: ScheduledPost) => void
@@ -122,7 +122,7 @@ const getStatusIcon = (row: PostPlatformRow) => {
   return <div className="h-8 w-8" />
 }
 
-const getSortIcon = (column: 'date' | 'status' | 'platform', sortBy: 'date' | 'status' | 'platform', sortOrder: 'asc' | 'desc') => {
+const getSortIcon = (column: 'date' | 'status' | 'platform', sortBy: 'date' | 'status' | 'platform' | 'created', sortOrder: 'asc' | 'desc') => {
   if (sortBy !== column) {
     return <ArrowUpDown className="h-4 w-4 text-gray-400" />
   }
