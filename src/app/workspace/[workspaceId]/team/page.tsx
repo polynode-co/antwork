@@ -93,7 +93,7 @@ export default function TeamPage() {
   };
 
   return (
-    <div className="flex-1 overflow-auto py-4 sm:py-6 bg-white relative">
+    <div className="flex-1 overflow-auto py-4 sm:py-6 bg-[#f5f6f8] relative">
       {/* Decorative Background Elements */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
         {/* Scattered Ants Decoration - Hidden on mobile */}

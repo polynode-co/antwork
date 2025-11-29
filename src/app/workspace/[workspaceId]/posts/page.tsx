@@ -396,7 +396,7 @@ export default function PostsPage() {
   }
 
   return (
-    <div className="flex-1 overflow-auto bg-white">
+    <div className="flex-1 overflow-auto bg-[#f5f6f8]">
       <div className="max-w-[1600px] mx-auto py-6 md:py-8">
         {/* Header */}
         <PageHeader
@@ -420,10 +420,10 @@ export default function PostsPage() {
         <div className="mb-6 flex items-center justify-between">
           <Tabs value={viewMode} onValueChange={(value) => setViewMode(value as 'publications' | 'posts')} className="w-auto">
             <TabsList className="bg-white border border-gray-300">
-              <TabsTrigger value="posts" className="data-[state=active]:bg-palette-gold data-[state=active]:text-palette-navy">
+              <TabsTrigger value="posts" className="data-[state=active]:bg-palette-navy data-[state=active]:text-white">
                 Posts
               </TabsTrigger>
-              <TabsTrigger value="publications" className="data-[state=active]:bg-palette-gold data-[state=active]:text-palette-navy">
+              <TabsTrigger value="publications" className="data-[state=active]:bg-palette-navy data-[state=active]:text-white">
                 Publications
               </TabsTrigger>
             </TabsList>
@@ -565,25 +565,25 @@ export default function PostsPage() {
             <TabsList className="bg-white border border-gray-300 w-full md:w-auto">
               <TabsTrigger 
                 value="drafts" 
-                className="data-[state=active]:bg-palette-gold data-[state=active]:text-palette-navy"
+                className="data-[state=active]:bg-palette-navy data-[state=active]:text-white"
               >
                 Drafts ({stats.drafts})
               </TabsTrigger>
               <TabsTrigger 
                 value="scheduled" 
-                className="data-[state=active]:bg-palette-gold data-[state=active]:text-palette-navy"
+                className="data-[state=active]:bg-palette-navy data-[state=active]:text-white"
               >
                 Scheduled ({stats.scheduled})
               </TabsTrigger>
               <TabsTrigger 
                 value="published" 
-                className="data-[state=active]:bg-palette-gold data-[state=active]:text-palette-navy"
+                className="data-[state=active]:bg-palette-navy data-[state=active]:text-white"
               >
                 Published ({stats.published})
               </TabsTrigger>
               <TabsTrigger 
                 value="failed" 
-                className="data-[state=active]:bg-palette-gold data-[state=active]:text-palette-navy"
+                className="data-[state=active]:bg-palette-navy data-[state=active]:text-white"
               >
                 Failed ({stats.failed})
               </TabsTrigger>
@@ -748,7 +748,7 @@ export default function PostsPage() {
                             className={cn(
                               "cursor-pointer",
                               currentPage === page 
-                                ? "bg-palette-gold text-palette-navy border-0 shadow-sm hover:bg-palette-gold/90 font-semibold" 
+                                ? "bg-palette-navy text-white border-0 shadow-sm hover:bg-palette-navy/90 font-semibold" 
                                 : "hover:bg-gray-100"
                             )}
                           >

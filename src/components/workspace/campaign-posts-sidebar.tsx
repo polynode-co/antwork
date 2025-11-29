@@ -154,7 +154,7 @@ export function CampaignPostsSidebar({
               onClick={onSelectAll}
               className={`flex-1 border-2 transition-all ${
                 selectedPostsCount === totalDraftPosts && totalDraftPosts > 0
-                  ? 'bg-palette-gold border-palette-gold text-palette-navy hover:bg-palette-gold/90'
+                  ? 'bg-palette-navy border-palette-navy text-white hover:bg-palette-navy/90'
                   : 'border-white/20 bg-white/10 text-white hover:bg-white/20'
               }`}
               size="sm"
@@ -173,7 +173,7 @@ export function CampaignPostsSidebar({
             <Button
               onClick={onAddPost}
               size="sm"
-              className="w-full bg-palette-gold text-palette-navy hover:bg-palette-gold/90 font-semibold shadow-sm hover:shadow-md transition-all"
+              className="w-full bg-palette-navy text-white hover:bg-palette-navy/90 font-semibold shadow-sm hover:shadow-md transition-all"
             >
               <Plus className="h-4 w-4 mr-2" />
               Add Post
@@ -233,7 +233,7 @@ export function CampaignPostsSidebar({
             >
               <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold transition-all ${
                 currentView === 'summary' && selectedPostId === null
-                  ? 'bg-palette-gold text-palette-navy' 
+                  ? 'bg-white text-palette-navy' 
                   : 'bg-white/10 text-white/70'
               }`}>
                 <Sparkles className="h-4 w-4" />
@@ -260,7 +260,7 @@ export function CampaignPostsSidebar({
               >
                 <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold transition-all ${
                   currentView === 'calendar' && selectedPostId === null
-                    ? 'bg-palette-gold text-palette-navy' 
+                    ? 'bg-white text-palette-navy' 
                     : 'bg-white/10 text-white/70'
                 }`}>
                   <Calendar className="h-4 w-4" />
@@ -290,7 +290,7 @@ export function CampaignPostsSidebar({
             >
               <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold transition-all ${
                 selectedPostId === null
-                  ? 'bg-palette-gold text-palette-navy' 
+                  ? 'bg-white text-palette-navy' 
                   : 'bg-white/10 text-white/70'
               }`}>
                 <Calendar className="h-4 w-4" />
@@ -334,7 +334,7 @@ export function CampaignPostsSidebar({
                 >
                   <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold transition-all flex-shrink-0 ${
                     isSelected
-                      ? 'bg-palette-gold text-palette-navy' 
+                      ? 'bg-white text-palette-navy' 
                       : decision === 'approve'
                       ? 'bg-green-500/30 text-green-300'
                       : decision === 'discard'

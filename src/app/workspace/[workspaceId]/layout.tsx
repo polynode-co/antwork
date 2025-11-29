@@ -63,9 +63,9 @@ export default function WorkspaceLayout({ children }: { children: React.ReactNod
   const isCampaignPlanOrReviewPage = pathname?.includes('/campaigns/') && (pathname?.includes('/plan') || pathname?.includes('/review')) || false
   
   return (
-    <SidebarProvider className="bg-white">
+    <SidebarProvider className="bg-[#f5f6f8]">
       {!isCampaignPlanOrReviewPage && <AppSidebar variant="inset" />}
-      <SidebarInset className="bg-white">
+      <SidebarInset className="bg-[#f5f6f8]">
         <div className={`flex flex-1 flex-col ${isCalendarPage || isCampaignPlanOrReviewPage ? 'overflow-hidden h-screen' : 'overflow-auto'} w-full pb-16 md:pb-0`}>
           {isCalendarPage ? (
             children

@@ -489,7 +489,7 @@ export default function WorkspaceCalendar() {
   const today = useMemo(() => new Date(), [])
 
   return (
-    <div className="h-full flex flex-col bg-white overflow-hidden" style={{ overflow: 'hidden', height: '100%' }}>
+    <div className="h-full flex flex-col bg-[#f5f6f8] overflow-hidden" style={{ overflow: 'hidden', height: '100%' }}>
       {/* Header */}
       <header className="flex h-20 shrink-0 items-center justify-between px-8 bg-white border-1 border-black shadow-sm">
         <div className="flex items-center gap-4">
@@ -534,7 +534,7 @@ export default function WorkspaceCalendar() {
               size="sm"
               onClick={() => setGroupBy('campaign')}
               className={groupBy === 'campaign' 
-                ? 'bg-palette-gold text-palette-navy hover:bg-palette-gold shadow-md font-semibold border-0' 
+                ? 'bg-palette-navy text-white hover:bg-palette-navy/90 shadow-md font-semibold border-0' 
                 : 'text-gray-600 hover:bg-gray-200/50 hover:text-gray-900 font-medium'}
             >
               Campaign
@@ -544,7 +544,7 @@ export default function WorkspaceCalendar() {
               size="sm"
               onClick={() => setGroupBy('platform')}
               className={groupBy === 'platform' 
-                ? 'bg-palette-gold text-palette-navy hover:bg-palette-gold shadow-md font-semibold border-0' 
+                ? 'bg-palette-navy text-white hover:bg-palette-navy/90 shadow-md font-semibold border-0' 
                 : 'text-gray-600 hover:bg-gray-200/50 hover:text-gray-900 font-medium'}
             >
               Platform
@@ -558,7 +558,7 @@ export default function WorkspaceCalendar() {
               size="sm"
               onClick={() => setViewMode('month')}
               className={viewMode === 'month' 
-                ? 'bg-palette-gold text-palette-navy hover:bg-palette-gold shadow-md font-semibold border-0' 
+                ? 'bg-palette-navy text-white hover:bg-palette-navy/90 shadow-md font-semibold border-0' 
                 : 'text-gray-600 hover:bg-gray-200/50 hover:text-gray-900 font-medium'}
             >
               Month
@@ -568,7 +568,7 @@ export default function WorkspaceCalendar() {
               size="sm"
               onClick={() => setViewMode('week')}
               className={viewMode === 'week' 
-                ? 'bg-palette-gold text-palette-navy hover:bg-palette-gold shadow-md font-semibold border-0' 
+                ? 'bg-palette-navy text-white hover:bg-palette-navy/90 shadow-md font-semibold border-0' 
                 : 'text-gray-600 hover:bg-gray-200/50 hover:text-gray-900 font-medium'}
             >
               Week

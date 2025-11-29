@@ -153,7 +153,7 @@ export function UpdateWorkspaceDialog({ trigger, workspace, onSuccess }: UpdateW
                 <Button 
                   type="button"
                   onClick={submit} 
-                  className="bg-palette-gold text-palette-navy hover:bg-palette-gold/90 gap-2 px-6 shadow-sm"
+                  className="bg-palette-navy text-white hover:bg-palette-navy/90 gap-2 px-6 shadow-sm"
                   disabled={!canSubmit || isLoading}
                 >
                   {isLoading ? (

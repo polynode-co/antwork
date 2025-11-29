@@ -129,7 +129,7 @@ export default function ResetPasswordPage() {
             </Alert>
             <Button
               onClick={() => router.push('/login')}
-              className="w-full bg-palette-gold text-palette-navy hover:bg-palette-gold/90"
+              className="w-full bg-palette-navy text-white hover:bg-palette-navy/90"
             >
               Back to Login
             </Button>
@@ -255,7 +255,7 @@ export default function ResetPasswordPage() {
             <Button
               type="submit"
               disabled={resetting}
-              className="w-full bg-palette-gold text-palette-navy hover:bg-palette-gold/90 h-11"
+              className="w-full bg-palette-navy text-white hover:bg-palette-navy/90 h-11"
             >
               {resetting && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
               Reset Password

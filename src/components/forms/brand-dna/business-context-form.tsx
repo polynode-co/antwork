@@ -850,7 +850,7 @@ export function BusinessContextForm({
           <Button 
             onClick={onSyncFromWebsite} 
             disabled={isSyncing}
-            className="bg-palette-gold hover:bg-palette-gold/90 text-palette-navy font-semibold gap-2"
+            className="bg-palette-navy hover:bg-palette-navy/90 text-white font-semibold gap-2"
           >
             <RefreshCw className={`h-4 w-4 ${isSyncing ? 'animate-spin' : ''}`} />
             {isSyncing ? 'Syncing...' : 'Sync from Website'}
@@ -866,7 +866,7 @@ export function BusinessContextForm({
         <div className={onSyncFromWebsite ? '' : 'ml-auto'}>
           <Button 
             onClick={handleOpenAddDialog} 
-            className="bg-palette-gold hover:bg-palette-gold/90 text-palette-navy font-semibold gap-2"
+            className="bg-palette-navy hover:bg-palette-navy/90 text-white font-semibold gap-2"
           >
             <Plus className="h-4 w-4" />
             Add Entry

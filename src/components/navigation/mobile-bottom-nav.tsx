@@ -150,7 +150,7 @@ export function MobileBottomNav() {
                 className={cn(
                   'flex items-center justify-center w-10 h-10 rounded-lg transition-all',
                   active
-                    ? 'bg-palette-gold/10'
+                    ? 'bg-palette-navy/10'
                     : 'hover:bg-gray-100'
                 )}
               >

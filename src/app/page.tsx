@@ -230,7 +230,7 @@ export default function LandingPage() {
                   }
                 }}
                 size="lg" 
-                className="bg-palette-gold hover:bg-palette-gold/90 text-palette-navy font-bold px-8 md:px-12 py-6 md:py-7 text-lg md:text-xl shadow-2xl hover:shadow-3xl hover:scale-105 transition-all duration-300 rounded-xl w-full md:w-auto"
+                className="bg-palette-navy hover:bg-palette-navy/90 text-white font-bold px-8 md:px-12 py-6 md:py-7 text-lg md:text-xl shadow-2xl hover:shadow-3xl hover:scale-105 transition-all duration-300 rounded-xl w-full md:w-auto"
               >
                 Get Started Free
                 <svg className="w-5 h-5 md:w-6 md:h-6 ml-2 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -542,7 +542,7 @@ export default function LandingPage() {
             <Button 
               onClick={() => user ? router.push('/home') : router.push('/auth')}
               size="lg" 
-              className="bg-palette-gold hover:bg-palette-gold/90 text-palette-navy font-semibold px-8 py-6 text-lg"
+              className="bg-palette-navy hover:bg-palette-navy/90 text-white font-semibold px-8 py-6 text-lg"
             >
               Start Free Trial
             </Button>

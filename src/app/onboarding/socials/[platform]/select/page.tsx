@@ -470,9 +470,9 @@ function OnboardingSocialAccountSelectContent() {
                 >
                   <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold transition-all ${
                     currentStep === step.number 
-                      ? 'bg-palette-gold text-palette-navy' 
+                      ? 'bg-white text-palette-navy' 
                       : currentStep > step.number
-                      ? 'bg-palette-gold/30 text-palette-gold'
+                      ? 'bg-white/30 text-white'
                       : 'bg-white/10 text-white/50'
                   }`}>
                     {step.number}

@@ -373,7 +373,7 @@ export default function CampaignDetailsPage() {
   }
 
   return (
-    <div className="flex-1 overflow-auto bg-white">
+    <div className="flex-1 overflow-auto bg-[#f5f6f8]">
       <div className="max-w-[1600px] mx-auto p-6 md:p-8">
         {/* Header with Back Button */}
         <div className="mb-8">
@@ -450,7 +450,7 @@ export default function CampaignDetailsPage() {
                   onClick={() => {
                     router.push(`/workspace/${workspaceId}/campaigns/${campaignId}/review`)
                   }}
-                  className="bg-palette-gold hover:bg-palette-gold/90 text-palette-navy font-semibold"
+                  className="bg-palette-navy hover:bg-palette-navy/90 text-white font-semibold"
                 >
                   <Sparkles className="h-4 w-4 mr-2" />
                   View Campaign Review

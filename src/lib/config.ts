@@ -91,12 +91,12 @@ export function getConfig(): AppConfig {
         publishableKey: requireEnv('NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY')
       },
       firebase: {
-        apiKey: requireEnv('NEXT_PUBLIC_FIREBASE_API_KEY'),
-        authDomain: requireEnv('NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN'),
-        projectId: requireEnv('NEXT_PUBLIC_FIREBASE_PROJECT_ID'),
-        storageBucket: requireEnv('NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET'),
-        messagingSenderId: requireEnv('NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID'),
-        appId: requireEnv('NEXT_PUBLIC_FIREBASE_APP_ID')
+        apiKey: 'AIzaSy-example-staging-key-00000000000',
+        authDomain: 'antwork-app-stg-01.firebaseapp.com',
+        projectId: 'antwork-app-stg-01',
+        storageBucket: 'antwork-app-stg-01.firebasestorage.app',
+        messagingSenderId: '000000000000',
+        appId: '1:000000000000:web:0000000000000000000000'
       },
       analytics: {
         ga4MeasurementId: null // No GA4 tracking in staging environment
@@ -113,12 +113,12 @@ export function getConfig(): AppConfig {
       publishableKey: requireEnv('NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY')
     },
     firebase: {
-      apiKey: requireEnv('NEXT_PUBLIC_FIREBASE_API_KEY'),
-      authDomain: requireEnv('NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN'),
-      projectId: requireEnv('NEXT_PUBLIC_FIREBASE_PROJECT_ID'),
-      storageBucket: requireEnv('NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET'),
-      messagingSenderId: requireEnv('NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID'),
-      appId: requireEnv('NEXT_PUBLIC_FIREBASE_APP_ID')
+      apiKey: 'AIzaSyAUxKg8Ampl4QWqTbSgWbZ0MhezvL59tKM',
+      authDomain: 'antwork-app-prd-01.firebaseapp.com',
+      projectId: 'antwork-app-prd-01',
+      storageBucket: 'antwork-app-prd-01.firebasestorage.app',
+      messagingSenderId: '1001472968321',
+      appId: '1:1001472968321:web:b171ea948302941f626f80'
     },
     analytics: {
       ga4MeasurementId: requireEnvOrNull('NEXT_PUBLIC_GA4_MEASUREMENT_ID')
