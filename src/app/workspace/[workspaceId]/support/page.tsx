@@ -216,11 +216,11 @@ export default function SupportPage() {
                     <Button 
                       type="submit" 
                       disabled={isLoading}
-                      className="bg-gradient-to-r from-palette-gold to-yellow-400 hover:from-palette-gold/90 hover:to-yellow-400/90 text-palette-navy font-semibold h-11 px-8 shadow-md transition-all duration-200 hover:shadow-lg hover:-translate-y-0.5 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0"
+                      className="bg-palette-navy hover:bg-palette-navy/90 text-white font-semibold h-11 px-8 shadow-md transition-all duration-200 hover:shadow-lg hover:-translate-y-0.5 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0"
                     >
                       {isLoading ? (
                         <span className="flex items-center gap-2">
-                          <span className="h-4 w-4 border-2 border-palette-navy border-t-transparent rounded-full animate-spin" />
+                          <span className="h-4 w-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
                           Submitting...
                         </span>
                       ) : 'Submit Support Request'}

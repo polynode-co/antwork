@@ -154,7 +154,11 @@ export function InviteMemberDialog({ workspaceId, onInviteSent }: InviteMemberDi
             >
               Cancel
             </Button>
-            <Button type="submit" disabled={loading}>
+            <Button 
+              type="submit" 
+              disabled={loading}
+              className="bg-palette-navy hover:bg-palette-navy/90 text-white"
+            >
               {loading ? 'Sending...' : 'Send Invitation'}
             </Button>
           </DialogFooter>

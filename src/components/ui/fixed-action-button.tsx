@@ -30,7 +30,7 @@ export function FixedActionButton({
         onClick={onClick}
         disabled={disabled || loading}
         className={cn(
-          "bg-gradient-to-r from-palette-gold to-yellow-400 hover:from-palette-gold/90 hover:to-yellow-400/90 text-palette-navy font-semibold shadow-2xl hover:shadow-3xl transition-all duration-200 px-6 py-6 text-lg rounded-full h-auto",
+          "bg-palette-navy hover:bg-palette-navy/90 text-white font-semibold shadow-2xl hover:shadow-3xl transition-all duration-200 px-6 py-6 text-lg rounded-full h-auto",
           className
         )}
         size="lg"

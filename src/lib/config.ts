@@ -65,7 +65,7 @@ export function getConfig(): AppConfig {
       projectId: requireEnv('NEXT_PUBLIC_PROJECT_ID', 'antwork-app-dev-01'),
       location: requireEnv('NEXT_PUBLIC_LOCATION', 'europe-west1'),
       stripe: {
-        publishableKey: requireEnv('NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY', 'pk_test_your_test_key_here')
+        publishableKey: requireEnv('NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY', 'pk_test_51SFFXAAwJiqMayH6mbMxQyA5kso0BAD6a25BeyCm2ykt1cxGakQOfnyqoldBNgOqG0uP7tXtsTGOMXucLka0jqb800KyldegY0')
       },
       firebase: {
         apiKey: requireEnv('NEXT_PUBLIC_FIREBASE_API_KEY', 'AIzaSyDivtzl7axF9euaGp9M-X4ZkCXlhI2diXQ'),
@@ -85,10 +85,10 @@ export function getConfig(): AppConfig {
   if (environment === 'stg') {
     return {
       environment: 'stg',
-      projectId: requireEnv('NEXT_PUBLIC_PROJECT_ID'),
-      location: requireEnv('NEXT_PUBLIC_LOCATION'),
+      projectId: requireEnv('NEXT_PUBLIC_PROJECT_ID', 'antwork-app-stg-01'),
+      location: requireEnv('NEXT_PUBLIC_LOCATION', 'europe-west1'),
       stripe: {
-        publishableKey: requireEnv('NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY')
+        publishableKey: requireEnv('NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY', 'pk_test_51SFFXAAwJiqMayH6mbMxQyA5kso0BAD6a25BeyCm2ykt1cxGakQOfnyqoldBNgOqG0uP7tXtsTGOMXucLka0jqb800KyldegY0')
       },
       firebase: {
         apiKey: 'AIzaSy-example-staging-key-00000000000',
@@ -107,10 +107,10 @@ export function getConfig(): AppConfig {
   // Production environment configuration
   return {
     environment: 'prd',
-    projectId: requireEnv('NEXT_PUBLIC_PROJECT_ID'),
-    location: requireEnv('NEXT_PUBLIC_LOCATION'),
+    projectId: requireEnv('NEXT_PUBLIC_PROJECT_ID', 'antwork-app-prd-01'),
+    location: requireEnv('NEXT_PUBLIC_LOCATION', 'europe-west1'),
     stripe: {
-      publishableKey: requireEnv('NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY')
+      publishableKey: requireEnv('NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY', 'pk_test_51SFFXAAwJiqMayH6mbMxQyA5kso0BAD6a25BeyCm2ykt1cxGakQOfnyqoldBNgOqG0uP7tXtsTGOMXucLka0jqb800KyldegY0')
     },
     firebase: {
       apiKey: 'AIzaSyAUxKg8Ampl4QWqTbSgWbZ0MhezvL59tKM',
