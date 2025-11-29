@@ -23,6 +23,7 @@ import {
 import { toast } from 'sonner';
 import { WorkspaceRole } from '@/types/database';
 import { CorporateButton } from '@/components/ui/corporate-button';
+import { Plus } from 'lucide-react';
 
 interface InviteMemberDialogProps {
   workspaceId: string;
@@ -98,6 +99,7 @@ export function InviteMemberDialog({ workspaceId, onInviteSent }: InviteMemberDi
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <CorporateButton>
+          <Plus className="h-4 w-4 mr-2" />
           Invite Member
         </CorporateButton>
       </DialogTrigger>

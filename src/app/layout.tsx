@@ -14,7 +14,7 @@ import { generatePageMetadata } from '@/lib/seo'
 
 const inter = Inter({ subsets: ['latin'] })
 
-const isDev = process.env.NEXT_PUBLIC_ENV === 'dev' || process.env.NODE_ENV === 'development';
+const isDev = process.env.NEXT_PUBLIC_ENV === 'dev' || process.env.NEXT_PUBLIC_ENV === 'stg' || process.env.NODE_ENV === 'development';
 
 export const metadata: Metadata = {
   ...generatePageMetadata({
