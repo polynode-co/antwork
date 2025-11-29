@@ -21,14 +21,14 @@ export async function GET(request: NextRequest) {
       console.error('Failed to decode state:', e);
     }
     const redirectUrl = workspaceId
-      ? `${process.env.NEXT_PUBLIC_APP_URL}/workspace/${workspaceId}/socials?error=youtube_auth_failed`
-      : `${process.env.NEXT_PUBLIC_APP_URL}/home?error=youtube_auth_failed`;
+      ? `${process.env.APP_URL}/workspace/${workspaceId}/socials?error=youtube_auth_failed`
+      : `${process.env.APP_URL}/home?error=youtube_auth_failed`;
     return NextResponse.redirect(redirectUrl);
   }
 
   if (!code || !state) {
     return NextResponse.redirect(
-      `${process.env.NEXT_PUBLIC_APP_URL}/home?error=missing_parameters`
+      `${process.env.APP_URL}/home?error=missing_parameters`
     );
   }
 
@@ -41,11 +41,11 @@ export async function GET(request: NextRequest) {
 
     const clientId = process.env.YOUTUBE_CLIENT_ID;
     const clientSecret = process.env.YOUTUBE_CLIENT_SECRET;
-    const redirectUri = `${process.env.NEXT_PUBLIC_APP_URL}/api/socials/youtube/callback`;
+    const redirectUri = `${process.env.APP_URL}/api/socials/youtube/callback`;
 
     if (!clientId || !clientSecret) {
       return NextResponse.redirect(
-        `${process.env.NEXT_PUBLIC_APP_URL}/workspace/${workspaceId}/socials?error=youtube_config_missing`
+        `${process.env.APP_URL}/workspace/${workspaceId}/socials?error=youtube_config_missing`
       );
     }
 
@@ -68,7 +68,7 @@ export async function GET(request: NextRequest) {
       const errorData = await tokenResponse.text();
       console.error('YouTube token exchange failed:', errorData);
       return NextResponse.redirect(
-        `${process.env.NEXT_PUBLIC_APP_URL}/workspace/${workspaceId}/socials?error=token_exchange_failed`
+        `${process.env.APP_URL}/workspace/${workspaceId}/socials?error=token_exchange_failed`
       );
     }
 
@@ -89,7 +89,7 @@ export async function GET(request: NextRequest) {
       const errorText = await channelResponse.text();
       console.error('Failed to fetch YouTube channel:', errorText);
       return NextResponse.redirect(
-        `${process.env.NEXT_PUBLIC_APP_URL}/workspace/${workspaceId}/socials?error=channel_fetch_failed`
+        `${process.env.APP_URL}/workspace/${workspaceId}/socials?error=channel_fetch_failed`
       );
     }
 
@@ -97,7 +97,7 @@ export async function GET(request: NextRequest) {
     
     if (!channelData.items || channelData.items.length === 0) {
       return NextResponse.redirect(
-        `${process.env.NEXT_PUBLIC_APP_URL}/workspace/${workspaceId}/socials?error=no_channel_found`
+        `${process.env.APP_URL}/workspace/${workspaceId}/socials?error=no_channel_found`
       );
     }
 
@@ -146,7 +146,7 @@ export async function GET(request: NextRequest) {
     const redirectPath = isOnboarding
       ? `/onboarding/socials/youtube/select?sessionId=${sessionId}`
       : `/workspace/${workspaceId}/socials/youtube/select?sessionId=${sessionId}`;
-    return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}${redirectPath}`);
+    return NextResponse.redirect(`${process.env.APP_URL}${redirectPath}`);
   } catch (error) {
     console.error('Error in YouTube OAuth callback:', error);
     let workspaceId = '';
@@ -170,10 +170,10 @@ export async function GET(request: NextRequest) {
     }
     
     const redirectUrl = isOnboarding
-      ? `${process.env.NEXT_PUBLIC_APP_URL}/onboarding?error=connection_failed`
+      ? `${process.env.APP_URL}/onboarding?error=connection_failed`
       : workspaceId
-        ? `${process.env.NEXT_PUBLIC_APP_URL}/workspace/${workspaceId}/socials?error=connection_failed`
-        : `${process.env.NEXT_PUBLIC_APP_URL}/home?error=connection_failed`;
+        ? `${process.env.APP_URL}/workspace/${workspaceId}/socials?error=connection_failed`
+        : `${process.env.APP_URL}/home?error=connection_failed`;
     return NextResponse.redirect(redirectUrl);
   }
 }

@@ -26,7 +26,7 @@ export async function POST(request: NextRequest) {
     // Create customer portal session with custom configuration
     const sessionParams: Stripe.BillingPortal.SessionCreateParams = {
       customer: customerId,
-      return_url: returnUrl || `${process.env.NEXT_PUBLIC_APP_URL}/billing`,
+      return_url: returnUrl || `${process.env.APP_URL}/billing`,
     };
 
     // Use custom configuration if available

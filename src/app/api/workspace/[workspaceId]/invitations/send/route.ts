@@ -107,7 +107,7 @@ export async function POST(
     const invitationRef = await adminDb.collection('workspace_invitations').add(invitationData);
 
     // Send invitation email
-    const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
+    const baseUrl = process.env.APP_URL || 'http://localhost:3000';
     await EmailService.sendWorkspaceInvitation({
       invitedEmail: invitedEmail.toLowerCase(),
       invitedByName: invitationData.invitedByName,

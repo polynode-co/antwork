@@ -22,14 +22,14 @@ export async function GET(request: NextRequest) {
       console.error('Failed to decode state:', e);
     }
     const redirectUrl = workspaceId 
-      ? `${process.env.NEXT_PUBLIC_APP_URL}/workspace/${workspaceId}/socials?error=linkedin_auth_failed`
-      : `${process.env.NEXT_PUBLIC_APP_URL}/home?error=linkedin_auth_failed`;
+      ? `${process.env.APP_URL}/workspace/${workspaceId}/socials?error=linkedin_auth_failed`
+      : `${process.env.APP_URL}/home?error=linkedin_auth_failed`;
     return NextResponse.redirect(redirectUrl);
   }
 
   if (!code || !state) {
     return NextResponse.redirect(
-      `${process.env.NEXT_PUBLIC_APP_URL}/home?error=missing_parameters`
+      `${process.env.APP_URL}/home?error=missing_parameters`
     );
   }
 
@@ -51,7 +51,7 @@ export async function GET(request: NextRequest) {
         code,
         client_id: process.env.LINKEDIN_CLIENT_ID || '',
         client_secret: process.env.LINKEDIN_CLIENT_SECRET || '',
-        redirect_uri: `${process.env.NEXT_PUBLIC_APP_URL}/api/socials/linkedin/callback`,
+        redirect_uri: `${process.env.APP_URL}/api/socials/linkedin/callback`,
       }),
     });
 
@@ -59,7 +59,7 @@ export async function GET(request: NextRequest) {
       const errorData = await tokenResponse.text();
       console.error('LinkedIn token exchange failed:', errorData);
       return NextResponse.redirect(
-        `${process.env.NEXT_PUBLIC_APP_URL}/home?error=token_exchange_failed`
+        `${process.env.APP_URL}/home?error=token_exchange_failed`
       );
     }
 
@@ -77,7 +77,7 @@ export async function GET(request: NextRequest) {
     if (!profileResponse.ok) {
       console.error('Failed to fetch LinkedIn profile');
       return NextResponse.redirect(
-        `${process.env.NEXT_PUBLIC_APP_URL}/home?error=profile_fetch_failed`
+        `${process.env.APP_URL}/home?error=profile_fetch_failed`
       );
     }
 
@@ -249,7 +249,7 @@ export async function GET(request: NextRequest) {
     const redirectPath = isOnboarding
       ? `/onboarding/socials/linkedin/select?sessionId=${sessionId}`
       : `/workspace/${workspaceId}/socials/linkedin/select?sessionId=${sessionId}`;
-    return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}${redirectPath}`);
+    return NextResponse.redirect(`${process.env.APP_URL}${redirectPath}`);
   } catch (error) {
     console.error('Error in LinkedIn OAuth callback:', error);
     // Try to extract workspaceId from state for better error redirect
@@ -274,10 +274,10 @@ export async function GET(request: NextRequest) {
     }
     
     const redirectUrl = isOnboarding
-      ? `${process.env.NEXT_PUBLIC_APP_URL}/onboarding?error=connection_failed`
+      ? `${process.env.APP_URL}/onboarding?error=connection_failed`
       : workspaceId 
-        ? `${process.env.NEXT_PUBLIC_APP_URL}/workspace/${workspaceId}/socials?error=connection_failed`
-        : `${process.env.NEXT_PUBLIC_APP_URL}/home?error=connection_failed`;
+        ? `${process.env.APP_URL}/workspace/${workspaceId}/socials?error=connection_failed`
+        : `${process.env.APP_URL}/home?error=connection_failed`;
     return NextResponse.redirect(redirectUrl);
   }
 }

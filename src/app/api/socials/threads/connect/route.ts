@@ -44,7 +44,7 @@ export async function GET(request: NextRequest) {
           .get();
 
         if (activeAccountsSnapshot.size >= 5) {
-          const redirectUrl = `${process.env.NEXT_PUBLIC_APP_URL}/onboarding?error=account_limit_reached`;
+          const redirectUrl = `${process.env.APP_URL}/onboarding?error=account_limit_reached`;
           return NextResponse.redirect(redirectUrl);
         }
       } catch (error) {
@@ -54,7 +54,7 @@ export async function GET(request: NextRequest) {
     }
 
     const threadsClientId = process.env.THREADS_CLIENT_ID;
-    const redirectUri = `${process.env.NEXT_PUBLIC_APP_URL}/api/socials/threads/callback`;
+    const redirectUri = `${process.env.APP_URL}/api/socials/threads/callback`;
     
     if (!threadsClientId) {
       return NextResponse.json(

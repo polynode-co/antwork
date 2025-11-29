@@ -69,10 +69,10 @@ export async function GET(request: NextRequest) {
       
       // Redirect with a more specific error that suggests the workaround
       const redirectUrl = isOnboarding
-        ? `${process.env.NEXT_PUBLIC_APP_URL}/onboarding?error=facebook_invalid_scope`
+        ? `${process.env.APP_URL}/onboarding?error=facebook_invalid_scope`
         : workspaceId 
-          ? `${process.env.NEXT_PUBLIC_APP_URL}/workspace/${workspaceId}/socials?error=facebook_invalid_scope`
-          : `${process.env.NEXT_PUBLIC_APP_URL}/home?error=facebook_invalid_scope`;
+          ? `${process.env.APP_URL}/workspace/${workspaceId}/socials?error=facebook_invalid_scope`
+          : `${process.env.APP_URL}/home?error=facebook_invalid_scope`;
       
       return NextResponse.redirect(redirectUrl);
     }
@@ -109,17 +109,17 @@ export async function GET(request: NextRequest) {
     }
     
     const redirectUrl = isOnboarding
-      ? `${process.env.NEXT_PUBLIC_APP_URL}/onboarding?error=${redirectErrorCode}`
+      ? `${process.env.APP_URL}/onboarding?error=${redirectErrorCode}`
       : workspaceId 
-        ? `${process.env.NEXT_PUBLIC_APP_URL}/workspace/${workspaceId}/socials?error=${redirectErrorCode}`
-        : `${process.env.NEXT_PUBLIC_APP_URL}/home?error=${redirectErrorCode}`;
+        ? `${process.env.APP_URL}/workspace/${workspaceId}/socials?error=${redirectErrorCode}`
+        : `${process.env.APP_URL}/home?error=${redirectErrorCode}`;
     
     return NextResponse.redirect(redirectUrl);
   }
 
   if (!code || !state) {
     return NextResponse.redirect(
-      `${process.env.NEXT_PUBLIC_APP_URL}/home?error=facebook_auth_failed`
+      `${process.env.APP_URL}/home?error=facebook_auth_failed`
     );
   }
 
@@ -134,7 +134,7 @@ export async function GET(request: NextRequest) {
 
     const clientId = process.env.FACEBOOK_CLIENT_ID;
     const clientSecret = process.env.FACEBOOK_CLIENT_SECRET;
-    const redirectUri = `${process.env.NEXT_PUBLIC_APP_URL}/api/socials/facebook/callback`;
+    const redirectUri = `${process.env.APP_URL}/api/socials/facebook/callback`;
 
     if (!clientId || !clientSecret) {
       throw new Error('Facebook credentials not configured');
@@ -272,7 +272,7 @@ export async function GET(request: NextRequest) {
     const redirectPath = isOnboarding
       ? `/onboarding/socials/facebook/select?sessionId=${sessionId}`
       : `/workspace/${workspaceId}/socials/facebook/select?sessionId=${sessionId}`;
-    return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}${redirectPath}`);
+    return NextResponse.redirect(`${process.env.APP_URL}${redirectPath}`);
   } catch (error) {
     console.error('Error in Facebook OAuth callback:', error);
     // Try to extract workspaceId from state for better error redirect
@@ -297,10 +297,10 @@ export async function GET(request: NextRequest) {
     }
     
     const redirectUrl = isOnboarding
-      ? `${process.env.NEXT_PUBLIC_APP_URL}/onboarding?error=connection_failed`
+      ? `${process.env.APP_URL}/onboarding?error=connection_failed`
       : workspaceId 
-        ? `${process.env.NEXT_PUBLIC_APP_URL}/workspace/${workspaceId}/socials?error=connection_failed`
-        : `${process.env.NEXT_PUBLIC_APP_URL}/home?error=connection_failed`;
+        ? `${process.env.APP_URL}/workspace/${workspaceId}/socials?error=connection_failed`
+        : `${process.env.APP_URL}/home?error=connection_failed`;
     return NextResponse.redirect(redirectUrl);
   }
 }

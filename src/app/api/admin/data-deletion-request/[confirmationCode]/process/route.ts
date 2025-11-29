@@ -183,7 +183,7 @@ export async function POST(
         displayName = email.split('@')[0] || 'there';
       }
 
-      const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://antwork.io';
+      const appUrl = process.env.APP_URL || 'https://antwork.io';
       const statusUrl = `${appUrl}/data-deletion-status?id=${confirmationCode}`;
 
       await EmailService.sendDataDeletionConfirmation({
