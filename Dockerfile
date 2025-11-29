@@ -50,6 +50,14 @@ ENV NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET=$NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET
 ENV NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID=$NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID
 ENV NEXT_PUBLIC_FIREBASE_APP_ID=$NEXT_PUBLIC_FIREBASE_APP_ID
 
+# Debug: Print key environment variables for troubleshooting build issues
+# This helps verify that build args are being passed correctly
+RUN echo "🔍 Build Debug Info:" && \
+    echo "  NEXT_PUBLIC_ENV=${NEXT_PUBLIC_ENV}" && \
+    echo "  NEXT_PUBLIC_PROJECT_ID=${NEXT_PUBLIC_PROJECT_ID}" && \
+    echo "  NEXT_PUBLIC_FIREBASE_PROJECT_ID=${NEXT_PUBLIC_FIREBASE_PROJECT_ID}" && \
+    echo "  NEXT_PUBLIC_FIREBASE_API_KEY=${NEXT_PUBLIC_FIREBASE_API_KEY:0:20}..." || true
+
 # Validate environment variables before building
 # This will fail fast if any required NEXT_PUBLIC_* variables are missing
 RUN node scripts/validate-env-vars.js
