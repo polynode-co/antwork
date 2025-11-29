@@ -1,5 +1,4 @@
 import { ButtonHTMLAttributes, forwardRef } from 'react';
-import Image from 'next/image';
 import { cn } from '@/lib/utils';
 
 interface CorporateButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -29,16 +28,7 @@ export const CorporateButton = forwardRef<HTMLButtonElement, CorporateButtonProp
             <span className="animate-spin">⏳</span>
           </>
         ) : (
-          <>
-            {children}
-            <Image 
-              src="/logo.svg" 
-              alt="Antwork Logo" 
-              width={16} 
-              height={16}
-              className="object-contain"
-            />
-          </>
+          children
         )}
       </button>
     );
