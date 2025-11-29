@@ -1,6 +1,6 @@
 // Environment configuration for the app
 export interface AppConfig {
-  environment: 'dev' | 'prd';
+  environment: 'dev' | 'stg' | 'prd';
   projectId: string;
   location: string;
   stripe: {
@@ -19,25 +19,51 @@ export interface AppConfig {
   };
 }
 
+// Check if we're in local development (not in production build)
+// In Next.js, NODE_ENV is 'development' when running `npm run dev`
+const isLocalDevelopment = process.env.NODE_ENV === 'development';
+
+function requireEnv(name: string, fallback?: string): string {
+  const value = process.env[name];
+  if (!value) {
+    // In local development, allow fallbacks; in production/staging, fail fast
+    if (isLocalDevelopment && fallback !== undefined) {
+      console.warn(`⚠️  Missing ${name}, using fallback value for local development`);
+      return fallback;
+    }
+    throw new Error(`Missing required environment variable: ${name}`);
+  }
+  return value;
+}
+
+function requireEnvOrNull(name: string): string | null {
+  return process.env[name] || null;
+}
+
 export function getConfig(): AppConfig {
-  const environment = (process.env.NEXT_PUBLIC_ENV || 'dev') as 'dev' | 'prd';
+  // In local development, default to 'dev' if not set
+  const environment = (process.env.NEXT_PUBLIC_ENV || (isLocalDevelopment ? 'dev' : undefined)) as 'dev' | 'stg' | 'prd';
+  
+  if (!environment || !['dev', 'stg', 'prd'].includes(environment)) {
+    throw new Error(`Invalid NEXT_PUBLIC_ENV: ${environment}. Must be 'dev', 'stg', or 'prd'`);
+  }
   
   // Development environment configuration
   if (environment === 'dev') {
     return {
       environment: 'dev',
-      projectId: process.env.NEXT_PUBLIC_PROJECT_ID || 'antwork-app-dev-01',
-      location: process.env.NEXT_PUBLIC_LOCATION || 'europe-west1',
+      projectId: requireEnv('NEXT_PUBLIC_PROJECT_ID', 'antwork-app-dev-01'),
+      location: requireEnv('NEXT_PUBLIC_LOCATION', 'europe-west1'),
       stripe: {
-        publishableKey: process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY || 'pk_test_your_test_key_here'
+        publishableKey: requireEnv('NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY', 'pk_test_your_test_key_here')
       },
       firebase: {
-        apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY || "AIzaSyDivtzl7axF9euaGp9M-X4ZkCXlhI2diXQ",
-        authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN || "antwork-app-dev-01.firebaseapp.com",
-        projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || "antwork-app-dev-01",
-        storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET || "antwork-app-dev-01.firebasestorage.app",
-        messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID || "560462232595",
-        appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID || "1:560462232595:web:a6cfb89cadfe0ac30453e6"
+        apiKey: requireEnv('NEXT_PUBLIC_FIREBASE_API_KEY', 'AIzaSyDivtzl7axF9euaGp9M-X4ZkCXlhI2diXQ'),
+        authDomain: requireEnv('NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN', 'antwork-app-dev-01.firebaseapp.com'),
+        projectId: requireEnv('NEXT_PUBLIC_FIREBASE_PROJECT_ID', 'antwork-app-dev-01'),
+        storageBucket: requireEnv('NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET', 'antwork-app-dev-01.firebasestorage.app'),
+        messagingSenderId: requireEnv('NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID', '560462232595'),
+        appId: requireEnv('NEXT_PUBLIC_FIREBASE_APP_ID', '1:560462232595:web:a6cfb89cadfe0ac30453e6')
       },
       analytics: {
         ga4MeasurementId: null // No GA4 tracking in dev environment
@@ -45,24 +71,47 @@ export function getConfig(): AppConfig {
     };
   }
   
+  // Staging environment configuration
+  if (environment === 'stg') {
+    return {
+      environment: 'stg',
+      projectId: requireEnv('NEXT_PUBLIC_PROJECT_ID'),
+      location: requireEnv('NEXT_PUBLIC_LOCATION'),
+      stripe: {
+        publishableKey: requireEnv('NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY')
+      },
+      firebase: {
+        apiKey: requireEnv('NEXT_PUBLIC_FIREBASE_API_KEY'),
+        authDomain: requireEnv('NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN'),
+        projectId: requireEnv('NEXT_PUBLIC_FIREBASE_PROJECT_ID'),
+        storageBucket: requireEnv('NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET'),
+        messagingSenderId: requireEnv('NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID'),
+        appId: requireEnv('NEXT_PUBLIC_FIREBASE_APP_ID')
+      },
+      analytics: {
+        ga4MeasurementId: null // No GA4 tracking in staging environment
+      }
+    };
+  }
+  
   // Production environment configuration
   return {
     environment: 'prd',
-    projectId: process.env.NEXT_PUBLIC_PROJECT_ID || 'antwork-app-prd-01',
-    location: process.env.NEXT_PUBLIC_LOCATION || 'europe-west1', 
+    projectId: requireEnv('NEXT_PUBLIC_PROJECT_ID'),
+    location: requireEnv('NEXT_PUBLIC_LOCATION'),
     stripe: {
-      publishableKey: process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY || 'pk_live_your_live_key_here'
+      publishableKey: requireEnv('NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY')
     },
     firebase: {
-      apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY || "AIzaSyAUxKg8Ampl4QWqTbSgWbZ0MhezvL59tKM",
-      authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN || "antwork-app-prd-01.firebaseapp.com",
-      projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || "antwork-app-prd-01",
-      storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET || "antwork-app-prd-01.firebasestorage.app",
-      messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID || "1001472968321",
-      appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID || "1:1001472968321:web:b171ea948302941f626f80"
+      apiKey: requireEnv('NEXT_PUBLIC_FIREBASE_API_KEY'),
+      authDomain: requireEnv('NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN'),
+      projectId: requireEnv('NEXT_PUBLIC_FIREBASE_PROJECT_ID'),
+      storageBucket: requireEnv('NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET'),
+      messagingSenderId: requireEnv('NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID'),
+      appId: requireEnv('NEXT_PUBLIC_FIREBASE_APP_ID')
     },
     analytics: {
-      ga4MeasurementId: process.env.NEXT_PUBLIC_GA4_MEASUREMENT_ID || null
+      ga4MeasurementId: requireEnvOrNull('NEXT_PUBLIC_GA4_MEASUREMENT_ID')
     }
   };
 } 

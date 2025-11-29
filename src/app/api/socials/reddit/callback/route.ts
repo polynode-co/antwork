@@ -21,13 +21,13 @@ export async function GET(request: NextRequest) {
       console.error('Failed to decode state:', e);
     }
     const redirectUrl = workspaceId 
-      ? `${process.env.NEXT_PUBLIC_APP_URL}/workspace/${workspaceId}/socials?error=reddit_auth_failed`
-      : `${process.env.NEXT_PUBLIC_APP_URL}/home?error=reddit_auth_failed`;
+      ? `${process.env.APP_URL}/workspace/${workspaceId}/socials?error=reddit_auth_failed`
+      : `${process.env.APP_URL}/home?error=reddit_auth_failed`;
     return NextResponse.redirect(redirectUrl);
   }
 
   if (!code || !state) {
-    return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/home?error=missing_parameters`)
+    return NextResponse.redirect(`${process.env.APP_URL}/home?error=missing_parameters`)
   }
 
   try {
@@ -40,7 +40,7 @@ export async function GET(request: NextRequest) {
 
     const clientId = process.env.REDDIT_CLIENT_ID
     const clientSecret = process.env.REDDIT_CLIENT_SECRET
-    const redirectUri = `${process.env.NEXT_PUBLIC_APP_URL}/api/socials/reddit/callback`
+    const redirectUri = `${process.env.APP_URL}/api/socials/reddit/callback`
 
     if (!clientId || !clientSecret) {
       throw new Error('Reddit client configuration missing')
@@ -67,7 +67,7 @@ export async function GET(request: NextRequest) {
     if (!tokenResp.ok) {
       const txt = await tokenResp.text()
       console.error('Reddit token exchange failed', txt)
-      return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/workspace/${workspaceId}/socials?error=token_exchange_failed`)
+      return NextResponse.redirect(`${process.env.APP_URL}/workspace/${workspaceId}/socials?error=token_exchange_failed`)
     }
 
     const tokenData = await tokenResp.json() as {
@@ -88,7 +88,7 @@ export async function GET(request: NextRequest) {
     if (!meResp.ok) {
       const t = await meResp.text()
       console.error('Reddit /api/v1/me failed', t)
-      return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/workspace/${workspaceId}/socials?error=profile_fetch_failed`)
+      return NextResponse.redirect(`${process.env.APP_URL}/workspace/${workspaceId}/socials?error=profile_fetch_failed`)
     }
     const me = await meResp.json() as { 
       id: string
@@ -148,7 +148,7 @@ export async function GET(request: NextRequest) {
       } catch (error) {
         const errorMessage = error instanceof Error ? error.message : 'Social account limit reached';
         return NextResponse.redirect(
-          `${process.env.NEXT_PUBLIC_APP_URL}/workspace/${workspaceId}/socials?error=${encodeURIComponent(errorMessage)}`
+          `${process.env.APP_URL}/workspace/${workspaceId}/socials?error=${encodeURIComponent(errorMessage)}`
         );
       }
       
@@ -175,7 +175,7 @@ export async function GET(request: NextRequest) {
     const redirectPath = stateData.onboarding 
       ? `/onboarding?success=reddit_connected`
       : `/workspace/${workspaceId}/socials?success=reddit_connected`;
-    return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}${redirectPath}`)
+    return NextResponse.redirect(`${process.env.APP_URL}${redirectPath}`)
   } catch (e) {
     console.error('Error in Reddit OAuth callback:', e)
     // Try to extract workspaceId from state for better error redirect
@@ -189,8 +189,8 @@ export async function GET(request: NextRequest) {
       console.error('Failed to decode state in error handler:', err);
     }
     const redirectUrl = workspaceId 
-      ? `${process.env.NEXT_PUBLIC_APP_URL}/workspace/${workspaceId}/socials?error=connection_failed`
-      : `${process.env.NEXT_PUBLIC_APP_URL}/home?error=connection_failed`;
+      ? `${process.env.APP_URL}/workspace/${workspaceId}/socials?error=connection_failed`
+      : `${process.env.APP_URL}/home?error=connection_failed`;
     return NextResponse.redirect(redirectUrl);
   }
 }

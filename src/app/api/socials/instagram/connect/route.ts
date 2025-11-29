@@ -26,7 +26,7 @@ export async function GET(request: NextRequest) {
         .get();
 
       if (activeAccountsSnapshot.size >= 5) {
-        const redirectUrl = `${process.env.NEXT_PUBLIC_APP_URL}/onboarding?error=account_limit_reached`;
+        const redirectUrl = `${process.env.APP_URL}/onboarding?error=account_limit_reached`;
         return NextResponse.redirect(redirectUrl);
       }
     } catch (error) {
@@ -38,7 +38,7 @@ export async function GET(request: NextRequest) {
   // Use Instagram App ID if configured, otherwise fall back to Facebook Client ID
   // Both work since Instagram uses Meta's OAuth system
   const clientId = process.env.INSTAGRAM_CLIENT_ID || process.env.FACEBOOK_CLIENT_ID;
-  const redirectUri = `${process.env.NEXT_PUBLIC_APP_URL}/api/socials/instagram/callback`;
+  const redirectUri = `${process.env.APP_URL}/api/socials/instagram/callback`;
   
   if (!clientId) {
     return NextResponse.json(

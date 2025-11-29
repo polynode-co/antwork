@@ -26,7 +26,7 @@ export async function GET(request: NextRequest) {
         .get();
 
       if (activeAccountsSnapshot.size >= 5) {
-        const redirectUrl = `${process.env.NEXT_PUBLIC_APP_URL}/onboarding?error=account_limit_reached`;
+        const redirectUrl = `${process.env.APP_URL}/onboarding?error=account_limit_reached`;
         return NextResponse.redirect(redirectUrl);
       }
     } catch (error) {
@@ -36,12 +36,12 @@ export async function GET(request: NextRequest) {
   }
 
   const clientId = process.env.TIKTOK_CLIENT_ID;
-  const redirectUri = `${process.env.NEXT_PUBLIC_APP_URL}/api/socials/tiktok/callback`;
+  const redirectUri = `${process.env.APP_URL}/api/socials/tiktok/callback`;
 
   if (!clientId || !redirectUri) {
     const redirectUrl = workspaceId
-      ? `${process.env.NEXT_PUBLIC_APP_URL}/workspace/${workspaceId}/socials?error=tiktok_config_missing`
-      : `${process.env.NEXT_PUBLIC_APP_URL}/home?error=tiktok_config_missing`;
+      ? `${process.env.APP_URL}/workspace/${workspaceId}/socials?error=tiktok_config_missing`
+      : `${process.env.APP_URL}/home?error=tiktok_config_missing`;
     return NextResponse.redirect(redirectUrl);
   }
 

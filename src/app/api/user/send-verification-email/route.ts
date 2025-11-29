@@ -57,7 +57,7 @@ export async function POST(request: NextRequest) {
 
     // Generate email verification link using Firebase Admin SDK
     const adminAuth = getAdminAuth();
-    const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://antwork.io';
+    const appUrl = process.env.APP_URL || 'https://antwork.io';
     
     const actionCodeSettings = {
       url: `${appUrl}/login?verified=true`,

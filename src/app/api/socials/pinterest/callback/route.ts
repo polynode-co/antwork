@@ -22,14 +22,14 @@ export async function GET(request: NextRequest) {
       console.error('Failed to decode state:', e);
     }
     const redirectUrl = workspaceId
-      ? `${process.env.NEXT_PUBLIC_APP_URL}/workspace/${workspaceId}/socials?error=pinterest_auth_failed`
-      : `${process.env.NEXT_PUBLIC_APP_URL}/home?error=pinterest_auth_failed`;
+      ? `${process.env.APP_URL}/workspace/${workspaceId}/socials?error=pinterest_auth_failed`
+      : `${process.env.APP_URL}/home?error=pinterest_auth_failed`;
     return NextResponse.redirect(redirectUrl);
   }
 
   if (!code || !state) {
     return NextResponse.redirect(
-      `${process.env.NEXT_PUBLIC_APP_URL}/home?error=missing_parameters`
+      `${process.env.APP_URL}/home?error=missing_parameters`
     );
   }
 
@@ -42,11 +42,11 @@ export async function GET(request: NextRequest) {
 
     const clientId = process.env.PINTEREST_CLIENT_ID;
     const clientSecret = process.env.PINTEREST_CLIENT_SECRET;
-    const redirectUri = `${process.env.NEXT_PUBLIC_APP_URL}/api/socials/pinterest/callback`;
+    const redirectUri = `${process.env.APP_URL}/api/socials/pinterest/callback`;
 
     if (!clientId || !clientSecret) {
       return NextResponse.redirect(
-        `${process.env.NEXT_PUBLIC_APP_URL}/workspace/${workspaceId}/socials?error=pinterest_config_missing`
+        `${process.env.APP_URL}/workspace/${workspaceId}/socials?error=pinterest_config_missing`
       );
     }
 
@@ -81,7 +81,7 @@ export async function GET(request: NextRequest) {
         redirectUri: redirectUri,
       });
       return NextResponse.redirect(
-        `${process.env.NEXT_PUBLIC_APP_URL}/workspace/${workspaceId}/socials?error=token_exchange_failed`
+        `${process.env.APP_URL}/workspace/${workspaceId}/socials?error=token_exchange_failed`
       );
     }
 
@@ -94,7 +94,7 @@ export async function GET(request: NextRequest) {
     if (!access_token) {
       console.error('No access token in Pinterest response:', tokenData);
       return NextResponse.redirect(
-        `${process.env.NEXT_PUBLIC_APP_URL}/workspace/${workspaceId}/socials?error=no_access_token`
+        `${process.env.APP_URL}/workspace/${workspaceId}/socials?error=no_access_token`
       );
     }
 
@@ -124,7 +124,7 @@ export async function GET(request: NextRequest) {
       const errorText = await userResponse.text();
       console.error('Failed to fetch Pinterest user info:', errorText);
       return NextResponse.redirect(
-        `${process.env.NEXT_PUBLIC_APP_URL}/workspace/${workspaceId}/socials?error=user_info_fetch_failed`
+        `${process.env.APP_URL}/workspace/${workspaceId}/socials?error=user_info_fetch_failed`
       );
     }
 
@@ -267,7 +267,7 @@ export async function GET(request: NextRequest) {
       } catch (error) {
         const errorMessage = error instanceof Error ? error.message : 'Social account limit reached';
         return NextResponse.redirect(
-          `${process.env.NEXT_PUBLIC_APP_URL}/workspace/${workspaceId}/socials?error=${encodeURIComponent(errorMessage)}`
+          `${process.env.APP_URL}/workspace/${workspaceId}/socials?error=${encodeURIComponent(errorMessage)}`
         );
       }
 
@@ -296,7 +296,7 @@ export async function GET(request: NextRequest) {
     const redirectPath = onboarding
       ? `/onboarding?success=pinterest_connected`
       : `/workspace/${workspaceId}/socials?success=pinterest_connected`;
-    return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}${redirectPath}`);
+    return NextResponse.redirect(`${process.env.APP_URL}${redirectPath}`);
   } catch (error) {
     console.error('Error in Pinterest OAuth callback:', error);
     let workspaceId = '';
@@ -309,8 +309,8 @@ export async function GET(request: NextRequest) {
       console.error('Failed to decode state in error handler:', err);
     }
     const redirectUrl = workspaceId
-      ? `${process.env.NEXT_PUBLIC_APP_URL}/workspace/${workspaceId}/socials?error=connection_failed`
-      : `${process.env.NEXT_PUBLIC_APP_URL}/home?error=connection_failed`;
+      ? `${process.env.APP_URL}/workspace/${workspaceId}/socials?error=connection_failed`
+      : `${process.env.APP_URL}/home?error=connection_failed`;
     return NextResponse.redirect(redirectUrl);
   }
 }

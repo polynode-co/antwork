@@ -17,13 +17,13 @@ export async function GET(request: NextRequest) {
     const searchParams = request.nextUrl.searchParams;
     const token = searchParams.get('token');
 
-    // Use NEXT_PUBLIC_APP_URL for redirects to ensure consistency
+    // Use APP_URL for redirects to ensure consistency
     // Falls back to request origin if env var is not set
     // This ensures redirects use the same domain as the email links
     let origin: string;
-    if (process.env.NEXT_PUBLIC_APP_URL) {
+    if (process.env.APP_URL) {
       try {
-        origin = new URL(process.env.NEXT_PUBLIC_APP_URL).origin;
+        origin = new URL(process.env.APP_URL).origin;
       } catch {
         // If URL parsing fails, use request origin
         origin = request.nextUrl.origin;
@@ -196,11 +196,11 @@ export async function GET(request: NextRequest) {
 
   } catch (error) {
     console.error('Error verifying data deletion request:', error);
-    // Use NEXT_PUBLIC_APP_URL for redirects to ensure consistency
+    // Use APP_URL for redirects to ensure consistency
     let origin: string;
-    if (process.env.NEXT_PUBLIC_APP_URL) {
+    if (process.env.APP_URL) {
       try {
-        origin = new URL(process.env.NEXT_PUBLIC_APP_URL).origin;
+        origin = new URL(process.env.APP_URL).origin;
       } catch {
         origin = request.nextUrl.origin;
       }

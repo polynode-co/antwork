@@ -60,13 +60,13 @@ export async function GET(request: NextRequest) {
         console.error('Failed to decode state:', e);
       }
       const redirectUrl = workspaceId 
-        ? `${process.env.NEXT_PUBLIC_APP_URL}/workspace/${workspaceId}/socials?error=threads_auth_failed`
-        : `${process.env.NEXT_PUBLIC_APP_URL}/home?error=threads_auth_failed`;
+        ? `${process.env.APP_URL}/workspace/${workspaceId}/socials?error=threads_auth_failed`
+        : `${process.env.APP_URL}/home?error=threads_auth_failed`;
       return NextResponse.redirect(redirectUrl);
     }
 
     if (!code || !state) {
-      return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/home?error=threads_auth_invalid`);
+      return NextResponse.redirect(`${process.env.APP_URL}/home?error=threads_auth_invalid`);
     }
 
     // Decode and validate state
@@ -75,14 +75,14 @@ export async function GET(request: NextRequest) {
       stateData = JSON.parse(Buffer.from(state, 'base64').toString());
     } catch (error) {
       console.error('Invalid state parameter:', error);
-      return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/home?error=threads_auth_invalid`);
+      return NextResponse.redirect(`${process.env.APP_URL}/home?error=threads_auth_invalid`);
     }
 
     const { userId, workspaceId } = stateData;
     
     if (!userId || !workspaceId) {
       console.error('Missing userId or workspaceId in state');
-      return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/workspace/${workspaceId || ''}/socials?error=threads_auth_invalid`);
+      return NextResponse.redirect(`${process.env.APP_URL}/workspace/${workspaceId || ''}/socials?error=threads_auth_invalid`);
     }
 
     // Exchange code for access token
@@ -90,7 +90,7 @@ export async function GET(request: NextRequest) {
     
     if (!tokenResponse.access_token) {
       console.error('Failed to get access token from Threads');
-      return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/workspace/${workspaceId}/socials?error=threads_auth_failed`);
+      return NextResponse.redirect(`${process.env.APP_URL}/workspace/${workspaceId}/socials?error=threads_auth_failed`);
     }
 
     // Get user profile from Threads
@@ -98,7 +98,7 @@ export async function GET(request: NextRequest) {
     
     if (!profileResponse.id) {
       console.error('Failed to get Threads profile');
-      return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/workspace/${workspaceId}/socials?error=threads_auth_failed`);
+      return NextResponse.redirect(`${process.env.APP_URL}/workspace/${workspaceId}/socials?error=threads_auth_failed`);
     }
 
     // Get app-scoped user ID for data deletion matching
@@ -121,7 +121,7 @@ export async function GET(request: NextRequest) {
     const redirectPath = stateData.onboarding 
       ? `/onboarding?success=threads_connected`
       : `/workspace/${workspaceId}/socials?success=threads_connected`;
-    return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}${redirectPath}`);
+    return NextResponse.redirect(`${process.env.APP_URL}${redirectPath}`);
 
   } catch (error) {
     console.error('Threads OAuth callback error:', error);
@@ -136,8 +136,8 @@ export async function GET(request: NextRequest) {
       console.error('Failed to decode state in error handler:', err);
     }
     const redirectUrl = workspaceId 
-      ? `${process.env.NEXT_PUBLIC_APP_URL}/workspace/${workspaceId}/socials?error=connection_failed`
-      : `${process.env.NEXT_PUBLIC_APP_URL}/home?error=connection_failed`;
+      ? `${process.env.APP_URL}/workspace/${workspaceId}/socials?error=connection_failed`
+      : `${process.env.APP_URL}/home?error=connection_failed`;
     return NextResponse.redirect(redirectUrl);
   }
 }
@@ -148,7 +148,7 @@ export async function GET(request: NextRequest) {
 async function exchangeCodeForToken(code: string): Promise<ThreadsTokenResponse> {
   const threadsClientId = process.env.THREADS_CLIENT_ID;
   const threadsClientSecret = process.env.THREADS_CLIENT_SECRET;
-  const redirectUri = `${process.env.NEXT_PUBLIC_APP_URL}/api/socials/threads/callback`;
+  const redirectUri = `${process.env.APP_URL}/api/socials/threads/callback`;
 
   const response = await fetch('https://graph.threads.net/oauth/access_token', {
     method: 'POST',

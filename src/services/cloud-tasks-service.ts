@@ -48,13 +48,13 @@ export class CloudTasksService {
       this.queue
     );
 
-    // Use NEXT_PUBLIC_APP_URL for Cloud Tasks
-    // For local development with fixed ngrok domain, set NEXT_PUBLIC_APP_URL to your ngrok URL
+    // Use APP_URL for Cloud Tasks
+    // For local development with fixed ngrok domain, set APP_URL to your ngrok URL
     // This allows local development to work as if it's in the cloud
-    let serviceUrl = process.env.NEXT_PUBLIC_APP_URL || '';
+    let serviceUrl = process.env.APP_URL || '';
     
     if (!serviceUrl) {
-      throw new Error('NEXT_PUBLIC_APP_URL environment variable is required for Cloud Tasks');
+      throw new Error('APP_URL environment variable is required for Cloud Tasks');
     }
     
     // Ensure URL starts with http:// or https://
@@ -67,13 +67,13 @@ export class CloudTasksService {
     
     if (isLocalhost) {
       // For localhost, redirect to dev environment
-      // If you're using ngrok locally, set NEXT_PUBLIC_APP_URL to your ngrok URL instead
+      // If you're using ngrok locally, set APP_URL to your ngrok URL instead
       serviceUrl = 'https://dev.antwork.io';
       console.log('Local development detected: Using dev environment URL for Cloud Tasks:', serviceUrl);
-      console.log('💡 Tip: Set NEXT_PUBLIC_APP_URL to your ngrok URL (e.g., https://your-domain.ngrok-free.dev) for local Cloud Tasks testing');
+      console.log('💡 Tip: Set APP_URL to your ngrok URL (e.g., https://your-domain.ngrok-free.dev) for local Cloud Tasks testing');
     } else {
       // Using a public URL (ngrok, dev, or prod) - use it directly
-      console.log('Using NEXT_PUBLIC_APP_URL for Cloud Tasks:', serviceUrl);
+      console.log('Using APP_URL for Cloud Tasks:', serviceUrl);
     }
     
     // Get unique platforms from the platforms array

@@ -171,7 +171,7 @@ export async function publishToInstagram(account: SocialAccount, post: Scheduled
           try {
             console.log(`ℹ️ Attempting to get signed URL via /api/media/signed-url endpoint...`);
             // Use internal URL if available (Cloud Run), otherwise use public URL
-            const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 
+            const baseUrl = process.env.APP_URL || 
                            process.env.VERCEL_URL || 
                            'http://localhost:3000';
             const signedUrlResponse = await fetch(`${baseUrl}/api/media/signed-url?url=${encodeURIComponent(firebaseStorageUrl)}`, {

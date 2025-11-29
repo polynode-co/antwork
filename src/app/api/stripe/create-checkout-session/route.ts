@@ -212,8 +212,8 @@ export async function POST(request: NextRequest) {
       // Only set customer_email if we don't have a customer ID
       // Stripe doesn't allow both customer and customer_email
       ...(stripeCustomerId ? { customer: stripeCustomerId } : { customer_email: userEmail }),
-      success_url: successUrl || `${process.env.NEXT_PUBLIC_APP_URL}/home?success=subscription_upgraded`,
-      cancel_url: cancelUrl || `${process.env.NEXT_PUBLIC_APP_URL}/#pricing?canceled=true`,
+      success_url: successUrl || `${process.env.APP_URL}/home?success=subscription_upgraded`,
+      cancel_url: cancelUrl || `${process.env.APP_URL}/#pricing?canceled=true`,
       metadata: {
         firebase_uid: customerId,
         is_business: isBusiness ? 'true' : 'false',

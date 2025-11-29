@@ -44,15 +44,15 @@ export async function GET(request: NextRequest) {
     }
     
     const redirectUrl = workspaceId 
-      ? `${process.env.NEXT_PUBLIC_APP_URL}/workspace/${workspaceId}/socials?error=${errorMessage}`
-      : `${process.env.NEXT_PUBLIC_APP_URL}/home?error=${errorMessage}`;
+      ? `${process.env.APP_URL}/workspace/${workspaceId}/socials?error=${errorMessage}`
+      : `${process.env.APP_URL}/home?error=${errorMessage}`;
     
     return NextResponse.redirect(redirectUrl);
   }
 
   if (!code || !state) {
     return NextResponse.redirect(
-      `${process.env.NEXT_PUBLIC_APP_URL}/home?error=instagram_auth_failed`
+      `${process.env.APP_URL}/home?error=instagram_auth_failed`
     );
   }
 
@@ -68,7 +68,7 @@ export async function GET(request: NextRequest) {
     // Use Instagram App credentials if configured, otherwise fall back to Facebook credentials
     const clientId = process.env.INSTAGRAM_CLIENT_ID || process.env.FACEBOOK_CLIENT_ID;
     const clientSecret = process.env.INSTAGRAM_CLIENT_SECRET || process.env.FACEBOOK_CLIENT_SECRET;
-    const redirectUri = `${process.env.NEXT_PUBLIC_APP_URL}/api/socials/instagram/callback`;
+    const redirectUri = `${process.env.APP_URL}/api/socials/instagram/callback`;
 
     if (!clientId || !clientSecret) {
       throw new Error('Instagram/Facebook credentials not configured. Please set INSTAGRAM_CLIENT_ID/INSTAGRAM_CLIENT_SECRET or FACEBOOK_CLIENT_ID/FACEBOOK_CLIENT_SECRET');
@@ -325,7 +325,7 @@ export async function GET(request: NextRequest) {
     const redirectPath = stateData.onboarding 
       ? `/onboarding?success=instagram_connected`
       : `/workspace/${workspaceId}/socials?success=instagram_connected`;
-    return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}${redirectPath}`);
+    return NextResponse.redirect(`${process.env.APP_URL}${redirectPath}`);
   } catch (error) {
     console.error('Error in Instagram OAuth callback:', error);
     // Try to extract workspaceId from state for better error redirect
@@ -339,8 +339,8 @@ export async function GET(request: NextRequest) {
       console.error('Failed to decode state in error handler:', err);
     }
     const redirectUrl = workspaceId 
-      ? `${process.env.NEXT_PUBLIC_APP_URL}/workspace/${workspaceId}/socials?error=${encodeURIComponent(error instanceof Error ? error.message : 'connection_failed')}`
-      : `${process.env.NEXT_PUBLIC_APP_URL}/home?error=connection_failed`;
+      ? `${process.env.APP_URL}/workspace/${workspaceId}/socials?error=${encodeURIComponent(error instanceof Error ? error.message : 'connection_failed')}`
+      : `${process.env.APP_URL}/home?error=connection_failed`;
     return NextResponse.redirect(redirectUrl);
   }
 }

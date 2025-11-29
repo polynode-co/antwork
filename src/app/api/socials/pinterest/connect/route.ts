@@ -26,7 +26,7 @@ export async function GET(request: NextRequest) {
         .get();
 
       if (activeAccountsSnapshot.size >= 5) {
-        const redirectUrl = `${process.env.NEXT_PUBLIC_APP_URL}/onboarding?error=account_limit_reached`;
+        const redirectUrl = `${process.env.APP_URL}/onboarding?error=account_limit_reached`;
         return NextResponse.redirect(redirectUrl);
       }
     } catch (error) {
@@ -36,13 +36,13 @@ export async function GET(request: NextRequest) {
   }
 
   const clientId = process.env.PINTEREST_CLIENT_ID;
-  const redirectUri = `${process.env.NEXT_PUBLIC_APP_URL}/api/socials/pinterest/callback`;
+  const redirectUri = `${process.env.APP_URL}/api/socials/pinterest/callback`;
 
   if (!clientId) {
     // Redirect to socials page with error, or home if workspaceId not available
     const redirectUrl = workspaceId
-      ? `${process.env.NEXT_PUBLIC_APP_URL}/workspace/${workspaceId}/socials?error=pinterest_config_missing`
-      : `${process.env.NEXT_PUBLIC_APP_URL}/home?error=pinterest_config_missing`;
+      ? `${process.env.APP_URL}/workspace/${workspaceId}/socials?error=pinterest_config_missing`
+      : `${process.env.APP_URL}/home?error=pinterest_config_missing`;
     return NextResponse.redirect(redirectUrl);
   }
 

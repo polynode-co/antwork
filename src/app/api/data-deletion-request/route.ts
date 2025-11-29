@@ -109,7 +109,7 @@ export async function POST(request: NextRequest) {
     });
 
     // Generate verification link
-    const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://antwork.io';
+    const appUrl = process.env.APP_URL || 'https://antwork.io';
     const verificationLink = `${appUrl}/api/data-deletion-request/verify?token=${verificationToken}`;
 
     // Send verification email

@@ -35,7 +35,7 @@ async function generateAIContent(
 ): Promise<{ content: string; imageUrl?: string; tokenUsage: { creditsUsed: number } }> {
   try {
     // For server-to-server API calls within Next.js, always use localhost
-    // NEXT_PUBLIC_APP_URL is for client-side and may point to ngrok (which we don't need for internal calls)
+    // APP_URL is for client-side and may point to ngrok (which we don't need for internal calls)
     const port = process.env.PORT || '3000';
     const baseUrl = `http://localhost:${port}`;
     
