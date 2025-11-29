@@ -39,9 +39,7 @@ const requiredEnvVars = {
 };
 
 const optionalEnvVars = {
-  'NEXT_PUBLIC_FIREBASE_API_KEY': 'Firebase API key',
-  'NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN': 'Firebase auth domain',
-  'NEXT_PUBLIC_FIREBASE_PROJECT_ID': 'Firebase project ID',
+  // Firebase configuration is now hardcoded in src/lib/config.ts
 };
 
 // Check required variables

@@ -391,7 +391,7 @@ export default function CampaignsPage() {
   }
 
   return (
-    <div className="flex-1 overflow-auto bg-white">
+    <div className="flex-1 overflow-auto bg-[#f5f6f8]">
       <div className="max-w-[1600px] mx-auto py-4 sm:py-6 md:py-8">
         {/* Header */}
         <PageHeader
@@ -401,7 +401,7 @@ export default function CampaignsPage() {
           action={
           <Button
             onClick={() => router.push(`/workspace/${workspaceId}/campaigns/create`)}
-            className="bg-palette-gold hover:bg-palette-gold/90 text-palette-navy font-semibold text-sm sm:text-base w-full sm:w-auto"
+            className="bg-palette-navy hover:bg-palette-navy/90 text-white font-semibold text-sm sm:text-base w-full sm:w-auto"
           >
             <Plus className="h-4 w-4 mr-2" />
             <span>Create Campaign</span>

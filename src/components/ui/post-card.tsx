@@ -39,7 +39,7 @@ export function PostCard({ post, onClick, className = '' }: PostCardProps) {
 
   return (
     <div 
-      className={`bg-palette-gold text-palette-navy p-3 rounded cursor-pointer hover:bg-palette-gold/90 hover:shadow-md transition-all duration-200 ${className}`}
+      className={`bg-palette-navy text-white p-3 rounded cursor-pointer hover:bg-palette-navy/90 hover:shadow-md transition-all duration-200 ${className}`}
       onClick={onClick}
     >
       <div className="flex items-center justify-between mb-2">

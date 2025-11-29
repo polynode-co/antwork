@@ -3222,7 +3222,7 @@ export default function CampaignReviewPage() {
 
   if (reviewPosts.length === 0) {
     return (
-      <div className="flex-1 overflow-auto bg-white">
+      <div className="flex-1 overflow-auto bg-[#f5f6f8]">
         <div className="max-w-7xl mx-auto p-6 md:p-8">
           <Button
             variant="ghost"
@@ -3246,7 +3246,7 @@ export default function CampaignReviewPage() {
                 There are no draft or scheduled posts for this campaign yet.
               </p>
               <Button 
-                className="bg-palette-gold hover:bg-palette-gold/90 text-palette-navy"
+                className="bg-palette-navy hover:bg-palette-navy/90 text-white"
                 onClick={() => router.push(`/workspace/${workspaceId}/campaigns/${campaignId}`)}
               >
                 View Campaign
@@ -3259,7 +3259,7 @@ export default function CampaignReviewPage() {
   }
 
   return (
-    <div className="flex-1 overflow-hidden bg-white flex flex-col md:flex-row h-full">
+    <div className="flex-1 overflow-hidden bg-[#f5f6f8] flex flex-col md:flex-row h-full">
       {/* Sidebar - Always visible */}
       <div className="w-full md:w-[320px] flex-shrink-0 h-full overflow-hidden">
         <CampaignPostsSidebar

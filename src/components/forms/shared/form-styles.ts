@@ -8,8 +8,8 @@ export const FORM_STYLES = {
   input: "bg-white border-palette-navy/20 focus:border-palette-navy/20 focus:ring-1 focus:ring-palette-navy/20",
   textarea: "bg-white border-palette-navy/20 focus:border-palette-navy/20 focus:ring-1 focus:ring-palette-navy/20",
   
-  // Button styles - using palette colors
-  primaryButton: "bg-palette-gold text-palette-navy hover:bg-palette-gold/90 gap-2",
+  // Button styles - using palette colors (navy for better accessibility)
+  primaryButton: "bg-palette-navy text-white hover:bg-palette-navy/90 gap-2",
   secondaryButton: "bg-white border-palette-navy/20 text-palette-navy hover:bg-white/80",
   destructiveButton: "bg-destructive hover:bg-destructive/90 text-white",
   ghostButton: "text-destructive hover:text-destructive/90 hover:bg-destructive/10",
@@ -20,7 +20,7 @@ export const FORM_STYLES = {
   buttonGroup: "flex justify-end gap-3 pt-4",
   
   // Loading styles
-  loadingSpinner: "w-6 h-6 border-2 border-palette-gold border-t-transparent rounded-full animate-spin",
+  loadingSpinner: "w-6 h-6 border-2 border-palette-navy border-t-transparent rounded-full animate-spin",
   
   // Card styles - using palette colors
   accountCard: "flex items-center gap-3 p-3 rounded-md border border-palette-navy/20 bg-white hover:bg-white/80 transition-colors",
@@ -34,7 +34,7 @@ export const FORM_STYLES = {
 
 export const FORM_VARIANTS = {
   button: {
-    primary: "bg-palette-gold text-palette-navy hover:bg-palette-gold/90 gap-2",
+    primary: "bg-palette-navy text-white hover:bg-palette-navy/90 gap-2",
     secondary: "bg-white border-palette-navy/20 text-palette-navy hover:bg-white/80", 
     destructive: "bg-destructive hover:bg-destructive/90 text-white",
     ghost: "text-destructive hover:text-destructive/90 hover:bg-destructive/10",

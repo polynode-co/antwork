@@ -275,7 +275,7 @@ export function GuidedTour({ steps, isActive, onComplete, onSkip }: GuidedTourPr
               <Button
                 size="sm"
                 onClick={handleNext}
-                className="bg-palette-gold hover:bg-palette-gold/90 text-palette-navy font-semibold"
+                className="bg-palette-navy hover:bg-palette-navy/90 text-white font-semibold"
               >
                 {currentStep === steps.length - 1 ? 'Finish' : 'Next'}
               </Button>

@@ -123,7 +123,7 @@ export function ComposeActions({
               className={cn(
                 "h-9 px-4 text-sm font-medium transition-all",
                 publishMode === 'now' 
-                  ? "bg-palette-gold hover:bg-palette-gold/90 text-white shadow-sm" 
+                  ? "bg-palette-navy hover:bg-palette-navy/90 text-white shadow-sm" 
                   : "text-gray-700 hover:bg-gray-50"
               )}
             >
@@ -162,7 +162,7 @@ export function ComposeActions({
           <Button
             onClick={onPostNow}
             disabled={isPosting || isSavingDraft || hasValidationErrors}
-            className="flex items-center gap-2 h-9 px-4 bg-palette-gold hover:bg-palette-gold/90 text-white font-medium shadow-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+            className="flex items-center gap-2 h-9 px-4 bg-palette-navy hover:bg-palette-navy/90 text-white font-medium shadow-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {isPosting ? (
               <Loader2 className="h-4 w-4 animate-spin" />

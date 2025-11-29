@@ -424,7 +424,7 @@ export default function TermsPage() {
                   </p>
                   <a 
                     href="mailto:hello@antwork.io" 
-                    className="inline-flex items-center gap-2 bg-palette-gold text-palette-navy px-6 py-3 rounded-lg font-semibold hover:bg-palette-gold/90 transition-colors"
+                    className="inline-flex items-center gap-2 bg-palette-navy text-white px-6 py-3 rounded-lg font-semibold hover:bg-palette-navy/90 transition-colors"
                   >
                     <Mail className="w-4 h-4" />
                     Contact Us

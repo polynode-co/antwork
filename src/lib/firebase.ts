@@ -22,7 +22,7 @@ try {
   if (missingFields.length > 0) {
     throw new Error(
       `Missing required Firebase configuration fields: ${missingFields.join(', ')}. ` +
-      `Please check that all NEXT_PUBLIC_FIREBASE_* environment variables are set at build time.`
+      `Please check that Firebase configuration is properly set in src/lib/config.ts.`
     );
   }
   
@@ -38,8 +38,7 @@ try {
   const errorMessage = error instanceof Error ? error.message : String(error);
   throw new Error(
     `Failed to initialize Firebase: ${errorMessage}. ` +
-    `This usually means required NEXT_PUBLIC_* environment variables are missing at build time. ` +
-    `Check your Cloud Build configuration and ensure all variables are passed as --build-arg.`
+    `Please check that Firebase configuration is properly set in src/lib/config.ts.`
   );
 }
 

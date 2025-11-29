@@ -94,14 +94,6 @@
   z-index: 50 !important;
 }
 
-/* Ensure sidebar border is gray */
-.group\/sidebar-wrapper > div[class*="border-r"],
-.group\/sidebar-wrapper > div[class*="border-l"],
-.group\/sidebar-wrapper > div.border-r,
-.group\/sidebar-wrapper > div.border-l {
-  border-color: #d1d5db !important; /* gray-300 */
-}
-
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);

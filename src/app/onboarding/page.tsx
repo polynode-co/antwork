@@ -1321,9 +1321,9 @@ export default function OnboardingPage() {
                   >
                     <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold transition-all ${
                       isCurrent
-                        ? 'bg-palette-gold text-palette-navy' 
+                        ? 'bg-white text-palette-navy' 
                         : isVisited
-                        ? 'bg-palette-gold/30 text-palette-gold'
+                        ? 'bg-white/30 text-white'
                         : 'bg-white/10 text-white/50'
                     }`}>
                       {step.number}
@@ -1906,7 +1906,7 @@ export default function OnboardingPage() {
                 <Button
                   onClick={handleNext}
                   disabled={!canProceedStep() || isCreatingWorkspace}
-                  className="bg-palette-gold text-palette-navy hover:bg-palette-gold/90 px-4 md:px-8 font-semibold disabled:opacity-50 disabled:cursor-not-allowed text-sm md:text-base"
+                  className="bg-palette-navy text-white hover:bg-palette-navy/90 px-4 md:px-8 font-semibold disabled:opacity-50 disabled:cursor-not-allowed text-sm md:text-base"
                   size="sm"
                 >
                   {isCreatingWorkspace ? 'Creating workspace...' : 'Continue'}

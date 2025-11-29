@@ -1614,7 +1614,7 @@ export default function CampaignPlanPage() {
               </p>
               <Button
                 onClick={() => handleNavigation(`/workspace/${workspaceId}/campaigns/create`)}
-                className="bg-palette-gold text-palette-navy hover:bg-palette-gold/90"
+                className="bg-palette-navy text-white hover:bg-palette-navy/90"
               >
                 Create New Campaign
               </Button>
@@ -1673,7 +1673,7 @@ export default function CampaignPlanPage() {
   }
 
   return (
-    <div className="flex-1 overflow-auto bg-white flex flex-col md:flex-row min-h-screen">
+    <div className="flex-1 overflow-auto bg-[#f5f6f8] flex flex-col md:flex-row min-h-screen">
       {/* Sidebar */}
       <CampaignPostsSidebar
         posts={plannedPostsForSidebar as Partial<ScheduledPost>[] as ScheduledPost[]}
@@ -2469,7 +2469,7 @@ export default function CampaignPlanPage() {
             <AlertDialogCancel onClick={handleDiscardAndNavigate}>
               Discard Changes
             </AlertDialogCancel>
-            <AlertDialogAction onClick={handleSaveAndNavigate} className="bg-palette-gold text-palette-navy hover:bg-palette-gold/90">
+            <AlertDialogAction onClick={handleSaveAndNavigate} className="bg-palette-navy text-white hover:bg-palette-navy/90">
               Save Changes
             </AlertDialogAction>
           </AlertDialogFooter>

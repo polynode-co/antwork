@@ -452,7 +452,7 @@ export default function MediaPage() {
   }
 
   return (
-    <div className="flex-1 overflow-auto bg-white">
+    <div className="flex-1 overflow-auto bg-[#f5f6f8]">
       <div className="max-w-[1600px] mx-auto py-6 md:py-8">
         {/* Header */}
         <PageHeader
@@ -836,7 +836,7 @@ export default function MediaPage() {
                                   className={cn(
                                     "cursor-pointer",
                                     currentPage === page 
-                                      ? "bg-palette-gold text-palette-navy border-0 shadow-sm hover:bg-palette-gold/90 font-semibold" 
+                                      ? "bg-palette-navy text-white border-0 shadow-sm hover:bg-palette-navy/90 font-semibold" 
                                       : "hover:bg-gray-100"
                                   )}
                                 >

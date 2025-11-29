@@ -15,8 +15,8 @@ export const CorporateButton = forwardRef<HTMLButtonElement, CorporateButtonProp
         disabled={disabled || loading}
         className={cn(
           'inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-lg',
-          'bg-palette-gold hover:bg-palette-gold/90',
-          'text-palette-navy font-semibold',
+          'bg-palette-navy hover:bg-palette-navy/90',
+          'text-white font-semibold',
           'transition-colors duration-200',
           'disabled:opacity-50 disabled:cursor-not-allowed',
           className

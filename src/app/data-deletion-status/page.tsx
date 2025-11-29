@@ -296,7 +296,7 @@ export default async function DataDeletionStatusPage({ searchParams }: DataDelet
           <div className="pt-2">
             <Button 
               asChild
-              className="w-full bg-palette-gold hover:bg-palette-gold/90 text-white"
+              className="w-full bg-palette-navy hover:bg-palette-navy/90 text-white"
             >
               <Link href="/" className="flex items-center justify-center gap-2">
                 <ExternalLink className="w-4 h-4" />

@@ -375,7 +375,7 @@ function AuthForm() {
 
               <Button
                 type="submit"
-                className="w-full bg-palette-gold text-palette-navy hover:bg-palette-gold/90 font-semibold h-11 shadow-md hover:shadow-lg transition-all mt-6"
+                className="w-full bg-palette-navy text-white hover:bg-palette-navy/90 font-semibold h-11 shadow-md hover:shadow-lg transition-all mt-6"
                 disabled={loading || (isSignUp && formData.password !== formData.confirmPassword)}
               >
                 {loading && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
@@ -458,7 +458,7 @@ function AuthForm() {
                 </Alert>
                 <Button
                   onClick={handleClosePasswordReset}
-                  className="w-full bg-palette-gold text-palette-navy hover:bg-palette-gold/90"
+                  className="w-full bg-palette-navy text-white hover:bg-palette-navy/90"
                 >
                   Close
                 </Button>
@@ -502,7 +502,7 @@ function AuthForm() {
                   <Button
                     type="submit"
                     disabled={resetLoading}
-                    className="flex-1 bg-palette-gold text-palette-navy hover:bg-palette-gold/90"
+                    className="flex-1 bg-palette-navy text-white hover:bg-palette-navy/90"
                   >
                     {resetLoading && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
                     Send Reset Link
@@ -640,7 +640,7 @@ function AuthPageContent() {
                 <Button
                   onClick={handleResendVerification}
                   disabled={sendingVerification || verificationSent}
-                  className="flex-1 bg-palette-gold text-palette-navy hover:bg-palette-gold/90"
+                  className="flex-1 bg-palette-navy text-white hover:bg-palette-navy/90"
                 >
                   {sendingVerification && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
                   Resend Email

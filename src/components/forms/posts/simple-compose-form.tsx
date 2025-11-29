@@ -1654,7 +1654,7 @@ export function SimpleComposeForm({
             <Button
               onClick={handleAIPrompt}
               disabled={isGenerating || !aiPrompt.trim()}
-              className="bg-palette-gold hover:bg-palette-gold/90 text-palette-navy whitespace-nowrap h-11 px-5 shadow-md hover:shadow-lg transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="bg-palette-navy hover:bg-palette-navy/90 text-white whitespace-nowrap h-11 px-5 shadow-md hover:shadow-lg transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {isGenerating ? (
                 <>
@@ -2110,7 +2110,7 @@ export function SimpleComposeForm({
                 className={cn(
                   "font-semibold transition-all duration-300 h-9",
                   publishMode === 'schedule'
-                    ? "bg-palette-gold hover:bg-palette-gold/90 text-palette-navy border-2 border-palette-gold/50 flex-shrink-0"
+                    ? "bg-palette-navy hover:bg-palette-navy/90 text-white border-2 border-palette-navy/50 flex-shrink-0"
                     : "bg-white text-gray-700 border-2 border-gray-300 hover:border-palette-gold/50 hover:bg-gray-50 flex-1"
                 )}
               >
@@ -2151,7 +2151,7 @@ export function SimpleComposeForm({
                   size="sm"
                   className={cn(
                     "font-semibold transition-all duration-300 h-9",
-                    "bg-palette-gold hover:bg-palette-gold/90 text-palette-navy",
+                    "bg-palette-navy hover:bg-palette-navy/90 text-white",
                     (!canPublish || isPublishing || isSubmitting) && "opacity-50 cursor-not-allowed",
                     publishMode === 'schedule' ? "flex-shrink-0" : "flex-1"
                   )}
@@ -2187,7 +2187,7 @@ export function SimpleComposeForm({
               <Button
                 onClick={handleSubmit}
                 disabled={!content.trim() || selectedPlatforms.length === 0 || isSubmitting}
-                className="bg-palette-gold hover:bg-palette-gold/90 text-palette-navy font-semibold text-sm sm:text-base"
+                className="bg-palette-navy hover:bg-palette-navy/90 text-white font-semibold text-sm sm:text-base"
                 size="sm"
               >
                 {isSubmitting ? (
