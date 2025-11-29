@@ -236,7 +236,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                   </button>
                 </DropdownMenuTrigger>
               )}
-              <DropdownMenuContent align="start" className="w-64 bg-palette-cream border-gray-300">
+              <DropdownMenuContent align="start" className="w-64 bg-white border-gray-300">
                 <div className="p-2 space-y-2">
                   {loading ? (
                     <div className="text-center py-4 text-sm text-muted-foreground">Loading...</div>

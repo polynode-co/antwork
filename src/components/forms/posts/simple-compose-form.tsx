@@ -2111,7 +2111,7 @@ export function SimpleComposeForm({
                   "font-semibold transition-all duration-300 h-9",
                   publishMode === 'schedule'
                     ? "bg-palette-gold hover:bg-palette-gold/90 text-palette-navy border-2 border-palette-gold/50 flex-shrink-0"
-                    : "bg-white text-gray-700 border-2 border-gray-300 hover:border-palette-gold/50 hover:bg-palette-cream/50 flex-1"
+                    : "bg-white text-gray-700 border-2 border-gray-300 hover:border-palette-gold/50 hover:bg-gray-50 flex-1"
                 )}
               >
                 <Clock className={cn(

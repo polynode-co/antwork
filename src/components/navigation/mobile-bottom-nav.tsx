@@ -202,7 +202,7 @@ export function MobileBottomNav() {
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent
-            className="w-[calc(100vw-2rem)] max-w-[280px] rounded-lg bg-palette-cream border border-gray-300 shadow-lg mb-2"
+            className="w-[calc(100vw-2rem)] max-w-[280px] rounded-lg bg-white border border-gray-300 shadow-lg mb-2"
             side="top"
             align="end"
             sideOffset={8}

@@ -256,10 +256,10 @@ export function ActionDialog({
       case 'select':
         return (
           <Select value={value} onValueChange={(val) => handleInputChange(field.name, val)}>
-            <SelectTrigger className="bg-palette-cream border-palette-navy/20 focus:!border-palette-navy/20 focus:!ring-1 focus:!ring-palette-navy/20 data-[placeholder]:text-palette-navy/40">
+            <SelectTrigger className="bg-white border-palette-navy/20 focus:!border-palette-navy/20 focus:!ring-1 focus:!ring-palette-navy/20 data-[placeholder]:text-palette-navy/40">
               <SelectValue placeholder={field.placeholder} />
             </SelectTrigger>
-            <SelectContent className="bg-palette-cream border border-palette-navy/20 shadow-lg">
+            <SelectContent className="bg-white border border-palette-navy/20 shadow-lg">
               {field.options?.map(option => (
                 <SelectItem key={option.value} value={option.value}>
                   {option.label}
@@ -275,7 +275,7 @@ export function ActionDialog({
             type="email"
             placeholder={field.placeholder}
             value={value}
-            className="bg-palette-cream border-palette-navy/20 focus:!border-palette-navy/20 focus:!ring-1 focus:!ring-palette-navy/20 placeholder:text-palette-navy/40"
+            className="bg-white border-palette-navy/20 focus:!border-palette-navy/20 focus:!ring-1 focus:!ring-palette-navy/20 placeholder:text-palette-navy/40"
             onChange={(e) => {
               const newValue = field.maxLength 
                 ? e.target.value.slice(0, field.maxLength)
@@ -292,7 +292,7 @@ export function ActionDialog({
             type="date"
             placeholder={field.placeholder}
             value={value}
-            className="bg-palette-cream border-palette-navy/20 focus:!border-palette-navy/20 focus:!ring-1 focus:!ring-palette-navy/20"
+            className="bg-white border-palette-navy/20 focus:!border-palette-navy/20 focus:!ring-1 focus:!ring-palette-navy/20"
             onChange={(e) => handleInputChange(field.name, e.target.value)}
           />
         );
@@ -303,7 +303,7 @@ export function ActionDialog({
             type="time"
             placeholder={field.placeholder}
             value={value}
-            className="bg-palette-cream border-palette-navy/20 focus:!border-palette-navy/20 focus:!ring-1 focus:!ring-palette-navy/20"
+            className="bg-white border-palette-navy/20 focus:!border-palette-navy/20 focus:!ring-1 focus:!ring-palette-navy/20"
             onChange={(e) => handleInputChange(field.name, e.target.value)}
           />
         );
@@ -312,7 +312,7 @@ export function ActionDialog({
         return (
           <div className="space-y-2">
             {field.currentFileUrl && !fileData[field.name] && (
-              <div className="flex items-center gap-2 p-2 bg-palette-cream/50 rounded border border-palette-navy/10">
+              <div className="flex items-center gap-2 p-2 bg-white/50 rounded border border-palette-navy/10">
                 <Image 
                   src={field.currentFileUrl} 
                   alt="Current logo" 
@@ -326,7 +326,7 @@ export function ActionDialog({
             <Input
               type="file"
               accept={field.accept || 'image/*'}
-              className="bg-palette-cream border-palette-navy/20 focus:!border-palette-navy/20 focus:!ring-1 focus:!ring-palette-navy/20"
+              className="bg-white border-palette-navy/20 focus:!border-palette-navy/20 focus:!ring-1 focus:!ring-palette-navy/20"
               onChange={(e) => {
                 const file = e.target.files?.[0] || null;
                 setFileData(prev => ({
@@ -372,7 +372,7 @@ export function ActionDialog({
           <Input
             placeholder={field.placeholder}
             value={value}
-            className="bg-palette-cream border-palette-navy/20 focus:!border-palette-navy/20 focus:!ring-1 focus:!ring-palette-navy/20 placeholder:text-palette-navy/40"
+            className="bg-white border-palette-navy/20 focus:!border-palette-navy/20 focus:!ring-1 focus:!ring-palette-navy/20 placeholder:text-palette-navy/40"
             onChange={(e) => {
               const newValue = field.maxLength 
                 ? e.target.value.slice(0, field.maxLength)
@@ -427,7 +427,7 @@ export function ActionDialog({
           </div>
         </div>
         
-        <div className="flex justify-end gap-3 pt-4 flex-shrink-0 -mx-6 px-6 -mb-6 pb-6 bg-palette-cream">
+        <div className="flex justify-end gap-3 pt-4 flex-shrink-0 -mx-6 px-6 -mb-6 pb-6 bg-white">
           {footer ? (
             footer({ handleSubmit, canSubmit, isLoading, setDialogOpen })
           ) : (
@@ -436,7 +436,7 @@ export function ActionDialog({
               type="button"
               variant="outline" 
               onClick={() => setDialogOpen(false)} 
-              className="bg-palette-cream border-palette-navy/20 text-palette-navy hover:bg-palette-cream/80 px-6"
+              className="bg-white border-palette-navy/20 text-palette-navy hover:bg-white/80 px-6"
               disabled={isLoading}
             >
               {cancelLabel}

@@ -797,7 +797,7 @@ export default function KnowledgeBasePage() {
   }
 
   return (
-    <div className="flex-1 overflow-auto bg-palette-cream">
+    <div className="flex-1 overflow-auto bg-white">
       <div className="max-w-[1600px] mx-auto py-4 sm:py-6 md:py-8">
         {/* Header */}
         <PageHeader

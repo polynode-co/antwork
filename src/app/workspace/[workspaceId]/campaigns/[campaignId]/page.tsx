@@ -373,7 +373,7 @@ export default function CampaignDetailsPage() {
   }
 
   return (
-    <div className="flex-1 overflow-auto bg-palette-cream">
+    <div className="flex-1 overflow-auto bg-white">
       <div className="max-w-[1600px] mx-auto p-6 md:p-8">
         {/* Header with Back Button */}
         <div className="mb-8">
@@ -492,7 +492,7 @@ export default function CampaignDetailsPage() {
           <Card className="border-gray-300 bg-white">
             <CardContent className="pt-6">
               <div className="flex items-center gap-3">
-                <div className="w-12 h-12 bg-palette-cream rounded-lg flex items-center justify-center">
+                <div className="w-12 h-12 bg-white rounded-lg flex items-center justify-center">
                   <FileText className="h-6 w-6 text-palette-navy" />
                 </div>
                 <div>

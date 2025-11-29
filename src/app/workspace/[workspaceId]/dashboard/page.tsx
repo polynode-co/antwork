@@ -258,7 +258,7 @@ export default function WorkspaceDashboard() {
   if (!currentWorkspace) return null
 
   return (
-    <div className="flex-1 overflow-auto p-4 sm:p-6 bg-sidebar relative">
+    <div className="flex-1 overflow-auto p-4 sm:p-6 bg-white relative">
       {/* Decorative Background Elements */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
         {/* Scattered Ants Decoration - Hidden on mobile */}

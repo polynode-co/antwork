@@ -179,7 +179,7 @@ export function MediaUpload({
       <div
         className={`relative border-2 border-dashed rounded-lg p-6 text-center transition-colors ${
           dragActive
-            ? 'border-palette-navy bg-palette-cream/50'
+            ? 'border-palette-navy bg-white/50'
             : 'border-palette-navy/20 hover:border-palette-navy/40'
         } ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
         onDragEnter={handleDrag}
@@ -233,7 +233,7 @@ export function MediaUpload({
                         className="rounded object-cover"
                       />
                     ) : (
-                      <div className="w-10 h-10 bg-palette-cream rounded flex items-center justify-center">
+                      <div className="w-10 h-10 bg-white rounded flex items-center justify-center">
                         {getFileIcon(mediaFile.type)}
                       </div>
                     )}
