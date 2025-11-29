@@ -62,10 +62,17 @@ RUN echo "🔍 Build Debug Info:" && \
 # This will fail fast if any required NEXT_PUBLIC_* variables are missing
 RUN node scripts/validate-env-vars.js
 
+# Create a hash of environment variables to use as cache key
+# This ensures the Next.js cache is invalidated when any env var changes
+ARG CACHE_BUST_KEY
+RUN echo "Cache key: ${NEXT_PUBLIC_PROJECT_ID}-${NEXT_PUBLIC_ENV}-${NEXT_PUBLIC_FIREBASE_PROJECT_ID}" > /tmp/env-cache-key.txt
+
 # Build the application
-# Use BuildKit cache mount for Next.js build cache
-RUN --mount=type=cache,target=/app/.next/cache \
-    npm run build
+# NOTE: Temporarily disabled cache mount to force clean rebuild
+# The previous cache contained bundles compiled without environment variables
+# After this build succeeds, cache can be re-enabled with:
+# RUN --mount=type=cache,target=/app/.next/cache,id=nextjs-${NEXT_PUBLIC_PROJECT_ID}-${NEXT_PUBLIC_ENV} npm run build
+RUN npm run build
 
 # Production image, copy all the files and run next
 FROM base AS runner
