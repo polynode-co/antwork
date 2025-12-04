@@ -7,8 +7,9 @@ import { AppSidebar } from '@/components/navigation/app-sidebar'
 import { MobileBottomNav } from '@/components/navigation/mobile-bottom-nav'
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
 import { BrandedLoading } from '@/components/ui/branded-loading'
+import { WorkspaceHeader } from '@/components/workspace/workspace-header'
+import { WorkspaceErrorBoundary } from '@/components/workspace/workspace-error-boundary'
 import { useParams, useRouter } from 'next/navigation'
-import { useSafePathname } from '@/hooks/use-safe-pathname'
 
 export default function WorkspaceLayout({ children }: { children: React.ReactNode }) {
   const [mounted, setMounted] = useState(false)
@@ -22,7 +23,6 @@ export default function WorkspaceLayout({ children }: { children: React.ReactNod
   const params = useParams()
   const router = useRouter()
   const workspaceId = params.workspaceId as string
-  const pathname = useSafePathname()
 
   useEffect(() => {
     setMounted(true)
@@ -55,32 +55,24 @@ export default function WorkspaceLayout({ children }: { children: React.ReactNod
   if (!workspace) {
     return <BrandedLoading />
   }
-
-  // Check if current route needs full width (calendar only - compose now uses normal flow)
-  const isCalendarPage = pathname?.includes('/calendar') || false
-  
-  // Check if current route uses campaign posts sidebar (plan or review pages)
-  const isCampaignPlanOrReviewPage = pathname?.includes('/campaigns/') && (pathname?.includes('/plan') || pathname?.includes('/review')) || false
   
   return (
-    <SidebarProvider className="bg-white">
-      {!isCampaignPlanOrReviewPage && <AppSidebar variant="inset" />}
-      <SidebarInset className="bg-white">
-        <div className={`flex flex-1 flex-col bg-white ${isCalendarPage || isCampaignPlanOrReviewPage ? 'overflow-hidden h-screen' : 'overflow-auto'} w-full pb-16 md:pb-0`}>
-          {isCalendarPage ? (
-            children
-          ) : isCampaignPlanOrReviewPage ? (
-            // Campaign plan/review pages have their own sidebar, so no extra padding
-            children
-          ) : (
+    <WorkspaceErrorBoundary>
+      <SidebarProvider className="bg-white">
+        <AppSidebar variant="inset" />
+        <SidebarInset className="bg-white">
+          {/* Workspace Header - shown for all pages */}
+          {mounted && <WorkspaceHeader />}
+          
+          <div className="flex flex-1 flex-col bg-white overflow-auto w-full pb-16 md:pb-0">
             <div className="px-16 xl:px-20 2xl:px-24 w-full h-full">
               {children}
             </div>
-          )}
-        </div>
-      </SidebarInset>
-      {!isCampaignPlanOrReviewPage && <MobileBottomNav />}
-    </SidebarProvider>
+          </div>
+        </SidebarInset>
+        <MobileBottomNav />
+      </SidebarProvider>
+    </WorkspaceErrorBoundary>
   )
 }
 

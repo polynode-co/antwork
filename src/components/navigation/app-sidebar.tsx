@@ -10,7 +10,6 @@ import {
   ChevronsRight,
   Plus,
   Settings,
-  HelpCircleIcon,
   Megaphone,
   Share2,
   LayoutDashboard,
@@ -297,7 +296,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
           {/* Collapsible trigger - positioned on the sidebar border */}
           <button
             onClick={toggleSidebar}
-            className="absolute -right-4 top-1/2 -translate-y-1/2 h-6 w-6 flex items-center justify-center rounded-full bg-white border border-gray-300 shadow-sm hover:shadow-md transition-all text-sidebar-foreground/60 hover:text-sidebar-foreground z-10"
+            className="absolute -right-4 top-1/2 -translate-y-1/2 h-6 w-6 flex items-center justify-center rounded-full bg-white border border-gray-300 shadow-sm hover:shadow-md transition-all text-sidebar-foreground/60 hover:text-sidebar-foreground z-50"
             aria-label={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
           >
             {isCollapsed ? (
@@ -664,47 +663,6 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                 >
                   <Users className="h-5 w-5 flex-shrink-0" />
                   <span className="text-base font-medium">Team</span>
-                </button>
-              )}
-            </div>
-          </div>
-        )}
-
-        {/* Help Section */}
-        {currentWorkspace && (
-          <div className="mb-6">
-            {!isCollapsed && <h3 className="text-base font-semibold text-sidebar-foreground mb-3">Help</h3>}
-            <div className="space-y-1">
-              {/* Support */}
-              {isCollapsed ? (
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <button 
-                      onClick={() => router.push(`/workspace/${currentWorkspace.id}/support`)}
-                      className={`flex items-center gap-3 p-3 rounded-lg transition-all w-full justify-center ${
-                        pathname?.includes('/support') 
-                          ? 'bg-black/10 text-sidebar-foreground' 
-                          : 'hover:bg-black/5 hover:shadow-sm text-sidebar-foreground/60 hover:text-sidebar-foreground'
-                      }`}
-                    >
-                      <HelpCircleIcon className="h-5 w-5 flex-shrink-0" />
-                    </button>
-                  </TooltipTrigger>
-                  <TooltipContent side="right" className="bg-palette-navy text-white border-palette-navy">
-                    <p>Support</p>
-                  </TooltipContent>
-                </Tooltip>
-              ) : (
-                <button 
-                  onClick={() => router.push(`/workspace/${currentWorkspace.id}/support`)}
-                  className={`flex items-center gap-3 p-3 rounded-lg transition-all w-full ${
-                    pathname?.includes('/support') 
-                      ? 'bg-black/10 text-sidebar-foreground' 
-                      : 'hover:bg-black/5 hover:shadow-sm text-sidebar-foreground/60 hover:text-sidebar-foreground'
-                  }`}
-                >
-                  <HelpCircleIcon className="h-5 w-5 flex-shrink-0" />
-                  <span className="text-base font-medium">Support</span>
                 </button>
               )}
             </div>
