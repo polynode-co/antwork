@@ -135,7 +135,7 @@ export function FacebookPreview({ post, account, mediaTypes, theme = 'light' }: 
     setIsLoadingMetadata(true)
     setImageError(false)
 
-    fetch(`/api/link/metadata?url=${encodeURIComponent(lastUrl)}`)
+    fetch(`/api/public/link/metadata?url=${encodeURIComponent(lastUrl)}`)
       .then(async (res) => {
         if (!res.ok) {
           throw new Error('Failed to fetch metadata')
@@ -278,7 +278,7 @@ export function FacebookPreview({ post, account, mediaTypes, theme = 'light' }: 
                   {linkMetadata.image && !imageError ? (
                     <div className="w-32 h-32 flex-shrink-0 relative bg-gray-100">
                       <Image
-                        src={`/api/image/proxy-external?url=${encodeURIComponent(linkMetadata.image)}`}
+                        src={`/api/public/image/proxy-external?url=${encodeURIComponent(linkMetadata.image)}`}
                         alt={linkMetadata.title || ''}
                         fill
                         className="object-cover"

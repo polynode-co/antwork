@@ -821,12 +821,12 @@ export function resolvePlatformContentType(
 export function extractFirebaseStorageUrl(mediaUrl: string): string | null {
   // If it's already a direct Firebase Storage URL, return it
   if (mediaUrl.includes('firebasestorage.googleapis.com') && 
-      !mediaUrl.includes('/api/image/proxy')) {
+      !mediaUrl.includes('/api/public/image/proxy')) {
     return mediaUrl;
   }
   
   // If it's a proxy URL, extract the Firebase Storage URL from the query parameter
-  if (mediaUrl.includes('/api/image/proxy')) {
+  if (mediaUrl.includes('/api/public/image/proxy')) {
     try {
       const url = new URL(mediaUrl);
       const proxyUrl = url.searchParams.get('url');

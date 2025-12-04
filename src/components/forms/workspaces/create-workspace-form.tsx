@@ -124,7 +124,7 @@ export function CreateWorkspaceDialog({ trigger, onSuccess }: CreateWorkspaceDia
       setShowExtractionLoading(true)
       setIsExtracting(true)
       const token = await user.getIdToken()
-      const response = await fetch('/api/brand/extract', {
+      const response = await fetch('/api/app/brand/extract', {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${token}`,
@@ -310,7 +310,7 @@ export function CreateWorkspaceDialog({ trigger, onSuccess }: CreateWorkspaceDia
       
       // Get subscription data via API (since SubscriptionService uses Admin SDK)
       const token = await user.getIdToken()
-      const subscriptionResponse = await fetch('/api/user/subscription', {
+      const subscriptionResponse = await fetch('/api/app/user/subscription', {
         headers: { 'Authorization': `Bearer ${token}` }
       })
       const subscription = subscriptionResponse.ok ? await subscriptionResponse.json() : null

@@ -227,7 +227,7 @@ export function ThreadsPreview({ post, account, mediaTypes, theme = 'light' }: T
     setIsLoadingMetadata(true)
     setImageError(false)
 
-    fetch(`/api/link/metadata?url=${encodeURIComponent(lastUrl)}`)
+    fetch(`/api/public/link/metadata?url=${encodeURIComponent(lastUrl)}`)
       .then(async (res) => {
         if (!res.ok) {
           throw new Error('Failed to fetch metadata')
@@ -337,7 +337,7 @@ export function ThreadsPreview({ post, account, mediaTypes, theme = 'light' }: T
                       <div className="relative w-full h-[200px] bg-white flex items-center justify-center">
                         {linkMetadata?.image && !imageError ? (
                           <Image
-                            src={`/api/image/proxy-external?url=${encodeURIComponent(linkMetadata.image)}`}
+                            src={`/api/public/image/proxy-external?url=${encodeURIComponent(linkMetadata.image)}`}
                             alt={linkMetadata.title || ''}
                             fill
                             className="object-contain p-4"

@@ -1,0 +1,71 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { getAdminDb } from '@/lib/firebase-admin';
+
+export async function GET(request: NextRequest) {
+  const searchParams = request.nextUrl.searchParams;
+  const workspaceId = searchParams.get('workspaceId');
+  const userId = searchParams.get('userId');
+  const onboarding = searchParams.get('onboarding') === 'true';
+
+  if (!workspaceId || !userId) {
+    return NextResponse.json(
+      { error: 'Missing workspaceId or userId' },
+      { status: 400 }
+    );
+  }
+
+  // Check account limit during onboarding (5 accounts max)
+  if (onboarding) {
+    try {
+      const adminDb = getAdminDb();
+      const activeAccountsSnapshot = await adminDb
+        .collection('social_accounts')
+        .where('workspaceId', '==', workspaceId)
+        .where('ownerId', '==', userId)
+        .where('isActive', '==', true)
+        .get();
+
+      if (activeAccountsSnapshot.size >= 5) {
+        const redirectUrl = `${process.env.APP_URL}/onboarding?error=account_limit_reached`;
+        return NextResponse.redirect(redirectUrl);
+      }
+    } catch (error) {
+      console.error('Error checking account limit:', error);
+      // Continue with OAuth flow if check fails (fail open)
+    }
+  }
+
+  const clientId = process.env.FACEBOOK_CLIENT_ID;
+    const redirectUri = `${process.env.APP_URL}/api/public/socials/facebook/callback`;
+  
+  if (!clientId) {
+    return NextResponse.json(
+      { error: 'Facebook client ID not configured' },
+      { status: 500 }
+    );
+  }
+
+  // Store state in query params for verification in callback
+  const state = Buffer.from(JSON.stringify({ 
+    workspaceId, 
+    userId,
+    onboarding
+  })).toString('base64');
+  
+  // Facebook permissions - only request page posting permission
+  // All these permissions are available in Development mode for testing
+  const scope = 'pages_manage_posts';
+  
+  // Force user to enter email/login instead of auto-selecting logged-in account
+  // auth_type=reauthenticate forces the login screen to appear
+  const authUrl = `https://www.facebook.com/v18.0/dialog/oauth?` +
+    `response_type=code&` +
+    `client_id=${clientId}&` +
+    `redirect_uri=${encodeURIComponent(redirectUri)}&` +
+    `state=${state}&` +
+    `scope=${encodeURIComponent(scope)}&` +
+    `auth_type=reauthenticate`;
+
+  return NextResponse.redirect(authUrl);
+}
+

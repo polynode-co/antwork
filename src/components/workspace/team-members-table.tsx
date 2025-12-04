@@ -74,7 +74,7 @@ export function TeamMembersTable({
         throw new Error('Not authenticated');
       }
 
-      const response = await fetch(`/api/workspace/${workspaceId}/members/list`, {
+      const response = await fetch(`/api/app/workspace/${workspaceId}/members/list`, {
         headers: {
           'Authorization': `Bearer ${token}`,
         },
@@ -112,7 +112,7 @@ export function TeamMembersTable({
         throw new Error('Not authenticated');
       }
 
-      const response = await fetch(`/api/workspace/${workspaceId}/members/remove`, {
+      const response = await fetch(`/api/app/workspace/${workspaceId}/members/remove`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -156,7 +156,7 @@ export function TeamMembersTable({
         throw new Error('Not authenticated');
       }
 
-      const response = await fetch(`/api/workspace/${workspaceId}/members/update-role`, {
+      const response = await fetch(`/api/app/workspace/${workspaceId}/members/update-role`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

@@ -63,7 +63,7 @@ export function InviteMemberDialog({ workspaceId, onInviteSent }: InviteMemberDi
         throw new Error('Not authenticated');
       }
 
-      const response = await fetch(`/api/workspace/${workspaceId}/invitations/send`, {
+      const response = await fetch(`/api/app/workspace/${workspaceId}/invitations/send`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

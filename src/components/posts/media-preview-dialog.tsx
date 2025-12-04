@@ -85,14 +85,14 @@ export function MediaPreviewDialog({
   // Handle image URL - check if it needs proxy
   const getImageUrl = (url: string): string => {
     const isFirebaseStorage = url.includes('firebasestorage.googleapis.com')
-    const isProxyUrl = url.includes('/api/image/proxy')
+    const isProxyUrl = url.includes('/api/public/image/proxy')
     
     if (isProxyUrl) {
       return url.startsWith('http') ? url : `/${url}`
     }
     
     if (isFirebaseStorage) {
-      return `/api/image/proxy?url=${encodeURIComponent(url)}`
+      return `/api/public/image/proxy?url=${encodeURIComponent(url)}`
     }
     
     return url

@@ -113,7 +113,7 @@ export function RedditPreview({ post, account, mediaTypes, theme = 'light' }: Re
     setIsLoadingMetadata(true)
     setImageError(false)
 
-    fetch(`/api/link/metadata?url=${encodeURIComponent(lastUrl)}`)
+    fetch(`/api/public/link/metadata?url=${encodeURIComponent(lastUrl)}`)
       .then(async (res) => {
         if (!res.ok) {
           throw new Error('Failed to fetch metadata')
@@ -218,7 +218,7 @@ export function RedditPreview({ post, account, mediaTypes, theme = 'light' }: Re
                 {linkMetadata.image && !imageError && (
                   <div className="relative w-full aspect-video bg-gray-100">
                     <Image
-                      src={`/api/image/proxy-external?url=${encodeURIComponent(linkMetadata.image)}`}
+                      src={`/api/public/image/proxy-external?url=${encodeURIComponent(linkMetadata.image)}`}
                       alt={linkMetadata.title || ''}
                       fill
                       className="object-cover"

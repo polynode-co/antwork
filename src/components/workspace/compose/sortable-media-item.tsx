@@ -97,7 +97,7 @@ export function SortableMediaItem({
   useEffect(() => {
     if (isVideo && url.startsWith('https://firebasestorage.googleapis.com')) {
       setIsLoadingVideo(true)
-      fetch(`/api/media/signed-url?url=${encodeURIComponent(url)}`)
+      fetch(`/api/app/media/signed-url?url=${encodeURIComponent(url)}`)
         .then(res => res.json())
         .then(data => {
           // Check if we got a real signed URL or if it's just the original URL
@@ -106,14 +106,14 @@ export function SortableMediaItem({
           } else {
             // If signed URL API returned original URL (can't sign), use proxy endpoint instead
             // This avoids CORS issues with Firebase Storage URLs
-            const proxyUrl = `/api/image/proxy?url=${encodeURIComponent(url)}`
+            const proxyUrl = `/api/public/image/proxy?url=${encodeURIComponent(url)}`
             setVideoUrl(proxyUrl)
           }
         })
         .catch(err => {
           console.warn('Failed to get signed URL for video:', err)
           // Use proxy endpoint as fallback to avoid CORS issues
-          const proxyUrl = `/api/image/proxy?url=${encodeURIComponent(url)}`
+          const proxyUrl = `/api/public/image/proxy?url=${encodeURIComponent(url)}`
           setVideoUrl(proxyUrl)
         })
         .finally(() => {

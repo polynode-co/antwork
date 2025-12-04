@@ -1,0 +1,94 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { adminDb } from '@/lib/firebase-admin';
+import { verifyAuthOrRespond } from '@/lib/api-auth';
+import { PLAN_LIMITS } from '@/lib/plan-limits';
+
+// Force dynamic rendering
+export const dynamic = 'force-dynamic';
+
+export async function GET(request: NextRequest) {
+  try {
+    // Verify authentication
+    const authResult = await verifyAuthOrRespond(request);
+    if (authResult instanceof NextResponse) {
+      return authResult; // Return error response
+    }
+
+    const { userId } = authResult;
+
+    // Get user subscription data
+    const userDoc = await adminDb.collection('users').doc(userId).get();
+    
+    if (!userDoc.exists) {
+      return NextResponse.json(
+        { error: 'User not found' },
+        { status: 404 }
+      );
+    }
+
+    const userData = userDoc.data();
+    const plan = (userData?.plan as 'starter' | 'growth' | 'business' | 'agency') || 'starter'; // Default to starter plan
+    const subscriptionStatus = userData?.subscriptionStatus || 'inactive';
+    const aiCreditsUsed = (userData?.aiCreditsUsed as number) || 0;
+
+    // Get plan limits
+    const limits = PLAN_LIMITS[plan];
+
+    // Count social accounts owned by the user
+    const socialAccountsSnapshot = await adminDb
+      .collection('social_accounts')
+      .where('ownerId', '==', userId)
+      .where('isActive', '==', true)
+      .get();
+    const socialAccountsCount = socialAccountsSnapshot.size;
+
+    // Count scheduled posts (scheduled or draft status) owned by the user
+    const scheduledPostsSnapshot = await adminDb
+      .collection('posts')
+      .where('ownerId', '==', userId)
+      .where('status', 'in', ['scheduled', 'draft'])
+      .get();
+    const scheduledPostsCount = scheduledPostsSnapshot.size;
+
+    // Count workspaces owned by the user
+    const workspacesSnapshot = await adminDb
+      .collection('workspaces')
+      .where('ownerId', '==', userId)
+      .get();
+    const workspacesCount = workspacesSnapshot.size;
+
+    // Build response
+    const usageData = {
+      plan,
+      subscriptionStatus,
+      usage: {
+        socialAccounts: {
+          current: socialAccountsCount,
+          limit: limits.socialAccounts,
+        },
+        scheduledPosts: {
+          current: scheduledPostsCount,
+          limit: limits.scheduledPosts,
+        },
+        aiCredits: {
+          current: aiCreditsUsed, // Amount of credits used
+          limit: limits.aiCredits, // Total credits available
+        },
+        workspaces: {
+          current: workspacesCount,
+          limit: limits.workspaces,
+        },
+      },
+    };
+
+    return NextResponse.json(usageData, { status: 200 });
+
+  } catch (error) {
+    console.error('Error fetching usage data:', error);
+    return NextResponse.json(
+      { error: 'Internal server error' },
+      { status: 500 }
+    );
+  }
+}
+

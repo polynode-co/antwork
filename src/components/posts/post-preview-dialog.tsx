@@ -163,8 +163,7 @@ export function PostPreviewDialog({
     if (platformsArray.length > 0) {
       setSelectedPlatformForPreview(platformsArray[0])
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentPost?.id, socialAccounts.length, open])
+  }, [currentPost, socialAccounts, open])
 
   // Fetch user names when post changes
   useEffect(() => {
@@ -369,7 +368,7 @@ export function PostPreviewDialog({
       }
 
       // Call the API to update the post and reschedule the Cloud Task
-      const response = await fetch('/api/posts/update', {
+      const response = await fetch('/api/app/posts/update', {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',

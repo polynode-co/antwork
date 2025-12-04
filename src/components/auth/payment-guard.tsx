@@ -37,7 +37,7 @@ export function PaymentGuard({ children }: PaymentGuardProps) {
 
     const checkEmail = async () => {
       try {
-        const response = await fetch('/api/auth/check-email', {
+        const response = await fetch('/api/public/auth/check-email', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ email: user.email }),

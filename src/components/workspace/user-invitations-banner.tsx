@@ -66,7 +66,7 @@ export function UserInvitationsBanner() {
       }
 
       // Use the workspace-specific accept endpoint
-      const response = await fetch(`/api/workspace/${workspaceId}/invitations/accept`, {
+      const response = await fetch(`/api/app/workspace/${workspaceId}/invitations/accept`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
