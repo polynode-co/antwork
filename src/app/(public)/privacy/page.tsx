@@ -152,27 +152,37 @@ export default function PrivacyPolicyPage() {
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-4 pt-6">
-              <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-4">
-                <p className="text-sidebar-foreground font-semibold">
-                  <strong>Our Commitment:</strong> All data we collect is used solely to provide and improve user-facing features of our application. We do not use your data for advertising, selling to data brokers, training AI models, or any other purpose beyond providing or improving our application&apos;s functionality.
-                </p>
-              </div>
-
               <p className="text-sidebar-foreground mb-4">
-                We use your information to:
+                We use your information (Antwork account data, brand profiles, knowledge base) to:
               </p>
 
-              <ul className="list-disc pl-6 space-y-2 text-sidebar-foreground">
-                <li><strong>Provide core services:</strong> Schedule and publish content to your connected social media accounts, manage your accounts, and provide analytics</li>
+              <ul className="list-disc pl-6 space-y-2 text-sidebar-foreground mb-6">
                 <li><strong>Generate AI-powered content:</strong> Use your brand profile and knowledge base data to create personalized content for your campaigns</li>
                 <li><strong>Enable collaboration:</strong> Support workspace and team management features</li>
                 <li><strong>Communicate with you:</strong> Send service-related notifications, respond to support requests, and (with your consent) send marketing communications using only your Antwork account information</li>
                 <li><strong>Improve our platform:</strong> Analyze usage patterns to enhance features, ensure security, and prevent fraud</li>
               </ul>
 
-              <p className="text-sidebar-foreground mt-4">
-                When you connect social media accounts (LinkedIn, X/Twitter, YouTube, Facebook, Instagram, Pinterest, Reddit, Threads, TikTok), we use that data exclusively for user-facing features like publishing content, managing accounts, and providing analytics. This data is never used for advertising, data brokerage, AI model training, or any purpose outside of our application&apos;s functionality.
-              </p>
+              <div className="bg-gray-50 border-2 border-gray-300 rounded-lg p-5 mb-6">
+                <div className="flex items-start gap-3 mb-3">
+                  <Lock className="w-6 h-6 text-palette-gold flex-shrink-0 mt-0.5" />
+                  <div>
+                    <h3 className="text-lg font-bold text-palette-navy mb-2">Social Media Connection Data - Application Functionality Only</h3>
+                    <p className="text-sidebar-foreground mb-3">
+                      <strong>Important:</strong> When you connect your social media accounts (LinkedIn, X/Twitter, YouTube, Facebook, Instagram, Pinterest, Reddit, Threads, TikTok) to Antwork, the data we receive from these platforms is used <strong>exclusively and solely</strong> for the application&apos;s core functionality:
+                    </p>
+                    <ul className="list-disc pl-6 space-y-1 text-sidebar-foreground mb-3">
+                      <li>Publishing content to your connected accounts</li>
+                      <li>Managing and scheduling posts</li>
+                      <li>Providing analytics and performance insights (if applicable)</li>
+                      <li>Displaying your account information within the application</li>
+                    </ul>
+                    <p className="text-sidebar-foreground font-semibold">
+                      This social media platform data is <strong>never</strong> used for advertising, selling to data brokers, training AI models, marketing communications, or any purpose outside of our application&apos;s functionality.
+                    </p>
+                  </div>
+                </div>
+              </div>
             </CardContent>
             </Card>
 
