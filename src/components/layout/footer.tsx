@@ -176,7 +176,7 @@ export function Footer({ className }: FooterProps) {
                   className="flex items-center space-x-2 hover:opacity-80 transition-opacity"
                 >
                   <Image 
-                    src="/polynode-logo.svg" 
+                    src="/polynode-logo.png" 
                     alt="Polynode Logo" 
                     width={20} 
                     height={20} 
