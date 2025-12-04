@@ -152,49 +152,27 @@ export default function PrivacyPolicyPage() {
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-4 pt-6">
-              <div>
-                <h3 className="text-lg font-semibold mb-2">3.1 Service Provision</h3>
-                <ul className="list-disc pl-6 space-y-1 text-sidebar-foreground">
-                  <li>Provide and maintain our social media management services</li>
-                  <li>Schedule and publish content to your connected social media accounts</li>
-                  <li>Generate AI-powered content using your brand profile and knowledge base data</li>
-                  <li>Create and manage campaigns with automated post generation</li>
-                  <li>Provide analytics and performance insights</li>
-                  <li>Store and manage your brand profile, knowledge base, and media assets</li>
-                  <li>Enable workspace collaboration and team management features</li>
-                </ul>
-                <p className="text-sidebar-foreground mt-3">
-                  <strong>Social Media Platform Data:</strong> When you connect your social media accounts (including but not limited to LinkedIn, X/Twitter, YouTube, Facebook, Instagram, Pinterest, Reddit, Threads, and TikTok) to Antwork, we use the data from these platforms solely to provide and improve user-facing features of our application, such as publishing content, managing your accounts, and providing analytics. We do not use social media platform data for advertising, selling to data brokers, training AI models, or any other purpose beyond providing or improving our application&apos;s functionality.
+              <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-4">
+                <p className="text-sidebar-foreground font-semibold">
+                  <strong>Our Commitment:</strong> All data we collect is used solely to provide and improve user-facing features of our application. We do not use your data for advertising, selling to data brokers, training AI models, or any other purpose beyond providing or improving our application&apos;s functionality.
                 </p>
               </div>
 
-              <div>
-                <h3 className="text-lg font-semibold mb-2">3.2 Communication</h3>
-                <ul className="list-disc pl-6 space-y-1 text-sidebar-foreground">
-                  <li>Send service-related notifications and updates</li>
-                  <li>Respond to your inquiries and support requests</li>
-                  <li>Send marketing communications (with your consent, using only your Antwork account information, not social media platform data)</li>
-                </ul>
-              </div>
+              <p className="text-sidebar-foreground mb-4">
+                We use your information to:
+              </p>
 
-              <div>
-                <h3 className="text-lg font-semibold mb-2">3.3 AI Content Generation</h3>
-                <ul className="list-disc pl-6 space-y-1 text-sidebar-foreground">
-                  <li>Process your brand profile and knowledge base data to generate personalized content</li>
-                  <li>Use your brand profile data stored in our database to generate AI content</li>
-                  <li>Track AI credit usage based on actual token consumption from AI models</li>
-                  <li>Store AI-generated content for your review and approval before publishing</li>
-                </ul>
-              </div>
+              <ul className="list-disc pl-6 space-y-2 text-sidebar-foreground">
+                <li><strong>Provide core services:</strong> Schedule and publish content to your connected social media accounts, manage your accounts, and provide analytics</li>
+                <li><strong>Generate AI-powered content:</strong> Use your brand profile and knowledge base data to create personalized content for your campaigns</li>
+                <li><strong>Enable collaboration:</strong> Support workspace and team management features</li>
+                <li><strong>Communicate with you:</strong> Send service-related notifications, respond to support requests, and (with your consent) send marketing communications using only your Antwork account information</li>
+                <li><strong>Improve our platform:</strong> Analyze usage patterns to enhance features, ensure security, and prevent fraud</li>
+              </ul>
 
-              <div>
-                <h3 className="text-lg font-semibold mb-2">3.4 Platform Improvement</h3>
-                <ul className="list-disc pl-6 space-y-1 text-sidebar-foreground">
-                  <li>Analyze usage patterns to improve our services</li>
-                  <li>Develop new features and functionality</li>
-                  <li>Ensure platform security and prevent fraud</li>
-                </ul>
-              </div>
+              <p className="text-sidebar-foreground mt-4">
+                When you connect social media accounts (LinkedIn, X/Twitter, YouTube, Facebook, Instagram, Pinterest, Reddit, Threads, TikTok), we use that data exclusively for user-facing features like publishing content, managing accounts, and providing analytics. This data is never used for advertising, data brokerage, AI model training, or any purpose outside of our application&apos;s functionality.
+              </p>
             </CardContent>
             </Card>
 
