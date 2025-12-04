@@ -26,7 +26,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { ScheduledPost, Campaign, SocialAccount } from '@/types/database'
 import { POST_STATUS_COLORS } from '@/lib/status-constants'
 import { renderBoldText, canEditOrDeletePost } from '@/lib/utils'
-import { MediaPreviewDialog } from './media-preview-dialog'
+import { MediaPreviewDialog } from '../dialogs/media-preview-dialog'
 
 // Helper function to get platform status
 const getPlatformStatus = (post: ScheduledPost, platform: string): 'success' | 'failed' | null => {

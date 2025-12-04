@@ -2,7 +2,7 @@
 
 import React from 'react'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
-import { MobilePreview } from '@/components/posts/mobile-preview'
+import { MobilePreview } from '@/components/posts/previews/mobile-preview'
 import { ComposeActions } from './compose-actions'
 import { ScheduledPost, SocialAccount } from '@/types/database'
 import { rebuildTextFromChunks } from '@/lib/text-refinement'

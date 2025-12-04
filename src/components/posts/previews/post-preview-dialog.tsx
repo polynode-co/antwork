@@ -49,10 +49,10 @@ import {
   YouTubePreview,
   PinterestPreview,
   TikTokPreview
-} from '@/components/posts/platform-previews'
-import { MobilePhoneFrame } from '@/components/posts/platform-previews/mobile-phone-frame'
+} from '@/components/posts/previews/platform-previews'
+import { MobilePhoneFrame } from '@/components/posts/previews/platform-previews/mobile-phone-frame'
 import { SocialAccount } from '@/types/database'
-import { DeletePostConfirmationDialog } from './delete-post-confirmation-dialog'
+import { DeletePostConfirmationDialog } from '../dialogs/delete-post-confirmation-dialog'
 
 interface PostPreviewDialogProps {
   post: ScheduledPost | null

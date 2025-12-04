@@ -12,18 +12,18 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
-import { PostPreviewDialog } from '@/components/posts/post-preview-dialog'
-import { PostsTableView } from '@/components/posts/posts-table-view'
+import { PostPreviewDialog } from '@/components/posts/previews/post-preview-dialog'
+import { PostsTableView } from '@/components/posts/tables/posts-table-view'
 import { BrandedLoading } from '@/components/ui/branded-loading'
 import { 
   PostPlatformRow,
   getPostPlatformAccounts,
   getPostOverallStatus
-} from '@/components/posts/table-utils'
+} from '@/components/posts/shared/table-utils'
 import { EmptyState } from '@/components/ui/empty-state'
 import { ScheduledPost, SocialAccount } from '@/types/database'
 import { POST_STATUS_COLORS } from '@/lib/status-constants'
-import { DeletePostConfirmationDialog } from '@/components/posts/delete-post-confirmation-dialog'
+import { DeletePostConfirmationDialog } from '@/components/posts/dialogs/delete-post-confirmation-dialog'
 import {
   AlertDialog,
   AlertDialogCancel,

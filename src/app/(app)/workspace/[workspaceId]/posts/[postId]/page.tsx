@@ -27,7 +27,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 import { ScheduledPost, Campaign, SocialAccount, PlatformError, PlatformSuccess } from '@/types/database'
 import { BrandedLoading } from '@/components/ui/branded-loading'
 import { EmptyState } from '@/components/ui/empty-state'
-import { PostPreviewDialog } from '@/components/posts/post-preview-dialog'
+import { PostPreviewDialog } from '@/components/posts/previews/post-preview-dialog'
 import { 
   RedditPreview, 
   XPreview, 
@@ -38,12 +38,12 @@ import {
   YouTubePreview,
   PinterestPreview,
   TikTokPreview
-} from '@/components/posts/platform-previews'
-import { MobilePhoneFrame } from '@/components/posts/platform-previews/mobile-phone-frame'
+} from '@/components/posts/previews/platform-previews'
+import { MobilePhoneFrame } from '@/components/posts/previews/platform-previews/mobile-phone-frame'
 import { getStatusColor, getStatusIconColor, POST_STATUS_COLORS, type PostStatus } from '@/lib/status-constants'
 import { toast } from 'sonner'
 import Image from 'next/image'
-import { DeletePostConfirmationDialog } from '@/components/posts/delete-post-confirmation-dialog'
+import { DeletePostConfirmationDialog } from '@/components/posts/dialogs/delete-post-confirmation-dialog'
 
 // Helper function to extract platforms and accounts from a post
 const getPostPlatformAccounts = (

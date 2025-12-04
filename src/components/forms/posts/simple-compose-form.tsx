@@ -10,7 +10,7 @@ import { StorageService } from '@/services/storage-service'
 import { DatabaseService } from '@/services/database-service'
 import { MediaFile } from '@/components/ui/media-upload'
 import Image from 'next/image'
-import { MediaPreviewDialog } from '@/components/posts/media-preview-dialog'
+import { MediaPreviewDialog } from '@/components/posts/dialogs/media-preview-dialog'
 import { MediaSelectionDialog } from '@/components/forms/posts/media-selection-dialog'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
@@ -30,12 +30,12 @@ import {
   ArrowLeft
 } from 'lucide-react'
 import { Card } from '@/components/ui/card'
-import { PostsTableView } from '@/components/posts/posts-table-view'
+import { PostsTableView } from '@/components/posts/tables/posts-table-view'
 import { 
   PostPlatformRow,
   getPostPlatformAccounts,
   getPostOverallStatus
-} from '@/components/posts/table-utils'
+} from '@/components/posts/shared/table-utils'
 import {
   Popover,
   PopoverContent,

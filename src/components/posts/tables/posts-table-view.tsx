@@ -35,9 +35,9 @@ import {
   getCreatedDateDisplay,
   isVideoUrl,
   getPostOverallStatus
-} from './table-utils'
+} from '../shared/table-utils'
 import { canEditOrDeletePost, cn } from '@/lib/utils'
-import { MediaPreviewDialog } from './media-preview-dialog'
+import { MediaPreviewDialog } from '../dialogs/media-preview-dialog'
 import { getImageUrl } from '@/lib/image-utils'
 
 interface PostsTableViewProps {

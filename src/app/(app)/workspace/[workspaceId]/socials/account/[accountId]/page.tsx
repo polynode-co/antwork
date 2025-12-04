@@ -24,15 +24,15 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { toast } from 'sonner';
 import type { SocialAccount, ScheduledPost } from '@/types/database';
-import { PostPreviewDialog } from '@/components/posts/post-preview-dialog';
-import { MobilePreviewDialog } from '@/components/posts/mobile-preview-dialog';
-import { DeletePostConfirmationDialog } from '@/components/posts/delete-post-confirmation-dialog';
-import { PublicationsTable } from '@/components/posts/publications-table';
+import { PostPreviewDialog } from '@/components/posts/previews/post-preview-dialog';
+import { MobilePreviewDialog } from '@/components/posts/previews/mobile-preview-dialog';
+import { DeletePostConfirmationDialog } from '@/components/posts/dialogs/delete-post-confirmation-dialog';
+import { PublicationsTable } from '@/components/posts/tables/publications-table';
 import { 
   PostPlatformRow,
   getPostPlatformAccounts,
   getPlatformStatus
-} from '@/components/posts/table-utils';
+} from '@/components/posts/shared/table-utils';
 import { POST_STATUS_COLORS } from '@/lib/status-constants';
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector';
 import Image from 'next/image';

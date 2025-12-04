@@ -31,9 +31,9 @@ import {
   getDateDisplay,
   isVideoUrl,
   getPostPlatformAccounts
-} from './table-utils'
+} from '../shared/table-utils'
 import { canEditOrDeletePost } from '@/lib/utils'
-import { MediaPreviewDialog } from './media-preview-dialog'
+import { MediaPreviewDialog } from '../dialogs/media-preview-dialog'
 
 interface PublicationsTableProps {
   rows: PostPlatformRow[]

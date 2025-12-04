@@ -3,8 +3,8 @@
 import React from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { ScheduledPost, SocialAccount } from '@/types/database'
-import { XPreview, LinkedInPreview, FacebookPreview, ThreadsPreview, RedditPreview, InstagramPreview, YouTubePreview, PinterestPreview, TikTokPreview } from '@/components/posts/platform-previews'
-import { MobilePhoneFrame } from '@/components/posts/platform-previews/mobile-phone-frame'
+import { XPreview, LinkedInPreview, FacebookPreview, ThreadsPreview, RedditPreview, InstagramPreview, YouTubePreview, PinterestPreview, TikTokPreview } from '@/components/posts/previews/platform-previews'
+import { MobilePhoneFrame } from '@/components/posts/previews/platform-previews/mobile-phone-frame'
 import { detectMediaTypeFromPath } from '@/lib/platforms/client'
 
 interface MobilePreviewProps {

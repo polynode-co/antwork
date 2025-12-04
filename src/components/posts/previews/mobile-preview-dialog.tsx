@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useMemo } from 'react'
 import { Dialog, DialogContent } from '@/components/ui/dialog'
 import { ScheduledPost, SocialAccount } from '@/types/database'
-import { MobilePhoneFrame } from '@/components/posts/platform-previews/mobile-phone-frame'
+import { MobilePhoneFrame } from '@/components/posts/previews/platform-previews/mobile-phone-frame'
 import {
   XPreview,
   LinkedInPreview,
@@ -14,9 +14,9 @@ import {
   YouTubePreview,
   PinterestPreview,
   TikTokPreview
-} from '@/components/posts/platform-previews'
+} from '@/components/posts/previews/platform-previews'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
-import { getPostPlatformAccounts } from './table-utils'
+import { getPostPlatformAccounts } from '../shared/table-utils'
 
 interface MobilePreviewDialogProps {
   post: ScheduledPost | null

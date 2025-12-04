@@ -34,7 +34,7 @@ import {
   DialogHeader, 
   DialogTitle 
 } from '@/components/ui/dialog'
-import { MediaPreviewDialog } from '@/components/posts/media-preview-dialog'
+import { MediaPreviewDialog } from '@/components/posts/dialogs/media-preview-dialog'
 import { Label } from '@/components/ui/label'
 import {
   Pagination,

@@ -13,8 +13,8 @@ import {
   Plus
 } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
-import { PostPreviewDialog } from '@/components/posts/post-preview-dialog'
-import { MobilePreviewDialog } from '@/components/posts/mobile-preview-dialog'
+import { PostPreviewDialog } from '@/components/posts/previews/post-preview-dialog'
+import { MobilePreviewDialog } from '@/components/posts/previews/mobile-preview-dialog'
 import { BrandedLoading } from '@/components/ui/branded-loading'
 import { EmptyState } from '@/components/ui/empty-state'
 import { CorporateButton } from '@/components/ui/corporate-button'
@@ -24,7 +24,7 @@ import { toast } from 'sonner'
 import { FiltersSearch } from '@/components/ui/filters-search'
 import { POST_STATUS_COLORS } from '@/lib/status-constants'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
-import { DeletePostConfirmationDialog } from '@/components/posts/delete-post-confirmation-dialog'
+import { DeletePostConfirmationDialog } from '@/components/posts/dialogs/delete-post-confirmation-dialog'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import {
   Pagination,
@@ -44,14 +44,14 @@ import {
 } from '@/components/ui/select'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { cn } from '@/lib/utils'
-import { PublicationsTable } from '@/components/posts/publications-table'
-import { PostsTableView } from '@/components/posts/posts-table-view'
+import { PublicationsTable } from '@/components/posts/tables/publications-table'
+import { PostsTableView } from '@/components/posts/tables/posts-table-view'
 import { 
   PostPlatformRow,
   getPostPlatformAccounts,
   getPlatformStatus,
   getPostOverallStatus
-} from '@/components/posts/table-utils'
+} from '@/components/posts/shared/table-utils'
 
 type PostRowWithPlatforms = PostPlatformRow & { platformAccounts: Array<{ platform: string; account: SocialAccount | null }> }
 
