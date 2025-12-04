@@ -996,7 +996,7 @@ export default function ComposePage() {
   }
 
   return (
-    <div className="h-screen overflow-hidden flex flex-col bg-[#f5f6f8]">
+    <div className="h-screen overflow-hidden flex flex-col bg-white">
       <div className="flex-1 overflow-hidden relative">
         <div className="w-full h-full py-3 sm:py-4 md:py-6 lg:py-8">
           <ComposeCanvas

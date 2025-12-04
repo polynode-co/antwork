@@ -492,7 +492,7 @@ export default function PostDetailPage() {
 
   if (!primaryPlatformAccount) {
     return (
-      <div className="min-h-screen bg-[#f5f6f8]">
+      <div className="min-h-screen bg-white">
         <div className="container mx-auto px-4 py-8 max-w-5xl">
           <Button
             variant="ghost"

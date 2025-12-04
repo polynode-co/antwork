@@ -117,7 +117,7 @@ export default function UsagePage() {
   // Show loading state until component is mounted and auth is ready
   if (!mounted || authLoading || isLoading) {
     return (
-      <div className="flex-1 overflow-auto bg-[#f5f6f8]">
+      <div className="flex-1 overflow-auto bg-white">
         <div className="max-w-7xl mx-auto p-6 md:p-8">
           <div className="mb-8">
             <Skeleton className="h-10 w-32 mb-4" />
@@ -143,7 +143,7 @@ export default function UsagePage() {
 
   if (!usageData) {
     return (
-      <div className="flex-1 overflow-auto bg-[#f5f6f8]">
+      <div className="flex-1 overflow-auto bg-white">
         <div className="max-w-7xl mx-auto p-6 md:p-8">
           <Alert variant="destructive">
             <AlertCircle className="h-4 w-4" />
@@ -159,7 +159,7 @@ export default function UsagePage() {
   const { plan, usage, subscriptionStatus } = usageData;
 
   return (
-    <div className="min-h-screen bg-[#f5f6f8]">
+    <div className="min-h-screen bg-white">
       <div className="max-w-7xl mx-auto px-6 py-6 md:px-8 md:py-8">
         {/* Header */}
         <PageHeader

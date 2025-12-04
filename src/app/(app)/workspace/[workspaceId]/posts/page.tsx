@@ -397,7 +397,7 @@ export default function PostsPage() {
   }
 
   return (
-    <div className="flex-1 overflow-auto bg-[#f5f6f8]">
+    <div className="flex-1 overflow-auto bg-white">
       <div className="max-w-[1600px] mx-auto py-6 md:py-8">
         {/* Header */}
         <PageHeader
