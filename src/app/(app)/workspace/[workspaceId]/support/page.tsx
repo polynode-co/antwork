@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { HelpCircle, MessageSquare, CheckCircle2, Lightbulb, BookOpen } from 'lucide-react';
+import { MessageSquare, CheckCircle2, Lightbulb, BookOpen } from 'lucide-react';
 import { toast } from 'sonner';
 import { FeedbackService } from '@/services/feedback-service';
 import { FORM_CONSTANTS } from '@/components/forms/shared/form-constants';
@@ -58,7 +58,7 @@ export default function SupportPage() {
   };
 
   return (
-    <div className="flex-1 overflow-auto p-4 sm:p-6 bg-white relative">
+    <div className="flex-1 overflow-auto py-4 sm:py-6 bg-white relative">
       {/* Decorative Background Elements */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
         {/* Scattered Ants Decoration - Hidden on mobile */}
@@ -88,28 +88,7 @@ export default function SupportPage() {
         <div className="absolute top-60 right-1/2 w-2 h-2 bg-green-400/20 rounded-full animate-pulse delay-300" />
       </div>
 
-      <div className="max-w-7xl mx-auto space-y-4 sm:space-y-6 relative z-10">
-        {/* Enhanced Header */}
-        <div className="relative">
-          <div className="absolute inset-0 bg-gradient-to-r from-blue-500/5 via-purple-500/5 to-pink-500/5 rounded-2xl blur-xl" />
-          <div className="relative bg-transparent backdrop-blur-0 border-transparent rounded-2xl p-4 sm:p-6 md:p-8 shadow-none">
-            <div className="flex items-center gap-3 sm:gap-4">
-              <div className="relative p-3 rounded-xl bg-gradient-to-br from-blue-500/10 to-purple-600/10">
-                <div className="absolute inset-0 bg-gradient-to-br from-blue-500/20 to-purple-600/20 rounded-xl blur-sm" />
-                <HelpCircle className="w-8 h-8 sm:w-10 sm:h-10 text-palette-navy relative z-10" />
-              </div>
-              <div>
-                <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold bg-gradient-to-r from-gray-900 to-gray-600 bg-clip-text text-transparent">
-                  Support
-                </h1>
-                <p className="text-gray-600 mt-1 text-sm sm:text-base md:text-lg">
-                  Need help? Submit a support ticket and our team will get back to you as soon as possible.
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-
+      <div className="w-full space-y-4 sm:space-y-6 relative z-10">
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 sm:gap-8">
           {/* Main Support Form */}
           <div className="lg:col-span-2">

@@ -112,7 +112,7 @@ export default function TeamPage() {
 
       </div>
 
-      <div className="max-w-7xl mx-auto space-y-4 sm:space-y-6 relative z-10">
+      <div className="w-full space-y-4 sm:space-y-6 relative z-10">
         {/* Enhanced Header */}
         <div className="relative">
           <div className="relative bg-transparent backdrop-blur-0 border-transparent rounded-2xl p-4 sm:p-6 md:p-8 shadow-none">
