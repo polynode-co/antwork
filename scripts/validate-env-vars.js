@@ -5,17 +5,16 @@
  * This script should be run before building to catch missing variables early
  */
 
+// Most values are now hardcoded in src/lib/config.ts
+// Only these are still needed as build-time environment variables
 const requiredVars = [
-  'NEXT_PUBLIC_ENV',
-  'NEXT_PUBLIC_PROJECT_ID',
-  'NEXT_PUBLIC_LOCATION',
-  'NEXT_PUBLIC_APP_NAME',
-  'NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY',
+  'NEXT_PUBLIC_ENV',        // Required to determine which environment config to use
+  'NEXT_PUBLIC_PROJECT_ID', // Used in some API routes (can be refactored to use getConfig() later)
+  'NEXT_PUBLIC_LOCATION',   // Used in some API routes (can be refactored to use getConfig() later)
+  'NEXT_PUBLIC_APP_NAME',   // Used in UI components
 ];
 
-const optionalVars = [
-  'NEXT_PUBLIC_GA4_MEASUREMENT_ID', // Only required in production
-];
+const optionalVars = [];
 
 function validateEnvVars() {
   const missing = [];

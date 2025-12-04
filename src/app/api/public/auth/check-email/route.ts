@@ -1,6 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 
-// Get allowed emails from environment variable (comma-separated)
+/**
+ * @deprecated This API endpoint is deprecated.
+ * Email domain validation is now performed client-side during sign in/up.
+ * This endpoint is kept for backward compatibility but should not be used.
+ * 
+ * The new authentication flow validates @polynode.co domain at sign in/up time
+ * in the auth-context.tsx file, eliminating the need for per-page API calls.
+ */
 const getAllowedEmails = (): string[] => {
   const emails = process.env.ALLOWED_EMAILS || '';
   const emailList = emails

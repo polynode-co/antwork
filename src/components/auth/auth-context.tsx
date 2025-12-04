@@ -90,103 +90,30 @@ export function AuthProvider({ children }: AuthProviderProps) {
     return fetchUserProfile(user.uid);
   }, [fetchUserProfile]);
 
-  // Helper function to check if email is whitelisted with caching
-  const checkEmailWhitelist = async (email: string, useCache = true): Promise<boolean> => {
-    const cacheKey = `email_whitelist_${email.toLowerCase().trim()}`;
-    const cacheExpiryKey = `${cacheKey}_expiry`;
-    const isDevelopment = process.env.NODE_ENV === 'development';
-    
-    // Check cache first if enabled
-    if (useCache && typeof window !== 'undefined') {
-      try {
-        const cached = sessionStorage.getItem(cacheKey);
-        const expiry = sessionStorage.getItem(cacheExpiryKey);
-        
-        if (cached && expiry) {
-          const now = Date.now();
-          const expiryTime = parseInt(expiry, 10);
-          
-          // Cache is valid for 5 minutes
-          if (now < expiryTime) {
-            return cached === 'true';
-          }
-        }
-      } catch (error) {
-        // Ignore cache errors
-        console.warn('Cache read error:', error);
-      }
-    }
-    
-    try {
-      const response = await fetch('/api/public/auth/check-email', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email }),
-      });
-      
-      if (!response.ok) {
-        throw new Error(`API returned ${response.status}`);
-      }
-      
-      const data = await response.json();
-      
-      // Cache the result
-      if (typeof window !== 'undefined') {
-        try {
-          const expiryTime = Date.now() + 5 * 60 * 1000; // 5 minutes
-          sessionStorage.setItem(cacheKey, data.allowed ? 'true' : 'false');
-          sessionStorage.setItem(cacheExpiryKey, expiryTime.toString());
-        } catch (error) {
-          // Ignore cache write errors
-          console.warn('Cache write error:', error);
-        }
-      }
-      
-      return data.allowed;
-    } catch (error) {
-      console.error('Error checking email whitelist:', error);
-      
-      // In development, if API fails, check cache as fallback
-      if (isDevelopment && useCache && typeof window !== 'undefined') {
-        try {
-          const cached = sessionStorage.getItem(cacheKey);
-          if (cached !== null) {
-            console.warn('⚠️ API check failed, using cached whitelist result:', cached === 'true');
-            return cached === 'true';
-          }
-        } catch {
-          // Ignore cache errors
-        }
-      }
-      
-      // In development, if we have no cache and API fails, allow access to prevent logout loops
-      // This prevents repeated sign-ins during development when server restarts
-      if (isDevelopment) {
-        console.warn('⚠️ API check failed in development, allowing access to prevent logout loops');
-        return true;
-      }
-      
-      // In production, fail closed (deny access on error)
-      return false;
-    }
+  // Helper function to check if email domain is allowed
+  // Currently checks for @polynode.co domain
+  // For now, applies to all environments (dev, stg, prd)
+  // When launching, can be modified to exclude prd by checking process.env.NEXT_PUBLIC_ENV !== 'prd'
+  const isAllowedEmailDomain = (email: string): boolean => {
+    if (!email) return false;
+    const normalizedEmail = email.toLowerCase().trim();
+    return normalizedEmail.endsWith('@polynode.co');
   };
 
   // Sign in with email and password
   const signIn = async (email: string, password: string): Promise<UserCredential> => {
-    // Check if email is whitelisted before signing in
-    const isAllowed = await checkEmailWhitelist(email, false); // Don't use cache on sign-in
-    if (!isAllowed) {
-      throw new Error('This email is not authorized for beta access');
+    // Check if email domain is allowed before signing in
+    if (!isAllowedEmailDomain(email)) {
+      throw new Error('access is still restricted to internal users');
     }
     return signInWithEmailAndPassword(auth, email, password);
   };
 
   // Sign up with email and password
   const signUp = async (email: string, password: string, displayName?: string): Promise<UserCredential> => {
-    // Check if email is whitelisted before creating account
-    const isAllowed = await checkEmailWhitelist(email, false); // Don't use cache on sign-up
-    if (!isAllowed) {
-      throw new Error('This email is not authorized for beta access');
+    // Check if email domain is allowed before creating account
+    if (!isAllowedEmailDomain(email)) {
+      throw new Error('access is still restricted to internal users');
     }
     
     const result = await createUserWithEmailAndPassword(auth, email, password);
@@ -231,10 +158,9 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
   // Reset password using custom email template
   const resetPassword = async (email: string): Promise<void> => {
-    // Check if email is whitelisted before sending reset email
-    const isAllowed = await checkEmailWhitelist(email, false);
-    if (!isAllowed) {
-      throw new Error('This email is not authorized for beta access');
+    // Check if email domain is allowed before sending reset email
+    if (!isAllowedEmailDomain(email)) {
+      throw new Error('access is still restricted to internal users');
     }
 
     // Send password reset email via custom API endpoint
@@ -288,13 +214,12 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const signInWithGoogle = async (): Promise<UserCredential> => {
     const result = await signInWithPopup(auth, googleProvider);
     
-    // Check if email is whitelisted (for both new and existing users)
+    // Check if email domain is allowed (for both new and existing users)
     if (result.user?.email) {
-      const isAllowed = await checkEmailWhitelist(result.user.email, false); // Don't use cache on sign-in
-      if (!isAllowed) {
-        // If email is not whitelisted, sign them out immediately
+      if (!isAllowedEmailDomain(result.user.email)) {
+        // If email domain is not allowed, sign them out immediately
         await signOut(auth);
-        throw new Error('This email is not authorized for beta access');
+        throw new Error('access is still restricted to internal users');
       }
     }
     
@@ -394,22 +319,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       setUser(user);
       
       if (user) {
-        // Check if email is whitelisted before allowing access
-        if (user.email) {
-          // Use cached result to avoid repeated API calls during hot reloads
-          const isAllowed = await checkEmailWhitelist(user.email, true);
-          
-          if (!isAllowed) {
-            // Email not whitelisted - sign them out
-            console.warn('🚫 User email not in whitelist, signing out:', user.email);
-            await signOut(auth);
-            setUserProfile(null);
-            setLoading(false);
-            return;
-          }
-        }
-        
-        // User is signed in and whitelisted, fetch their profile
+        // User is signed in, fetch their profile
         let profile = await fetchUserProfile(user.uid);
         
         // Only create profile if email is verified
