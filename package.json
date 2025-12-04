@@ -15,7 +15,8 @@
     "sitemap": "next-sitemap",
     "sitemap:dev": "NEXT_PUBLIC_ENV=dev next-sitemap",
     "sitemap:prod": "NEXT_PUBLIC_ENV=prd next-sitemap",
-    "cleanup:dev": "node scripts/cleanup-firestore-dev.js"
+    "cleanup:dev": "node scripts/cleanup-firestore-dev.js",
+    "delete-indexes:dev": "node scripts/delete-firestore-indexes-dev.js"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",

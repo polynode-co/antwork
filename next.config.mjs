@@ -5,17 +5,6 @@ const nextConfig = {
   // Enable standalone output for Docker builds
   output: 'standalone',
   
-  // Explicitly expose environment variables to the client
-  // This ensures NEXT_PUBLIC_* variables are embedded in the client bundle
-  env: {
-    NEXT_PUBLIC_ENV: process.env.NEXT_PUBLIC_ENV,
-    NEXT_PUBLIC_PROJECT_ID: process.env.NEXT_PUBLIC_PROJECT_ID,
-    NEXT_PUBLIC_LOCATION: process.env.NEXT_PUBLIC_LOCATION,
-    NEXT_PUBLIC_APP_NAME: process.env.NEXT_PUBLIC_APP_NAME,
-    NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY,
-    NEXT_PUBLIC_GA4_MEASUREMENT_ID: process.env.NEXT_PUBLIC_GA4_MEASUREMENT_ID,
-  },
-  
   experimental: {
     // Enable server components directory
     serverComponentsExternalPackages: ['firebase-admin', '@google-cloud/tasks'],
@@ -30,23 +19,6 @@ const nextConfig = {
       '@radix-ui/react-select',
       '@radix-ui/react-textarea',
     ],
-    // Enable faster refresh
-    swcMinify: true,
-    // Turbopack configuration
-    turbo: {
-      resolveAlias: {
-        '@': path.join(process.cwd(), 'src'),
-      },
-      resolveExtensions: [
-        '.mdx',
-        '.tsx',
-        '.ts',
-        '.jsx',
-        '.js',
-        '.mjs',
-        '.json',
-      ],
-    },
   },
 
   webpack: (config, { isServer }) => {

@@ -9,7 +9,7 @@ import { Label } from "./label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./select";
 import { ChipInput } from "./chip-input";
 import { MultiSelect } from "./multi-select";
-import { PlatformSelector } from "./platform-selector";
+import { PlatformSelector } from "@/components/forms/shared/platform-selector";
 import { MediaUpload, MediaFile } from "./media-upload";
 import Image from "next/image";
 import { Loader2 } from "lucide-react";
@@ -206,14 +206,14 @@ export function ActionDialog({
       case 'platform-selector':
         return (
           <PlatformSelector
-            value={chips}
-            onChange={(newValues) => {
+            selectedPlatforms={chips}
+            onSelectedPlatformsChange={(newValues) => {
               setChipData(prev => ({
                 ...prev,
                 [field.name]: newValues
               }));
             }}
-            availablePlatforms={field.availablePlatforms}
+            mode="compact"
           />
         );
       

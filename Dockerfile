@@ -20,26 +20,24 @@ WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 
-# Accept all NEXT_PUBLIC_* environment variables as build arguments
-# These are needed at build time because Next.js replaces NEXT_PUBLIC_* variables
-# in client-side code during the build process
+# Accept NEXT_PUBLIC_* environment variables as build arguments
+# Most values are hardcoded in src/lib/config.ts, but these are still needed:
+# - NEXT_PUBLIC_ENV: Required to determine which environment config to use
+# - NEXT_PUBLIC_PROJECT_ID: Used in some API routes (can be refactored to use getConfig() later)
+# - NEXT_PUBLIC_LOCATION: Used in some API routes (can be refactored to use getConfig() later)
+# - NEXT_PUBLIC_APP_NAME: Used in UI components
 ARG NEXT_PUBLIC_ENV
 ARG NEXT_PUBLIC_PROJECT_ID
 ARG NEXT_PUBLIC_LOCATION
 ARG NEXT_PUBLIC_APP_NAME
-ARG NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY
-ARG NEXT_PUBLIC_GA4_MEASUREMENT_ID
 
 # Expose them to the build process
 ENV NEXT_PUBLIC_ENV=$NEXT_PUBLIC_ENV
 ENV NEXT_PUBLIC_PROJECT_ID=$NEXT_PUBLIC_PROJECT_ID
 ENV NEXT_PUBLIC_LOCATION=$NEXT_PUBLIC_LOCATION
 ENV NEXT_PUBLIC_APP_NAME=$NEXT_PUBLIC_APP_NAME
-ENV NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=$NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY
-ENV NEXT_PUBLIC_GA4_MEASUREMENT_ID=$NEXT_PUBLIC_GA4_MEASUREMENT_ID
 
 # Debug: Print key environment variables for troubleshooting build issues
-# This helps verify that build args are being passed correctly
 RUN echo "🔍 Build Debug Info:" && \
     echo "  NEXT_PUBLIC_ENV=${NEXT_PUBLIC_ENV}" && \
     echo "  NEXT_PUBLIC_PROJECT_ID=${NEXT_PUBLIC_PROJECT_ID}" || true

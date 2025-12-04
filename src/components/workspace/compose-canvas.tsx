@@ -5,17 +5,17 @@ import { FileText, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Card, CardContent } from '@/components/ui/card'
 import { ScheduledPost, Campaign, SocialAccount } from '@/types/database'
-import { PostPreviewDialog } from '@/components/posts/post-preview-dialog'
+import { PostPreviewDialog } from '@/components/posts/previews/post-preview-dialog'
 import { MediaFile } from '@/components/ui/media-upload'
 import { MediaSelectionDialog } from '@/components/forms/posts/media-selection-dialog'
-import { MediaPreviewDialog } from '@/components/posts/media-preview-dialog'
+import { MediaPreviewDialog } from '@/components/posts/dialogs/media-preview-dialog'
 import { PlatformSelector } from './compose/platform-selector'
 import { PostContentEditor } from './compose/post-content-editor'
 import { MediaCarousel } from './compose/media-carousel'
 import { RefineSection } from './compose/refine-section'
 import { ComposeActions } from './compose/compose-actions'
 import { ValidationBar } from './compose/validation-bar'
-import { MobilePreview } from '@/components/posts/mobile-preview'
+import { MobilePreview } from '@/components/posts/previews/mobile-preview'
 import { DraftSelectionDialog } from './compose/draft-selection-dialog'
 import { TextSuggestionsView } from './compose/text-suggestions-view'
 import { 
@@ -582,7 +582,7 @@ export function ComposeCanvas({
       }
 
       if (imageUrl.includes('firebasestorage.googleapis.com')) {
-        const proxyUrl = `/api/image/proxy?url=${encodeURIComponent(imageUrl)}`
+        const proxyUrl = `/api/public/image/proxy?url=${encodeURIComponent(imageUrl)}`
         const response = await fetch(proxyUrl)
         if (!response.ok) {
           throw new Error(`Failed to fetch image via proxy: ${response.statusText}`)
@@ -692,7 +692,7 @@ export function ComposeCanvas({
         })
         
         // Always pass as refinement - use existingContent (even if empty) and refinementPrompt
-        const response = await fetch('/api/posts/generate', {
+        const response = await fetch('/api/app/posts/generate', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -756,7 +756,7 @@ export function ComposeCanvas({
           }
 
           // When refining image, pass minimal postText (API requires it) but use only the prompt for refinement
-          const imageResponse = await fetch('/api/posts/generate-image', {
+          const imageResponse = await fetch('/api/app/posts/generate-image', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -840,7 +840,7 @@ export function ComposeCanvas({
             fileType = 'video'
           }
           
-          await fetch(`/api/workspace/${workspaceId}/media`, {
+          await fetch(`/api/app/workspace/${workspaceId}/media`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -969,7 +969,7 @@ export function ComposeCanvas({
     } else if (mode === 'review') {
       // In review mode, save to post
       try {
-        const response = await fetch('/api/posts/update', {
+        const response = await fetch('/api/app/posts/update', {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -1035,7 +1035,7 @@ export function ComposeCanvas({
     } else if (mode === 'review') {
       // In review mode, save to post
       try {
-        const response = await fetch('/api/posts/update', {
+        const response = await fetch('/api/app/posts/update', {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -1155,7 +1155,7 @@ export function ComposeCanvas({
             ? keptMediaUrls
             : (displayPost?.content?.mediaUrls || [])
           
-          fetch('/api/posts/update', {
+          fetch('/api/app/posts/update', {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -1283,7 +1283,7 @@ export function ComposeCanvas({
     scheduledFor.setHours(parseInt(hours), parseInt(minutes), 0, 0)
 
     try {
-      const response = await fetch('/api/posts/update', {
+      const response = await fetch('/api/app/posts/update', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -1803,7 +1803,7 @@ export function ComposeCanvas({
                 }
                 
                 // Save metadata to Firestore media collection
-                await fetch(`/api/workspace/${workspaceId}/media`, {
+                await fetch(`/api/app/workspace/${workspaceId}/media`, {
                   method: 'POST',
                   headers: { 'Content-Type': 'application/json' },
                   body: JSON.stringify({

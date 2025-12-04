@@ -112,10 +112,6 @@ npm install
    STRIPE_SECRET_KEY=sk_test_your_secret_key
    NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_test_your_publishable_key
    STRIPE_WEBHOOK_SECRET=whsec_your_webhook_secret
-   
-   # Email Whitelist (for private beta - comma-separated list)
-   # Leave empty to allow all emails (development only)
-   ALLOWED_EMAILS=user1@example.com,user2@example.com,user3@example.com
    ```
 
 ### Step 3: Firebase Setup

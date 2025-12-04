@@ -76,7 +76,11 @@ export function DateTimePicker({
               today.setHours(0, 0, 0, 0)
               const compareDate = new Date(date)
               compareDate.setHours(0, 0, 0, 0)
-              return compareDate < today
+              // Maximum 30 days from today
+              const maxDate = new Date()
+              maxDate.setHours(0, 0, 0, 0)
+              maxDate.setDate(maxDate.getDate() + 30)
+              return compareDate < today || compareDate > maxDate
             }}
             initialFocus
             className="rounded-md border-0 bg-white"

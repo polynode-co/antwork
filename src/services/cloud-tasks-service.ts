@@ -126,7 +126,7 @@ export class CloudTasksService {
     // Create one task per platform
     const platformsArray = Array.from(uniquePlatforms);
     for (const platform of platformsArray) {
-      const url = `${serviceUrl}/api/posts/publish/${platform}`;
+      const url = `${serviceUrl}/api/app/posts/publish/${platform}`;
       
       const task = {
         httpRequest: {

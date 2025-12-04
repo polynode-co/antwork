@@ -240,3 +240,6 @@ my_env.tfvars
 
 # Test account credentials (sensitive)
 scripts/review-test-accounts-credentials.json
+
+# Service account key files (<project>-<12 hex>.json, as Google names them)
+*-[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f].json

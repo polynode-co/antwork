@@ -79,7 +79,7 @@ export function UpdateWorkspaceDialog({ trigger, workspace, onSuccess }: UpdateW
       setIsDeleting(true)
       
       // Call the API route to delete the workspace
-      const response = await fetch(`/api/workspace/${workspace.id}?userId=${user.uid}`, {
+      const response = await fetch(`/api/app/workspace/${workspace.id}?userId=${user.uid}`, {
         method: 'DELETE',
         headers: {
           'Content-Type': 'application/json',
