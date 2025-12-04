@@ -258,7 +258,7 @@ export default function WorkspaceDashboard() {
   if (!currentWorkspace) return null
 
   return (
-    <div className="flex-1 overflow-auto p-4 sm:p-6 bg-[#f5f6f8] relative">
+    <div className="flex-1 overflow-auto p-4 sm:p-6 bg-white relative">
       {/* Decorative Background Elements */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
         {/* Scattered Ants Decoration - Hidden on mobile */}
@@ -275,36 +275,11 @@ export default function WorkspaceDashboard() {
           <Image src="/logo.svg" alt="" width={22} height={22} className="absolute bottom-[25%] left-[30%] opacity-15 transform -rotate-45" />
         </div>
 
-        {/* Top right circle */}
-        <div className="absolute -top-24 -right-24 w-96 h-96 bg-gradient-to-br from-blue-100/30 to-purple-100/30 rounded-full blur-3xl" />
-        {/* Bottom left circle */}
-        <div className="absolute -bottom-32 -left-32 w-96 h-96 bg-gradient-to-tr from-orange-100/20 to-pink-100/20 rounded-full blur-3xl" />
-        {/* Middle circle */}
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-gradient-to-br from-green-100/20 to-blue-100/20 rounded-full blur-3xl" />
-        
-        {/* Decorative shapes */}
-        <div className="absolute top-20 right-1/4 w-4 h-4 bg-blue-400/20 rounded-full animate-pulse" />
-        <div className="absolute top-40 left-1/4 w-3 h-3 bg-purple-400/20 rounded-full animate-pulse delay-75" />
-        <div className="absolute bottom-40 right-1/3 w-5 h-5 bg-orange-400/20 rounded-full animate-pulse delay-150" />
-        <div className="absolute top-60 right-1/2 w-2 h-2 bg-green-400/20 rounded-full animate-pulse delay-300" />
-        
-        {/* Decorative lines */}
-        <svg className="absolute top-0 left-0 w-full h-full opacity-10" xmlns="http://www.w3.org/2000/svg">
-          <defs>
-            <linearGradient id="gradient1" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="#3B82F6" stopOpacity="0.2" />
-              <stop offset="100%" stopColor="#8B5CF6" stopOpacity="0.2" />
-            </linearGradient>
-          </defs>
-          <path d="M 0 200 Q 400 100 800 200 T 1600 200" stroke="url(#gradient1)" strokeWidth="2" fill="none" />
-          <path d="M 0 400 Q 400 300 800 400 T 1600 400" stroke="url(#gradient1)" strokeWidth="2" fill="none" />
-        </svg>
       </div>
 
             <div className="max-w-[1600px] mx-auto space-y-4 sm:space-y-6 relative z-10">
               {/* Decorative Header */}
               <div className="relative">
-                <div className="absolute inset-0 bg-gradient-to-r from-blue-500/5 to-blue-400/5 rounded-2xl blur-xl" />
                 <div className="relative bg-transparent backdrop-blur-0 border-transparent rounded-2xl p-4 sm:p-6 md:p-8 shadow-none">
                   <div className="flex items-center gap-3 sm:gap-4">
                     <div className="relative">

@@ -1148,7 +1148,7 @@ export default function BrandProfilePage() {
   }
 
   return (
-    <div className="flex-1 overflow-auto px-8 xl:px-12 2xl:px-16 py-6 bg-[#f5f6f8] relative">
+    <div className="flex-1 overflow-auto px-8 xl:px-12 2xl:px-16 py-6 bg-white relative">
       <div className="max-w-[1600px] mx-auto space-y-8">
         {/* Tabs Layout */}
         <Tabs defaultValue="brand-identity" className="w-full">

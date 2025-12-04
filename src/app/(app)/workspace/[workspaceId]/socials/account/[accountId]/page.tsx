@@ -420,7 +420,7 @@ export default function SocialAccountPage() {
 
   if (!account) {
     return (
-      <div className="flex items-center justify-center h-screen w-full bg-[#f5f6f8]">
+      <div className="flex items-center justify-center h-screen w-full bg-white">
         <EmptyState
           icon={AlertCircle}
           title="Account not found"
@@ -438,7 +438,7 @@ export default function SocialAccountPage() {
   const platformIcon = getPlatformIcon(account.platform);
 
   return (
-    <div className="min-h-screen bg-[#f5f6f8] p-4 md:p-8">
+    <div className="min-h-screen bg-white p-4 md:p-8">
       <div className="max-w-7xl mx-auto">
         {/* Header */}
         <div className="mb-6">

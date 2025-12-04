@@ -809,7 +809,7 @@ export default function CreateCampaignPage() {
 
   if (isLoadingBrandDna || isGeneratingPlan) {
     return (
-      <div className="flex-1 overflow-hidden bg-[#f5f6f8]">
+      <div className="flex-1 overflow-hidden bg-white">
         <div className="flex items-center justify-center h-screen w-full">
           <div className="flex flex-col items-center justify-center space-y-6">
             <div className="relative w-24 h-24">
@@ -835,7 +835,7 @@ export default function CreateCampaignPage() {
 
   return (
     <>
-      <div className="flex-1 overflow-auto px-8 xl:px-12 2xl:px-16 py-6 bg-[#f5f6f8]">
+      <div className="flex-1 overflow-auto px-8 xl:px-12 2xl:px-16 py-6 bg-white">
         <div className="max-w-[1600px] mx-auto space-y-8">
           {/* Header */}
           <div className="mb-6">

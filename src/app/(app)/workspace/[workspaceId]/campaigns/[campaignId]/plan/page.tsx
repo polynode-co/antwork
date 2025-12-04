@@ -1719,7 +1719,7 @@ export default function CampaignPlanPage() {
   }
 
   return (
-    <div className="flex-1 overflow-auto bg-[#f5f6f8] flex flex-col md:flex-row min-h-screen">
+    <div className="flex-1 overflow-auto bg-white flex flex-col md:flex-row min-h-screen">
       {/* Sidebar */}
       <CampaignPostsSidebar
         posts={plannedPostsForSidebar as Partial<ScheduledPost>[] as ScheduledPost[]}

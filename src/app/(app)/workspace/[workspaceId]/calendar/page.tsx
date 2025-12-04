@@ -489,7 +489,7 @@ export default function WorkspaceCalendar() {
   const today = useMemo(() => new Date(), [])
 
   return (
-    <div className="h-full flex flex-col bg-[#f5f6f8] overflow-hidden" style={{ overflow: 'hidden', height: '100%' }}>
+    <div className="h-full flex flex-col bg-white overflow-hidden" style={{ overflow: 'hidden', height: '100%' }}>
       {/* Header */}
       <header className="flex h-20 shrink-0 items-center justify-between px-8 bg-white border-1 border-black shadow-sm">
         <div className="flex items-center gap-4">

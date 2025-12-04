@@ -76,7 +76,7 @@ export default function SettingsPage() {
   };
 
   return (
-    <div className="flex-1 overflow-auto bg-[#f5f6f8]">
+    <div className="flex-1 overflow-auto bg-white">
       <div className="max-w-7xl mx-auto p-6 md:p-8">
         {/* Header */}
         <PageHeader
