@@ -162,19 +162,19 @@ export function useVideoHandling(
               } else {
                 // If signed URL API returned original URL (can't sign), use proxy endpoint instead
                 // This avoids CORS issues with Firebase Storage URLs
-                const proxyUrl = `/api/public/image/proxy?url=${encodeURIComponent(url)}`
+                const proxyUrl = `/api/app/image/proxy?url=${encodeURIComponent(url)}`
                 newSignedUrls.set(url, proxyUrl)
               }
             } else {
               console.warn('Failed to get signed URL for:', url)
               // Use proxy endpoint as fallback to avoid CORS issues
-              const proxyUrl = `/api/public/image/proxy?url=${encodeURIComponent(url)}`
+              const proxyUrl = `/api/app/image/proxy?url=${encodeURIComponent(url)}`
               newSignedUrls.set(url, proxyUrl)
             }
           } catch (error) {
             console.error('Error fetching signed URL:', error)
             // Use proxy endpoint as fallback to avoid CORS issues
-            const proxyUrl = `/api/public/image/proxy?url=${encodeURIComponent(url)}`
+            const proxyUrl = `/api/app/image/proxy?url=${encodeURIComponent(url)}`
             newSignedUrls.set(url, proxyUrl)
           } finally {
             loadingStates.set(url, false)

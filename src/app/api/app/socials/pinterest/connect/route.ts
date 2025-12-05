@@ -36,7 +36,7 @@ export async function GET(request: NextRequest) {
   }
 
   const clientId = process.env.PINTEREST_CLIENT_ID;
-  const redirectUri = `${process.env.APP_URL}/api/public/socials/pinterest/callback`;
+  const redirectUri = `${process.env.APP_URL}/api/app/socials/pinterest/callback`;
 
   if (!clientId) {
     // Redirect to socials page with error, or home if workspaceId not available

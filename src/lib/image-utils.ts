@@ -16,7 +16,7 @@ export function getImageUrl(url: string | undefined | null): string | undefined 
   // Check if it's a Firebase Storage URL
   if (url.includes('firebasestorage.googleapis.com')) {
     // Use proxy endpoint to handle authentication
-    return `/api/public/image/proxy?url=${encodeURIComponent(url)}`
+    return `/api/app/image/proxy?url=${encodeURIComponent(url)}`
   }
   
   return url

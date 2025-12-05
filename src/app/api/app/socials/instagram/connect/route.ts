@@ -38,7 +38,7 @@ export async function GET(request: NextRequest) {
   // Use Instagram App ID if configured, otherwise fall back to Facebook Client ID
   // Both work since Instagram uses Meta's OAuth system
   const clientId = process.env.INSTAGRAM_CLIENT_ID || process.env.FACEBOOK_CLIENT_ID;
-  const redirectUri = `${process.env.APP_URL}/api/public/socials/instagram/callback`;
+  const redirectUri = `${process.env.APP_URL}/api/app/socials/instagram/callback`;
   
   if (!clientId) {
     return NextResponse.json(

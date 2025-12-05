@@ -452,7 +452,7 @@ export function SimpleComposeForm({
       // If it's a Firebase Storage URL, use proxy endpoint
       if (url.includes('firebasestorage.googleapis.com')) {
         console.log('🔥 Fetching Firebase Storage URL via proxy')
-        const proxyUrl = `/api/public/image/proxy?url=${encodeURIComponent(url)}`
+        const proxyUrl = `/api/app/image/proxy?url=${encodeURIComponent(url)}`
         const response = await fetch(proxyUrl)
         if (!response.ok) {
           throw new Error(`Failed to fetch image via proxy: ${response.statusText}`)

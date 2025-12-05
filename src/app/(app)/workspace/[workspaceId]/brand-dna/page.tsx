@@ -1214,7 +1214,7 @@ export default function BrandProfilePage() {
                             const isFirebaseStorage = logoPreview.includes('firebasestorage.googleapis.com');
                             if (isFirebaseStorage) {
                               // Firebase Storage URL - use proxy endpoint to handle authentication
-                              const proxyUrl = `/api/public/image/proxy?url=${encodeURIComponent(logoPreview)}`;
+                              const proxyUrl = `/api/app/image/proxy?url=${encodeURIComponent(logoPreview)}`;
                               return (
                                 <Image
                                   src={proxyUrl}

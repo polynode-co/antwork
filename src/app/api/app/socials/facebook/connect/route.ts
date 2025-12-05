@@ -36,7 +36,7 @@ export async function GET(request: NextRequest) {
   }
 
   const clientId = process.env.FACEBOOK_CLIENT_ID;
-    const redirectUri = `${process.env.APP_URL}/api/public/socials/facebook/callback`;
+    const redirectUri = `${process.env.APP_URL}/api/app/socials/facebook/callback`;
   
   if (!clientId) {
     return NextResponse.json(

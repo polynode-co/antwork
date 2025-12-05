@@ -33,7 +33,7 @@ export async function GET(request: NextRequest) {
   }
 
   const clientId = process.env.REDDIT_CLIENT_ID
-  const redirectUri = `${process.env.APP_URL}/api/public/socials/reddit/callback`
+  const redirectUri = `${process.env.APP_URL}/api/app/socials/reddit/callback`
 
   if (!clientId || !redirectUri) {
     return NextResponse.json({ error: 'Reddit client configuration missing' }, { status: 500 })
