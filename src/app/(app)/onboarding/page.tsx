@@ -46,9 +46,11 @@ import { ConnectedSocialAccount } from '@/components/socials/connected-social-ac
 import { PlanCard } from '@/components/pricing/plan-card';
 import { PLANS } from '@/components/pricing/plan-data';
 import { PlanComparisonTable } from '@/components/pricing/plan-comparison-table';
+import { getConfig } from '@/lib/config';
 
 // Initialize Stripe
-const stripePromise = loadStripe(process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY!);
+const config = getConfig();
+const stripePromise = loadStripe(config.stripe.publishableKey);
 
 const BRAND_TYPE_OPTIONS = [
   { id: 'personal', label: 'Personal', icon: UserCircle },
