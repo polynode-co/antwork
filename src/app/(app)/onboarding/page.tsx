@@ -672,7 +672,7 @@ export default function OnboardingPage() {
       const token = await user.getIdToken();
 
       // Create SetupIntent for payment method collection
-      const response = await fetch('/api/stripe/setup-intent', {
+      const response = await fetch('/api/app/stripe/setup-intent', {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${token}`,
