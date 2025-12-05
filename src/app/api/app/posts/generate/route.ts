@@ -625,8 +625,8 @@ function formatTargetAudienceForPrompt(brandDna: BrandDNA, fallbackAudience?: st
 }
 
 // Initialize Vertex AI
-const PROJECT_ID = 'antwork-app-dev-01';
-const LOCATION = 'europe-west1';
+const PROJECT_ID = process.env.NEXT_PUBLIC_PROJECT_ID || 'antwork-app-dev-01';
+const LOCATION = process.env.NEXT_PUBLIC_LOCATION || 'europe-west1';
 
 const vertexAI = new VertexAI({
   project: PROJECT_ID,
