@@ -20,12 +20,6 @@ WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 
-# Accept NEXT_PUBLIC_* environment variables as build arguments
-# Most values are hardcoded in src/lib/config.ts, but these are still needed:
-# - NEXT_PUBLIC_ENV: Required to determine which environment config to use
-# - NEXT_PUBLIC_PROJECT_ID: Used in some API routes (can be refactored to use getConfig() later)
-# - NEXT_PUBLIC_LOCATION: Used in some API routes (can be refactored to use getConfig() later)
-# - NEXT_PUBLIC_APP_NAME: Used in UI components
 ARG NEXT_PUBLIC_ENV
 ARG NEXT_PUBLIC_PROJECT_ID
 ARG NEXT_PUBLIC_LOCATION
@@ -37,26 +31,6 @@ ENV NEXT_PUBLIC_PROJECT_ID=$NEXT_PUBLIC_PROJECT_ID
 ENV NEXT_PUBLIC_LOCATION=$NEXT_PUBLIC_LOCATION
 ENV NEXT_PUBLIC_APP_NAME=$NEXT_PUBLIC_APP_NAME
 
-# Debug: Print key environment variables for troubleshooting build issues
-RUN echo "🔍 Build Debug Info:" && \
-    echo "  NEXT_PUBLIC_ENV=${NEXT_PUBLIC_ENV}" && \
-    echo "  NEXT_PUBLIC_PROJECT_ID=${NEXT_PUBLIC_PROJECT_ID}" || true
-
-# Validate environment variables before building
-# This will fail fast if any required NEXT_PUBLIC_* variables are missing
-RUN node scripts/validate-env-vars.js
-
-# Create a hash of environment variables to use as cache key
-# This ensures the Next.js cache is invalidated when any env var changes
-ARG CACHE_BUST_KEY
-# Force rebuild timestamp: 2025-11-29-v2
-RUN echo "Cache key: ${NEXT_PUBLIC_PROJECT_ID}-${NEXT_PUBLIC_ENV}-$(date +%s)" > /tmp/env-cache-key.txt
-
-# Build the application
-# NOTE: Temporarily disabled cache mount to force clean rebuild
-# The previous cache contained bundles compiled without environment variables
-# After this build succeeds, cache can be re-enabled with:
-# RUN --mount=type=cache,target=/app/.next/cache,id=nextjs-${NEXT_PUBLIC_PROJECT_ID}-${NEXT_PUBLIC_ENV} npm run build
 RUN npm run build
 
 # Production image, copy all the files and run next
@@ -90,9 +64,7 @@ USER nextjs
 EXPOSE 3000
 
 ENV PORT 3000
-# set hostname to localhost
+
 ENV HOSTNAME "0.0.0.0"
 
-# server.js is created by next build from the standalone output
-# https://nextjs.org/docs/pages/api-reference/next-config-js/output
 CMD ["node", "server.js"]
