@@ -54,7 +54,7 @@ export async function GET(request: NextRequest) {
     }
 
     const threadsClientId = process.env.THREADS_CLIENT_ID;
-    const redirectUri = `${process.env.APP_URL}/api/public/socials/threads/callback`;
+    const redirectUri = `${process.env.APP_URL}/api/app/socials/threads/callback`;
     
     if (!threadsClientId) {
       return NextResponse.json(

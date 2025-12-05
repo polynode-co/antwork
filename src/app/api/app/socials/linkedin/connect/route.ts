@@ -36,7 +36,7 @@ export async function GET(request: NextRequest) {
   }
 
   const clientId = process.env.LINKEDIN_CLIENT_ID;
-  const redirectUri = `${process.env.APP_URL}/api/public/socials/linkedin/callback`;
+  const redirectUri = `${process.env.APP_URL}/api/app/socials/linkedin/callback`;
   
   if (!clientId) {
     return NextResponse.json(

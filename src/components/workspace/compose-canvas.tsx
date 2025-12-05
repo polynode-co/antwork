@@ -582,7 +582,7 @@ export function ComposeCanvas({
       }
 
       if (imageUrl.includes('firebasestorage.googleapis.com')) {
-        const proxyUrl = `/api/public/image/proxy?url=${encodeURIComponent(imageUrl)}`
+        const proxyUrl = `/api/app/image/proxy?url=${encodeURIComponent(imageUrl)}`
         const response = await fetch(proxyUrl)
         if (!response.ok) {
           throw new Error(`Failed to fetch image via proxy: ${response.statusText}`)

@@ -113,7 +113,7 @@ export function RedditPreview({ post, account, mediaTypes, theme = 'light' }: Re
     setIsLoadingMetadata(true)
     setImageError(false)
 
-    fetch(`/api/public/link/metadata?url=${encodeURIComponent(lastUrl)}`)
+    fetch(`/api/app/link/metadata?url=${encodeURIComponent(lastUrl)}`)
       .then(async (res) => {
         if (!res.ok) {
           throw new Error('Failed to fetch metadata')

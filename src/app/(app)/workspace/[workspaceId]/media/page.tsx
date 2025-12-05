@@ -597,7 +597,7 @@ export default function MediaPage() {
                     {file.type === 'image' ? (
                       (() => {
                         // Check if it's already a proxy URL (old records)
-                        const isProxyUrl = file.url.includes('/api/public/image/proxy');
+                        const isProxyUrl = file.url.includes('/api/public/image/proxy') || file.url.includes('/api/app/image/proxy');
                         // Check if it's a Firebase Storage URL
                         const isFirebaseStorage = file.url.includes('firebasestorage.googleapis.com');
                         
@@ -607,7 +607,7 @@ export default function MediaPage() {
                           imageUrl = file.url.startsWith('http') ? file.url : `/${file.url}`;
                         } else if (isFirebaseStorage) {
                           // Direct Firebase Storage URL - wrap in proxy
-                          imageUrl = `/api/public/image/proxy?url=${encodeURIComponent(file.url)}`;
+                          imageUrl = `/api/app/image/proxy?url=${encodeURIComponent(file.url)}`;
                         } else {
                           // Other URL - use as-is
                           imageUrl = file.url;
@@ -631,7 +631,7 @@ export default function MediaPage() {
                     ) : file.type === 'video' ? (
                       (() => {
                         // Check if it's already a proxy URL (old records)
-                        const isProxyUrl = file.url.includes('/api/public/image/proxy');
+                        const isProxyUrl = file.url.includes('/api/public/image/proxy') || file.url.includes('/api/app/image/proxy');
                         // Check if it's a Firebase Storage URL
                         const isFirebaseStorage = file.url.includes('firebasestorage.googleapis.com');
                         
@@ -641,7 +641,7 @@ export default function MediaPage() {
                           videoUrl = file.url.startsWith('http') ? file.url : `/${file.url}`;
                         } else if (isFirebaseStorage) {
                           // Direct Firebase Storage URL - wrap in proxy
-                          videoUrl = `/api/public/image/proxy?url=${encodeURIComponent(file.url)}`;
+                          videoUrl = `/api/app/image/proxy?url=${encodeURIComponent(file.url)}`;
                         } else {
                           // Other URL - use as-is
                           videoUrl = file.url;

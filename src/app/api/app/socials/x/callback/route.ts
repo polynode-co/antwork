@@ -21,8 +21,8 @@ export async function GET(request: NextRequest) {
       console.error('Failed to decode state:', e);
     }
     const redirectUrl = workspaceId 
-      ? `${process.env.APP_URL}/workspace/${workspaceId}/socials?error=reddit_auth_failed`
-      : `${process.env.APP_URL}/home?error=reddit_auth_failed`;
+      ? `${process.env.APP_URL}/workspace/${workspaceId}/socials?error=x_auth_failed`
+      : `${process.env.APP_URL}/home?error=x_auth_failed`;
     return NextResponse.redirect(redirectUrl);
   }
 
@@ -34,40 +34,34 @@ export async function GET(request: NextRequest) {
     const stateData = JSON.parse(Buffer.from(state, 'base64').toString('utf-8')) as {
       workspaceId: string
       userId: string
+      v: string
       onboarding?: boolean
     }
-    const { workspaceId, userId } = stateData
+    const { workspaceId, userId, v: codeVerifier } = stateData
 
-    const clientId = process.env.REDDIT_CLIENT_ID
-    const clientSecret = process.env.REDDIT_CLIENT_SECRET
-    const redirectUri = `${process.env.APP_URL}/api/public/socials/reddit/callback`
+    // Create Basic Auth header with client_id:client_secret
+    const basicAuth = Buffer.from(
+      `${process.env.X_CLIENT_ID}:${process.env.X_CLIENT_SECRET}`
+    ).toString('base64')
 
-    if (!clientId || !clientSecret) {
-      throw new Error('Reddit client configuration missing')
-    }
-
-    // Exchange code for access token
-    // Reddit uses Basic Auth with client_id:client_secret
-    const basicAuth = Buffer.from(`${clientId}:${clientSecret}`).toString('base64')
-
-    const tokenResp = await fetch('https://www.reddit.com/api/v1/access_token', {
+    const tokenResp = await fetch('https://api.x.com/2/oauth2/token', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/x-www-form-urlencoded',
         'Authorization': `Basic ${basicAuth}`,
-        'User-Agent': `${process.env.NEXT_PUBLIC_APP_NAME || 'Antwork'}/1.0 by ${clientId}`,
       },
       body: new URLSearchParams({
         grant_type: 'authorization_code',
         code,
-        redirect_uri: redirectUri,
+        redirect_uri: `${process.env.APP_URL}/api/app/socials/x/callback`,
+        code_verifier: codeVerifier,
       }),
     })
 
     if (!tokenResp.ok) {
       const txt = await tokenResp.text()
-      console.error('Reddit token exchange failed', txt)
-      return NextResponse.redirect(`${process.env.APP_URL}/workspace/${workspaceId}/socials?error=token_exchange_failed`)
+      console.error('X token exchange failed', txt)
+      return NextResponse.redirect(`${process.env.APP_URL}/workspace/${stateData.workspaceId}/socials?error=token_exchange_failed`)
     }
 
     const tokenData = await tokenResp.json() as {
@@ -79,34 +73,28 @@ export async function GET(request: NextRequest) {
     }
 
     // Get user info (to identify the connected account)
-    const meResp = await fetch('https://oauth.reddit.com/api/v1/me', {
-      headers: { 
-        'Authorization': `Bearer ${tokenData.access_token}`,
-        'User-Agent': `${process.env.NEXT_PUBLIC_APP_NAME || 'Antwork'}/1.0 by ${clientId}`,
-      },
+    // Request profile_image_url field to get the user's profile picture
+    const meResp = await fetch('https://api.x.com/2/users/me?user.fields=id,name,username,profile_image_url', {
+      headers: { Authorization: `Bearer ${tokenData.access_token}` },
     })
     if (!meResp.ok) {
       const t = await meResp.text()
-      console.error('Reddit /api/v1/me failed', t)
+      console.error('X users/me failed', t)
       return NextResponse.redirect(`${process.env.APP_URL}/workspace/${workspaceId}/socials?error=profile_fetch_failed`)
     }
-    const me = await meResp.json() as { 
-      id: string
-      name: string
-      icon_img?: string
-    }
+    const me = await meResp.json() as { data: { id: string; name: string; username: string; profile_image_url?: string } }
 
     // Query existing account using Admin SDK
     const accountsRef = adminDb.collection('social_accounts')
     const existingQuery = await accountsRef
       .where('workspaceId', '==', workspaceId)
       .where('ownerId', '==', userId)
-      .where('platform', '==', 'reddit')
-      .where('accountId', '==', me.id)
+      .where('platform', '==', 'x')
+      .where('accountId', '==', me.data.id)
       .limit(1)
       .get()
 
-    // Reddit access tokens expire in 1 day (24 hours), but refresh tokens don't expire
+    // X access tokens expire in 2 hours, but refresh tokens don't expire
     // Since we have auto-refresh, set expiresAt to a long time (1 year) for tracking
     // The actual access token will be refreshed automatically before it expires
     const expiresAt = tokenData.refresh_token
@@ -115,21 +103,39 @@ export async function GET(request: NextRequest) {
           ? admin.firestore.Timestamp.fromDate(new Date(Date.now() + tokenData.expires_in * 1000))
           : null)
 
-    console.log(`Reddit token info: access token expires in ${tokenData.expires_in || 86400} seconds (${((tokenData.expires_in || 86400) / 3600).toFixed(1)} hours). Refresh token valid indefinitely - auto-refresh enabled.`);
+    console.log(`X token info: access token expires in ${tokenData.expires_in || 7200} seconds (${((tokenData.expires_in || 7200) / 3600).toFixed(1)} hours). Refresh token valid indefinitely - auto-refresh enabled.`);
 
     const payload: Record<string, unknown> = {
       workspaceId: workspaceId,
-      accountName: me.name,
-      accountHandle: `u/${me.name}`,
+      accountName: me.data.name,
+      accountHandle: `@${me.data.username}`,
       isActive: true,
       lastSyncAt: admin.firestore.FieldValue.serverTimestamp(),
       accessToken: tokenData.access_token,
     }
     if (tokenData.refresh_token) payload.refreshToken = tokenData.refresh_token
     if (expiresAt) payload.expiresAt = expiresAt
-    // Add profile image URL if available
-    if (me.icon_img) {
-      payload.profileImageUrl = me.icon_img.replace(/&amp;/g, '&')
+    // Add profile image URL if available - convert to higher quality version
+    if (me.data.profile_image_url) {
+      // X API returns URLs with size suffixes like _normal, _bigger, etc.
+      // Replace with _400x400 for better quality (400x400 is the recommended size)
+      // Handle URLs with and without query parameters
+      let highQualityUrl = me.data.profile_image_url
+      
+      // Replace size suffixes with _400x400 for better quality
+      highQualityUrl = highQualityUrl.replace(
+        /_(normal|bigger|mini|reasonably_small)\.(jpg|png|webp)(\?.*)?$/i, 
+        '_400x400.$2$3'
+      )
+      
+      // If no size suffix exists, ensure we request the 400x400 version
+      // X URLs typically follow pattern: https://pbs.twimg.com/profile_images/{id}/{hash}_normal.jpg
+      if (!highQualityUrl.includes('_400x400') && !highQualityUrl.includes('_original')) {
+        // Try to add _400x400 before the file extension
+        highQualityUrl = highQualityUrl.replace(/\.(jpg|png|webp)(\?.*)?$/i, '_400x400.$1$2')
+      }
+      
+      payload.profileImageUrl = highQualityUrl
     }
 
     let accountId: string;
@@ -156,28 +162,29 @@ export async function GET(request: NextRequest) {
       const newAccountRef = await accountsRef.add({
         workspaceId: workspaceId,
         ownerId: userId,
-        platform: 'reddit',
-        accountId: me.id,
+        platform: 'x',
+        accountId: me.data.id,
         connectedAt: admin.firestore.FieldValue.serverTimestamp(),
         ...payload,
       });
       accountId = newAccountRef.id;
     }
 
-    // Mark workspace as connected to reddit and auto-select the account
+    // Mark workspace as connected to x and auto-select the account
+    // X has a one-account-per-user policy, so we auto-select it
     await adminDb.collection('workspaces').doc(workspaceId).update({
-      'settings.socialMediaConnections.reddit': true,
-      'settings.selectedSocialAccounts.reddit': [accountId],
+      'settings.socialMediaConnections.x': true,
+      'settings.selectedSocialAccounts.x': [accountId],
       updatedAt: admin.firestore.FieldValue.serverTimestamp(),
     })
 
     // Redirect based on onboarding flag
     const redirectPath = stateData.onboarding 
-      ? `/onboarding?success=reddit_connected`
-      : `/workspace/${workspaceId}/socials?success=reddit_connected`;
+      ? `/onboarding?success=x_connected`
+      : `/workspace/${workspaceId}/socials?success=x_connected`;
     return NextResponse.redirect(`${process.env.APP_URL}${redirectPath}`)
   } catch (e) {
-    console.error('Error in Reddit OAuth callback:', e)
+    console.error('Error in X OAuth callback:', e)
     // Try to extract workspaceId from state for better error redirect
     let workspaceId = '';
     try {
@@ -194,4 +201,3 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(redirectUrl);
   }
 }
-

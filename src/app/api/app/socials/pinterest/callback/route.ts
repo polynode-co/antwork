@@ -42,7 +42,7 @@ export async function GET(request: NextRequest) {
 
     const clientId = process.env.PINTEREST_CLIENT_ID;
     const clientSecret = process.env.PINTEREST_CLIENT_SECRET;
-    const redirectUri = `${process.env.APP_URL}/api/public/socials/pinterest/callback`;
+    const redirectUri = `${process.env.APP_URL}/api/app/socials/pinterest/callback`;
 
     if (!clientId || !clientSecret) {
       return NextResponse.redirect(

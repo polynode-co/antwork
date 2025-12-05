@@ -6,7 +6,7 @@ export const dynamic = 'force-dynamic';
 /**
  * Proxy endpoint for Firebase Storage media (images and videos)
  * Generates signed URLs or proxies content for Firebase Storage media to avoid authentication issues
- * Usage: /api/image/proxy?url=https://firebasestorage.googleapis.com/...
+ * Usage: /api/app/image/proxy?url=https://firebasestorage.googleapis.com/...
  */
 export async function GET(request: NextRequest) {
   try {
@@ -138,4 +138,3 @@ export async function GET(request: NextRequest) {
     );
   }
 }
-

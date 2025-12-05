@@ -36,7 +36,7 @@ export async function GET(request: NextRequest) {
   }
 
   const clientId = process.env.TIKTOK_CLIENT_ID;
-  const redirectUri = `${process.env.APP_URL}/api/public/socials/tiktok/callback`;
+  const redirectUri = `${process.env.APP_URL}/api/app/socials/tiktok/callback`;
 
   if (!clientId || !redirectUri) {
     const redirectUrl = workspaceId

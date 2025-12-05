@@ -41,7 +41,7 @@ export async function GET(request: NextRequest) {
 
     const clientId = process.env.YOUTUBE_CLIENT_ID;
     const clientSecret = process.env.YOUTUBE_CLIENT_SECRET;
-    const redirectUri = `${process.env.APP_URL}/api/public/socials/youtube/callback`;
+    const redirectUri = `${process.env.APP_URL}/api/app/socials/youtube/callback`;
 
     if (!clientId || !clientSecret) {
       return NextResponse.redirect(

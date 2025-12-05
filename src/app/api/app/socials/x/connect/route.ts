@@ -44,7 +44,7 @@ export async function GET(request: NextRequest) {
   }
 
   const clientId = process.env.X_CLIENT_ID
-  const redirectUri = `${process.env.APP_URL}/api/public/socials/x/callback`
+  const redirectUri = `${process.env.APP_URL}/api/app/socials/x/callback`
 
   if (!clientId || !redirectUri) {
     return NextResponse.json({ error: 'X client configuration missing' }, { status: 500 })

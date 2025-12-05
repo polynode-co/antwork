@@ -148,7 +148,7 @@ export async function GET(request: NextRequest) {
 async function exchangeCodeForToken(code: string): Promise<ThreadsTokenResponse> {
   const threadsClientId = process.env.THREADS_CLIENT_ID;
   const threadsClientSecret = process.env.THREADS_CLIENT_SECRET;
-  const redirectUri = `${process.env.APP_URL}/api/public/socials/threads/callback`;
+  const redirectUri = `${process.env.APP_URL}/api/app/socials/threads/callback`;
 
   const response = await fetch('https://graph.threads.net/oauth/access_token', {
     method: 'POST',

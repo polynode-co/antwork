@@ -68,7 +68,7 @@ export async function GET(request: NextRequest) {
     // Use Instagram App credentials if configured, otherwise fall back to Facebook credentials
     const clientId = process.env.INSTAGRAM_CLIENT_ID || process.env.FACEBOOK_CLIENT_ID;
     const clientSecret = process.env.INSTAGRAM_CLIENT_SECRET || process.env.FACEBOOK_CLIENT_SECRET;
-    const redirectUri = `${process.env.APP_URL}/api/public/socials/instagram/callback`;
+    const redirectUri = `${process.env.APP_URL}/api/app/socials/instagram/callback`;
 
     if (!clientId || !clientSecret) {
       throw new Error('Instagram/Facebook credentials not configured. Please set INSTAGRAM_CLIENT_ID/INSTAGRAM_CLIENT_SECRET or FACEBOOK_CLIENT_ID/FACEBOOK_CLIENT_SECRET');
