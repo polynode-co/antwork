@@ -19,7 +19,7 @@ export interface CustomerPortalParams {
 
 export class StripeService {
   static async createCheckoutSession(params: CreateCheckoutSessionParams) {
-    const response = await fetch('/api/stripe/create-checkout-session', {
+    const response = await fetch('/api/app/stripe/create-checkout-session', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -36,7 +36,7 @@ export class StripeService {
   }
 
   static async createCustomerPortalSession(params: CustomerPortalParams) {
-    const response = await fetch('/api/stripe/create-customer-portal', {
+    const response = await fetch('/api/app/stripe/create-customer-portal', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

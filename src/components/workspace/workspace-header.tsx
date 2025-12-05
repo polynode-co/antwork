@@ -27,7 +27,7 @@ export function WorkspaceHeader() {
   if (!mounted) {
     return (
       <header className="sticky top-0 z-40 w-full bg-white">
-        <div className="flex h-14 items-center justify-between px-16 xl:px-20 2xl:px-24">
+        <div className="flex h-20 items-center justify-between px-16 xl:px-20 2xl:px-24">
           <div className="flex items-center flex-1 max-w-md">
             <div className="w-full h-9 rounded-md" style={{ backgroundColor: '#f5f6f8' }} />
           </div>
@@ -45,7 +45,7 @@ export function WorkspaceHeader() {
 
   return (
     <header className="sticky top-0 z-40 w-full bg-white">
-      <div className="flex h-14 items-center justify-between px-16 xl:px-20 2xl:px-24">
+      <div className="flex h-20 items-center justify-between px-16 xl:px-20 2xl:px-24">
         {/* Left: Search Bar */}
         <div className="flex items-center flex-1 max-w-md">
           <form onSubmit={handleSearch} className="relative w-full">
@@ -55,7 +55,7 @@ export function WorkspaceHeader() {
               placeholder="Search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-9 pr-4 h-9 border-gray-200 focus:bg-white placeholder:text-gray-500"
+              className="w-full pl-9 pr-4 h-9 border-0 focus:bg-white placeholder:text-gray-500"
               style={{ backgroundColor: '#f5f6f8' }}
             />
           </form>
