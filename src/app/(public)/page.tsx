@@ -68,8 +68,8 @@ export default function LandingPage() {
       answer: "Yes! No long-term contracts or commitments. Cancel anytime from your account settings, and you'll retain access until the end of your billing period. We believe in flexibility and transparency."
     },
     {
-      question: "Is there a free plan?",
-      answer: "Yes! Our free plan lets you connect up to 3 social accounts with automated scheduling, content calendar, and AI-generated content. No credit card required to get started. Perfect for trying out Antwork and seeing how it can transform your social media workflow."
+      question: "Is there a free trial?",
+      answer: "Yes! All users get 7 days of free trial when signing up. During your trial, you can access all features including connecting multiple social accounts, automated scheduling, content calendar, and AI-generated content."
     },
     {
       question: "How does scheduling work?",
