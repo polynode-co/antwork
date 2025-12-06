@@ -21,6 +21,25 @@ module.exports = {
   ],
   robotsTxtOptions: {
     policies: [
+      // Allow facebookexternalhit in staging environment
+      ...(process.env.NEXT_PUBLIC_ENV === 'stg' ? [{
+        userAgent: 'facebookexternalhit',
+        allow: ['/'],
+        disallow: [
+          '/api/*',
+          '/admin/*',
+          '/private/*',
+          '/temp/*',
+          '/draft/*',
+          '/test/*',
+          '/_next/*',
+          '/billing',
+          '/home',
+          '/onboarding',
+          '/workspace/*',
+          '/data-deletion-status',
+        ],
+      }] : []),
       {
         userAgent: '*',
         // For dev and stg environments: disallow all crawling
