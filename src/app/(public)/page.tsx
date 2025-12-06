@@ -4,12 +4,14 @@ import React, { useState } from "react";
 import Image from 'next/image';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Sparkles, Calendar, Users, Shield, Globe, FileText } from 'lucide-react';
 import { Header } from "@/components/layout/header";
 import { Footer } from "@/components/layout/footer";
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/components/auth/auth-context';
 import { StructuredData } from '@/components/seo/structured-data';
 import { organizationStructuredData, softwareApplicationStructuredData, faqStructuredData } from '@/lib/seo';
+import FounderSection from '@/components/landing/founder-section';
 
 const Container = ({ children, className }: { children: React.ReactNode, className?: string }) => (
   <div className={`container mx-auto px-4 ${className || ''}`}>{children}</div>
@@ -478,6 +480,249 @@ export default function LandingPage() {
         </Container>
       </section>
 
+      {/* Features Section */}
+      <section id="features" className="py-24 md:py-32 bg-palette-cream relative overflow-hidden">
+        {/* Enhanced Background decoration */}
+        <div className="absolute inset-0 pointer-events-none">
+          <div className="absolute top-20 left-10 w-72 h-72 bg-palette-gold/10 rounded-full blur-3xl animate-pulse"></div>
+          <div className="absolute bottom-20 right-10 w-96 h-96 bg-palette-blue/10 rounded-full blur-3xl animate-pulse delay-1000"></div>
+          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] bg-palette-gold/5 rounded-full blur-3xl"></div>
+        </div>
+
+        <Container>
+          <div className="text-center mb-16 md:mb-20 max-w-3xl mx-auto relative z-10">
+            <div className="inline-block mb-4 animate-fade-in-up">
+              <span className="bg-gradient-to-r from-palette-gold/20 to-palette-gold/10 text-palette-navy px-5 py-2.5 rounded-full text-sm font-semibold border border-palette-gold/30 shadow-sm">
+                Powerful Features
+              </span>
+            </div>
+            <h2 className="text-4xl sm:text-5xl md:text-6xl font-black text-palette-navy mb-6 leading-tight animate-fade-in-up">
+              Everything You Need to
+              <br />
+              <span className="text-palette-gold">Dominate Social Media</span>
+            </h2>
+            <p className="text-lg md:text-xl text-palette-navy/70 animate-fade-in-up">
+              A complete toolkit for creating, scheduling, and managing your social media presence
+            </p>
+          </div>
+
+          <div className="max-w-7xl mx-auto relative z-10">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+              {/* Feature 1: AI Content Generation */}
+              <div className="group bg-white border-2 border-palette-gold/30 rounded-3xl p-8 shadow-xl hover:shadow-2xl transition-all duration-500 transform hover:-translate-y-3 hover:border-palette-gold/50 relative overflow-hidden">
+                {/* Glowing effect on hover */}
+                <div className="absolute inset-0 bg-gradient-to-br from-palette-gold/0 via-palette-gold/0 to-palette-gold/0 group-hover:from-palette-gold/10 group-hover:via-palette-gold/5 group-hover:to-palette-gold/10 transition-all duration-500 pointer-events-none rounded-3xl"></div>
+                <div className="relative w-20 h-20 mx-auto mb-6">
+                  <div className="absolute inset-0 bg-gradient-to-br from-palette-gold via-palette-gold/90 to-palette-gold/70 rounded-2xl shadow-2xl group-hover:scale-110 transition-transform duration-500 rotate-3 group-hover:rotate-6"></div>
+                  <div className="absolute inset-0 bg-gradient-to-br from-palette-gold/90 to-palette-gold rounded-2xl flex items-center justify-center">
+                    <Sparkles className="w-10 h-10 text-white" />
+                  </div>
+                  {/* Animated ring */}
+                  <div className="absolute -inset-2 border-2 border-palette-gold/30 rounded-2xl group-hover:border-palette-gold/60 group-hover:scale-110 transition-all duration-500 animate-pulse"></div>
+                </div>
+                <h3 className="text-2xl font-bold text-palette-navy mb-3 text-center relative z-10">AI-Powered Content</h3>
+                <p className="text-palette-navy/70 leading-relaxed mb-6 text-center relative z-10">
+                  Generate engaging posts that match your brand voice using advanced AI. Our system learns from your Brand DNA to create content that sounds authentically like you.
+                </p>
+                <ul className="space-y-3 text-sm text-palette-navy/70 relative z-10">
+                  <li className="flex items-center gap-3 group/item hover:text-palette-navy transition-colors">
+                    <div className="w-2 h-2 bg-palette-gold rounded-full group-hover/item:scale-150 transition-transform"></div>
+                    <span>Brand voice learning</span>
+                  </li>
+                  <li className="flex items-center gap-3 group/item hover:text-palette-navy transition-colors">
+                    <div className="w-2 h-2 bg-palette-gold rounded-full group-hover/item:scale-150 transition-transform"></div>
+                    <span>Multiple post variations</span>
+                  </li>
+                  <li className="flex items-center gap-3 group/item hover:text-palette-navy transition-colors">
+                    <div className="w-2 h-2 bg-palette-gold rounded-full group-hover/item:scale-150 transition-transform"></div>
+                    <span>Context-aware generation</span>
+                  </li>
+                </ul>
+              </div>
+
+              {/* Feature 2: Multi-Platform Management */}
+              <div className="group bg-white border-2 border-palette-blue/30 rounded-3xl p-8 shadow-xl hover:shadow-2xl transition-all duration-500 transform hover:-translate-y-3 hover:border-palette-blue/50 relative overflow-hidden">
+                {/* Glowing effect on hover */}
+                <div className="absolute inset-0 bg-gradient-to-br from-palette-blue/0 via-palette-blue/0 to-palette-blue/0 group-hover:from-palette-blue/10 group-hover:via-palette-blue/5 group-hover:to-palette-blue/10 transition-all duration-500 pointer-events-none rounded-3xl"></div>
+                <div className="relative w-20 h-20 mx-auto mb-6">
+                  <div className="absolute inset-0 bg-gradient-to-br from-palette-blue via-palette-blue/90 to-palette-blue/70 rounded-2xl shadow-2xl group-hover:scale-110 transition-transform duration-500 -rotate-3 group-hover:-rotate-6"></div>
+                  <div className="absolute inset-0 bg-gradient-to-br from-palette-blue/90 to-palette-blue rounded-2xl flex items-center justify-center">
+                    <Globe className="w-10 h-10 text-white" />
+                  </div>
+                  {/* Animated ring */}
+                  <div className="absolute -inset-2 border-2 border-palette-blue/30 rounded-2xl group-hover:border-palette-blue/60 group-hover:scale-110 transition-all duration-500 animate-pulse"></div>
+                </div>
+                <h3 className="text-2xl font-bold text-palette-navy mb-3 text-center relative z-10">9+ Platforms</h3>
+                <p className="text-palette-navy/70 leading-relaxed mb-6 text-center relative z-10">
+                  Manage all your social media accounts from one unified dashboard. Connect LinkedIn, X, YouTube, Facebook, Threads, Instagram, Reddit, TikTok, and Pinterest.
+                </p>
+                <ul className="space-y-3 text-sm text-palette-navy/70 relative z-10">
+                  <li className="flex items-center gap-3 group/item hover:text-palette-navy transition-colors">
+                    <div className="w-2 h-2 bg-palette-blue rounded-full group-hover/item:scale-150 transition-transform"></div>
+                    <span>Personal & company pages</span>
+                  </li>
+                  <li className="flex items-center gap-3 group/item hover:text-palette-navy transition-colors">
+                    <div className="w-2 h-2 bg-palette-blue rounded-full group-hover/item:scale-150 transition-transform"></div>
+                    <span>One-click OAuth integration</span>
+                  </li>
+                  <li className="flex items-center gap-3 group/item hover:text-palette-navy transition-colors">
+                    <div className="w-2 h-2 bg-palette-blue rounded-full group-hover/item:scale-150 transition-transform"></div>
+                    <span>Unified content calendar</span>
+                  </li>
+                </ul>
+              </div>
+
+              {/* Feature 3: Smart Scheduling */}
+              <div className="group bg-white border-2 border-palette-navy/30 rounded-3xl p-8 shadow-xl hover:shadow-2xl transition-all duration-500 transform hover:-translate-y-3 hover:border-palette-navy/50 relative overflow-hidden">
+                {/* Glowing effect on hover */}
+                <div className="absolute inset-0 bg-gradient-to-br from-palette-navy/0 via-palette-navy/0 to-palette-navy/0 group-hover:from-palette-navy/10 group-hover:via-palette-navy/5 group-hover:to-palette-navy/10 transition-all duration-500 pointer-events-none rounded-3xl"></div>
+                <div className="relative w-20 h-20 mx-auto mb-6">
+                  <div className="absolute inset-0 bg-gradient-to-br from-palette-navy via-palette-navy/90 to-palette-navy/70 rounded-2xl shadow-2xl group-hover:scale-110 transition-transform duration-500 rotate-3 group-hover:rotate-6"></div>
+                  <div className="absolute inset-0 bg-gradient-to-br from-palette-navy/90 to-palette-navy rounded-2xl flex items-center justify-center">
+                    <Calendar className="w-10 h-10 text-white" />
+                  </div>
+                  {/* Animated ring */}
+                  <div className="absolute -inset-2 border-2 border-palette-navy/30 rounded-2xl group-hover:border-palette-navy/60 group-hover:scale-110 transition-all duration-500 animate-pulse"></div>
+                </div>
+                <h3 className="text-2xl font-bold text-palette-navy mb-3 text-center relative z-10">Smart Scheduling</h3>
+                <p className="text-palette-navy/70 leading-relaxed mb-6 text-center relative z-10">
+                  Automatically schedule posts at optimal times for maximum engagement. Our AI learns when your audience is most active and schedules accordingly.
+                </p>
+                <ul className="space-y-3 text-sm text-palette-navy/70 relative z-10">
+                  <li className="flex items-center gap-3 group/item hover:text-palette-navy transition-colors">
+                    <div className="w-2 h-2 bg-palette-navy rounded-full group-hover/item:scale-150 transition-transform"></div>
+                    <span>Optimal timing detection</span>
+                  </li>
+                  <li className="flex items-center gap-3 group/item hover:text-palette-navy transition-colors">
+                    <div className="w-2 h-2 bg-palette-navy rounded-full group-hover/item:scale-150 transition-transform"></div>
+                    <span>Visual calendar interface</span>
+                  </li>
+                  <li className="flex items-center gap-3 group/item hover:text-palette-navy transition-colors">
+                    <div className="w-2 h-2 bg-palette-navy rounded-full group-hover/item:scale-150 transition-transform"></div>
+                    <span>Bulk scheduling support</span>
+                  </li>
+                </ul>
+              </div>
+
+              {/* Feature 4: Brand DNA */}
+              <div className="group bg-white border-2 border-palette-gold/30 rounded-3xl p-8 shadow-xl hover:shadow-2xl transition-all duration-500 transform hover:-translate-y-3 hover:border-palette-gold/50 relative overflow-hidden">
+                {/* Glowing effect on hover */}
+                <div className="absolute inset-0 bg-gradient-to-br from-palette-gold/0 via-palette-gold/0 to-palette-gold/0 group-hover:from-palette-gold/10 group-hover:via-palette-gold/5 group-hover:to-palette-gold/10 transition-all duration-500 pointer-events-none rounded-3xl"></div>
+                <div className="relative w-20 h-20 mx-auto mb-6">
+                  <div className="absolute inset-0 bg-gradient-to-br from-palette-gold via-palette-gold/90 to-palette-gold/70 rounded-2xl shadow-2xl group-hover:scale-110 transition-transform duration-500 -rotate-3 group-hover:-rotate-6"></div>
+                  <div className="absolute inset-0 bg-gradient-to-br from-palette-gold/90 to-palette-gold rounded-2xl flex items-center justify-center">
+                    <FileText className="w-10 h-10 text-white" />
+                  </div>
+                  {/* Animated ring */}
+                  <div className="absolute -inset-2 border-2 border-palette-gold/30 rounded-2xl group-hover:border-palette-gold/60 group-hover:scale-110 transition-all duration-500 animate-pulse"></div>
+                </div>
+                <h3 className="text-2xl font-bold text-palette-navy mb-3 text-center relative z-10">Brand DNA</h3>
+                <p className="text-palette-navy/70 leading-relaxed mb-6 text-center relative z-10">
+                  Define your brand&apos;s unique identity—mission, values, target audience, and tone of voice. Our AI uses this to generate personalized content that resonates.
+                </p>
+                <ul className="space-y-3 text-sm text-palette-navy/70 relative z-10">
+                  <li className="flex items-center gap-3 group/item hover:text-palette-navy transition-colors">
+                    <div className="w-2 h-2 bg-palette-gold rounded-full group-hover/item:scale-150 transition-transform"></div>
+                    <span>Brand voice profiling</span>
+                  </li>
+                  <li className="flex items-center gap-3 group/item hover:text-palette-navy transition-colors">
+                    <div className="w-2 h-2 bg-palette-gold rounded-full group-hover/item:scale-150 transition-transform"></div>
+                    <span>Audience targeting</span>
+                  </li>
+                  <li className="flex items-center gap-3 group/item hover:text-palette-navy transition-colors">
+                    <div className="w-2 h-2 bg-palette-gold rounded-full group-hover/item:scale-150 transition-transform"></div>
+                    <span>AI-powered RAG learning</span>
+                  </li>
+                </ul>
+              </div>
+
+              {/* Feature 5: Review & Approval */}
+              <div className="group bg-white border-2 border-palette-blue/30 rounded-3xl p-8 shadow-xl hover:shadow-2xl transition-all duration-500 transform hover:-translate-y-3 hover:border-palette-blue/50 relative overflow-hidden">
+                {/* Glowing effect on hover */}
+                <div className="absolute inset-0 bg-gradient-to-br from-palette-blue/0 via-palette-blue/0 to-palette-blue/0 group-hover:from-palette-blue/10 group-hover:via-palette-blue/5 group-hover:to-palette-blue/10 transition-all duration-500 pointer-events-none rounded-3xl"></div>
+                <div className="relative w-20 h-20 mx-auto mb-6">
+                  <div className="absolute inset-0 bg-gradient-to-br from-palette-blue via-palette-blue/90 to-palette-blue/70 rounded-2xl shadow-2xl group-hover:scale-110 transition-transform duration-500 rotate-3 group-hover:rotate-6"></div>
+                  <div className="absolute inset-0 bg-gradient-to-br from-palette-blue/90 to-palette-blue rounded-2xl flex items-center justify-center">
+                    <Shield className="w-10 h-10 text-white" />
+                  </div>
+                  {/* Animated ring */}
+                  <div className="absolute -inset-2 border-2 border-palette-blue/30 rounded-2xl group-hover:border-palette-blue/60 group-hover:scale-110 transition-all duration-500 animate-pulse"></div>
+                </div>
+                <h3 className="text-2xl font-bold text-palette-navy mb-3 text-center relative z-10">Review & Approval</h3>
+                <p className="text-palette-navy/70 leading-relaxed mb-6 text-center relative z-10">
+                  Maintain complete control over your content. Review, edit, or approve every post before it goes live. Choose between auto-posting or manual approval.
+                </p>
+                <ul className="space-y-3 text-sm text-palette-navy/70 relative z-10">
+                  <li className="flex items-center gap-3 group/item hover:text-palette-navy transition-colors">
+                    <div className="w-2 h-2 bg-palette-blue rounded-full group-hover/item:scale-150 transition-transform"></div>
+                    <span>Pre-publish review</span>
+                  </li>
+                  <li className="flex items-center gap-3 group/item hover:text-palette-navy transition-colors">
+                    <div className="w-2 h-2 bg-palette-blue rounded-full group-hover/item:scale-150 transition-transform"></div>
+                    <span>Edit before publishing</span>
+                  </li>
+                  <li className="flex items-center gap-3 group/item hover:text-palette-navy transition-colors">
+                    <div className="w-2 h-2 bg-palette-blue rounded-full group-hover/item:scale-150 transition-transform"></div>
+                    <span>Flexible workflow options</span>
+                  </li>
+                </ul>
+              </div>
+
+              {/* Feature 6: Team Workspaces */}
+              <div className="group bg-white border-2 border-palette-navy/30 rounded-3xl p-8 shadow-xl hover:shadow-2xl transition-all duration-500 transform hover:-translate-y-3 hover:border-palette-navy/50 relative overflow-hidden">
+                {/* Glowing effect on hover */}
+                <div className="absolute inset-0 bg-gradient-to-br from-palette-navy/0 via-palette-navy/0 to-palette-navy/0 group-hover:from-palette-navy/10 group-hover:via-palette-navy/5 group-hover:to-palette-navy/10 transition-all duration-500 pointer-events-none rounded-3xl"></div>
+                <div className="relative w-20 h-20 mx-auto mb-6">
+                  <div className="absolute inset-0 bg-gradient-to-br from-palette-navy via-palette-navy/90 to-palette-navy/70 rounded-2xl shadow-2xl group-hover:scale-110 transition-transform duration-500 -rotate-3 group-hover:-rotate-6"></div>
+                  <div className="absolute inset-0 bg-gradient-to-br from-palette-navy/90 to-palette-navy rounded-2xl flex items-center justify-center">
+                    <Users className="w-10 h-10 text-white" />
+                  </div>
+                  {/* Animated ring */}
+                  <div className="absolute -inset-2 border-2 border-palette-navy/30 rounded-2xl group-hover:border-palette-navy/60 group-hover:scale-110 transition-all duration-500 animate-pulse"></div>
+                </div>
+                <h3 className="text-2xl font-bold text-palette-navy mb-3 text-center relative z-10">Team Workspaces</h3>
+                <p className="text-palette-navy/70 leading-relaxed mb-6 text-center relative z-10">
+                  Organize your content with a flexible hierarchy: Teams, Projects, and Campaigns. Perfect for managing multiple brands or products in one place.
+                </p>
+                <ul className="space-y-3 text-sm text-palette-navy/70 relative z-10">
+                  <li className="flex items-center gap-3 group/item hover:text-palette-navy transition-colors">
+                    <div className="w-2 h-2 bg-palette-navy rounded-full group-hover/item:scale-150 transition-transform"></div>
+                    <span>Multi-brand management</span>
+                  </li>
+                  <li className="flex items-center gap-3 group/item hover:text-palette-navy transition-colors">
+                    <div className="w-2 h-2 bg-palette-navy rounded-full group-hover/item:scale-150 transition-transform"></div>
+                    <span>Campaign organization</span>
+                  </li>
+                  <li className="flex items-center gap-3 group/item hover:text-palette-navy transition-colors">
+                    <div className="w-2 h-2 bg-palette-navy rounded-full group-hover/item:scale-150 transition-transform"></div>
+                    <span>Account selection per project</span>
+                  </li>
+                </ul>
+              </div>
+            </div>
+
+            {/* CTA at bottom of features */}
+            <div className="mt-16 text-center">
+              <Button
+                onClick={() => {
+                  if (user) {
+                    router.push('/home');
+                  } else {
+                    router.push('/login');
+                  }
+                }}
+                size="lg"
+                className="bg-gradient-to-r from-palette-gold to-palette-gold/80 hover:from-palette-gold/90 hover:to-palette-gold/70 text-palette-navy font-bold px-8 py-6 text-lg shadow-xl hover:shadow-2xl hover:scale-105 transition-all duration-300 rounded-xl"
+              >
+                Start Using All Features Free
+                <svg className="w-5 h-5 ml-2 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7l5 5m0 0l-5 5m5-5H6" />
+                </svg>
+              </Button>
+            </div>
+          </div>
+        </Container>
+      </section>
 
       {/* FAQ Section */}
       <section id="faq" className="py-20 bg-palette-cream relative">
@@ -527,6 +772,9 @@ export default function LandingPage() {
           </div>
         </Container>
       </section>
+
+      {/* Founder Section */}
+      <FounderSection />
 
       {/* Final CTA
       <section id="get-started" className="py-20 bg-palette-navy relative overflow-hidden">
