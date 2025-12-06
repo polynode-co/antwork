@@ -71,6 +71,34 @@ export function calculateBrandDnaCompletion(brandDna: BrandDNA): number {
 }
 
 /**
+ * Calculate Brand Identity completion percentage
+ * 
+ * @param brandDna - The brand DNA data
+ * @returns Completion percentage (0-100)
+ */
+export function calculateBrandIdentityCompletion(brandDna: BrandDNA): number {
+  const brandIdentity = brandDna.brandIdentity || {}
+  
+  const brandIdentityFields = {
+    brandName: !!(brandIdentity.brandName?.trim()),
+    brandType: !!brandIdentity.brandType,
+    industry: !!(brandIdentity.industry?.trim()),
+    mission: !!(brandIdentity.mission?.trim()),
+    values: Array.isArray(brandIdentity.values) 
+      ? brandIdentity.values.length > 0 
+      : typeof (brandIdentity.values as unknown) === 'string' 
+      ? !!((brandIdentity.values as unknown as string).trim())
+      : false,
+    competitiveDifferentiators: !!(brandIdentity.competitiveDifferentiators?.trim()),
+    tone: !!(brandIdentity.tone?.trim()),
+    energy: !!(brandIdentity.energy?.trim()),
+  }
+  const brandIdentityProgress = Object.values(brandIdentityFields).reduce((a, b) => a + (b ? 1 : 0), 0) / Object.keys(brandIdentityFields).length
+
+  return Math.round(brandIdentityProgress * 100)
+}
+
+/**
  * Calculate Target Audience completion percentage
  * 
  * @param brandDna - The brand DNA data

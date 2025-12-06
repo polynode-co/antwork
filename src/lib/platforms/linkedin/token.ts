@@ -14,7 +14,7 @@ export async function refreshLinkedInToken(account: SocialAccount): Promise<stri
 
   const clientId = process.env.LINKEDIN_CLIENT_ID;
   const clientSecret = process.env.LINKEDIN_CLIENT_SECRET;
-  const redirectUri = `${process.env.APP_URL}/api/app/socials/linkedin/callback`;
+  const redirectUri = `${process.env.APP_URL}/api/socials/linkedin/callback`;
 
   if (!clientId || !clientSecret) {
     throw new Error('LinkedIn client configuration missing');

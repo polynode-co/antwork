@@ -220,7 +220,7 @@ export default function PostDetailPage() {
       try {
         setLoading(true)
         const response = await fetch(
-          `/api/app/posts/${postId}?workspaceId=${workspaceId}&userId=${user.uid}`
+          `/api/posts/${postId}?workspaceId=${workspaceId}&userId=${user.uid}`
         )
 
         if (!response.ok) {
@@ -282,7 +282,7 @@ export default function PostDetailPage() {
 
     setIsDeleting(true)
     try {
-      const response = await fetch('/api/app/posts/delete', {
+      const response = await fetch('/api/posts/delete', {
         method: 'DELETE',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ postId: post.id, userId: user.uid })
@@ -309,7 +309,7 @@ export default function PostDetailPage() {
     
     try {
       const response = await fetch(
-        `/api/app/posts/${postId}?workspaceId=${workspaceId}&userId=${user.uid}`
+        `/api/posts/${postId}?workspaceId=${workspaceId}&userId=${user.uid}`
       )
       
       if (response.ok) {

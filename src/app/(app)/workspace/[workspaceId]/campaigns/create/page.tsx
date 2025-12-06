@@ -765,7 +765,7 @@ export default function CreateCampaignPage() {
       
       // Start plan generation immediately after campaign creation (don't wait for other updates)
       // This makes the POST request appear instant
-      const planGenerationPromise = fetch(`/api/app/campaigns/${campaignId}/plan`, {
+      const planGenerationPromise = fetch(`/api/campaigns/${campaignId}/plan`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

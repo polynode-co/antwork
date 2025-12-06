@@ -66,7 +66,7 @@ export function UserInvitationsBanner() {
       }
 
       // Use the workspace-specific accept endpoint
-      const response = await fetch(`/api/app/workspace/${workspaceId}/invitations/accept`, {
+      const response = await fetch(`/api/workspace/${workspaceId}/invitations/accept`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -102,12 +102,12 @@ export function UserInvitationsBanner() {
     }
   };
 
-  if (loading || invitations.length === 0) {
-    return (
-      <div className="text-center py-4 text-gray-500 text-sm">
-        No pending invitations
-      </div>
-    );
+  if (loading) {
+    return null;
+  }
+
+  if (invitations.length === 0) {
+    return null;
   }
 
   return (

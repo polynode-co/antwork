@@ -25,7 +25,7 @@ function VideoThumbnail({ url }: { url: string }) {
     // Fetch signed URL for Firebase Storage videos to avoid CORS issues
     if (url.startsWith('https://firebasestorage.googleapis.com')) {
       setIsLoading(true)
-      fetch(`/api/app/media/signed-url?url=${encodeURIComponent(url)}`)
+      fetch(`/api/media/signed-url?url=${encodeURIComponent(url)}`)
         .then(res => res.json())
         .then(data => {
           if (data.signedUrl) {
@@ -118,7 +118,7 @@ export function MediaSelectionDialog({
   const loadWorkspaceMedia = useCallback(async () => {
     try {
       setLoadingMedia(true)
-      const response = await fetch(`/api/app/workspace/${workspaceId}/media`)
+      const response = await fetch(`/api/workspace/${workspaceId}/media`)
       if (response.ok) {
         const { media } = await response.json()
         setWorkspaceMedia(media || [])

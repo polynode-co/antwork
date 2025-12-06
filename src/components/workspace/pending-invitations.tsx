@@ -45,7 +45,7 @@ export function PendingInvitations({ workspaceId, refreshTrigger }: PendingInvit
           return;
         }
 
-        const response = await fetch(`/api/app/workspace/${workspaceId}/invitations/list`, {
+        const response = await fetch(`/api/workspace/${workspaceId}/invitations/list`, {
           headers: {
             'Authorization': `Bearer ${token}`,
           },

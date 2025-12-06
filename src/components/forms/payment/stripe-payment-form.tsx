@@ -48,7 +48,7 @@ export function StripePaymentForm({ selectedPlan, onSuccess }: StripePaymentForm
         // Call backend to confirm payment method and start trial
         const token = await user.getIdToken();
         
-        const response = await fetch('/api/app/stripe/confirm-payment-method', {
+        const response = await fetch('/api/stripe/confirm-payment-method', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',

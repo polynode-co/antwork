@@ -148,7 +148,7 @@ export default function SocialAccountSelectPage() {
     
     try {
       setLoading(true);
-      const response = await fetch(`/api/app/socials/${platform}/accounts?sessionId=${sessionId}`);
+      const response = await fetch(`/api/socials/${platform}/accounts?sessionId=${sessionId}`);
       
       if (!response.ok) {
         throw new Error('Failed to fetch account data');
@@ -249,7 +249,7 @@ export default function SocialAccountSelectPage() {
 
     try {
       setSaving(true);
-      const response = await fetch(`/api/app/socials/${platform}/select`, {
+      const response = await fetch(`/api/socials/${platform}/select`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

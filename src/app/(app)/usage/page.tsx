@@ -74,7 +74,7 @@ export default function UsagePage() {
     setIsLoading(true);
     try {
       const token = await user.getIdToken();
-      const response = await fetch('/api/app/user/usage', {
+      const response = await fetch('/api/user/usage', {
         headers: {
           'Authorization': `Bearer ${token}`,
         },

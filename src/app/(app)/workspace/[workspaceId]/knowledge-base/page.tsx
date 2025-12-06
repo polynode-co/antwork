@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useState, useEffect, useMemo } from 'react'
+import React, { useState, useEffect } from 'react'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useAuth } from '@/components/auth/auth-context'
 import { DatabaseService } from '@/services/database-service'
@@ -8,10 +8,9 @@ import { BrandDNA, KnowledgeBase, ProductService, CaseStudy, BusinessMetric, Rec
 import { toast } from 'sonner'
 import { BrandedLoading } from '@/components/ui/branded-loading'
 import { BusinessContextForm } from '@/components/forms/brand-dna/business-context-form'
-import { Card, CardContent } from '@/components/ui/card'
 import { FiltersSearch } from '@/components/ui/filters-search'
 import { PageHeader } from '@/components/ui/page-header'
-import { Globe, Package, Award, TrendingUp, Newspaper, FileText, Database } from 'lucide-react'
+import { Globe, Database } from 'lucide-react'
 
 export default function KnowledgeBasePage() {
   const { currentWorkspace } = useWorkspace()
@@ -199,7 +198,7 @@ export default function KnowledgeBasePage() {
     setIsSyncing(true)
     try {
       const token = await user.getIdToken()
-      const response = await fetch('/api/app/knowledge-base/sync', {
+      const response = await fetch('/api/knowledge-base/sync', {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${token}`,
@@ -787,10 +786,7 @@ export default function KnowledgeBasePage() {
     }, suppressToast)
   }
 
-  // Calculate statistics
-  const totalEntries = useMemo(() => {
-    return products.length + caseStudies.length + metrics.length + recentNews.length + contentAssets.length
-  }, [products, caseStudies, metrics, recentNews, contentAssets])
+  // Calculate statistics (removed unused variable)
 
   if (!currentWorkspace || isLoading) {
     return <BrandedLoading variant="inline" />
@@ -819,93 +815,6 @@ export default function KnowledgeBasePage() {
             </div>
           </div>
         )}
-
-        {/* Scorecards */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
-          <Card className="bg-white border border-gray-200">
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm text-gray-600 mb-1">Total Entries</p>
-                  <p className="text-3xl font-bold text-palette-navy">{totalEntries}</p>
-                </div>
-                <div className="p-3 bg-blue-100 rounded-lg">
-                  <Database className="h-6 w-6 text-blue-600" />
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card className="bg-white border border-gray-200">
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm text-gray-600 mb-1">Products</p>
-                  <p className="text-3xl font-bold text-palette-navy">{products.length}</p>
-                </div>
-                <div className="p-3 bg-blue-100 rounded-lg">
-                  <Package className="h-6 w-6 text-blue-600" />
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card className="bg-white border border-gray-200">
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm text-gray-600 mb-1">Case Studies</p>
-                  <p className="text-3xl font-bold text-palette-navy">{caseStudies.length}</p>
-                </div>
-                <div className="p-3 bg-green-100 rounded-lg">
-                  <Award className="h-6 w-6 text-green-600" />
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card className="bg-white border border-gray-200">
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm text-gray-600 mb-1">Metrics</p>
-                  <p className="text-3xl font-bold text-palette-navy">{metrics.length}</p>
-                </div>
-                <div className="p-3 bg-purple-100 rounded-lg">
-                  <TrendingUp className="h-6 w-6 text-purple-600" />
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card className="bg-white border border-gray-200">
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm text-gray-600 mb-1">News Items</p>
-                  <p className="text-3xl font-bold text-palette-navy">{recentNews.length}</p>
-                </div>
-                <div className="p-3 bg-orange-100 rounded-lg">
-                  <Newspaper className="h-6 w-6 text-orange-600" />
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card className="bg-white border border-gray-200">
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm text-gray-600 mb-1">Content Assets</p>
-                  <p className="text-3xl font-bold text-palette-navy">{contentAssets.length}</p>
-                </div>
-                <div className="p-3 bg-indigo-100 rounded-lg">
-                  <FileText className="h-6 w-6 text-indigo-600" />
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
 
         {/* Filters */}
         <FiltersSearch

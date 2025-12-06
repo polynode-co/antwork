@@ -17,7 +17,7 @@ export async function refreshXToken(account: SocialAccount): Promise<string> {
   ).toString('base64');
 
   // X API requires redirect_uri to match the original OAuth callback URL
-  const redirectUri = `${process.env.APP_URL}/api/app/socials/x/callback`;
+  const redirectUri = `${process.env.APP_URL}/api/socials/x/callback`;
 
   const tokenResp = await fetch('https://api.x.com/2/oauth2/token', {
     method: 'POST',

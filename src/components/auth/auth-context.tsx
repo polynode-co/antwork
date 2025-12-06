@@ -128,7 +128,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     try {
       if (result.user && !result.user.emailVerified) {
         const idToken = await result.user.getIdToken();
-        const response = await fetch('/api/app/user/send-verification-email', {
+        const response = await fetch('/api/user/send-verification-email', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -164,7 +164,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     }
 
     // Send password reset email via custom API endpoint
-    const response = await fetch('/api/app/user/send-password-reset', {
+    const response = await fetch('/api/user/send-password-reset', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -191,7 +191,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     }
 
     const idToken = await user.getIdToken();
-    const response = await fetch('/api/app/user/send-verification-email', {
+    const response = await fetch('/api/user/send-verification-email', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -228,7 +228,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     if (additionalUserInfo?.isNewUser && result.user) {
       try {
         const idToken = await result.user.getIdToken();
-        const response = await fetch('/api/app/user/send-welcome-email', {
+        const response = await fetch('/api/user/send-welcome-email', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -333,7 +333,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
           if (wasVerified === false && isNowVerified) {
             try {
               const idToken = await user.getIdToken();
-              const response = await fetch('/api/app/user/send-welcome-email', {
+              const response = await fetch('/api/user/send-welcome-email', {
                 method: 'POST',
                 headers: {
                   'Content-Type': 'application/json',

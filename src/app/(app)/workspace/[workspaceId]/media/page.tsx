@@ -12,8 +12,7 @@ import {
   Download,
   X,
   FileVideo,
-  File,
-  Check
+  File
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -107,7 +106,7 @@ export default function MediaPage() {
       setLoading(true)
       
       // 1. Load uploaded media from Firestore
-      const response = await fetch(`/api/app/workspace/${workspaceId}/media`)
+      const response = await fetch(`/api/workspace/${workspaceId}/media`)
       const uploadedMediaFiles: MediaFile[] = []
       
       if (response.ok) {
@@ -327,7 +326,7 @@ export default function MediaPage() {
         }
         
         // Save metadata to Firestore
-        await fetch(`/api/app/workspace/${workspaceId}/media`, {
+        await fetch(`/api/workspace/${workspaceId}/media`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -372,7 +371,7 @@ export default function MediaPage() {
       
       // Delete from Firestore if it's an uploaded media file
       if (mediaFile.source === 'uploaded') {
-        await fetch(`/api/app/workspace/${workspaceId}/media?mediaId=${mediaFile.id}`, {
+        await fetch(`/api/workspace/${workspaceId}/media?mediaId=${mediaFile.id}`, {
           method: 'DELETE'
         })
       }
@@ -401,7 +400,7 @@ export default function MediaPage() {
       toast.info('Preparing download...')
       
       // Use server-side download proxy to force download
-      const downloadUrl = `/api/app/workspace/${workspaceId}/media/download?mediaId=${encodeURIComponent(mediaFile.id)}`
+      const downloadUrl = `/api/workspace/${workspaceId}/media/download?mediaId=${encodeURIComponent(mediaFile.id)}`
       
       // Fetch the file to monitor progress
       const response = await fetch(downloadUrl)
@@ -469,73 +468,6 @@ export default function MediaPage() {
           }
         />
 
-        {/* Stats Overview */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
-          <Card className="border-gray-300 bg-white">
-            <CardContent className="pt-6">
-              <div className="flex items-center gap-3">
-                <div className="w-12 h-12 bg-white rounded-lg flex items-center justify-center">
-                  <ImageIcon className="h-6 w-6 text-palette-navy" />
-                </div>
-                <div>
-                  <p className="text-2xl font-bold text-palette-navy">
-                    {mediaFiles.length}
-                  </p>
-                  <p className="text-sm text-gray-500">Total Media</p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-          
-          <Card className="border-gray-300 bg-white">
-            <CardContent className="pt-6">
-              <div className="flex items-center gap-3">
-                <div className="w-12 h-12 bg-blue-50 rounded-lg flex items-center justify-center">
-                  <ImageIcon className="h-6 w-6 text-blue-600" />
-                </div>
-                <div>
-                  <p className="text-2xl font-bold text-palette-navy">
-                    {mediaFiles.filter(f => f.type === 'image').length}
-                  </p>
-                  <p className="text-sm text-gray-500">Images</p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-          
-          <Card className="border-gray-300 bg-white">
-            <CardContent className="pt-6">
-              <div className="flex items-center gap-3">
-                <div className="w-12 h-12 bg-purple-50 rounded-lg flex items-center justify-center">
-                  <FileVideo className="h-6 w-6 text-purple-600" />
-                </div>
-                <div>
-                  <p className="text-2xl font-bold text-palette-navy">
-                    {mediaFiles.filter(f => f.type === 'video').length}
-                  </p>
-                  <p className="text-sm text-gray-500">Videos</p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card className="border-gray-300 bg-white">
-            <CardContent className="pt-6">
-              <div className="flex items-center gap-3">
-                <div className="w-12 h-12 bg-green-50 rounded-lg flex items-center justify-center">
-                  <Check className="h-6 w-6 text-green-600" />
-                </div>
-                <div>
-                  <p className="text-2xl font-bold text-palette-navy">
-                    {mediaFiles.filter(f => f.usedInPosts > 0).length}
-                  </p>
-                  <p className="text-sm text-gray-500">In Use</p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-
         {/* Filters and Search */}
         <FiltersSearch
           searchPlaceholder="Search media by filename..."
@@ -597,7 +529,7 @@ export default function MediaPage() {
                     {file.type === 'image' ? (
                       (() => {
                         // Check if it's already a proxy URL (old records)
-                        const isProxyUrl = file.url.includes('/api/public/image/proxy') || file.url.includes('/api/app/image/proxy');
+                        const isProxyUrl = file.url.includes('/api/image/proxy-external') || file.url.includes('/api/image/proxy');
                         // Check if it's a Firebase Storage URL
                         const isFirebaseStorage = file.url.includes('firebasestorage.googleapis.com');
                         
@@ -607,7 +539,7 @@ export default function MediaPage() {
                           imageUrl = file.url.startsWith('http') ? file.url : `/${file.url}`;
                         } else if (isFirebaseStorage) {
                           // Direct Firebase Storage URL - wrap in proxy
-                          imageUrl = `/api/app/image/proxy?url=${encodeURIComponent(file.url)}`;
+                          imageUrl = `/api/image/proxy?url=${encodeURIComponent(file.url)}`;
                         } else {
                           // Other URL - use as-is
                           imageUrl = file.url;
@@ -631,7 +563,7 @@ export default function MediaPage() {
                     ) : file.type === 'video' ? (
                       (() => {
                         // Check if it's already a proxy URL (old records)
-                        const isProxyUrl = file.url.includes('/api/public/image/proxy') || file.url.includes('/api/app/image/proxy');
+                        const isProxyUrl = file.url.includes('/api/image/proxy-external') || file.url.includes('/api/image/proxy');
                         // Check if it's a Firebase Storage URL
                         const isFirebaseStorage = file.url.includes('firebasestorage.googleapis.com');
                         
@@ -641,7 +573,7 @@ export default function MediaPage() {
                           videoUrl = file.url.startsWith('http') ? file.url : `/${file.url}`;
                         } else if (isFirebaseStorage) {
                           // Direct Firebase Storage URL - wrap in proxy
-                          videoUrl = `/api/app/image/proxy?url=${encodeURIComponent(file.url)}`;
+                          videoUrl = `/api/image/proxy?url=${encodeURIComponent(file.url)}`;
                         } else {
                           // Other URL - use as-is
                           videoUrl = file.url;

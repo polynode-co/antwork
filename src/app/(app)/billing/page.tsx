@@ -21,7 +21,7 @@ export default function BillingPage() {
       try {
         // Get subscription data via API (since SubscriptionService uses Admin SDK)
         const token = await user.getIdToken();
-        const response = await fetch('/api/app/user/subscription', {
+        const response = await fetch('/api/user/subscription', {
           headers: { 'Authorization': `Bearer ${token}` }
         });
         

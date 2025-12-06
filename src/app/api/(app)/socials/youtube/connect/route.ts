@@ -1,0 +1,81 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { getAdminDb } from '@/lib/firebase-admin';
+
+export async function GET(request: NextRequest) {
+  const searchParams = request.nextUrl.searchParams;
+  const workspaceId = searchParams.get('workspaceId');
+  const userId = searchParams.get('userId');
+  const onboarding = searchParams.get('onboarding') === 'true';
+
+  if (!workspaceId || !userId) {
+    return NextResponse.json(
+      { error: 'Missing workspaceId or userId' },
+      { status: 400 }
+    );
+  }
+
+  // Check account limit during onboarding (5 accounts max)
+  if (onboarding) {
+    try {
+      const adminDb = getAdminDb();
+      const activeAccountsSnapshot = await adminDb
+        .collection('social_accounts')
+        .where('workspaceId', '==', workspaceId)
+        .where('ownerId', '==', userId)
+        .where('isActive', '==', true)
+        .get();
+
+      if (activeAccountsSnapshot.size >= 5) {
+        const redirectUrl = `${process.env.APP_URL}/onboarding?error=account_limit_reached`;
+        return NextResponse.redirect(redirectUrl);
+      }
+    } catch (error) {
+      console.error('Error checking account limit:', error);
+      // Continue with OAuth flow if check fails (fail open)
+    }
+  }
+
+  const clientId = process.env.YOUTUBE_CLIENT_ID;
+  const redirectUri = `${process.env.APP_URL}/api/socials/youtube/callback`;
+
+  if (!clientId) {
+    // Redirect to socials page with error, or home if workspaceId not available
+    const redirectUrl = workspaceId
+      ? `${process.env.APP_URL}/workspace/${workspaceId}/socials?error=youtube_config_missing`
+      : `${process.env.APP_URL}/home?error=youtube_config_missing`;
+    return NextResponse.redirect(redirectUrl);
+  }
+
+  // Store state in query params for verification in callback
+  const state = Buffer.from(JSON.stringify({
+    workspaceId,
+    userId,
+    onboarding,
+  })).toString('base64url');
+
+  // YouTube Data API v3 scopes
+  // https://www.googleapis.com/auth/youtube.upload - Upload videos and manage video metadata
+  // https://www.googleapis.com/auth/youtube.readonly - Read channel info, list channels, retrieve video details
+  // Both scopes are needed for:
+  // - Uploading videos (upload)
+  // - Getting profile picture and channel info (readonly)
+  // - Listing multiple channels per user (readonly)
+  // - Retrieving video URLs after upload (readonly)
+  const scope = 'https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly';
+
+  // Force OAuth consent screen to always show, even if user has previously granted permissions
+  // prompt=consent forces the consent screen to appear every time
+  // prompt=select_account shows account picker to allow user to choose which Google account to use
+  // Using both ensures user sees both account selection and consent screens
+  const authUrl = `https://accounts.google.com/o/oauth2/v2/auth?` +
+    `client_id=${encodeURIComponent(clientId)}&` +
+    `redirect_uri=${encodeURIComponent(redirectUri)}&` +
+    `response_type=code&` +
+    `scope=${encodeURIComponent(scope)}&` +
+    `access_type=offline&` +
+    `prompt=consent+select_account&` +
+    `state=${encodeURIComponent(state)}`;
+
+  return NextResponse.redirect(authUrl);
+}
+

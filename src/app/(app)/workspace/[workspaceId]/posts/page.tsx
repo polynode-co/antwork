@@ -6,13 +6,9 @@ import { useWorkspace } from '@/contexts/workspace-context'
 import { useAuth } from '@/components/auth/auth-context'
 import { 
   FileText,
-  Clock,
-  CheckCircle2,
-  AlertCircle,
   Info,
   Plus
 } from 'lucide-react'
-import { Card, CardContent } from '@/components/ui/card'
 import { PostPreviewDialog } from '@/components/posts/previews/post-preview-dialog'
 import { MobilePreviewDialog } from '@/components/posts/previews/mobile-preview-dialog'
 import { BrandedLoading } from '@/components/ui/branded-loading'
@@ -22,7 +18,6 @@ import { PageHeader } from '@/components/ui/page-header'
 import { ScheduledPost, SocialAccount } from '@/types/database'
 import { toast } from 'sonner'
 import { FiltersSearch } from '@/components/ui/filters-search'
-import { POST_STATUS_COLORS } from '@/lib/status-constants'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
 import { DeletePostConfirmationDialog } from '@/components/posts/dialogs/delete-post-confirmation-dialog'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
@@ -360,7 +355,7 @@ export default function PostsPage() {
 
     setIsDeleting(true)
     try {
-      const response = await fetch('/api/app/posts/delete', {
+      const response = await fetch('/api/posts/delete', {
         method: 'DELETE',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ postId: postToDelete.id, userId: user.uid })
@@ -444,79 +439,6 @@ export default function PostsPage() {
               </TooltipContent>
             </Tooltip>
           </TooltipProvider>
-        </div>
-
-        {/* Stats Overview */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
-          <Card className="border-gray-300 bg-white">
-            <CardContent className="pt-6">
-              <div className="flex items-center gap-3">
-                <div className={`w-12 h-12 ${POST_STATUS_COLORS.draft.bg} rounded-lg flex items-center justify-center`}>
-                  <FileText className={`h-6 w-6 ${POST_STATUS_COLORS.draft.icon}`} />
-                </div>
-                <div>
-                  <p className="text-2xl font-bold text-palette-navy">
-                    {stats.drafts}
-                  </p>
-                  <p className="text-sm text-gray-500">
-                    {viewMode === 'publications' ? 'Draft Publications' : 'Draft Posts'}
-                  </p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-          
-          <Card className="border-gray-300 bg-white">
-            <CardContent className="pt-6">
-              <div className="flex items-center gap-3">
-                <div className={`w-12 h-12 ${POST_STATUS_COLORS.scheduled.bg} rounded-lg flex items-center justify-center`}>
-                  <Clock className={`h-6 w-6 ${POST_STATUS_COLORS.scheduled.icon}`} />
-                </div>
-                <div>
-                  <p className="text-2xl font-bold text-palette-navy">
-                    {stats.scheduled}
-                  </p>
-                  <p className="text-sm text-gray-500">
-                    {viewMode === 'publications' ? 'Scheduled Publications' : 'Scheduled Posts'}
-                  </p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-          
-          <Card className="border-gray-300 bg-white">
-            <CardContent className="pt-6">
-              <div className="flex items-center gap-3">
-                <div className={`w-12 h-12 ${POST_STATUS_COLORS.published.bg} rounded-lg flex items-center justify-center`}>
-                  <CheckCircle2 className={`h-6 w-6 ${POST_STATUS_COLORS.published.icon}`} />
-                </div>
-                <div>
-                  <p className="text-2xl font-bold text-palette-navy">
-                    {stats.published}
-                  </p>
-                  <p className="text-sm text-gray-500">Published</p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card className="border-gray-300 bg-white">
-            <CardContent className="pt-6">
-              <div className="flex items-center gap-3">
-                <div className={`w-12 h-12 ${POST_STATUS_COLORS.failed.bg} rounded-lg flex items-center justify-center`}>
-                  <AlertCircle className={`h-6 w-6 ${POST_STATUS_COLORS.failed.icon}`} />
-                </div>
-                <div>
-                  <p className="text-2xl font-bold text-palette-navy">
-                    {stats.failed}
-                  </p>
-                  <p className="text-sm text-gray-500">
-                    {viewMode === 'publications' ? 'Failed Publications' : 'Failed Posts'}
-                  </p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
         </div>
 
         {/* Filters and Search */}

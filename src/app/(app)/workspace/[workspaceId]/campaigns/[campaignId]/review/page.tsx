@@ -749,7 +749,7 @@ export default function CampaignReviewPage() {
       planFetchControllerRef.current = abortController
       
       try {
-        const response = await fetch(`/api/app/campaigns/${campaignId}/plan`, {
+        const response = await fetch(`/api/campaigns/${campaignId}/plan`, {
           signal: abortController.signal
         })
         
@@ -1056,7 +1056,7 @@ export default function CampaignReviewPage() {
 
       // If it's a Firebase Storage URL, use proxy endpoint
       if (imageUrl.includes('firebasestorage.googleapis.com')) {
-        const proxyUrl = `/api/app/image/proxy?url=${encodeURIComponent(imageUrl)}`
+        const proxyUrl = `/api/image/proxy?url=${encodeURIComponent(imageUrl)}`
         const response = await fetch(proxyUrl)
         if (!response.ok) {
           throw new Error(`Failed to fetch image via proxy: ${response.statusText}`)
@@ -1160,7 +1160,7 @@ export default function CampaignReviewPage() {
         // Extract media URLs from post (filter out blob URLs if any)
         const postMediaUrls = post.content.mediaUrls?.filter(url => !url.startsWith('blob:')) || []
         
-        const response = await fetch('/api/app/posts/generate', {
+        const response = await fetch('/api/posts/generate', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -1235,7 +1235,7 @@ export default function CampaignReviewPage() {
             }
 
             // Call image refinement API
-            const imageResponse = await fetch('/api/app/posts/generate-image', {
+            const imageResponse = await fetch('/api/posts/generate-image', {
               method: 'POST',
               headers: {
                 'Content-Type': 'application/json',
@@ -1291,7 +1291,7 @@ export default function CampaignReviewPage() {
           }
           
           // Save metadata to Firestore media collection
-          await fetch(`/api/app/workspace/${workspaceId}/media`, {
+          await fetch(`/api/workspace/${workspaceId}/media`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -1390,7 +1390,7 @@ export default function CampaignReviewPage() {
         
         // Auto-save suggestions to Firestore
         try {
-          await fetch('/api/app/posts/update', {
+          await fetch('/api/posts/update', {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -1426,7 +1426,7 @@ export default function CampaignReviewPage() {
             platformTexts[platformKey] = postTextForUpdate // Keep original text for this platform
           }
           
-          const updateResponse = await fetch('/api/app/posts/update', {
+          const updateResponse = await fetch('/api/posts/update', {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -1709,7 +1709,7 @@ export default function CampaignReviewPage() {
       // Save each post's suggestions
       Array.from(textSuggestions.entries()).forEach(async ([postId, suggestions]) => {
         try {
-          await fetch('/api/app/posts/update', {
+          await fetch('/api/posts/update', {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -1950,7 +1950,7 @@ export default function CampaignReviewPage() {
             }
             
             // Save metadata to Firestore media collection
-            await fetch(`/api/app/workspace/${workspaceId}/media`, {
+            await fetch(`/api/workspace/${workspaceId}/media`, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({
@@ -2021,7 +2021,7 @@ export default function CampaignReviewPage() {
       // Log content to verify mediaUrls are included
       console.log('Saving post with mediaUrls:', mediaUrls.length, 'Content mediaUrls:', content.mediaUrls?.length || 0, 'URLs:', content.mediaUrls)
 
-      const response = await fetch('/api/app/posts/update', {
+      const response = await fetch('/api/posts/update', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -2158,7 +2158,7 @@ export default function CampaignReviewPage() {
             }
             
             // Save metadata to Firestore media collection
-            await fetch(`/api/app/workspace/${workspaceId}/media`, {
+            await fetch(`/api/workspace/${workspaceId}/media`, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({
@@ -2224,7 +2224,7 @@ export default function CampaignReviewPage() {
       console.log('saveMediaChanges: About to save post with mediaUrls:', finalKeptMediaUrls.length, 'URLs:', finalKeptMediaUrls)
       console.log('saveMediaChanges: Post ID:', editingPost.id, 'Content:', JSON.stringify(content))
 
-      const response = await fetch('/api/app/posts/update', {
+      const response = await fetch('/api/posts/update', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -2301,7 +2301,7 @@ export default function CampaignReviewPage() {
     }
 
     try {
-      const response = await fetch('/api/app/posts/update', {
+      const response = await fetch('/api/posts/update', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -2898,7 +2898,7 @@ export default function CampaignReviewPage() {
         defaultDate.setHours(9, 0, 0, 0)
       }
 
-      const response = await fetch('/api/app/posts/create', {
+      const response = await fetch('/api/posts/create', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -2994,7 +2994,7 @@ export default function CampaignReviewPage() {
             // Auto-discard (delete) similar posts that don't have a decision
             autoDiscardedPosts.add(post.id)
             deletePromises.push(
-              fetch('/api/app/posts/delete', {
+              fetch('/api/posts/delete', {
                 method: 'DELETE',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ postId: post.id, userId: user?.uid })
@@ -3139,7 +3139,7 @@ export default function CampaignReviewPage() {
         }
       })
 
-      const response = await fetch('/api/app/posts/finish-review', {
+      const response = await fetch('/api/posts/finish-review', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -4478,7 +4478,7 @@ export default function CampaignReviewPage() {
                                                               }
                                                               
                                                               // Await the save and refresh posts if successful
-                                                              fetch('/api/app/posts/update', {
+                                                              fetch('/api/posts/update', {
                                                                 method: 'PUT',
                                                                 headers: { 'Content-Type': 'application/json' },
                                                                 body: JSON.stringify(updatePayload)
@@ -4732,7 +4732,7 @@ export default function CampaignReviewPage() {
                                                             
                                                             // Auto-save suggestions (or deletion if all accepted)
                                                             if (user?.uid) {
-                                                              fetch('/api/app/posts/update', {
+                                                              fetch('/api/posts/update', {
                                                                 method: 'PUT',
                                                                 headers: { 'Content-Type': 'application/json' },
                                                                 body: JSON.stringify({
@@ -4939,7 +4939,7 @@ export default function CampaignReviewPage() {
                                                 applyingChangesRef.current.add(post.id)
                                                 
                                                 // Save the changes
-                                                const updateResponse = await fetch('/api/app/posts/update', {
+                                                const updateResponse = await fetch('/api/posts/update', {
                                                   method: 'PUT',
                                                   headers: { 'Content-Type': 'application/json' },
                                                   body: JSON.stringify(updatePayload)
@@ -5069,7 +5069,7 @@ export default function CampaignReviewPage() {
                                                 }
                                                 
                                                 // Save to database to persist the discard
-                                                const updateResponse = await fetch('/api/app/posts/update', {
+                                                const updateResponse = await fetch('/api/posts/update', {
                                                   method: 'PUT',
                                                   headers: { 'Content-Type': 'application/json' },
                                                   body: JSON.stringify(updatePayload)
@@ -5416,7 +5416,7 @@ export default function CampaignReviewPage() {
                                                       if (editingPost?.id === post.id) {
                                                         const postToUpdate = reviewPosts.find(p => p.id === post.id)
                                                         if (postToUpdate && user) {
-                                                          await fetch('/api/app/posts/update', {
+                                                          await fetch('/api/posts/update', {
                                                             method: 'PUT',
                                                             headers: { 'Content-Type': 'application/json' },
                                                             body: JSON.stringify({
@@ -5486,7 +5486,7 @@ export default function CampaignReviewPage() {
                                                                 }
                                                                 
                                                                 if (user) {
-                                                                  await fetch('/api/app/posts/update', {
+                                                                  await fetch('/api/posts/update', {
                                                                     method: 'PUT',
                                                                     headers: { 'Content-Type': 'application/json' },
                                                                     body: JSON.stringify({
@@ -5829,7 +5829,7 @@ export default function CampaignReviewPage() {
                                           // Update post
                                           const postToUpdate = reviewPosts.find(p => p.id === post.id)
                                           if (postToUpdate && user) {
-                                            await fetch('/api/app/posts/update', {
+                                            await fetch('/api/posts/update', {
                                               method: 'PUT',
                                               headers: { 'Content-Type': 'application/json' },
                                               body: JSON.stringify({
