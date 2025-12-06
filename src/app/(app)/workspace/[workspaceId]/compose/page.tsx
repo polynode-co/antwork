@@ -765,12 +765,9 @@ export default function ComposePage() {
       return
     }
 
-    // Get current media URLs from draftPostForCanvas (synced from ComposeCanvas)
-    const currentMediaUrls = draftPostForCanvas?.content?.mediaUrls || []
-    const hasMedia = currentMediaUrls.length > 0 || mediaFiles.length > 0
-
-    if (!content.trim() && !hasMedia) {
-      toast.error('Please enter some content or add media before posting')
+    // Validate that text is not empty (required for all platforms)
+    if (!content.trim()) {
+      toast.error('Post text is required for all social platforms')
       return
     }
 
@@ -784,6 +781,7 @@ export default function ComposePage() {
     try {
       // Use currentMediaUrls from draftPostForCanvas as the single source of truth
       // This includes all media (workspace media + local uploads) synced from ComposeCanvas
+      const currentMediaUrls = draftPostForCanvas?.content?.mediaUrls || []
       let finalMediaUrls: string[] = []
       
       if (currentMediaUrls.length > 0) {
@@ -874,7 +872,7 @@ export default function ComposePage() {
     } finally {
       setIsPublishing(false)
     }
-  }, [user?.uid, workspaceId, content, mediaFiles, selectedPlatforms, selectedCampaign, uploadMediaFiles, handleSuccess, draftPostForCanvas, socialAccounts])
+  }, [user?.uid, workspaceId, content, selectedPlatforms, selectedCampaign, uploadMediaFiles, handleSuccess, draftPostForCanvas, socialAccounts])
 
   // Handle schedule action
   const handleSchedule = useCallback(async () => {
@@ -883,12 +881,9 @@ export default function ComposePage() {
       return
     }
 
-    // Get current media URLs from draftPostForCanvas (synced from ComposeCanvas)
-    const currentMediaUrls = draftPostForCanvas?.content?.mediaUrls || []
-    const hasMedia = currentMediaUrls.length > 0 || mediaFiles.length > 0
-
-    if (!content.trim() && !hasMedia) {
-      toast.error('Please enter some content or add media before scheduling')
+    // Validate that text is not empty (required for all platforms)
+    if (!content.trim()) {
+      toast.error('Post text is required for all social platforms')
       return
     }
 
@@ -907,6 +902,7 @@ export default function ComposePage() {
     try {
       // Use currentMediaUrls from draftPostForCanvas as the single source of truth
       // This includes all media (workspace media + local uploads) synced from ComposeCanvas
+      const currentMediaUrls = draftPostForCanvas?.content?.mediaUrls || []
       let finalMediaUrls: string[] = []
       
       if (currentMediaUrls.length > 0) {
@@ -984,7 +980,7 @@ export default function ComposePage() {
     } finally {
       setIsSaving(false)
     }
-  }, [user?.uid, workspaceId, content, mediaFiles, selectedPlatforms, selectedCampaign, scheduledDate, scheduledTime, uploadMediaFiles, handleSuccess, draftPostForCanvas, socialAccounts])
+  }, [user?.uid, workspaceId, content, selectedPlatforms, selectedCampaign, scheduledDate, scheduledTime, uploadMediaFiles, handleSuccess, draftPostForCanvas, socialAccounts])
 
   // Early return check must come AFTER all hooks are called
   if (!currentWorkspace) {

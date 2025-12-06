@@ -82,6 +82,36 @@ export async function POST(
       platforms: post.platforms
     });
 
+    // Validate that text is not empty (required for all platforms)
+    const postText = post.content?.text?.trim() || '';
+    if (!postText) {
+      const errorMessage = 'Post text is required for all social platforms';
+      const platformError: PlatformError = {
+        status: 'failed',
+        errorMessage,
+        actionableAdvice: 'Please add text content to your post before publishing.'
+      };
+      
+      try {
+        await postRef.update({
+          [`platformStatus.${platform}`]: platformError,
+          updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+        });
+        console.log(`✓ Set ${platform} status to failed (empty text) for post ${postId}`);
+      } catch (updateErr) {
+        console.error(`Error updating failed status for ${platform} on post ${postId}:`, updateErr);
+      }
+      
+      // Return 400 (Bad Request) - non-retryable validation error
+      return NextResponse.json({
+        message: errorMessage,
+        postId,
+        platform,
+        status: 'failed',
+        error: platformError,
+      }, { status: 400 });
+    }
+
     // Check if post is still scheduled
     if (post.status !== 'scheduled') {
       return NextResponse.json(

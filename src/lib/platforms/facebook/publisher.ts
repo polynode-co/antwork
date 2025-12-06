@@ -28,11 +28,11 @@ export async function publishToFacebook(account: SocialAccount, post: ScheduledP
   }
 
   // Process media if available - Facebook supports both photos and videos
-  let photoId: string | null = null;
+  const photoIds: string[] = []; // Collect all photo IDs for carousel support
   let videoId: string | null = null;
   let videoPublished = false; // Track if we've already published a video
   if (post.content?.mediaUrls && post.content.mediaUrls.length > 0) {
-    // Find the first media file (prioritize video over image)
+    // Process all media files (prioritize video over image)
     for (const mediaUrl of post.content.mediaUrls) {
       try {
         // Extract Firebase Storage URL (handles both direct URLs and proxy URLs)
@@ -147,9 +147,12 @@ export async function publishToFacebook(account: SocialAccount, post: ScheduledP
 
           if (photoUploadResponse.ok) {
             const photoData = await photoUploadResponse.json();
-            photoId = photoData.id;
-            console.log('✓ Facebook photo uploaded successfully:', photoId);
-            // Don't break here - continue to check for videos
+            const uploadedPhotoId = photoData.id;
+            if (uploadedPhotoId) {
+              photoIds.push(uploadedPhotoId);
+              console.log('✓ Facebook photo uploaded successfully:', uploadedPhotoId, `(${photoIds.length}/${post.content.mediaUrls.length})`);
+            }
+            // Don't break here - continue to process all images for carousel
           } else {
             const errorText = await photoUploadResponse.text();
             console.error('Facebook photo upload error:', errorText);
@@ -186,10 +189,12 @@ export async function publishToFacebook(account: SocialAccount, post: ScheduledP
     access_token: account.accessToken
   };
 
-  // Attach photo if available (videos are handled separately above)
-  if (photoId) {
-    // Attach the uploaded photo to the post
-    payload.attached_media = [{ media_fbid: photoId }];
+  // Attach photos if available (videos are handled separately above)
+  // Facebook supports carousel posts with multiple images via attached_media array
+  if (photoIds.length > 0) {
+    // Attach all uploaded photos to create a carousel post
+    payload.attached_media = photoIds.map(photoId => ({ media_fbid: photoId }));
+    console.log(`Attaching ${photoIds.length} photo(s) to Facebook post as ${photoIds.length > 1 ? 'carousel' : 'single image'}`);
   }
 
   const response = await fetch(endpoint, {

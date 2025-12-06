@@ -7,13 +7,15 @@ import { useAuth } from '@/components/auth/auth-context'
 import { 
   FileText,
   Info,
-  Plus
+  Plus,
+  RefreshCw
 } from 'lucide-react'
 import { PostPreviewDialog } from '@/components/posts/previews/post-preview-dialog'
 import { MobilePreviewDialog } from '@/components/posts/previews/mobile-preview-dialog'
 import { BrandedLoading } from '@/components/ui/branded-loading'
 import { EmptyState } from '@/components/ui/empty-state'
 import { CorporateButton } from '@/components/ui/corporate-button'
+import { Button } from '@/components/ui/button'
 import { PageHeader } from '@/components/ui/page-header'
 import { ScheduledPost, SocialAccount } from '@/types/database'
 import { toast } from 'sonner'
@@ -78,6 +80,7 @@ export default function PostsPage() {
   const [sortOrder, setSortOrder] = React.useState<'asc' | 'desc'>('desc')
   const [currentPage, setCurrentPage] = React.useState(1)
   const [rowsPerPage, setRowsPerPage] = React.useState(25)
+  const [isRefreshing, setIsRefreshing] = React.useState(false)
 
   // Reset local state when workspace changes
   React.useEffect(() => {
@@ -387,6 +390,17 @@ export default function PostsPage() {
     }
   }
 
+  const handleRefresh = async () => {
+    setIsRefreshing(true)
+    try {
+      await refreshPosts()
+    } catch (error) {
+      console.error('Error refreshing posts:', error)
+    } finally {
+      setIsRefreshing(false)
+    }
+  }
+
   if (!currentWorkspace) {
     return <BrandedLoading variant="inline" />
   }
@@ -484,7 +498,7 @@ export default function PostsPage() {
         />
 
         {/* Status Tabs */}
-        <div className="mb-6">
+        <div className="mb-6 flex items-center justify-between">
           <Tabs value={statusTab} onValueChange={(value) => setStatusTab(value as 'drafts' | 'scheduled' | 'published' | 'failed')}>
             <TabsList className="bg-white border border-gray-300 w-full md:w-auto">
               <TabsTrigger 
@@ -513,6 +527,15 @@ export default function PostsPage() {
               </TabsTrigger>
             </TabsList>
           </Tabs>
+          <Button 
+            onClick={handleRefresh}
+            disabled={isRefreshing}
+            variant="outline"
+            className="border-gray-300 bg-white hover:bg-gray-50"
+          >
+            <RefreshCw className={cn("h-4 w-4", isRefreshing && "animate-spin")} />
+            Refresh
+          </Button>
         </div>
 
         {/* Table */}

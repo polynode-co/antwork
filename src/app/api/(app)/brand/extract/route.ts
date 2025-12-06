@@ -110,6 +110,31 @@ interface ExtractedBrandInfo {
 }
 
 /**
+ * Create a timeout promise that rejects after specified milliseconds
+ */
+function createTimeoutPromise(ms: number, operation: string): Promise<never> {
+  return new Promise((_, reject) => {
+    setTimeout(() => {
+      reject(new Error(`${operation} timed out after ${ms}ms`));
+    }, ms);
+  });
+}
+
+/**
+ * Wrap a promise with a timeout
+ */
+async function withTimeout<T>(
+  promise: Promise<T>,
+  timeoutMs: number,
+  operation: string
+): Promise<T> {
+  return Promise.race([
+    promise,
+    createTimeoutPromise(timeoutMs, operation),
+  ]);
+}
+
+/**
  * Normalize website URL to ensure it has protocol
  */
 function normalizeUrl(url: string): string {
@@ -509,16 +534,28 @@ async function extractBrandInfoFromWebsite(url: string): Promise<ExtractedBrandI
     // Run branding scrape and extractions in parallel for better performance
     console.log('[Brand Extraction] Starting parallel extractions...');
     
-    // Scrape with branding format for visual elements
-    const brandingPromise = firecrawl.scrape(normalizedUrl, {
-      formats: ['branding'],
-      timeout: 120000, // 2 minutes timeout
-    }).catch((error) => {
-      console.warn('[Brand Extraction] Branding scrape failed:', error);
-      return { branding: {} } as { branding?: Record<string, unknown> };
-    });
+    // Scrape with branding format for visual elements - this is the most reliable
+    const brandingPromise = (async () => {
+      try {
+        console.log('[Brand Extraction] Starting branding scrape...');
+        const result = await withTimeout(
+          firecrawl.scrape(normalizedUrl, {
+            formats: ['branding'],
+            timeout: 120000, // 2 minutes timeout
+          }),
+          90000, // 90 seconds overall timeout (shorter than Firecrawl timeout to fail fast)
+          'Branding scrape'
+        );
+        console.log('[Brand Extraction] Branding scrape completed');
+        return result;
+      } catch (error) {
+        console.warn('[Brand Extraction] Branding scrape failed:', error);
+        return { branding: {} } as { branding?: Record<string, unknown> };
+      }
+    })();
 
     // Extract structured brand data using extract method with detailed prompt
+    // Note: Extract endpoint can be unreliable, so we use shorter timeout and graceful failure
     const extractPrompt = `Extract comprehensive brand information from this website and return it as a JSON object with the following structure:
 {
   "brandName": "The official name of the brand or company",
@@ -538,16 +575,27 @@ IMPORTANT:
 - Only include fields that you can confidently extract
 - Return valid JSON only`;
 
-    const brandDataPromise = firecrawl.extract({
-      urls: [normalizedUrl],
-      prompt: extractPrompt,
-      timeout: 120000, // 2 minutes timeout
-    }).catch((error) => {
-      console.warn('[Brand Extraction] Brand data extraction failed:', error);
-      return null;
-    });
+    const brandDataPromise = (async () => {
+      try {
+        console.log('[Brand Extraction] Starting brand data extraction...');
+        const result = await withTimeout(
+          firecrawl.extract({
+            urls: [normalizedUrl],
+            prompt: extractPrompt,
+            timeout: 60000, // 1 minute timeout for extract (shorter since it's less reliable)
+          }),
+          75000, // 75 seconds overall timeout
+          'Brand data extraction'
+        );
+        console.log('[Brand Extraction] Brand data extraction completed');
+        return result;
+      } catch (error) {
+        console.warn('[Brand Extraction] Brand data extraction failed or timed out:', error);
+        return null;
+      }
+    })();
 
-    // Extract target audience data
+    // Extract target audience data - also with shorter timeout
     const targetAudiencePrompt = `Analyze this website and extract detailed target audience information. Return it as a JSON object with the following structure:
 
 {
@@ -574,17 +622,30 @@ IMPORTANT:
 - Only include fields that you can confidently infer from the website content
 - Return valid JSON only`;
 
-    const targetAudiencePromise = firecrawl.extract({
-      urls: [normalizedUrl],
-      prompt: targetAudiencePrompt,
-      timeout: 180000, // 3 minutes timeout (increased for complex extractions)
-    }).catch((error) => {
-      console.warn('[Brand Extraction] Target audience extraction failed:', error);
-      // Don't fail the entire extraction if target audience times out
-      return null;
-    });
+    const targetAudiencePromise = (async () => {
+      try {
+        console.log('[Brand Extraction] Starting target audience extraction...');
+        const result = await withTimeout(
+          firecrawl.extract({
+            urls: [normalizedUrl],
+            prompt: targetAudiencePrompt,
+            timeout: 60000, // 1 minute timeout for extract (shorter since it's less reliable)
+          }),
+          75000, // 75 seconds overall timeout
+          'Target audience extraction'
+        );
+        console.log('[Brand Extraction] Target audience extraction completed');
+        return result;
+      } catch (error) {
+        console.warn('[Brand Extraction] Target audience extraction failed or timed out:', error);
+        // Don't fail the entire extraction if target audience times out
+        return null;
+      }
+    })();
 
-    // Wait for all parallel requests (removed personality extraction - using branding scrape format instead)
+    // Wait for all parallel requests with overall timeout
+    // Prioritize branding scrape (most reliable), extract calls are optional
+    console.log('[Brand Extraction] Waiting for parallel extractions (branding scrape + 2 extract calls)...');
     const [scrapeResult, brandDataResult, targetAudienceResult] = await Promise.all([
       brandingPromise,
       brandDataPromise,
@@ -939,8 +1000,24 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Extract brand information using Firecrawl
-    const extractedInfo = await extractBrandInfoFromWebsite(website);
+    // Extract brand information using Firecrawl with overall timeout (2.5 minutes)
+    // This ensures the request doesn't hang indefinitely
+    const extractionStartTime = Date.now();
+    let extractedInfo: ExtractedBrandInfo;
+    
+    try {
+      extractedInfo = await withTimeout(
+        extractBrandInfoFromWebsite(website),
+        150000, // 2.5 minutes overall timeout
+        'Brand extraction'
+      );
+      const extractionDuration = Date.now() - extractionStartTime;
+      console.log(`[Brand Extraction] Extraction completed in ${extractionDuration}ms`);
+    } catch (error) {
+      const extractionDuration = Date.now() - extractionStartTime;
+      console.error(`[Brand Extraction] Extraction failed after ${extractionDuration}ms:`, error);
+      throw error;
+    }
 
     // If logo was extracted, save it to media library
     if (extractedInfo.branding.logo) {

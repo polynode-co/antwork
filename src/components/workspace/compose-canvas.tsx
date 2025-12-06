@@ -162,6 +162,11 @@ export function ComposeCanvas({
   const [keptMediaUrls, setKeptMediaUrls] = React.useState<string[]>(displayPost?.content?.mediaUrls || [])
   // Refs to access current values in useEffect without causing dependency issues
   const keptMediaUrlsRef = React.useRef(keptMediaUrls)
+  
+  // Sync editPlatforms when initialPlatforms changes (e.g., when draftPost is cleared after successful post)
+  React.useEffect(() => {
+    setEditPlatforms(initialPlatforms)
+  }, [initialPlatforms])
   const [showAvailablePlatforms, setShowAvailablePlatforms] = React.useState(false)
   const [mediaSelectionDialogOpen, setMediaSelectionDialogOpen] = React.useState(false)
   const [selectedMediaUrls, setSelectedMediaUrls] = React.useState<string[] | null>(null)

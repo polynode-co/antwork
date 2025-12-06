@@ -1,21 +1,151 @@
 'use client'
 
-import React, { useState, useEffect } from 'react'
-import { Search, Grid, HelpCircle, Bell, Settings, Plus } from 'lucide-react'
+import React, { useState, useEffect, useMemo } from 'react'
+import { Search, Grid, HelpCircle, Bell, Plus, FileText, Mail, Building2, Target, ArrowRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useRouter } from 'next/navigation'
 import { useWorkspace } from '@/contexts/workspace-context'
+import { useAuth } from '@/components/auth/auth-context'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { db } from '@/lib/firebase'
+import { collection, query, where, getDocs } from 'firebase/firestore'
+import { WorkspaceInvitation, BrandDNA } from '@/types/database'
+import { DatabaseService } from '@/services/database-service'
+import { 
+  calculateBrandIdentityCompletion, 
+  calculateTargetAudienceCompletion, 
+  calculateContentGuidelinesCompletion 
+} from '@/lib/brand-dna-completion'
 
 export function WorkspaceHeader() {
   const [searchQuery, setSearchQuery] = useState('')
   const [mounted, setMounted] = useState(false)
+  const [pendingInvitations, setPendingInvitations] = useState<WorkspaceInvitation[]>([])
+  const [notificationsOpen, setNotificationsOpen] = useState(false)
+  const [brandDnaCompletion, setBrandDnaCompletion] = useState<{
+    brandIdentity: number
+    targetAudience: number
+    contentGuidelines: number
+  }>({
+    brandIdentity: 0,
+    targetAudience: 0,
+    contentGuidelines: 0
+  })
   const router = useRouter()
   const { currentWorkspace } = useWorkspace()
+  const { user } = useAuth()
 
   useEffect(() => {
     setMounted(true)
   }, [])
+
+  // Fetch pending invitations
+  useEffect(() => {
+    const fetchPendingInvitations = async () => {
+      if (!user?.email) {
+        setPendingInvitations([])
+        return
+      }
+
+      try {
+        const invitationsRef = collection(db, 'workspace_invitations')
+        const q = query(
+          invitationsRef,
+          where('invitedEmail', '==', user.email.toLowerCase()),
+          where('status', '==', 'pending')
+        )
+        const snapshot = await getDocs(q)
+        const invitationsList = snapshot.docs.map(doc => ({
+          id: doc.id,
+          ...doc.data(),
+        })) as WorkspaceInvitation[]
+        setPendingInvitations(invitationsList)
+      } catch (error) {
+        console.error('Error fetching pending invitations:', error)
+      }
+    }
+
+    fetchPendingInvitations()
+  }, [user?.email])
+
+  // Load Brand DNA completion data (same logic as dashboard)
+  useEffect(() => {
+    const loadBrandDnaCompletion = async () => {
+      if (!currentWorkspace) return
+      
+      try {
+        const brandDnaDoc = await DatabaseService.getDoc(
+          `brand_dna/${currentWorkspace.id}`
+        )
+        
+        if (brandDnaDoc.exists()) {
+          const brandDna = brandDnaDoc.data() as BrandDNA
+          const brandIdentityCompletion = calculateBrandIdentityCompletion(brandDna)
+          const targetAudienceCompletion = calculateTargetAudienceCompletion(brandDna)
+          const contentGuidelinesCompletion = calculateContentGuidelinesCompletion(brandDna)
+          
+          setBrandDnaCompletion({
+            brandIdentity: brandIdentityCompletion,
+            targetAudience: targetAudienceCompletion,
+            contentGuidelines: contentGuidelinesCompletion
+          })
+        } else {
+          // If no brand DNA exists, all sections are 0% complete
+          setBrandDnaCompletion({
+            brandIdentity: 0,
+            targetAudience: 0,
+            contentGuidelines: 0
+          })
+        }
+      } catch (error) {
+        console.error('Error loading brand DNA completion:', error)
+        setBrandDnaCompletion({
+          brandIdentity: 0,
+          targetAudience: 0,
+          contentGuidelines: 0
+        })
+      }
+    }
+    
+    loadBrandDnaCompletion()
+  }, [currentWorkspace])
+
+  // Calculate incomplete brand DNA sections (same logic as dashboard)
+  const incompleteBrandDnaSections = useMemo(() => {
+    const sections: Array<{ name: string; completion: number; icon: React.ReactNode }> = []
+    
+    if (brandDnaCompletion.brandIdentity < 100) {
+      sections.push({
+        name: 'Brand Identity',
+        completion: brandDnaCompletion.brandIdentity,
+        icon: <Building2 className="h-4 w-4 text-orange-600" />
+      })
+    }
+    
+    if (brandDnaCompletion.targetAudience < 100) {
+      sections.push({
+        name: 'Target Audience',
+        completion: brandDnaCompletion.targetAudience,
+        icon: <Target className="h-4 w-4 text-blue-600" />
+      })
+    }
+    
+    if (brandDnaCompletion.contentGuidelines < 100) {
+      sections.push({
+        name: 'Content Guidelines',
+        completion: brandDnaCompletion.contentGuidelines,
+        icon: <FileText className="h-4 w-4 text-purple-600" />
+      })
+    }
+    
+    return sections
+  }, [brandDnaCompletion])
+
+  // Calculate pending actions count (invitations + incomplete brand DNA sections)
+  const pendingActionsCount = useMemo(() => {
+    return pendingInvitations.length + incompleteBrandDnaSections.length
+  }, [pendingInvitations.length, incompleteBrandDnaSections.length])
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault()
@@ -67,7 +197,12 @@ export function WorkspaceHeader() {
             variant="ghost"
             size="icon"
             className="h-9 w-9 text-gray-600 hover:text-gray-900 hover:bg-gray-100"
-            title="Grid view"
+            title="Dashboard"
+            onClick={() => {
+              if (currentWorkspace) {
+                router.push(`/workspace/${currentWorkspace.id}/dashboard`)
+              }
+            }}
           >
             <Grid className="h-5 w-5" />
           </Button>
@@ -86,35 +221,93 @@ export function WorkspaceHeader() {
             <HelpCircle className="h-5 w-5" />
           </Button>
 
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-9 w-9 text-gray-600 hover:text-gray-900 hover:bg-gray-100 relative"
-            title="Notifications"
-          >
-            <Bell className="h-5 w-5" />
-            {/* Optional notification badge */}
-            {/* <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-blue-500" /> */}
-          </Button>
-
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-9 w-9 text-gray-600 hover:text-gray-900 hover:bg-gray-100"
-            title="Settings"
-            onClick={() => {
-              if (currentWorkspace) {
-                router.push(`/workspace/${currentWorkspace.id}/settings`)
-              }
-            }}
-          >
-            <Settings className="h-5 w-5" />
-          </Button>
+          <Popover open={notificationsOpen} onOpenChange={setNotificationsOpen}>
+            <PopoverTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-9 w-9 text-gray-600 hover:text-gray-900 hover:bg-gray-100 relative"
+                title="Notifications"
+              >
+                <Bell className="h-5 w-5" />
+                {pendingActionsCount > 0 && (
+                  <span className="absolute -top-0.5 -right-0.5 h-5 w-5 rounded-full bg-red-500 text-white text-xs font-semibold flex items-center justify-center border-2 border-white">
+                    {pendingActionsCount > 99 ? '99+' : pendingActionsCount}
+                  </span>
+                )}
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-80 p-0 bg-white border border-gray-300" align="end">
+              <div className="p-4">
+                <h3 className="font-semibold text-sm mb-3">Pending Actions</h3>
+                <div className="space-y-2 max-h-[400px] overflow-y-auto">
+                  {/* Pending Invitations */}
+                  {pendingInvitations.length > 0 && (
+                    <button
+                      onClick={() => {
+                        if (currentWorkspace) {
+                          router.push(`/workspace/${currentWorkspace.id}/dashboard`)
+                        }
+                        setNotificationsOpen(false)
+                      }}
+                      className="w-full flex items-center gap-3 p-2 rounded-md hover:bg-gray-100 text-left"
+                    >
+                      <Mail className="h-4 w-4 text-gray-600" />
+                      <div className="flex-1">
+                        <div className="text-sm font-medium">
+                          {pendingInvitations.length} Pending {pendingInvitations.length === 1 ? 'Invitation' : 'Invitations'}
+                        </div>
+                        <div className="text-xs text-gray-500">Workspace invitations</div>
+                      </div>
+                    </button>
+                  )}
+                  
+                  {/* Incomplete Brand DNA Sections */}
+                  {incompleteBrandDnaSections.length > 0 && (
+                    <div className={`space-y-2 ${pendingInvitations.length > 0 ? 'pt-2 border-t border-gray-200' : ''}`}>
+                      {incompleteBrandDnaSections.map((section) => (
+                        <button
+                          key={section.name}
+                          onClick={() => {
+                            if (currentWorkspace) {
+                              router.push(`/workspace/${currentWorkspace.id}/brand-dna`)
+                            }
+                            setNotificationsOpen(false)
+                          }}
+                          className="w-full flex items-center justify-between p-2 rounded-md hover:bg-gray-100 text-left group"
+                        >
+                          <div className="flex items-center gap-3">
+                            {section.icon}
+                            <div>
+                              <div className="text-sm font-medium text-gray-900">{section.name}</div>
+                              <div className="text-xs text-gray-500">{section.completion}% complete</div>
+                            </div>
+                          </div>
+                          <ArrowRight className="h-4 w-4 text-gray-400 group-hover:text-gray-600 transition-colors" />
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  
+                  {pendingActionsCount === 0 && (
+                    <div className="text-sm text-gray-500 text-center py-4">
+                      No pending actions
+                    </div>
+                  )}
+                </div>
+              </div>
+            </PopoverContent>
+          </Popover>
 
           <Button
             size="icon"
             className="h-9 w-9 bg-blue-600 hover:bg-blue-700 text-white rounded-full ml-1"
-            title="Create new"
+            title="Compose"
+            onClick={() => {
+              if (currentWorkspace) {
+                router.push(`/workspace/${currentWorkspace.id}/compose`)
+              }
+            }}
           >
             <Plus className="h-5 w-5" />
           </Button>
