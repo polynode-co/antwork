@@ -146,9 +146,24 @@ export async function POST(request: NextRequest) {
       
       console.log('✓ Media requirements validation passed');
       
-      // Validate text length for all platforms BEFORE creating post in Firestore
+      // Validate text is not empty (required for all platforms) BEFORE creating post in Firestore
       // This ensures NO post document is created in the database if validation fails
       const postText = content?.text?.trim() || '';
+      
+      // Check if text is empty - all platforms require text
+      if (!postText) {
+        console.error('❌ Validation failed: Post text is required for all social platforms');
+        return NextResponse.json(
+          { 
+            error: 'Post text is required for all social platforms',
+            details: 'Please enter some text content before publishing.'
+          },
+          { status: 400 }
+        );
+      }
+      
+      // Validate text length for all platforms BEFORE creating post in Firestore
+      // This ensures NO post document is created in the database if validation fails
       const textValidationErrors: string[] = [];
       
       for (const platformOrId of platforms) {

@@ -119,8 +119,17 @@ export function ValidationBar({
       // Get platform-specific text if available, otherwise use base text
       const textToValidate = platformTexts?.[platformName] ?? text
 
+      // Check if text is empty (required for all platforms)
+      const textIsEmpty = !textToValidate || textToValidate.trim().length === 0
+      
       // Validate text
       const textValidation = validateTextForPlatform(platformName, textToValidate)
+      
+      // Override validation if text is empty - all platforms require text
+      if (textIsEmpty) {
+        textValidation.valid = false
+        textValidation.error = 'Post text is required'
+      }
       
       // Validate media
       let mediaValid = true

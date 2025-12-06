@@ -35,34 +35,39 @@ export class SubscriptionService {
   /**
    * Save or update subscription data in Firestore
    * Uses Admin SDK for server-side operations (bypasses security rules)
+   * Uses set with merge to create document if it doesn't exist (handles race condition during signup)
    */
   static async saveSubscription(userId: string, subscriptionData: Partial<UserSubscription>): Promise<void> {
     try {
       const userRef = adminDb.collection(this.COLLECTION_NAME).doc(userId);
       
-      // Update the user document with subscription data
-      const updateData: Record<string, unknown> = {
+      // Prepare subscription data (use set with merge to handle missing documents)
+      const subscriptionUpdateData: Record<string, unknown> = {
+        uid: userId, // Ensure uid is set when creating new document
         stripeCustomerId: subscriptionData.stripeCustomerId,
         subscriptionId: subscriptionData.subscriptionId,
         subscriptionStatus: subscriptionData.subscriptionStatus,
         plan: subscriptionData.plan,
+        updatedAt: admin.firestore.Timestamp.now(),
       };
 
       // Add optional fields if they exist (convert Date to Firestore Timestamp)
       if (subscriptionData.currentPeriodStart) {
-        updateData.currentPeriodStart = admin.firestore.Timestamp.fromDate(subscriptionData.currentPeriodStart);
+        subscriptionUpdateData.currentPeriodStart = admin.firestore.Timestamp.fromDate(subscriptionData.currentPeriodStart);
       }
       if (subscriptionData.currentPeriodEnd) {
-        updateData.currentPeriodEnd = admin.firestore.Timestamp.fromDate(subscriptionData.currentPeriodEnd);
+        subscriptionUpdateData.currentPeriodEnd = admin.firestore.Timestamp.fromDate(subscriptionData.currentPeriodEnd);
       }
       if (subscriptionData.trialEnd) {
-        updateData.trialEnd = admin.firestore.Timestamp.fromDate(subscriptionData.trialEnd);
+        subscriptionUpdateData.trialEnd = admin.firestore.Timestamp.fromDate(subscriptionData.trialEnd);
       }
       if (subscriptionData.cancelAtPeriodEnd !== undefined) {
-        updateData.cancelAtPeriodEnd = subscriptionData.cancelAtPeriodEnd;
+        subscriptionUpdateData.cancelAtPeriodEnd = subscriptionData.cancelAtPeriodEnd;
       }
 
-      await userRef.update(updateData);
+      // Use set with merge to create document if it doesn't exist, or update if it does
+      // This handles the race condition where webhook fires before user document is created
+      await userRef.set(subscriptionUpdateData, { merge: true });
 
     } catch (error) {
       console.error('❌ Error saving subscription to user document:', error);
@@ -140,6 +145,7 @@ export class SubscriptionService {
   /**
    * Update subscription status
    * Uses Admin SDK for server-side operations (bypasses security rules)
+   * Uses set with merge to create document if it doesn't exist (handles race condition during signup)
    */
   static async updateSubscriptionStatus(
     userId: string, 
@@ -150,7 +156,9 @@ export class SubscriptionService {
       const userRef = adminDb.collection(this.COLLECTION_NAME).doc(userId);
       
       const updateData: Record<string, unknown> = {
+        uid: userId, // Ensure uid is set when creating new document
         subscriptionStatus: status,
+        updatedAt: admin.firestore.Timestamp.now(),
       };
 
       // Add additional subscription data if provided
@@ -164,7 +172,9 @@ export class SubscriptionService {
         updateData.subscriptionId = additionalData.subscriptionId;
       }
 
-      await userRef.update(updateData);
+      // Use set with merge to create document if it doesn't exist, or update if it does
+      // This handles the race condition where webhook fires before user document is created
+      await userRef.set(updateData, { merge: true });
 
     } catch (error) {
       console.error('❌ Error updating subscription status:', error);
@@ -237,11 +247,21 @@ export class SubscriptionService {
     try {
       const userRef = adminDb.collection(this.COLLECTION_NAME).doc(userId);
       
+      // Check if document exists first
+      const userDoc = await userRef.get();
+      
+      if (!userDoc.exists) {
+        // Document doesn't exist, nothing to clear
+        return;
+      }
+      
+      // Document exists, update it
       await userRef.update({
         stripeCustomerId: admin.firestore.FieldValue.delete(),
         subscriptionId: admin.firestore.FieldValue.delete(),
         subscriptionStatus: 'canceled',
         plan: 'starter', // Reset to starter plan
+        updatedAt: admin.firestore.Timestamp.now(),
       });
 
     } catch (error) {
