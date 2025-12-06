@@ -17,7 +17,7 @@ export default function FounderSection() {
             <span className="text-palette-gold">Meet the Founder</span>
           </h2>
           <p className="text-lg text-white/80">
-            Launchpad is built by a cloud architect who bridges business and technology, bringing unique perspective to SaaS development.
+            Antwork is built by a cloud architect who bridges business and technology, bringing unique perspective to social media automation.
           </p>
         </div>
 
@@ -27,7 +27,7 @@ export default function FounderSection() {
             <div className="relative w-64 h-64 md:w-80 md:h-80 mb-6 overflow-hidden rounded-2xl shadow-xl bg-gradient-to-br from-palette-blue to-blue-900 flex items-center justify-center">
               <Image 
                 src="/profile.jpg" 
-                alt="Iker - Founder of Launchpad" 
+                alt="Iker - Founder of Antwork" 
                 fill
                 className="object-cover"
                 priority
@@ -56,7 +56,7 @@ export default function FounderSection() {
           <div className="lg:col-span-8">
             <div className="bg-palette-navy/50 border border-palette-gold/20 rounded-2xl p-8">
               <p className="text-lg mb-6 leading-relaxed text-white/90">
-                With over 6 years in Cloud Architecture and entrepreneurship, I&apos;ve witnessed firsthand the challenges founders face. Launchpad was born from seeing founders struggle with the fundamental challenge of building SaaS products people want and will pay for.
+                With over 6 years in Cloud Architecture and entrepreneurship, I&apos;ve witnessed firsthand the challenges founders face. Antwork was born from seeing businesses struggle with the fundamental challenge of maintaining consistent, engaging social media presence while focusing on their core business.
               </p>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
@@ -114,7 +114,7 @@ export default function FounderSection() {
 
               <div className="mt-8">
                 <p className="text-white/80 italic">
-                  &quot;I built Launchpad to solve the biggest startup challenge: building products people want. Most startups fail not from technical issues, but from creating solutions to problems that don&apos;t exist. Launchpad guides founders through validating ideas, finding real problems, and building products users will pay for.&quot;
+                  &quot;I built Antwork to solve the biggest social media challenge: creating consistent, engaging content that resonates with your audience. Most businesses struggle not from lack of ideas, but from the time and effort required to maintain a strong social media presence. Antwork automates content creation, scheduling, and posting so you can focus on what matters most—your business.&quot;
                 </p>
               </div>
             </div>

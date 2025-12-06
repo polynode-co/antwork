@@ -10,6 +10,7 @@ import { useRouter } from 'next/navigation';
 import { useAuth } from '@/components/auth/auth-context';
 import { StructuredData } from '@/components/seo/structured-data';
 import { organizationStructuredData, softwareApplicationStructuredData, faqStructuredData } from '@/lib/seo';
+import FounderSection from '@/components/landing/founder-section';
 
 const Container = ({ children, className }: { children: React.ReactNode, className?: string }) => (
   <div className={`container mx-auto px-4 ${className || ''}`}>{children}</div>
@@ -478,7 +479,6 @@ export default function LandingPage() {
         </Container>
       </section>
 
-
       {/* FAQ Section */}
       <section id="faq" className="py-20 bg-palette-cream relative">
         <Container>
@@ -527,6 +527,9 @@ export default function LandingPage() {
           </div>
         </Container>
       </section>
+
+      {/* Founder Section */}
+      <FounderSection />
 
       {/* Final CTA
       <section id="get-started" className="py-20 bg-palette-navy relative overflow-hidden">
