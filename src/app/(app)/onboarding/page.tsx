@@ -674,7 +674,7 @@ export default function OnboardingPage() {
       const token = await user.getIdToken();
 
       // Create SetupIntent for payment method collection
-      const response = await fetch('/api/app/stripe/setup-intent', {
+      const response = await fetch('/api/stripe/setup-intent', {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${token}`,
@@ -804,7 +804,7 @@ export default function OnboardingPage() {
 
     try {
       const token = await user.getIdToken();
-      const response = await fetch('/api/app/brand/extract', {
+      const response = await fetch('/api/brand/extract', {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${token}`,
@@ -1235,14 +1235,14 @@ export default function OnboardingPage() {
       
       if (apiPlatform === 'threads') {
         const token = await user.getIdToken();
-        const url = new URL(`/api/app/socials/threads/connect`, window.location.origin);
+        const url = new URL(`/api/socials/threads/connect`, window.location.origin);
         url.searchParams.set('token', token);
         url.searchParams.set('workspaceId', targetWorkspaceId);
         url.searchParams.set('userId', user.uid);
         url.searchParams.set('onboarding', 'true'); // Mark as onboarding flow
         window.location.href = url.toString();
       } else {
-        const url = new URL(`/api/app/socials/${apiPlatform}/connect`, window.location.origin);
+        const url = new URL(`/api/socials/${apiPlatform}/connect`, window.location.origin);
         url.searchParams.set('workspaceId', targetWorkspaceId);
         url.searchParams.set('userId', user.uid);
         url.searchParams.set('onboarding', 'true'); // Mark as onboarding flow

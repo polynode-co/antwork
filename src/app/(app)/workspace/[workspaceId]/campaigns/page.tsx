@@ -336,15 +336,6 @@ export default function CampaignsPage() {
   }, [filteredCampaigns, sortBy, sortOrder])
 
   // Calculate stats for scorecards
-  const campaignStats = {
-    total: workspaceCampaigns.length,
-    planning: workspaceCampaigns.filter(c => getCampaignStatus(c).status === 'planning').length,
-    inReview: workspaceCampaigns.filter(c => getCampaignStatus(c).status === 'in_review').length,
-    running: workspaceCampaigns.filter(c => getCampaignStatus(c).status === 'running').length,
-    scheduled: workspaceCampaigns.filter(c => getCampaignStatus(c).status === 'scheduled').length,
-    published: workspaceCampaigns.filter(c => getCampaignStatus(c).status === 'published').length,
-    totalPosts: workspaceCampaigns.reduce((sum, c) => sum + getCampaignPostsCount(c.id), 0),
-  }
 
 
   const handleDeleteCampaign = async () => {
@@ -352,7 +343,7 @@ export default function CampaignsPage() {
 
     try {
       // Use API endpoint to delete campaign (handles Cloud Tasks cancellation and uses Admin SDK)
-      const response = await fetch(`/api/app/campaigns/${deletingCampaign.id}/delete`, {
+      const response = await fetch(`/api/campaigns/${deletingCampaign.id}/delete`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -408,91 +399,6 @@ export default function CampaignsPage() {
           </Button>
           }
         />
-
-        {/* Stats Overview */}
-        {!campaignsLoading && (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 mb-8">
-            <Card className="border-gray-300 bg-white">
-              <CardContent className="pt-6">
-                <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 bg-yellow-50 rounded-lg flex items-center justify-center">
-                    <Lightbulb className="h-6 w-6 text-yellow-600" />
-                  </div>
-                  <div>
-                    <p className="text-2xl font-bold text-palette-navy">
-                      {campaignStats.planning}
-                    </p>
-                    <p className="text-sm text-gray-500">Planning</p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-            
-            <Card className="border-gray-300 bg-white">
-              <CardContent className="pt-6">
-                <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 bg-purple-50 rounded-lg flex items-center justify-center">
-                    <Eye className="h-6 w-6 text-purple-600" />
-                  </div>
-                  <div>
-                    <p className="text-2xl font-bold text-palette-navy">
-                      {campaignStats.inReview}
-                    </p>
-                    <p className="text-sm text-gray-500">In Review</p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-            
-            <Card className="border-gray-300 bg-white">
-              <CardContent className="pt-6">
-                <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 bg-blue-50 rounded-lg flex items-center justify-center">
-                    <Clock className="h-6 w-6 text-blue-600" />
-                  </div>
-                  <div>
-                    <p className="text-2xl font-bold text-palette-navy">
-                      {campaignStats.scheduled}
-                    </p>
-                    <p className="text-sm text-gray-500">Scheduled</p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-            
-            <Card className="border-gray-300 bg-white">
-              <CardContent className="pt-6">
-                <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 bg-orange-50 rounded-lg flex items-center justify-center">
-                    <PlayCircle className="h-6 w-6 text-orange-600" />
-                  </div>
-                  <div>
-                    <p className="text-2xl font-bold text-palette-navy">
-                      {campaignStats.running}
-                    </p>
-                    <p className="text-sm text-gray-500">Running</p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-            
-            <Card className="border-gray-300 bg-white">
-              <CardContent className="pt-6">
-                <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 bg-green-50 rounded-lg flex items-center justify-center">
-                    <CheckCircle2 className="h-6 w-6 text-green-600" />
-                  </div>
-                  <div>
-                    <p className="text-2xl font-bold text-palette-navy">
-                      {campaignStats.published}
-                    </p>
-                    <p className="text-sm text-gray-500">Published</p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-        )}
 
         {/* Filters and Search */}
         {!campaignsLoading && (

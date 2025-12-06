@@ -94,7 +94,7 @@ export default function SocialAccountPage() {
       try {
         setLoading(true);
         const response = await fetch(
-          `/api/app/socials/${accountId}?workspaceId=${workspaceId}&userId=${user.uid}`
+          `/api/socials/${accountId}?workspaceId=${workspaceId}&userId=${user.uid}`
         );
 
         if (!response.ok) {
@@ -266,7 +266,7 @@ export default function SocialAccountPage() {
 
     setIsDeleting(true);
     try {
-      const response = await fetch('/api/app/posts/delete', {
+      const response = await fetch('/api/posts/delete', {
         method: 'DELETE',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ postId: postToDelete.id, userId: user.uid })
@@ -275,7 +275,7 @@ export default function SocialAccountPage() {
       if (response.ok) {
         // Refresh posts
         const refreshResponse = await fetch(
-          `/api/app/socials/${accountId}?workspaceId=${workspaceId}&userId=${user.uid}`
+          `/api/socials/${accountId}?workspaceId=${workspaceId}&userId=${user.uid}`
         );
         if (refreshResponse.ok) {
           const data = await refreshResponse.json();
@@ -742,7 +742,7 @@ export default function SocialAccountPage() {
             // Refresh posts after update
             if (user?.uid) {
               const refreshResponse = await fetch(
-                `/api/app/socials/${accountId}?workspaceId=${workspaceId}&userId=${user.uid}`
+                `/api/socials/${accountId}?workspaceId=${workspaceId}&userId=${user.uid}`
               );
               if (refreshResponse.ok) {
                 const data = await refreshResponse.json();

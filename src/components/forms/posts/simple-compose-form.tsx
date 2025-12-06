@@ -452,7 +452,7 @@ export function SimpleComposeForm({
       // If it's a Firebase Storage URL, use proxy endpoint
       if (url.includes('firebasestorage.googleapis.com')) {
         console.log('🔥 Fetching Firebase Storage URL via proxy')
-        const proxyUrl = `/api/app/image/proxy?url=${encodeURIComponent(url)}`
+        const proxyUrl = `/api/image/proxy?url=${encodeURIComponent(url)}`
         const response = await fetch(proxyUrl)
         if (!response.ok) {
           throw new Error(`Failed to fetch image via proxy: ${response.statusText}`)
@@ -497,7 +497,7 @@ export function SimpleComposeForm({
 
     setIsGeneratingImage(true)
     try {
-      const response = await fetch('/api/app/posts/generate-image', {
+      const response = await fetch('/api/posts/generate-image', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -752,7 +752,7 @@ export function SimpleComposeForm({
           .map(file => file.firebaseUrl || (file.preview && !file.preview.startsWith('blob:') ? file.preview : null))
           .filter((url): url is string => !!url)
         
-        const response = await fetch('/api/app/posts/generate', {
+        const response = await fetch('/api/posts/generate', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -827,7 +827,7 @@ export function SimpleComposeForm({
           mimeType: existingImageMimeType,
         })
         
-        const response = await fetch('/api/app/posts/generate-image', {
+        const response = await fetch('/api/posts/generate-image', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -889,7 +889,7 @@ export function SimpleComposeForm({
           }
         }
         
-        const imageResponse = await fetch('/api/app/posts/generate-image', {
+        const imageResponse = await fetch('/api/posts/generate-image', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -945,7 +945,7 @@ export function SimpleComposeForm({
           .map(file => file.firebaseUrl || (file.preview && !file.preview.startsWith('blob:') ? file.preview : null))
           .filter((url): url is string => !!url)
         
-        const response = await fetch('/api/app/posts/generate', {
+        const response = await fetch('/api/posts/generate', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -1148,7 +1148,7 @@ export function SimpleComposeForm({
       }
 
       // Call the API to create the post
-      const response = await fetch('/api/app/posts/create', {
+      const response = await fetch('/api/posts/create', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

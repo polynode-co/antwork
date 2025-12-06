@@ -32,7 +32,7 @@ export function useSubscription() {
       const token = await user.getIdToken();
       
       // Call API route instead of directly using SubscriptionService
-      const response = await fetch('/api/app/user/subscription', {
+      const response = await fetch('/api/user/subscription', {
         headers: {
           'Authorization': `Bearer ${token}`,
         },

@@ -456,7 +456,7 @@ export default function WorkspaceCalendar() {
     setDraggedPost(null)
 
     try {
-      const res = await fetch('/api/app/posts/update', {
+      const res = await fetch('/api/posts/update', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ postId, scheduledFor: newDate.toISOString() })
@@ -946,7 +946,7 @@ export default function WorkspaceCalendar() {
 
           setIsDeleting(true)
           try {
-            const response = await fetch('/api/app/posts/delete', {
+            const response = await fetch('/api/posts/delete', {
               method: 'DELETE',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ postId: postToDelete.id, userId: user.uid })

@@ -368,7 +368,7 @@ export function PostPreviewDialog({
       }
 
       // Call the API to update the post and reschedule the Cloud Task
-      const response = await fetch('/api/app/posts/update', {
+      const response = await fetch('/api/posts/update', {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',

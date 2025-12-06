@@ -112,7 +112,7 @@ export function XPreview({ post, account, mediaTypes, theme = 'light' }: XPrevie
     setIsLoadingMetadata(true)
     setImageError(false)
 
-    fetch(`/api/app/link/metadata?url=${encodeURIComponent(lastUrl)}`)
+    fetch(`/api/link/metadata?url=${encodeURIComponent(lastUrl)}`)
       .then(async (res) => {
         if (!res.ok) {
           throw new Error('Failed to fetch metadata')
@@ -225,7 +225,7 @@ export function XPreview({ post, account, mediaTypes, theme = 'light' }: XPrevie
                         {linkMetadata.image && !imageError ? (
                           <div className={`w-32 h-32 flex-shrink-0 relative ${isDark ? 'bg-gray-800' : 'bg-gray-100'}`}>
                             <Image
-                              src={`/api/public/image/proxy-external?url=${encodeURIComponent(linkMetadata.image)}`}
+                              src={`/api/image/proxy-external?url=${encodeURIComponent(linkMetadata.image)}`}
                               alt={linkMetadata.title || ''}
                               fill
                               className="object-cover"

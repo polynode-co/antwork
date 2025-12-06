@@ -165,16 +165,16 @@ export async function publishToInstagram(account: SocialAccount, post: Scheduled
           }
         }
         
-        // Approach 3: Try using the /api/app/media/signed-url endpoint as fallback
+        // Approach 3: Try using the /api/media/signed-url endpoint as fallback
         // This endpoint might work even if direct signing fails (different credential context)
         if (!publicUrl) {
           try {
-            console.log(`ℹ️ Attempting to get signed URL via /api/app/media/signed-url endpoint...`);
+            console.log(`ℹ️ Attempting to get signed URL via /api/media/signed-url endpoint...`);
             // Use internal URL if available (Cloud Run), otherwise use public URL
             const baseUrl = process.env.APP_URL || 
                            process.env.VERCEL_URL || 
                            'http://localhost:3000';
-            const signedUrlResponse = await fetch(`${baseUrl}/api/app/media/signed-url?url=${encodeURIComponent(firebaseStorageUrl)}`, {
+            const signedUrlResponse = await fetch(`${baseUrl}/api/media/signed-url?url=${encodeURIComponent(firebaseStorageUrl)}`, {
               // Add timeout to prevent hanging
               signal: AbortSignal.timeout(10000) // 10 second timeout
             });
@@ -199,7 +199,7 @@ export async function publishToInstagram(account: SocialAccount, post: Scheduled
           } catch (apiError) {
             const errorMsg = apiError instanceof Error ? apiError.message : String(apiError);
             if (!errorMsg.includes('timeout') && !errorMsg.includes('aborted')) {
-              console.warn(`⚠️ Failed to call /api/app/media/signed-url endpoint: ${errorMsg}`);
+              console.warn(`⚠️ Failed to call /api/media/signed-url endpoint: ${errorMsg}`);
             }
           }
         }

@@ -53,7 +53,7 @@ export default function SettingsPage() {
 
     setIsDeleting(true);
     try {
-      const response = await fetch('/api/app/user/delete-account', {
+      const response = await fetch('/api/user/delete-account', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

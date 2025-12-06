@@ -295,7 +295,7 @@ export default function ComposePage() {
       }
       
       // Save metadata to Firestore media collection
-      await fetch(`/api/app/workspace/${workspaceId}/media`, {
+      await fetch(`/api/workspace/${workspaceId}/media`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -834,7 +834,7 @@ export default function ComposePage() {
 
       // Call API endpoint to create post and Cloud Tasks
       // Pass account IDs directly, not platform names
-      const response = await fetch('/api/app/posts/create', {
+      const response = await fetch('/api/posts/create', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -944,7 +944,7 @@ export default function ComposePage() {
 
       // Call API endpoint to create post and Cloud Tasks
       // Pass account IDs directly, not platform names
-      const response = await fetch('/api/app/posts/create', {
+      const response = await fetch('/api/posts/create', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

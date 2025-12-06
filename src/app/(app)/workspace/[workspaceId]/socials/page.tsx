@@ -287,49 +287,49 @@ export default function SocialsPage() {
     }
 
     if (platform === 'linkedin') {
-      const url = new URL('/api/app/socials/linkedin/connect', window.location.origin);
+      const url = new URL('/api/socials/linkedin/connect', window.location.origin);
       url.searchParams.set('workspaceId', workspaceId);
       url.searchParams.set('userId', user.uid);
       window.location.href = url.toString();
     } else if (platform === 'x') {
-      const url = new URL('/api/app/socials/x/connect', window.location.origin);
+      const url = new URL('/api/socials/x/connect', window.location.origin);
       url.searchParams.set('workspaceId', workspaceId);
       url.searchParams.set('userId', user.uid);
       window.location.href = url.toString();
     } else if (platform === 'facebook') {
-      const url = new URL('/api/app/socials/facebook/connect', window.location.origin);
+      const url = new URL('/api/socials/facebook/connect', window.location.origin);
       url.searchParams.set('workspaceId', workspaceId);
       url.searchParams.set('userId', user.uid);
       window.location.href = url.toString();
     } else if (platform === 'threads') {
       const token = await user.getIdToken();
-      const url = new URL('/api/app/socials/threads/connect', window.location.origin);
+      const url = new URL('/api/socials/threads/connect', window.location.origin);
       url.searchParams.set('token', token);
       url.searchParams.set('workspaceId', workspaceId);
       url.searchParams.set('userId', user.uid);
       window.location.href = url.toString();
     } else if (platform === 'youtube') {
-      const url = new URL('/api/app/socials/youtube/connect', window.location.origin);
+      const url = new URL('/api/socials/youtube/connect', window.location.origin);
       url.searchParams.set('workspaceId', workspaceId);
       url.searchParams.set('userId', user.uid);
       window.location.href = url.toString();
     } else if (platform === 'instagram') {
-      const url = new URL('/api/app/socials/instagram/connect', window.location.origin);
+      const url = new URL('/api/socials/instagram/connect', window.location.origin);
       url.searchParams.set('workspaceId', workspaceId);
       url.searchParams.set('userId', user.uid);
       window.location.href = url.toString();
     } else if (platform === 'reddit') {
-      const url = new URL('/api/app/socials/reddit/connect', window.location.origin);
+      const url = new URL('/api/socials/reddit/connect', window.location.origin);
       url.searchParams.set('workspaceId', workspaceId);
       url.searchParams.set('userId', user.uid);
       window.location.href = url.toString();
     } else if (platform === 'tiktok') {
-      const url = new URL('/api/app/socials/tiktok/connect', window.location.origin);
+      const url = new URL('/api/socials/tiktok/connect', window.location.origin);
       url.searchParams.set('workspaceId', workspaceId);
       url.searchParams.set('userId', user.uid);
       window.location.href = url.toString();
     } else if (platform === 'pinterest') {
-      const url = new URL('/api/app/socials/pinterest/connect', window.location.origin);
+      const url = new URL('/api/socials/pinterest/connect', window.location.origin);
       url.searchParams.set('workspaceId', workspaceId);
       url.searchParams.set('userId', user.uid);
       window.location.href = url.toString();

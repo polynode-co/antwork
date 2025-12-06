@@ -6,29 +6,41 @@ import { useWorkspace } from '@/contexts/workspace-context'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
-import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { UserInvitationsBanner } from '@/components/workspace/user-invitations-banner'
-import { useParams, useRouter } from 'next/navigation'
+import { useParams } from 'next/navigation'
 import Link from 'next/link'
-import { getImageUrl } from '@/lib/image-utils'
 import { BrandDNA, SocialAccount, ScheduledPost } from '@/types/database'
-import { getDocFromServer, getDoc, doc, collection, query, where, getDocs } from 'firebase/firestore'
+import { collection, query, where, getDocs } from 'firebase/firestore'
 import { db } from '@/lib/firebase'
 import { useAuth } from '@/components/auth/auth-context'
-import { ConnectedSocialAccount } from '@/components/socials/connected-social-account'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
 import { 
   Calendar, 
-  CalendarDays,
-  Repeat,
   Megaphone, 
   TrendingUp, 
   Clock,
   CheckCircle,
   AlertCircle,
-  Share2,
-  Info
+  Info,
+  Database,
+  FileText,
+  Image as ImageIcon,
+  Building2,
+  Target,
+  ArrowRight
 } from 'lucide-react'
+import { DatabaseService } from '@/services/database-service'
+import { KnowledgeBase, ProductService, CaseStudy, BusinessMetric, RecentNews, ContentAsset } from '@/types/database'
+import { getCampaignStatus } from '@/lib/campaign-status'
+import { 
+  calculateBrandIdentityCompletion, 
+  calculateTargetAudienceCompletion, 
+  calculateContentGuidelinesCompletion 
+} from '@/lib/brand-dna-completion'
+
+// Module-level cache to prevent duplicate API calls across component remounts (React Strict Mode / HMR)
+const mediaFetchCache = new Map<string, { data: { count: number; images: number; videos: number }; timestamp: number }>()
+const CACHE_DURATION = 30000 // 30 seconds
 
 // Helper function to extract platforms and accounts from a post
 const getPostPlatformAccounts = (
@@ -73,19 +85,58 @@ export default function WorkspaceDashboard() {
   } = useWorkspace()
   const { user } = useAuth()
   const { socialAccounts: allSocialAccounts } = useSocialAccounts()
-  const router = useRouter()
   const params = useParams()
   const workspaceId = params.workspaceId as string
-  const [logoUrl, setLogoUrl] = useState<string | null>(null)
-  const [connectedSocials, setConnectedSocials] = useState<number>(0)
-  const [socialAccounts, setSocialAccounts] = useState<SocialAccount[]>([])
+  const [hasPendingInvitations, setHasPendingInvitations] = useState<boolean>(false)
+  
+  // Knowledge Base data
+  const [knowledgeBaseData, setKnowledgeBaseData] = useState<{
+    products: ProductService[]
+    caseStudies: CaseStudy[]
+    metrics: BusinessMetric[]
+    recentNews: RecentNews[]
+    contentAssets: ContentAsset[]
+  }>({
+    products: [],
+    caseStudies: [],
+    metrics: [],
+    recentNews: [],
+    contentAssets: []
+  })
+
+  // Brand DNA completion data
+  const [brandDnaCompletion, setBrandDnaCompletion] = useState<{
+    brandIdentity: number
+    targetAudience: number
+    contentGuidelines: number
+  }>({
+    brandIdentity: 0,
+    targetAudience: 0,
+    contentGuidelines: 0
+  })
+  
+  // Media data (uploaded)
+  const [uploadedMediaStats, setUploadedMediaStats] = useState<{
+    count: number
+    images: number
+    videos: number
+  }>({
+    count: 0,
+    images: 0,
+    videos: 0
+  })
   
   // Get workspace-specific data
-  const workspaceCampaigns = campaigns.filter(c => c.workspaceId === workspaceId)
-  const workspacePosts = scheduledPosts.filter(p => p.workspaceId === workspaceId)
+  const workspaceCampaigns = useMemo(() => 
+    campaigns.filter(c => c.workspaceId === workspaceId),
+    [campaigns, workspaceId]
+  )
+  const workspacePosts = useMemo(() => 
+    scheduledPosts.filter(p => p.workspaceId === workspaceId),
+    [scheduledPosts, workspaceId]
+  )
 
-  // Calculate workspace metrics
-  const totalCampaigns = workspaceCampaigns.length
+  // Calculate workspace metrics (removed unused variable)
 
   // Helper to get platform-specific status
   const getPlatformStatus = useCallback((post: ScheduledPost, platform: string): 'success' | 'failed' | 'scheduled' | 'draft' => {
@@ -153,82 +204,9 @@ export default function WorkspaceDashboard() {
   const draftPosts = expandedRows.filter(row => row.platformStatus === 'draft').length
   const failedPosts = expandedRows.filter(row => row.platformStatus === 'failed').length
 
-  // Load social accounts from Firestore
-  const loadSocialAccounts = useCallback(async () => {
-    if (!user?.uid || !currentWorkspace?.id) {
-      setConnectedSocials(0)
-      setSocialAccounts([])
-      return
-    }
+  // Load social accounts from Firestore (removed unused function)
 
-    try {
-      const accountsRef = collection(db, 'social_accounts')
-      const q = query(
-        accountsRef,
-        where('workspaceId', '==', currentWorkspace.id),
-        where('ownerId', '==', user.uid),
-        where('isActive', '==', true)
-      )
-      const snapshot = await getDocs(q)
-      
-      const accountsData: SocialAccount[] = []
-      snapshot.docs.forEach((docSnap) => {
-        const data = docSnap.data()
-        const account = {
-          id: docSnap.id,
-          ...data,
-          connectedAt: data.connectedAt?.toDate(),
-          lastSyncAt: data.lastSyncAt?.toDate(),
-          expiresAt: data.expiresAt?.toDate(),
-        } as SocialAccount
-        accountsData.push(account)
-      })
-      
-      setSocialAccounts(accountsData)
-      setConnectedSocials(accountsData.length)
-    } catch (error) {
-      console.error('Error loading social accounts:', error)
-      setConnectedSocials(0)
-      setSocialAccounts([])
-    }
-  }, [user?.uid, currentWorkspace?.id])
-
-  useEffect(() => {
-    loadSocialAccounts()
-  }, [loadSocialAccounts])
-
-  // Load logo from brand DNA
-  useEffect(() => {
-    // Clear logo immediately when workspace changes to prevent showing stale data
-    setLogoUrl(null)
-    
-    const loadLogo = async () => {
-      if (!workspaceId) return
-      try {
-        // Try getDocFromServer first to bypass cache, fallback to getDoc if it fails
-        let brandDnaDoc
-        try {
-          brandDnaDoc = await getDocFromServer(doc(db, 'brand_dna', workspaceId))
-        } catch (serverError) {
-          // Fallback to regular getDoc if getDocFromServer fails (e.g., offline)
-          console.warn('getDocFromServer failed, using getDoc:', serverError)
-          brandDnaDoc = await getDoc(doc(db, 'brand_dna', workspaceId))
-        }
-        
-        if (brandDnaDoc.exists()) {
-          const brandDna = brandDnaDoc.data() as BrandDNA
-          const logo = brandDna.brandIdentity?.branding?.logo
-          setLogoUrl(logo || null)
-        } else {
-          setLogoUrl(null)
-        }
-      } catch (error) {
-        console.error('Error loading logo:', error)
-        setLogoUrl(null)
-      }
-    }
-    loadLogo()
-  }, [workspaceId])
+  // Load logo from brand DNA (removed unused effect)
 
   // Get upcoming posts (next 7 days)
   const now = new Date()
@@ -244,16 +222,249 @@ export default function WorkspaceDashboard() {
     return createdAt >= weekAgo
   }).length
 
-  // Get icon from name
-  const getIcon = (name: string) => {
-    if (name.length <= 2) return name.toUpperCase()
-    return name.substring(0, 1).toUpperCase()
-  }
+  // Get icon from name (removed unused function)
 
-  // Get posts by campaign
-  const getPostsByCampaign = (campaignId: string) => {
-    return workspacePosts.filter(p => p.campaignId === campaignId)
-  }
+  // Load Knowledge Base data
+  useEffect(() => {
+    const loadKnowledgeBase = async () => {
+      if (!currentWorkspace) return
+      
+      try {
+        const kbDoc = await DatabaseService.getDoc(
+          `knowledge_base/${currentWorkspace.id}`
+        )
+        
+        if (kbDoc.exists()) {
+          const kb = kbDoc.data() as KnowledgeBase
+          setKnowledgeBaseData({
+            products: Array.isArray(kb.products) ? kb.products : [],
+            caseStudies: Array.isArray(kb.caseStudies) ? kb.caseStudies : [],
+            metrics: Array.isArray(kb.metrics) ? kb.metrics : [],
+            recentNews: Array.isArray(kb.recentNews) ? kb.recentNews : [],
+            contentAssets: Array.isArray(kb.contentAssets) ? kb.contentAssets : []
+          })
+        }
+      } catch (error) {
+        console.error('Error loading knowledge base:', error)
+      }
+    }
+    
+    loadKnowledgeBase()
+  }, [currentWorkspace])
+
+  // Load Brand DNA completion data
+  useEffect(() => {
+    const loadBrandDnaCompletion = async () => {
+      if (!currentWorkspace) return
+      
+      try {
+        const brandDnaDoc = await DatabaseService.getDoc(
+          `brand_dna/${currentWorkspace.id}`
+        )
+        
+        if (brandDnaDoc.exists()) {
+          const brandDna = brandDnaDoc.data() as BrandDNA
+          const brandIdentityCompletion = calculateBrandIdentityCompletion(brandDna)
+          const targetAudienceCompletion = calculateTargetAudienceCompletion(brandDna)
+          const contentGuidelinesCompletion = calculateContentGuidelinesCompletion(brandDna)
+          
+          setBrandDnaCompletion({
+            brandIdentity: brandIdentityCompletion,
+            targetAudience: targetAudienceCompletion,
+            contentGuidelines: contentGuidelinesCompletion
+          })
+        } else {
+          // If no brand DNA exists, all sections are 0% complete
+          setBrandDnaCompletion({
+            brandIdentity: 0,
+            targetAudience: 0,
+            contentGuidelines: 0
+          })
+        }
+      } catch (error) {
+        console.error('Error loading brand DNA completion:', error)
+        setBrandDnaCompletion({
+          brandIdentity: 0,
+          targetAudience: 0,
+          contentGuidelines: 0
+        })
+      }
+    }
+    
+    loadBrandDnaCompletion()
+  }, [currentWorkspace])
+
+  // Check for pending invitations
+  useEffect(() => {
+    const checkPendingInvitations = async () => {
+      if (!user?.email) {
+        setHasPendingInvitations(false)
+        return
+      }
+
+      try {
+        const invitationsRef = collection(db, 'workspace_invitations')
+        const q = query(
+          invitationsRef,
+          where('invitedEmail', '==', user.email.toLowerCase()),
+          where('status', '==', 'pending')
+        )
+        const snapshot = await getDocs(q)
+        setHasPendingInvitations(!snapshot.empty)
+      } catch (error) {
+        console.error('Error checking pending invitations:', error)
+        setHasPendingInvitations(false)
+      }
+    }
+
+    checkPendingInvitations()
+  }, [user?.email])
+
+  // Calculate media stats from posts (no API call needed for post media)
+  const postMediaStats = useMemo(() => {
+    const posts = scheduledPosts.filter(p => p.workspaceId === workspaceId)
+    const mediaUrlsSet = new Set<string>()
+    let images = 0
+    let videos = 0
+    
+    posts.forEach(post => {
+      if (post.content?.mediaUrls) {
+        post.content.mediaUrls.forEach(url => {
+          if (!mediaUrlsSet.has(url)) {
+            mediaUrlsSet.add(url)
+            if (url.includes('image') || /\.(jpg|jpeg|png|gif|webp)$/i.test(url)) {
+              images++
+            } else if (url.includes('video') || /\.(mp4|mov|avi|webm)$/i.test(url)) {
+              videos++
+            }
+          }
+        })
+      }
+    })
+    
+    return {
+      postMediaCount: mediaUrlsSet.size,
+      postImages: images,
+      postVideos: videos,
+      usedMediaCount: mediaUrlsSet.size
+    }
+  }, [scheduledPosts, workspaceId])
+
+  // Load uploaded media stats from API (with module-level caching to prevent duplicate calls)
+  useEffect(() => {
+    if (!workspaceId) return
+    
+    // Check module-level cache first
+    const cached = mediaFetchCache.get(workspaceId)
+    const now = Date.now()
+    
+    if (cached && (now - cached.timestamp) < CACHE_DURATION) {
+      // Use cached data
+      setUploadedMediaStats(cached.data)
+      return
+    }
+    
+    // Prevent concurrent fetches for the same workspace
+    const fetchKey = `fetching_${workspaceId}`
+    if (mediaFetchCache.has(fetchKey)) return
+    mediaFetchCache.set(fetchKey, { data: { count: 0, images: 0, videos: 0 }, timestamp: now })
+    
+    const loadMediaStats = async () => {
+      try {
+        const response = await fetch(`/api/workspace/${workspaceId}/media`)
+        let uploadedMedia = 0
+        let uploadedImages = 0
+        let uploadedVideos = 0
+        
+        if (response.ok) {
+          const { media } = await response.json()
+          media.forEach((m: { type: string; url: string }) => {
+            uploadedMedia++
+            if (m.type === 'image') uploadedImages++
+            if (m.type === 'video') uploadedVideos++
+          })
+        }
+        
+        const data = {
+          count: uploadedMedia,
+          images: uploadedImages,
+          videos: uploadedVideos
+        }
+        
+        // Store in cache
+        mediaFetchCache.set(workspaceId, { data, timestamp: Date.now() })
+        mediaFetchCache.delete(fetchKey)
+        
+        setUploadedMediaStats(data)
+      } catch (error) {
+        console.error('Error loading media stats:', error)
+        mediaFetchCache.delete(fetchKey)
+      }
+    }
+    
+    loadMediaStats()
+  }, [workspaceId])
+
+  // Combine uploaded media with post media for display
+  const mediaStats = useMemo(() => {
+    return {
+      total: uploadedMediaStats.count + postMediaStats.postMediaCount,
+      images: uploadedMediaStats.images + postMediaStats.postImages,
+      videos: uploadedMediaStats.videos + postMediaStats.postVideos,
+      inUse: postMediaStats.usedMediaCount
+    }
+  }, [uploadedMediaStats, postMediaStats])
+
+  // Calculate Knowledge Base total entries
+  const knowledgeBaseTotal = useMemo(() => {
+    return knowledgeBaseData.products.length +
+           knowledgeBaseData.caseStudies.length +
+           knowledgeBaseData.metrics.length +
+           knowledgeBaseData.recentNews.length +
+           knowledgeBaseData.contentAssets.length
+  }, [knowledgeBaseData])
+
+  // Calculate campaign overview stats (from campaigns page)
+  const campaignOverviewStats = useMemo(() => {
+    return {
+      planning: workspaceCampaigns.filter(c => getCampaignStatus(c).status === 'planning').length,
+      inReview: workspaceCampaigns.filter(c => getCampaignStatus(c).status === 'in_review').length,
+      scheduled: workspaceCampaigns.filter(c => getCampaignStatus(c).status === 'scheduled').length,
+      running: workspaceCampaigns.filter(c => getCampaignStatus(c).status === 'running').length,
+      published: workspaceCampaigns.filter(c => getCampaignStatus(c).status === 'published').length,
+    }
+  }, [workspaceCampaigns])
+
+  // Calculate incomplete brand DNA sections
+  const incompleteBrandDnaSections = useMemo(() => {
+    const sections: Array<{ name: string; completion: number; icon: React.ReactNode }> = []
+    
+    if (brandDnaCompletion.brandIdentity < 100) {
+      sections.push({
+        name: 'Brand Identity',
+        completion: brandDnaCompletion.brandIdentity,
+        icon: <Building2 className="h-4 w-4 text-orange-600" />
+      })
+    }
+    
+    if (brandDnaCompletion.targetAudience < 100) {
+      sections.push({
+        name: 'Target Audience',
+        completion: brandDnaCompletion.targetAudience,
+        icon: <Target className="h-4 w-4 text-blue-600" />
+      })
+    }
+    
+    if (brandDnaCompletion.contentGuidelines < 100) {
+      sections.push({
+        name: 'Content Guidelines',
+        completion: brandDnaCompletion.contentGuidelines,
+        icon: <FileText className="h-4 w-4 text-purple-600" />
+      })
+    }
+    
+    return sections
+  }, [brandDnaCompletion])
 
   if (!currentWorkspace) return null
 
@@ -278,82 +489,121 @@ export default function WorkspaceDashboard() {
       </div>
 
             <div className="max-w-[1600px] mx-auto space-y-4 sm:space-y-6 relative z-10">
-              {/* Decorative Header */}
-              <div className="relative">
-                <div className="relative bg-transparent backdrop-blur-0 border-transparent rounded-2xl p-4 sm:p-6 md:p-8 shadow-none">
-                  <div className="flex items-center gap-3 sm:gap-4">
-                    <div className="relative">
-                      {logoUrl ? (
-                        <div className="w-12 h-12 sm:w-14 sm:h-14 md:w-16 md:h-16 relative border border-gray-200 rounded-lg overflow-hidden bg-white shadow-sm">
-                          <Image
-                            src={getImageUrl(logoUrl) || logoUrl}
-                            alt={`${currentWorkspace.name} logo`}
-                            fill
-                            className="object-contain p-1"
-                            unoptimized
-                          />
-                        </div>
-                      ) : (
-                        <div className="w-12 h-12 sm:w-14 sm:h-14 md:w-16 md:h-16 relative border border-gray-200 rounded-lg bg-white shadow-sm flex items-center justify-center">
-                          <span className="text-gray-400 font-bold text-2xl">
-                            {getIcon(currentWorkspace.name)}
-                          </span>
-                        </div>
-                      )}
-                    </div>
-                    <div>
-                      <h1 className="text-xl sm:text-2xl md:text-3xl font-bold bg-gradient-to-r from-gray-900 to-gray-600 bg-clip-text text-transparent">
-                        {currentWorkspace.name}
-                      </h1>
-                      <p className="text-gray-600 mt-1 text-sm sm:text-base">Dashboard Overview</p>
-                    </div>
-                  </div>
-                  {/* Connected Social Accounts */}
-                  {socialAccounts.length > 0 && (
-                    <div className="mt-6 flex flex-wrap items-center gap-3 sm:gap-4">
-                      {socialAccounts.map((account) => (
-                        <div
-                          key={account.id}
-                          onClick={() => router.push(`/workspace/${workspaceId}/socials/account/${account.id}`)}
-                          className="cursor-pointer transition-transform hover:scale-105"
-                          title={`View ${account.accountName} details`}
-                        >
-                          <ConnectedSocialAccount
-                            account={account}
-                            size="sm"
-                            hideAccountInfo={true}
-                            showConnectedDate={false}
-                          />
-                        </div>
-                      ))}
-                    </div>
-                  )}
+              {/* Scorecards Section */}
+              <div>
+                <div className="mb-3 sm:mb-4">
+                  <h2 className="text-base sm:text-lg font-semibold text-gray-900">
+                    {currentWorkspace?.name || "Workspace"}&apos;s Quick Stats
+                  </h2>
+                  <p className="text-xs sm:text-sm text-gray-500">Overview of your workspace metrics</p>
                 </div>
-              </div>
+                
+                {/* Other Scorecards */}
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+                  {/* Posts Scorecard */}
+                  <Link href={`/workspace/${workspaceId}/posts`} className="block">
+                    <Card className="bg-white border border-gray-200 hover:shadow-lg transition-all duration-300 cursor-pointer h-full">
+                      <CardContent className="p-4">
+                        <div className="flex items-center justify-between mb-2">
+                          <div className="p-2 bg-green-100 rounded-lg">
+                            <FileText className="h-5 w-5 text-green-600" />
+                          </div>
+                          <span className="text-xs text-gray-500">Posts</span>
+                        </div>
+                        <p className="text-2xl font-bold text-palette-navy mb-1">{workspacePosts.length}</p>
+                        <p className="text-xs text-gray-600">Total posts</p>
+                        <div className="mt-3 pt-3 border-t border-gray-100 grid grid-cols-2 gap-2 text-xs">
+                          <div>
+                            <span className="text-gray-500">Published:</span>
+                            <span className="ml-1 font-semibold text-green-600">{publishedPosts}</span>
+                          </div>
+                          <div>
+                            <span className="text-gray-500">Scheduled:</span>
+                            <span className="ml-1 font-semibold text-blue-600">{scheduledPostsCount}</span>
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  </Link>
 
-              {/* Overview Cards */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
-                <Card className="bg-white border-gray-300 hover:shadow-lg transition-all duration-300 hover:-translate-y-1">
-                  <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                    <CardTitle className="text-sm font-medium text-gray-600">Social Accounts</CardTitle>
-                    <Share2 className="h-4 w-4 text-gray-600" />
-                  </CardHeader>
-                  <CardContent>
-                    <div className="text-2xl font-bold text-gray-900">{connectedSocials}</div>
-                    <p className="text-xs text-gray-500">Connected accounts</p>
-                  </CardContent>
-                </Card>
+                  {/* Campaign Scorecard */}
+                  <Link href={`/workspace/${workspaceId}/campaigns`} className="block">
+                    <Card className="bg-white border border-gray-200 hover:shadow-lg transition-all duration-300 cursor-pointer h-full">
+                      <CardContent className="p-4">
+                        <div className="flex items-center justify-between mb-2">
+                          <div className="p-2 bg-purple-100 rounded-lg">
+                            <Megaphone className="h-5 w-5 text-purple-600" />
+                          </div>
+                          <span className="text-xs text-gray-500">Campaigns</span>
+                        </div>
+                        <p className="text-2xl font-bold text-palette-navy mb-1">{workspaceCampaigns.length}</p>
+                        <p className="text-xs text-gray-600">Total campaigns</p>
+                        <div className="mt-3 pt-3 border-t border-gray-100 grid grid-cols-2 gap-2 text-xs">
+                          <div>
+                            <span className="text-gray-500">Running:</span>
+                            <span className="ml-1 font-semibold text-orange-600">{campaignOverviewStats.running}</span>
+                          </div>
+                          <div>
+                            <span className="text-gray-500">In Review:</span>
+                            <span className="ml-1 font-semibold text-purple-600">{campaignOverviewStats.inReview}</span>
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  </Link>
 
-                <Card className="bg-white border-gray-300 hover:shadow-lg transition-all duration-300 hover:-translate-y-1">
-                  <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                    <CardTitle className="text-sm font-medium text-gray-600">Campaigns</CardTitle>
-                    <Megaphone className="h-4 w-4 text-gray-600" />
-                  </CardHeader>
-                  <CardContent>
-                    <div className="text-2xl font-bold text-gray-900">{totalCampaigns}</div>
-                    <p className="text-xs text-gray-500">Active campaigns</p>
-                  </CardContent>
-                </Card>
+                  {/* Media Scorecard */}
+                  <Link href={`/workspace/${workspaceId}/media`} className="block">
+                    <Card className="bg-white border border-gray-200 hover:shadow-lg transition-all duration-300 cursor-pointer h-full">
+                      <CardContent className="p-4">
+                        <div className="flex items-center justify-between mb-2">
+                          <div className="p-2 bg-indigo-100 rounded-lg">
+                            <ImageIcon className="h-5 w-5 text-indigo-600" />
+                          </div>
+                          <span className="text-xs text-gray-500">Media</span>
+                        </div>
+                        <p className="text-2xl font-bold text-palette-navy mb-1">{mediaStats.total}</p>
+                        <p className="text-xs text-gray-600">Total media</p>
+                        <div className="mt-3 pt-3 border-t border-gray-100 grid grid-cols-2 gap-2 text-xs">
+                          <div>
+                            <span className="text-gray-500">Images:</span>
+                            <span className="ml-1 font-semibold text-gray-700">{mediaStats.images}</span>
+                          </div>
+                          <div>
+                            <span className="text-gray-500">Videos:</span>
+                            <span className="ml-1 font-semibold text-gray-700">{mediaStats.videos}</span>
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  </Link>
+
+                  {/* Knowledge Base Scorecard */}
+                  <Link href={`/workspace/${workspaceId}/knowledge-base`} className="block">
+                    <Card className="bg-white border border-gray-200 hover:shadow-lg transition-all duration-300 cursor-pointer h-full">
+                      <CardContent className="p-4">
+                        <div className="flex items-center justify-between mb-2">
+                          <div className="p-2 bg-blue-100 rounded-lg">
+                            <Database className="h-5 w-5 text-blue-600" />
+                          </div>
+                          <span className="text-xs text-gray-500">Knowledge Base</span>
+                        </div>
+                        <p className="text-2xl font-bold text-palette-navy mb-1">{knowledgeBaseTotal}</p>
+                        <p className="text-xs text-gray-600">Total entries</p>
+                        <div className="mt-3 pt-3 border-t border-gray-100 grid grid-cols-2 gap-2 text-xs">
+                          <div>
+                            <span className="text-gray-500">Products:</span>
+                            <span className="ml-1 font-semibold text-gray-700">{knowledgeBaseData.products.length}</span>
+                          </div>
+                          <div>
+                            <span className="text-gray-500">Case Studies:</span>
+                            <span className="ml-1 font-semibold text-gray-700">{knowledgeBaseData.caseStudies.length}</span>
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  </Link>
+                </div>
               </div>
 
               {/* Activity Overview */}
@@ -443,124 +693,38 @@ export default function WorkspaceDashboard() {
                 </Card>
 
                 {/* Workspace Invitations Card */}
-                <Card className="bg-white border-gray-300 hover:shadow-lg transition-all duration-300">
+                <Card className="bg-white border-gray-300 hover:shadow-lg transition-all duration-300 flex flex-col">
                   <CardHeader>
                     <CardTitle className="text-lg font-semibold text-gray-900">Pending Actions</CardTitle>
                     <CardDescription>Workspace invitations & tasks</CardDescription>
                   </CardHeader>
-                  <CardContent>
+                  <CardContent className="space-y-4 max-h-[280px] overflow-y-auto flex-1">
                     <UserInvitationsBanner />
+                    
+                    {/* Incomplete Brand DNA Sections */}
+                    {incompleteBrandDnaSections.length > 0 && (
+                      <div className={`space-y-3 ${hasPendingInvitations ? 'pt-4 border-t border-gray-200' : ''}`}>
+                        <div className="text-sm font-medium text-gray-700 mb-2">Complete Brand Profile</div>
+                        {incompleteBrandDnaSections.map((section) => (
+                          <Link
+                            key={section.name}
+                            href={`/workspace/${workspaceId}/brand-dna`}
+                            className="flex items-center justify-between p-3 rounded-lg border border-gray-200 hover:bg-gray-50 hover:border-gray-300 transition-colors group"
+                          >
+                            <div className="flex items-center gap-3">
+                              {section.icon}
+                              <div>
+                                <div className="text-sm font-medium text-gray-900">{section.name}</div>
+                                <div className="text-xs text-gray-500">{section.completion}% complete</div>
+                              </div>
+                            </div>
+                            <ArrowRight className="h-4 w-4 text-gray-400 group-hover:text-gray-600 transition-colors" />
+                          </Link>
+                        ))}
+                      </div>
+                    )}
                   </CardContent>
                 </Card>
-              </div>
-
-              {/* Campaigns Overview */}
-              <div>
-                <div className="mb-3 sm:mb-4">
-                  <h2 className="text-base sm:text-lg font-semibold text-gray-900">Campaigns Overview</h2>
-                  <p className="text-xs sm:text-sm text-gray-500">Recent campaigns in this workspace</p>
-                </div>
-                {workspaceCampaigns.length === 0 ? (
-                    <div className="text-center py-6 sm:py-8 text-gray-500">
-                      <Megaphone className="h-8 w-8 sm:h-12 sm:w-12 mx-auto mb-3 sm:mb-4 text-gray-300" />
-                      <p className="text-sm sm:text-base">No campaigns yet. Create your first campaign to get started.</p>
-                    </div>
-                  ) : (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-                      {workspaceCampaigns.slice(0, 6).map((campaign) => {
-                        const campaignPosts = getPostsByCampaign(campaign.id)
-                        const publishedCount = campaignPosts.filter(p => p.status === 'published').length
-                        const scheduledCount = campaignPosts.filter(p => p.status === 'scheduled' && p.scheduledFor > new Date()).length
-                        
-                        return (
-                          <Link
-                            key={campaign.id}
-                            href={`/workspace/${workspaceId}/campaigns/${campaign.id}`}
-                            className="block group"
-                            aria-label={`Open campaign ${campaign.name}`}
-                          >
-                            <Card 
-                              className="bg-white border-gray-300 hover:border-palette-gold/50 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 cursor-pointer overflow-hidden relative"
-                            >
-                              {/* Gradient accent bar */}
-                              <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-palette-gold via-blue-400 to-purple-400 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-                              
-                              <CardContent className="p-3 sm:p-4 md:p-5">
-                                <div className="flex items-start gap-3 sm:gap-4 mb-3 sm:mb-4">
-                                  {/* Enhanced Avatar with gradient */}
-                                  <div className="relative">
-                                    <div className="absolute inset-0 bg-gradient-to-br from-palette-gold/20 to-blue-400/20 rounded-xl blur-sm group-hover:blur-md transition-all duration-300" />
-                                    <Avatar className="w-12 h-12 sm:w-14 sm:h-14 relative border-2 border-white shadow-md group-hover:scale-110 transition-transform duration-300">
-                                      <AvatarFallback className="bg-gradient-to-br from-palette-gold to-blue-400 text-white font-bold text-lg shadow-lg">
-                                        {getIcon(campaign.name)}
-                                      </AvatarFallback>
-                                    </Avatar>
-                                  </div>
-                                  <div className="flex-1 min-w-0">
-                                    <h3 className="font-bold text-gray-900 truncate text-base sm:text-lg mb-1 group-hover:text-palette-navy transition-colors">
-                                      {campaign.name}
-                                    </h3>
-                                    <p className="text-xs sm:text-sm text-gray-600 line-clamp-2 leading-relaxed">
-                                      {campaign.description || 'No description provided'}
-                                    </p>
-                                  </div>
-                                </div>
-                                
-                                {/* Campaign Details with improved styling */}
-                                <div className="mb-3 sm:mb-4 space-y-2 sm:space-y-2.5 p-2 sm:p-3 bg-gray-50 rounded-lg border border-gray-200">
-                                  <div className="flex items-center gap-2 text-xs text-gray-700">
-                                    <div className="p-1 bg-blue-100 rounded">
-                                      <CalendarDays className="h-3.5 w-3.5 text-blue-600" />
-                                    </div>
-                                    <span className="font-medium">
-                                      {campaign.startDate ? new Date(campaign.startDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : 'No start'} - 
-                                      {campaign.endDate ? new Date(campaign.endDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : 'No end'}
-                                    </span>
-                                  </div>
-                                  <div className="flex items-center gap-2 text-xs text-gray-700">
-                                    <div className="p-1 bg-green-100 rounded">
-                                      <Repeat className="h-3.5 w-3.5 text-green-600" />
-                                    </div>
-                                    <span className="font-medium">{campaign.postFrequency?.replace('-', ' ') || 'No frequency'}</span>
-                                  </div>
-                                </div>
-                                
-                                {/* Enhanced Stats Grid */}
-                                <div className="grid grid-cols-3 gap-2 sm:gap-3">
-                                  <div className="text-center p-2 sm:p-3 bg-gradient-to-br from-blue-50 to-blue-100/50 rounded-lg border border-blue-200/50">
-                                    <div className="text-xl sm:text-2xl font-bold text-blue-700 mb-0.5">{campaignPosts.length}</div>
-                                    <div className="text-xs font-medium text-blue-600">Total Posts</div>
-                                  </div>
-                                  <div className="text-center p-2 sm:p-3 bg-gradient-to-br from-green-50 to-green-100/50 rounded-lg border border-green-200/50">
-                                    <div className="text-xl sm:text-2xl font-bold text-green-700 mb-0.5">{publishedCount}</div>
-                                    <div className="text-xs font-medium text-green-600">Published</div>
-                                  </div>
-                                  <div className="text-center p-2 sm:p-3 bg-gradient-to-br from-purple-50 to-purple-100/50 rounded-lg border border-purple-200/50">
-                                    <div className="text-xl sm:text-2xl font-bold text-purple-700 mb-0.5">{scheduledCount}</div>
-                                    <div className="text-xs font-medium text-purple-600">Scheduled</div>
-                                  </div>
-                                </div>
-                                
-                                {/* Status Badge */}
-                                <div className="mt-4 flex justify-center">
-                                  <Badge 
-                                    variant={campaign.status === 'running' ? 'default' : 'secondary'} 
-                                    className={`text-xs px-3 py-1 font-semibold ${
-                                      campaign.status === 'running' 
-                                        ? 'bg-gradient-to-r from-palette-gold to-yellow-400 text-palette-navy border-0 shadow-sm' 
-                                        : 'bg-gray-200 text-gray-700 border-gray-300'
-                                    }`}
-                                  >
-                                    {campaign.status.charAt(0).toUpperCase() + campaign.status.slice(1)}
-                                  </Badge>
-                                </div>
-                              </CardContent>
-                            </Card>
-                          </Link>
-                        )
-                      })}
-                    </div>
-                  )}
               </div>
             </div>
     </div>

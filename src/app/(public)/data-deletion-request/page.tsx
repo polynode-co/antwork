@@ -78,7 +78,7 @@ export default function DataDeletionRequestPage() {
         return
       }
 
-      const response = await fetch('/api/public/data-deletion-request', {
+      const response = await fetch('/api/data-deletion-request', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

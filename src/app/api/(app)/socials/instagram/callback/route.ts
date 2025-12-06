@@ -1,0 +1,347 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { getAdminDb } from '@/lib/firebase-admin';
+import * as admin from 'firebase-admin';
+
+const adminDb = getAdminDb();
+
+export async function GET(request: NextRequest) {
+  const searchParams = request.nextUrl.searchParams;
+  const code = searchParams.get('code');
+  const state = searchParams.get('state');
+  const error = searchParams.get('error');
+
+  if (error) {
+    console.error('Instagram OAuth error:', error);
+    
+    // Decode state to get workspaceId for better error redirect
+    let workspaceId = '';
+    try {
+      if (state) {
+        const decoded = JSON.parse(Buffer.from(state, 'base64').toString('utf-8'));
+        workspaceId = decoded.workspaceId || '';
+      }
+    } catch (err) {
+      console.error('Failed to decode state in error handler:', err);
+    }
+    
+    // Check for specific error reasons
+    const errorReason = searchParams.get('error_reason');
+    const errorDescription = searchParams.get('error_description');
+    
+    // Check URL message parameter (Instagram sometimes puts error in message param)
+    const urlMessage = searchParams.get('message');
+    
+    let errorMessage = 'instagram_auth_failed';
+    
+    // Check for insufficient developer role error in various forms
+    if (
+      errorReason === 'insufficient_developer_role' || 
+      error === 'insufficient_developer_role' ||
+      (urlMessage && urlMessage.toLowerCase().includes('insufficient developer role')) ||
+      (errorDescription && errorDescription.toLowerCase().includes('insufficient developer role'))
+    ) {
+      errorMessage = 'instagram_insufficient_role';
+    }
+    
+    const redirectUrl = workspaceId 
+      ? `${process.env.APP_URL}/workspace/${workspaceId}/socials?error=${errorMessage}`
+      : `${process.env.APP_URL}/home?error=${errorMessage}`;
+    
+    return NextResponse.redirect(redirectUrl);
+  }
+
+  if (!code || !state) {
+    return NextResponse.redirect(
+      `${process.env.APP_URL}/home?error=instagram_auth_failed`
+    );
+  }
+
+  try {
+    // Decode state to get workspaceId and userId
+    const stateData = JSON.parse(Buffer.from(state, 'base64').toString());
+    const { workspaceId, userId } = stateData;
+
+    if (!workspaceId || !userId) {
+      throw new Error('Invalid state data');
+    }
+
+    // Use Instagram App credentials if configured, otherwise fall back to Facebook credentials
+    const clientId = process.env.INSTAGRAM_CLIENT_ID || process.env.FACEBOOK_CLIENT_ID;
+    const clientSecret = process.env.INSTAGRAM_CLIENT_SECRET || process.env.FACEBOOK_CLIENT_SECRET;
+    const redirectUri = `${process.env.APP_URL}/api/socials/instagram/callback`;
+
+    if (!clientId || !clientSecret) {
+      throw new Error('Instagram/Facebook credentials not configured. Please set INSTAGRAM_CLIENT_ID/INSTAGRAM_CLIENT_SECRET or FACEBOOK_CLIENT_ID/FACEBOOK_CLIENT_SECRET');
+    }
+
+    // Exchange authorization code for Instagram User access token
+    // Business Login for Instagram uses Instagram-specific OAuth endpoint
+    // Reference: https://developers.facebook.com/docs/instagram-platform/instagram-api-with-instagram-login/business-login#step-2---exchange-the-code-for-a-token
+    const tokenResponse = await fetch('https://api.instagram.com/oauth/access_token', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+      },
+      body: new URLSearchParams({
+        client_id: clientId,
+        client_secret: clientSecret,
+        grant_type: 'authorization_code',
+        redirect_uri: redirectUri,
+        code: code,
+      }),
+    });
+
+    if (!tokenResponse.ok) {
+      const errorData = await tokenResponse.text();
+      console.error('Token exchange failed:', errorData);
+      throw new Error('Token exchange failed');
+    }
+
+    const tokenData = await tokenResponse.json();
+    
+    // Business Login for Instagram returns data in a different format:
+    // { "data": [{ "access_token": "...", "user_id": "...", "permissions": "..." }] }
+    // Reference: https://developers.facebook.com/docs/instagram-platform/instagram-api-with-instagram-login/business-login#step-2---exchange-the-code-for-a-token
+    let access_token: string;
+    
+    if (tokenData.data && Array.isArray(tokenData.data) && tokenData.data.length > 0) {
+      // Business Login format - data array
+      access_token = tokenData.data[0].access_token;
+    } else if (tokenData.access_token) {
+      // Fallback to direct format (shouldn't happen with Business Login, but handle it)
+      access_token = tokenData.access_token;
+    } else {
+      console.error('Unexpected token response format:', JSON.stringify(tokenData, null, 2));
+      throw new Error('No access token received in expected format');
+    }
+
+    if (!access_token) {
+      throw new Error('No access token received');
+    }
+    
+    console.log('Short-lived access token received, exchanging for long-lived token...');
+    
+    // Exchange short-lived token (1 hour) for long-lived token (60 days)
+    // Reference: https://developers.facebook.com/docs/instagram-platform/instagram-api-with-instagram-login/business-login#step-3---exchange-for-a-long-lived-token
+    const longLivedTokenResponse = await fetch(
+      `https://graph.instagram.com/access_token?grant_type=ig_exchange_token&client_secret=${clientSecret}&access_token=${access_token}`,
+      {
+        method: 'GET',
+      }
+    );
+
+    let longLivedToken = access_token;
+    let expires_in = 3600; // Default to 1 hour if exchange fails
+    
+    if (longLivedTokenResponse.ok) {
+      const longLivedTokenData = await longLivedTokenResponse.json();
+      
+      if (longLivedTokenData.access_token) {
+        longLivedToken = longLivedTokenData.access_token;
+        expires_in = longLivedTokenData.expires_in || 5184000; // Default to 60 days (5184000 seconds) if not provided
+        console.log(`Successfully exchanged for long-lived token, expires in ${expires_in} seconds (${(expires_in / 86400).toFixed(1)} days)`);
+      } else {
+        console.warn('Long-lived token exchange response missing access_token, using short-lived token');
+      }
+    } else {
+      const errorText = await longLivedTokenResponse.text();
+      console.warn(`Failed to exchange for long-lived token (${longLivedTokenResponse.status}): ${errorText}. Using short-lived token.`);
+      // Continue with short-lived token - it will work for 1 hour
+    }
+
+    console.log('Fetching Instagram account...');
+
+    // Calculate expiration time
+    const expiresAt = expires_in 
+      ? new Date(Date.now() + expires_in * 1000)
+      : new Date(Date.now() + 60 * 24 * 60 * 60 * 1000); // Default 60 days
+
+    // With Business Login for Instagram, we can directly access the Instagram account
+    // using graph.instagram.com API with the Instagram User access token
+    // Reference: https://developers.facebook.com/docs/instagram-platform/content-publishing/
+    
+    // First, get the user's Instagram Business Account ID
+    // Use graph.instagram.com for Instagram API calls with Business Login tokens
+    // Reference: https://developers.facebook.com/docs/instagram-platform/instagram-api-with-instagram-login/get-started#get-the-app-user-id---username
+    // Note: For Business Login, we use 'user_id' field, not 'id'
+    // Use the long-lived token for API calls
+    const instagramAccountResponse = await fetch(
+      `https://graph.instagram.com/v18.0/me?fields=user_id,username,account_type,profile_picture_url&access_token=${longLivedToken}`
+    );
+
+    if (!instagramAccountResponse.ok) {
+      const errorData = await instagramAccountResponse.text();
+      console.error('Failed to fetch Instagram account:', errorData);
+      
+      // If this fails, the user might need to complete Page Publishing Authorization (PPA)
+      // or the account might not be a Business/Creator account
+      throw new Error(
+        'Failed to access Instagram account. Please ensure:\n' +
+        '1. Your Instagram account is a Business or Creator account (not Personal)\n' +
+        '2. You have completed any required Page Publishing Authorization (PPA)\n' +
+        '3. You have granted all requested permissions'
+      );
+    }
+
+    const instagramAccountData = await instagramAccountResponse.json();
+    
+    // Business Login returns:
+    // - user_id: Instagram account ID (for API calls)
+    // - id: app-scoped user ID (for data deletion matching)
+    // We store both: accountId = user_id, appScopedUserId = id
+    const instagramUserId = instagramAccountData.user_id || instagramAccountData.id;
+    const appScopedUserId = instagramAccountData.id; // This is what Meta sends in deletion requests
+    
+    if (!instagramUserId || !instagramAccountData.username) {
+      console.error('Invalid Instagram account data received:', JSON.stringify(instagramAccountData, null, 2));
+      throw new Error('Invalid Instagram account data received');
+    }
+
+    console.log('Successfully fetched Instagram account:', {
+      accountId: instagramUserId,
+      appScopedUserId: appScopedUserId,
+      user_id: instagramAccountData.user_id,
+      username: instagramAccountData.username,
+      account_type: instagramAccountData.account_type
+    });
+
+    // With Business Login for Instagram, we store the Instagram User access token directly
+    // The account structure is simpler - no need for Facebook Page association
+    const instagramAccounts = [{
+      id: instagramUserId, // Use user_id as the Instagram account ID
+      username: instagramAccountData.username,
+      account_type: instagramAccountData.account_type || 'Business',
+      pageId: '', // Not needed for Instagram Business Login
+      pageAccessToken: '', // Not needed - we use Instagram User access token
+      pageName: '', // Not needed
+      profilePictureUrl: instagramAccountData.profile_picture_url,
+    }];
+
+    // Verify we successfully got the Instagram account
+    if (instagramAccounts.length === 0) {
+      throw new Error(
+        'Failed to access Instagram account. Please ensure:\n' +
+        '1. Your Instagram account is a Business or Creator account (not Personal)\n' +
+        '2. You have completed any required Page Publishing Authorization (PPA)\n' +
+        '3. You have granted all requested permissions (instagram_business_basic, instagram_business_content_publish)'
+      );
+    }
+
+    // Store Instagram accounts
+    const currentInstagramIds = instagramAccounts.map(acc => acc.id);
+    
+    for (const instagramAccount of instagramAccounts) {
+      // Check if Instagram account already exists
+      const existingQuery = await adminDb
+        .collection('social_accounts')
+        .where('workspaceId', '==', workspaceId)
+        .where('ownerId', '==', userId)
+        .where('platform', '==', 'instagram')
+        .where('accountId', '==', instagramAccount.id)
+        .limit(1)
+        .get();
+
+      const accountData: Record<string, unknown> = {
+        workspaceId: workspaceId,
+        accountName: instagramAccount.username,
+        accountHandle: `@${instagramAccount.username}`,
+        accountType: instagramAccount.account_type?.toLowerCase() || 'business',
+        isActive: true,
+        lastSyncAt: admin.firestore.FieldValue.serverTimestamp(),
+        accessToken: longLivedToken, // Store long-lived Instagram User access token (60 days)
+        expiresAt,
+        // For Business Login for Instagram, we don't need Facebook Page association
+        // Store empty values or omit these fields
+        facebookPageId: instagramAccount.pageId || '',
+        facebookPageName: instagramAccount.pageName || '',
+        // Note: mainAccessToken is the same as accessToken for Business Login
+        mainAccessToken: longLivedToken,
+        // Add flag to indicate this uses Business Login (graph.instagram.com)
+        loginType: 'instagram_business_login',
+        // Store app-scoped user ID for data deletion matching
+        // Meta sends this ID in deletion requests, not the Instagram account ID
+        appScopedUserId: appScopedUserId,
+      };
+      
+      // Add profile image if available
+      if (instagramAccount.profilePictureUrl) {
+        accountData.profileImageUrl = instagramAccount.profilePictureUrl;
+      }
+
+      if (!existingQuery.empty) {
+        // Update existing account (reconnection - update connectedAt)
+        const accountId = existingQuery.docs[0].id;
+        await adminDb.collection('social_accounts').doc(accountId).update({
+          ...accountData,
+          connectedAt: admin.firestore.FieldValue.serverTimestamp(),
+        });
+      } else {
+        // Check social account limit before creating new account
+        try {
+          const { checkSocialAccountLimit } = await import('@/lib/quota-helpers');
+          await checkSocialAccountLimit(userId);
+        } catch (error) {
+          console.error('Social account limit reached:', error);
+          // Skip this account but continue with others
+          continue;
+        }
+        
+        // Create new account
+        await adminDb.collection('social_accounts').add({
+          ...accountData,
+          ownerId: userId,
+          platform: 'instagram',
+          accountId: instagramAccount.id,
+          connectedAt: admin.firestore.FieldValue.serverTimestamp(),
+        });
+      }
+    }
+
+    // Deactivate Instagram accounts that are no longer available
+    const allInstagramQuery = await adminDb
+      .collection('social_accounts')
+      .where('ownerId', '==', userId)
+      .where('platform', '==', 'instagram')
+      .get();
+
+    for (const accountDoc of allInstagramQuery.docs) {
+      const accountData = accountDoc.data();
+      if (!currentInstagramIds.includes(accountData.accountId)) {
+        // Account no longer available - mark as inactive
+        await accountDoc.ref.update({
+          isActive: false,
+          lastSyncAt: admin.firestore.FieldValue.serverTimestamp(),
+        });
+      }
+    }
+
+    // Update workspace settings to mark Instagram as connected
+    await adminDb.collection('workspaces').doc(workspaceId).update({
+      'settings.socialMediaConnections.instagram': true,
+      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+    });
+
+    // Redirect based on onboarding flag
+    const redirectPath = stateData.onboarding 
+      ? `/onboarding?success=instagram_connected`
+      : `/workspace/${workspaceId}/socials?success=instagram_connected`;
+    return NextResponse.redirect(`${process.env.APP_URL}${redirectPath}`);
+  } catch (error) {
+    console.error('Error in Instagram OAuth callback:', error);
+    // Try to extract workspaceId from state for better error redirect
+    let workspaceId = '';
+    try {
+      if (state) {
+        const decoded = JSON.parse(Buffer.from(state, 'base64').toString('utf-8'));
+        workspaceId = decoded.workspaceId || '';
+      }
+    } catch (err) {
+      console.error('Failed to decode state in error handler:', err);
+    }
+    const redirectUrl = workspaceId 
+      ? `${process.env.APP_URL}/workspace/${workspaceId}/socials?error=${encodeURIComponent(error instanceof Error ? error.message : 'connection_failed')}`
+      : `${process.env.APP_URL}/home?error=connection_failed`;
+    return NextResponse.redirect(redirectUrl);
+  }
+}
+
