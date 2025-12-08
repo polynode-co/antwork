@@ -111,9 +111,7 @@ export async function GET(request: NextRequest) {
     // The actual access token will be refreshed automatically before it expires
     const expiresAt = tokenData.refresh_token
       ? admin.firestore.Timestamp.fromDate(new Date(Date.now() + 365 * 24 * 60 * 60 * 1000)) // 1 year
-      : (tokenData.expires_in 
-          ? admin.firestore.Timestamp.fromDate(new Date(Date.now() + tokenData.expires_in * 1000))
-          : null)
+      : admin.firestore.Timestamp.fromDate(new Date(Date.now() + (tokenData.expires_in || 86400) * 1000))
 
     console.log(`Reddit token info: access token expires in ${tokenData.expires_in || 86400} seconds (${((tokenData.expires_in || 86400) / 3600).toFixed(1)} hours). Refresh token valid indefinitely - auto-refresh enabled.`);
 
@@ -124,9 +122,10 @@ export async function GET(request: NextRequest) {
       isActive: true,
       lastSyncAt: admin.firestore.FieldValue.serverTimestamp(),
       accessToken: tokenData.access_token,
+      expiresAt: expiresAt,
+      tokenHealthStatus: 'healthy',
     }
     if (tokenData.refresh_token) payload.refreshToken = tokenData.refresh_token
-    if (expiresAt) payload.expiresAt = expiresAt
     // Add profile image URL if available
     if (me.icon_img) {
       payload.profileImageUrl = me.icon_img.replace(/&amp;/g, '&')

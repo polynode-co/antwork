@@ -14,7 +14,10 @@ import {
   User, 
   Globe, 
   ChevronDown, 
-  ChevronUp
+  ChevronUp,
+  RefreshCw,
+  KeyRound,
+  Unlink
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -35,7 +38,16 @@ import {
 } from '@/components/posts/shared/table-utils';
 import { POST_STATUS_COLORS } from '@/lib/status-constants';
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector';
+import { db } from '@/lib/firebase';
+import { doc, updateDoc } from 'firebase/firestore';
 import Image from 'next/image';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 
 interface AccountStats {
   total: number;
@@ -326,6 +338,112 @@ export default function SocialAccountPage() {
     return type.charAt(0).toUpperCase() + type.slice(1);
   };
 
+  const handleRefreshAccount = async () => {
+    if (!user?.uid || !currentWorkspace?.id || !account) return;
+
+    try {
+      toast.loading(`Refreshing ${account.accountName}...`, { id: `refresh-${accountId}` });
+      
+      const response = await fetch(
+        `/api/socials/${accountId}/refresh?workspaceId=${workspaceId}&userId=${user.uid}`,
+        { method: 'POST' }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || 'Failed to refresh token');
+      }
+
+      toast.success(`${account.accountName} token refreshed successfully`, { id: `refresh-${accountId}` });
+      
+      // Reload account data
+      const refreshResponse = await fetch(
+        `/api/socials/${accountId}?workspaceId=${workspaceId}&userId=${user.uid}`
+      );
+      if (refreshResponse.ok) {
+        const refreshData = await refreshResponse.json();
+        const accountData = {
+          ...refreshData.account,
+          connectedAt: refreshData.account.connectedAt 
+            ? (refreshData.account.connectedAt instanceof Date 
+                ? refreshData.account.connectedAt 
+                : new Date(refreshData.account.connectedAt))
+            : null,
+          lastSyncAt: refreshData.account.lastSyncAt 
+            ? (refreshData.account.lastSyncAt instanceof Date 
+                ? refreshData.account.lastSyncAt 
+                : new Date(refreshData.account.lastSyncAt))
+            : null,
+          expiresAt: refreshData.account.expiresAt 
+            ? (refreshData.account.expiresAt instanceof Date 
+                ? refreshData.account.expiresAt 
+                : new Date(refreshData.account.expiresAt))
+            : null,
+        };
+        setAccount(accountData);
+      }
+    } catch (error) {
+      console.error('Error refreshing account:', error);
+      const errorMessage = error instanceof Error ? error.message : 'Failed to refresh token';
+      toast.error(errorMessage, { id: `refresh-${accountId}` });
+    }
+  };
+
+  const handleReauthenticateAccount = async () => {
+    if (!user?.uid || !currentWorkspace?.id || !account) return;
+
+    try {
+      toast.loading(`Initiating reauthentication for ${account.accountName}...`, { id: `reauth-${accountId}` });
+      
+      const response = await fetch(
+        `/api/socials/${accountId}/reauthenticate?workspaceId=${workspaceId}&userId=${user.uid}`,
+        { method: 'POST' }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || 'Failed to initiate reauthentication');
+      }
+
+      if (data.redirectUrl) {
+        toast.success(`Redirecting to ${account.platform}...`, { id: `reauth-${accountId}` });
+        // Redirect to OAuth flow
+        window.location.href = data.redirectUrl;
+      } else {
+        throw new Error('No redirect URL provided');
+      }
+    } catch (error) {
+      console.error('Error reauthenticating account:', error);
+      const errorMessage = error instanceof Error ? error.message : 'Failed to reauthenticate';
+      toast.error(errorMessage, { id: `reauth-${accountId}` });
+    }
+  };
+
+  const handleDisconnectAccount = async () => {
+    if (!user?.uid || !account) return;
+
+    try {
+      toast.loading(`Disconnecting ${account.accountName}...`, { id: `disconnect-${accountId}` });
+      
+      // Mark account as inactive
+      const accountRef = doc(db, 'social_accounts', accountId);
+      await updateDoc(accountRef, {
+        isActive: false,
+        updatedAt: new Date(),
+      });
+
+      toast.success(`${account.accountName} disconnected successfully`, { id: `disconnect-${accountId}` });
+      
+      // Redirect back to socials page
+      router.push(`/workspace/${workspaceId}/socials`);
+    } catch (error) {
+      console.error('Error disconnecting account:', error);
+      toast.error('Failed to disconnect account', { id: `disconnect-${accountId}` });
+    }
+  };
+
   // Group posts by status - MUST be called before any conditional returns
   const groupedPosts = useMemo(() => {
     const now = new Date();
@@ -501,6 +619,46 @@ export default function SocialAccountPage() {
                     >
                       {account.isActive ? 'Active' : 'Inactive'}
                     </Badge>
+                    {/* Action Menu */}
+                    <div className="ml-auto">
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="outline" size="sm" className="border-gray-300">
+                            Actions
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="bg-white border-gray-300">
+                          {account.refreshToken && 
+                           account.platform !== 'facebook' && 
+                           account.platform !== 'threads' && (
+                            <DropdownMenuItem
+                              onClick={handleRefreshAccount}
+                              className="cursor-pointer"
+                            >
+                              <RefreshCw className="w-4 h-4 mr-2" />
+                              Refresh Token
+                            </DropdownMenuItem>
+                          )}
+                          <DropdownMenuItem
+                            onClick={handleReauthenticateAccount}
+                            className="cursor-pointer"
+                          >
+                            <KeyRound className="w-4 h-4 mr-2" />
+                            Reauthenticate
+                          </DropdownMenuItem>
+                          {(account.refreshToken && account.platform !== 'facebook' && account.platform !== 'threads') && (
+                            <DropdownMenuSeparator />
+                          )}
+                          <DropdownMenuItem
+                            onClick={handleDisconnectAccount}
+                            className="cursor-pointer text-red-600 focus:text-red-700 focus:bg-red-50"
+                          >
+                            <Unlink className="w-4 h-4 mr-2" />
+                            Disconnect
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </div>
                   </div>
                   {account.accountHandle && (
                     <p className="text-gray-600 text-lg mb-2">@{account.accountHandle}</p>

@@ -154,6 +154,31 @@ export class DatabaseService {
     // Status will be updated to 'in_review' when plan is approved and posts are generated
     const status: 'planning' | 'in_review' | 'scheduled' | 'running' | 'published' | 'paused' = 'planning'
 
+    // Validate that dates are within 30 days from today (same as compose page schedule functionality)
+    if (data.startDate || data.endDate) {
+      const today = new Date()
+      today.setHours(0, 0, 0, 0)
+      const maxDate = new Date()
+      maxDate.setHours(0, 0, 0, 0)
+      maxDate.setDate(maxDate.getDate() + 30)
+
+      if (data.startDate) {
+        const startDateOnly = new Date(data.startDate)
+        startDateOnly.setHours(0, 0, 0, 0)
+        if (startDateOnly > maxDate) {
+          throw new Error('Campaign start date cannot be more than 30 days from today')
+        }
+      }
+
+      if (data.endDate) {
+        const endDateOnly = new Date(data.endDate)
+        endDateOnly.setHours(0, 0, 0, 0)
+        if (endDateOnly > maxDate) {
+          throw new Error('Campaign end date cannot be more than 30 days from today')
+        }
+      }
+    }
+
     const campaignData = removeUndefined({
       name: data.name,
       description: data.description,
@@ -405,6 +430,31 @@ export class DatabaseService {
 
 
   static async updateCampaign(campaignId: string, data: Partial<Campaign>): Promise<void> {
+    // Validate that dates are within 30 days from today (same as compose page schedule functionality)
+    if (data.startDate || data.endDate) {
+      const today = new Date()
+      today.setHours(0, 0, 0, 0)
+      const maxDate = new Date()
+      maxDate.setHours(0, 0, 0, 0)
+      maxDate.setDate(maxDate.getDate() + 30)
+
+      if (data.startDate) {
+        const startDateOnly = new Date(data.startDate)
+        startDateOnly.setHours(0, 0, 0, 0)
+        if (startDateOnly > maxDate) {
+          throw new Error('Campaign start date cannot be more than 30 days from today')
+        }
+      }
+
+      if (data.endDate) {
+        const endDateOnly = new Date(data.endDate)
+        endDateOnly.setHours(0, 0, 0, 0)
+        if (endDateOnly > maxDate) {
+          throw new Error('Campaign end date cannot be more than 30 days from today')
+        }
+      }
+    }
+
     const docRef = doc(db, 'campaigns', campaignId);
     await updateDoc(docRef, {
       ...data,

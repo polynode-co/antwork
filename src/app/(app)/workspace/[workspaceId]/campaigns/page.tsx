@@ -2,7 +2,7 @@
 
 import React from 'react'
 import { useWorkspace } from '@/contexts/workspace-context'
-import { useParams, useRouter } from 'next/navigation'
+import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import { Plus, Megaphone, CalendarDays, Repeat, FileText, ChevronDown, ChevronUp, PlayCircle, Clock, CheckCircle2, AlertCircle, Lightbulb, Eye } from 'lucide-react'
 import Image from 'next/image'
 import { Button } from '@/components/ui/button'
@@ -29,6 +29,15 @@ import { FiltersSearch } from '@/components/ui/filters-search'
 import { ScheduledPost } from '@/types/database'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
 import { getCampaignStatus } from '@/lib/campaign-status'
+import { CreateCampaignModal } from '@/components/campaigns/create-campaign-modal'
+import { DatabaseService } from '@/services/database-service'
+import { BrandDNA } from '@/types/database'
+import { 
+  calculateBrandIdentityCompletion, 
+  calculateTargetAudienceCompletion, 
+  calculateContentGuidelinesCompletion 
+} from '@/lib/brand-dna-completion'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 
 
 export default function CampaignsPage() {
@@ -37,9 +46,96 @@ export default function CampaignsPage() {
   const { socialAccounts } = useSocialAccounts()
   const router = useRouter()
   const params = useParams()
+  const searchParams = useSearchParams()
   const workspaceId = params.workspaceId as string
   const [deletingCampaign, setDeletingCampaign] = React.useState<{ id: string; name: string } | null>(null)
+  const [isCreateModalOpen, setIsCreateModalOpen] = React.useState(false)
   
+  // Brand DNA completion state
+  const [brandDnaCompletion, setBrandDnaCompletion] = React.useState<{
+    brandIdentity: number
+    targetAudience: number
+    contentGuidelines: number
+  }>({
+    brandIdentity: 0,
+    targetAudience: 0,
+    contentGuidelines: 0
+  })
+
+  // Auto-open modal if create query parameter is present
+  React.useEffect(() => {
+    if (searchParams.get('create') === 'true') {
+      setIsCreateModalOpen(true)
+      // Remove query parameter from URL
+      router.replace(`/workspace/${workspaceId}/campaigns`, { scroll: false })
+    }
+  }, [searchParams, router, workspaceId])
+
+  // Load Brand DNA completion data
+  React.useEffect(() => {
+    const loadBrandDnaCompletion = async () => {
+      if (!currentWorkspace) return
+      
+      try {
+        const brandDnaDoc = await DatabaseService.getDoc(
+          `brand_dna/${currentWorkspace.id}`
+        )
+        
+        if (brandDnaDoc.exists()) {
+          const brandDna = brandDnaDoc.data() as BrandDNA
+          const brandIdentityCompletion = calculateBrandIdentityCompletion(brandDna)
+          const targetAudienceCompletion = calculateTargetAudienceCompletion(brandDna)
+          const contentGuidelinesCompletion = calculateContentGuidelinesCompletion(brandDna)
+          
+          setBrandDnaCompletion({
+            brandIdentity: brandIdentityCompletion,
+            targetAudience: targetAudienceCompletion,
+            contentGuidelines: contentGuidelinesCompletion
+          })
+        } else {
+          // If no brand DNA exists, all sections are 0% complete
+          setBrandDnaCompletion({
+            brandIdentity: 0,
+            targetAudience: 0,
+            contentGuidelines: 0
+          })
+        }
+      } catch (error) {
+        console.error('Error loading brand DNA completion:', error)
+        setBrandDnaCompletion({
+          brandIdentity: 0,
+          targetAudience: 0,
+          contentGuidelines: 0
+        })
+      }
+    }
+    
+    loadBrandDnaCompletion()
+  }, [currentWorkspace])
+
+  // Check if campaign creation is enabled (all three sections must be at 100%)
+  const isCampaignCreationEnabled = React.useMemo(() => {
+    return brandDnaCompletion.brandIdentity === 100 &&
+           brandDnaCompletion.targetAudience === 100 &&
+           brandDnaCompletion.contentGuidelines === 100
+  }, [brandDnaCompletion])
+
+  // Get incomplete sections for tooltip message
+  const getIncompleteSectionsMessage = React.useMemo(() => {
+    const incomplete: string[] = []
+    if (brandDnaCompletion.brandIdentity < 100) {
+      incomplete.push(`Brand Identity (${brandDnaCompletion.brandIdentity}%)`)
+    }
+    if (brandDnaCompletion.targetAudience < 100) {
+      incomplete.push(`Target Audience (${brandDnaCompletion.targetAudience}%)`)
+    }
+    if (brandDnaCompletion.contentGuidelines < 100) {
+      incomplete.push(`Content Guidelines (${brandDnaCompletion.contentGuidelines}%)`)
+    }
+    
+    if (incomplete.length === 0) return ''
+    return `Complete the following Brand DNA sections to create campaigns: ${incomplete.join(', ')}`
+  }, [brandDnaCompletion])
   
   // Track which campaigns have expanded upcoming posts
   const [expandedCampaigns, setExpandedCampaigns] = React.useState<Set<string>>(new Set())
@@ -390,13 +486,27 @@ export default function CampaignsPage() {
           subtitle="Organize and manage your social media campaigns"
           icon={Megaphone}
           action={
-          <Button
-            onClick={() => router.push(`/workspace/${workspaceId}/campaigns/create`)}
-            className="bg-palette-navy hover:bg-palette-navy/90 text-white font-semibold text-sm sm:text-base w-full sm:w-auto py-2.5 h-auto"
-          >
-            <Plus className="h-4 w-4 mr-2" />
-            <span>Create Campaign</span>
-          </Button>
+          <TooltipProvider delayDuration={200}>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <div>
+                  <Button
+                    onClick={() => setIsCreateModalOpen(true)}
+                    disabled={!isCampaignCreationEnabled}
+                    className="bg-palette-navy hover:bg-palette-navy/90 text-white font-semibold text-sm sm:text-base w-full sm:w-auto py-2.5 h-auto disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    <Plus className="h-4 w-4 mr-2" />
+                    <span>Create Campaign</span>
+                  </Button>
+                </div>
+              </TooltipTrigger>
+              {!isCampaignCreationEnabled && (
+                <TooltipContent className="bg-gray-800 text-white max-w-md">
+                  <p>{getIncompleteSectionsMessage}</p>
+                </TooltipContent>
+              )}
+            </Tooltip>
+          </TooltipProvider>
           }
         />
 
@@ -406,6 +516,8 @@ export default function CampaignsPage() {
             searchPlaceholder="Search campaigns by name or description..."
             searchValue={searchQuery}
             onSearchChange={setSearchQuery}
+            hideSearchBar={true}
+            hideTitle={true}
             statusFilter={{
                 options: [
                   { value: 'scheduled', label: 'Scheduled' },
@@ -460,12 +572,16 @@ export default function CampaignsPage() {
           <EmptyState
             icon={Megaphone}
             title="No campaigns yet"
-            description="Create your first campaign to organize and schedule your social media posts"
-            action={{
+            description={
+              isCampaignCreationEnabled 
+                ? "Create your first campaign to organize and schedule your social media posts"
+                : getIncompleteSectionsMessage || "Complete your Brand DNA to create campaigns"
+            }
+            action={isCampaignCreationEnabled ? {
               label: 'Create Campaign',
-              onClick: () => router.push(`/workspace/${workspaceId}/campaigns/create`),
+              onClick: () => setIsCreateModalOpen(true),
               icon: Plus,
-            }}
+            } : undefined}
           />
         ) : (
           <div className="space-y-6">
@@ -475,11 +591,13 @@ export default function CampaignsPage() {
                 title={searchQuery || statusFilter.length > 0 || platformFilter.length > 0 ? "No campaigns match your filters" : "No campaigns yet"}
                 description={searchQuery || statusFilter.length > 0 || platformFilter.length > 0 
                   ? "Try adjusting your search or filters to find what you're looking for"
-                  : "Create your first campaign to organize and schedule your social media posts"}
-                action={searchQuery || statusFilter.length > 0 || platformFilter.length > 0 ? undefined : {
+                  : isCampaignCreationEnabled 
+                    ? "Create your first campaign to organize and schedule your social media posts"
+                    : getIncompleteSectionsMessage || "Complete your Brand DNA to create campaigns"}
+                action={searchQuery || statusFilter.length > 0 || platformFilter.length > 0 || !isCampaignCreationEnabled ? undefined : {
                   label: 'Create Campaign',
                   icon: Plus,
-                  onClick: () => router.push(`/workspace/${workspaceId}/campaigns/create`),
+                  onClick: () => setIsCreateModalOpen(true),
                 }}
               />
             ) : (
@@ -1919,6 +2037,13 @@ export default function CampaignsPage() {
           }}
         />
       )}
+
+      {/* Create Campaign Modal */}
+      <CreateCampaignModal
+        open={isCreateModalOpen}
+        onOpenChange={setIsCreateModalOpen}
+        workspaceId={workspaceId}
+      />
     </div>
   )
 }

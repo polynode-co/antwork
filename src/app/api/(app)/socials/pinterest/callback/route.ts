@@ -207,6 +207,7 @@ export async function GET(request: NextRequest) {
       lastSyncAt: admin.firestore.FieldValue.serverTimestamp(),
       accessToken: access_token,
       expiresAt: expiresAt, // Always set expiration
+      tokenHealthStatus: 'healthy',
     };
 
     // Always store refresh token if provided (Pinterest provides refresh tokens for token renewal)

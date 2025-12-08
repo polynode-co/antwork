@@ -4,11 +4,9 @@ import React, { useState, useRef, useEffect } from 'react'
 import { ScheduledPost, SocialAccount } from '@/types/database'
 import { renderBoldText } from '@/lib/utils'
 import Image from 'next/image'
-import { Calendar, Clock, Target, ExternalLink, FileText } from 'lucide-react'
+import { Calendar, Clock, Target, FileText } from 'lucide-react'
 import { getImageUrl } from '@/lib/image-utils'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
-import { useRouter } from 'next/navigation'
-import { useWorkspace } from '@/contexts/workspace-context'
 
 interface PostHoverPreviewProps {
   post: ScheduledPost
@@ -65,8 +63,6 @@ const getPostPlatforms = (post: ScheduledPost, socialAccounts: SocialAccount[] =
 
 export function PostHoverPreview({ post, campaignName, className = '' }: PostHoverPreviewProps) {
   const { socialAccounts } = useSocialAccounts()
-  const { currentWorkspace } = useWorkspace()
-  const router = useRouter()
   const [isVisible, setIsVisible] = useState(false)
   const [position, setPosition] = useState({ top: 0, left: 0 })
   const timeoutRef = useRef<NodeJS.Timeout | null>(null)
@@ -185,18 +181,6 @@ export function PostHoverPreview({ post, campaignName, className = '' }: PostHov
                     </span>
                   </div>
                 </div>
-                {currentWorkspace?.id && post.id && (
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      router.push(`/workspace/${currentWorkspace.id}/posts/${post.id}`)
-                    }}
-                    className="h-6 w-6 flex items-center justify-center text-gray-600 hover:text-palette-navy hover:bg-gray-100 rounded transition-colors"
-                    title="Open in dedicated page"
-                  >
-                    <ExternalLink className="h-4 w-4" />
-                  </button>
-                )}
               </div>
               
               {/* Second row: Platform icons */}
@@ -324,8 +308,6 @@ export function PostHoverPreviewWrapper({
   className = '' 
 }: PostHoverPreviewWrapperProps) {
   const { socialAccounts } = useSocialAccounts()
-  const { currentWorkspace } = useWorkspace()
-  const router = useRouter()
   const [isVisible, setIsVisible] = useState(false)
   const [position, setPosition] = useState({ top: 0, left: 0 })
   const timeoutRef = useRef<NodeJS.Timeout | null>(null)
@@ -457,18 +439,6 @@ export function PostHoverPreviewWrapper({
                     </span>
                   </div>
                 </div>
-                {currentWorkspace?.id && post.id && (
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      router.push(`/workspace/${currentWorkspace.id}/posts/${post.id}`)
-                    }}
-                    className="h-6 w-6 flex items-center justify-center text-gray-600 hover:text-palette-navy hover:bg-gray-100 rounded transition-colors"
-                    title="Open in dedicated page"
-                  >
-                    <ExternalLink className="h-4 w-4" />
-                  </button>
-                )}
               </div>
               
               {/* Second row: Platform icons */}

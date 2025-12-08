@@ -99,9 +99,7 @@ export async function GET(request: NextRequest) {
     // The actual access token will be refreshed automatically before it expires
     const expiresAt = tokenData.refresh_token
       ? admin.firestore.Timestamp.fromDate(new Date(Date.now() + 365 * 24 * 60 * 60 * 1000)) // 1 year
-      : (tokenData.expires_in 
-          ? admin.firestore.Timestamp.fromDate(new Date(Date.now() + tokenData.expires_in * 1000))
-          : null)
+      : admin.firestore.Timestamp.fromDate(new Date(Date.now() + (tokenData.expires_in || 7200) * 1000))
 
     console.log(`X token info: access token expires in ${tokenData.expires_in || 7200} seconds (${((tokenData.expires_in || 7200) / 3600).toFixed(1)} hours). Refresh token valid indefinitely - auto-refresh enabled.`);
 
@@ -112,9 +110,10 @@ export async function GET(request: NextRequest) {
       isActive: true,
       lastSyncAt: admin.firestore.FieldValue.serverTimestamp(),
       accessToken: tokenData.access_token,
+      expiresAt: expiresAt,
+      tokenHealthStatus: 'healthy',
     }
     if (tokenData.refresh_token) payload.refreshToken = tokenData.refresh_token
-    if (expiresAt) payload.expiresAt = expiresAt
     // Add profile image URL if available - convert to higher quality version
     if (me.data.profile_image_url) {
       // X API returns URLs with size suffixes like _normal, _bigger, etc.

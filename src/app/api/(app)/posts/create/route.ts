@@ -3,6 +3,7 @@ import { getAdminDb, admin } from '@/lib/firebase-admin';
 import { CloudTasksService } from '@/services/cloud-tasks-service';
 import { isMediaRequired } from '@/lib/platforms/common/media-specs';
 import { validateTextForPlatform, type Platform } from '@/lib/platforms/common/text-validations';
+import { validateTokensForScheduledDate, ensureTokensValidForScheduledDate } from '@/lib/services/token-validation-service';
 
 const adminDb = getAdminDb();
 
@@ -224,6 +225,72 @@ export async function POST(request: NextRequest) {
       }
       
       console.log('✓ Text validation passed for all platforms');
+      
+      // Validate token health for all selected accounts BEFORE creating post
+      // Extract account IDs from platforms array (filter out platform names)
+      const supportedPlatforms = ['x', 'linkedin', 'facebook', 'threads', 'instagram', 'youtube', 'tiktok', 'pinterest', 'reddit'];
+      const accountIds: string[] = [];
+      
+      for (const platformOrId of platforms) {
+        if (typeof platformOrId !== 'string') continue;
+        
+        // If it's not a known platform name, treat it as an account ID
+        if (!supportedPlatforms.includes(platformOrId.toLowerCase())) {
+          accountIds.push(platformOrId);
+        }
+      }
+      
+      // Only validate if we have account IDs
+      if (accountIds.length > 0) {
+        console.log(`Validating tokens for ${accountIds.length} account(s) before scheduling post...`);
+        
+        // Validate tokens for scheduled date
+        const tokenValidation = await validateTokensForScheduledDate(accountIds, scheduledDate);
+        
+        // If there are errors (tokens expired or will expire), return error
+        if (tokenValidation.errors.length > 0) {
+          console.error('❌ Token validation failed:', tokenValidation.errors);
+          return NextResponse.json(
+            {
+              error: 'One or more social accounts need to be reconnected',
+              details: tokenValidation.errors.join('; '),
+              tokenErrors: tokenValidation.errors,
+            },
+            { status: 400 }
+          );
+        }
+        
+        // If there are warnings but tokens can be refreshed, attempt auto-refresh
+        if (tokenValidation.warnings.length > 0) {
+          console.log(`Token warnings detected, attempting auto-refresh:`, tokenValidation.warnings);
+          
+          const refreshResult = await ensureTokensValidForScheduledDate(accountIds, scheduledDate);
+          
+          if (refreshResult.failed > 0) {
+            const failedAccounts = refreshResult.results
+              .filter(r => !r.success)
+              .map(r => r.accountId);
+            
+            console.error(`❌ Failed to refresh ${refreshResult.failed} token(s):`, failedAccounts);
+            
+            // Return error if refresh failed for any account
+            return NextResponse.json(
+              {
+                error: 'Failed to refresh tokens for some accounts',
+                details: `Unable to refresh tokens for ${refreshResult.failed} account(s). Please reconnect these accounts.`,
+                failedAccounts,
+              },
+              { status: 400 }
+            );
+          }
+          
+          if (refreshResult.refreshed > 0) {
+            console.log(`✓ Successfully refreshed ${refreshResult.refreshed} token(s) before scheduling`);
+          }
+        } else {
+          console.log('✓ All tokens are valid for scheduled date');
+        }
+      }
     }
 
     // Only reach this point if all validations passed (or if it's a draft)

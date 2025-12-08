@@ -33,6 +33,7 @@ interface ThreadsAccountDoc {
   expiresAt?: admin.firestore.Timestamp; // Firestore Timestamp for proper storage
   profileImageUrl?: string;
   appScopedUserId?: string; // App-scoped user ID for data deletion matching
+  tokenHealthStatus?: 'healthy' | 'expiring_soon' | 'expired' | 'needs_reconnection'; // Token health status
 }
 
 /**
@@ -242,12 +243,13 @@ async function saveThreadsAccount(
     isActive: true,
     connectedAt: new Date(),
     lastSyncAt: new Date(),
+    tokenHealthStatus: 'healthy',
     // Store app-scoped user ID for data deletion matching
     // Meta sends this ID in deletion requests, not the Threads user ID
     appScopedUserId: appScopedUserId ? String(appScopedUserId) : undefined,
   };
 
-  // Add optional fields only if they exist
+  // Always set expiresAt - required field
   // Convert expiresAt to Firestore Timestamp (required for Firestore storage)
   if (tokenResponse.expires_in) {
     threadsAccount.expiresAt = admin.firestore.Timestamp.fromDate(new Date(Date.now() + tokenResponse.expires_in * 1000));

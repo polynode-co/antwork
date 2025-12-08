@@ -197,6 +197,7 @@ export async function POST(request: NextRequest) {
         lastSyncAt: admin.firestore.FieldValue.serverTimestamp(),
         accessToken: account.accessToken,
         expiresAt,
+        tokenHealthStatus: 'healthy',
         // Store the main user access token (long-lived) for future API calls and token refresh
         mainAccessToken: accessToken,
         // Store app-scoped user ID for data deletion matching

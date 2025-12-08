@@ -233,10 +233,6 @@ export default function CampaignDetailsPage() {
     setSelectedPost(row.post)
   }
 
-  const handleViewPost = (post: ScheduledPost, e: React.MouseEvent) => {
-    e.stopPropagation()
-    router.push(`/workspace/${workspaceId}/posts/${post.id}`)
-  }
 
   const handleEditPost = (post: ScheduledPost) => {
     setSelectedPost(post)
@@ -724,7 +720,6 @@ export default function CampaignDetailsPage() {
               sortOrder={sortOrder}
               onSortChange={handleSortChange}
               onPreviewClick={handlePreviewClick}
-              onViewPost={handleViewPost}
               onEditPost={handleEditPost}
               onDeletePost={handleDeletePost}
             />

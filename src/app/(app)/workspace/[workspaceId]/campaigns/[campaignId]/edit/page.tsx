@@ -193,6 +193,24 @@ export default function EditCampaignPage() {
         return
       }
 
+      // Validate that dates are within 30 days from today (same as compose page schedule functionality)
+      const today = new Date()
+      today.setHours(0, 0, 0, 0)
+      const maxDate = new Date()
+      maxDate.setHours(0, 0, 0, 0)
+      maxDate.setDate(maxDate.getDate() + 30)
+      
+      const startDateOnly = new Date(startDate)
+      startDateOnly.setHours(0, 0, 0, 0)
+      const endDateOnly = new Date(endDate)
+      endDateOnly.setHours(0, 0, 0, 0)
+      
+      if (startDateOnly > maxDate || endDateOnly > maxDate) {
+        toast.error('Campaign dates cannot be more than 30 days from today')
+        setIsSubmitting(false)
+        return
+      }
+
       const settings: Record<string, unknown> = {}
       
       if (formData.targetAudience && formData.targetAudience.trim()) {
@@ -294,7 +312,8 @@ export default function EditCampaignPage() {
       
     } catch (error) {
       console.error('Error updating campaign:', error)
-      toast.error('Failed to update campaign. Please try again.')
+      const errorMessage = error instanceof Error ? error.message : 'Failed to update campaign. Please try again.'
+      toast.error(errorMessage)
     } finally {
       setIsSubmitting(false)
     }
@@ -366,6 +385,12 @@ export default function EditCampaignPage() {
                   value={formData.startDate}
                   onChange={(e) => setFormData({ ...formData, startDate: e.target.value })}
                   className="bg-white/60 border-gray-200/60 hover:border-gray-300/80 focus:border-green-500 focus:ring-2 focus:ring-green-500/20 shadow-sm transition-all"
+                  min={new Date().toISOString().split('T')[0]}
+                  max={(() => {
+                    const maxDate = new Date()
+                    maxDate.setDate(maxDate.getDate() + 30)
+                    return maxDate.toISOString().split('T')[0]
+                  })()}
                   required
                 />
               </div>
@@ -381,6 +406,12 @@ export default function EditCampaignPage() {
                   value={formData.endDate}
                   onChange={(e) => setFormData({ ...formData, endDate: e.target.value })}
                   className="bg-white/60 border-gray-200/60 hover:border-gray-300/80 focus:border-green-500 focus:ring-2 focus:ring-green-500/20 shadow-sm transition-all"
+                  min={formData.startDate || new Date().toISOString().split('T')[0]}
+                  max={(() => {
+                    const maxDate = new Date()
+                    maxDate.setDate(maxDate.getDate() + 30)
+                    return maxDate.toISOString().split('T')[0]
+                  })()}
                   required
                 />
               </div>

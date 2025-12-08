@@ -389,6 +389,8 @@ export interface SocialAccount {
   accessToken?: string; // Encrypted
   refreshToken?: string; // Encrypted
   expiresAt?: Date;
+  tokenHealthStatus?: 'healthy' | 'expiring_soon' | 'expired' | 'needs_reconnection'; // Token health status
+  lastHealthCheckAt?: Date; // Last time token health was validated
   webhookUrl?: string; // Webhook URL for platforms that support webhooks
   loginType?: 'instagram_business_login' | 'facebook_login'; // Login method used (for Instagram: Business Login vs Facebook Login)
   facebookPageId?: string; // Facebook Page ID (for Instagram accounts connected via Facebook)

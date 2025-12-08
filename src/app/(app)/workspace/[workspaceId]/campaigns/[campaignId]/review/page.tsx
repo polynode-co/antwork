@@ -1,6 +1,6 @@
 'use client'
 
-import React from 'react'
+import React, { useCallback } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useAuth } from '@/components/auth/auth-context'
@@ -47,7 +47,7 @@ import {
 } from '@/lib/platforms/client'
 import Image from 'next/image'
 import { Image as ImageIcon, X as XIcon,   Play, Plus, Upload, Send, Check, Eye, CheckCircle } from 'lucide-react'
-import { CampaignPostsSidebar } from '@/components/workspace/campaign-posts-sidebar'
+import { useCampaignSidebar } from '@/components/workspace/campaign-sidebar-provider'
 import { MediaSelectionDialog } from '@/components/forms/posts/media-selection-dialog'
 import { Calendar as CalendarComponent } from '@/components/ui/calendar'
 import { BulkActionConfirmationDialog } from '@/components/ui/bulk-action-confirmation-dialog'
@@ -602,6 +602,7 @@ export default function CampaignReviewPage() {
   const { campaigns, scheduledPosts, refreshPosts, refreshData, currentWorkspace, campaignsLoading } = useWorkspace()
   const { user } = useAuth()
   const { socialAccounts } = useSocialAccounts()
+  const { setSidebarProps } = useCampaignSidebar()
   
   const [selectedPosts, setSelectedPosts] = React.useState<Set<string>>(new Set())
   // Track review decisions: 'approve', 'draft', or 'discard'
@@ -2714,7 +2715,7 @@ export default function CampaignReviewPage() {
   }
 
   // Bulk operations
-  const handleApproveAll = () => {
+  const handleApproveAll = useCallback(() => {
     const pendingPosts = reviewPosts.filter(post => !reviewDecisions.has(post.id))
     if (pendingPosts.length === 0) {
       toast.info('No pending posts to approve')
@@ -2722,7 +2723,7 @@ export default function CampaignReviewPage() {
     }
     
     setBulkActionDialog({ open: true, action: 'approve', count: pendingPosts.length })
-  }
+  }, [reviewPosts, reviewDecisions])
 
   const confirmApproveAll = () => {
     const pendingPosts = reviewPosts.filter(post => !reviewDecisions.has(post.id))
@@ -2745,7 +2746,7 @@ export default function CampaignReviewPage() {
     setCurrentView('summary')
   }
 
-  const handleDiscardAll = () => {
+  const handleDiscardAll = useCallback(() => {
     const pendingPosts = reviewPosts.filter(post => !reviewDecisions.has(post.id))
     if (pendingPosts.length === 0) {
       toast.info('No pending posts to discard')
@@ -2753,7 +2754,7 @@ export default function CampaignReviewPage() {
     }
     
     setBulkActionDialog({ open: true, action: 'discard', count: pendingPosts.length })
-  }
+  }, [reviewPosts, reviewDecisions])
 
   const confirmDiscardAll = () => {
     const pendingPosts = reviewPosts.filter(post => !reviewDecisions.has(post.id))
@@ -2785,7 +2786,7 @@ export default function CampaignReviewPage() {
     setCurrentView('summary')
   }
 
-  const handleClearAll = () => {
+  const handleClearAll = useCallback(() => {
     const postsWithDecisions = reviewPosts.filter(post => reviewDecisions.has(post.id))
     
     if (postsWithDecisions.length === 0) {
@@ -2794,7 +2795,7 @@ export default function CampaignReviewPage() {
     }
     
     setBulkActionDialog({ open: true, action: 'clear', count: postsWithDecisions.length })
-  }
+  }, [reviewPosts, reviewDecisions])
 
   const confirmClearAll = () => {
     const postsWithDecisions = reviewPosts.filter(post => reviewDecisions.has(post.id))
@@ -2874,7 +2875,7 @@ export default function CampaignReviewPage() {
   }, [reviewPosts, reviewDecisions, draftPosts.length, socialAccounts])
 
   // Add empty draft post
-  const handleAddPost = async () => {
+  const handleAddPost = useCallback(async () => {
     if (!user || !campaign) return
 
     try {
@@ -2933,7 +2934,7 @@ export default function CampaignReviewPage() {
       console.error('Error adding post:', error)
       toast.error('Failed to add post')
     }
-  }
+  }, [user, campaign, reviewPosts, workspaceId, campaignId, setSelectedPostId, refreshPosts])
 
 
 
@@ -3181,26 +3182,79 @@ export default function CampaignReviewPage() {
 
 
   // Handle sidebar post selection
-  const handlePostSelect = (postId: string | null) => {
+  const handlePostSelect = React.useCallback((postId: string | null) => {
     setSelectedPostId(postId)
     if (postId) {
       setCurrentView('post')
     }
-  }
+  }, [])
 
   // Handle calendar selection
-  const handleCalendarSelect = () => {
+  const handleCalendarSelect = React.useCallback(() => {
     setSelectedPostId(null)
     setCurrentView('calendar')
-  }
+  }, [])
 
   // Handle view change from sidebar
-  const handleViewChange = (view: 'summary' | 'calendar' | 'post') => {
+  const handleViewChange = React.useCallback((view: 'summary' | 'calendar' | 'post') => {
     setCurrentView(view)
     if (view === 'calendar') {
       setSelectedPostId(null)
     }
-  }
+  }, [])
+
+  // Update sidebar props whenever relevant state changes
+  React.useEffect(() => {
+    if (!campaign) {
+      setSidebarProps(null)
+      return
+    }
+
+    setSidebarProps({
+      posts: reviewPosts,
+      selectedPostId: selectedPostId,
+      onPostSelect: handlePostSelect,
+      onCalendarSelect: handleCalendarSelect,
+      showCalendar: true,
+      reviewDecisions: reviewDecisions,
+      title: 'Review & Approve',
+      subtitle: `${campaign?.name || 'Campaign'} • ${reviewPosts.length} posts`,
+      totalDraftPosts: draftPosts.length,
+      onBack: () => router.push(`/workspace/${workspaceId}/campaigns/${campaignId}`),
+      backLabel: 'Back to Campaign',
+      onApproveAll: handleApproveAll,
+      onDiscardAll: handleDiscardAll,
+      onClearAll: handleClearAll,
+      pendingPostsCount: pendingPostsCount,
+      postsWithDecisionsCount: postsWithDecisionsCount,
+      onAddPost: handleAddPost,
+      showNavigation: true,
+      currentView: currentView,
+      onViewChange: handleViewChange,
+      totalPublications: totalPublications,
+    })
+  }, [
+    campaign,
+    reviewPosts,
+    selectedPostId,
+    reviewDecisions,
+    draftPosts.length,
+    pendingPostsCount,
+    postsWithDecisionsCount,
+    totalPublications,
+    currentView,
+    setSidebarProps,
+    workspaceId,
+    campaignId,
+    router,
+    handleAddPost,
+    handleApproveAll,
+    handleDiscardAll,
+    handleClearAll,
+    handlePostSelect,
+    handleCalendarSelect,
+    handleViewChange,
+  ])
 
   // Early returns - must come AFTER all hooks to prevent hook count mismatch
   if (!campaign || !currentWorkspace) {
@@ -3259,34 +3313,7 @@ export default function CampaignReviewPage() {
   }
 
   return (
-    <div className="flex-1 overflow-hidden bg-white flex flex-col md:flex-row h-full">
-      {/* Sidebar - Always visible */}
-      <div className="w-full md:w-[320px] flex-shrink-0 h-full overflow-hidden">
-        <CampaignPostsSidebar
-          posts={reviewPosts}
-          selectedPostId={selectedPostId}
-          onPostSelect={handlePostSelect}
-          onCalendarSelect={handleCalendarSelect}
-          showCalendar={true}
-          reviewDecisions={reviewDecisions}
-          title="Review & Approve"
-          subtitle={`${campaign?.name || 'Campaign'} • ${reviewPosts.length} posts`}
-          totalDraftPosts={draftPosts.length}
-          onBack={() => router.push(`/workspace/${workspaceId}/campaigns/${campaignId}`)}
-          backLabel="Back to Campaign"
-          onApproveAll={handleApproveAll}
-          onDiscardAll={handleDiscardAll}
-          onClearAll={handleClearAll}
-          pendingPostsCount={pendingPostsCount}
-          postsWithDecisionsCount={postsWithDecisionsCount}
-          onAddPost={handleAddPost}
-          showNavigation={true}
-          currentView={currentView}
-          onViewChange={handleViewChange}
-          totalPublications={totalPublications}
-        />
-      </div>
-
+    <div className="flex-1 overflow-hidden bg-white h-full">
       {/* Main Content */}
       <div className="flex-1 overflow-auto h-full">
       <div className="max-w-7xl mx-auto px-6 md:px-8 pt-6 md:pt-8 pb-0">

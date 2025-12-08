@@ -19,7 +19,6 @@ import { Button } from '@/components/ui/button'
 import { PageHeader } from '@/components/ui/page-header'
 import { ScheduledPost, SocialAccount } from '@/types/database'
 import { toast } from 'sonner'
-import { FiltersSearch } from '@/components/ui/filters-search'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
 import { DeletePostConfirmationDialog } from '@/components/posts/dialogs/delete-post-confirmation-dialog'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
@@ -63,7 +62,6 @@ export default function PostsPage() {
   
   // State management
   const [viewMode, setViewMode] = React.useState<'publications' | 'posts'>('posts')
-  const [searchQuery, setSearchQuery] = React.useState('')
   const [statusTab, setStatusTab] = React.useState<'drafts' | 'scheduled' | 'published' | 'failed'>('published')
   const [statusFilter, setStatusFilter] = React.useState<string[]>(['published'])
   const [platformFilter, setPlatformFilter] = React.useState<string[]>([])
@@ -84,7 +82,6 @@ export default function PostsPage() {
 
   // Reset local state when workspace changes
   React.useEffect(() => {
-    setSearchQuery('')
     setStatusTab('published')
     setStatusFilter(['published'])
     setPlatformFilter([])
@@ -179,11 +176,6 @@ export default function PostsPage() {
     return allRows.filter(row => {
       const { post, platform, platformStatus } = row
       
-      // Search filter
-      if (searchQuery && !post.content.text.toLowerCase().includes(searchQuery.toLowerCase())) {
-        return false
-      }
-
       // Status filter - always applied since we have tabs
       if (statusFilter.length > 0) {
         let matchesStatus = false
@@ -229,7 +221,7 @@ export default function PostsPage() {
 
       return true
     })
-  }, [allRows, searchQuery, statusFilter, platformFilter, campaignFilter, viewMode])
+  }, [allRows, statusFilter, platformFilter, campaignFilter, viewMode])
 
   // Sort rows
   const sortedRows = React.useMemo(() => {
@@ -321,7 +313,7 @@ export default function PostsPage() {
   // Reset to page 1 when filters change or rows per page changes
   React.useEffect(() => {
     setCurrentPage(1)
-  }, [searchQuery, statusFilter, platformFilter, campaignFilter, sortBy, sortOrder, rowsPerPage])
+  }, [statusFilter, platformFilter, campaignFilter, sortBy, sortOrder, rowsPerPage])
 
   const handlePreviewClick = (row: PostPlatformRow & { platformAccounts?: Array<{ platform: string; account: SocialAccount | null }> }, e: React.MouseEvent) => {
     e.stopPropagation()
@@ -337,11 +329,6 @@ export default function PostsPage() {
       const platformAccounts = getPostPlatformAccounts(row.post, socialAccounts)
       setMobilePreviewPlatformAccounts(platformAccounts)
     }
-  }
-
-  const handleViewPost = (post: ScheduledPost, e: React.MouseEvent) => {
-    e.stopPropagation()
-    router.push(`/workspace/${workspaceId}/posts/${post.id}`)
   }
 
   const handleEditPost = (post: ScheduledPost) => {
@@ -455,50 +442,8 @@ export default function PostsPage() {
           </TooltipProvider>
         </div>
 
-        {/* Filters and Search */}
-        <FiltersSearch
-          searchPlaceholder="Search publications by content..."
-          searchValue={searchQuery}
-          onSearchChange={setSearchQuery}
-          platformFilter={{
-            options: [
-              { value: 'x', label: 'X (Twitter)' },
-              { value: 'linkedin', label: 'LinkedIn' },
-              { value: 'facebook', label: 'Facebook' },
-              { value: 'threads', label: 'Threads' },
-              { value: 'youtube', label: 'YouTube' },
-              { value: 'instagram', label: 'Instagram' },
-              { value: 'reddit', label: 'Reddit' },
-              { value: 'tiktok', label: 'TikTok' },
-              { value: 'pinterest', label: 'Pinterest' },
-            ],
-            selected: platformFilter,
-            onSelectionChange: setPlatformFilter,
-          }}
-          campaignFilter={{
-            options: workspaceCampaigns.map(c => ({ value: c.id, label: c.name })),
-            selected: campaignFilter,
-            onSelectionChange: setCampaignFilter,
-          }}
-          sortOptions={[
-            { value: 'date-desc', label: 'Date (Newest)' },
-            { value: 'date-asc', label: 'Date (Oldest)' },
-            { value: 'status-asc', label: 'Status (A-Z)' },
-            { value: 'status-desc', label: 'Status (Z-A)' },
-            { value: 'platform-asc', label: 'Platform (A-Z)' },
-            { value: 'platform-desc', label: 'Platform (Z-A)' },
-          ]}
-          sortValue={`${sortBy}-${sortOrder}`}
-          onSortChange={(value) => {
-            const [field, order] = value.split('-')
-            setSortBy(field as 'date' | 'status' | 'platform')
-            setSortOrder(order as 'asc' | 'desc')
-          }}
-          className="mb-6"
-        />
-
-        {/* Status Tabs */}
-        <div className="mb-6 flex items-center justify-between">
+        {/* Status Tabs with Filters */}
+        <div className="mb-6 flex items-center justify-between gap-4 flex-wrap">
           <Tabs value={statusTab} onValueChange={(value) => setStatusTab(value as 'drafts' | 'scheduled' | 'published' | 'failed')}>
             <TabsList className="bg-white border border-gray-300 w-full md:w-auto">
               <TabsTrigger 
@@ -554,6 +499,10 @@ export default function PostsPage() {
               onDeletePost={handleDeletePost}
               postPlatformCounts={postPlatformCounts}
               postColorMap={postColorMap}
+              platformFilter={platformFilter}
+              campaignFilter={campaignFilter}
+              onPlatformFilterChange={setPlatformFilter}
+              onCampaignFilterChange={setCampaignFilter}
             />
           ) : (
             <PostsTableView
@@ -564,26 +513,29 @@ export default function PostsPage() {
               sortOrder={sortOrder}
               onSortChange={handleSortChange}
               onPreviewClick={handlePreviewClick}
-              onViewPost={handleViewPost}
               onEditPost={handleEditPost}
               onDeletePost={handleDeletePost}
+              platformFilter={platformFilter}
+              campaignFilter={campaignFilter}
+              onPlatformFilterChange={setPlatformFilter}
+              onCampaignFilterChange={setCampaignFilter}
             />
           )
         ) : (
           <EmptyState
             icon={FileText}
             title={
-              searchQuery || statusFilter.length > 0 || platformFilter.length > 0 || campaignFilter.length > 0
+              statusFilter.length > 0 || platformFilter.length > 0 || campaignFilter.length > 0
                 ? 'No posts match your filters'
                 : 'No posts yet'
             }
             description={
-              searchQuery || statusFilter.length > 0 || platformFilter.length > 0 || campaignFilter.length > 0
-                ? 'Try adjusting your filters or search terms to find what you\'re looking for'
+              statusFilter.length > 0 || platformFilter.length > 0 || campaignFilter.length > 0
+                ? 'Try adjusting your filters to find what you\'re looking for'
                 : 'Create your first post to get started with scheduling and publishing content'
             }
             action={
-              !searchQuery && statusFilter.length === 0 && platformFilter.length === 0 && campaignFilter.length === 0
+              statusFilter.length === 0 && platformFilter.length === 0 && campaignFilter.length === 0
                 ? {
                     label: 'Create First Post',
                     onClick: () => router.push(`/workspace/${workspaceId}/compose`),

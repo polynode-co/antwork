@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useState, useEffect, useRef, useMemo } from 'react'
+import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useSearchParams } from 'next/navigation'
 import { useAuth } from '@/components/auth/auth-context'
@@ -19,8 +19,7 @@ import { DatabaseService } from '@/services/database-service'
 import { BrandDNA, BrandIdentity, TargetAudience, ContentGuidelines, BrandingInfo } from '@/types/database'
 import { UserProfileUpdate } from '@/types/user'
 import { toast } from 'sonner'
-import { Save, Globe, Building2, Heart, Users, FileText, Target, Briefcase, Tag, Lightbulb, Shield, Megaphone, Palette, X, Camera, Image as ImageIcon, User, Copy, Check, Brain, AlertCircle, CheckCircle2 } from 'lucide-react'
-import { FixedActionButton } from '@/components/ui/fixed-action-button'
+import { Globe, Building2, Heart, Users, FileText, Target, Briefcase, Tag, Lightbulb, Shield, Megaphone, Palette, X, Camera, Image as ImageIcon, User, Copy, Check, Brain, AlertCircle, CheckCircle2 } from 'lucide-react'
 import { BrandedLoading } from '@/components/ui/branded-loading'
 import { StorageService } from '@/services/storage-service'
 import Image from 'next/image'
@@ -216,7 +215,6 @@ export default function BrandProfilePage() {
   const searchParams = useSearchParams()
   const { user, userProfile, updateUserProfile, refreshUserProfile } = useAuth()
   
-  const [isSaving, setIsSaving] = useState(false)
   const [isLoading, setIsLoading] = useState(true)
   const [isFromOnboarding, setIsFromOnboarding] = useState(false)
   const [logoUrl, setLogoUrl] = useState<string | undefined>(undefined)
@@ -225,12 +223,14 @@ export default function BrandProfilePage() {
   const [shouldDeleteLogo, setShouldDeleteLogo] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [initialBrandDna, setInitialBrandDna] = useState<BrandDNA | null>(null)
-  const [initialLogoUrl, setInitialLogoUrl] = useState<string | undefined>(undefined)
-  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false)
+  const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle')
   const [websiteError, setWebsiteError] = useState<string | null>(null)
   const websiteValidationTimeoutRef = useRef<NodeJS.Timeout | null>(null)
   const hasShownPrepopulatedToast = useRef(false)
   const justSaved = useRef(false)
+  const autosaveTimeoutRef = useRef<NodeJS.Timeout | null>(null)
+  const isInitialLoad = useRef(true)
+  const handleSaveRef = useRef<(() => Promise<void>) | null>(null)
   const [brandDna, setBrandDna] = useState<BrandDNA>({
     workspaceId: '',
     brandIdentity: {},
@@ -561,9 +561,6 @@ export default function BrandProfilePage() {
         if (loadedDna.brandIdentity?.branding?.logo) {
           setLogoUrl(loadedDna.brandIdentity.branding.logo)
           setLogoPreview(loadedDna.brandIdentity.branding.logo)
-          setInitialLogoUrl(loadedDna.brandIdentity.branding.logo)
-        } else {
-          setInitialLogoUrl(undefined)
         }
 
         // Store initial state for change detection (use the loaded DNA)
@@ -601,9 +598,10 @@ export default function BrandProfilePage() {
           hasShownPrepopulatedToast.current = true
         }
         
-        // Always start with no unsaved changes on page load
-        // Save button will only appear after user makes manual changes
-        setHasUnsavedChanges(false)
+        // Mark initial load as complete after a short delay to prevent autosave on load
+        setTimeout(() => {
+          isInitialLoad.current = false
+        }, 1000)
       } catch (error) {
         console.error('Error loading brand profile:', error)
         toast.error('Failed to load brand DNA')
@@ -628,6 +626,27 @@ export default function BrandProfilePage() {
     }
   }, [currentWorkspace])
 
+  // Autosave trigger function with debouncing (defined early so helper functions can use it)
+  const triggerAutosave = useCallback(() => {
+    // Skip autosave on initial load
+    if (isInitialLoad.current) return
+    
+    // Clear existing timeout
+    if (autosaveTimeoutRef.current) {
+      clearTimeout(autosaveTimeoutRef.current)
+    }
+    
+    // Set save status to saving
+    setSaveStatus('saving')
+    
+    // Debounce autosave by 1.5 seconds
+    autosaveTimeoutRef.current = setTimeout(() => {
+      if (handleSaveRef.current) {
+        handleSaveRef.current()
+      }
+    }, 1500)
+  }, [])
+
   // Helper function to update brand identity fields
   const updateBrandIdentity = (field: keyof BrandIdentity, value: BrandIdentity[keyof BrandIdentity]) => {
     setBrandDna(prev => ({
@@ -637,7 +656,7 @@ export default function BrandProfilePage() {
       [field]: value
       }
     }))
-    setHasUnsavedChanges(true)
+    triggerAutosave()
   }
 
   // Helper function to update content guidelines fields
@@ -649,7 +668,7 @@ export default function BrandProfilePage() {
         [field]: value
       }
     }))
-    setHasUnsavedChanges(true)
+    triggerAutosave()
   }
 
   // Helper function to update branding (colors, fonts, typography)
@@ -661,7 +680,7 @@ export default function BrandProfilePage() {
         branding: updater(prev.brandIdentity?.branding)
       }
     }))
-    setHasUnsavedChanges(true)
+    triggerAutosave()
   }
 
   // Handle change for brand identity and content guidelines fields
@@ -695,86 +714,18 @@ export default function BrandProfilePage() {
     }
   }
 
-  // Check for unsaved changes whenever brand DNA, logo, or file selection changes
+  // Autosave effect - triggers when form data changes
   useEffect(() => {
-    if (!initialBrandDna) return
+    if (!initialBrandDna || isInitialLoad.current) return
     
-    // Skip change detection if we just saved (prevent false positives)
+    // Skip autosave if we just saved (prevent false positives)
     if (justSaved.current) {
       return
     }
 
-    // Helper to normalize data for comparison (remove undefined, empty arrays, etc.)
-    const normalizeForComparison = (obj: unknown): string => {
-      if (!obj || typeof obj !== 'object') return JSON.stringify(null)
-      
-      const normalized: Record<string, unknown> = {}
-      for (const [key, value] of Object.entries(obj)) {
-        // Skip undefined, null, empty strings, and empty arrays
-        if (value === undefined || value === null || value === '') continue
-        if (Array.isArray(value) && value.length === 0) continue
-        
-        // Normalize arrays by sorting them for consistent comparison
-        if (Array.isArray(value)) {
-          normalized[key] = [...value].sort()
-        } else if (typeof value === 'string') {
-          // Trim strings for comparison
-          normalized[key] = value.trim()
-        } else {
-          normalized[key] = value
-        }
-      }
-      
-      // Sort keys for consistent comparison
-      const sortedKeys = Object.keys(normalized).sort()
-      const sortedObj: Record<string, unknown> = {}
-      for (const key of sortedKeys) {
-        sortedObj[key] = normalized[key]
-      }
-      
-      return JSON.stringify(sortedObj)
-    }
-
-    // Check if brand identity has changed
-    const brandIdentityChanged = normalizeForComparison(brandDna.brandIdentity) !== normalizeForComparison(initialBrandDna.brandIdentity)
-
-    // Normalize form data for comparison (convert arrays to strings for comparison)
-    const normalizeFormData = (data: TargetAudienceFormData | ContentGuidelinesFormData) => {
-      const normalized: Record<string, unknown> = {}
-      for (const [key, value] of Object.entries(data)) {
-        if (Array.isArray(value)) {
-          normalized[key] = value.length > 0 ? value.join(', ') : ''
-        } else {
-          normalized[key] = value || ''
-        }
-      }
-      return normalized
-    }
-
-    // Check if audience fields have changed
-    const currentAudienceData = {
-      ...normalizeFormData(targetAudienceFormData),
-      favoritePlatforms: targetAudienceFormData.platforms.length > 0 ? targetAudienceFormData.platforms.join(', ') : '',
-      decisionStyle: targetAudienceFormData.decisionStyles.length > 0 ? targetAudienceFormData.decisionStyles.join(', ') : '',
-      brandPerception: targetAudienceFormData.brandPerceptions.length > 0 ? targetAudienceFormData.brandPerceptions.join(', ') : ''
-    }
-    const audienceChanged = normalizeForComparison(currentAudienceData) !== normalizeForComparison(initialBrandDna.targetAudience || {})
-
-    // Check if content guidelines fields have changed
-    const currentContentGuidelinesData = {
-      ...normalizeFormData(contentGuidelinesFormData),
-      formats: contentGuidelinesFormData.contentFormats.length > 0 ? contentGuidelinesFormData.contentFormats.join(', ') : '',
-      contentThemes: contentGuidelinesFormData.contentThemes.length > 0 ? contentGuidelinesFormData.contentThemes.join(', ') : ''
-    }
-    const contentGuidelinesChanged = normalizeForComparison(currentContentGuidelinesData) !== normalizeForComparison(initialBrandDna.contentGuidelines || {})
-
-    // Check if logo has changed
-    const logoChanged = (logoPreview !== null && logoPreview !== initialLogoUrl) || 
-                       (selectedFile !== null) || 
-                       (shouldDeleteLogo && initialLogoUrl !== undefined)
-
-    setHasUnsavedChanges(brandIdentityChanged || audienceChanged || contentGuidelinesChanged || logoChanged)
-  }, [brandDna, logoPreview, selectedFile, shouldDeleteLogo, initialBrandDna, initialLogoUrl, targetAudienceFormData, contentGuidelinesFormData])
+    // Trigger autosave when form data changes
+    triggerAutosave()
+  }, [brandDna, logoPreview, selectedFile, shouldDeleteLogo, targetAudienceFormData, contentGuidelinesFormData, triggerAutosave, initialBrandDna])
 
   // Handler for industry dropdown
   const handleIndustryChange = (value: string) => {
@@ -866,14 +817,25 @@ export default function BrandProfilePage() {
     const reader = new FileReader()
     reader.onloadend = () => {
       setLogoPreview(reader.result as string)
+      // Trigger autosave after logo is selected
+      triggerAutosave()
     }
     reader.readAsDataURL(file)
   }
 
-  const handleSave = async () => {
+  // Cleanup autosave timeout on unmount
+  useEffect(() => {
+    return () => {
+      if (autosaveTimeoutRef.current) {
+        clearTimeout(autosaveTimeoutRef.current)
+      }
+    }
+  }, [])
+
+  const handleSave = useCallback(async () => {
     if (!currentWorkspace) return
 
-    setIsSaving(true)
+    setSaveStatus('saving')
     try {
       // Handle logo upload/removal
       if (shouldDeleteLogo && logoUrl) {
@@ -951,7 +913,7 @@ export default function BrandProfilePage() {
           if (error) {
             setWebsiteError(error);
             toast.error(error);
-            setIsSaving(false);
+            setSaveStatus('error');
             return;
           }
           // Ensure it's normalized (no https:// prefix)
@@ -1068,7 +1030,11 @@ export default function BrandProfilePage() {
       setBrandDna(savedBrandDna)
       setInitialBrandDna(savedBrandDna)
       
-      toast.success('Brand DNA saved successfully!')
+      setSaveStatus('saved')
+      // Reset saved status after 2 seconds
+      setTimeout(() => {
+        setSaveStatus('idle')
+      }, 2000)
       
       // If coming from onboarding, complete the onboarding flow
       // Note: onboardingCompleted may already be true if set during payment setup,
@@ -1109,23 +1075,18 @@ export default function BrandProfilePage() {
       
       // Update logo state to reflect saved changes
       if (logoPreview) {
-        setInitialLogoUrl(logoPreview)
         setLogoUrl(logoPreview)
       } else if (shouldDeleteLogo) {
-        setInitialLogoUrl(undefined)
         setLogoUrl(undefined)
       }
       
-      // Reset file selection state and unsaved changes flag
+      // Reset file selection state
       setSelectedFile(null)
       setShouldDeleteLogo(false)
       setIsFromOnboarding(false)
       
       // Set flag to prevent reload effect from running after refreshData
       justSaved.current = true
-      
-      // Reset unsaved changes flag - must be after state updates
-      setHasUnsavedChanges(false)
       
       // Refresh workspace data to update logo in context (after all state updates)
       await refreshData()
@@ -1137,11 +1098,19 @@ export default function BrandProfilePage() {
       }, 100)
     } catch (error) {
       console.error('Error saving brand profile:', error)
+      setSaveStatus('error')
       toast.error('Failed to save brand DNA')
-    } finally {
-      setIsSaving(false)
+      // Reset error status after 3 seconds
+      setTimeout(() => {
+        setSaveStatus('idle')
+      }, 3000)
     }
-  }
+  }, [currentWorkspace, brandDna, selectedValues, targetAudienceFormData, contentGuidelinesFormData, logoUrl, logoPreview, selectedFile, shouldDeleteLogo, isFromOnboarding, user, userProfile, updateUserProfile, refreshUserProfile, refreshData])
+
+  // Store handleSave in ref so triggerAutosave can call it
+  useEffect(() => {
+    handleSaveRef.current = handleSave
+  }, [handleSave])
 
   if (!currentWorkspace || isLoading) {
     return <BrandedLoading variant="inline" />
@@ -1601,7 +1570,7 @@ export default function BrandProfilePage() {
                                     delete next[key];
                                     return next;
                                   });
-                                  setHasUnsavedChanges(true);
+                                  triggerAutosave();
                                 }}
                                 className="p-1 rounded-md hover:bg-red-50 transition-colors group"
                               >
@@ -1625,7 +1594,7 @@ export default function BrandProfilePage() {
                                       },
                                     },
                                   }));
-                                  setHasUnsavedChanges(true);
+                                  triggerAutosave();
                                 }
                               }}
                               onAdd={(fontName) => {
@@ -1639,7 +1608,7 @@ export default function BrandProfilePage() {
                                     },
                                   },
                                 }));
-                                setHasUnsavedChanges(true);
+                                triggerAutosave();
                                 setTypographyInputs(prev => {
                                   const next = { ...prev };
                                   delete next[key];
@@ -1788,7 +1757,7 @@ export default function BrandProfilePage() {
               data={targetAudienceFormData}
               onChange={(data) => {
                 setTargetAudienceFormData(data)
-                setHasUnsavedChanges(true)
+                triggerAutosave()
               }}
               showFullForm={true}
             />
@@ -1800,7 +1769,7 @@ export default function BrandProfilePage() {
               data={contentGuidelinesFormData}
               onChange={(data) => {
                 setContentGuidelinesFormData(data)
-                setHasUnsavedChanges(true)
+                triggerAutosave()
               }}
               showFullForm={true}
               showCampaignFields={false}
@@ -1810,18 +1779,37 @@ export default function BrandProfilePage() {
         </Tabs>
       </div>
 
-        {/* Fixed Save Button - Bottom Right (appears only when there are unsaved changes) */}
-        {hasUnsavedChanges && (
-          <FixedActionButton
-            onClick={handleSave}
-            disabled={isSaving}
-            loading={isSaving}
-            icon={<Save className="h-6 w-6" />}
-            title="Save brand DNA changes"
-          >
-            {isSaving ? 'Saving...' : 'Save Changes'}
-          </FixedActionButton>
-        )}
+      {/* Autosave Status Indicator */}
+      {saveStatus !== 'idle' && (
+        <div className="fixed bottom-6 right-6 z-50">
+          <div className={`flex items-center gap-2 px-4 py-2.5 rounded-lg shadow-lg border-2 transition-all ${
+            saveStatus === 'saving' 
+              ? 'bg-blue-50 border-blue-200 text-blue-700' 
+              : saveStatus === 'saved'
+              ? 'bg-green-50 border-green-200 text-green-700'
+              : 'bg-red-50 border-red-200 text-red-700'
+          }`}>
+            {saveStatus === 'saving' && (
+              <>
+                <div className="w-4 h-4 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" />
+                <span className="text-sm font-medium">Saving...</span>
+              </>
+            )}
+            {saveStatus === 'saved' && (
+              <>
+                <CheckCircle2 className="w-4 h-4" />
+                <span className="text-sm font-medium">Saved</span>
+              </>
+            )}
+            {saveStatus === 'error' && (
+              <>
+                <AlertCircle className="w-4 h-4" />
+                <span className="text-sm font-medium">Save failed</span>
+              </>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   )
 }
