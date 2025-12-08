@@ -116,6 +116,34 @@ export async function GET() {
             if (refreshResult.success) {
               refreshResults.refreshed++;
               console.log(`✓ Successfully refreshed token for ${account.accountName} (${account.platform})`);
+              
+              // Re-fetch account to get updated token and re-validate
+              const updatedAccountDoc = await adminDb
+                .collection('social_accounts')
+                .doc(account.id)
+                .get();
+              
+              if (updatedAccountDoc.exists) {
+                const updatedAccountData = updatedAccountDoc.data();
+                const updatedAccount: SocialAccount = {
+                  id: updatedAccountDoc.id,
+                  ...updatedAccountData,
+                  connectedAt: updatedAccountData?.connectedAt?.toDate(),
+                  lastSyncAt: updatedAccountData?.lastSyncAt?.toDate(),
+                  expiresAt: updatedAccountData?.expiresAt?.toDate(),
+                  lastHealthCheckAt: updatedAccountData?.lastHealthCheckAt?.toDate(),
+                } as SocialAccount;
+                
+                // Re-validate the refreshed token
+                const { checkAccountHealth } = await import('@/lib/services/connection-health-service');
+                const revalidation = await checkAccountHealth(updatedAccount);
+                
+                if (revalidation.isHealthy) {
+                  console.log(`✓ Confirmed refreshed token is valid for ${account.accountName} (${account.platform})`);
+                } else {
+                  console.warn(`⚠ Refreshed token still failing validation for ${account.accountName} (${account.platform}): ${revalidation.error}`);
+                }
+              }
             } else {
               refreshResults.failed++;
               console.warn(`✗ Failed to refresh token for ${account.accountName} (${account.platform}): ${refreshResult.error}`);

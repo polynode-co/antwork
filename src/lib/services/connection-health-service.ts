@@ -91,12 +91,18 @@ async function validateTokenWithAPI(account: SocialAccount): Promise<boolean> {
       }
       
       case 'tiktok': {
-        // Get user info
-        const response = await fetch('https://open.tiktokapis.com/v2/user/info/', {
-          headers: {
-            'Authorization': `Bearer ${account.accessToken}`,
-          },
-        });
+        // Get user info - TikTok requires fields parameter
+        // Using minimal fields for validation
+        const fields = ['open_id'].join(',');
+        const response = await fetch(
+          `https://open.tiktokapis.com/v2/user/info/?fields=${encodeURIComponent(fields)}`,
+          {
+            method: 'GET',
+            headers: {
+              'Authorization': `Bearer ${account.accessToken}`,
+            },
+          }
+        );
         return response.ok;
       }
       

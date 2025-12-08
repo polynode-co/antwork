@@ -328,22 +328,20 @@ npm run build
 npm test
 ```
 
-### Production Deployment
+### Deployment Workflow
 
-1. **Set up infrastructure:**
-   ```bash
-   cd deployment/terraform/dev
-   terraform init
-   terraform plan
-   terraform apply
-   ```
+The application uses a three-environment deployment strategy:
+- **dev**: Auto-deploys on `dev` branch pushes
+- **stg**: Auto-deploys on `main` branch merges  
+- **prd**: Manual trigger only (after staging validation)
 
-2. **Deploy to GCP:**
-   ```bash
-   # Build and deploy
-   npm run build
-   # Deploy using your CI/CD pipeline
-   ```
+**📖 For detailed deployment instructions, see [DEPLOYMENT.md](docs/DEPLOYMENT.md)**
+
+This includes:
+- Step-by-step production deployment process
+- Manual trigger instructions (Cloud Build UI and gcloud CLI)
+- Troubleshooting guide
+- Rollback procedures
 
 ## 📚 Available Scripts
 
@@ -418,6 +416,7 @@ npm test
 
 ## 📚 Additional Documentation
 
+- **DEPLOYMENT.md** - Complete deployment workflow and production deployment guide
 - **LINKEDIN_SETUP_GUIDE.md** - Detailed LinkedIn OAuth setup with company page access
 - **IMPLEMENTATION_SUMMARY.md** - Technical implementation details
 - **firestore.rules** - Database security rules
