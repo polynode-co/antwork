@@ -232,47 +232,122 @@ export async function GET(request: NextRequest) {
     // Calculate expiration time (use long-lived token expiration)
     const expiresAt = admin.firestore.Timestamp.fromDate(new Date(Date.now() + longLivedExpiresIn * 1000));
 
-    // Check if user has any pages to manage
+    // The /me/accounts endpoint returns ONLY the pages the user selected during Facebook's OAuth flow
+    // Facebook handles page selection in their OAuth screen, so we save all returned pages directly
+    const isOnboarding = stateData.onboarding || false;
+    
+    // If no pages were returned, redirect with error
     if (pages.length === 0) {
-      throw new Error('No Facebook pages found. Please ensure you have pages to manage and try again.');
+      const redirectUrl = isOnboarding
+        ? `${process.env.APP_URL}/onboarding?error=no_facebook_pages`
+        : `${process.env.APP_URL}/workspace/${workspaceId}/socials?error=no_facebook_pages`;
+      return NextResponse.redirect(redirectUrl);
     }
 
-    // Prepare accounts array for selection page
-    const accounts = pages.map((page: { id: string | number; name: string; access_token: string; picture?: { data?: { url?: string }; url?: string } }) => ({
-      id: String(page.id), // Ensure ID is always a string
-      name: page.name,
-      handle: page.name,
-      type: 'page',
-      accessToken: page.access_token,
-      profileImageUrl: page.picture?.data?.url || page.picture?.url || null,
-    }));
+    // Check account limit before saving
+    const existingFacebookAccounts = await adminDb.collection('social_accounts')
+      .where('workspaceId', '==', workspaceId)
+      .where('ownerId', '==', userId)
+      .where('platform', '==', 'facebook')
+      .where('isActive', '==', true)
+      .get();
 
-    // Generate a unique session ID for storing temporary OAuth data
-    const sessionId = `facebook_${Date.now()}_${Math.random().toString(36).substring(2, 15)}`;
+    const existingAccountIds = new Set(existingFacebookAccounts.docs.map(doc => String(doc.data().accountId)));
+    const newPagesCount = pages.filter((page: { id: string | number }) => !existingAccountIds.has(String(page.id))).length;
 
-    // Store OAuth data temporarily in Firestore (expires in 10 minutes)
-    const sessionData = {
-      platform: 'facebook',
-      userId,
-      workspaceId,
-      accessToken: longLivedToken,
-      expiresAt,
-      expiresIn: longLivedExpiresIn,
-      accounts,
-      appScopedUserId: appScopedUserId || null, // Store app-scoped user ID for data deletion matching
-      onboarding: stateData.onboarding || false,
-      createdAt: admin.firestore.FieldValue.serverTimestamp(),
-      expiresAtTimestamp: admin.firestore.Timestamp.fromDate(new Date(Date.now() + 10 * 60 * 1000)), // 10 minutes
-    };
+    if (newPagesCount > 0) {
+      // Check total active social accounts
+      const allAccountsSnapshot = await adminDb
+        .collection('social_accounts')
+        .where('ownerId', '==', userId)
+        .where('isActive', '==', true)
+        .get();
+      
+      const currentCount = allAccountsSnapshot.size;
+      
+      // Get user's plan to determine limit
+      const userDoc = await adminDb.collection('users').doc(userId).get();
+      const userData = userDoc.data();
+      const plan = (userData?.plan as 'starter' | 'growth' | 'business' | 'agency') || 'starter';
+      const onboardingCompleted = Boolean(userData?.onboardingCompleted) || Boolean(userData?.paymentMethodCollected);
+      
+      const PLAN_LIMITS = {
+        starter: 5,
+        growth: 15,
+        business: 100,
+        agency: 500,
+      };
+      
+      const limit = onboardingCompleted ? PLAN_LIMITS[plan] : 5;
+      
+      if (currentCount + newPagesCount > limit) {
+        const redirectUrl = isOnboarding
+          ? `${process.env.APP_URL}/onboarding?error=account_limit_reached`
+          : `${process.env.APP_URL}/workspace/${workspaceId}/socials?error=account_limit_reached`;
+        return NextResponse.redirect(redirectUrl);
+      }
+    }
 
-    await adminDb.collection('oauth_sessions').doc(sessionId).set(sessionData);
+    // Save all selected pages directly to Firestore
+    for (const page of pages) {
+      const pageId = String(page.id);
+      const pageName = page.name;
+      const pageAccessToken = page.access_token;
+      const pageProfileImage = page.picture?.data?.url || page.picture?.url || null;
 
-    // Redirect to account selection page (onboarding or workspace)
-    const isOnboarding = stateData.onboarding || false;
-    const redirectPath = isOnboarding
-      ? `/onboarding/socials/facebook/select?sessionId=${sessionId}`
-      : `/workspace/${workspaceId}/socials/facebook/select?sessionId=${sessionId}`;
-    return NextResponse.redirect(`${process.env.APP_URL}${redirectPath}`);
+      // Check if page already exists
+      const existingPageQuery = await adminDb.collection('social_accounts')
+        .where('workspaceId', '==', workspaceId)
+        .where('ownerId', '==', userId)
+        .where('platform', '==', 'facebook')
+        .where('accountId', '==', pageId)
+        .limit(1)
+        .get();
+
+      const accountData = {
+        accountName: pageName,
+        accountHandle: pageName,
+        accountType: 'page',
+        profileImageUrl: pageProfileImage,
+        isActive: true,
+        lastSyncAt: admin.firestore.FieldValue.serverTimestamp(),
+        accessToken: pageAccessToken,
+        expiresAt,
+        tokenHealthStatus: 'healthy',
+        mainAccessToken: longLivedToken,
+        appScopedUserId: appScopedUserId,
+      };
+
+      if (!existingPageQuery.empty) {
+        // Update existing page
+        await adminDb.collection('social_accounts').doc(existingPageQuery.docs[0].id).update({
+          ...accountData,
+          connectedAt: admin.firestore.FieldValue.serverTimestamp(),
+        });
+      } else {
+        // Create new page
+        await adminDb.collection('social_accounts').add({
+          workspaceId,
+          ownerId: userId,
+          platform: 'facebook',
+          accountId: pageId,
+          ...accountData,
+          connectedAt: admin.firestore.FieldValue.serverTimestamp(),
+        });
+      }
+    }
+
+    // Update workspace settings to mark Facebook as connected
+    await adminDb.collection('workspaces').doc(workspaceId).update({
+      'settings.socialMediaConnections.facebook': true,
+      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+    });
+
+    // Redirect directly to success page (no selection page needed)
+    const redirectUrl = isOnboarding
+      ? `${process.env.APP_URL}/onboarding?success=facebook_connected`
+      : `${process.env.APP_URL}/workspace/${workspaceId}/socials?success=facebook_connected`;
+    return NextResponse.redirect(redirectUrl);
   } catch (error) {
     console.error('Error in Facebook OAuth callback:', error);
     // Try to extract workspaceId from state for better error redirect
