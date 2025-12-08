@@ -9,7 +9,6 @@ import {
   Edit,
   Trash2,
   Eye,
-  ExternalLink,
   X,
   ArrowUp,
   ArrowDown,
@@ -35,7 +34,6 @@ import {
   PostPlatformRow,
   getPlatformLogo,
   getPlatformDisplayName,
-  getPublishedUrl,
   getDateDisplay,
   isVideoUrl,
   getPostPlatformAccounts
@@ -431,7 +429,6 @@ export function PublicationsTable({
                 }
                 
                 const rowKey = `${post.id}-${platform}-${account?.id || 'no-account'}`
-                const publishedUrl = getPublishedUrl(post, platform, account)
                 
                 return (
                   <TableRow 
@@ -584,22 +581,6 @@ export function PublicationsTable({
                         >
                           <Eye className="h-4 w-4" />
                         </Button>
-
-                        {/* Live Post URL */}
-                        {publishedUrl && (
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-green-50 hover:text-green-600 rounded-md"
-                            onClick={(e) => {
-                              e.stopPropagation()
-                              window.open(publishedUrl, '_blank')
-                            }}
-                            title="View Live Post"
-                          >
-                            <ExternalLink className="h-4 w-4" />
-                          </Button>
-                        )}
 
                         {/* Edit Post */}
                         <Tooltip>

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import Stripe from 'stripe';
 import { SubscriptionService } from '@/services/subscription-service';
 import { getPlanFromPriceId } from '@/lib/stripe-price-ids';
+import { StripeCustomerService } from '@/services/stripe-customer-service';
 
 export async function POST(request: NextRequest) {
   try {
@@ -72,97 +73,68 @@ export async function POST(request: NextRequest) {
     }
 
     let stripeCustomerId: string | null = null;
-    console.log('🔍 Initial customerId (Firebase UID):', customerId);
+    console.log('🔍 Initial customerId:', customerId);
 
     // Check if customerId is actually a Stripe customer ID (starts with 'cus_')
     if (customerId && customerId.startsWith('cus_')) {
-      stripeCustomerId = customerId;
+      // If a Stripe customer ID was provided, verify it exists and is not deleted
       try {
-        // Verify the customer actually exists in Stripe
-        const existingCustomer = await stripe.customers.retrieve(stripeCustomerId!);
+        const existingCustomer = await stripe.customers.retrieve(customerId);
         if (existingCustomer.deleted) {
-          console.log('⚠️ Customer was deleted, will create new one:', stripeCustomerId);
-          stripeCustomerId = null; // Force creation of new customer
+          console.log('⚠️ Customer was deleted, will search/create new one:', customerId);
+          // Fall through to use centralized service with Firebase UID if available
         } else {
-          console.log('✅ Found existing Stripe customer:', stripeCustomerId);
-          // Update metadata to ensure Firebase UID is set
-          try {
-            await stripe.customers.update(stripeCustomerId!, {
-              metadata: {
-                firebase_uid: customerId,
-                user_id: customerId,
-                ...metadata
-              }
-            });
-            console.log('✅ Updated existing customer metadata:', stripeCustomerId);
-          } catch (updateError) {
-            console.error('❌ Error updating customer metadata:', updateError);
-          }
-        }
-      } catch {
-        console.log('⚠️ Customer not found in Stripe, will create new one:', stripeCustomerId);
-        stripeCustomerId = null; // Force creation of new customer
-      }
-    } else {
-      console.log('🔍 customerId is Firebase UID, will search/create Stripe customer');
-    }
-
-    // If no Stripe customer ID yet, search by email or create new
-    if (!stripeCustomerId) {
-      try {
-        // First, try to find existing customer by email to avoid duplicates
-        if (userEmail) {
-          const existingCustomers = await stripe.customers.list({
-            email: userEmail,
-            limit: 1
-          });
+          stripeCustomerId = customerId;
+          console.log('✅ Using provided Stripe customer ID:', stripeCustomerId);
           
-          if (existingCustomers.data.length > 0) {
-            const existingCustomer = existingCustomers.data[0];
-            console.log('✅ Found existing customer by email:', existingCustomer.id);
-            stripeCustomerId = existingCustomer.id;
-            
-            // Note: We don't cancel existing subscriptions here - Stripe will handle upgrades/downgrades
-            // through the checkout process. When checkout completes, the webhook will update the subscription.
-            // For upgrades/downgrades, Stripe typically updates the existing subscription rather than creating a duplicate.
-            
-            // Update metadata to ensure Firebase UID is set
-            try {
-              await stripe.customers.update(stripeCustomerId!, {
+          // Update metadata, preserving existing firebase_uid if present
+          try {
+            const customer = existingCustomer as Stripe.Customer;
+            if (stripeCustomerId) {
+              await stripe.customers.update(stripeCustomerId, {
                 metadata: {
-                  firebase_uid: customerId,
-                  user_id: customerId,
+                  // Preserve existing firebase_uid and user_id if they exist
+                  ...(customer.metadata?.firebase_uid && { firebase_uid: customer.metadata.firebase_uid }),
+                  ...(customer.metadata?.user_id && { user_id: customer.metadata.user_id }),
+                  // Preserve other existing metadata
+                  ...customer.metadata,
+                  // Override with new metadata
                   is_business: isBusiness ? 'true' : 'false',
                   ...metadata
                 }
               });
               console.log('✅ Updated existing customer metadata:', stripeCustomerId);
-            } catch (updateError) {
-              console.error('❌ Error updating customer metadata:', updateError);
             }
+          } catch (updateError) {
+            console.error('❌ Error updating customer metadata:', updateError);
           }
         }
-        
-        // If still no customer found, create a new one
-        if (!stripeCustomerId) {
-          const customer = await stripe.customers.create({
-            email: userEmail,
-            name: userName,
-            metadata: {
-              firebase_uid: customerId, // Store Firebase UID for reference
-              user_id: customerId, // Alternative key for compatibility
-              is_business: isBusiness ? 'true' : 'false',
-              ...metadata
-            }
-          });
-          stripeCustomerId = customer.id;
-          console.log('✅ Created new Stripe customer:', stripeCustomerId);
-          console.log('🔍 Customer metadata:', customer.metadata);
-        }
+      } catch {
+        console.log('⚠️ Customer not found in Stripe, will search/create new one:', customerId);
+        // Fall through to use centralized service
+      }
+    }
+
+    // If no valid Stripe customer ID yet, use centralized service to get or create one
+    // This handles: Firebase UID lookup, email search, and creation with idempotency
+    if (!stripeCustomerId && customerId && userEmail) {
+      try {
+        // Use centralized service to get or create customer
+        // customerId here is the Firebase UID
+        stripeCustomerId = await StripeCustomerService.getOrCreateStripeCustomer(stripe, {
+          userId: customerId,
+          userEmail,
+          userName,
+          metadata: {
+            is_business: isBusiness ? 'true' : 'false',
+            ...metadata
+          }
+        });
+        console.log('✅ Retrieved/created Stripe customer via centralized service:', stripeCustomerId);
       } catch (customerError) {
-        console.error('❌ Error creating Stripe customer:', customerError);
+        console.error('❌ Error getting/creating Stripe customer:', customerError);
         return NextResponse.json(
-          { error: 'Failed to create customer' },
+          { error: 'Failed to get or create customer' },
           { status: 500 }
         );
       }

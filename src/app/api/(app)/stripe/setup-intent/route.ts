@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import Stripe from 'stripe';
-import { adminAuth, adminDb } from '@/lib/firebase-admin';
+import { adminAuth } from '@/lib/firebase-admin';
+import { StripeCustomerService } from '@/services/stripe-customer-service';
 
 export async function POST(request: NextRequest) {
   try {
@@ -39,29 +40,15 @@ export async function POST(request: NextRequest) {
       apiVersion: '2025-07-30.basil',
     });
 
-    // Check if user already has a Stripe customer ID
-    const userDoc = await adminDb.collection('users').doc(userId).get();
-    const userData = userDoc.data();
-    
-    let customerId = userData?.stripeCustomerId;
-    
-    // Create or retrieve Stripe customer
-    if (!customerId) {
-      const customer = await stripe.customers.create({
-        email: userEmail,
-        metadata: {
-          firebase_uid: userId,
-          user_id: userId,
-        },
-      });
-      customerId = customer.id;
-      
-      // Save the customer ID to Firestore
-      await adminDb.collection('users').doc(userId).update({
-        stripeCustomerId: customerId,
-        updatedAt: new Date(),
-      });
-    }
+    // Get or create Stripe customer using centralized service
+    // This prevents duplicates by checking Firestore first, then Stripe by email
+    const customerId = await StripeCustomerService.getOrCreateStripeCustomer(stripe, {
+      userId,
+      userEmail: userEmail || '',
+      metadata: {
+        // Add any additional metadata here if needed
+      }
+    });
 
     // Create a SetupIntent for collecting payment method
     const setupIntent = await stripe.setupIntents.create({

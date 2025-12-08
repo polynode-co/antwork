@@ -10,7 +10,6 @@ import {
   Edit,
   Trash2,
   Eye,
-  ExternalLink,
   CheckCircle,
   XCircle,
   ArrowUp,
@@ -38,7 +37,6 @@ import {
   getPlatformStatus,
   getPlatformLogo,
   getPlatformDisplayName,
-  getPublishedUrl,
   getDateDisplay,
   getCreatedDateDisplay,
   isVideoUrl,
@@ -446,6 +444,17 @@ export function PostsTableView({
                   </TableCell>
                 </TableRow>
               ))
+            ) : rows.length === 0 ? (
+              // Empty state when no rows match filters
+              <TableRow>
+                <TableCell colSpan={8} className="px-5 py-12 text-center">
+                  <div className="flex flex-col items-center justify-center gap-2">
+                    <FileText className="h-12 w-12 text-gray-300" />
+                    <p className="text-sm font-medium text-gray-700">No posts match your filters</p>
+                    <p className="text-xs text-gray-500">Try adjusting your filters to find what you&apos;re looking for</p>
+                  </div>
+                </TableCell>
+              </TableRow>
             ) : (
               rows.map((row) => {
                 const { post, platformAccounts } = row
@@ -453,7 +462,6 @@ export function PostsTableView({
                 
                 // Get the first platform/account for preview
                 const firstPlatform = platformAccounts[0]
-                const publishedUrl = firstPlatform ? getPublishedUrl(post, firstPlatform.platform, firstPlatform.account) : null
                 
                 return (
                   <TableRow 
@@ -638,22 +646,6 @@ export function PostsTableView({
                             title="Preview Post"
                           >
                             <Eye className="h-4 w-4" />
-                          </Button>
-                        )}
-
-                        {/* Live Post URL */}
-                        {publishedUrl && (
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-green-50 hover:text-green-600 rounded-md"
-                            onClick={(e) => {
-                              e.stopPropagation()
-                              window.open(publishedUrl, '_blank')
-                            }}
-                            title="View Live Post"
-                          >
-                            <ExternalLink className="h-4 w-4" />
                           </Button>
                         )}
 

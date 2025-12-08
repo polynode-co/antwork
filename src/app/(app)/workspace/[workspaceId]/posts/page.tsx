@@ -6,7 +6,6 @@ import { useWorkspace } from '@/contexts/workspace-context'
 import { useAuth } from '@/components/auth/auth-context'
 import { 
   FileText,
-  Info,
   Plus,
   RefreshCw
 } from 'lucide-react'
@@ -21,7 +20,6 @@ import { ScheduledPost, SocialAccount } from '@/types/database'
 import { toast } from 'sonner'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
 import { DeletePostConfirmationDialog } from '@/components/posts/dialogs/delete-post-confirmation-dialog'
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import {
   Pagination,
   PaginationContent,
@@ -40,12 +38,10 @@ import {
 } from '@/components/ui/select'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { cn } from '@/lib/utils'
-import { PublicationsTable } from '@/components/posts/tables/publications-table'
 import { PostsTableView } from '@/components/posts/tables/posts-table-view'
 import { 
   PostPlatformRow,
   getPostPlatformAccounts,
-  getPlatformStatus,
   getPostOverallStatus
 } from '@/components/posts/shared/table-utils'
 
@@ -61,7 +57,6 @@ export default function PostsPage() {
   const { socialAccounts } = useSocialAccounts()
   
   // State management
-  const [viewMode, setViewMode] = React.useState<'publications' | 'posts'>('posts')
   const [statusTab, setStatusTab] = React.useState<'drafts' | 'scheduled' | 'published' | 'failed'>('published')
   const [statusFilter, setStatusFilter] = React.useState<string[]>(['published'])
   const [platformFilter, setPlatformFilter] = React.useState<string[]>([])
@@ -105,26 +100,6 @@ export default function PostsPage() {
   const workspaceCampaigns = campaigns.filter(c => c.workspaceId === workspaceId)
   const workspacePosts = scheduledPosts.filter(p => p.workspaceId === workspaceId)
 
-  // Expand posts into rows (one per platform/account) - for publications view
-  const expandedRows = React.useMemo(() => {
-    const rows: PostPlatformRow[] = []
-    
-    workspacePosts.forEach(post => {
-      const platformAccounts = getPostPlatformAccounts(post, socialAccounts)
-      
-      platformAccounts.forEach(({ platform, account }) => {
-        const platformStatus = getPlatformStatus(post, platform)
-        rows.push({
-          post,
-          platform,
-          account,
-          platformStatus
-        })
-      })
-    })
-    
-    return rows
-  }, [workspacePosts, socialAccounts])
 
   // Content pieces rows (one per post) - for posts view
   const contentPiecesRows = React.useMemo(() => {
@@ -143,38 +118,27 @@ export default function PostsPage() {
     })
   }, [workspacePosts, socialAccounts])
 
-  // Select rows based on view mode
+  // Always use posts view (content pieces)
   const allRows = React.useMemo(() => {
-    return viewMode === 'publications' ? expandedRows : contentPiecesRows
-  }, [viewMode, expandedRows, contentPiecesRows])
+    return contentPiecesRows
+  }, [contentPiecesRows])
 
-  // Calculate stats based on view mode
+  // Calculate stats for posts view
   const stats = React.useMemo(() => {
-    if (viewMode === 'publications') {
-      // Platform-specific counts
-      return {
-        total: expandedRows.length,
-        drafts: expandedRows.filter(row => row.platformStatus === 'draft').length,
-        scheduled: expandedRows.filter(row => row.platformStatus === 'scheduled').length,
-        published: expandedRows.filter(row => row.platformStatus === 'success').length,
-        failed: expandedRows.filter(row => row.platformStatus === 'failed').length,
-      }
-    } else {
-      // Content pieces counts
-      return {
-        total: contentPiecesRows.length,
-        drafts: contentPiecesRows.filter(row => row.platformStatus === 'draft').length,
-        scheduled: contentPiecesRows.filter(row => row.platformStatus === 'scheduled').length,
-        published: contentPiecesRows.filter(row => row.platformStatus === 'success').length,
-        failed: contentPiecesRows.filter(row => row.platformStatus === 'failed').length,
-      }
+    // Content pieces counts
+    return {
+      total: contentPiecesRows.length,
+      drafts: contentPiecesRows.filter(row => row.platformStatus === 'draft').length,
+      scheduled: contentPiecesRows.filter(row => row.platformStatus === 'scheduled').length,
+      published: contentPiecesRows.filter(row => row.platformStatus === 'success').length,
+      failed: contentPiecesRows.filter(row => row.platformStatus === 'failed').length,
     }
-  }, [viewMode, expandedRows, contentPiecesRows])
+  }, [contentPiecesRows])
 
   // Filter rows
   const filteredRows = React.useMemo(() => {
     return allRows.filter(row => {
-      const { post, platform, platformStatus } = row
+      const { post, platformStatus } = row
       
       // Status filter - always applied since we have tabs
       if (statusFilter.length > 0) {
@@ -197,21 +161,15 @@ export default function PostsPage() {
         if (!matchesStatus) return false
       }
 
-      // Platform filter - for publications view, check platform; for posts view, check if post has any matching platform
+      // Platform filter - for posts view, check if post has any matching platform
       if (platformFilter.length > 0) {
-        if (viewMode === 'publications') {
-          if (!platformFilter.includes(platform)) {
-            return false
-          }
-        } else {
-          // For posts view, check if post has any of the filtered platforms
-          const postRow = row as PostRowWithPlatforms
-          const postPlatforms = postRow.platformAccounts || []
-          const hasMatchingPlatform = postPlatforms.some((pa: { platform: string }) => 
-            platformFilter.includes(pa.platform)
-          )
-          if (!hasMatchingPlatform) return false
-        }
+        // For posts view, check if post has any of the filtered platforms
+        const postRow = row as PostRowWithPlatforms
+        const postPlatforms = postRow.platformAccounts || []
+        const hasMatchingPlatform = postPlatforms.some((pa: { platform: string }) => 
+          platformFilter.includes(pa.platform)
+        )
+        if (!hasMatchingPlatform) return false
       }
 
       // Campaign filter
@@ -221,7 +179,7 @@ export default function PostsPage() {
 
       return true
     })
-  }, [allRows, statusFilter, platformFilter, campaignFilter, viewMode])
+  }, [allRows, statusFilter, platformFilter, campaignFilter])
 
   // Sort rows
   const sortedRows = React.useMemo(() => {
@@ -241,68 +199,21 @@ export default function PostsPage() {
           comparison = a.platformStatus.localeCompare(b.platformStatus)
           break
         case 'platform':
-          if (viewMode === 'publications') {
-            comparison = a.platform.localeCompare(b.platform)
-          } else {
-            // For posts view, compare by number of platforms
-            const rowA = a as PostRowWithPlatforms
-            const rowB = b as PostRowWithPlatforms
-            const platformsA = rowA.platformAccounts?.length || 0
-            const platformsB = rowB.platformAccounts?.length || 0
-            comparison = platformsA - platformsB
-          }
+          // For posts view, compare by number of platforms
+          const rowA = a as PostRowWithPlatforms
+          const rowB = b as PostRowWithPlatforms
+          const platformsA = rowA.platformAccounts?.length || 0
+          const platformsB = rowB.platformAccounts?.length || 0
+          comparison = platformsA - platformsB
           break
       }
       
       const result = sortOrder === 'asc' ? comparison : -comparison
       
-      // For publications view, if same post, sort by platform/account
-      if (viewMode === 'publications' && a.post.id === b.post.id && result === 0) {
-        const platformComparison = a.platform.localeCompare(b.platform)
-        if (platformComparison !== 0) {
-          return platformComparison
-        }
-        const accountA = a.account?.accountName || ''
-        const accountB = b.account?.accountName || ''
-        return accountA.localeCompare(accountB)
-      }
-      
       return result
     })
-  }, [filteredRows, sortBy, sortOrder, viewMode])
+  }, [filteredRows, sortBy, sortOrder])
 
-  // Count how many platforms/accounts each post has and assign colors (only for publications view)
-  const { postPlatformCounts, postColorMap } = React.useMemo(() => {
-    if (viewMode === 'posts') {
-      return { postPlatformCounts: new Map(), postColorMap: new Map() }
-    }
-    
-    const counts = new Map<string, number>()
-    const colorMap = new Map<string, string>()
-    const seenPostIds = new Set<string>()
-    
-    // Color palette for LEFT border only - alternating between yellow and dark blue
-    const colors = [
-      'border-l-yellow-400',
-      'border-l-blue-900',
-    ]
-    
-    let colorIndex = 0
-    
-    sortedRows.forEach(row => {
-      const postId = row.post.id
-      counts.set(postId, (counts.get(postId) || 0) + 1)
-      
-      // Assign a color to each unique post ID sequentially
-      if (!seenPostIds.has(postId)) {
-        seenPostIds.add(postId)
-        colorMap.set(postId, colors[colorIndex % colors.length])
-        colorIndex++
-      }
-    })
-    
-    return { postPlatformCounts: counts, postColorMap: colorMap }
-  }, [sortedRows, viewMode])
 
   // Pagination calculations
   const totalPages = Math.ceil(sortedRows.length / rowsPerPage)
@@ -397,12 +308,8 @@ export default function PostsPage() {
       <div className="max-w-[1600px] mx-auto py-6 md:py-8">
         {/* Header */}
         <PageHeader
-          title={viewMode === 'publications' ? 'Publications' : 'Posts'}
-          subtitle={
-            viewMode === 'publications' 
-              ? `Manage all platform publications across ${currentWorkspace.name}`
-              : `Manage all content pieces across ${currentWorkspace.name}`
-          }
+          title="Posts"
+          subtitle={`Manage all content pieces across ${currentWorkspace.name}`}
           icon={FileText}
           action={
             <CorporateButton 
@@ -413,34 +320,6 @@ export default function PostsPage() {
             </CorporateButton>
           }
         />
-
-        {/* View Mode Toggle */}
-        <div className="mb-6 flex items-center justify-between">
-          <Tabs value={viewMode} onValueChange={(value) => setViewMode(value as 'publications' | 'posts')} className="w-auto">
-            <TabsList className="bg-white border border-gray-300">
-              <TabsTrigger value="posts" className="data-[state=active]:bg-palette-navy data-[state=active]:text-white">
-                Posts
-              </TabsTrigger>
-              <TabsTrigger value="publications" className="data-[state=active]:bg-palette-navy data-[state=active]:text-white">
-                Publications
-              </TabsTrigger>
-            </TabsList>
-          </Tabs>
-          <TooltipProvider delayDuration={200}>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Info className="h-4 w-4 text-gray-400 hover:text-gray-600 cursor-help" />
-              </TooltipTrigger>
-              <TooltipContent className="bg-gray-800 text-white max-w-xs">
-                <p>
-                  {viewMode === 'publications' 
-                    ? 'Publications: Shows each platform publication separately. One post published to 3 platforms = 3 rows.'
-                    : 'Posts: Shows unique content pieces. One post published to 3 platforms = 1 row with platform badges.'}
-                </p>
-              </TooltipContent>
-            </Tooltip>
-          </TooltipProvider>
-        </div>
 
         {/* Status Tabs with Filters */}
         <div className="mb-6 flex items-center justify-between gap-4 flex-wrap">
@@ -484,64 +363,32 @@ export default function PostsPage() {
         </div>
 
         {/* Table */}
-        {(loading || campaignsLoading || sortedRows.length > 0) ? (
-          viewMode === 'publications' ? (
-            <PublicationsTable
-              rows={paginatedRows as PostPlatformRow[]}
-              campaigns={workspaceCampaigns}
-              socialAccounts={socialAccounts}
-              loading={loading || campaignsLoading}
-              sortBy={sortBy}
-              sortOrder={sortOrder}
-              onSortChange={handleSortChange}
-              onPreviewClick={handlePreviewClick}
-              onEditPost={handleEditPost}
-              onDeletePost={handleDeletePost}
-              postPlatformCounts={postPlatformCounts}
-              postColorMap={postColorMap}
-              platformFilter={platformFilter}
-              campaignFilter={campaignFilter}
-              onPlatformFilterChange={setPlatformFilter}
-              onCampaignFilterChange={setCampaignFilter}
-            />
-          ) : (
-            <PostsTableView
-              rows={paginatedRows as (PostPlatformRow & { platformAccounts: Array<{ platform: string; account: SocialAccount | null }> })[]}
-              campaigns={workspaceCampaigns}
-              loading={loading || campaignsLoading}
-              sortBy={sortBy}
-              sortOrder={sortOrder}
-              onSortChange={handleSortChange}
-              onPreviewClick={handlePreviewClick}
-              onEditPost={handleEditPost}
-              onDeletePost={handleDeletePost}
-              platformFilter={platformFilter}
-              campaignFilter={campaignFilter}
-              onPlatformFilterChange={setPlatformFilter}
-              onCampaignFilterChange={setCampaignFilter}
-            />
-          )
+        {/* Always show table if filters are applied, even if no matches - this keeps headers visible */}
+        {(loading || campaignsLoading || sortedRows.length > 0 || statusFilter.length > 0 || platformFilter.length > 0 || campaignFilter.length > 0) ? (
+          <PostsTableView
+            rows={paginatedRows as (PostPlatformRow & { platformAccounts: Array<{ platform: string; account: SocialAccount | null }> })[]}
+            campaigns={workspaceCampaigns}
+            loading={loading || campaignsLoading}
+            sortBy={sortBy}
+            sortOrder={sortOrder}
+            onSortChange={handleSortChange}
+            onPreviewClick={handlePreviewClick}
+            onEditPost={handleEditPost}
+            onDeletePost={handleDeletePost}
+            platformFilter={platformFilter}
+            campaignFilter={campaignFilter}
+            onPlatformFilterChange={setPlatformFilter}
+            onCampaignFilterChange={setCampaignFilter}
+          />
         ) : (
           <EmptyState
             icon={FileText}
-            title={
-              statusFilter.length > 0 || platformFilter.length > 0 || campaignFilter.length > 0
-                ? 'No posts match your filters'
-                : 'No posts yet'
-            }
-            description={
-              statusFilter.length > 0 || platformFilter.length > 0 || campaignFilter.length > 0
-                ? 'Try adjusting your filters to find what you\'re looking for'
-                : 'Create your first post to get started with scheduling and publishing content'
-            }
-            action={
-              statusFilter.length === 0 && platformFilter.length === 0 && campaignFilter.length === 0
-                ? {
-                    label: 'Create First Post',
-                    onClick: () => router.push(`/workspace/${workspaceId}/compose`),
-                  }
-                : undefined
-            }
+            title="No posts yet"
+            description="Create your first post to get started with scheduling and publishing content"
+            action={{
+              label: 'Create First Post',
+              onClick: () => router.push(`/workspace/${workspaceId}/compose`),
+            }}
           />
         )}
 

@@ -3,10 +3,12 @@
 import React from 'react'
 import Image from 'next/image'
 import { Button } from '@/components/ui/button'
-import { Sun, Moon } from 'lucide-react'
-import { SocialAccount } from '@/types/database'
+import { Sun, Moon, ExternalLink } from 'lucide-react'
+import { SocialAccount, ScheduledPost } from '@/types/database'
 import { getPlatformLogo } from '@/lib/platform-utils'
 import { usePreviewTheme } from './use-preview-theme'
+import { getPublishedUrl } from '@/components/posts/shared/table-utils'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 
 interface MobilePhoneFrameProps {
   children: React.ReactNode
@@ -17,6 +19,7 @@ interface MobilePhoneFrameProps {
   onPlatformChange?: (account: SocialAccount) => void
   hideSidebar?: boolean
   hideThemeToggle?: boolean
+  post?: ScheduledPost | null
 }
 
 export function MobilePhoneFrame({
@@ -27,7 +30,8 @@ export function MobilePhoneFrame({
   currentAccount,
   onPlatformChange,
   hideSidebar = false,
-  hideThemeToggle = false
+  hideThemeToggle = false,
+  post
 }: MobilePhoneFrameProps) {
   // Use internal theme management if toggleTheme prop is not provided
   const internalTheme = usePreviewTheme(currentAccount.platform)
@@ -126,36 +130,61 @@ export function MobilePhoneFrame({
       {hasRightSidebar && (
         <div className="flex flex-col gap-2 flex-shrink-0">
           {/* Platform switcher menu */}
-          <>
-            {selectedAccounts.map((acc) => {
-                const logoPath = getPlatformLogo(acc.platform)
-                const isActive = acc.id === currentAccount.id
-                return (
-                  <button
-                    key={acc.id}
-                    onClick={() => handlePlatformClick(acc)}
-                    className={`w-10 h-10 rounded-lg border-2 flex items-center justify-center transition-all ${
-                      isActive
-                        ? 'border-gray-900 bg-white shadow-lg scale-110'
-                        : 'border-gray-300 bg-white hover:border-gray-400 hover:shadow-md'
-                    }`}
-                    aria-label={`Switch to ${acc.platform}`}
-                  >
-                    {logoPath ? (
-                      <Image
-                        src={logoPath}
-                        alt={acc.platform}
-                        width={20}
-                        height={20}
-                        className="object-contain"
-                      />
-                    ) : (
-                      <span className="text-xs font-semibold">{acc.platform.charAt(0).toUpperCase()}</span>
-                    )}
-                  </button>
-                )
-              })}
-          </>
+          <TooltipProvider>
+            <>
+              {selectedAccounts.map((acc) => {
+                  const logoPath = getPlatformLogo(acc.platform)
+                  const isActive = acc.id === currentAccount.id
+                  const publishedUrl = post ? getPublishedUrl(post, acc.platform, acc) : null
+                  
+                  return (
+                    <div key={acc.id} className="relative">
+                      <button
+                        onClick={() => handlePlatformClick(acc)}
+                        className={`w-10 h-10 rounded-lg border-2 flex items-center justify-center transition-all ${
+                          isActive
+                            ? 'border-gray-900 bg-white shadow-lg scale-110'
+                            : 'border-gray-300 bg-white hover:border-gray-400 hover:shadow-md'
+                        }`}
+                        aria-label={`Switch to ${acc.platform}`}
+                      >
+                        {logoPath ? (
+                          <Image
+                            src={logoPath}
+                            alt={acc.platform}
+                            width={20}
+                            height={20}
+                            className="object-contain"
+                          />
+                        ) : (
+                          <span className="text-xs font-semibold">{acc.platform.charAt(0).toUpperCase()}</span>
+                        )}
+                      </button>
+                      {/* Live post link - positioned in upper right corner */}
+                      {publishedUrl && (
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                window.open(publishedUrl, '_blank')
+                              }}
+                              className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-md bg-white hover:bg-gray-50 text-black flex items-center justify-center transition-colors border border-gray-300 shadow-sm z-10"
+                              aria-label="View live post"
+                            >
+                              <ExternalLink className="h-3 w-3" />
+                            </button>
+                          </TooltipTrigger>
+                          <TooltipContent side="left" className="bg-gray-900 text-white text-xs">
+                            <p>View live post</p>
+                          </TooltipContent>
+                        </Tooltip>
+                      )}
+                    </div>
+                  )
+                })}
+            </>
+          </TooltipProvider>
         </div>
       )}
     </div>
