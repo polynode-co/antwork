@@ -1,0 +1,238 @@
+import { getAdminDb, admin } from '@/lib/firebase-admin';
+import type { SocialAccount } from '@/types/database';
+
+const adminDb = getAdminDb();
+
+/**
+ * Health check result
+ */
+export interface HealthCheckResult {
+  accountId: string;
+  platform: string;
+  accountName: string;
+  isHealthy: boolean;
+  tokenHealthStatus: 'healthy' | 'expiring_soon' | 'expired' | 'needs_reconnection';
+  error?: string;
+  lastSuccessfulCall?: Date;
+}
+
+/**
+ * Perform lightweight API call to validate token
+ * Each platform has a different endpoint for this
+ */
+async function validateTokenWithAPI(account: SocialAccount): Promise<boolean> {
+  if (!account.accessToken) {
+    return false;
+  }
+  
+  try {
+    switch (account.platform) {
+      case 'linkedin': {
+        // Get user profile
+        const response = await fetch('https://api.linkedin.com/v2/userinfo', {
+          headers: {
+            'Authorization': `Bearer ${account.accessToken}`,
+          },
+        });
+        return response.ok;
+      }
+      
+      case 'x': {
+        // Get authenticated user
+        const response = await fetch('https://api.x.com/2/users/me', {
+          headers: {
+            'Authorization': `Bearer ${account.accessToken}`,
+          },
+        });
+        return response.ok;
+      }
+      
+      case 'facebook': {
+        // Get user info
+        const response = await fetch(
+          `https://graph.facebook.com/v18.0/me?access_token=${account.accessToken}`,
+        );
+        return response.ok;
+      }
+      
+      case 'instagram': {
+        // Get user info
+        const response = await fetch(
+          `https://graph.instagram.com/me?fields=id,username&access_token=${account.accessToken}`,
+        );
+        return response.ok;
+      }
+      
+      case 'threads': {
+        // Get user profile
+        const response = await fetch(
+          `https://graph.threads.net/v1.0/${account.accountId}?access_token=${account.accessToken}`,
+        );
+        return response.ok;
+      }
+      
+      case 'youtube': {
+        // Get channel info
+        const response = await fetch(
+          `https://www.googleapis.com/youtube/v3/channels?part=id&mine=true&access_token=${account.accessToken}`,
+        );
+        return response.ok;
+      }
+      
+      case 'reddit': {
+        // Get user info
+        const response = await fetch('https://oauth.reddit.com/api/v1/me', {
+          headers: {
+            'Authorization': `Bearer ${account.accessToken}`,
+            'User-Agent': `${process.env.NEXT_PUBLIC_APP_NAME || 'Antwork'}/1.0`,
+          },
+        });
+        return response.ok;
+      }
+      
+      case 'tiktok': {
+        // Get user info
+        const response = await fetch('https://open.tiktokapis.com/v2/user/info/', {
+          headers: {
+            'Authorization': `Bearer ${account.accessToken}`,
+          },
+        });
+        return response.ok;
+      }
+      
+      case 'pinterest': {
+        // Get user info
+        const apiBaseUrl = process.env.PINTEREST_USE_SANDBOX === 'true' 
+          ? 'https://api-sandbox.pinterest.com'
+          : 'https://api.pinterest.com';
+        const response = await fetch(`${apiBaseUrl}/v5/user_account`, {
+          headers: {
+            'Authorization': `Bearer ${account.accessToken}`,
+          },
+        });
+        return response.ok;
+      }
+      
+      default:
+        console.warn(`No health check endpoint defined for platform: ${account.platform}`);
+        return true; // Assume healthy if we don't know how to check
+    }
+  } catch (error) {
+    console.error(`Error validating token for ${account.platform} account ${account.accountName}:`, error);
+    return false;
+  }
+}
+
+/**
+ * Check health of a single account
+ */
+export async function checkAccountHealth(account: SocialAccount): Promise<HealthCheckResult> {
+  const result: HealthCheckResult = {
+    accountId: account.id,
+    platform: account.platform,
+    accountName: account.accountName,
+    isHealthy: false,
+    tokenHealthStatus: 'needs_reconnection',
+  };
+  
+  // Check if account has access token
+  if (!account.accessToken) {
+    result.error = 'No access token found';
+    result.tokenHealthStatus = 'needs_reconnection';
+    return result;
+  }
+  
+  // Validate token with API call
+  const isValid = await validateTokenWithAPI(account);
+  
+  if (!isValid) {
+    result.error = 'Token validation failed';
+    result.tokenHealthStatus = 'expired';
+    return result;
+  }
+  
+  // Check expiration - required field
+  if (!account.expiresAt) {
+    result.tokenHealthStatus = 'needs_reconnection';
+    result.error = 'Token expiration date is missing';
+    return result;
+  }
+  
+  const expiresAt = account.expiresAt instanceof Date 
+    ? account.expiresAt 
+    : (account.expiresAt as { toDate: () => Date }).toDate();
+  
+  const daysUntilExpiry = (expiresAt.getTime() - Date.now()) / (24 * 60 * 60 * 1000);
+  
+  if (expiresAt <= new Date()) {
+    result.tokenHealthStatus = 'expired';
+    result.error = 'Token has expired';
+    return result;
+  } else if (daysUntilExpiry <= 7) {
+    result.tokenHealthStatus = 'expiring_soon';
+  } else {
+    result.tokenHealthStatus = 'healthy';
+  }
+  
+  result.isHealthy = true;
+  result.lastSuccessfulCall = new Date();
+  
+  return result;
+}
+
+/**
+ * Check health of all active accounts
+ */
+export async function checkAllAccountsHealth(): Promise<{
+  total: number;
+  healthy: number;
+  unhealthy: number;
+  results: HealthCheckResult[];
+}> {
+  const accountsSnapshot = await adminDb
+    .collection('social_accounts')
+    .where('isActive', '==', true)
+    .get();
+  
+  const accounts: SocialAccount[] = accountsSnapshot.docs.map(doc => {
+    const data = doc.data();
+    return {
+      id: doc.id,
+      ...data,
+      connectedAt: data.connectedAt?.toDate(),
+      lastSyncAt: data.lastSyncAt?.toDate(),
+      expiresAt: data.expiresAt?.toDate(),
+      lastHealthCheckAt: data.lastHealthCheckAt?.toDate(),
+    } as SocialAccount;
+  });
+  
+  const results: HealthCheckResult[] = [];
+  let healthy = 0;
+  let unhealthy = 0;
+  
+  for (const account of accounts) {
+    const healthCheck = await checkAccountHealth(account);
+    results.push(healthCheck);
+    
+    // Update account with health status
+    const accountRef = adminDb.collection('social_accounts').doc(account.id);
+    await accountRef.update({
+      tokenHealthStatus: healthCheck.tokenHealthStatus,
+      lastHealthCheckAt: admin.firestore.FieldValue.serverTimestamp(),
+      isActive: healthCheck.isHealthy ? account.isActive : false, // Mark inactive if unhealthy
+    });
+    
+    if (healthCheck.isHealthy) {
+      healthy++;
+    } else {
+      unhealthy++;
+    }
+  }
+  
+  return {
+    total: accounts.length,
+    healthy,
+    unhealthy,
+    results,
+  };
+}

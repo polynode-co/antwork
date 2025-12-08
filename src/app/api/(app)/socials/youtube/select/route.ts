@@ -175,6 +175,13 @@ export async function POST(request: NextRequest) {
         .limit(1)
         .get();
 
+      // YouTube access tokens expire in 1 hour, but refresh tokens don't expire
+      // Since we have auto-refresh, set expiresAt to a long time (1 year) for tracking
+      // The actual access token will be refreshed automatically before it expires
+      const accountExpiresAt = refreshToken
+        ? admin.firestore.Timestamp.fromDate(new Date(Date.now() + 365 * 24 * 60 * 60 * 1000)) // 1 year
+        : (expiresAt || admin.firestore.Timestamp.fromDate(new Date(Date.now() + 3600 * 1000))) // 1 hour default
+
       const accountData: Record<string, unknown> = {
         workspaceId,
         accountName: account.name,
@@ -185,11 +192,9 @@ export async function POST(request: NextRequest) {
         lastSyncAt: admin.firestore.FieldValue.serverTimestamp(),
         accessToken,
         refreshToken: refreshToken || null,
+        expiresAt: accountExpiresAt,
+        tokenHealthStatus: 'healthy',
       };
-
-      if (expiresAt) {
-        accountData.expiresAt = expiresAt;
-      }
 
       if (!existingAccounts.empty) {
         // Update existing account

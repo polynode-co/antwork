@@ -19,6 +19,8 @@ interface PlatformSelectorProps {
   isContentEmpty?: boolean
   contentFormats?: string[] // Content formats like ['Text-only', 'Text+Image']
   allowWrap?: boolean // Allow wrapping into multiple rows instead of horizontal scroll
+  excludePlatforms?: string[] // Platforms to exclude from the list (e.g., ['tiktok', 'youtube'])
+  alwaysSelectable?: boolean // If true, all platforms are always selectable regardless of media requirements
 }
 
 export function PlatformSelector({
@@ -30,6 +32,8 @@ export function PlatformSelector({
   isContentEmpty = false,
   contentFormats = [],
   allowWrap = false,
+  excludePlatforms = [],
+  alwaysSelectable = false,
 }: PlatformSelectorProps) {
   const { user } = useAuth()
   const { currentWorkspace } = useWorkspace()
@@ -105,6 +109,11 @@ export function PlatformSelector({
   const hasTextImageFormat = contentFormats.includes('Text+Image') || contentFormats.some(f => f.toLowerCase().includes('image'))
 
   const isPlatformDisabled = (platform: string): { disabled: boolean; reason?: string } => {
+    // If alwaysSelectable is true, all platforms are always selectable
+    if (alwaysSelectable) {
+      return { disabled: false }
+    }
+
     // If content is empty, disable all platforms
     if (isContentEmpty) {
       return {
@@ -158,7 +167,14 @@ export function PlatformSelector({
     )
   }
 
-  if (socialAccounts.length === 0) {
+  // Filter out excluded platforms
+  const filteredAccounts = socialAccounts.filter(account => {
+    if (excludePlatforms.length === 0) return true
+    const platformLower = account.platform.toLowerCase()
+    return !excludePlatforms.some(excluded => excluded.toLowerCase() === platformLower)
+  })
+
+  if (filteredAccounts.length === 0) {
     return (
       <div className="text-sm text-gray-500 text-center py-4">
         No social accounts connected.{' '}
@@ -190,7 +206,7 @@ export function PlatformSelector({
 
   return (
     <div className={containerClass}>
-      {socialAccounts.map((account) => {
+      {filteredAccounts.map((account) => {
         const isSelected = selectedPlatforms.includes(account.id)
         const { disabled, reason } = isPlatformDisabled(account.platform)
         

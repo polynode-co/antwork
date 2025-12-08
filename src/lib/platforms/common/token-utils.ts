@@ -1,35 +1,94 @@
 import type { SocialAccount } from '@/types/database';
 
 /**
+ * Get platform-specific token expiration buffer time in minutes
+ */
+export function getTokenExpirationBuffer(platform: string): number {
+  switch (platform) {
+    case 'tiktok':
+      return 60; // 1 hour buffer (tokens expire in 24 hours)
+    case 'x':
+      return 90; // 90 minutes buffer (tokens expire in 2 hours, checked via lastSyncAt)
+    case 'youtube':
+      return 45; // 45 minutes buffer (tokens expire in 1 hour, checked via lastSyncAt)
+    case 'reddit':
+      return 20 * 60; // 20 hours buffer (tokens expire in 24 hours, checked via lastSyncAt)
+    case 'instagram':
+      return 7 * 24 * 60; // 7 days buffer (tokens expire in 60 days)
+    case 'threads':
+      return 7 * 24 * 60; // 7 days buffer (tokens expire in 60 days)
+    default:
+      return 5; // Default 5 minutes buffer
+  }
+}
+
+/**
  * Helper function to check if a token is expired or about to expire
  * Returns true if token needs refresh (within buffer time)
- * For TikTok, uses a longer buffer (1 hour) since tokens expire in 24 hours
+ * Uses platform-specific buffer times for better accuracy
+ * 
+ * Requires expiresAt to be set - throws error if missing
  */
-export function isTokenExpired(account: SocialAccount, bufferMinutes: number = 5): boolean {
+export function isTokenExpired(account: SocialAccount, bufferMinutes?: number): boolean {
   if (!account.expiresAt) {
-    // No expiration date - if we have refresh token, assume we can refresh
-    return !!account.refreshToken;
+    throw new Error(`Token expiration date (expiresAt) is required for ${account.platform} account ${account.accountName}`);
   }
   
-  // Handle both Date and Firestore Timestamp types
-  let expiresAt: Date;
-  if (account.expiresAt instanceof Date) {
-    expiresAt = account.expiresAt;
-  } else if (account.expiresAt && typeof account.expiresAt === 'object' && 'toDate' in account.expiresAt) {
-    // Firestore Timestamp
-    expiresAt = (account.expiresAt as { toDate: () => Date }).toDate();
-  } else {
-    // Unknown type, assume expired if we have refresh token
-    return !!account.refreshToken;
-  }
+  // Convert Firestore Timestamp to Date if needed
+  const expiresAt = account.expiresAt instanceof Date 
+    ? account.expiresAt 
+    : (account.expiresAt as { toDate: () => Date }).toDate();
   
-  // For TikTok, use 1 hour buffer since access tokens expire in 24 hours
-  // This ensures we refresh proactively before expiration
-  const effectiveBuffer = account.platform === 'tiktok' ? 60 : bufferMinutes;
+  // Use platform-specific buffer if not provided
+  const effectiveBuffer = bufferMinutes ?? getTokenExpirationBuffer(account.platform);
   
   // Refresh if token expires within buffer time
   const bufferTime = new Date(Date.now() + effectiveBuffer * 60 * 1000);
   return expiresAt <= bufferTime;
+}
+
+/**
+ * Get token health status based on expiration
+ * Uses tokenHealthStatus if available, otherwise calculates from expiresAt
+ * 
+ * Requires expiresAt to be set - throws error if missing
+ */
+export function getTokenHealthStatus(account: SocialAccount): 'healthy' | 'expiring_soon' | 'expired' | 'needs_reconnection' {
+  // Use existing tokenHealthStatus if available
+  if (account.tokenHealthStatus) {
+    return account.tokenHealthStatus;
+  }
+  
+  if (!account.accessToken) {
+    return 'needs_reconnection';
+  }
+  
+  if (!account.expiresAt) {
+    throw new Error(`Token expiration date (expiresAt) is required for ${account.platform} account ${account.accountName}`);
+  }
+  
+  // Convert Firestore Timestamp to Date if needed
+  const expiresAt = account.expiresAt instanceof Date 
+    ? account.expiresAt 
+    : (account.expiresAt as { toDate: () => Date }).toDate();
+  
+  const now = new Date();
+  const daysUntilExpiry = (expiresAt.getTime() - now.getTime()) / (24 * 60 * 60 * 1000);
+  
+  if (expiresAt <= now) {
+    // Already expired
+    if (account.platform === 'instagram' || account.platform === 'threads') {
+      // Can't refresh expired tokens for these platforms
+      return 'needs_reconnection';
+    }
+    return account.refreshToken ? 'expired' : 'needs_reconnection';
+  }
+  
+  if (daysUntilExpiry <= 7) {
+    return 'expiring_soon';
+  }
+  
+  return 'healthy';
 }
 
 /**

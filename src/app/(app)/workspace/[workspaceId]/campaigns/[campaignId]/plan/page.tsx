@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useCallback } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { useAuth } from '@/components/auth/auth-context'
@@ -39,7 +39,7 @@ import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 import { FixedActionButton } from '@/components/ui/fixed-action-button'
-import { CampaignPostsSidebar } from '@/components/workspace/campaign-posts-sidebar'
+import { useCampaignSidebar } from '@/components/workspace/campaign-sidebar-provider'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -334,6 +334,9 @@ export default function CampaignPlanPage() {
   const [bulkActionDialog, setBulkActionDialog] = React.useState<{ open: boolean; action: 'approve' | 'discard' | 'clear'; count: number }>({ open: false, action: 'approve', count: 0 })
   const autosaveTimeoutRef = React.useRef<NodeJS.Timeout | null>(null)
   const lastSavedStateRef = React.useRef<string>('')
+  
+  // Get campaign sidebar context
+  const { setSidebarProps } = useCampaignSidebar()
   
   // Get connected social accounts
   const { socialAccounts: allSocialAccounts } = useSocialAccounts()
@@ -788,14 +791,14 @@ export default function CampaignPlanPage() {
   }, [plan, postDecisions])
 
   // Navigation handler that checks for unsaved changes
-  const handleNavigation = (url: string) => {
+  const handleNavigation = useCallback((url: string) => {
     if (hasUnsavedChanges) {
       setPendingNavigation(url)
       setShowUnsavedChangesDialog(true)
     } else {
       router.push(url)
     }
-  }
+  }, [hasUnsavedChanges, router])
 
   const handleSaveAndNavigate = async () => {
     try {
@@ -929,7 +932,7 @@ export default function CampaignPlanPage() {
   }
 
   // Bulk operations
-  const handleApproveAll = () => {
+  const handleApproveAll = useCallback(() => {
     if (!plan) return
     
     const pendingPosts = plan.posts
@@ -942,7 +945,7 @@ export default function CampaignPlanPage() {
     }
     
     setBulkActionDialog({ open: true, action: 'approve', count: pendingPosts.length })
-  }
+  }, [plan, postDecisions])
 
   const confirmApproveAll = () => {
     if (!plan) return
@@ -972,7 +975,7 @@ export default function CampaignPlanPage() {
     }
   }
 
-  const handleDiscardAll = async () => {
+  const handleDiscardAll = useCallback(async () => {
     if (!plan) return
     
     const pendingPosts = plan.posts
@@ -985,7 +988,7 @@ export default function CampaignPlanPage() {
     }
     
     setBulkActionDialog({ open: true, action: 'discard', count: pendingPosts.length })
-  }
+  }, [plan, postDecisions])
 
   const confirmDiscardAll = async () => {
     if (!plan) return
@@ -1033,7 +1036,7 @@ export default function CampaignPlanPage() {
     setBulkActionDialog({ open: false, action: 'discard', count: 0 })
   }
 
-  const handleClearAll = () => {
+  const handleClearAll = useCallback(() => {
     if (!plan) return
     
     const postsWithDecisions = plan.posts
@@ -1046,7 +1049,7 @@ export default function CampaignPlanPage() {
     }
     
     setBulkActionDialog({ open: true, action: 'clear', count: postsWithDecisions.length })
-  }
+  }, [plan, postDecisions])
 
   const confirmClearAll = () => {
     if (!plan) return
@@ -1207,7 +1210,7 @@ export default function CampaignPlanPage() {
     setPlan({ ...plan, posts: updatedPosts })
   }
 
-  const addPost = () => {
+  const addPost = useCallback(() => {
     if (!plan || !campaign) return
     
     const newPost: PlannedPost = {
@@ -1230,7 +1233,7 @@ export default function CampaignPlanPage() {
     // Navigate to the newly added post
     setSelectedPostIndex(newIndex)
     setCurrentView('post')
-  }
+  }, [plan, campaign])
 
   // Check if all posts have been resolved (either accepted or discarded)
   const areAllPostsResolved = (): boolean => {
@@ -1636,6 +1639,81 @@ export default function CampaignPlanPage() {
     }, 0)
   }, [plan?.posts])
 
+  // Handle sidebar post selection
+  const handlePostSelect = React.useCallback((postId: string | null) => {
+    if (postId && postId.startsWith('planned-')) {
+      const index = parseInt(postId.replace('planned-', ''))
+      setSelectedPostIndex(index)
+      setCurrentView('post')
+    } else {
+      setSelectedPostIndex(null)
+    }
+  }, [])
+
+  const handleCalendarSelect = React.useCallback(() => {
+    setSelectedPostIndex(null)
+    setCurrentView('calendar')
+  }, [])
+
+  const handleViewChange = React.useCallback((view: 'summary' | 'calendar' | 'post') => {
+    setCurrentView(view)
+    if (view !== 'post') {
+      setSelectedPostIndex(null)
+    }
+  }, [])
+
+  // Update sidebar props whenever relevant state changes
+  React.useEffect(() => {
+    if (!plan || !campaign) {
+      setSidebarProps(null)
+      return
+    }
+
+    setSidebarProps({
+      posts: plannedPostsForSidebar as Partial<ScheduledPost>[] as ScheduledPost[],
+      selectedPostId: selectedPostIndex !== null ? `planned-${selectedPostIndex}` : null,
+      onPostSelect: handlePostSelect,
+      onCalendarSelect: handleCalendarSelect,
+      showCalendar: true,
+      title: 'Campaign Plan',
+      subtitle: `${campaign?.name || 'Campaign'} • ${plan?.posts?.length || 0} planned posts`,
+      showNavigation: true,
+      currentView: currentView,
+      onViewChange: handleViewChange,
+      onBack: () => handleNavigation(`/workspace/${workspaceId}/campaigns/${campaignId}`),
+      backLabel: 'Back to Campaign',
+      reviewDecisions: sidebarDecisions,
+      onAddPost: addPost,
+      onApproveAll: handleApproveAll,
+      onDiscardAll: handleDiscardAll,
+      onClearAll: handleClearAll,
+      pendingPostsCount: pendingPostsCount,
+      postsWithDecisionsCount: postsWithDecisionsCount,
+      totalPublications: totalPublications,
+    })
+  }, [
+    plan,
+    campaign,
+    plannedPostsForSidebar,
+    selectedPostIndex,
+    currentView,
+    sidebarDecisions,
+    pendingPostsCount,
+    postsWithDecisionsCount,
+    totalPublications,
+    setSidebarProps,
+    workspaceId,
+    campaignId,
+    handlePostSelect,
+    handleCalendarSelect,
+    handleViewChange,
+    handleNavigation,
+    addPost,
+    handleApproveAll,
+    handleDiscardAll,
+    handleClearAll,
+  ])
+
   if (planApproved) {
     return (
       <div className="container mx-auto px-4 py-8">
@@ -1659,7 +1737,7 @@ export default function CampaignPlanPage() {
                 If you need to create a new campaign plan, please create a new campaign.
               </p>
               <Button
-                onClick={() => handleNavigation(`/workspace/${workspaceId}/campaigns/create`)}
+                onClick={() => handleNavigation(`/workspace/${workspaceId}/campaigns?create=true`)}
                 className="bg-palette-navy text-white hover:bg-palette-navy/90"
               >
                 Create New Campaign
@@ -1695,55 +1773,8 @@ export default function CampaignPlanPage() {
     )
   }
 
-  // Handle sidebar post selection
-  const handlePostSelect = (postId: string | null) => {
-    if (postId && postId.startsWith('planned-')) {
-      const index = parseInt(postId.replace('planned-', ''))
-      setSelectedPostIndex(index)
-      setCurrentView('post')
-    } else {
-      setSelectedPostIndex(null)
-    }
-  }
-
-  const handleCalendarSelect = () => {
-    setSelectedPostIndex(null)
-    setCurrentView('calendar')
-  }
-
-  const handleViewChange = (view: 'summary' | 'calendar' | 'post') => {
-    setCurrentView(view)
-    if (view !== 'post') {
-      setSelectedPostIndex(null)
-    }
-  }
-
   return (
-    <div className="flex-1 overflow-auto bg-white flex flex-col md:flex-row min-h-screen">
-      {/* Sidebar */}
-      <CampaignPostsSidebar
-        posts={plannedPostsForSidebar as Partial<ScheduledPost>[] as ScheduledPost[]}
-        selectedPostId={selectedPostIndex !== null ? `planned-${selectedPostIndex}` : null}
-        onPostSelect={handlePostSelect}
-        onCalendarSelect={handleCalendarSelect}
-        showCalendar={true}
-        title="Campaign Plan"
-        subtitle={`${campaign?.name || 'Campaign'} • ${plan?.posts?.length || 0} planned posts`}
-        showNavigation={true}
-        currentView={currentView}
-        onViewChange={handleViewChange}
-        onBack={() => handleNavigation(`/workspace/${workspaceId}/campaigns/${campaignId}`)}
-        backLabel="Back to Campaign"
-        reviewDecisions={sidebarDecisions}
-        onAddPost={addPost}
-        onApproveAll={handleApproveAll}
-        onDiscardAll={handleDiscardAll}
-        onClearAll={handleClearAll}
-        pendingPostsCount={pendingPostsCount}
-        postsWithDecisionsCount={postsWithDecisionsCount}
-        totalPublications={totalPublications}
-      />
-
+    <div className="flex-1 overflow-auto bg-white min-h-screen md:ml-[320px]">
       {/* Main Content */}
       <div className="flex-1 overflow-auto">
         <div className="container mx-auto px-4 py-8 pb-32 max-w-7xl">
@@ -1981,19 +2012,18 @@ export default function CampaignPlanPage() {
           )}
 
           {/* Individual Post View */}
-          {currentView === 'post' && selectedPostIndex !== null && plan.posts[selectedPostIndex] && (
+          {currentView === 'post' && (
             <div className="space-y-6">
-              {(() => {
-                const post = plan.posts[selectedPostIndex]
-                const isAccepted = postDecisions.get(selectedPostIndex) === 'accept'
-                const isDiscarded = postDecisions.get(selectedPostIndex) === 'discard'
+              {plan.posts.map((post, index) => {
+                const isAccepted = postDecisions.get(index) === 'accept'
+                const isDiscarded = postDecisions.get(index) === 'discard'
                 const isBlocked = isAccepted || isDiscarded
 
                 return (
-                  <Card className={`border-2 ${isAccepted ? 'border-green-200 bg-green-50' : isDiscarded ? 'border-red-200 bg-red-50' : 'border-gray-200 bg-gradient-to-br from-white to-gray-50/50'} shadow-md hover:shadow-lg transition-all duration-200 ${isBlocked ? '' : 'hover:border-palette-gold/30'} relative`}>
+                  <Card key={index} className={`border-2 ${isAccepted ? 'border-green-200 bg-green-50' : isDiscarded ? 'border-red-200 bg-red-50' : 'border-gray-200 bg-gradient-to-br from-white to-gray-50/50'} shadow-md hover:shadow-lg transition-all duration-200 ${isBlocked ? '' : 'hover:border-palette-gold/30'} relative`}>
                     {/* Post Number Badge */}
                     <div className="absolute -top-3 -left-3 bg-palette-gold text-palette-navy rounded-full min-w-[2rem] h-8 px-2 flex items-center justify-center font-bold text-sm shadow-md border-2 border-white z-10">
-                      {selectedPostIndex + 1}
+                      {index + 1}
                     </div>
                     <CardContent className="py-4 px-5">
                       {/* Header: Date, Time, Delete */}
@@ -2033,7 +2063,7 @@ export default function CampaignPlanPage() {
                                   const scheduledDate = new Date(dateStr)
                                   const [hours, minutes] = currentTime.split(':')
                                   scheduledDate.setHours(parseInt(hours), parseInt(minutes))
-                                  updatePost(selectedPostIndex, { scheduledFor: scheduledDate.toISOString() })
+                                  updatePost(index, { scheduledFor: scheduledDate.toISOString() })
                                 }
                               }}
                               disabled={(date) => {
@@ -2086,7 +2116,7 @@ export default function CampaignPlanPage() {
                                         const currentDate = new Date(post.scheduledFor)
                                         const [hours, minutes] = timeValue.split(':')
                                         currentDate.setHours(parseInt(hours), parseInt(minutes))
-                                        updatePost(selectedPostIndex, { 
+                                        updatePost(index, { 
                                           scheduledFor: currentDate.toISOString(),
                                           suggestedTime: timeValue
                                         })
@@ -2169,7 +2199,7 @@ export default function CampaignPlanPage() {
                                 platforms = [...platforms, accountId]
                               }
                               
-                              updatePost(selectedPostIndex, { platforms })
+                              updatePost(index, { platforms })
                             }
                             return (
                               <div 
@@ -2193,24 +2223,24 @@ export default function CampaignPlanPage() {
                         </div>
 
                         <div className="flex items-center gap-2 ml-auto">
-                          {postDecisions.get(selectedPostIndex) === 'accept' ? (
+                          {postDecisions.get(index) === 'accept' ? (
                             <>
                               <Button
                                 size="icon"
                                 variant="ghost"
-                                onClick={() => handleClearDecision(selectedPostIndex)}
+                                onClick={() => handleClearDecision(index)}
                                 className="bg-gray-500 hover:bg-gray-600 h-8 w-8 rounded-lg transition-all"
                                 title="Clear accept"
                               >
                                 <XCircle className="h-4 w-4 text-white" />
                               </Button>
                             </>
-                          ) : postDecisions.get(selectedPostIndex) === 'discard' ? (
+                          ) : postDecisions.get(index) === 'discard' ? (
                             <>
                               <Button
                                 size="icon"
                                 variant="ghost"
-                                onClick={() => handleAcceptPost(selectedPostIndex)}
+                                onClick={() => handleAcceptPost(index)}
                                 className="bg-green-500 hover:bg-green-600 h-8 w-8 rounded-lg transition-all"
                                 title="Accept post"
                               >
@@ -2219,7 +2249,7 @@ export default function CampaignPlanPage() {
                               <Button
                                 size="icon"
                                 variant="ghost"
-                                onClick={() => handleClearDecision(selectedPostIndex)}
+                                onClick={() => handleClearDecision(index)}
                                 className="bg-red-500 hover:bg-red-600 h-8 w-8 rounded-lg transition-all"
                                 title="Clear discard"
                               >
@@ -2231,7 +2261,7 @@ export default function CampaignPlanPage() {
                               <Button
                                 size="icon"
                                 variant="ghost"
-                                onClick={() => handleDiscardPost(selectedPostIndex)}
+                                onClick={() => handleDiscardPost(index)}
                                 className="bg-red-500 hover:bg-red-600 h-8 w-8 rounded-lg transition-all"
                                 title="Discard post"
                               >
@@ -2240,7 +2270,7 @@ export default function CampaignPlanPage() {
                               <Button
                                 size="icon"
                                 variant="ghost"
-                                onClick={() => handleAcceptPost(selectedPostIndex)}
+                                onClick={() => handleAcceptPost(index)}
                                 className="bg-green-500 hover:bg-green-600 h-8 w-8 rounded-lg transition-all"
                                 title="Accept post"
                               >
@@ -2263,7 +2293,7 @@ export default function CampaignPlanPage() {
                             </span>
                             <Select
                               value={Array.isArray(post.postStructure) ? post.postStructure[0] || '' : post.postStructure || ''}
-                              onValueChange={(value) => updatePost(selectedPostIndex, { postStructure: value })}
+                              onValueChange={(value) => updatePost(index, { postStructure: value })}
                               disabled={isBlocked}
                             >
                               <SelectTrigger className="flex-1 h-9 text-xs bg-white border-gray-300 hover:border-gray-400 focus:border-gray-500" disabled={isBlocked}>
@@ -2307,9 +2337,9 @@ export default function CampaignPlanPage() {
                                     toast.info(`${post.platforms.length - updatedPlatforms.length} platform(s) that require media were removed.`)
                                   }
                                   
-                                  updatePost(selectedPostIndex, { format: value, platforms: updatedPlatforms })
+                                  updatePost(index, { format: value, platforms: updatedPlatforms })
                                 } else {
-                                  updatePost(selectedPostIndex, { format: value })
+                                  updatePost(index, { format: value })
                                 }
                               }}
                               disabled={isBlocked}
@@ -2335,7 +2365,7 @@ export default function CampaignPlanPage() {
                             </span>
                             <Select
                               value={Array.isArray(post.theme) ? post.theme[0] || '' : post.theme || ''}
-                              onValueChange={(value) => updatePost(selectedPostIndex, { theme: value })}
+                              onValueChange={(value) => updatePost(index, { theme: value })}
                               disabled={isBlocked}
                             >
                               <SelectTrigger className="flex-1 h-9 text-xs bg-white border-gray-300 hover:border-gray-400 focus:border-gray-500" disabled={isBlocked}>
@@ -2357,7 +2387,7 @@ export default function CampaignPlanPage() {
                             </span>
                             <Select
                               value={post.length}
-                              onValueChange={(value) => updatePost(selectedPostIndex, { length: value })}
+                              onValueChange={(value) => updatePost(index, { length: value })}
                               disabled={isBlocked}
                             >
                               <SelectTrigger className="flex-1 h-9 text-xs bg-white border-gray-300 hover:border-gray-400 focus:border-gray-500" disabled={isBlocked}>
@@ -2382,7 +2412,7 @@ export default function CampaignPlanPage() {
                             </span>
                             <Select
                               value={Array.isArray(post.primaryPurpose) ? post.primaryPurpose[0] || '' : post.primaryPurpose || ''}
-                              onValueChange={(value) => updatePost(selectedPostIndex, { primaryPurpose: value })}
+                              onValueChange={(value) => updatePost(index, { primaryPurpose: value })}
                               disabled={isBlocked}
                             >
                               <SelectTrigger className="flex-1 h-9 text-xs bg-white border-gray-300 hover:border-gray-400 focus:border-gray-500" disabled={isBlocked}>
@@ -2404,7 +2434,7 @@ export default function CampaignPlanPage() {
                             </span>
                             <Select
                               value={Array.isArray(post.toneOfVoice) ? post.toneOfVoice[0] || '' : post.toneOfVoice || ''}
-                              onValueChange={(value) => updatePost(selectedPostIndex, { toneOfVoice: value })}
+                              onValueChange={(value) => updatePost(index, { toneOfVoice: value })}
                               disabled={isBlocked}
                             >
                               <SelectTrigger className="flex-1 h-9 text-xs bg-white border-gray-300 hover:border-gray-400 focus:border-gray-500" disabled={isBlocked}>
@@ -2428,7 +2458,7 @@ export default function CampaignPlanPage() {
                               value={post.targetAudience.join(', ')}
                               onChange={(e) => {
                                 const audiences = e.target.value.split(',').map(a => a.trim()).filter(a => a)
-                                updatePost(selectedPostIndex, { targetAudience: audiences })
+                                updatePost(index, { targetAudience: audiences })
                               }}
                               placeholder="Enter audience segments..."
                               className="flex-1 h-9 text-xs bg-white border-gray-300 hover:border-gray-400 focus:border-gray-500"
@@ -2445,7 +2475,7 @@ export default function CampaignPlanPage() {
                             <Select
                               value={post.includeHashtags === true ? 'yes' : post.includeHashtags === false ? 'no' : ''}
                               onValueChange={(value) => {
-                                updatePost(selectedPostIndex, { includeHashtags: value === 'yes' })
+                                updatePost(index, { includeHashtags: value === 'yes' })
                               }}
                               disabled={isBlocked}
                             >
@@ -2463,7 +2493,7 @@ export default function CampaignPlanPage() {
                     </CardContent>
                   </Card>
                 )
-              })()}
+              })}
             </div>
           )}
 
@@ -2484,6 +2514,7 @@ export default function CampaignPlanPage() {
           {saving ? 'Processing...' : `Approve Plan & Generate Posts (${plan.posts.filter((_, index) => postDecisions.get(index) === 'accept').length})`}
         </FixedActionButton>
       )}
+        </div>
 
       {/* Generating Plan Modal */}
       <CampaignGenerationOverlay
@@ -2530,7 +2561,6 @@ export default function CampaignPlanPage() {
         action={bulkActionDialog.action}
         count={bulkActionDialog.count}
       />
-        </div>
       </div>
     </div>
   )

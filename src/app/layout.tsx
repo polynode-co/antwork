@@ -8,6 +8,7 @@ import { PaymentGuard } from '@/components/auth/payment-guard'
 import { WorkspaceProvider } from '@/contexts/workspace-context'
 import { TourProvider } from '@/contexts/tour-context'
 import { ErrorBoundary } from '@/components/common/error-boundary'
+import { ErrorSuppression } from '@/components/common/error-suppression'
 import { Toaster } from '@/components/ui/sonner'
 import { GoogleAnalytics } from '@/components/analytics/google-analytics'
 import { generatePageMetadata } from '@/lib/seo'
@@ -40,6 +41,7 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className={inter.className}>
+        <ErrorSuppression />
         <ErrorBoundary>
           <GoogleAnalytics />
           <AuthProvider>

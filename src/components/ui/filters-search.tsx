@@ -98,6 +98,8 @@ export interface FiltersSearchProps {
   showClearButton?: boolean
   className?: string
   hideCardWrapper?: boolean
+  hideSearchBar?: boolean
+  hideTitle?: boolean
 }
 
 export function FiltersSearch({
@@ -115,6 +117,8 @@ export function FiltersSearch({
   showClearButton = true,
   className,
   hideCardWrapper = false,
+  hideSearchBar = false,
+  hideTitle = false,
 }: FiltersSearchProps) {
   const hasActiveFilters = 
     (statusFilter?.selected.length ?? 0) > 0 ||
@@ -147,24 +151,26 @@ export function FiltersSearch({
   const filtersContent = (
     <>
       {/* Search Bar */}
-      <div className="relative group">
-        <div className="absolute inset-0 bg-gradient-to-r from-palette-gold/5 via-transparent to-palette-gold/5 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity duration-200" />
-        <div className="relative">
-          <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 h-4 w-4 text-palette-navy/50 group-hover:text-palette-navy transition-colors" />
-          <Input
-            placeholder={searchPlaceholder}
-            value={searchValue}
-            onChange={(e) => onSearchChange(e.target.value)}
-            className={cn(
-              "pl-11 pr-4 h-11 border-gray-300 bg-white",
-              "focus:border-gray-400 focus:ring-2 focus:ring-gray-200",
-              "transition-all duration-200",
-              "placeholder:text-gray-400",
-              searchValue && "border-gray-400 bg-gray-100"
-            )}
-          />
+      {!hideSearchBar && (
+        <div className="relative group">
+          <div className="absolute inset-0 bg-gradient-to-r from-palette-gold/5 via-transparent to-palette-gold/5 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity duration-200" />
+          <div className="relative">
+            <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 h-4 w-4 text-palette-navy/50 group-hover:text-palette-navy transition-colors" />
+            <Input
+              placeholder={searchPlaceholder}
+              value={searchValue}
+              onChange={(e) => onSearchChange(e.target.value)}
+              className={cn(
+                "pl-11 pr-4 h-11 border-gray-300 bg-white",
+                "focus:border-gray-400 focus:ring-2 focus:ring-gray-200",
+                "transition-all duration-200",
+                "placeholder:text-gray-400",
+                searchValue && "border-gray-400 bg-gray-100"
+              )}
+            />
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Filter Controls */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -391,7 +397,7 @@ export function FiltersSearch({
     </>
   )
 
-  const headerContent = (
+  const headerContent = !hideTitle ? (
     <div className="flex items-center justify-between">
       <div className="text-lg font-bold text-palette-navy flex items-center gap-2">
         <div className="p-1.5 rounded-lg bg-gradient-to-br from-palette-gold/20 to-palette-gold/10 border border-palette-gold/30">
@@ -411,15 +417,29 @@ export function FiltersSearch({
         </Button>
       )}
     </div>
-  )
+  ) : showClearButton && hasActiveFilters ? (
+    <div className="flex items-center justify-end">
+      <Button
+        variant="ghost"
+        size="sm"
+        onClick={handleClear}
+        className="text-palette-navy/70 hover:text-palette-navy hover:bg-palette-gold/10 h-8 px-3"
+      >
+        <X className="h-3.5 w-3.5 mr-1.5" />
+        Clear all
+      </Button>
+    </div>
+  ) : null
 
   if (hideCardWrapper) {
     return (
       <div className={className}>
-        <div className="pb-4 px-6 pt-6">
-          {headerContent}
-        </div>
-        <div className="space-y-5 px-6 pb-4">
+        {headerContent && (
+          <div className="pb-4 px-6 pt-6">
+            {headerContent}
+          </div>
+        )}
+        <div className={cn("px-6 pb-4", headerContent ? "space-y-5" : "pt-0 space-y-5")}>
           {filtersContent}
         </div>
       </div>
@@ -431,11 +451,13 @@ export function FiltersSearch({
       "border-transparent bg-transparent shadow-none",
       className
     )}>
-      <CardHeader className="pb-4 bg-transparent">
-        {headerContent}
-      </CardHeader>
+      {headerContent && (
+        <CardHeader className="pb-4 bg-transparent">
+          {headerContent}
+        </CardHeader>
+      )}
       
-      <CardContent className="pt-6 space-y-5">
+      <CardContent className={cn("space-y-5", headerContent ? "pt-6" : "pt-0")}>
         {filtersContent}
       </CardContent>
     </Card>

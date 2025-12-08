@@ -994,7 +994,7 @@ export default function ComposePage() {
   return (
     <div className="h-screen overflow-hidden flex flex-col bg-white">
       <div className="flex-1 overflow-hidden relative">
-        <div className="w-full h-full py-3 sm:py-4 md:py-6 lg:py-8">
+        <div className="w-full h-full pb-3 sm:pb-4 md:pb-6 lg:pb-8">
           <ComposeCanvas
               workspaceId={workspaceId}
               campaignId={selectedCampaignId}

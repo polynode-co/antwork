@@ -199,6 +199,7 @@ export async function POST(request: NextRequest) {
           lastSyncAt: admin.firestore.FieldValue.serverTimestamp(),
           accessToken,
           expiresAt,
+          tokenHealthStatus: 'healthy',
         };
 
         if (refreshToken) {

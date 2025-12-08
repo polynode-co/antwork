@@ -278,6 +278,71 @@ export default function SocialsPage() {
     }
   };
 
+  const handleRefreshAccount = async (accountId: string, accountName: string) => {
+    if (!user?.uid || !currentWorkspace?.id) {
+      toast.error('You must be logged in to refresh accounts');
+      return;
+    }
+
+    try {
+      toast.loading(`Refreshing ${accountName}...`, { id: `refresh-${accountId}` });
+      
+      const response = await fetch(
+        `/api/socials/${accountId}/refresh?workspaceId=${currentWorkspace.id}&userId=${user.uid}`,
+        { method: 'POST' }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || 'Failed to refresh token');
+      }
+
+      toast.success(`${accountName} token refreshed successfully`, { id: `refresh-${accountId}` });
+      
+      // Reload accounts to get updated data
+      await loadSocialAccounts();
+    } catch (error) {
+      console.error('Error refreshing account:', error);
+      const errorMessage = error instanceof Error ? error.message : 'Failed to refresh token';
+      toast.error(errorMessage, { id: `refresh-${accountId}` });
+    }
+  };
+
+  const handleReauthenticateAccount = async (accountId: string, accountName: string, platform: string) => {
+    if (!user?.uid || !currentWorkspace?.id) {
+      toast.error('You must be logged in to reauthenticate accounts');
+      return;
+    }
+
+    try {
+      toast.loading(`Initiating reauthentication for ${accountName}...`, { id: `reauth-${accountId}` });
+      
+      const response = await fetch(
+        `/api/socials/${accountId}/reauthenticate?workspaceId=${currentWorkspace.id}&userId=${user.uid}`,
+        { method: 'POST' }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || 'Failed to initiate reauthentication');
+      }
+
+      if (data.redirectUrl) {
+        toast.success(`Redirecting to ${platform}...`, { id: `reauth-${accountId}` });
+        // Redirect to OAuth flow
+        window.location.href = data.redirectUrl;
+      } else {
+        throw new Error('No redirect URL provided');
+      }
+    } catch (error) {
+      console.error('Error reauthenticating account:', error);
+      const errorMessage = error instanceof Error ? error.message : 'Failed to reauthenticate';
+      toast.error(errorMessage, { id: `reauth-${accountId}` });
+    }
+  };
+
 
 
   const handleConnect = async (platform: 'linkedin' | 'x' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'reddit' | 'tiktok' | 'pinterest') => {
@@ -497,7 +562,11 @@ export default function SocialsPage() {
                       <ConnectedSocialAccount
                         account={account}
                         onDisconnect={handleDisconnectAccount}
-                        showDisconnect={true}
+                        onRefresh={handleRefreshAccount}
+                        onReauthenticate={handleReauthenticateAccount}
+                        showActions={true}
+                        workspaceId={workspaceId}
+                        userId={user?.uid}
                       />
                     </div>
                   </div>

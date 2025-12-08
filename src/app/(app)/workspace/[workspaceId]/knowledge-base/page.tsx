@@ -821,6 +821,8 @@ export default function KnowledgeBasePage() {
           searchPlaceholder="Search entries by name, description, or content..."
           searchValue={searchQuery}
           onSearchChange={setSearchQuery}
+          hideSearchBar={true}
+          hideTitle={true}
           customFilters={[
             {
               label: 'Type',

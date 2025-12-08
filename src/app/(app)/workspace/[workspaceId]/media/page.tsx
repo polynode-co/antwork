@@ -468,7 +468,7 @@ export default function MediaPage() {
           }
         />
 
-        {/* Filters and Search */}
+        {/* Filters */}
         <FiltersSearch
           searchPlaceholder="Search media by filename..."
           searchValue={searchQuery}
@@ -503,6 +503,8 @@ export default function MediaPage() {
             setSortBy(field as 'date' | 'name' | 'size')
             setSortOrder(order as 'asc' | 'desc')
           }}
+          hideSearchBar={true}
+          hideTitle={true}
           className="mb-6"
         />
 

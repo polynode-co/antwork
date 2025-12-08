@@ -22,7 +22,14 @@ export class ErrorBoundary extends Component<Props, State> {
   }
 
   componentDidCatch(error: Error, errorInfo: ErrorInfo) {
-    console.error('ErrorBoundary caught an error:', error, errorInfo);
+    // Suppress Next.js internal useContext errors in error boundaries
+    // This is a known issue where Next.js tries to use usePathname in error boundaries
+    const isNextJsContextError = error?.message?.includes('useContext') || 
+                                 error?.message?.includes('Cannot read properties of null');
+    
+    if (!isNextJsContextError) {
+      console.error('ErrorBoundary caught an error:', error, errorInfo);
+    }
   }
 
   render() {

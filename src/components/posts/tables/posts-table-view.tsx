@@ -16,7 +16,9 @@ import {
   ArrowUp,
   ArrowDown,
   ArrowUpDown,
-  Play
+  Play,
+  Filter,
+  Check
 } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -24,6 +26,12 @@ import { Button } from '@/components/ui/button'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { Skeleton } from '@/components/ui/skeleton'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import { ScheduledPost, Campaign, SocialAccount, PlatformError } from '@/types/database'
 import { 
   PostPlatformRow,
@@ -48,11 +56,14 @@ interface PostsTableViewProps {
   sortOrder: 'asc' | 'desc'
   onSortChange: (column: 'date' | 'status' | 'platform' | 'created') => void
   onPreviewClick: (row: PostPlatformRow & { platformAccounts?: Array<{ platform: string; account: SocialAccount | null }> }, e: React.MouseEvent) => void
-  onViewPost: (post: ScheduledPost, e: React.MouseEvent) => void
   onEditPost: (post: ScheduledPost) => void
   onDeletePost: (post: ScheduledPost) => void
   hideCardWrapper?: boolean
   onRowClick?: (post: ScheduledPost) => void
+  platformFilter?: string[]
+  campaignFilter?: string[]
+  onPlatformFilterChange?: (selected: string[]) => void
+  onCampaignFilterChange?: (selected: string[]) => void
 }
 
 const getStatusIcon = (post: ScheduledPost, platformAccounts?: Array<{ platform: string; account: SocialAccount | null }>) => {
@@ -168,11 +179,14 @@ export function PostsTableView({
   sortOrder,
   onSortChange,
   onPreviewClick,
-  onViewPost,
   onEditPost,
   onDeletePost,
   hideCardWrapper = false,
-  onRowClick
+  onRowClick,
+  platformFilter = [],
+  campaignFilter = [],
+  onPlatformFilterChange,
+  onCampaignFilterChange
 }: PostsTableViewProps) {
   const [previewMedia, setPreviewMedia] = useState<{ urls: string[]; initialIndex: number } | null>(null)
 
@@ -202,12 +216,100 @@ export function PostsTableView({
                 </div>
               </TableHead>
               <TableHead 
-                className="w-[150px] px-5 py-3 cursor-pointer hover:bg-gray-100/70 transition-all duration-200 select-none font-semibold text-gray-700 text-xs uppercase tracking-wider"
-                onClick={() => handleHeaderClick('platform')}
+                className="w-[150px] px-5 py-3 font-semibold text-gray-700 text-xs uppercase tracking-wider"
               >
-                <div className="flex items-center gap-2">
-                  <span>Platforms</span>
-                  {getSortIcon('platform', sortBy, sortOrder)}
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2 cursor-pointer hover:bg-gray-100/70 transition-all duration-200 select-none px-2 py-1 rounded -mx-2 -my-1" onClick={() => handleHeaderClick('platform')}>
+                    <span>Platforms</span>
+                    {getSortIcon('platform', sortBy, sortOrder)}
+                  </div>
+                  {onPlatformFilterChange && (
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-6 w-6 p-0 hover:bg-gray-200"
+                        >
+                          <Filter className={cn("h-3.5 w-3.5", platformFilter.length > 0 && "text-palette-navy")} />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent 
+                        align="end" 
+                        className={cn(
+                          "bg-white border-gray-300 min-w-[200px]",
+                          "shadow-lg shadow-palette-navy/5"
+                        )}
+                      >
+                        <DropdownMenuItem
+                          onClick={(e) => {
+                            e.preventDefault()
+                            onPlatformFilterChange([])
+                          }}
+                          className={cn(
+                            "cursor-pointer flex items-center justify-between px-3 py-2",
+                            "hover:bg-white/50 transition-colors",
+                            platformFilter.length === 0 && "bg-palette-gold/10"
+                          )}
+                        >
+                          <span className="text-sm font-medium">All Platforms</span>
+                          {platformFilter.length === 0 && (
+                            <Check className="h-4 w-4 text-palette-navy" />
+                          )}
+                        </DropdownMenuItem>
+                        {[
+                          { value: 'x', label: 'X (Twitter)' },
+                          { value: 'linkedin', label: 'LinkedIn' },
+                          { value: 'facebook', label: 'Facebook' },
+                          { value: 'threads', label: 'Threads' },
+                          { value: 'youtube', label: 'YouTube' },
+                          { value: 'instagram', label: 'Instagram' },
+                          { value: 'reddit', label: 'Reddit' },
+                          { value: 'tiktok', label: 'TikTok' },
+                          { value: 'pinterest', label: 'Pinterest' },
+                        ].map((platform) => {
+                          const isSelected = platformFilter.includes(platform.value)
+                          const logoPath = getPlatformLogo(platform.value)
+                          return (
+                            <DropdownMenuItem
+                              key={platform.value}
+                              onClick={(e) => {
+                                e.preventDefault()
+                                if (isSelected) {
+                                  onPlatformFilterChange(platformFilter.filter(p => p !== platform.value))
+                                } else {
+                                  onPlatformFilterChange([...platformFilter, platform.value])
+                                }
+                              }}
+                              className={cn(
+                                "cursor-pointer flex items-center justify-between px-3 py-2",
+                                "hover:bg-white/50 transition-colors",
+                                isSelected && "bg-palette-gold/10"
+                              )}
+                            >
+                              <div className="flex items-center gap-2">
+                                {logoPath && (
+                                  <div className="w-4 h-4 flex items-center justify-center flex-shrink-0">
+                                    <Image
+                                      src={logoPath}
+                                      alt={platform.label}
+                                      width={16}
+                                      height={16}
+                                      className="object-contain w-full h-full"
+                                    />
+                                  </div>
+                                )}
+                                <span className="text-sm font-medium">{platform.label}</span>
+                              </div>
+                              {isSelected && (
+                                <Check className="h-4 w-4 text-palette-navy" />
+                              )}
+                            </DropdownMenuItem>
+                          )
+                        })}
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  )}
                 </div>
               </TableHead>
               <TableHead 
@@ -230,7 +332,74 @@ export function PostsTableView({
               </TableHead>
               <TableHead className="w-[250px] px-5 py-3 font-semibold text-gray-700 text-xs uppercase tracking-wider">Content</TableHead>
               <TableHead className="w-[120px] px-5 py-3 font-semibold text-gray-700 text-xs uppercase tracking-wider">Media</TableHead>
-              <TableHead className="w-[150px] px-5 py-3 font-semibold text-gray-700 text-xs uppercase tracking-wider">Campaign</TableHead>
+              <TableHead className="w-[150px] px-5 py-3 font-semibold text-gray-700 text-xs uppercase tracking-wider">
+                <div className="flex items-center justify-between">
+                  <span>Campaign</span>
+                  {onCampaignFilterChange && campaigns.length > 0 && (
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-6 w-6 p-0 hover:bg-gray-200"
+                        >
+                          <Filter className={cn("h-3.5 w-3.5", campaignFilter.length > 0 && "text-palette-navy")} />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent 
+                        align="end" 
+                        className={cn(
+                          "bg-white border-gray-300 min-w-[200px]",
+                          "shadow-lg shadow-palette-navy/5"
+                        )}
+                      >
+                        <DropdownMenuItem
+                          onClick={(e) => {
+                            e.preventDefault()
+                            onCampaignFilterChange([])
+                          }}
+                          className={cn(
+                            "cursor-pointer flex items-center justify-between px-3 py-2",
+                            "hover:bg-white/50 transition-colors",
+                            campaignFilter.length === 0 && "bg-palette-gold/10"
+                          )}
+                        >
+                          <span className="text-sm font-medium">All Campaigns</span>
+                          {campaignFilter.length === 0 && (
+                            <Check className="h-4 w-4 text-palette-navy" />
+                          )}
+                        </DropdownMenuItem>
+                        {campaigns.map((campaign) => {
+                          const isSelected = campaignFilter.includes(campaign.id)
+                          return (
+                            <DropdownMenuItem
+                              key={campaign.id}
+                              onClick={(e) => {
+                                e.preventDefault()
+                                if (isSelected) {
+                                  onCampaignFilterChange(campaignFilter.filter(c => c !== campaign.id))
+                                } else {
+                                  onCampaignFilterChange([...campaignFilter, campaign.id])
+                                }
+                              }}
+                              className={cn(
+                                "cursor-pointer flex items-center justify-between px-3 py-2",
+                                "hover:bg-white/50 transition-colors",
+                                isSelected && "bg-palette-gold/10"
+                              )}
+                            >
+                              <span className="text-sm font-medium truncate">{campaign.name}</span>
+                              {isSelected && (
+                                <Check className="h-4 w-4 text-palette-navy" />
+                              )}
+                            </DropdownMenuItem>
+                          )
+                        })}
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  )}
+                </div>
+              </TableHead>
               <TableHead className="w-[200px] px-5 py-3 font-semibold text-gray-700 text-xs uppercase tracking-wider text-right">Actions</TableHead>
             </TableRow>
           </TableHeader>
@@ -471,17 +640,6 @@ export function PostsTableView({
                             <Eye className="h-4 w-4" />
                           </Button>
                         )}
-
-                        {/* Full Post View */}
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-gray-100 hover:text-gray-700 rounded-md"
-                          onClick={(e) => onViewPost(post, e)}
-                          title="View Full Post"
-                        >
-                          <FileText className="h-4 w-4" />
-                        </Button>
 
                         {/* Live Post URL */}
                         {publishedUrl && (

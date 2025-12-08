@@ -1340,10 +1340,6 @@ export function SimpleComposeForm({
                     }
                   }}
                   onPreviewClick={() => {}}
-                  onViewPost={(post, e) => {
-                    e.stopPropagation()
-                    onLoadDraft?.(post)
-                  }}
                   onEditPost={(post) => {
                     onLoadDraft?.(post)
                   }}

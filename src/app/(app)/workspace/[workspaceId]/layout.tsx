@@ -9,7 +9,9 @@ import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
 import { BrandedLoading } from '@/components/ui/branded-loading'
 import { WorkspaceHeader } from '@/components/workspace/workspace-header'
 import { WorkspaceErrorBoundary } from '@/components/workspace/workspace-error-boundary'
-import { useParams, useRouter } from 'next/navigation'
+import { useParams, useRouter, usePathname } from 'next/navigation'
+import { CampaignSidebarRenderer } from '@/components/workspace/campaign-sidebar-provider'
+import { CampaignSidebarProvider } from '@/components/workspace/campaign-sidebar-provider'
 
 export default function WorkspaceLayout({ children }: { children: React.ReactNode }) {
   const [mounted, setMounted] = useState(false)
@@ -22,7 +24,13 @@ export default function WorkspaceLayout({ children }: { children: React.ReactNod
   } = useWorkspace()
   const params = useParams()
   const router = useRouter()
+  const pathname = usePathname()
   const workspaceId = params.workspaceId as string
+  
+  // Check if we're on plan or review page - these pages will render their own sidebar
+  const isPlanPage = pathname?.includes('/plan')
+  const isReviewPage = pathname?.includes('/review')
+  const shouldHideAppSidebar = isPlanPage || isReviewPage
 
   useEffect(() => {
     setMounted(true)
@@ -58,20 +66,26 @@ export default function WorkspaceLayout({ children }: { children: React.ReactNod
   
   return (
     <WorkspaceErrorBoundary>
-      <SidebarProvider className="bg-white">
-        <AppSidebar variant="inset" />
-        <SidebarInset className="bg-white">
-          {/* Workspace Header - shown for all pages */}
-          {mounted && <WorkspaceHeader />}
-          
-          <div className="flex flex-1 flex-col bg-white overflow-auto w-full pb-16 md:pb-0">
-            <div className="px-16 xl:px-20 2xl:px-24 w-full h-full">
-              {children}
+      <CampaignSidebarProvider>
+        <SidebarProvider className="bg-white">
+          {shouldHideAppSidebar ? (
+            <CampaignSidebarRenderer />
+          ) : (
+            <AppSidebar variant="inset" />
+          )}
+          <SidebarInset className="bg-white">
+            {/* Workspace Header - shown for all pages */}
+            {mounted && <WorkspaceHeader />}
+            
+            <div className="flex flex-1 flex-col bg-white overflow-auto w-full pb-16 md:pb-0">
+              <div className="px-16 xl:px-20 2xl:px-24 w-full h-full">
+                {children}
+              </div>
             </div>
-          </div>
-        </SidebarInset>
-        <MobileBottomNav />
-      </SidebarProvider>
+          </SidebarInset>
+          <MobileBottomNav />
+        </SidebarProvider>
+      </CampaignSidebarProvider>
     </WorkspaceErrorBoundary>
   )
 }

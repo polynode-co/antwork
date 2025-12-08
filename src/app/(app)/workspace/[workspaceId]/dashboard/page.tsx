@@ -493,7 +493,7 @@ export default function WorkspaceDashboard() {
               <div>
                 <div className="mb-3 sm:mb-4">
                   <h2 className="text-base sm:text-lg font-semibold text-gray-900">
-                    {currentWorkspace?.name || "Workspace"}&apos;s Quick Stats
+                    {currentWorkspace?.name || "Workspace"}&apos;s quick stats
                   </h2>
                   <p className="text-xs sm:text-sm text-gray-500">Overview of your workspace metrics</p>
                 </div>

@@ -113,14 +113,14 @@ export function CampaignPostsSidebar({
   }
 
   return (
-    <div className="hidden md:flex w-[320px] h-screen bg-palette-navy text-white p-6 flex-col relative overflow-hidden overflow-x-hidden">
+    <div className="hidden md:flex fixed top-0 left-0 z-50 w-[320px] h-screen bg-palette-navy text-white p-6 flex-col relative overflow-hidden overflow-x-hidden">
       {/* Decorative background pattern */}
       <div className="absolute inset-0 opacity-5">
         <div className="absolute top-0 left-0 w-64 h-64 bg-palette-gold rounded-full -translate-x-1/2 -translate-y-1/2"></div>
         <div className="absolute bottom-0 right-0 w-96 h-96 bg-palette-blue rounded-full translate-x-1/3 translate-y-1/3"></div>
       </div>
 
-      <div className="relative z-10 flex flex-col h-full">
+      <div className="relative z-10 flex flex-col h-full min-h-0">
         {/* Back Button */}
         {onBack && (
           <div className="mb-4">
@@ -173,7 +173,7 @@ export function CampaignPostsSidebar({
             <Button
               onClick={onAddPost}
               size="sm"
-              className="w-full bg-palette-navy text-white hover:bg-palette-navy/90 font-semibold shadow-sm hover:shadow-md transition-all"
+              className="w-full bg-gray-500 text-white hover:bg-gray-600 font-semibold shadow-sm hover:shadow-md transition-all"
             >
               <Plus className="h-4 w-4 mr-2" />
               Add Post
@@ -310,9 +310,9 @@ export function CampaignPostsSidebar({
 
 
         {/* Posts List */}
-        <div className="flex-1 overflow-y-auto overflow-x-hidden mb-6 sidebar-scrollbar">
+        <div className="flex-1 overflow-y-auto overflow-x-hidden min-h-0 sidebar-scrollbar">
           <h3 className="text-sm font-semibold mb-4 text-white/90">Posts</h3>
-          <div className="space-y-2">
+          <div className="space-y-2 pb-4">
             {/* Post Entries */}
             {sortedPosts.map((post, index) => {
               const decision = getPostDecision(post.id)
@@ -374,7 +374,7 @@ export function CampaignPostsSidebar({
         </div>
 
         {/* Footer Stats */}
-        <div className="mt-auto pt-4 border-t border-white/10">
+        <div className="mt-auto pt-4 border-t border-white/10 flex-shrink-0">
           {!showNavigation && (() => {
             const approvedCount = Array.from(reviewDecisions.values()).filter(d => d === 'approve').length
             const discardedCount = Array.from(reviewDecisions.values()).filter(d => d === 'discard').length

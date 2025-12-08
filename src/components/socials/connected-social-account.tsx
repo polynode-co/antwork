@@ -3,14 +3,24 @@
 import React from 'react';
 import Image from 'next/image';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
-import { Check } from 'lucide-react';
+import { Check, MoreVertical, RefreshCw, KeyRound, Unlink } from 'lucide-react';
 import type { SocialAccount } from '@/types/database';
 import { cn } from '@/lib/utils';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 
 interface ConnectedSocialAccountProps {
   account: SocialAccount;
   onDisconnect?: (accountId: string, accountName: string, platform: string) => void;
+  onRefresh?: (accountId: string, accountName: string, platform: string) => void;
+  onReauthenticate?: (accountId: string, accountName: string, platform: string) => void;
   showDisconnect?: boolean;
+  showActions?: boolean; // Show dropdown menu with all actions
   // Selection props
   selectable?: boolean;
   selected?: boolean;
@@ -21,6 +31,8 @@ interface ConnectedSocialAccountProps {
   disabled?: boolean;
   disabledReason?: string;
   borderColor?: string; // Custom border color class (e.g., 'border-palette-gold')
+  workspaceId?: string; // Workspace ID for API calls
+  userId?: string; // User ID for API calls
 }
 
 const getPlatformIcon = (platform: string) => {
@@ -56,7 +68,10 @@ const getIcon = (name: string) => {
 export function ConnectedSocialAccount({
   account,
   onDisconnect,
+  onRefresh,
+  onReauthenticate,
   showDisconnect = false,
+  showActions = false,
   selectable = false,
   selected = false,
   onSelect,
@@ -203,8 +218,68 @@ export function ConnectedSocialAccount({
         </div>
       )}
 
-      {/* Disconnect Button (optional) */}
-      {showDisconnect && onDisconnect && (
+      {/* Action Buttons */}
+      {showActions && (
+        <div className="mt-2 opacity-0 group-hover:opacity-100 transition-opacity">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button
+                onClick={(e) => e.stopPropagation()}
+                className="text-xs text-gray-600 hover:text-gray-900 p-1 rounded hover:bg-gray-100"
+                aria-label={`Manage ${account.accountName}`}
+              >
+                <MoreVertical className="w-4 h-4" />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="bg-white border-gray-300">
+              {onRefresh && account.refreshToken && 
+               account.platform !== 'facebook' && 
+               account.platform !== 'threads' && (
+                <DropdownMenuItem
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onRefresh(account.id, account.accountName, account.platform);
+                  }}
+                  className="cursor-pointer"
+                >
+                  <RefreshCw className="w-4 h-4 mr-2" />
+                  Refresh Token
+                </DropdownMenuItem>
+              )}
+              {onReauthenticate && (
+                <DropdownMenuItem
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onReauthenticate(account.id, account.accountName, account.platform);
+                  }}
+                  className="cursor-pointer"
+                >
+                  <KeyRound className="w-4 h-4 mr-2" />
+                  Reauthenticate
+                </DropdownMenuItem>
+              )}
+              {onDisconnect && (
+                <>
+                  {(onRefresh && account.refreshToken && account.platform !== 'facebook' && account.platform !== 'threads') || onReauthenticate ? <DropdownMenuSeparator /> : null}
+                  <DropdownMenuItem
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onDisconnect(account.id, account.accountName, account.platform);
+                    }}
+                    className="cursor-pointer text-red-600 focus:text-red-700 focus:bg-red-50"
+                  >
+                    <Unlink className="w-4 h-4 mr-2" />
+                    Disconnect
+                  </DropdownMenuItem>
+                </>
+              )}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+      )}
+
+      {/* Disconnect Button (optional - for backward compatibility) */}
+      {showDisconnect && !showActions && onDisconnect && (
         <button
           onClick={(e) => {
             e.stopPropagation();

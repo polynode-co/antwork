@@ -250,6 +250,7 @@ export async function GET(request: NextRequest) {
         lastSyncAt: admin.firestore.FieldValue.serverTimestamp(),
         accessToken: longLivedToken, // Store long-lived Instagram User access token (60 days)
         expiresAt,
+        tokenHealthStatus: 'healthy',
         // For Business Login for Instagram, we don't need Facebook Page association
         // Store empty values or omit these fields
         facebookPageId: instagramAccount.pageId || '',
