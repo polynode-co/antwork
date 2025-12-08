@@ -52,9 +52,15 @@ export async function GET(request: NextRequest) {
     onboarding
   })).toString('base64');
   
-  // Facebook permissions - only request page posting permission
+  // Facebook permissions for page management
+  // pages_show_list: Required to retrieve pages via /me/accounts endpoint
+  // pages_manage_posts: Required to post to pages
+  // business_management: Required for pages under Business Manager (most business pages)
+  //   - Without this, /me/accounts returns 0 pages even if selected during OAuth
+  //   - This permission shows a "business selection" screen during OAuth
+  //   - Unfortunately unavoidable for business-owned pages
   // All these permissions are available in Development mode for testing
-  const scope = 'pages_manage_posts';
+  const scope = 'pages_show_list,pages_manage_posts,business_management';
   
   // Force user to enter email/login instead of auto-selecting logged-in account
   // auth_type=reauthenticate forces the login screen to appear

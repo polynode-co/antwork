@@ -215,6 +215,14 @@ export default function SocialsPage() {
               }
             );
             break;
+          case 'no_facebook_pages':
+            toast.error(
+              'No Facebook pages found. You must be a PAGE ADMIN (not editor/moderator) to connect pages. Please check your page roles or grant page access in Facebook Settings → Business Integrations.',
+              {
+                duration: 12000,
+              }
+            );
+            break;
           case 'connection_failed':
             toast.error('Failed to connect social account. Please try again.');
             break;
