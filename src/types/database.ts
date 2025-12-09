@@ -11,6 +11,14 @@ export interface PlatformSuccess {
   status: 'success';
   postId?: string;
   publishedUrl?: string;
+  // Account-specific publish results when multiple accounts from same platform publish
+  // Key is account ID, value is the publish result for that account
+  accountResults?: {
+    [accountId: string]: {
+      postId?: string;
+      publishedUrl?: string;
+    };
+  };
 }
 
 export interface User {
