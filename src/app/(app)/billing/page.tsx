@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/components/auth/auth-context';
 import { toast } from 'sonner';
@@ -9,14 +9,23 @@ import { BrandedLoading } from '@/components/ui/branded-loading';
 export default function BillingPage() {
   const router = useRouter();
   const { user } = useAuth();
+  const hasRedirected = useRef(false);
 
   useEffect(() => {
+    // Prevent duplicate calls (React Strict Mode runs effects twice in development)
+    if (hasRedirected.current) {
+      return;
+    }
+
     const checkSubscriptionAndRedirect = async () => {
       if (!user) {
         toast.info("Please sign in to view billing information.");
         router.push('/login?returnUrl=/billing');
         return;
       }
+
+      // Mark as redirected to prevent duplicate calls
+      hasRedirected.current = true;
 
       try {
         // Get subscription data via API (since SubscriptionService uses Admin SDK)
