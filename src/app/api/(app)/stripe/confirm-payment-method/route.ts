@@ -133,6 +133,8 @@ export async function POST(request: NextRequest) {
     // Create a subscription with 7-day trial
     // Note: For subscriptions with trials, Stripe creates them immediately in "trialing" status
     // and will automatically charge the default payment method when the trial ends
+    // We've already set the default payment method above, so we don't need save_default_payment_method
+    // This prevents Stripe from creating an unnecessary second setup intent
     const subscription = await stripe.subscriptions.create({
       customer: customerId,
       items: [
@@ -142,7 +144,8 @@ export async function POST(request: NextRequest) {
       ],
       payment_settings: {
         payment_method_types: ['card'],
-        save_default_payment_method: 'on_subscription',
+        // Removed save_default_payment_method since we already set it manually above
+        // This prevents Stripe from creating an unnecessary second setup intent
       },
       trial_period_days: 7,
       metadata: {

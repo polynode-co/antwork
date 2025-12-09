@@ -140,14 +140,23 @@ async function handleSubscriptionCreated(stripe: Stripe, subscription: Stripe.Su
         const existingSubscription = await SubscriptionService.getUserSubscription(userId);
         
         if (existingSubscription && ['active', 'trialing'].includes(existingSubscription.subscriptionStatus)) {
-          // Cancel the new subscription to prevent duplicates
-          try {
-            await stripe.subscriptions.cancel(subscription.id);
-          } catch (cancelError) {
-            console.error('❌ Error canceling duplicate subscription:', cancelError);
+          // Only cancel if this is a DIFFERENT subscription (duplicate)
+          // If the subscription ID matches, it's the same subscription being processed
+          if (existingSubscription.subscriptionId !== subscription.id) {
+            // Cancel the new subscription to prevent duplicates
+            console.log(`⚠️ Duplicate subscription detected. Canceling new subscription: ${subscription.id} (existing: ${existingSubscription.subscriptionId})`);
+            try {
+              await stripe.subscriptions.cancel(subscription.id);
+            } catch (cancelError) {
+              console.error('❌ Error canceling duplicate subscription:', cancelError);
+            }
+            
+            return;
+          } else {
+            // Same subscription - already saved by confirm-payment-method endpoint
+            // Just update it in case there are any changes
+            console.log(`✓ Subscription ${subscription.id} already exists in Firestore, updating...`);
           }
-          
-          return;
         }
       } catch (checkError) {
         console.error('❌ Error checking existing subscription:', checkError);

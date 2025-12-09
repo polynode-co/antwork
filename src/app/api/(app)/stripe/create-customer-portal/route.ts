@@ -23,19 +23,14 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Create customer portal session with custom configuration
-    const sessionParams: Stripe.BillingPortal.SessionCreateParams = {
+    // Create customer portal session
+    // Stripe will use the default portal configuration set in the Stripe Dashboard
+    // To use the Terraform-created configuration, set it as default in Stripe Dashboard:
+    // Settings > Billing > Customer portal > Configuration > Set as default
+    const session = await stripe.billingPortal.sessions.create({
       customer: customerId,
       return_url: returnUrl || `${process.env.APP_URL}/billing`,
-    };
-
-    // Use custom configuration if available
-    if (process.env.STRIPE_CUSTOMER_PORTAL_CONFIGURATION_ID) {
-      sessionParams.configuration = process.env.STRIPE_CUSTOMER_PORTAL_CONFIGURATION_ID;
-      console.log('🔍 Using custom portal configuration:', process.env.STRIPE_CUSTOMER_PORTAL_CONFIGURATION_ID);
-    }
-
-    const session = await stripe.billingPortal.sessions.create(sessionParams);
+    });
 
     return NextResponse.json({ url: session.url });
   } catch (error) {
