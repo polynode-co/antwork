@@ -142,28 +142,60 @@ export const getPublishedUrl = (
   
   // Handle object status with publishedUrl or postId
   if (typeof platformStatus === 'object' && platformStatus !== null && 'status' in platformStatus && platformStatus.status === 'success') {
-    const successStatus = platformStatus as { publishedUrl?: string | null; postId?: string }
+    const successStatus = platformStatus as { 
+      publishedUrl?: string | null; 
+      postId?: string;
+      accountResults?: { [accountId: string]: { postId?: string; publishedUrl?: string } };
+    }
     
-    // If we have a publishedUrl, use it (even if null, respect it - means no URL available)
+    // FIRST PRIORITY: If we have account-specific results, use those (most accurate)
+    if (account && successStatus.accountResults && successStatus.accountResults[account.id]) {
+      const accountResult = successStatus.accountResults[account.id]
+      
+      // Use account-specific publishedUrl if available
+      if (accountResult.publishedUrl !== undefined) {
+        if (platform === 'tiktok' && accountResult.publishedUrl === null) {
+          return null
+        }
+        return accountResult.publishedUrl || null
+      }
+      
+      // Otherwise, construct URL using account-specific postId
+      if (accountResult.postId) {
+        if (platform === 'tiktok' && accountResult.postId.startsWith('v_pub_file~v2-1.')) {
+          return null
+        }
+        const constructedUrl = constructPlatformUrl(platform, accountResult.postId, account)
+        if (constructedUrl) {
+          return constructedUrl
+        }
+      }
+    }
+    
+    // SECOND PRIORITY: If we have account info and a postId, construct URL using account-specific data
+    // This ensures the URL structure is correct for the account (e.g., Facebook pageId)
+    if (account && successStatus.postId) {
+      // Check if this is a TikTok private post (publishId format, not actual video ID)
+      if (platform === 'tiktok' && successStatus.postId.startsWith('v_pub_file~v2-1.')) {
+        return null
+      }
+      // Construct URL using account-specific information (pageId, accountHandle, etc.)
+      // Note: This might use a postId from another account, but the URL structure will be correct
+      const constructedUrl = constructPlatformUrl(platform, successStatus.postId, account)
+      if (constructedUrl) {
+        return constructedUrl
+      }
+    }
+    
+    // THIRD PRIORITY: Use stored publishedUrl (fallback for backward compatibility)
     if (successStatus.publishedUrl !== undefined) {
-      // For TikTok, if publishedUrl is explicitly null, it means private post - don't try to construct
       if (platform === 'tiktok' && successStatus.publishedUrl === null) {
         return null
       }
-      return successStatus.publishedUrl || null
-    }
-    
-    // If we have a postId and account info, try to construct the URL
-    // BUT: For TikTok, if postId is in publishId format (v_pub_file~v2-1.xxx), it's a private post
-    // and we should NOT try to construct a URL
-    if (successStatus.postId && account) {
-      // Check if this is a TikTok private post (publishId format, not actual video ID)
-      if (platform === 'tiktok' && successStatus.postId.startsWith('v_pub_file~v2-1.')) {
-        // This is a publishId, not a video ID - means private post, no URL available
-        return null
+      // Only use stored publishedUrl if we don't have account info to construct a better one
+      if (!account || !successStatus.postId) {
+        return successStatus.publishedUrl || null
       }
-      const constructedUrl = constructPlatformUrl(platform, successStatus.postId, account)
-      return constructedUrl || null
     }
   }
   

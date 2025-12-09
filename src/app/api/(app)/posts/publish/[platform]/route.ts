@@ -478,11 +478,25 @@ export async function POST(
       // Find the first successful result
       const firstSuccessResult = publishResults.find(r => r.result && !r.error);
       
+      // Collect account-specific results for all successful publishes
+      const accountResults: { [accountId: string]: { postId?: string; publishedUrl?: string } } = {};
+      publishResults.forEach(({ account, result }) => {
+        if (result && !result.postId && !result.publishedUrl) return; // Skip if no useful data
+        if (result && (result.postId || result.publishedUrl)) {
+          accountResults[account.id] = {
+            postId: result.postId,
+            publishedUrl: result.publishedUrl,
+          };
+        }
+      });
+      
       if (firstSuccessResult?.result && (firstSuccessResult.result.postId || firstSuccessResult.result.publishedUrl)) {
         const successStatus: PlatformSuccess = {
           status: 'success',
           postId: firstSuccessResult.result.postId,
           ...(firstSuccessResult.result.publishedUrl !== undefined && { publishedUrl: firstSuccessResult.result.publishedUrl }),
+          // Store account-specific results when we have multiple accounts
+          ...(Object.keys(accountResults).length > 0 && { accountResults }),
         };
         platformStatusUpdate[`platformStatus.${platform}`] = successStatus;
         

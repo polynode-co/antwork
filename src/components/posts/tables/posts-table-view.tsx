@@ -460,8 +460,10 @@ export function PostsTableView({
                 const { post, platformAccounts } = row
                 const campaign = campaigns.find(c => c.id === post.campaignId)
                 
-                // Get the first platform/account for preview
-                const firstPlatform = platformAccounts[0]
+                // Get the first platform/account for initial preview selection
+                // This will be used as the default, but all platform accounts are passed
+                // so the preview dialog can handle account switching for multiple accounts
+                const firstPlatform = platformAccounts.length > 0 ? platformAccounts[0] : null
                 
                 return (
                   <TableRow 
@@ -628,17 +630,19 @@ export function PostsTableView({
                     <TableCell className="px-5 py-2.5" onClick={(e) => e.stopPropagation()}>
                       <div className="flex items-center justify-end gap-1.5">
                         {/* Post Preview */}
-                        {firstPlatform && (
+                        {platformAccounts.length > 0 && (
                           <Button
                             variant="ghost"
                             size="sm"
                             className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-blue-50 hover:text-blue-600 rounded-md"
                             onClick={(e) => {
+                              // Always pass all platform accounts so the preview dialog can handle
+                              // account switching, especially when there are multiple accounts from the same platform
                               const previewRow: PostPlatformRow & { platformAccounts?: Array<{ platform: string; account: SocialAccount | null }> } = {
                                 post,
-                                platform: firstPlatform.platform,
-                                account: firstPlatform.account,
-                                platformStatus: getPlatformStatus(post, firstPlatform.platform),
+                                platform: firstPlatform?.platform || 'multiple',
+                                account: firstPlatform?.account || null,
+                                platformStatus: firstPlatform ? getPlatformStatus(post, firstPlatform.platform) : 'draft',
                                 platformAccounts: platformAccounts // Pass all platform accounts for selector
                               }
                               onPreviewClick(previewRow, e)
