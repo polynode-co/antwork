@@ -2,6 +2,10 @@ import { NextRequest, NextResponse } from 'next/server';
 import Stripe from 'stripe';
 import { SubscriptionService, UserSubscription } from '@/services/subscription-service';
 
+// Disable body parsing for webhook route to preserve raw body for signature verification
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
+
 export async function POST(request: NextRequest) {
   // Initialize Stripe only when the route is called
   if (!process.env.STRIPE_SECRET_KEY) {
@@ -24,8 +28,15 @@ export async function POST(request: NextRequest) {
 
   const endpointSecret = process.env.STRIPE_WEBHOOK_SECRET;
 
+  // Get raw body as text for signature verification
+  // Next.js App Router preserves raw body when using request.text()
   const body = await request.text();
   const sig = request.headers.get('stripe-signature');
+
+  if (!sig) {
+    console.error('Webhook signature missing');
+    return NextResponse.json({ error: 'Missing stripe-signature header' }, { status: 400 });
+  }
 
   let event: Stripe.Event;
 

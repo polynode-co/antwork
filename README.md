@@ -36,14 +36,11 @@ npm install
 cp .env.example .env
 # Edit .env with your Firebase, Stripe, and LinkedIn credentials
 
-# 3. Create Stripe products
-node scripts/setup-stripe-products.js
+# 3. Create Stripe products (via Terraform)
+cd deployment/terraform/dev && terraform apply
 
-# 4. Start webhook listener (separate terminal)
-stripe listen --forward-to localhost:3000/api/stripe/webhook
-
-# 5. Start development
-npm run dev
+# 4. Start development with ngrok (includes Stripe webhook listener)
+npm run dev:ngrok
 ```
 
 **🎉 Open http://localhost:3000**
@@ -159,50 +156,54 @@ npm install
    # Or download from https://stripe.com/docs/stripe-cli
    ```
 
-3. **Create products and prices:**
+3. **Create products and prices via Terraform:**
    ```bash
-   node scripts/setup-stripe-products.js
+   cd deployment/terraform/dev
+   terraform apply
    ```
    
-   This script will:
-   - Create Starter and Pro products
-   - Set up monthly/yearly pricing
-   - Configure 7-day free trials
-   - Generate `stripe-price-ids.json`
-   - Output price IDs for your code
+   This will:
+   - Create all 4 pricing tiers (Starter, Growth, Business, Agency)
+   - Set up monthly/yearly pricing with 7-day free trials
+   - **Automatically generate** `config/stripe/price-ids.dev.json` from Terraform outputs
+   - The application automatically uses these IDs at build time
+   
+   **Note**: The price IDs file is generated automatically by Terraform - no manual script needed!
+   **File Location**: `config/stripe/price-ids.{env}.json` - organized by service in a dedicated config directory
+   
+   **All Stripe resources (products, prices, webhooks, customer portal) are now managed via Terraform.**
+   See `docs/STRIPE_TERRAFORM_SETUP.md` for details.
 
-4. **Configure customer portal:**
+4. **Set up webhooks:**
+   
+   **For local development (automatic with `npm run dev:ngrok`):**
+   - The `dev:ngrok` script automatically starts Stripe CLI listener
+   - Webhook secret is extracted and displayed in the console
+   - Copy the secret and add to `.env.local`:
+     ```bash
+     STRIPE_WEBHOOK_SECRET=whsec_...
+     ```
+   - The secret is also saved to `.stripe-webhook-secret` (gitignored)
+   - **Note:** Stripe CLI must be installed and authenticated:
+     ```bash
+     brew install stripe/stripe-cli/stripe
+     stripe login
+     ```
+   
+   **For dev/prod environments (managed via Terraform):**
    ```bash
-   node scripts/configure-customer-portal.js
+   # Webhooks are automatically created by Terraform
+   # Set APP_URL in your terraform.tfvars:
+   # app_url = "https://dev.antwork.io"  # or https://antwork.io for prd
+   
+   cd deployment/terraform/dev  # or stg/prd
+   terraform apply
    ```
    
-   This will create a customer portal configuration with your app name.
-
-5. **Set up webhooks (works for all environments: local, dev, prd):**
-   
-   **Unified approach:**
-   ```bash
-   # Set NEXT_PUBLIC_APP_URL in your .env.local or .env:
-   # For local (ngrok): NEXT_PUBLIC_APP_URL=https://your-ngrok-url.ngrok-free.dev
-   # For dev: NEXT_PUBLIC_APP_URL=https://your-dev-domain.com
-   # For prd: NEXT_PUBLIC_APP_URL=https://your-production-domain.com
-   
-   # Then run the setup script:
-   node scripts/stripe/setup-stripe-webhook.js
-   ```
-   
-   The script will:
+   Terraform will:
    - Create webhook endpoint if it doesn't exist
    - Update webhook endpoint if URL or events changed
    - Print the webhook secret on creation (copy to STRIPE_WEBHOOK_SECRET in your .env)
-   
-   **For local development:**
-   ```bash
-   # After ngrok starts, get your URL and run:
-   NEXT_PUBLIC_APP_URL=https://your-ngrok-domain.ngrok-free.dev node scripts/stripe/setup-stripe-webhook.js
-   ```
-   
-   **Note:** If your ngrok URL changes, just run the script again with the new URL.
 
 ### Step 5: Verify Setup
 
@@ -219,24 +220,33 @@ This will check:
 
 ### Step 6: Start Development
 
-**Start development server:**
+**Start development server (local only, no ngrok):**
 ```bash
 npm run dev
 ```
 
+**Start development with ngrok (recommended for OAuth testing):**
+```bash
+npm run dev:ngrok
+```
+
 This will automatically:
 - Start Next.js dev server
-- Start ngrok tunnel
+- Start ngrok tunnel (for OAuth callbacks)
+- Start Stripe CLI webhook listener (for local webhook testing)
+- Extract and display webhook secret
 - Open browser with ngrok URL
 
-**To set up Stripe webhooks (one-time or when URL changes):**
-```bash
-# Get your ngrok URL from the console output, then:
-NEXT_PUBLIC_APP_URL=https://your-ngrok-url.ngrok-free.dev node scripts/stripe/setup-stripe-webhook.js
+**Setting up Stripe webhook secret:**
+- The webhook secret is automatically displayed when `dev:ngrok` starts
+- Copy the secret from the console output
+- Add it to `.env.local`:
+  ```bash
+  STRIPE_WEBHOOK_SECRET=whsec_...
+  ```
+- The secret is also saved to `.stripe-webhook-secret` (gitignored) for reference
 
-# Copy the webhook secret (whsec_...) and add to .env.local:
-STRIPE_WEBHOOK_SECRET=whsec_...
-```
+**Note:** For production environments (dev/prd), webhooks are managed via Terraform. See `docs/STRIPE_TERRAFORM_SETUP.md` for details.
 
 ## 📁 Project Structure
 
@@ -353,10 +363,9 @@ This includes:
 - `npm run type-check` - Run TypeScript checks
 
 ### Setup Scripts
-- `node scripts/setup-stripe-products.js` - Create Stripe products and prices
-- `node scripts/configure-customer-portal.js` - Configure Stripe customer portal
-- `node scripts/verify-setup.js` - Verify environment configuration
-- `node scripts/test-stripe.js` - Test Stripe API connection
+- `node test/verify-setup.js` - Verify environment configuration
+- `node scripts/stripe/test-checkout-with-tax.js` - Test Stripe checkout with tax calculation
+- **Stripe resources are now managed via Terraform** - see `docs/STRIPE_TERRAFORM_SETUP.md`
 
 ### Deployment
 - `make deploy` - Deploy to production

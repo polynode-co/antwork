@@ -1,0 +1,22 @@
+{
+  "starter": {
+    "productId": "prod_placeholder",
+    "monthly": "price_placeholder",
+    "yearly": "price_placeholder"
+  },
+  "growth": {
+    "productId": "prod_placeholder",
+    "monthly": "price_placeholder",
+    "yearly": "price_placeholder"
+  },
+  "business": {
+    "productId": "prod_placeholder",
+    "monthly": "price_placeholder",
+    "yearly": "price_placeholder"
+  },
+  "agency": {
+    "productId": "prod_placeholder",
+    "monthly": "price_placeholder",
+    "yearly": "price_placeholder"
+  }
+}

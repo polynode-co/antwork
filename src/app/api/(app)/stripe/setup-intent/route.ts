@@ -30,11 +30,16 @@ export async function POST(request: NextRequest) {
     const userEmail = decodedToken.email;
 
     if (!process.env.STRIPE_SECRET_KEY) {
+      console.error('[SetupIntent] STRIPE_SECRET_KEY is not set');
       return NextResponse.json(
         { error: 'Stripe configuration missing' },
         { status: 500 }
       );
     }
+
+    // Log the first few characters of the key for debugging (without exposing the full key)
+    const keyPrefix = process.env.STRIPE_SECRET_KEY.substring(0, 12);
+    console.log(`[SetupIntent] Using Stripe secret key: ${keyPrefix}...`);
 
     const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
       apiVersion: '2025-07-30.basil',
@@ -51,6 +56,7 @@ export async function POST(request: NextRequest) {
     });
 
     // Create a SetupIntent for collecting payment method
+    console.log(`[SetupIntent] Creating setup intent for customer: ${customerId}`);
     const setupIntent = await stripe.setupIntents.create({
       customer: customerId,
       payment_method_types: ['card'],
@@ -60,14 +66,51 @@ export async function POST(request: NextRequest) {
       },
     });
 
+    console.log(`[SetupIntent] Created setup intent: ${setupIntent.id}, status: ${setupIntent.status}`);
+    console.log(`[SetupIntent] Client secret prefix: ${setupIntent.client_secret?.substring(0, 20)}...`);
+
+    if (!setupIntent.client_secret) {
+      console.error('[SetupIntent] Setup intent created but client_secret is missing!');
+      return NextResponse.json(
+        { error: 'Failed to create setup intent - no client secret' },
+        { status: 500 }
+      );
+    }
+
     return NextResponse.json({
       clientSecret: setupIntent.client_secret,
       customerId: customerId,
+      setupIntentId: setupIntent.id,
     });
-  } catch (error) {
-    console.error('Error creating setup intent:', error);
+  } catch (error: unknown) {
+    console.error('[SetupIntent] Error creating setup intent:', error);
+    
+    // Type guard for Stripe errors
+    const stripeError = error as { type?: string; code?: string; message?: string; statusCode?: number };
+    
+    console.error('[SetupIntent] Error details:', {
+      type: stripeError?.type,
+      code: stripeError?.code,
+      message: stripeError?.message,
+      statusCode: stripeError?.statusCode,
+    });
+    
+    // Return more detailed error in development
+    const errorMessage = process.env.NODE_ENV === 'development' 
+      ? stripeError?.message || 'Failed to create setup intent'
+      : 'Failed to create setup intent';
+    
     return NextResponse.json(
-      { error: 'Failed to create setup intent' },
+      { 
+        error: errorMessage,
+        ...(process.env.NODE_ENV === 'development' && {
+          details: {
+            type: stripeError?.type,
+            code: stripeError?.code,
+            statusCode: stripeError?.statusCode,
+          }
+        })
+      },
       { status: 500 }
     );
   }
