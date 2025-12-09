@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import Stripe from 'stripe';
-import { adminAuth, adminDb } from '@/lib/firebase-admin';
+import { adminAuth } from '@/lib/firebase-admin';
+import { StripeCustomerService } from '@/services/stripe-customer-service';
 
 export async function POST(request: NextRequest) {
   try {
@@ -29,41 +30,33 @@ export async function POST(request: NextRequest) {
     const userEmail = decodedToken.email;
 
     if (!process.env.STRIPE_SECRET_KEY) {
+      console.error('[SetupIntent] STRIPE_SECRET_KEY is not set');
       return NextResponse.json(
         { error: 'Stripe configuration missing' },
         { status: 500 }
       );
     }
 
+    // Log the first few characters of the key for debugging (without exposing the full key)
+    const keyPrefix = process.env.STRIPE_SECRET_KEY.substring(0, 12);
+    console.log(`[SetupIntent] Using Stripe secret key: ${keyPrefix}...`);
+
     const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
       apiVersion: '2025-07-30.basil',
     });
 
-    // Check if user already has a Stripe customer ID
-    const userDoc = await adminDb.collection('users').doc(userId).get();
-    const userData = userDoc.data();
-    
-    let customerId = userData?.stripeCustomerId;
-    
-    // Create or retrieve Stripe customer
-    if (!customerId) {
-      const customer = await stripe.customers.create({
-        email: userEmail,
-        metadata: {
-          firebase_uid: userId,
-          user_id: userId,
-        },
-      });
-      customerId = customer.id;
-      
-      // Save the customer ID to Firestore
-      await adminDb.collection('users').doc(userId).update({
-        stripeCustomerId: customerId,
-        updatedAt: new Date(),
-      });
-    }
+    // Get or create Stripe customer using centralized service
+    // This prevents duplicates by checking Firestore first, then Stripe by email
+    const customerId = await StripeCustomerService.getOrCreateStripeCustomer(stripe, {
+      userId,
+      userEmail: userEmail || '',
+      metadata: {
+        // Add any additional metadata here if needed
+      }
+    });
 
     // Create a SetupIntent for collecting payment method
+    console.log(`[SetupIntent] Creating setup intent for customer: ${customerId}`);
     const setupIntent = await stripe.setupIntents.create({
       customer: customerId,
       payment_method_types: ['card'],
@@ -73,14 +66,51 @@ export async function POST(request: NextRequest) {
       },
     });
 
+    console.log(`[SetupIntent] Created setup intent: ${setupIntent.id}, status: ${setupIntent.status}`);
+    console.log(`[SetupIntent] Client secret prefix: ${setupIntent.client_secret?.substring(0, 20)}...`);
+
+    if (!setupIntent.client_secret) {
+      console.error('[SetupIntent] Setup intent created but client_secret is missing!');
+      return NextResponse.json(
+        { error: 'Failed to create setup intent - no client secret' },
+        { status: 500 }
+      );
+    }
+
     return NextResponse.json({
       clientSecret: setupIntent.client_secret,
       customerId: customerId,
+      setupIntentId: setupIntent.id,
     });
-  } catch (error) {
-    console.error('Error creating setup intent:', error);
+  } catch (error: unknown) {
+    console.error('[SetupIntent] Error creating setup intent:', error);
+    
+    // Type guard for Stripe errors
+    const stripeError = error as { type?: string; code?: string; message?: string; statusCode?: number };
+    
+    console.error('[SetupIntent] Error details:', {
+      type: stripeError?.type,
+      code: stripeError?.code,
+      message: stripeError?.message,
+      statusCode: stripeError?.statusCode,
+    });
+    
+    // Return more detailed error in development
+    const errorMessage = process.env.NODE_ENV === 'development' 
+      ? stripeError?.message || 'Failed to create setup intent'
+      : 'Failed to create setup intent';
+    
     return NextResponse.json(
-      { error: 'Failed to create setup intent' },
+      { 
+        error: errorMessage,
+        ...(process.env.NODE_ENV === 'development' && {
+          details: {
+            type: stripeError?.type,
+            code: stripeError?.code,
+            statusCode: stripeError?.statusCode,
+          }
+        })
+      },
       { status: 500 }
     );
   }

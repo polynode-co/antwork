@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useStripe, useElements, PaymentElement } from '@stripe/react-stripe-js';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
@@ -17,6 +17,26 @@ export function StripePaymentForm({ selectedPlan, onSuccess }: StripePaymentForm
   const elements = useElements();
   const { user } = useAuth();
   const [isProcessing, setIsProcessing] = useState(false);
+  const [paymentElementError, setPaymentElementError] = useState<string | null>(null);
+
+  // Debug logging
+  useEffect(() => {
+    console.log('[StripePaymentForm] Component mounted:', {
+      hasStripe: !!stripe,
+      hasElements: !!elements,
+      hasUser: !!user,
+      selectedPlan,
+    });
+    
+    if (!stripe) {
+      console.warn('[StripePaymentForm] Stripe instance not available');
+      setPaymentElementError('Stripe is not loaded. Please refresh the page.');
+    }
+    if (!elements) {
+      console.warn('[StripePaymentForm] Elements instance not available');
+      setPaymentElementError('Payment form is not ready. Please wait...');
+    }
+  }, [stripe, elements, user, selectedPlan]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -76,6 +96,23 @@ export function StripePaymentForm({ selectedPlan, onSuccess }: StripePaymentForm
     }
   };
 
+  if (!stripe || !elements) {
+    return (
+      <div className="space-y-4">
+        <div className="p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
+          <p className="text-sm text-yellow-800">
+            {paymentElementError || 'Loading payment form...'}
+          </p>
+        </div>
+        {!stripe && (
+          <p className="text-xs text-gray-500">
+            Stripe is not loaded. Check browser console for errors.
+          </p>
+        )}
+      </div>
+    );
+  }
+
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
       <div>
@@ -95,6 +132,10 @@ export function StripePaymentForm({ selectedPlan, onSuccess }: StripePaymentForm
                 email: user?.email || '',
               },
             },
+          }}
+          onReady={() => {
+            console.log('[StripePaymentForm] PaymentElement is ready');
+            setPaymentElementError(null);
           }}
         />
       </div>

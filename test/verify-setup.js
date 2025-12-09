@@ -94,27 +94,30 @@ if (appUrl.includes('localhost:3000') || appUrl.includes('127.0.0.1:3000')) {
   console.log('✅ App URL configured for production:', appUrl);
 }
 
-// Check if stripe-price-ids.json exists
+// Check if Stripe price IDs config exists (Terraform-generated)
 const fs = require('fs');
-const priceIdsPath = './stripe-price-ids.json';
+const path = require('path');
+const env = process.env.NEXT_PUBLIC_ENV || 'dev';
+const priceIdsPath = path.resolve(__dirname, '..', 'config', 'stripe', `price-ids.${env}.json`);
 console.log('\n💰 Checking Stripe setup...');
 if (fs.existsSync(priceIdsPath)) {
-  console.log('✅ stripe-price-ids.json exists');
+  console.log(`✅ Stripe price IDs config exists (${env} environment)`);
   try {
     const priceData = JSON.parse(fs.readFileSync(priceIdsPath, 'utf-8'));
-    if (priceData.starter && priceData.pro) {
-      console.log('✅ Price IDs configured for Starter and Pro tiers');
+    if (priceData.starter && priceData.growth && priceData.business && priceData.agency) {
+      console.log('✅ Price IDs configured for all 4 tiers (Starter, Growth, Business, Agency)');
     } else {
       console.log('⚠️  Price IDs file exists but may be incomplete');
       hasWarnings = true;
     }
   } catch (error) {
-    console.log('⚠️  Could not parse stripe-price-ids.json');
+    console.log('⚠️  Could not parse Stripe price IDs config');
     hasWarnings = true;
   }
 } else {
-  console.log('⚠️  stripe-price-ids.json not found');
-  console.log('   Run: node scripts/setup-stripe-products.js');
+  console.log(`⚠️  Stripe price IDs config not found for ${env} environment`);
+  console.log(`   Expected: config/stripe/price-ids.${env}.json`);
+  console.log('   Run: cd deployment/terraform/dev && terraform apply');
   hasWarnings = true;
 }
 

@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "concurrently --names \"NEXT,OPEN\" --prefix-colors \"blue,yellow\" \"next dev --turbo\" \"node scripts/open-localhost.js\"",
-    "dev:ngrok": "node scripts/kill-ngrok.js && concurrently --names \"NEXT,NGROK,OPEN\" --prefix-colors \"blue,green,yellow\" \"next dev --turbo\" \"ngrok http 3000 --log-level=warn\" \"node scripts/open-ngrok.js\"",
+    "dev:ngrok": "node scripts/kill-ngrok.js && concurrently --names \"NEXT,NGROK,STRIPE,OPEN\" --prefix-colors \"blue,green,magenta,yellow\" \"next dev --turbo\" \"ngrok http 3000 --log-level=warn\" \"node scripts/stripe-listener.js\" \"node scripts/open-ngrok.js\"",
     "dev:local": "next dev --turbo",
     "dev:fast": "next dev --turbo --experimental-https",
     "build": "next build",

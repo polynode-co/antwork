@@ -7,11 +7,14 @@
 
 const http = require('http');
 const { exec } = require('child_process');
+const fs = require('fs');
+const path = require('path');
 
 const NGROK_API = 'http://127.0.0.1:4040/api/tunnels';
 const NEXTJS_URL = 'http://localhost:3000';
 const MAX_RETRIES = 60; // Try for 60 seconds (Next.js can take longer)
 const RETRY_DELAY = 1000; // 1 second
+const STRIPE_SECRET_FILE = path.resolve(__dirname, '..', '.stripe-webhook-secret');
 
 function checkService(url, timeout = 5000) {
   return new Promise((resolve, reject) => {
@@ -122,6 +125,24 @@ function openBrowser(url) {
   });
 }
 
+function checkStripeWebhookSecret() {
+  try {
+    if (fs.existsSync(STRIPE_SECRET_FILE)) {
+      const secret = fs.readFileSync(STRIPE_SECRET_FILE, 'utf8').trim();
+      if (secret && secret.startsWith('whsec_')) {
+        console.log('\n💳 Stripe webhook listener detected!');
+        console.log(`   Webhook secret: ${secret.substring(0, 20)}...`);
+        console.log('   💡 Make sure STRIPE_WEBHOOK_SECRET is set in your .env.local');
+        console.log('   💡 The secret is also saved in .stripe-webhook-secret (gitignored)\n');
+        return secret;
+      }
+    }
+  } catch (error) {
+    // Non-critical, just continue
+  }
+  return null;
+}
+
 async function waitForNgrok() {
   console.log('⏳ Waiting for ngrok to start...');
   let ngrokUrl = null;
@@ -159,6 +180,11 @@ async function waitForNgrok() {
   
   console.log(`📋 URL copied to clipboard!`);
   await copyToClipboard(ngrokUrl);
+  
+  // Check for Stripe webhook secret
+  await new Promise(resolve => setTimeout(resolve, 1000)); // Give Stripe listener time to write secret
+  checkStripeWebhookSecret();
+  
   await openBrowser(ngrokUrl);
 }
 

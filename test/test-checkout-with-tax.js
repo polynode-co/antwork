@@ -27,7 +27,31 @@ const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
   apiVersion: '2025-07-30.basil',
 });
 
-const priceIds = require('./stripe-price-ids.json');
+// Load price IDs from Terraform-generated config file
+// Supports dev, stg, prd environments via NEXT_PUBLIC_ENV
+const fs = require('fs');
+const path = require('path');
+
+function loadPriceIds() {
+  const env = process.env.NEXT_PUBLIC_ENV || 'dev';
+  const configPath = path.resolve(__dirname, '..', '..', 'config', 'stripe', `price-ids.${env}.json`);
+  
+  if (fs.existsSync(configPath)) {
+    return require(configPath);
+  }
+  
+  console.warn(`⚠️  Price IDs file not found at ${configPath}`);
+  console.warn('   Falling back to hardcoded values. Run terraform apply to generate the file.');
+  
+  // Fallback to hardcoded values if file doesn't exist
+  return {
+    growth: {
+      monthly_price_id: process.env.STRIPE_GROWTH_MONTHLY_PRICE_ID || 'price_xxx',
+    },
+  };
+}
+
+const priceIds = loadPriceIds();
 
 async function createTestCheckout() {
   console.log('🧪 Creating test checkout session with tax calculation...\n');
@@ -55,7 +79,7 @@ async function createTestCheckout() {
       payment_method_types: ['card'],
       line_items: [
         {
-          price: priceIds.growth.monthly_price_id, // Growth plan monthly
+          price: priceIds.growth?.monthly || priceIds.growth?.monthly_price_id, // Growth plan monthly
           quantity: 1,
         },
       ],

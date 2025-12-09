@@ -313,6 +313,7 @@ export function MobilePreview({
               theme={theme}
               toggleTheme={handleToggleTheme}
               onPlatformChange={() => {}}
+              post={post}
             >
               {renderContent()}
             </MobilePhoneFrame>

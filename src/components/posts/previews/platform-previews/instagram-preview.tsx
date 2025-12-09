@@ -741,6 +741,7 @@ export function InstagramPreview({
       onPlatformChange={handlePlatformChange}
       hideSidebar={selectedAccounts.length <= 1}
       hideThemeToggle={!toggleThemeProp}
+      post={post}
     >
       {renderPlatformContent()}
     </MobilePhoneFrame>

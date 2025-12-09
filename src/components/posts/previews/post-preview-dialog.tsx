@@ -886,6 +886,7 @@ export function PostPreviewDialog({
                   hideThemeToggle={false}
                   theme={previewTheme}
                   toggleTheme={handleToggleTheme}
+                  post={currentPost}
                 >
                   {renderPlatformPreviewContent()}
                 </MobilePhoneFrame>

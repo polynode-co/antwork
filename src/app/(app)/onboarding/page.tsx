@@ -683,10 +683,32 @@ export default function OnboardingPage() {
       });
 
       if (!response.ok) {
-        throw new Error('Failed to initialize payment');
+        const errorData = await response.json().catch(() => ({}));
+        console.error('SetupIntent API error:', errorData);
+        throw new Error(errorData.error || 'Failed to initialize payment');
       }
 
       const data = await response.json();
+      console.log('[Onboarding] SetupIntent response:', { 
+        hasClientSecret: !!data.clientSecret, 
+        customerId: data.customerId,
+        setupIntentId: data.setupIntentId,
+        clientSecretPrefix: data.clientSecret?.substring(0, 20),
+        error: data.error,
+        details: data.details,
+      });
+      
+      if (!response.ok) {
+        const errorMsg = data.error || 'Failed to create setup intent';
+        console.error('[Onboarding] SetupIntent API error:', data);
+        throw new Error(errorMsg);
+      }
+      
+      if (!data.clientSecret) {
+        console.error('[Onboarding] No client secret in response:', data);
+        throw new Error('No client secret returned from server');
+      }
+      
       setClientSecret(data.clientSecret);
       setIsLoadingPayment(false);
       
@@ -1770,32 +1792,61 @@ export default function OnboardingPage() {
                   <div className="grid grid-cols-1 lg:grid-cols-[1.5fr_1fr] gap-6 lg:gap-12">
                     {/* Left Column - Payment Form */}
                     <div>
-                      {clientSecret && (
-                        <Elements
-                          stripe={stripePromise}
-                          options={{
-                            clientSecret,
-                            appearance: {
-                              theme: 'stripe',
-                              variables: {
-                                colorPrimary: '#FFC700',
-                                colorBackground: '#ffffff',
-                                colorText: '#183b4e',
-                                colorDanger: '#ef4444',
-                                fontFamily: 'system-ui, sans-serif',
-                                spacingUnit: '4px',
-                                borderRadius: '12px',
-                              },
-                            },
-                            loader: 'auto',
-                          }}
-                        >
-                          <StripePaymentForm
-                            selectedPlan={selectedPlan}
-                            onSuccess={handlePaymentSuccess}
-                            onCancel={() => setShowPaymentModal(false)}
-                          />
-                        </Elements>
+                      {isLoadingPayment ? (
+                        <div className="flex items-center justify-center py-8">
+                          <div className="text-center">
+                            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900 mx-auto mb-4"></div>
+                            <p className="text-gray-600">Loading payment form...</p>
+                          </div>
+                        </div>
+                      ) : clientSecret ? (
+                        (() => {
+                          // Debug logging
+                          console.log('[Payment] Rendering Elements with:', {
+                            hasStripePromise: !!stripePromise,
+                            hasClientSecret: !!clientSecret,
+                            clientSecretPrefix: clientSecret?.substring(0, 20),
+                            selectedPlan,
+                          });
+                          
+                          return (
+                            <Elements
+                              stripe={stripePromise}
+                              options={{
+                                clientSecret,
+                                appearance: {
+                                  theme: 'stripe',
+                                  variables: {
+                                    colorPrimary: '#FFC700',
+                                    colorBackground: '#ffffff',
+                                    colorText: '#183b4e',
+                                    colorDanger: '#ef4444',
+                                    fontFamily: 'system-ui, sans-serif',
+                                    spacingUnit: '4px',
+                                    borderRadius: '12px',
+                                  },
+                                },
+                                loader: 'auto',
+                              }}
+                            >
+                              <StripePaymentForm
+                                selectedPlan={selectedPlan}
+                                onSuccess={handlePaymentSuccess}
+                                onCancel={() => setShowPaymentModal(false)}
+                              />
+                            </Elements>
+                          );
+                        })()
+                      ) : (
+                        <div className="text-center py-8">
+                          <p className="text-red-600 mb-4">Failed to initialize payment form.</p>
+                          <Button
+                            onClick={() => handleStartTrial(selectedPlan)}
+                            className="bg-green-500 text-white hover:bg-green-600"
+                          >
+                            Try Again
+                          </Button>
+                        </div>
                       )}
                     </div>
 

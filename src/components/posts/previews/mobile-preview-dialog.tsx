@@ -217,6 +217,7 @@ export function MobilePreviewDialog({
               hideThemeToggle={false}
               theme={previewTheme}
               toggleTheme={handleToggleTheme}
+              post={post}
             >
               {renderPlatformPreviewContent(minimalAccount)}
             </MobilePhoneFrame>
@@ -267,6 +268,7 @@ export function MobilePreviewDialog({
             theme={previewTheme}
             toggleTheme={handleToggleTheme}
             onPlatformChange={showAccountSelector ? handlePlatformChange : undefined}
+            post={post}
           >
             {renderPlatformPreviewContent(accountToUse)}
           </MobilePhoneFrame>

@@ -30,12 +30,19 @@ export function getConfig(): AppConfig {
   
   // Development environment configuration
   if (environment === 'dev') {
+    // Use environment variable if available, otherwise fallback to hardcoded value
+    const stripePublishableKey = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY || 'pk_test_51ScLjyAwwjzkYRxRWPHhRnOW8PzGvnRW8eq0gcf8wrVSTKg3AFcGeINWn7wj8TEWohZBxcmQLEUuBEEYFBc5lint00KPKFp5XN';
+    
+    if (!process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY) {
+      console.warn('[Config] NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY not set, using hardcoded dev key');
+    }
+    
     return {
       environment: 'dev',
       projectId: 'antwork-app-dev-01',
       location: 'europe-west1',
       stripe: {
-        publishableKey: 'pk_test_51SFFXAAwJiqMayH6mbMxQyA5kso0BAD6a25BeyCm2ykt1cxGakQOfnyqoldBNgOqG0uP7tXtsTGOMXucLka0jqb800KyldegY0'
+        publishableKey: stripePublishableKey
       },
       firebase: {
         apiKey: 'AIzaSyDivtzl7axF9euaGp9M-X4ZkCXlhI2diXQ',
@@ -53,12 +60,19 @@ export function getConfig(): AppConfig {
   
   // Staging environment configuration
   if (environment === 'stg') {
+    // Use environment variable if available, otherwise fallback to hardcoded value
+    const stripePublishableKey = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY || 'pk_test_51ScLtvBJGuWC8iDLOfizj0hODv7hGb8FooxeHV9ngg1WGNUjg4JuKrHIWzMrE8mPqOopy0nchZ0Oyx2Yjfanvk7Z00qKxyKhPN';
+    
+    if (!process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY) {
+      console.warn('[Config] NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY not set, using hardcoded stg key');
+    }
+    
     return {
       environment: 'stg',
       projectId: 'antwork-app-stg-01',
       location: 'europe-west1',
       stripe: {
-        publishableKey: 'pk_test_51SFFXAAwJiqMayH6mbMxQyA5kso0BAD6a25BeyCm2ykt1cxGakQOfnyqoldBNgOqG0uP7tXtsTGOMXucLka0jqb800KyldegY0'
+        publishableKey: stripePublishableKey
       },
       firebase: {
         apiKey: 'AIzaSy-example-staging-key-00000000000',
@@ -75,12 +89,19 @@ export function getConfig(): AppConfig {
   }
   
   // Production environment configuration
+  // Use environment variable if available, otherwise fallback to hardcoded value
+  const stripePublishableKey = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY || 'pk_test_51SFFXAAwJiqMayH6mbMxQyA5kso0BAD6a25BeyCm2ykt1cxGakQOfnyqoldBNgOqG0uP7tXtsTGOMXucLka0jqb800KyldegY0';
+  
+  if (!process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY) {
+    console.warn('[Config] NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY not set, using hardcoded prd key');
+  }
+  
   return {
     environment: 'prd',
     projectId: 'antwork-app-prd-01',
     location: 'europe-west1',
     stripe: {
-      publishableKey: 'pk_test_51SFFXAAwJiqMayH6mbMxQyA5kso0BAD6a25BeyCm2ykt1cxGakQOfnyqoldBNgOqG0uP7tXtsTGOMXucLka0jqb800KyldegY0'
+      publishableKey: stripePublishableKey
     },
     firebase: {
       apiKey: 'AIzaSyAUxKg8Ampl4QWqTbSgWbZ0MhezvL59tKM',
