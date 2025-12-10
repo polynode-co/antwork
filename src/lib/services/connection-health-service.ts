@@ -120,11 +120,11 @@ async function validateTokenWithAPI(account: SocialAccount): Promise<boolean> {
       }
       
       default:
-        console.warn(`No health check endpoint defined for platform: ${account.platform}`);
+        console.warn(`No health check endpoint defined for platform: ${account.platform} [accountId: ${account.id}]`);
         return true; // Assume healthy if we don't know how to check
     }
   } catch (error) {
-    console.error(`Error validating token for ${account.platform} account ${account.accountName}:`, error);
+    console.error(`Error validating token for ${account.platform} account ${account.accountName} [accountId: ${account.id}]:`, error);
     return false;
   }
 }
@@ -221,11 +221,11 @@ export async function checkAllAccountsHealth(): Promise<{
     results.push(healthCheck);
     
     // Update account with health status
+    // Note: Don't update isActive here - let the refresh logic handle it after refresh attempts
     const accountRef = adminDb.collection('social_accounts').doc(account.id);
     await accountRef.update({
       tokenHealthStatus: healthCheck.tokenHealthStatus,
       lastHealthCheckAt: admin.firestore.FieldValue.serverTimestamp(),
-      isActive: healthCheck.isHealthy ? account.isActive : false, // Mark inactive if unhealthy
     });
     
     if (healthCheck.isHealthy) {

@@ -34,8 +34,33 @@ export async function refreshYouTubeToken(account: SocialAccount): Promise<strin
 
   if (!tokenResp.ok) {
     const errorText = await tokenResp.text();
-    console.error('YouTube token refresh failed:', errorText);
-    throw new Error(`Failed to refresh YouTube token: ${errorText}`);
+    let errorData: { error?: string; error_description?: string } = {};
+    
+    // Try to parse error as JSON
+    try {
+      errorData = JSON.parse(errorText) as { error?: string; error_description?: string };
+    } catch {
+      // If not JSON, use raw text
+      errorData = { error: 'unknown', error_description: errorText };
+    }
+    
+    // Log structured error information
+    console.error('YouTube token refresh failed:', {
+      status: tokenResp.status,
+      statusText: tokenResp.statusText,
+      error: errorData.error,
+      errorDescription: errorData.error_description,
+      rawResponse: errorText,
+    });
+    
+    // Check for non-retryable errors
+    if (errorData.error === 'unauthorized_client' || 
+        errorData.error === 'invalid_grant' ||
+        errorData.error === 'invalid_client') {
+      throw new Error(`YouTube account needs to be reconnected. The refresh token has expired or been revoked. Please reconnect your YouTube account in the social media settings. Error: ${errorData.error} - ${errorData.error_description || 'Unauthorized'}`);
+    }
+    
+    throw new Error(`Failed to refresh YouTube token: ${errorData.error || 'unknown'} - ${errorData.error_description || errorText}`);
   }
 
   const tokenData = await tokenResp.json() as {
