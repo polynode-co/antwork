@@ -100,7 +100,7 @@ function main() {
       if (secret) {
         secretFound = true;
         displaySecretInfo(secret);
-        writeSecretToFile(secret);
+        // writeSecretToFile(secret); // Disabled: do not create .stripe-webhook-secret file
       }
     }
   });
@@ -118,7 +118,7 @@ function main() {
       if (secret) {
         secretFound = true;
         displaySecretInfo(secret);
-        writeSecretToFile(secret);
+        // writeSecretToFile(secret); // Disabled: do not create .stripe-webhook-secret file
       }
     }
   });
