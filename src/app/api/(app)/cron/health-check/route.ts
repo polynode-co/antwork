@@ -68,7 +68,7 @@ export async function GET() {
     const unhealthyAccounts = result.results.filter(r => !r.isHealthy);
     if (unhealthyAccounts.length > 0) {
       console.warn(`Found ${unhealthyAccounts.length} unhealthy accounts:`, 
-        unhealthyAccounts.map(a => `${a.accountName} (${a.platform}): ${a.error || 'Unknown error'}`)
+        unhealthyAccounts.map(a => `${a.accountName} (${a.platform}) [accountId: ${a.accountId}]: ${a.error || 'Unknown error'}`)
       );
       
       // Process unhealthy accounts: attempt refresh and notify
@@ -109,44 +109,67 @@ export async function GET() {
           
           if (canRefresh) {
             refreshResults.attempted++;
-            console.log(`Attempting to refresh token for ${account.accountName} (${account.platform})...`);
+            console.log(`Attempting to refresh token for ${account.accountName} (${account.platform}) [accountId: ${account.id}]...`);
             
             const refreshResult = await refreshAccountToken(account);
             
             if (refreshResult.success) {
               refreshResults.refreshed++;
-              console.log(`✓ Successfully refreshed token for ${account.accountName} (${account.platform})`);
+              console.log(`✓ Successfully refreshed token for ${account.accountName} (${account.platform}) [accountId: ${account.id}]`);
               
-              // Re-fetch account to get updated token and re-validate
-              const updatedAccountDoc = await adminDb
-                .collection('social_accounts')
-                .doc(account.id)
-                .get();
+              // Use the refreshed account object directly (refresh function updates it in memory)
+              // Add a small delay to ensure Firestore has committed the update
+              await new Promise(resolve => setTimeout(resolve, 500));
               
-              if (updatedAccountDoc.exists) {
-                const updatedAccountData = updatedAccountDoc.data();
-                const updatedAccount: SocialAccount = {
-                  id: updatedAccountDoc.id,
-                  ...updatedAccountData,
-                  connectedAt: updatedAccountData?.connectedAt?.toDate(),
-                  lastSyncAt: updatedAccountData?.lastSyncAt?.toDate(),
-                  expiresAt: updatedAccountData?.expiresAt?.toDate(),
-                  lastHealthCheckAt: updatedAccountData?.lastHealthCheckAt?.toDate(),
-                } as SocialAccount;
+              // Re-validate the refreshed token with retry logic
+              // Sometimes Firestore needs a moment to propagate the update
+              const { checkAccountHealth } = await import('@/lib/services/connection-health-service');
+              let revalidation = await checkAccountHealth(account);
+              
+              // Retry validation up to 3 times if it fails (with 500ms delay between attempts)
+              const maxValidationRetries = 3;
+              let validationAttempt = 1;
+              
+              while (!revalidation.isHealthy && validationAttempt < maxValidationRetries) {
+                console.log(`Re-validating token for ${account.accountName} (${account.platform}) [accountId: ${account.id}] - attempt ${validationAttempt + 1}/${maxValidationRetries}...`);
+                await new Promise(resolve => setTimeout(resolve, 500));
                 
-                // Re-validate the refreshed token
-                const { checkAccountHealth } = await import('@/lib/services/connection-health-service');
-                const revalidation = await checkAccountHealth(updatedAccount);
-                
-                if (revalidation.isHealthy) {
-                  console.log(`✓ Confirmed refreshed token is valid for ${account.accountName} (${account.platform})`);
+                // Re-fetch from Firestore if first attempt failed (in case of propagation delay)
+                if (validationAttempt === 1) {
+                  const updatedAccountDoc = await adminDb
+                    .collection('social_accounts')
+                    .doc(account.id)
+                    .get();
+                  
+                  if (updatedAccountDoc.exists) {
+                    const updatedAccountData = updatedAccountDoc.data();
+                    const updatedAccount: SocialAccount = {
+                      id: updatedAccountDoc.id,
+                      ...updatedAccountData,
+                      connectedAt: updatedAccountData?.connectedAt?.toDate(),
+                      lastSyncAt: updatedAccountData?.lastSyncAt?.toDate(),
+                      expiresAt: updatedAccountData?.expiresAt?.toDate(),
+                      lastHealthCheckAt: updatedAccountData?.lastHealthCheckAt?.toDate(),
+                    } as SocialAccount;
+                    revalidation = await checkAccountHealth(updatedAccount);
+                  } else {
+                    revalidation = await checkAccountHealth(account);
+                  }
                 } else {
-                  console.warn(`⚠ Refreshed token still failing validation for ${account.accountName} (${account.platform}): ${revalidation.error}`);
+                  revalidation = await checkAccountHealth(account);
                 }
+                
+                validationAttempt++;
+              }
+              
+              if (revalidation.isHealthy) {
+                console.log(`✓ Confirmed refreshed token is valid for ${account.accountName} (${account.platform}) [accountId: ${account.id}]`);
+              } else {
+                console.warn(`⚠ Refreshed token still failing validation for ${account.accountName} (${account.platform}) [accountId: ${account.id}]: ${revalidation.error}`);
               }
             } else {
               refreshResults.failed++;
-              console.warn(`✗ Failed to refresh token for ${account.accountName} (${account.platform}): ${refreshResult.error}`);
+              console.warn(`✗ Failed to refresh token for ${account.accountName} (${account.platform}) [accountId: ${account.id}]: ${refreshResult.error}`);
               
               // Notify user about connection loss if refresh failed
               await notifyConnectionLost(account, refreshResult.error || 'Token validation failed');
@@ -161,7 +184,7 @@ export async function GET() {
             
             await notifyConnectionLost(account, reason);
             refreshResults.notified++;
-            console.log(`Notified user about connection loss for ${account.accountName} (${account.platform}): ${reason}`);
+            console.log(`Notified user about connection loss for ${account.accountName} (${account.platform}) [accountId: ${account.id}]: ${reason}`);
           }
         } catch (error) {
           console.error(`Error processing unhealthy account ${healthResult.accountId}:`, error);

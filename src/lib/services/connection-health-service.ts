@@ -28,12 +28,37 @@ async function validateTokenWithAPI(account: SocialAccount): Promise<boolean> {
   try {
     switch (account.platform) {
       case 'linkedin': {
-        // Get user profile
-        const response = await fetch('https://api.linkedin.com/v2/userinfo', {
+        // Get user profile - use /v2/me endpoint (same as callback) with LinkedIn-Version header
+        const response = await fetch('https://api.linkedin.com/v2/me', {
           headers: {
             'Authorization': `Bearer ${account.accessToken}`,
+            'LinkedIn-Version': '202401',
           },
         });
+        
+        if (!response.ok) {
+          // Log detailed error information for debugging
+          const errorText = await response.text().catch(() => 'Unable to read error response');
+          let errorData: { error?: string; error_description?: string; message?: string } = {};
+          
+          // Try to parse error as JSON
+          try {
+            errorData = JSON.parse(errorText) as { error?: string; error_description?: string; message?: string };
+          } catch {
+            // If not JSON, use raw text
+            errorData = { message: errorText };
+          }
+          
+          console.error(`LinkedIn token validation failed for account ${account.accountName} [accountId: ${account.id}]:`, {
+            status: response.status,
+            statusText: response.statusText,
+            error: errorData.error,
+            errorDescription: errorData.error_description,
+            message: errorData.message,
+            rawResponse: errorText.substring(0, 500), // Limit response length
+          });
+        }
+        
         return response.ok;
       }
       
@@ -120,11 +145,11 @@ async function validateTokenWithAPI(account: SocialAccount): Promise<boolean> {
       }
       
       default:
-        console.warn(`No health check endpoint defined for platform: ${account.platform}`);
+        console.warn(`No health check endpoint defined for platform: ${account.platform} [accountId: ${account.id}]`);
         return true; // Assume healthy if we don't know how to check
     }
   } catch (error) {
-    console.error(`Error validating token for ${account.platform} account ${account.accountName}:`, error);
+    console.error(`Error validating token for ${account.platform} account ${account.accountName} [accountId: ${account.id}]:`, error);
     return false;
   }
 }
@@ -221,11 +246,11 @@ export async function checkAllAccountsHealth(): Promise<{
     results.push(healthCheck);
     
     // Update account with health status
+    // Note: Don't update isActive here - let the refresh logic handle it after refresh attempts
     const accountRef = adminDb.collection('social_accounts').doc(account.id);
     await accountRef.update({
       tokenHealthStatus: healthCheck.tokenHealthStatus,
       lastHealthCheckAt: admin.firestore.FieldValue.serverTimestamp(),
-      isActive: healthCheck.isHealthy ? account.isActive : false, // Mark inactive if unhealthy
     });
     
     if (healthCheck.isHealthy) {

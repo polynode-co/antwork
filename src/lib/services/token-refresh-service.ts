@@ -91,9 +91,20 @@ export async function refreshTokenWithRetry(
       console.error(`Token refresh attempt ${attempt + 1}/${config.maxRetries + 1} failed for ${account.platform} account ${account.accountName}:`, lastError.message);
       
       // Don't retry on certain errors (e.g., invalid refresh token)
-      if (lastError.message.includes('needs to be reconnected') || 
-          lastError.message.includes('Please reconnect') ||
-          lastError.message.includes('invalid_grant')) {
+      // Check for non-retryable errors that indicate the refresh token is invalid/revoked
+      const isNonRetryableError = 
+        lastError.message.includes('needs to be reconnected') || 
+        lastError.message.includes('Please reconnect') ||
+        lastError.message.includes('invalid_grant') ||
+        lastError.message.includes('unauthorized_client') ||
+        lastError.message.includes('invalid_client') ||
+        // YouTube-specific: check for OAuth error codes in the message
+        (account.platform === 'youtube' && (
+          lastError.message.includes('unauthorized_client') ||
+          lastError.message.includes('invalid_client')
+        ));
+      
+      if (isNonRetryableError) {
         console.error(`Non-retryable error for ${account.platform} account ${account.accountName}:`, lastError.message);
         throw lastError;
       }
