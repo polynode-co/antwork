@@ -166,6 +166,7 @@ export async function GET(request: NextRequest) {
         headers: {
           Authorization: `Bearer ${access_token}`,
           'LinkedIn-Version': '202401',
+          'X-Restli-Protocol-Version': '2.0.0',
         },
       });
       
@@ -178,12 +179,14 @@ export async function GET(request: NextRequest) {
         console.log('Found', organizations.length, 'organizations');
       } else {
         const errorText = await orgsResponse.text();
-        // Expected when r_organization_social scope is not included
-        console.log('Organizations API not available (scope not included or not approved). Status:', orgsResponse.status, 'Error:', errorText);
+        console.error('Organizations API error:', {
+          status: orgsResponse.status,
+          error: errorText,
+          note: 'This may be due to: 1) Community Management API not being the ONLY product on the app, 2) User not having ADMINISTRATOR role on organizations, 3) Scope not granted in token'
+        });
       }
     } catch (error) {
-      // Expected when r_organization_social scope is not included
-      console.log('Organizations API call skipped (scope not included):', error);
+      console.error('Organizations API call failed:', error);
     }
 
     // Prepare account data for selection page

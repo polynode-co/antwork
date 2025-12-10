@@ -860,6 +860,18 @@ export function PostPreviewDialog({
                 acc.platform === selectedPlatformForPreview && acc.isActive
               )
 
+              // Determine if we should show the account selector
+              // Show sidebar if: multiple accounts OR post is published for current platform (to show live URL)
+              const platformStatus = selectedPlatformForPreview 
+                ? currentPost.platformStatus?.[selectedPlatformForPreview as keyof typeof currentPost.platformStatus]
+                : undefined
+              const isPublished = platformStatus === 'success' || 
+                (typeof platformStatus === 'object' && 
+                 platformStatus !== null && 
+                 'status' in platformStatus && 
+                 (platformStatus as { status: string }).status === 'success')
+              const showAccountSelector = platformAccounts.length > 1 || isPublished
+
               const handleToggleTheme = () => {
                 setPreviewTheme(prev => prev === 'light' ? 'dark' : 'light')
               }
@@ -872,7 +884,7 @@ export function PostPreviewDialog({
                     account={account} 
                     mediaTypes={mediaTypesMap} 
                     theme={previewTheme}
-                    selectedAccounts={platformAccounts.length > 1 ? platformAccounts : []}
+                    selectedAccounts={showAccountSelector ? platformAccounts : []}
                     toggleTheme={handleToggleTheme}
                   />
                 )
@@ -881,8 +893,8 @@ export function PostPreviewDialog({
               return (
                 <MobilePhoneFrame
                   currentAccount={account}
-                  selectedAccounts={platformAccounts.length > 1 ? platformAccounts : []}
-                  hideSidebar={platformAccounts.length <= 1}
+                  selectedAccounts={showAccountSelector ? platformAccounts : []}
+                  hideSidebar={!showAccountSelector}
                   hideThemeToggle={false}
                   theme={previewTheme}
                   toggleTheme={handleToggleTheme}

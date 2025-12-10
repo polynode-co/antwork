@@ -227,8 +227,17 @@ export function MobilePreviewDialog({
     )
   }
 
-  // Determine if we should show the account selector (when there are multiple accounts)
-  const showAccountSelector = availableAccounts.length > 1
+  // Determine if we should show the account selector
+  // Show sidebar if: multiple accounts OR post is published for current platform (to show live URL)
+  const platformStatus = selectedPlatform 
+    ? post.platformStatus?.[selectedPlatform as keyof typeof post.platformStatus]
+    : undefined
+  const isPublished = platformStatus === 'success' || 
+    (typeof platformStatus === 'object' && 
+     platformStatus !== null && 
+     'status' in platformStatus && 
+     (platformStatus as { status: string }).status === 'success')
+  const showAccountSelector = availableAccounts.length > 1 || isPublished
 
   // Instagram preview includes its own MobilePhoneFrame, so render it separately
   if (selectedPlatform === 'instagram') {
