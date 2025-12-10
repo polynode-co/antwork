@@ -33,14 +33,15 @@ export function constructPlatformUrl(
       return `https://www.facebook.com/${account.accountId}/posts/${postId}`;
     
     case 'threads':
-      // Threads URL format: https://www.threads.net/@username/post/{postId}
+      // Threads URL format: https://www.threads.com/@username/post/{shortcode}
       // Threads uses Instagram username, so check accountHandle first, then fallback to accountName
+      // postId can be either a numeric ID or shortcode - shortcode is preferred for URLs
       const threadsUsername = account.accountHandle?.replace('@', '') || account.accountName?.replace('@', '');
       if (threadsUsername) {
-        return `https://www.threads.net/@${threadsUsername}/post/${postId}`;
+        return `https://www.threads.com/@${threadsUsername}/post/${postId}`;
       }
       // Last resort: try to extract from accountId if it's a username
-      return `https://www.threads.net/post/${postId}`;
+      return `https://www.threads.com/post/${postId}`;
     
     case 'youtube':
       // YouTube Shorts URL format: https://www.youtube.com/shorts/{videoId}

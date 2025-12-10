@@ -235,7 +235,7 @@ export async function publishToThreads(account: SocialAccount, post: ScheduledPo
     }
 
     if (postText) {
-      containerPayload.caption = postText;
+      containerPayload.text = postText;
     }
 
     const containerResponse = await fetch(`https://graph.threads.net/v1.0/${account.accountId}/threads`, {
@@ -498,10 +498,44 @@ export async function publishToThreads(account: SocialAccount, post: ScheduledPo
 
   const publishData = await publishResponse.json();
   const postId = publishData.id;
-  const publishedUrl = postId ? constructPlatformUrl('threads', postId, account) : undefined;
   
-  console.log(`✓ Successfully published to Threads account: ${account.accountName}, post ID: ${postId || ''}`);
+  // Fetch the shortcode from the Threads API to construct the correct URL
+  // Threads URLs use shortcode format (e.g., DSFFVXKjKzG) instead of numeric ID
+  // Wait a moment for the post to be fully processed before fetching shortcode
+  let shortcode: string | undefined;
+  if (postId) {
+    try {
+      // Wait 2 seconds for the post to be fully processed before fetching shortcode
+      await new Promise(resolve => setTimeout(resolve, 2000));
+      
+      const postDetailsResponse = await fetch(`https://graph.threads.net/v1.0/${postId}?fields=shortcode&access_token=${account.accessToken}`, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      });
+      
+      if (postDetailsResponse.ok) {
+        const postDetails = await postDetailsResponse.json();
+        shortcode = postDetails.shortcode;
+        console.log(`✓ Retrieved Threads shortcode: ${shortcode} for post ID: ${postId}`);
+      } else {
+        const errorText = await postDetailsResponse.text();
+        console.warn(`Failed to fetch Threads shortcode for post ID ${postId}: ${errorText}, will use numeric ID in URL`);
+      }
+    } catch (error) {
+      console.warn(`Error fetching Threads shortcode for post ID ${postId}:`, error);
+      // Continue with numeric ID as fallback
+    }
+  }
   
+  // Use shortcode if available, otherwise fall back to numeric postId
+  const urlIdentifier = shortcode || postId;
+  const publishedUrl = urlIdentifier ? constructPlatformUrl('threads', urlIdentifier, account) : undefined;
+  
+  console.log(`✓ Successfully published to Threads account: ${account.accountName}, post ID: ${postId || ''}, shortcode: ${shortcode || 'N/A'}`);
+  
+  // Return the numeric postId for storage, but use shortcode in URL
   return postId ? { postId, publishedUrl } : undefined;
 }
 

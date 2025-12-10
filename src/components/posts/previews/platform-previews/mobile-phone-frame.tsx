@@ -50,8 +50,16 @@ export function MobilePhoneFrame({
     }
   }
 
-  // Force hide sidebar if hideSidebar is true, regardless of selectedAccounts
-  const hasRightSidebar = hideSidebar ? false : (selectedAccounts.length > 1)
+  // Check if any account in selectedAccounts has a published URL
+  const hasPublishedUrl = post && selectedAccounts.length > 0 && selectedAccounts.some(acc => {
+    const publishedUrl = getPublishedUrl(post, acc.platform, acc)
+    return publishedUrl !== null
+  })
+
+  // Show sidebar if:
+  // 1. Not explicitly hidden AND
+  // 2. (Multiple accounts OR post is published for any account)
+  const hasRightSidebar = hideSidebar ? false : (selectedAccounts.length > 1 || (selectedAccounts.length > 0 && hasPublishedUrl))
   const showThemeToggle = !hideThemeToggle && toggleTheme
   
   return (

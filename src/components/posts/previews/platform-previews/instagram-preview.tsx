@@ -25,6 +25,7 @@ import { PinterestPreview } from './pinterest-preview'
 import { TikTokPreview } from './tiktok-preview'
 import { getMockContent, MOCK_FEED_POSTS, getAvatarColor } from './mock-content'
 import { getImageUrl } from '@/lib/image-utils'
+import { getPublishedUrl } from '@/components/posts/shared/table-utils'
 
 interface InstagramPreviewProps {
   post: ScheduledPost
@@ -732,6 +733,15 @@ export function InstagramPreview({
     }
   }
 
+  // Check if post is published for any account to show sidebar with live URL
+  const hasPublishedUrl = post && selectedAccounts.length > 0 && selectedAccounts.some(acc => {
+    const publishedUrl = getPublishedUrl(post, acc.platform, acc)
+    return publishedUrl !== null
+  })
+  
+  // Show sidebar if: multiple accounts OR post is published for any account
+  const showSidebar = selectedAccounts.length > 1 || (selectedAccounts.length > 0 && hasPublishedUrl)
+
   return (
     <MobilePhoneFrame
       theme={theme}
@@ -739,7 +749,7 @@ export function InstagramPreview({
       selectedAccounts={selectedAccounts}
       currentAccount={currentPlatformAccount}
       onPlatformChange={handlePlatformChange}
-      hideSidebar={selectedAccounts.length <= 1}
+      hideSidebar={!showSidebar}
       hideThemeToggle={!toggleThemeProp}
       post={post}
     >
