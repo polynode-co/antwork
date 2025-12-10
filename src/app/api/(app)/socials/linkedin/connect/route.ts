@@ -53,7 +53,15 @@ export async function GET(request: NextRequest) {
   })).toString('base64');
   
   // LinkedIn API v2 scopes
-  const scope = 'r_basicprofile w_member_social r_1st_connections_size w_member_social_feed r_organization_social rw_organization_admin r_organization_followers r_organization_social_feed w_organization_social w_organization_social_feed';
+  // Required scopes:
+  // - r_basicprofile: Get user profile information
+  // - w_member_social: Create posts and upload media for personal accounts
+  // - rw_organization_admin: Required to access organizationAcls endpoint (list organization pages user manages)
+  // - w_organization_social: Create posts and upload media for organization accounts
+  // Note: r_organization_social is NOT needed - rw_organization_admin is sufficient for listing organizations
+  // Note: w_member_social_feed and w_organization_social_feed are NOT needed - they're only for
+  // creating comments/reactions on existing posts, not for creating new posts
+  const scope = 'r_basicprofile w_member_social rw_organization_admin w_organization_social';
   
   const authUrl = `https://www.linkedin.com/oauth/v2/authorization?` +
     `response_type=code&` +
