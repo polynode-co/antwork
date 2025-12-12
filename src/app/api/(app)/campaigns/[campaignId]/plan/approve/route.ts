@@ -44,27 +44,7 @@ export async function POST(
       updatedAt: admin.firestore.FieldValue.serverTimestamp(),
     });
 
-    // Check if platform optimization is enabled and trigger guidelines generation
-    const campaignDoc = await adminDb.collection('campaigns').doc(campaignId).get();
-    if (campaignDoc.exists) {
-      const campaignData = campaignDoc.data();
-      if (campaignData?.settings?.optimizeByPlatform) {
-        // Trigger platform guidelines generation asynchronously
-        // Don't wait for it to complete - let it run in the background
-        const port = process.env.PORT || '3000';
-        const baseUrl = `http://localhost:${port}`;
-        
-        fetch(`${baseUrl}/api/campaigns/${campaignId}/generate-platform-guidelines`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-        }).catch(error => {
-          console.error('Failed to trigger platform guidelines generation:', error);
-          // Don't fail the approval if guidelines generation fails
-        });
-      }
-    }
+    // Platform guidelines generation removed - platform optimization feature removed
 
     return NextResponse.json({
       success: true,

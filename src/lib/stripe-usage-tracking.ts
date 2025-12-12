@@ -1,0 +1,268 @@
+/**
+ * Stripe Usage Tracking Service
+ * 
+ * Handles recording AI credit usage to Stripe for consumption-based billing
+ * when users exceed their monthly allocation.
+ */
+
+import Stripe from 'stripe';
+import { SubscriptionService, UserSubscription } from '@/services/subscription-service';
+import { getPlanLimits, PlanType } from '@/lib/plan-limits';
+import { getAdminDb } from './firebase-admin';
+import { getAICreditsMeteredPriceId } from './stripe-price-ids';
+
+/**
+ * Initialize Stripe client
+ */
+function getStripeClient(): Stripe {
+  if (!process.env.STRIPE_SECRET_KEY) {
+    throw new Error('STRIPE_SECRET_KEY environment variable is not set');
+  }
+  
+  return new Stripe(process.env.STRIPE_SECRET_KEY, {
+    apiVersion: '2025-07-30.basil',
+  });
+}
+
+/**
+ * Get user's subscription from Stripe
+ */
+async function getStripeSubscription(subscriptionId: string): Promise<Stripe.Subscription | null> {
+  try {
+    const stripe = getStripeClient();
+    const subscription = await stripe.subscriptions.retrieve(subscriptionId, {
+      expand: ['items.data.price.product'],
+    });
+    return subscription;
+  } catch (error) {
+    console.error('Error retrieving Stripe subscription:', error);
+    return null;
+  }
+}
+
+/**
+ * Check if subscription has the metered price subscription item
+ */
+function hasMeteredPriceItem(subscription: Stripe.Subscription, meteredPriceId: string): boolean {
+  return subscription.items.data.some(
+    (item) => item.price.id === meteredPriceId
+  );
+}
+
+/**
+ * Add metered price subscription item to subscription if not present
+ */
+async function ensureMeteredPriceItem(
+  subscriptionId: string,
+  meteredPriceId: string
+): Promise<Stripe.SubscriptionItem> {
+  const stripe = getStripeClient();
+  const subscription = await getStripeSubscription(subscriptionId);
+  
+  if (!subscription) {
+    throw new Error(`Subscription ${subscriptionId} not found`);
+  }
+  
+  // Check if metered price item already exists
+  const existingItem = subscription.items.data.find(
+    (item) => item.price.id === meteredPriceId
+  );
+  
+  if (existingItem) {
+    return existingItem;
+  }
+  
+  // Add metered price item to subscription
+  const subscriptionItem = await stripe.subscriptionItems.create({
+    subscription: subscriptionId,
+    price: meteredPriceId,
+  });
+  
+  console.log(`✅ Added metered price item to subscription ${subscriptionId}`);
+  return subscriptionItem;
+}
+
+/**
+ * Check if user has exceeded their monthly AI credit allocation
+ */
+export async function hasExceededMonthlyAllocation(
+  userId: string,
+  creditsUsed: number
+): Promise<boolean> {
+  try {
+    const subscription = await SubscriptionService.getUserSubscription(userId);
+    
+    if (!subscription || subscription.subscriptionStatus !== 'active') {
+      // If no active subscription, they can't exceed allocation
+      return false;
+    }
+    
+    const plan = subscription.plan as PlanType;
+    const limits = getPlanLimits(plan);
+    const monthlyAllocation = limits.aiCredits;
+    
+    // Get current credits used from Firestore
+    const adminDb = getAdminDb();
+    const userDoc = await adminDb.collection('users').doc(userId).get();
+    const currentCreditsUsed = (userDoc.data()?.aiCreditsUsed as number) || 0;
+    
+    // Check if adding these credits would exceed allocation
+    return (currentCreditsUsed + creditsUsed) > monthlyAllocation;
+  } catch (error) {
+    console.error('Error checking monthly allocation:', error);
+    // On error, don't block usage but log it
+    return false;
+  }
+}
+
+/**
+ * Get the number of credits that exceed the monthly allocation (overage)
+ */
+export async function getOverageCredits(
+  userId: string,
+  creditsToUse: number
+): Promise<number> {
+  try {
+    const subscription = await SubscriptionService.getUserSubscription(userId);
+    
+    if (!subscription || subscription.subscriptionStatus !== 'active') {
+      return 0;
+    }
+    
+    const plan = subscription.plan as PlanType;
+    const limits = getPlanLimits(plan);
+    const monthlyAllocation = limits.aiCredits;
+    
+    // Get current credits used from Firestore
+    const adminDb = getAdminDb();
+    const userDoc = await adminDb.collection('users').doc(userId).get();
+    const currentCreditsUsed = (userDoc.data()?.aiCreditsUsed as number) || 0;
+    
+    // Calculate total credits after this usage
+    const totalCreditsAfter = currentCreditsUsed + creditsToUse;
+    
+    // Return only the overage amount (credits beyond allocation)
+    if (totalCreditsAfter <= monthlyAllocation) {
+      return 0;
+    }
+    
+    // Calculate overage: how many credits exceed the allocation
+    // If currentCreditsUsed is already over, all new credits are overage
+    if (currentCreditsUsed >= monthlyAllocation) {
+      return creditsToUse;
+    }
+    
+    // Otherwise, only the portion that exceeds allocation is overage
+    return totalCreditsAfter - monthlyAllocation;
+  } catch (error) {
+    console.error('Error calculating overage credits:', error);
+    return 0;
+  }
+}
+
+/**
+ * Record AI credit usage to Stripe Usage Records API
+ * This is called when users exceed their monthly allocation
+ */
+export async function recordUsageToStripe(
+  userId: string,
+  creditsUsed: number
+): Promise<void> {
+  try {
+    const subscription = await SubscriptionService.getUserSubscription(userId);
+    
+    if (!subscription || !subscription.subscriptionId) {
+      console.warn(`No active subscription found for user ${userId}`);
+      return;
+    }
+    
+    if (subscription.subscriptionStatus !== 'active') {
+      console.warn(`Subscription ${subscription.subscriptionId} is not active`);
+      return;
+    }
+    
+    const meteredPriceId = getAICreditsMeteredPriceId();
+    const stripe = getStripeClient();
+    
+    // Ensure subscription has the metered price item
+    const subscriptionItem = await ensureMeteredPriceItem(
+      subscription.subscriptionId,
+      meteredPriceId
+    );
+    
+    // Calculate overage credits (only record credits that exceed allocation)
+    const overageCredits = await getOverageCredits(userId, creditsUsed);
+    
+    if (overageCredits <= 0) {
+      // No overage, nothing to record
+      return;
+    }
+    
+    // Record usage to Stripe
+    // Usage records are tied to subscription items and must specify:
+    // - quantity: number of units used
+    // - timestamp: when usage occurred (defaults to now)
+    await stripe.usageRecords.create(subscriptionItem.id, {
+      quantity: overageCredits,
+      timestamp: Math.floor(Date.now() / 1000), // Unix timestamp in seconds
+    });
+    
+    console.log(
+      `✅ Recorded ${overageCredits} overage credits to Stripe for user ${userId}`
+    );
+  } catch (error) {
+    console.error('Error recording usage to Stripe:', error);
+    // Don't throw - we don't want to block the request if Stripe recording fails
+    // The credits are still deducted from Firestore for tracking
+  }
+}
+
+/**
+ * Record AI credit usage with automatic overage handling
+ * This is the main function to call from AI endpoints
+ */
+export async function recordAICreditUsage(
+  userId: string,
+  creditsUsed: number
+): Promise<void> {
+  try {
+    // Always deduct credits from Firestore for tracking
+    await SubscriptionService.incrementAICredits(userId, creditsUsed);
+    
+    // Check if user has exceeded monthly allocation
+    const hasExceeded = await hasExceededMonthlyAllocation(userId, creditsUsed);
+    
+    if (hasExceeded) {
+      // Record overage to Stripe for billing
+      await recordUsageToStripe(userId, creditsUsed);
+    }
+  } catch (error) {
+    console.error('Error recording AI credit usage:', error);
+    throw error;
+  }
+}
+
+/**
+ * Get current usage period for a subscription
+ * Returns the start and end dates of the current billing period
+ */
+export async function getCurrentUsagePeriod(
+  subscriptionId: string
+): Promise<{ start: Date; end: Date } | null> {
+  try {
+    const subscription = await getStripeSubscription(subscriptionId);
+    
+    if (!subscription) {
+      return null;
+    }
+    
+    return {
+      start: new Date(subscription.current_period_start * 1000),
+      end: new Date(subscription.current_period_end * 1000),
+    };
+  } catch (error) {
+    console.error('Error getting usage period:', error);
+    return null;
+  }
+}
+

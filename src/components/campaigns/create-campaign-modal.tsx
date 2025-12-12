@@ -572,7 +572,7 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
       setIsSubmitting(false)
       
       // Start plan generation immediately after campaign creation
-      const planGenerationPromise = fetch(`/api/campaigns/${campaignId}/plan`, {
+      const planGenerationPromise = fetch(`/api/ai/campaigns/${campaignId}/plan`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

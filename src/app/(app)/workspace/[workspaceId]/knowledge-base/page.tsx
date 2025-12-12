@@ -198,7 +198,7 @@ export default function KnowledgeBasePage() {
     setIsSyncing(true)
     try {
       const token = await user.getIdToken()
-      const response = await fetch('/api/knowledge-base/sync', {
+      const response = await fetch('/api/ai/knowledge-base/sync', {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${token}`,

@@ -43,6 +43,10 @@ const FALLBACK_PRICE_IDS = {
     monthly: 'price_1ScObhAwwjzkYRxRN1CWV6U0',
     yearly: 'price_1ScObhAwwjzkYRxRIIi80iCr',
   },
+  aiCredits: {
+    productId: 'prod_TahRAHO86HSCf7',
+    metered: 'price_1SdW2FAwwjzkYRxRMHzqoqTE',
+  },
 } as const;
 
 // Get current environment to load the correct JSON file
@@ -70,6 +74,7 @@ const priceIds = (priceIdsFromJson || FALLBACK_PRICE_IDS) as {
   readonly growth: { readonly productId: string; readonly monthly: string; readonly yearly: string };
   readonly business: { readonly productId: string; readonly monthly: string; readonly yearly: string };
   readonly agency: { readonly productId: string; readonly monthly: string; readonly yearly: string };
+  readonly aiCredits: { readonly productId: string; readonly metered: string };
 };
 
 export const STRIPE_PRICE_IDS = priceIds;
@@ -107,10 +112,28 @@ export function getAllPriceIdsForPlan(plan: keyof typeof STRIPE_PRICE_IDS): stri
  */
 export function getPlanFromPriceId(priceId: string): keyof typeof STRIPE_PRICE_IDS | null {
   for (const [plan, prices] of Object.entries(STRIPE_PRICE_IDS)) {
+    if (plan === 'aiCredits') {
+      // Skip aiCredits in plan lookup
+      continue;
+    }
     if (prices.monthly === priceId || prices.yearly === priceId) {
       return plan as keyof typeof STRIPE_PRICE_IDS;
     }
   }
   return null;
+}
+
+/**
+ * Get AI Credits metered price ID
+ */
+export function getAICreditsMeteredPriceId(): string {
+  return STRIPE_PRICE_IDS.aiCredits.metered;
+}
+
+/**
+ * Get AI Credits product ID
+ */
+export function getAICreditsProductId(): string {
+  return STRIPE_PRICE_IDS.aiCredits.productId;
 }
 

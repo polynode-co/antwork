@@ -524,4 +524,131 @@ export class SubscriptionService {
       throw error;
     }
   }
+
+  /**
+   * Check if subscription has usage-based AI credits subscription item
+   * Uses Stripe API to check subscription items
+   */
+  static async hasMeteredPriceItem(subscriptionId: string, meteredPriceId: string): Promise<boolean> {
+    try {
+      if (!process.env.STRIPE_SECRET_KEY) {
+        return false;
+      }
+
+      const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
+        apiVersion: '2025-07-30.basil',
+      });
+
+      const subscription = await stripe.subscriptions.retrieve(subscriptionId, {
+        expand: ['items.data.price'],
+      });
+
+      return subscription.items.data.some(
+        (item) => item.price.id === meteredPriceId
+      );
+    } catch (error) {
+      console.error('❌ Error checking metered price item:', error);
+      return false;
+    }
+  }
+
+  /**
+   * Add metered price subscription item to subscription (if not already present)
+   * Uses Stripe API to add subscription item
+   */
+  static async addMeteredPriceItem(
+    subscriptionId: string,
+    meteredPriceId: string
+  ): Promise<Stripe.SubscriptionItem | null> {
+    try {
+      if (!process.env.STRIPE_SECRET_KEY) {
+        throw new Error('STRIPE_SECRET_KEY not configured');
+      }
+
+      const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
+        apiVersion: '2025-07-30.basil',
+      });
+
+      // Check if item already exists
+      const hasItem = await this.hasMeteredPriceItem(subscriptionId, meteredPriceId);
+      if (hasItem) {
+        // Get existing item
+        const subscription = await stripe.subscriptions.retrieve(subscriptionId);
+        const existingItem = subscription.items.data.find(
+          (item) => item.price.id === meteredPriceId
+        );
+        return existingItem || null;
+      }
+
+      // Add metered price item to subscription
+      const subscriptionItem = await stripe.subscriptionItems.create({
+        subscription: subscriptionId,
+        price: meteredPriceId,
+      });
+
+      console.log(`✅ Added metered price item to subscription ${subscriptionId}`);
+      return subscriptionItem;
+    } catch (error) {
+      console.error('❌ Error adding metered price item:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Get current usage period for a subscription
+   * Returns the start and end dates of the current billing period
+   */
+  static async getCurrentUsagePeriod(
+    subscriptionId: string
+  ): Promise<{ start: Date; end: Date } | null> {
+    try {
+      if (!process.env.STRIPE_SECRET_KEY) {
+        return null;
+      }
+
+      const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
+        apiVersion: '2025-07-30.basil',
+      });
+
+      const subscription = await stripe.subscriptions.retrieve(subscriptionId);
+
+      return {
+        start: new Date(subscription.current_period_start * 1000),
+        end: new Date(subscription.current_period_end * 1000),
+      };
+    } catch (error) {
+      console.error('❌ Error getting usage period:', error);
+      return null;
+    }
+  }
+
+  /**
+   * Record usage to Stripe Usage Records API
+   * This is called when users exceed their monthly allocation
+   */
+  static async recordUsageToStripe(
+    subscriptionItemId: string,
+    quantity: number,
+    timestamp?: number
+  ): Promise<void> {
+    try {
+      if (!process.env.STRIPE_SECRET_KEY) {
+        throw new Error('STRIPE_SECRET_KEY not configured');
+      }
+
+      const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
+        apiVersion: '2025-07-30.basil',
+      });
+
+      await stripe.usageRecords.create(subscriptionItemId, {
+        quantity,
+        timestamp: timestamp || Math.floor(Date.now() / 1000),
+      });
+
+      console.log(`✅ Recorded ${quantity} units to Stripe usage records`);
+    } catch (error) {
+      console.error('❌ Error recording usage to Stripe:', error);
+      throw error;
+    }
+  }
 } 

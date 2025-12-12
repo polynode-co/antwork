@@ -750,7 +750,7 @@ export default function CampaignReviewPage() {
       planFetchControllerRef.current = abortController
       
       try {
-        const response = await fetch(`/api/campaigns/${campaignId}/plan`, {
+        const response = await fetch(`/api/ai/campaigns/${campaignId}/plan`, {
           signal: abortController.signal
         })
         
@@ -1161,7 +1161,7 @@ export default function CampaignReviewPage() {
         // Extract media URLs from post (filter out blob URLs if any)
         const postMediaUrls = post.content.mediaUrls?.filter(url => !url.startsWith('blob:')) || []
         
-        const response = await fetch('/api/posts/generate', {
+        const response = await fetch('/api/ai/generate-text', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -1236,7 +1236,7 @@ export default function CampaignReviewPage() {
             }
 
             // Call image refinement API
-            const imageResponse = await fetch('/api/posts/generate-image', {
+            const imageResponse = await fetch('/api/ai/generate-image', {
               method: 'POST',
               headers: {
                 'Content-Type': 'application/json',

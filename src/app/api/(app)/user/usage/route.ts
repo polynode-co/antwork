@@ -33,6 +33,16 @@ export async function GET(request: NextRequest) {
 
     // Get plan limits
     const limits = PLAN_LIMITS[plan];
+    
+    // Calculate overage credits (credits beyond monthly allocation)
+    // Only count overage if user has an active subscription
+    const monthlyAllocation = limits.aiCredits;
+    const overageCredits = subscriptionStatus === 'active' 
+      ? Math.max(0, aiCreditsUsed - monthlyAllocation)
+      : 0;
+    
+    // Calculate estimated charge for overage (€0.02 per credit)
+    const estimatedOverageCharge = overageCredits * 0.02;
 
     // Count social accounts owned by the user
     const socialAccountsSnapshot = await adminDb
@@ -72,7 +82,9 @@ export async function GET(request: NextRequest) {
         },
         aiCredits: {
           current: aiCreditsUsed, // Amount of credits used
-          limit: limits.aiCredits, // Total credits available
+          limit: limits.aiCredits, // Total credits available (monthly allocation)
+          overage: overageCredits, // Credits beyond monthly allocation
+          estimatedCharge: estimatedOverageCharge, // Estimated charge for overage (in EUR)
         },
         workspaces: {
           current: workspacesCount,

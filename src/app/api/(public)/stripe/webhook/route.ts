@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import Stripe from 'stripe';
 import { SubscriptionService, UserSubscription } from '@/services/subscription-service';
+import { getPlanLimits, PlanType } from '@/lib/plan-limits';
 
 // Disable body parsing for webhook route to preserve raw body for signature verification
 export const runtime = 'nodejs';
@@ -83,6 +84,16 @@ export async function POST(request: NextRequest) {
       case 'invoice.payment_failed':
         const paymentFailed = event.data.object as Stripe.Invoice;
         await handlePaymentFailed(stripe, paymentFailed);
+        break;
+
+      case 'invoice.upcoming':
+        const invoiceUpcoming = event.data.object as Stripe.Invoice;
+        await handleInvoiceUpcoming(stripe, invoiceUpcoming);
+        break;
+
+      case 'invoice.created':
+        const invoiceCreated = event.data.object as Stripe.Invoice;
+        await handleInvoiceCreated(stripe, invoiceCreated);
         break;
 
       case 'checkout.session.completed':
@@ -215,6 +226,9 @@ async function handleSubscriptionUpdated(stripe: Stripe, subscription: Stripe.Su
       
       const plan = SubscriptionService.mapStripePriceToPlan(priceId);
       
+      // Get previous subscription data to check if billing period changed
+      const previousSubscription = await SubscriptionService.getUserSubscription(userId);
+      
       await SubscriptionService.updateSubscriptionStatus(
         userId,
         subscription.status as UserSubscription['subscriptionStatus'],
@@ -222,8 +236,23 @@ async function handleSubscriptionUpdated(stripe: Stripe, subscription: Stripe.Su
           plan,
           subscriptionId: subscription.id,
           stripeCustomerId: customer.id,
+          currentPeriodStart: new Date(subscription.current_period_start * 1000),
+          currentPeriodEnd: new Date(subscription.current_period_end * 1000),
         }
       );
+      
+      // Check if this is a new billing period (period start changed)
+      if (previousSubscription?.currentPeriodStart) {
+        const previousPeriodStart = previousSubscription.currentPeriodStart.getTime() / 1000;
+        const newPeriodStart = subscription.current_period_start;
+        
+        // If period start changed, reset AI credits for new billing cycle
+        if (previousPeriodStart !== newPeriodStart) {
+          console.log(`🔄 Billing period changed for user ${userId}, resetting AI credits`);
+          await SubscriptionService.resetAICredits(userId);
+          console.log(`✅ AI credits reset for user ${userId}`);
+        }
+      }
     }
   } catch (error) {
     console.error('❌ Error handling subscription updated:', error);
@@ -346,5 +375,83 @@ async function handlePaymentFailed(stripe: Stripe, invoice: Stripe.Invoice) {
     }
   } catch (error) {
     console.error('❌ Error handling payment failed:', error);
+  }
+}
+
+/**
+ * Handle invoice.upcoming event
+ * This fires before the invoice is finalized, useful for showing upcoming charges
+ */
+async function handleInvoiceUpcoming(stripe: Stripe, invoice: Stripe.Invoice) {
+  try {
+    if (!invoice.subscription) {
+      return; // Not a subscription invoice
+    }
+
+    const subscription = await stripe.subscriptions.retrieve(invoice.subscription as string);
+    const customerResponse = await stripe.customers.retrieve(subscription.customer as string);
+    
+    if (customerResponse.deleted) {
+      return;
+    }
+    
+    const customer = customerResponse as Stripe.Customer;
+    const userId = customer.metadata?.firebase_uid || customer.metadata?.user_id;
+    
+    if (!userId) {
+      return;
+    }
+
+    // Log upcoming invoice for monitoring
+    console.log(`📧 Invoice upcoming for user ${userId}, subscription ${subscription.id}`);
+    
+    // The invoice.upcoming event is mainly for notification purposes
+    // Actual credit reset happens on invoice.created or subscription.updated
+  } catch (error) {
+    console.error('❌ Error handling invoice upcoming:', error);
+  }
+}
+
+/**
+ * Handle invoice.created event
+ * This fires when a new invoice is created (including for new billing period)
+ * Reset AI credits when a new billing period starts
+ */
+async function handleInvoiceCreated(stripe: Stripe, invoice: Stripe.Invoice) {
+  try {
+    if (!invoice.subscription) {
+      return; // Not a subscription invoice
+    }
+
+    const subscription = await stripe.subscriptions.retrieve(invoice.subscription as string);
+    const customerResponse = await stripe.customers.retrieve(subscription.customer as string);
+    
+    if (customerResponse.deleted) {
+      return;
+    }
+    
+    const customer = customerResponse as Stripe.Customer;
+    const userId = customer.metadata?.firebase_uid || customer.metadata?.user_id;
+    
+    if (!userId) {
+      return;
+    }
+
+    // Check if this is the start of a new billing period
+    // We can determine this by checking if the invoice period start matches subscription current_period_start
+    const invoicePeriodStart = invoice.period_start;
+    const subscriptionPeriodStart = subscription.current_period_start;
+    
+    // If invoice period matches subscription period, this is a new billing cycle
+    if (invoicePeriodStart === subscriptionPeriodStart) {
+      console.log(`🔄 New billing period started for user ${userId}, resetting AI credits`);
+      
+      // Reset AI credits for the new billing period
+      await SubscriptionService.resetAICredits(userId);
+      
+      console.log(`✅ AI credits reset for user ${userId}`);
+    }
+  } catch (error) {
+    console.error('❌ Error handling invoice created:', error);
   }
 } 

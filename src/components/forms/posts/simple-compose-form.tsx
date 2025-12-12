@@ -497,7 +497,7 @@ export function SimpleComposeForm({
 
     setIsGeneratingImage(true)
     try {
-      const response = await fetch('/api/posts/generate-image', {
+      const response = await fetch('/api/ai/generate-image', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -752,10 +752,20 @@ export function SimpleComposeForm({
           .map(file => file.firebaseUrl || (file.preview && !file.preview.startsWith('blob:') ? file.preview : null))
           .filter((url): url is string => !!url)
         
-        const response = await fetch('/api/posts/generate', {
+        // Get Firebase auth token
+        const { getAuth } = await import('firebase/auth');
+        const auth = getAuth();
+        const token = await auth.currentUser?.getIdToken();
+
+        if (!token) {
+          throw new Error('Not authenticated');
+        }
+
+        const response = await fetch('/api/ai/generate-text', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`,
           },
           body: JSON.stringify({
             workspaceId: currentWorkspace.id,
@@ -827,7 +837,7 @@ export function SimpleComposeForm({
           mimeType: existingImageMimeType,
         })
         
-        const response = await fetch('/api/posts/generate-image', {
+        const response = await fetch('/api/ai/generate-image', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -945,10 +955,20 @@ export function SimpleComposeForm({
           .map(file => file.firebaseUrl || (file.preview && !file.preview.startsWith('blob:') ? file.preview : null))
           .filter((url): url is string => !!url)
         
-        const response = await fetch('/api/posts/generate', {
+        // Get Firebase auth token
+        const { getAuth } = await import('firebase/auth');
+        const auth = getAuth();
+        const token = await auth.currentUser?.getIdToken();
+
+        if (!token) {
+          throw new Error('Not authenticated');
+        }
+
+        const response = await fetch('/api/ai/generate-text', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`,
           },
           body: JSON.stringify({
             workspaceId: currentWorkspace.id,

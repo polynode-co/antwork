@@ -19,10 +19,11 @@ import { DatabaseService } from '@/services/database-service'
 import { BrandDNA, BrandIdentity, TargetAudience, ContentGuidelines, BrandingInfo } from '@/types/database'
 import { UserProfileUpdate } from '@/types/user'
 import { toast } from 'sonner'
-import { Globe, Building2, Heart, Users, FileText, Target, Briefcase, Tag, Lightbulb, Shield, Megaphone, Palette, X, Camera, Image as ImageIcon, User, Copy, Check, Brain, AlertCircle, CheckCircle2 } from 'lucide-react'
+import { Globe, Building2, Heart, Users, FileText, Target, Briefcase, Tag, Lightbulb, Shield, Megaphone, Palette, X, Camera, Image as ImageIcon, User, Copy, Check, Brain, AlertCircle, CheckCircle2, Loader2, Sparkles } from 'lucide-react'
 import { BrandedLoading } from '@/components/ui/branded-loading'
 import { StorageService } from '@/services/storage-service'
 import Image from 'next/image'
+import { Button } from '@/components/ui/button'
 import { TargetAudienceForm, type TargetAudienceFormData } from '@/components/forms/brand-dna/target-audience-form'
 import { ContentGuidelinesForm, type ContentGuidelinesFormData } from '@/components/forms/brand-dna/content-guidelines-form'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
@@ -225,6 +226,7 @@ export default function BrandProfilePage() {
   const [initialBrandDna, setInitialBrandDna] = useState<BrandDNA | null>(null)
   const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle')
   const [websiteError, setWebsiteError] = useState<string | null>(null)
+  const [isExtracting, setIsExtracting] = useState(false)
   const websiteValidationTimeoutRef = useRef<NodeJS.Timeout | null>(null)
   const hasShownPrepopulatedToast = useRef(false)
   const justSaved = useRef(false)
@@ -793,6 +795,372 @@ export default function BrandProfilePage() {
     }
   }
 
+  // Extract brand information from website
+  const handleExtractFromWebsite = async () => {
+    if (!currentWorkspace || !user || !brandDna.brandIdentity?.website) {
+      toast.error('Website URL is required')
+      return
+    }
+
+    setIsExtracting(true)
+    
+    // Show loading toast notification with blue text styling
+    const toastId = toast.loading('Extracting brand information from website...', {
+      description: 'This may take a minute. You can continue working.',
+      duration: Infinity, // Keep it visible until we dismiss it
+      className: '!bg-black border-border [&>div]:text-blue-600 [&>div>div]:text-blue-600',
+      style: { backgroundColor: '#000000' },
+    })
+    
+    try {
+      const token = await user.getIdToken()
+      const websiteUrl = brandDna.brandIdentity.website
+      // Ensure URL has protocol
+      const fullUrl = websiteUrl.startsWith('http://') || websiteUrl.startsWith('https://') 
+        ? websiteUrl 
+        : `https://${websiteUrl}`
+      
+      // Update toast to show progress with blue text styling
+      toast.loading('Analyzing website content...', {
+        id: toastId,
+        description: 'Extracting brand identity, colors, fonts, and more...',
+        className: '!bg-black border-border [&>div]:text-blue-600 [&>div>div]:text-blue-600',
+        style: { backgroundColor: '#000000' },
+      })
+      
+      const response = await fetch('/api/ai/brand/extract', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          website: fullUrl,
+          workspaceId: currentWorkspace.id,
+        }),
+      })
+
+      if (!response.ok) {
+        const errorData = await response.json()
+        throw new Error(errorData.error || 'Failed to extract brand information')
+      }
+
+      // Update toast to show processing with blue text styling
+      toast.loading('Processing extracted data...', {
+        id: toastId,
+        description: 'Updating brand DNA fields...',
+        className: '!bg-black border-border [&>div]:text-blue-600 [&>div>div]:text-blue-600',
+        style: { backgroundColor: '#000000' },
+      })
+
+      const result = await response.json()
+      const extractedData = result.data
+
+      // Build the complete brand DNA data structure directly from extracted data
+      // This ensures all fields are saved properly, similar to onboarding flow
+      const brandDnaToSave: Partial<BrandDNA> = {
+        workspaceId: currentWorkspace.id,
+        updatedAt: new Date(),
+      }
+
+      // Build Brand Identity block from extracted data
+      const brandIdentity: Partial<BrandIdentity> = {
+        ...brandDna.brandIdentity, // Preserve existing data
+      }
+      
+      // Add website if present
+      if (brandDna.brandIdentity?.website) {
+        brandIdentity.website = brandDna.brandIdentity.website
+      }
+      
+      // Save branding information from Firecrawl
+      if (extractedData.branding) {
+        brandIdentity.branding = extractedData.branding
+      }
+      
+      // Save structured brand data from Firecrawl to brandIdentity
+      if (extractedData.brandData) {
+        const brandData = extractedData.brandData
+        
+        if (brandData.brandName) brandIdentity.brandName = brandData.brandName
+        if (brandData.brandType) brandIdentity.brandType = brandData.brandType as 'personal' | 'business'
+        if (brandData.industry) brandIdentity.industry = brandData.industry
+        if (brandData.tagline) brandIdentity.tagline = brandData.tagline
+        if (brandData.mission) brandIdentity.mission = brandData.mission
+        if (brandData.values && Array.isArray(brandData.values)) {
+          brandIdentity.values = brandData.values
+        }
+        if (brandData.competitiveDifferentiators) {
+          brandIdentity.competitiveDifferentiators = brandData.competitiveDifferentiators
+        }
+        if (brandData.tone) brandIdentity.tone = brandData.tone
+        if (brandData.energy) brandIdentity.energy = brandData.energy
+      }
+      
+      // Only add brandIdentity if it has data
+      if (Object.keys(brandIdentity).length > 0) {
+        brandDnaToSave.brandIdentity = brandIdentity as BrandIdentity
+      }
+      
+      // Build Content Guidelines block (include toneOfVoice from brandData as array)
+      const contentGuidelines: Partial<ContentGuidelines> = {
+        ...brandDna.contentGuidelines, // Preserve existing data
+      }
+      
+      if (extractedData.brandData?.toneOfVoice) {
+        const toneOfVoiceArray = typeof extractedData.brandData.toneOfVoice === 'string'
+          ? extractedData.brandData.toneOfVoice.split(',').map((t: string) => t.trim()).filter((t: string) => t)
+          : Array.isArray(extractedData.brandData.toneOfVoice)
+          ? extractedData.brandData.toneOfVoice
+          : []
+        
+        if (toneOfVoiceArray.length > 0) {
+          contentGuidelines.toneOfVoice = toneOfVoiceArray
+        }
+      }
+      
+      // Only add contentGuidelines if it has data
+      if (Object.keys(contentGuidelines).length > 0) {
+        brandDnaToSave.contentGuidelines = contentGuidelines as ContentGuidelines
+      }
+      
+      // Build Target Audience block
+      const targetAudienceFields: Partial<TargetAudience> = {}
+      
+      if (extractedData.targetAudienceData) {
+        const audienceData = extractedData.targetAudienceData
+        
+        // Text-based first question: target audience
+        if (audienceData.targetAudience && typeof audienceData.targetAudience === 'string' && audienceData.targetAudience.trim().length > 0) {
+          targetAudienceFields.targetAudience = audienceData.targetAudience
+        }
+        
+        // Demographics
+        if (audienceData.ageRange && Array.isArray(audienceData.ageRange) && audienceData.ageRange.length > 0) {
+          targetAudienceFields.ageRange = audienceData.ageRange
+        }
+        if (audienceData.gender) {
+          targetAudienceFields.gender = audienceData.gender
+        }
+        if (audienceData.location && Array.isArray(audienceData.location) && audienceData.location.length > 0) {
+          targetAudienceFields.location = audienceData.location
+        }
+        if (audienceData.incomeLevel) {
+          targetAudienceFields.incomeLevel = audienceData.incomeLevel
+        }
+        if (audienceData.businessType) {
+          targetAudienceFields.businessType = audienceData.businessType
+        }
+        
+        // Psychographics
+        if (audienceData.interests && Array.isArray(audienceData.interests) && audienceData.interests.length > 0) {
+          targetAudienceFields.interests = audienceData.interests
+        }
+        if (audienceData.lifestyle && Array.isArray(audienceData.lifestyle) && audienceData.lifestyle.length > 0) {
+          targetAudienceFields.lifestyle = audienceData.lifestyle
+        }
+        
+        // Pain Points & Goals
+        if (audienceData.painPoints && typeof audienceData.painPoints === 'string' && audienceData.painPoints.trim().length > 0) {
+          targetAudienceFields.painPoints = audienceData.painPoints
+        }
+        if (audienceData.goals && typeof audienceData.goals === 'string' && audienceData.goals.trim().length > 0) {
+          targetAudienceFields.goals = audienceData.goals
+        }
+        
+        // Behavior & Habits
+        if (audienceData.buyingMotivations && Array.isArray(audienceData.buyingMotivations) && audienceData.buyingMotivations.length > 0) {
+          targetAudienceFields.buyingMotivations = audienceData.buyingMotivations
+        }
+        if (audienceData.decisionStyle && Array.isArray(audienceData.decisionStyle) && audienceData.decisionStyle.length > 0) {
+          targetAudienceFields.decisionStyle = audienceData.decisionStyle
+        }
+        
+        // Digital Behavior
+        if (audienceData.favoritePlatforms && Array.isArray(audienceData.favoritePlatforms) && audienceData.favoritePlatforms.length > 0) {
+          targetAudienceFields.favoritePlatforms = audienceData.favoritePlatforms
+        }
+        if (audienceData.influencers && typeof audienceData.influencers === 'string' && audienceData.influencers.trim().length > 0) {
+          targetAudienceFields.influencers = audienceData.influencers
+        }
+        
+        // Brand Relationship
+        if (audienceData.brandPerception && Array.isArray(audienceData.brandPerception) && audienceData.brandPerception.length > 0) {
+          targetAudienceFields.brandPerception = audienceData.brandPerception
+        }
+      }
+      
+      // Only add targetAudience if it has data
+      if (Object.keys(targetAudienceFields).length > 0) {
+        brandDnaToSave.targetAudience = targetAudienceFields as TargetAudience
+      }
+      
+      // Remove any undefined values from the entire DNA before saving
+      const cleanedDna = Object.fromEntries(
+        Object.entries(brandDnaToSave).filter(([, value]) => value !== undefined)
+      )
+      
+      // Save directly to database to ensure all data is persisted
+      await DatabaseService.setDoc(
+        `brand_dna/${currentWorkspace.id}`,
+        cleanedDna as unknown as Record<string, unknown>
+      )
+      
+      // Now update state to reflect the saved data
+      // Update Brand Identity state
+      if (extractedData.brandData) {
+        const brandData = extractedData.brandData
+        
+        const updatedBrandIdentity: Partial<BrandIdentity> = {
+          ...brandDna.brandIdentity,
+        }
+        
+        if (brandData.brandName) updatedBrandIdentity.brandName = brandData.brandName
+        if (brandData.brandType) updatedBrandIdentity.brandType = brandData.brandType as 'personal' | 'business'
+        if (brandData.industry) updatedBrandIdentity.industry = brandData.industry
+        if (brandData.tagline) updatedBrandIdentity.tagline = brandData.tagline
+        if (brandData.mission) updatedBrandIdentity.mission = brandData.mission
+        if (brandData.values && Array.isArray(brandData.values)) {
+          updatedBrandIdentity.values = brandData.values
+          setSelectedValues(brandData.values)
+        }
+        if (brandData.competitiveDifferentiators) {
+          updatedBrandIdentity.competitiveDifferentiators = brandData.competitiveDifferentiators
+        }
+        if (brandData.tone) updatedBrandIdentity.tone = brandData.tone
+        if (brandData.energy) updatedBrandIdentity.energy = brandData.energy
+        
+        if (extractedData.branding) {
+          updatedBrandIdentity.branding = extractedData.branding
+          // Update logo state if logo was extracted
+          if (extractedData.branding.logo) {
+            setLogoUrl(extractedData.branding.logo)
+            setLogoPreview(extractedData.branding.logo)
+          }
+        }
+        
+        setBrandDna(prev => ({
+          ...prev,
+          brandIdentity: updatedBrandIdentity as BrandIdentity
+        }))
+      } else if (extractedData.branding) {
+        setBrandDna(prev => ({
+          ...prev,
+          brandIdentity: {
+            ...prev.brandIdentity,
+            branding: extractedData.branding
+          } as BrandIdentity
+        }))
+        // Update logo state if logo was extracted
+        if (extractedData.branding.logo) {
+          setLogoUrl(extractedData.branding.logo)
+          setLogoPreview(extractedData.branding.logo)
+        }
+      }
+
+      // Update Content Guidelines state
+      if (extractedData.brandData?.toneOfVoice) {
+        const toneOfVoiceArray = typeof extractedData.brandData.toneOfVoice === 'string'
+          ? extractedData.brandData.toneOfVoice.split(',').map((t: string) => t.trim()).filter((t: string) => t)
+          : Array.isArray(extractedData.brandData.toneOfVoice)
+          ? extractedData.brandData.toneOfVoice
+          : []
+        if (toneOfVoiceArray.length > 0) {
+          setBrandDna(prev => ({
+            ...prev,
+            contentGuidelines: {
+              ...prev.contentGuidelines,
+              toneOfVoice: toneOfVoiceArray
+            } as ContentGuidelines
+          }))
+          
+          setContentGuidelinesFormData(prev => ({
+            ...prev,
+            toneOfVoice: toneOfVoiceArray
+          }))
+        }
+      }
+
+      // Update Target Audience state
+      if (extractedData.targetAudienceData) {
+        const audienceData = extractedData.targetAudienceData
+        
+        const updatedTargetAudience: Partial<TargetAudienceFormData> = {
+          ...targetAudienceFormData,
+        }
+        
+        if (audienceData.targetAudience) updatedTargetAudience.targetAudience = audienceData.targetAudience
+        if (audienceData.ageRange && Array.isArray(audienceData.ageRange)) {
+          updatedTargetAudience.ageRange = audienceData.ageRange
+        }
+        if (audienceData.gender) updatedTargetAudience.gender = audienceData.gender
+        if (audienceData.location && Array.isArray(audienceData.location)) {
+          updatedTargetAudience.location = audienceData.location
+        }
+        if (audienceData.incomeLevel) updatedTargetAudience.incomeLevel = audienceData.incomeLevel
+        if (audienceData.businessType) updatedTargetAudience.businessType = audienceData.businessType
+        if (audienceData.interests && Array.isArray(audienceData.interests)) {
+          updatedTargetAudience.interests = audienceData.interests
+        }
+        if (audienceData.lifestyle && Array.isArray(audienceData.lifestyle)) {
+          updatedTargetAudience.lifestyle = audienceData.lifestyle
+        }
+        if (audienceData.painPoints) updatedTargetAudience.painPoints = audienceData.painPoints
+        if (audienceData.goals) updatedTargetAudience.goals = audienceData.goals
+        if (audienceData.buyingMotivations && Array.isArray(audienceData.buyingMotivations)) {
+          updatedTargetAudience.buyingMotivations = audienceData.buyingMotivations
+        }
+        if (audienceData.decisionStyle && Array.isArray(audienceData.decisionStyle)) {
+          updatedTargetAudience.decisionStyle = audienceData.decisionStyle
+        }
+        if (audienceData.favoritePlatforms && Array.isArray(audienceData.favoritePlatforms)) {
+          updatedTargetAudience.platforms = audienceData.favoritePlatforms
+        }
+        if (audienceData.influencers) updatedTargetAudience.influencers = audienceData.influencers
+        if (audienceData.brandPerception && Array.isArray(audienceData.brandPerception)) {
+          updatedTargetAudience.brandPerception = audienceData.brandPerception
+        }
+        
+        setTargetAudienceFormData(updatedTargetAudience as TargetAudienceFormData)
+      }
+
+      // Update initial brand DNA to reflect saved data
+      const savedBrandDna = {
+        ...cleanedDna,
+        brandIdentity: brandIdentity as BrandIdentity,
+        targetAudience: targetAudienceFields as TargetAudience,
+        contentGuidelines: contentGuidelines as ContentGuidelines
+      } as BrandDNA
+      setInitialBrandDna(savedBrandDna)
+      
+      // Update toast to show saving with blue text styling
+      toast.loading('Saving extracted data...', {
+        id: toastId,
+        description: 'Persisting brand information...',
+        className: '!bg-black border-border [&>div]:text-blue-600 [&>div>div]:text-blue-600',
+        style: { backgroundColor: '#000000' },
+      })
+      
+      // Data has already been saved directly to database above
+          // Dismiss loading toast and show success
+          toast.dismiss(toastId)
+          toast.success('Brand information extracted and saved successfully!', {
+            description: 'All fields have been updated with extracted data.',
+            duration: 5000,
+          })
+    } catch (error) {
+      console.error('Error extracting brand info:', error)
+      // Dismiss loading toast and show error
+      toast.dismiss(toastId)
+      toast.error('Failed to extract brand information', {
+        description: error instanceof Error ? error.message : 'Please try again later.',
+        duration: 5000,
+      })
+    } finally {
+      setIsExtracting(false)
+    }
+  }
+
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
@@ -1332,6 +1700,30 @@ export default function BrandProfilePage() {
                       </div>
                     )}
                   </div>
+                  
+                  {/* Extract button */}
+                  {!websiteError && brandDna.brandIdentity?.website && (
+                    <div className="mt-2">
+                      <Button
+                        type="button"
+                        onClick={handleExtractFromWebsite}
+                        disabled={isExtracting}
+                        className="w-full bg-purple-600 hover:bg-purple-700 text-white border-0 shadow-sm hover:shadow-md transition-all"
+                      >
+                        {isExtracting ? (
+                          <>
+                            <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                            Extracting brand information...
+                          </>
+                        ) : (
+                          <>
+                            <Sparkles className="w-4 h-4 mr-2" />
+                            Extract Brand Information from Website
+                          </>
+                        )}
+                      </Button>
+                    </div>
+                  )}
                   
                   {websiteError && (
                     <div className="flex items-start gap-2 p-3 bg-red-50 border-2 border-red-200 rounded-lg animate-in fade-in slide-in-from-top-1">

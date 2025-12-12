@@ -696,10 +696,26 @@ export function ComposeCanvas({
           existingContentLength: postText.length
         })
         
+        // Get Firebase auth token
+        if (!user?.uid) {
+          throw new Error('Not authenticated');
+        }
+        
+        const { getAuth } = await import('firebase/auth');
+        const auth = getAuth();
+        const token = await auth.currentUser?.getIdToken();
+
+        if (!token) {
+          throw new Error('Not authenticated');
+        }
+
         // Always pass as refinement - use existingContent (even if empty) and refinementPrompt
-        const response = await fetch('/api/posts/generate', {
+        const response = await fetch('/api/ai/generate-text', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`,
+          },
           body: JSON.stringify({
             workspaceId,
             brandName,
@@ -727,50 +743,49 @@ export function ComposeCanvas({
         }
       }
 
-      // Refine image - only when in image refinement mode and an image is selected
+      // Generate or refine image - works with or without a reference image
       if (refineImage) {
         const imageSelection = selectedImageForRefinement.get(postId)
         const selectedImageUrl = imageSelection?.original
-
-        if (!selectedImageUrl) {
-          toast.error('Please select an image to refine')
-          setIsGeneratingAI(prev => {
-            const newMap = new Map(prev)
-            newMap.set(postId, false)
-            return newMap
-          })
-          return
-        }
+        const isRefiningExistingImage = !!selectedImageUrl
 
         try {
           let existingImageBase64: string | undefined
           let existingImageMimeType = 'image/png'
 
-          try {
-            existingImageBase64 = await imageUrlToBase64(selectedImageUrl)
-            if (selectedImageUrl.includes('.jpg') || selectedImageUrl.includes('.jpeg')) {
-              existingImageMimeType = 'image/jpeg'
-            } else if (selectedImageUrl.includes('.png')) {
-              existingImageMimeType = 'image/png'
-            } else if (selectedImageUrl.includes('.webp')) {
-              existingImageMimeType = 'image/webp'
+          // Only try to convert image if one is selected (for refinement)
+          if (isRefiningExistingImage) {
+            try {
+              existingImageBase64 = await imageUrlToBase64(selectedImageUrl)
+              if (selectedImageUrl.includes('.jpg') || selectedImageUrl.includes('.jpeg')) {
+                existingImageMimeType = 'image/jpeg'
+              } else if (selectedImageUrl.includes('.png')) {
+                existingImageMimeType = 'image/png'
+              } else if (selectedImageUrl.includes('.webp')) {
+                existingImageMimeType = 'image/webp'
+              }
+            } catch (error) {
+              console.error('Error converting image to base64:', error)
+              toast.error(`Failed to process existing image: ${error instanceof Error ? error.message : 'Unknown error'}. Generating new image instead.`)
+              // Continue without existing image - will generate new image
             }
-          } catch (error) {
-            console.error('Error converting image to base64:', error)
-            toast.error(`Failed to process existing image: ${error instanceof Error ? error.message : 'Unknown error'}. Refining without image reference.`)
           }
 
-          // When refining image, pass minimal postText (API requires it) but use only the prompt for refinement
-          const imageResponse = await fetch('/api/posts/generate-image', {
+          // Generate image - use prompt for new generation or refinement
+          // If refining existing image, use refinementPrompt; if generating new, incorporate prompt into postText
+          const imageResponse = await fetch('/api/ai/generate-image', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
               workspaceId,
               brandName,
-              postText: postText || 'Image refinement', // API requires postText, use existing or placeholder
-              refinementPrompt: prompt, // Only use the prompt for image refinement
-              existingImageBase64,
-              existingImageMimeType,
+              // For new image generation, combine postText with prompt; for refinement, keep them separate
+              postText: isRefiningExistingImage 
+                ? (postText || 'Image refinement')
+                : (postText ? `${postText}\n\nImage generation request: ${prompt}` : prompt || 'Generate an image'),
+              refinementPrompt: isRefiningExistingImage ? prompt : undefined, // Only use refinementPrompt when refining existing image
+              existingImageBase64, // Optional - only included if refining existing image
+              existingImageMimeType, // Optional - only included if refining existing image
             }),
           })
 
@@ -786,42 +801,67 @@ export function ComposeCanvas({
             throw new Error('No image generated')
           }
         } catch (error) {
-          console.error('Error refining image:', error)
-          toast.error(`Image refinement failed: ${error instanceof Error ? error.message : 'Unknown error'}`)
+          console.error('Error generating/refining image:', error)
+          toast.error(`Image generation failed: ${error instanceof Error ? error.message : 'Unknown error'}`)
         }
       }
 
-      // Only store text suggestions when refining text (not when refining images)
+      // Handle text generation/refinement
       if (refineText && !refineImage && refinedText) {
         const originalText = postText || ''
-        const chunks = createTextDiff(originalText, refinedText)
         
-        // Get the selected platform to scope suggestions to that platform only
-        const selectedValue = selectedPlatformForView.get(postId)
-        const account = selectedValue ? socialAccounts.find(acc => acc.id === selectedValue) : null
-        const platformKey = account ? account.platform.toLowerCase() : (selectedValue ? selectedValue.toLowerCase() : null)
-        
-        const suggestionsData: TextSuggestions = {
-          original: originalText,
-          refined: refinedText,
-          chunks,
-          platformKey: platformKey || undefined
+        // If generating new content (empty post), apply directly
+        // If refining existing content, show as suggestions for review
+        if (!originalText.trim() && mode === 'compose' && onDraftUpdate && draftPost) {
+          // Directly apply generated content when starting from scratch
+          try {
+            await onDraftUpdate({
+              content: { ...draftPost.content, text: refinedText.trim() }
+            })
+            
+            // Clear prompt
+            setAiPrompts(prev => {
+              const newMap = new Map(prev)
+              newMap.delete(postId)
+              return newMap
+            })
+            
+            toast.success('Content generated successfully!')
+          } catch (error) {
+            console.error('Error applying generated content:', error)
+            toast.error('Failed to apply generated content')
+          }
+        } else {
+          // Refining existing content - show as suggestions
+          const chunks = createTextDiff(originalText, refinedText)
+          
+          // Get the selected platform to scope suggestions to that platform only
+          const selectedValue = selectedPlatformForView.get(postId)
+          const account = selectedValue ? socialAccounts.find(acc => acc.id === selectedValue) : null
+          const platformKey = account ? account.platform.toLowerCase() : (selectedValue ? selectedValue.toLowerCase() : null)
+          
+          const suggestionsData: TextSuggestions = {
+            original: originalText,
+            refined: refinedText,
+            chunks,
+            platformKey: platformKey || undefined
+          }
+          
+          setTextSuggestions(prev => {
+            const newMap = new Map(prev)
+            newMap.set(postId, suggestionsData)
+            return newMap
+          })
+          
+          // Clear prompt
+          setAiPrompts(prev => {
+            const newMap = new Map(prev)
+            newMap.delete(postId)
+            return newMap
+          })
+          
+          toast.success('Content suggestions generated! Review and accept or reject changes.')
         }
-        
-        setTextSuggestions(prev => {
-          const newMap = new Map(prev)
-          newMap.set(postId, suggestionsData)
-          return newMap
-        })
-        
-        // Clear prompt
-        setAiPrompts(prev => {
-          const newMap = new Map(prev)
-          newMap.delete(postId)
-          return newMap
-        })
-        
-        toast.success('Content suggestions generated! Review and accept or reject changes.')
       }
 
       // Clear prompt after image refinement (if not already cleared by text refinement)
@@ -1676,6 +1716,23 @@ export function ComposeCanvas({
                     if (prompt.trim()) {
                       handleAIPrompt(postId, prompt)
                     }
+                  }}
+                  onChatbotSend={async (prompt: string, sendMode: 'text' | 'image') => {
+                    const postId = post?.id || draftPost?.id || 'draft-preview'
+                    
+                    // Update the prompt in state
+                    const newPrompts = new Map(aiPrompts)
+                    newPrompts.set(postId, prompt)
+                    setAiPrompts(newPrompts)
+                    
+                    // Update refinement mode to match the send mode
+                    const newModes = new Map(refinementModes)
+                    newModes.set(postId, sendMode)
+                    setRefinementModes(newModes)
+                    
+                    // Call handleAIPrompt which will use the correct mode based on sendMode
+                    // handleAIPrompt reads from refinementModes, so we need to ensure it's set first
+                    await handleAIPrompt(postId, prompt)
                   }}
                   selectedImageForRefinement={selectedImageForRefinement.get(post?.id || draftPost?.id || 'draft-preview')}
                   onImageSelectForRefinement={(imageUrl) => {

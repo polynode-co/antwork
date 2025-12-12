@@ -124,7 +124,7 @@ export function CreateWorkspaceDialog({ trigger, onSuccess }: CreateWorkspaceDia
       setShowExtractionLoading(true)
       setIsExtracting(true)
       const token = await user.getIdToken()
-      const response = await fetch('/api/brand/extract', {
+      const response = await fetch('/api/ai/brand/extract', {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${token}`,

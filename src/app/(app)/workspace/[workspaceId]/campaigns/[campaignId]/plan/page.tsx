@@ -446,7 +446,7 @@ export default function CampaignPlanPage() {
         setLoading(true)
         
         // Try to load existing plan
-        const response = await fetch(`/api/campaigns/${campaignId}/plan`)
+        const response = await fetch(`/api/ai/campaigns/${campaignId}/plan`)
         if (response.status === 403) {
           // Plan has been approved - block access
           setPlanApproved(true)
@@ -547,7 +547,7 @@ export default function CampaignPlanPage() {
           setLoading(true)
           
           try {
-            const generateResponse = await fetch(`/api/campaigns/${campaignId}/plan`, {
+            const generateResponse = await fetch(`/api/ai/campaigns/${campaignId}/plan`, {
               method: 'POST',
               headers: {
                 'Content-Type': 'application/json',
@@ -686,7 +686,7 @@ export default function CampaignPlanPage() {
         postDecisionsObj[index.toString()] = decision
       })
       
-      const response = await fetch(`/api/campaigns/${campaignId}/plan`, {
+      const response = await fetch(`/api/ai/campaigns/${campaignId}/plan`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -882,7 +882,7 @@ export default function CampaignPlanPage() {
         postDecisionsObj[idx.toString()] = decision
       })
       
-      const response = await fetch(`/api/campaigns/${campaignId}/plan`, {
+      const response = await fetch(`/api/ai/campaigns/${campaignId}/plan`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -1109,7 +1109,7 @@ export default function CampaignPlanPage() {
         }
       })
       
-      const response = await fetch(`/api/campaigns/${campaignId}/plan`, {
+      const response = await fetch(`/api/ai/campaigns/${campaignId}/plan`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
