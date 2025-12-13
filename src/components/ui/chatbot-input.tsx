@@ -3,15 +3,13 @@
 import * as React from "react"
 import { ArrowUp, Image as ImageIcon, Type } from "lucide-react"
 import { cn } from "@/lib/utils"
-import { Input } from "@/components/ui/input"
+import { Textarea } from "@/components/ui/textarea"
 import { Button } from "@/components/ui/button"
 
 export interface ChatbotInputProps
-  extends Omit<React.ComponentProps<"input">, "value" | "onChange"> {
+  extends Omit<React.ComponentProps<"textarea">, "value" | "onChange"> {
   value?: string
   onChange?: (value: string) => void
-  usagePercentage?: number
-  usageLabel?: string
   onSend?: (prompt: string, mode: 'text' | 'image') => void
   onAutoClick?: () => void
   mode?: 'text' | 'image'
@@ -35,14 +33,12 @@ const SAMPLE_PROMPTS = [
   "Add storytelling elements...",
 ]
 
-const ChatbotInput = React.forwardRef<HTMLInputElement, ChatbotInputProps>(
+const ChatbotInput = React.forwardRef<HTMLTextAreaElement, ChatbotInputProps>(
   (
     {
       className,
       value = "",
       onChange,
-      usagePercentage = 52,
-      usageLabel = "used",
       onSend,
       mode = 'text',
       onModeChange,
@@ -82,7 +78,7 @@ const ChatbotInput = React.forwardRef<HTMLInputElement, ChatbotInputProps>(
 
     const displayPlaceholder = placeholder || SAMPLE_PROMPTS[currentPromptIndex]
 
-    const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
       if (e.key === "Enter" && !e.shiftKey) {
         e.preventDefault()
         if (inputValue.trim() && !isGenerating && !disabled) {
@@ -101,7 +97,7 @@ const ChatbotInput = React.forwardRef<HTMLInputElement, ChatbotInputProps>(
       }
     }
 
-    const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const handleChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
       const newValue = e.target.value
       setInputValue(newValue)
       onChange?.(newValue)
@@ -125,13 +121,13 @@ const ChatbotInput = React.forwardRef<HTMLInputElement, ChatbotInputProps>(
         }} />
         <div
           className={cn(
-            "flex items-center gap-2 rounded-lg border border-gray-300 p-2",
+            "flex items-start gap-2 rounded-lg border border-gray-300 p-3",
             isGenerating ? "bg-gray-200" : "bg-gray-100",
             className
           )}
         >
           {/* Left side: Mode selector (Text/Image) */}
-        <div className="flex items-center gap-1">
+        <div className="flex items-start gap-1 pt-1">
           <Button
             type="button"
             variant="ghost"
@@ -162,28 +158,26 @@ const ChatbotInput = React.forwardRef<HTMLInputElement, ChatbotInputProps>(
           </Button>
         </div>
 
-          {/* Middle: Input field */}
+          {/* Middle: Textarea field */}
           <div className="flex-1 relative">
-            <Input
+            <Textarea
               ref={ref}
               value={inputValue}
               onChange={handleChange}
               placeholder={displayPlaceholder}
               className={cn(
-                "flex-1 border-0 bg-transparent focus-visible:ring-0 focus-visible:ring-offset-0 placeholder:text-gray-400 shadow-none",
+                "min-h-[80px] max-h-[200px] border-0 bg-transparent focus-visible:ring-0 focus-visible:ring-offset-0 placeholder:text-gray-400 shadow-none resize-none",
                 isAnimating ? "chatbot-input-placeholder-animating" : "chatbot-input-placeholder-normal"
               )}
               onKeyDown={handleKeyDown}
               disabled={disabled || isGenerating}
+              rows={3}
               {...props}
             />
           </div>
 
-          {/* Right side: Usage percentage and send button */}
-          <div className="flex items-center gap-2">
-            <span className="text-sm text-muted-foreground">
-              {usagePercentage}% {usageLabel}
-            </span>
+          {/* Right side: Send button */}
+          <div className="flex items-center pt-1">
             <Button
               type="button"
               variant="ghost"

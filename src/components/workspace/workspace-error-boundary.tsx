@@ -22,7 +22,15 @@ export class WorkspaceErrorBoundary extends React.Component<
   }
 
   componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {
-    console.error('Workspace error boundary caught an error:', error, errorInfo)
+    // Suppress Next.js internal useContext errors in error boundaries
+    // This is a known issue where Next.js tries to use usePathname in error boundaries
+    const isNextJsContextError = error?.message?.includes('useContext') || 
+                                 error?.message?.includes('Cannot read properties of null') ||
+                                 error?.message?.includes('usePathname')
+    
+    if (!isNextJsContextError) {
+      console.error('Workspace error boundary caught an error:', error, errorInfo)
+    }
   }
 
   render() {

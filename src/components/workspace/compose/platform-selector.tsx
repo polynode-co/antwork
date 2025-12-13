@@ -30,10 +30,13 @@ export function PlatformSelector({
   platformTexts,
   selectedPlatformForView,
   onPlatformSelect,
-  onPlatformRemove,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  onPlatformRemove: _onPlatformRemove,
   onPlatformAdd,
-  showAvailablePlatforms,
-  onToggleAvailablePlatforms,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  showAvailablePlatforms: _showAvailablePlatforms,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  onToggleAvailablePlatforms: _onToggleAvailablePlatforms,
   canSelectPlatform,
 }: PlatformSelectorProps) {
   // Only filter by account ID to allow multiple accounts from the same platform
@@ -163,7 +166,11 @@ export function PlatformSelector({
       {/* Always show available platforms */}
       <TooltipProvider>
         {availableAccounts.map((account) => {
-          const validation = canSelectPlatform ? canSelectPlatform(account.platform) : { canSelect: true }
+          // Instagram is always selectable - validation bar will warn if media is missing
+          const isInstagram = account.platform.toLowerCase() === 'instagram'
+          const validation = isInstagram 
+            ? { canSelect: true }
+            : (canSelectPlatform ? canSelectPlatform(account.platform) : { canSelect: true })
           const isDisabled = !validation.canSelect
           
           return (

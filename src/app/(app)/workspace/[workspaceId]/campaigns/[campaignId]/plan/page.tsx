@@ -335,6 +335,13 @@ export default function CampaignPlanPage() {
   const autosaveTimeoutRef = React.useRef<NodeJS.Timeout | null>(null)
   const lastSavedStateRef = React.useRef<string>('')
   
+  // Refs for scrolling to sections
+  const scrollContainerRef = React.useRef<HTMLDivElement>(null)
+  const summaryRef = React.useRef<HTMLDivElement>(null)
+  const calendarRef = React.useRef<HTMLDivElement>(null)
+  const postsRef = React.useRef<HTMLDivElement>(null)
+  const postRefs = React.useRef<(HTMLDivElement | null)[]>([])
+  
   // Get campaign sidebar context
   const { setSidebarProps } = useCampaignSidebar()
   
@@ -1641,10 +1648,25 @@ export default function CampaignPlanPage() {
 
   // Handle sidebar post selection
   const handlePostSelect = React.useCallback((postId: string | null) => {
-    if (postId && postId.startsWith('planned-')) {
+    if (!postId) {
+      setSelectedPostIndex(null)
+      return
+    }
+    
+    if (postId.startsWith('planned-')) {
       const index = parseInt(postId.replace('planned-', ''))
+      console.log('Scrolling to post index:', index)
       setSelectedPostIndex(index)
       setCurrentView('post')
+      // Scroll to the specific post after a short delay to ensure DOM is ready
+      setTimeout(() => {
+        const element = postRefs.current[index]
+        console.log('Element found:', element ? 'yes' : 'no', 'for index:', index)
+        console.log('All refs:', postRefs.current.length)
+        if (element) {
+          element.scrollIntoView({ behavior: 'smooth', block: 'start' })
+        }
+      }, 150)
     } else {
       setSelectedPostIndex(null)
     }
@@ -1653,13 +1675,33 @@ export default function CampaignPlanPage() {
   const handleCalendarSelect = React.useCallback(() => {
     setSelectedPostIndex(null)
     setCurrentView('calendar')
+    // Scroll to calendar section
+    setTimeout(() => {
+      const element = calendarRef.current
+      if (element) {
+        element.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      }
+    }, 100)
   }, [])
 
   const handleViewChange = React.useCallback((view: 'summary' | 'calendar' | 'post') => {
     setCurrentView(view)
-    if (view !== 'post') {
-      setSelectedPostIndex(null)
-    }
+    setSelectedPostIndex(null)
+    // Scroll to the relevant section
+    setTimeout(() => {
+      let element: HTMLDivElement | null = null
+      if (view === 'summary') {
+        element = summaryRef.current
+      } else if (view === 'calendar') {
+        element = calendarRef.current
+      } else if (view === 'post') {
+        element = postsRef.current
+      }
+      
+      if (element) {
+        element.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      }
+    }, 100)
   }, [])
 
   // Update sidebar props whenever relevant state changes
@@ -1774,10 +1816,8 @@ export default function CampaignPlanPage() {
   }
 
   return (
-    <div className="flex-1 overflow-auto bg-white min-h-screen md:ml-[320px]">
-      {/* Main Content */}
-      <div className="flex-1 overflow-auto">
-        <div className="container mx-auto px-4 py-8 pb-32 max-w-7xl">
+    <div ref={scrollContainerRef} className="flex-1 h-full overflow-y-auto bg-white md:ml-[320px]">
+      <div className="px-16 xl:px-20 2xl:px-24 py-8 pb-32">
           {/* Header */}
           <div className="mb-6">
             <div className="flex items-center justify-between">
@@ -1788,9 +1828,8 @@ export default function CampaignPlanPage() {
             </div>
           </div>
 
-          {/* Render different views based on currentView */}
-          {currentView === 'summary' && (
-            <div className="space-y-6">
+          {/* Summary Section */}
+          <div ref={summaryRef} className="space-y-6">
               {/* Total Posts Card */}
               <Card className="bg-white border border-gray-300">
                 <CardContent className="p-6">
@@ -1996,23 +2035,32 @@ export default function CampaignPlanPage() {
                 </div>
               </div>
             </div>
-          )}
 
           {/* Calendar View */}
-          {currentView === 'calendar' && (
-            <div className="space-y-6">
-              <ScheduleOverviewCalendar
-                posts={scheduledPosts.filter(p => p.workspaceId === workspaceId && p.campaignId !== campaignId)}
-                plannedPosts={plan.posts.filter((_, index) => postDecisions.get(index) === 'accept')}
-                campaigns={campaigns.filter(c => c.workspaceId === workspaceId)}
-                campaignId={campaignId}
-                className="mt-6"
-              />
+          <div ref={calendarRef} className="space-y-6 mt-8">
+            <div className="pb-3">
+              <h2 className="flex items-center gap-2 text-lg font-bold text-palette-navy">
+                <Calendar className="h-5 w-5 text-palette-navy" />
+                Calendar Overview
+              </h2>
             </div>
-          )}
+            <ScheduleOverviewCalendar
+              posts={scheduledPosts.filter(p => p.workspaceId === workspaceId && p.campaignId !== campaignId)}
+              plannedPosts={plan.posts.filter((_, index) => postDecisions.get(index) === 'accept')}
+              campaigns={campaigns.filter(c => c.workspaceId === workspaceId)}
+              campaignId={campaignId}
+              className=""
+            />
+          </div>
 
-          {/* Individual Post View */}
-          {currentView === 'post' && (
+          {/* Posts Section */}
+          <div ref={postsRef} className="space-y-6 mt-8">
+            <div className="pb-3">
+              <h2 className="flex items-center gap-2 text-lg font-bold text-palette-navy">
+                <FileText className="h-5 w-5 text-palette-navy" />
+                Posts ({plan.posts.length})
+              </h2>
+            </div>
             <div className="space-y-6">
               {plan.posts.map((post, index) => {
                 const isAccepted = postDecisions.get(index) === 'accept'
@@ -2020,7 +2068,14 @@ export default function CampaignPlanPage() {
                 const isBlocked = isAccepted || isDiscarded
 
                 return (
-                  <Card key={index} className={`border-2 ${isAccepted ? 'border-green-200 bg-green-50' : isDiscarded ? 'border-red-200 bg-red-50' : 'border-gray-200 bg-gradient-to-br from-white to-gray-50/50'} shadow-md hover:shadow-lg transition-all duration-200 ${isBlocked ? '' : 'hover:border-palette-gold/30'} relative`}>
+                  <Card 
+                    key={index} 
+                    ref={el => {
+                      if (el) {
+                        postRefs.current[index] = el
+                      }
+                    }}
+                    className={`border-2 ${isAccepted ? 'border-green-200 bg-green-50' : isDiscarded ? 'border-red-200 bg-red-50' : 'border-gray-200 bg-gradient-to-br from-white to-gray-50/50'} shadow-md hover:shadow-lg transition-all duration-200 ${isBlocked ? '' : 'hover:border-palette-gold/30'} relative`}>
                     {/* Post Number Badge */}
                     <div className="absolute -top-3 -left-3 bg-palette-gold text-palette-navy rounded-full min-w-[2rem] h-8 px-2 flex items-center justify-center font-bold text-sm shadow-md border-2 border-white z-10">
                       {index + 1}
@@ -2495,10 +2550,9 @@ export default function CampaignPlanPage() {
                 )
               })}
             </div>
-          )}
+          </div>
 
-
-      {/* Fixed Action Button */}
+          {/* Fixed Action Button */}
       {areAllPostsResolved() && hasAcceptedPosts() && (
         <FixedActionButton
           onClick={approveAndGenerate}
@@ -2561,7 +2615,6 @@ export default function CampaignPlanPage() {
         action={bulkActionDialog.action}
         count={bulkActionDialog.count}
       />
-      </div>
     </div>
   )
 }

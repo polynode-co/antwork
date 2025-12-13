@@ -975,8 +975,8 @@ export function SimpleComposeForm({
             brandName: brandDna.brandIdentity.brandName,
             campaign: {
               name: 'General Content',
-              description: aiPrompt,
             },
+            userPrompt: aiPrompt, // User prompt takes highest priority
             format: generateNewImage ? ['Text+Image'] : ['Text-only'],
             mediaUrls: uploadedMediaUrls.length > 0 ? uploadedMediaUrls : undefined,
           })

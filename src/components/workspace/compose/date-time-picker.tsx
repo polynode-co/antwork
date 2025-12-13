@@ -48,15 +48,15 @@ export function DateTimePicker({
   }
 
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex items-center gap-2 w-full">
       <Popover>
         <PopoverTrigger asChild>
           <Button
             variant="outline"
-            className="flex items-center gap-2 text-sm font-semibold rounded-lg px-4 py-2 h-auto border-2 bg-white text-palette-navy border-gray-300 hover:bg-gray-50"
+            className="flex items-center gap-2 text-sm font-semibold rounded-lg px-4 py-2 h-auto border-2 bg-white text-palette-navy border-gray-300 hover:bg-gray-50 flex-1 min-w-0"
           >
-            <Calendar className="h-4 w-4 text-gray-600" />
-            <span>
+            <Calendar className="h-4 w-4 text-gray-600 flex-shrink-0" />
+            <span className="truncate">
               {date ? new Date(date + 'T00:00:00').toLocaleDateString('en-US', { 
                 weekday: 'short',
                 month: 'short', 
@@ -92,8 +92,8 @@ export function DateTimePicker({
         value={time}
         onValueChange={handleTimeSelect}
       >
-        <SelectTrigger className="flex items-center gap-2 text-sm font-semibold rounded-lg px-4 py-2 h-auto border-2 bg-white text-palette-navy border-gray-300">
-          <Clock className="h-4 w-4 text-gray-600" />
+        <SelectTrigger className="flex items-center gap-2 text-sm font-semibold rounded-lg px-4 py-2 h-auto border-2 bg-white text-palette-navy border-gray-300 flex-1 min-w-0">
+          <Clock className="h-4 w-4 text-gray-600 flex-shrink-0" />
           <SelectValue />
         </SelectTrigger>
         <SelectContent className="max-h-[300px]">

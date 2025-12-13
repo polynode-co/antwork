@@ -113,7 +113,7 @@ export function CampaignPostsSidebar({
   }
 
   return (
-    <div className="hidden md:flex fixed top-0 left-0 z-50 w-[320px] h-screen bg-palette-navy text-white p-6 flex-col relative overflow-hidden overflow-x-hidden">
+    <div className="hidden md:flex fixed top-0 left-0 z-50 w-[320px] h-screen bg-palette-navy text-white p-6 flex-col overflow-hidden">
       {/* Decorative background pattern */}
       <div className="absolute inset-0 opacity-5">
         <div className="absolute top-0 left-0 w-64 h-64 bg-palette-gold rounded-full -translate-x-1/2 -translate-y-1/2"></div>

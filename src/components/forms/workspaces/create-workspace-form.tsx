@@ -359,7 +359,6 @@ export function CreateWorkspaceDialog({ trigger, onSuccess }: CreateWorkspaceDia
       }
       
       // Extract brand info if website is provided
-      let extracted = false
       if (!noWebsite && website.trim()) {
         // Normalize URL (remove https:// prefix) and add it back for API call
         const normalizedUrl = normalizeWebsiteUrl(website.trim())
@@ -367,7 +366,6 @@ export function CreateWorkspaceDialog({ trigger, onSuccess }: CreateWorkspaceDia
           ? normalizedUrl
           : `https://${normalizedUrl}`
         await extractBrandInfo(urlString, workspaceId)
-        extracted = true
       }
       
       // Refresh data to include the new workspace

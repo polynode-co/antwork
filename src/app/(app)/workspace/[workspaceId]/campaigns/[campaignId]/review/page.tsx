@@ -1495,44 +1495,9 @@ export default function CampaignReviewPage() {
     console.log('🔍 isGeneratingAI changed:', Array.from(isGeneratingAI.entries()))
   }, [isGeneratingAI])
 
-  // Auto-select first image when entering image refinement mode
-  React.useEffect(() => {
-    reviewPosts.forEach(post => {
-      if (refinementModes.get(post.id) === 'image') {
-        console.log('Auto-selecting image for post in refinement mode', { postId: post.id })
-        // Check if image is already selected for this post
-        setSelectedImageForRefinement(prev => {
-          if (prev.get(post.id)) {
-            return prev // Already has selection, don't change
-          }
-          
-          // No selection, find first image and set it - check keptMediaUrls if editing
-          const mediaUrlsToCheck = editingPost?.id === post.id && keptMediaUrls.length > 0 
-            ? keptMediaUrls 
-            : post.content.mediaUrls || []
-          
-          if (mediaUrlsToCheck.length > 0) {
-            const firstImageUrl = mediaUrlsToCheck.find(url => {
-              const pathMatch = url.match(/\/o\/(.+?)(\?|$)/) || url.match(/storage\.googleapis\.com\/(.+?)(\?|$)/)
-              const path = pathMatch ? decodeURIComponent(pathMatch[1]) : url
-              return /\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i.test(path) || 
-                     /\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i.test(url) || 
-                     url.includes('image') ||
-                     url.includes('generated-image')
-            })
-            if (firstImageUrl) {
-              const newMap = new Map(prev)
-              newMap.set(post.id, { original: firstImageUrl })
-              console.log('Auto-selected image in useEffect', { postId: post.id, imageUrl: firstImageUrl.substring(0, 50) })
-              return newMap
-            }
-          }
-          return prev
-        })
-      }
-    })
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [refinementModes, reviewPostIds, editingPost?.id, keptMediaUrls.length]) // Use stable reviewPostIds instead of reviewPosts.length
+  // Do NOT auto-select image when entering image refinement mode
+  // User must explicitly select an image if they want to use it as a reference
+  // If no image is selected, the model will generate a new image based only on the user prompt
 
   // Initialize selection to first post if available, otherwise calendar
   React.useEffect(() => {

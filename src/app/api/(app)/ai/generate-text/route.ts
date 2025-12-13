@@ -102,6 +102,7 @@ export async function POST(request: NextRequest) {
       includeHashtags,
       existingContent,
       refinementPrompt,
+      userPrompt, // User's direct prompt - takes highest priority
     } = body;
 
     // Validate required fields
@@ -185,17 +186,25 @@ export async function POST(request: NextRequest) {
     // Build generation prompt
     let prompt = '';
     
+    // User prompt takes absolute highest priority - always use userPrompt if provided, otherwise fallback to campaign.description for new generation only
+    const primaryUserRequest = userPrompt || (campaign?.description && !refinementPrompt && !existingContent ? campaign.description : null);
+    
     if (refinementPrompt && existingContent) {
       // Refinement mode
+      // User prompt takes precedence over refinement prompt if provided
+      
       prompt = `You are refining an existing social media post for ${brandContext.brandName}.
 
-EXISTING POST:
+${primaryUserRequest ? `USER REQUEST (HIGHEST PRIORITY - FOLLOW THIS EXACTLY):
+${primaryUserRequest}
+
+` : ''}EXISTING POST:
 ${existingContent}
 
-REFINEMENT REQUEST:
+${primaryUserRequest ? '' : `REFINEMENT REQUEST:
 ${refinementPrompt}
 
-BRAND CONTEXT:
+`}BRAND CONTEXT:
 - Brand Name: ${brandContext.brandName}
 ${brandContext.mission ? `- Mission: ${brandContext.mission}` : ''}
 ${brandContext.values ? `- Values: ${brandContext.values}` : ''}
@@ -214,14 +223,19 @@ ${toneOfVoice || brandContext.tone ? `TONE OF VOICE: ${toneOfVoice || brandConte
 ${lengthGuidance ? `LENGTH: ${lengthGuidance}\n` : ''}
 ${includeHashtags === 'always' ? 'INCLUDE HASHTAGS: Yes, add relevant hashtags\n' : includeHashtags === 'never' ? 'INCLUDE HASHTAGS: No, do not include hashtags\n' : ''}
 
-Refine the post according to the refinement request while maintaining brand voice and ensuring it's engaging and appropriate for social media.
+${primaryUserRequest ? `CRITICAL: The user's request above is the PRIMARY directive. Follow it exactly. Use the brand context below only to inform tone and style, but the user's request takes absolute priority.` : 'Refine the post according to the refinement request while maintaining brand voice and ensuring it\'s engaging and appropriate for social media.'}
 
-CRITICAL: Output ONLY the refined post text content. Do NOT include any explanations, headers, labels, or formatting like "Here's a social media post" or "**Post Copy:**" or "**Image/Video Suggestion:**". Return ONLY the actual post text that can be directly used in the social media post.`;
+CRITICAL: Output ONLY the refined post text content as plain text. Do NOT include any markdown formatting (no asterisks *, no bold **text**, no headers #, no bullet points with *, no code blocks). Do NOT include any explanations, headers, labels, or formatting like "Here's a social media post" or "**Post Copy:**" or "**Image/Video Suggestion:**". Return ONLY plain text that can be directly used in the social media post. Use regular line breaks for paragraphs, but no markdown syntax whatsoever.`;
     } else {
       // New generation mode
       prompt = `You are creating a social media post for ${brandContext.brandName}.
 
-BRAND CONTEXT:
+${primaryUserRequest ? `USER REQUEST (HIGHEST PRIORITY - FOLLOW THIS EXACTLY):
+${primaryUserRequest}
+
+CRITICAL: The user's request above is the PRIMARY directive. Follow it exactly. Use the brand context below only to inform tone and style, but the user's request takes absolute priority. Create content that directly addresses what the user asked for.
+
+` : ''}BRAND CONTEXT:
 - Brand Name: ${brandContext.brandName}
 ${brandContext.mission ? `- Mission: ${brandContext.mission}` : ''}
 ${brandContext.values ? `- Values: ${brandContext.values}` : ''}
@@ -230,7 +244,7 @@ ${brandContext.keyMessages ? `- Key Messages: ${brandContext.keyMessages}` : ''}
 
 ${businessContext ? `BUSINESS CONTEXT (USE THIS REAL DATA - REFERENCE SPECIFIC PRODUCTS, CUSTOMERS, METRICS, AND NEWS):\n${businessContext}\n` : ''}
 
-${campaign ? `CAMPAIGN CONTEXT:\n- Name: ${campaign.name}\n${campaign.description ? `- Description: ${campaign.description}` : ''}\n` : ''}
+${campaign ? `CAMPAIGN CONTEXT:\n- Name: ${campaign.name}\n${campaign.description && !primaryUserRequest ? `- Description: ${campaign.description}` : ''}\n` : ''}
 
 ${targetAudience ? `TARGET AUDIENCE: ${targetAudience}\n` : ''}
 ${contentTheme ? `CONTENT THEME: ${contentTheme}\n` : ''}
@@ -240,9 +254,9 @@ ${toneOfVoice || brandContext.tone ? `TONE OF VOICE: ${toneOfVoice || brandConte
 ${lengthGuidance ? `LENGTH: ${lengthGuidance}\n` : ''}
 ${includeHashtags === 'always' ? 'INCLUDE HASHTAGS: Yes, add relevant hashtags\n' : includeHashtags === 'never' ? 'INCLUDE HASHTAGS: No, do not include hashtags\n' : includeHashtags === 'sometimes' ? 'INCLUDE HASHTAGS: Include hashtags if appropriate\n' : ''}
 
-Create an engaging social media post that aligns with the brand voice and guidelines. Make it authentic, valuable, and appropriate for the target audience.
+${primaryUserRequest ? '' : 'Create an engaging social media post that aligns with the brand voice and guidelines. Make it authentic, valuable, and appropriate for the target audience.'}
 
-CRITICAL: Output ONLY the post text content. Do NOT include any explanations, headers, labels, or formatting like "Here's a social media post" or "**Post Copy:**" or "**Image/Video Suggestion:**". Return ONLY the actual post text that can be directly used in the social media post.`;
+CRITICAL: Output ONLY the post text content as plain text. Do NOT include any markdown formatting (no asterisks *, no bold **text**, no headers #, no bullet points with *, no code blocks). Do NOT include any explanations, headers, labels, or formatting like "Here's a social media post" or "**Post Copy:**" or "**Image/Video Suggestion:**". Return ONLY plain text that can be directly used in the social media post. Use regular line breaks for paragraphs, but no markdown syntax whatsoever.`;
     }
 
     // Generate content with Vertex AI
@@ -279,6 +293,16 @@ CRITICAL: Output ONLY the post text content. Do NOT include any explanations, he
       .replace(/^\*\*Image\/Video Suggestion:\*\*.*?\n\n/gi, '')
       .replace(/^---\s*/gm, '')
       .replace(/^\*\*.*?:\*\*\s*/gm, '')
+      // Remove markdown formatting
+      .replace(/\*\*([^*]+)\*\*/g, '$1') // Remove bold **text**
+      .replace(/\*([^*]+)\*/g, '$1') // Remove italic *text*
+      .replace(/^#{1,6}\s+/gm, '') // Remove markdown headers (# Header)
+      .replace(/^\*\s+/gm, '') // Remove bullet points (* item)
+      .replace(/^-\s+/gm, '') // Remove bullet points (- item)
+      .replace(/^\d+\.\s+/gm, '') // Remove numbered lists (1. item)
+      .replace(/`([^`]+)`/g, '$1') // Remove inline code `code`
+      .replace(/```[\s\S]*?```/g, '') // Remove code blocks
+      .replace(/\[([^\]]+)\]\([^\)]+\)/g, '$1') // Remove markdown links [text](url) -> text
       .trim();
 
     // Calculate token usage and credits

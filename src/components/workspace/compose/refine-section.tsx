@@ -15,6 +15,7 @@ interface RefineSectionProps {
   onPromptSubmit: () => void
   selectedImageForRefinement?: { original: string, refined?: string }
   onImageSelectForRefinement?: (imageUrl: string) => void
+  onImageDeselectForRefinement?: () => void
   mode?: 'compose' | 'review' // Add mode prop to control visibility
   onChatbotSend?: (prompt: string, sendMode: 'text' | 'image') => void
 }
@@ -32,6 +33,7 @@ export function RefineSection({
   onPromptSubmit,
   selectedImageForRefinement: _selectedImageForRefinement,
   onImageSelectForRefinement: _onImageSelectForRefinement,
+  onImageDeselectForRefinement: _onImageDeselectForRefinement,
   mode: _mode,
   onChatbotSend,
 }: RefineSectionProps) {

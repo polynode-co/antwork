@@ -9,7 +9,8 @@ import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
 import { BrandedLoading } from '@/components/ui/branded-loading'
 import { WorkspaceHeader } from '@/components/workspace/workspace-header'
 import { WorkspaceErrorBoundary } from '@/components/workspace/workspace-error-boundary'
-import { useParams, useRouter, usePathname } from 'next/navigation'
+import { useParams, useRouter } from 'next/navigation'
+import { useSafePathname } from '@/hooks/use-safe-pathname'
 import { CampaignSidebarRenderer } from '@/components/workspace/campaign-sidebar-provider'
 import { CampaignSidebarProvider } from '@/components/workspace/campaign-sidebar-provider'
 
@@ -24,7 +25,7 @@ export default function WorkspaceLayout({ children }: { children: React.ReactNod
   } = useWorkspace()
   const params = useParams()
   const router = useRouter()
-  const pathname = usePathname()
+  const pathname = useSafePathname()
   const workspaceId = params.workspaceId as string
   
   // Check if we're on plan or review page - these pages will render their own sidebar
@@ -83,8 +84,8 @@ export default function WorkspaceLayout({ children }: { children: React.ReactNod
             <AppSidebar variant="inset" />
           )}
           <SidebarInset className="bg-white">
-            {/* Workspace Header - shown for all pages */}
-            {mounted && <WorkspaceHeader />}
+            {/* Workspace Header - shown for all pages except compose and plan */}
+            {mounted && !isComposePage && !isPlanPage && <WorkspaceHeader showCampaignSidebar={shouldHideAppSidebar} />}
             
             <div className={`flex flex-1 flex-col ${isFullWidthPage ? 'overflow-hidden h-screen' : 'overflow-auto'} w-full pb-16 md:pb-0`}>
               {isFullWidthPage ? (

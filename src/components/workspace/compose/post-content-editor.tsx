@@ -1,7 +1,6 @@
 'use client'
 
 import React from 'react'
-import { Textarea } from '@/components/ui/textarea'
 import { Loader2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
@@ -86,11 +85,11 @@ export function PostContentEditor({
 
   return (
     <div className={cn(
-      "border border-gray-300 rounded-lg p-4 pr-6 relative",
+      "rounded-lg border border-gray-300 p-4 pr-6 relative overflow-visible",
       isGenerating ? "bg-gray-200" : "bg-gray-100",
       isDraggingOver && refinementMode === 'text' && !isGenerating ? "ring-2 ring-purple-500 ring-offset-2" : ""
     )}>
-      <Textarea
+      <textarea
         value={content}
         onChange={(e) => {
           const newValue = e.target.value
@@ -104,10 +103,11 @@ export function PostContentEditor({
         maxLength={maxLength}
         disabled={isGenerating}
         className={cn(
-          "post-textarea-scrollbar border-0 bg-transparent text-base md:text-sm whitespace-pre-wrap resize-none min-h-[350px] max-h-[350px] overflow-y-auto p-0 pr-2 focus-visible:ring-0 disabled:cursor-not-allowed",
+          "post-textarea-scrollbar border-0 bg-transparent text-base md:text-sm whitespace-pre-wrap min-h-[350px] max-h-[800px] overflow-y-auto p-0 pr-2 pb-6 focus-visible:ring-0 focus-visible:outline-none disabled:cursor-not-allowed w-full rounded-md",
           isGenerating ? "text-gray-400" : "text-palette-navy"
         )}
         placeholder={placeholder}
+        style={{ resize: 'vertical', minHeight: '350px', maxHeight: '800px' }}
       />
       {isGenerating && (
         <div className="absolute inset-0 bg-gray-200/80 backdrop-blur-sm rounded-lg flex items-center justify-center z-10">
@@ -118,7 +118,7 @@ export function PostContentEditor({
         </div>
       )}
       <div className={cn(
-        "absolute bottom-0 right-0 text-sm pr-1 px-1 z-0",
+        "absolute bottom-[6px] right-[30px] text-sm px-1 z-0 pointer-events-none flex items-center h-4",
         isGenerating ? "text-gray-600 bg-gray-200" : "text-gray-600 bg-gray-100"
       )}>
         <span className={content.length > maxLength ? 'text-red-600' : ''}>

@@ -38,6 +38,7 @@ interface ComposeActionsProps {
   onPlatformAdd?: (platformId: string) => void
   onPlatformRemove?: (platformOrId: string) => void
   canSelectPlatform?: (platform: string) => { canSelect: boolean; reason?: string }
+  isContentValid?: boolean
 }
 
 export function ComposeActions({
@@ -64,13 +65,16 @@ export function ComposeActions({
   onEditTimeChange,
   onDateTimeUpdate,
   isLoadingDrafts = false,
-  composeMode,
-  onComposeModeChange,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  composeMode: _composeMode,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  onComposeModeChange: _onComposeModeChange,
   socialAccounts = [],
   editPlatforms = [],
   onPlatformAdd,
   onPlatformRemove,
   canSelectPlatform,
+  isContentValid = true,
 }: ComposeActionsProps) {
   // Track the last section that had a selection (to determine which section Facebook/Instagram belong to)
   const [lastSelectedSection, setLastSelectedSection] = React.useState<'post' | 'reels' | null>(null)
@@ -192,22 +196,33 @@ export function ComposeActions({
     const isInPostAccounts = postAccounts.some(acc => acc.id === accountId)
     const isInReelsAccounts = reelsShortsAccounts.some(acc => acc.id === accountId)
     
+    // Use the computed selectedPostPlatforms and selectedReelsShortsPlatforms to determine
+    // which section this account currently belongs to (if selected)
+    const currentlyInPostSection = isSelected && selectedPostPlatforms.includes(accountId)
+    const currentlyInReelsSection = isSelected && selectedReelsShortsPlatforms.includes(accountId)
+    
     if (isSelected) {
-      // If clicking in post section and account is in post accounts, remove it
-      if (isPostMode && isInPostAccounts) {
+      // If clicking in post section and account is currently in post section, remove it
+      if (isPostMode && currentlyInPostSection) {
         onPlatformRemove?.(accountId)
         return
       }
-      // If clicking in reels section and account is in reels accounts, remove it
-      if (!isPostMode && isInReelsAccounts) {
+      // If clicking in reels section and account is currently in reels section, remove it
+      if (!isPostMode && currentlyInReelsSection) {
         onPlatformRemove?.(accountId)
         return
       }
       // If account appears in both sections and we're clicking in one section,
-      // it means it was selected in the other section, so remove it first
+      // but it's currently in the other section, remove it first
       if (isFacebookOrInstagram && isInPostAccounts && isInReelsAccounts) {
-        // Remove it and continue to add it to current section below
-        onPlatformRemove?.(accountId)
+        if ((isPostMode && currentlyInReelsSection) || (!isPostMode && currentlyInPostSection)) {
+          // Remove it and continue to add it to current section below
+          onPlatformRemove?.(accountId)
+        } else {
+          // Account is in current section, just toggle it
+          onPlatformRemove?.(accountId)
+          return
+        }
       } else {
         // Account is selected but not in current section, just remove it
         onPlatformRemove?.(accountId)
@@ -216,8 +231,9 @@ export function ComposeActions({
     }
     
     // If we get here, we want to add the account to current section
-    // Check if platform can be selected
-    if (account && canSelectPlatform) {
+    // Check if platform can be selected (Instagram is always allowed)
+    const isInstagram = account?.platform.toLowerCase() === 'instagram'
+    if (account && canSelectPlatform && !isInstagram) {
       const validation = canSelectPlatform(account.platform)
       if (!validation.canSelect) {
         return
@@ -226,22 +242,24 @@ export function ComposeActions({
     
     // Remove ALL selections from the opposite section to ensure mutual exclusivity
     // Selecting in one section clears the other section completely
+    // IMPORTANT: Only remove accounts that are ACTUALLY in the opposite section
+    // (not just accounts that appear in the opposite section's list, like Facebook/Instagram)
     if (isPostMode) {
       // Track that we're selecting in POST section
       setLastSelectedSection('post')
-      // Remove ALL accounts from reels section
-      reelsShortsAccounts.forEach(reelsAccount => {
-        if (editPlatforms.includes(reelsAccount.id)) {
-          onPlatformRemove?.(reelsAccount.id)
+      // Remove only accounts that are ACTUALLY in reels section (using selectedReelsShortsPlatforms)
+      selectedReelsShortsPlatforms.forEach(platformId => {
+        if (editPlatforms.includes(platformId)) {
+          onPlatformRemove?.(platformId)
         }
       })
     } else {
       // Track that we're selecting in REELS section
       setLastSelectedSection('reels')
-      // Remove ALL accounts from post section
-      postAccounts.forEach(postAccount => {
-        if (editPlatforms.includes(postAccount.id)) {
-          onPlatformRemove?.(postAccount.id)
+      // Remove only accounts that are ACTUALLY in post section (using selectedPostPlatforms)
+      selectedPostPlatforms.forEach(platformId => {
+        if (editPlatforms.includes(platformId)) {
+          onPlatformRemove?.(platformId)
         }
       })
     }
@@ -251,25 +269,26 @@ export function ComposeActions({
   }
   
   // Check if accounts should be disabled based on selections in the other section
-  // We check if any accounts that appear ONLY in the other section are selected
-  // Check if accounts in a section should be disabled based on selections in the opposite section
-  // Full mutual exclusivity: any selection in one section disables all accounts in the other section
+  // Use the computed selectedPostPlatforms and selectedReelsShortsPlatforms to determine
+  // which section has selections, and disable the opposite section accordingly
   const arePostAccountsDisabled = React.useMemo(() => {
-    // Disable post accounts if ANY account from reels section is selected
-    return reelsShortsAccounts.some(reelsAccount => editPlatforms.includes(reelsAccount.id))
-  }, [editPlatforms, reelsShortsAccounts])
+    // Disable post accounts if reels section has any selections
+    // This includes reels-only accounts (TikTok, YouTube) or Facebook/Instagram in reels section
+    return selectedReelsShortsPlatforms.length > 0
+  }, [selectedReelsShortsPlatforms])
   
   const areReelsShortsAccountsDisabled = React.useMemo(() => {
-    // Disable reels accounts if ANY account from post section is selected
-    return postAccounts.some(postAccount => editPlatforms.includes(postAccount.id))
-  }, [editPlatforms, postAccounts])
+    // Disable reels accounts if post section has any selections
+    // This includes post-only accounts (LinkedIn, X, etc.) or Facebook/Instagram in post section
+    return selectedPostPlatforms.length > 0
+  }, [selectedPostPlatforms])
 
   return (
-    <div className="flex flex-col gap-4 w-full min-w-0">
+    <div className="flex flex-col gap-6 w-full min-w-0">
       {/* PUBLISH POST Section */}
-      <div className="flex flex-col gap-3 w-full min-w-0">
+      <div className="flex flex-col gap-4 w-full min-w-0">
         <span className="text-sm font-semibold text-gray-900 uppercase tracking-wide">Publish Post</span>
-        <div className="flex items-center gap-3 flex-wrap">
+        <div className="flex items-center gap-5 flex-wrap">
           {postAccounts.map((account) => {
             // Check if account is selected in POST section
             // For Facebook/Instagram, only show as selected if it's in selectedPostPlatforms
@@ -290,23 +309,26 @@ export function ComposeActions({
             }
             
             // Check if platform can be selected (media requirements)
-            const canSelect = account && canSelectPlatform
-              ? canSelectPlatform(account.platform).canSelect
-              : true
+            // Instagram is always selectable - validation bar will warn if media is missing
+            const isInstagram = account.platform.toLowerCase() === 'instagram'
+            const canSelect = isInstagram 
+              ? true 
+              : (account && canSelectPlatform
+                  ? canSelectPlatform(account.platform).canSelect
+                  : true)
             
             // Disable if:
             // 1. Any accounts are selected in reels section (full mutual exclusivity), OR
-            // 2. Platform cannot be selected due to media requirements
+            // 2. Platform cannot be selected due to media requirements (except Instagram)
             const isDisabled = (arePostAccountsDisabled && !isSelected) || !canSelect
             return (
-              <div key={account.id} className="flex flex-col items-center gap-1.5">
+              <div key={account.id} className="flex flex-col items-center gap-2">
                 <button
                   type="button"
                   onClick={() => !isDisabled && handlePlatformToggle(account.id, true)}
                   disabled={isDisabled}
                   className={cn(
                     "relative transition-all rounded-full p-0.5",
-                    isSelected && "ring-2 ring-palette-gold ring-offset-2",
                     isDisabled && "opacity-30 cursor-not-allowed"
                   )}
                 >
@@ -333,9 +355,9 @@ export function ComposeActions({
       </div>
 
       {/* PUBLISH REEL/SHORT Section */}
-      <div className="flex flex-col gap-3 w-full min-w-0">
+      <div className="flex flex-col gap-4 w-full min-w-0">
         <span className="text-sm font-semibold text-gray-900 uppercase tracking-wide">Publish Reel/Short</span>
-        <div className="flex items-center gap-3 flex-wrap">
+        <div className="flex items-center gap-5 flex-wrap">
           {reelsShortsAccounts.map((account) => {
             // Check if account is selected in REELS section
             // For Facebook/Instagram, only show as selected if it's in selectedReelsShortsPlatforms
@@ -356,23 +378,26 @@ export function ComposeActions({
             }
             
             // Check if platform can be selected (media requirements)
-            const canSelect = account && canSelectPlatform
-              ? canSelectPlatform(account.platform).canSelect
-              : true
+            // Instagram is always selectable - validation bar will warn if media is missing
+            const isInstagram = account.platform.toLowerCase() === 'instagram'
+            const canSelect = isInstagram 
+              ? true 
+              : (account && canSelectPlatform
+                  ? canSelectPlatform(account.platform).canSelect
+                  : true)
             
             // Disable if:
             // 1. Any accounts are selected in post section (full mutual exclusivity), OR
-            // 2. Platform cannot be selected due to media requirements
+            // 2. Platform cannot be selected due to media requirements (except Instagram)
             const isDisabled = (areReelsShortsAccountsDisabled && !isSelected) || !canSelect
             return (
-              <div key={account.id} className="flex flex-col items-center gap-1.5">
+              <div key={account.id} className="flex flex-col items-center gap-2">
                 <button
                   type="button"
                   onClick={() => !isDisabled && handlePlatformToggle(account.id, false)}
                   disabled={isDisabled}
                   className={cn(
                     "relative transition-all rounded-full p-0.5",
-                    isSelected && "ring-2 ring-palette-gold ring-offset-2",
                     isDisabled && "opacity-30 cursor-not-allowed"
                   )}
                 >
@@ -397,25 +422,14 @@ export function ComposeActions({
           })}
         </div>
       </div>
-
-      {/* Not scheduled button */}
-      {publishMode === 'now' && (
-        <Button
-          variant="outline"
-          className="w-full border border-gray-300 bg-gray-50 text-gray-700 hover:bg-gray-100 font-medium"
-          disabled
-        >
-          Not scheduled
-        </Button>
-      )}
       
-      <div className="flex flex-col gap-3 w-full min-w-0">
+      <div className="flex flex-row gap-3 w-full min-w-0">
         {/* Load Draft Button */}
         {onShowDraftSelection && (
           <Button
             variant="outline"
             onClick={onShowDraftSelection}
-            className="flex items-center justify-start gap-2 h-10 px-4 border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 hover:border-gray-400 shadow-sm font-medium w-full min-w-0"
+            className="flex items-center justify-start gap-2 h-11 px-5 border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 hover:border-gray-400 shadow-sm font-medium flex-1 min-w-0"
             disabled={isLoadingDrafts}
           >
             <FileTextIcon className="h-4 w-4 flex-shrink-0" />
@@ -429,7 +443,7 @@ export function ComposeActions({
             variant="outline"
             onClick={onSaveDraft}
             disabled={isSavingDraft}
-            className="flex items-center justify-start gap-2 h-10 px-4 border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 hover:border-gray-400 shadow-sm font-medium w-full min-w-0"
+            className="flex items-center justify-start gap-2 h-11 px-5 border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 hover:border-gray-400 shadow-sm font-medium flex-1 min-w-0"
           >
             {isSavingDraft ? (
               <Loader2 className="h-4 w-4 animate-spin flex-shrink-0" />
@@ -440,49 +454,12 @@ export function ComposeActions({
           </Button>
         )}
 
-        {/* Date and Time Picker - Always visible */}
-        {mode === 'compose' && publishMode === 'schedule' && scheduledDate !== undefined && scheduledTime !== undefined && (
-          <div className="w-full min-w-0">
-            <DateTimePicker
-              date={scheduledDate}
-              time={scheduledTime}
-              onDateChange={(date) => onScheduledDateChange?.(date)}
-              onTimeChange={(time) => onScheduledTimeChange?.(time)}
-              mode="compose"
-            />
-          </div>
-        )}
-        {mode === 'review' && editDate !== undefined && editTime !== undefined && (
-          <div className="w-full min-w-0">
-            <DateTimePicker
-              date={editDate}
-              time={editTime}
-              onDateChange={(date) => onEditDateChange?.(date)}
-              onTimeChange={(time) => onEditTimeChange?.(time)}
-              onDateTimeUpdate={onDateTimeUpdate}
-              mode="review"
-            />
-          </div>
-        )}
       </div>
 
-      <div className="flex flex-col gap-3 w-full min-w-0">
+      <div className="flex flex-col gap-4 w-full min-w-0">
         {/* Publish Mode Toggle */}
         {onPublishModeChange && (
           <div className="flex items-center gap-1 border border-gray-300 rounded-md p-1 bg-white shadow-sm w-full min-w-0 -mr-1">
-            <Button
-              variant={publishMode === 'now' ? 'default' : 'ghost'}
-              size="sm"
-              onClick={() => onPublishModeChange('now')}
-              className={cn(
-                "h-9 px-3 text-sm font-medium transition-all flex-1 min-w-0",
-                publishMode === 'now' 
-                  ? "bg-palette-navy hover:bg-palette-navy/90 text-white shadow-sm" 
-                  : "text-gray-700 hover:bg-gray-50"
-              )}
-            >
-              <span className="truncate">Now</span>
-            </Button>
             <Button
               variant={publishMode === 'schedule' ? 'default' : 'ghost'}
               size="sm"
@@ -496,6 +473,44 @@ export function ComposeActions({
             >
               <span className="truncate">Schedule</span>
             </Button>
+            <Button
+              variant={publishMode === 'now' ? 'default' : 'ghost'}
+              size="sm"
+              onClick={() => onPublishModeChange('now')}
+              className={cn(
+                "h-9 px-3 text-sm font-medium transition-all flex-1 min-w-0",
+                publishMode === 'now' 
+                  ? "bg-palette-navy hover:bg-palette-navy/90 text-white shadow-sm" 
+                  : "text-gray-700 hover:bg-gray-50"
+              )}
+            >
+              <span className="truncate">Now</span>
+            </Button>
+          </div>
+        )}
+
+        {/* Date and Time Picker - Only visible when Schedule mode is selected */}
+        {publishMode === 'schedule' && mode === 'compose' && scheduledDate !== undefined && scheduledTime !== undefined && (
+          <div className="w-full min-w-0">
+            <DateTimePicker
+              date={scheduledDate}
+              time={scheduledTime}
+              onDateChange={(date) => onScheduledDateChange?.(date)}
+              onTimeChange={(time) => onScheduledTimeChange?.(time)}
+              mode="compose"
+            />
+          </div>
+        )}
+        {publishMode === 'schedule' && mode === 'review' && editDate !== undefined && editTime !== undefined && (
+          <div className="w-full min-w-0">
+            <DateTimePicker
+              date={editDate}
+              time={editTime}
+              onDateChange={(date) => onEditDateChange?.(date)}
+              onTimeChange={(time) => onEditTimeChange?.(time)}
+              onDateTimeUpdate={onDateTimeUpdate}
+              mode="review"
+            />
           </div>
         )}
 
@@ -503,8 +518,8 @@ export function ComposeActions({
         {onSchedule && publishMode === 'schedule' && (
           <Button
             onClick={onSchedule}
-            disabled={!scheduledDate || !scheduledTime || isSavingDraft}
-            className="flex items-center justify-center gap-2 h-10 px-4 bg-blue-600 hover:bg-blue-700 text-white font-medium shadow-sm transition-all w-full min-w-0"
+            disabled={!scheduledDate || !scheduledTime || isSavingDraft || !isContentValid}
+            className="flex items-center justify-center gap-2 h-11 px-5 bg-blue-600 hover:bg-blue-700 text-white font-medium shadow-sm transition-all w-full min-w-0 disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <Calendar className="h-4 w-4 flex-shrink-0" />
             <span className="truncate">Schedule</span>
@@ -515,8 +530,8 @@ export function ComposeActions({
         {onPostNow && publishMode === 'now' && (
           <Button
             onClick={onPostNow}
-            disabled={isPosting || isSavingDraft}
-            className="flex items-center justify-center gap-2 h-10 px-4 bg-palette-gold hover:bg-palette-gold/90 text-white font-medium shadow-sm transition-all w-full min-w-0"
+            disabled={isPosting || isSavingDraft || !isContentValid}
+            className="flex items-center justify-center gap-2 h-11 px-5 bg-palette-navy hover:bg-palette-navy/90 text-white font-medium shadow-sm transition-all w-full min-w-0 disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {isPosting ? (
               <Loader2 className="h-4 w-4 animate-spin flex-shrink-0" />

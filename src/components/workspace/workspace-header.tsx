@@ -19,7 +19,7 @@ import {
 } from '@/lib/brand-dna-completion'
 import { BrandDnaModal } from '@/components/forms/brand-dna/brand-dna-modal'
 
-export function WorkspaceHeader() {
+export function WorkspaceHeader({ showCampaignSidebar = false }: { showCampaignSidebar?: boolean }) {
   const [searchQuery, setSearchQuery] = useState('')
   const [mounted, setMounted] = useState(false)
   const [pendingInvitations, setPendingInvitations] = useState<WorkspaceInvitation[]>([])
@@ -176,7 +176,7 @@ export function WorkspaceHeader() {
   }
 
   return (
-    <header className="sticky top-0 z-40 w-full bg-white">
+    <header className={`sticky top-0 z-40 w-full bg-white ${showCampaignSidebar ? 'md:ml-[320px]' : ''}`}>
       <div className="flex h-20 items-center justify-between px-16 xl:px-20 2xl:px-24">
         {/* Left: Search Bar */}
         <div className="flex items-center flex-1 max-w-md">

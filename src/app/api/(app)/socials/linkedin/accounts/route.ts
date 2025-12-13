@@ -72,8 +72,16 @@ export async function GET(request: NextRequest) {
     });
   } catch (error) {
     console.error('Error fetching LinkedIn account data:', error);
+    console.error('Error details:', {
+      message: error instanceof Error ? error.message : String(error),
+      stack: error instanceof Error ? error.stack : undefined,
+      sessionId,
+    });
     return NextResponse.json(
-      { error: 'Failed to fetch account data' },
+      { 
+        error: 'Failed to fetch account data',
+        details: error instanceof Error ? error.message : 'Unknown error'
+      },
       { status: 500 }
     );
   }

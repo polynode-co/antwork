@@ -76,37 +76,131 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // Build prompt for image generation
+    // Build comprehensive brand context for image generation
+    const branding = brandDna.brandIdentity?.branding;
     const brandContext = {
       brandName: brandDna.brandIdentity?.brandName || brandName,
+      tagline: brandDna.brandIdentity?.tagline || '',
       mission: brandDna.brandIdentity?.mission || '',
       values: Array.isArray(brandDna.brandIdentity?.values)
         ? brandDna.brandIdentity.values.join(', ')
         : brandDna.brandIdentity?.values || '',
+      tone: brandDna.brandIdentity?.tone || '',
+      energy: brandDna.brandIdentity?.energy || '',
+      industry: brandDna.brandIdentity?.industry || '',
+      // Branding elements
+      logo: branding?.logo ? 'Brand has a logo (reference brand visual identity)' : '',
+      colors: branding?.colors ? {
+        primary: branding.colors.primary || '',
+        secondary: branding.colors.secondary || '',
+        accent: branding.colors.accent || '',
+        background: branding.colors.background || '',
+        textPrimary: branding.colors.textPrimary || '',
+        textSecondary: branding.colors.textSecondary || '',
+      } : null,
+      fonts: branding?.fonts ? branding.fonts.map(f => f.family).filter(Boolean) : [],
+      typography: branding?.typography ? {
+        primary: branding.typography.fontFamilies?.primary || '',
+        heading: branding.typography.fontFamilies?.heading || '',
+        code: branding.typography.fontFamilies?.code || '',
+      } : null,
     };
 
+    // Build brand identity section for prompt
+    const buildBrandIdentitySection = () => {
+      const sections: string[] = [];
+      
+      sections.push(`BRAND IDENTITY (CRITICAL - USE THESE ELEMENTS IN THE IMAGE):`);
+      sections.push(`- Brand Name: ${brandContext.brandName}`);
+      
+      if (brandContext.tagline) {
+        sections.push(`- Tagline: ${brandContext.tagline}`);
+      }
+      if (brandContext.mission) {
+        sections.push(`- Mission: ${brandContext.mission}`);
+      }
+      if (brandContext.values) {
+        sections.push(`- Core Values: ${brandContext.values}`);
+      }
+      if (brandContext.tone) {
+        sections.push(`- Brand Tone: ${brandContext.tone}`);
+      }
+      if (brandContext.energy) {
+        sections.push(`- Brand Energy: ${brandContext.energy}`);
+      }
+      if (brandContext.industry) {
+        sections.push(`- Industry: ${brandContext.industry}`);
+      }
+      
+      // Brand colors - CRITICAL for visual consistency
+      if (brandContext.colors) {
+        const colorParts: string[] = [];
+        if (brandContext.colors.primary) colorParts.push(`Primary: ${brandContext.colors.primary}`);
+        if (brandContext.colors.secondary) colorParts.push(`Secondary: ${brandContext.colors.secondary}`);
+        if (brandContext.colors.accent) colorParts.push(`Accent: ${brandContext.colors.accent}`);
+        if (brandContext.colors.background) colorParts.push(`Background: ${brandContext.colors.background}`);
+        if (brandContext.colors.textPrimary) colorParts.push(`Text Primary: ${brandContext.colors.textPrimary}`);
+        if (brandContext.colors.textSecondary) colorParts.push(`Text Secondary: ${brandContext.colors.textSecondary}`);
+        
+        if (colorParts.length > 0) {
+          sections.push(`- Brand Colors: ${colorParts.join(', ')}`);
+          sections.push(`  CRITICAL: Use these exact brand colors in the image. The color palette is essential for brand recognition.`);
+        }
+      }
+      
+      // Typography/Fonts
+      const allFonts: string[] = [];
+      if (brandContext.typography?.primary) allFonts.push(`Primary: ${brandContext.typography.primary}`);
+      if (brandContext.typography?.heading) allFonts.push(`Heading: ${brandContext.typography.heading}`);
+      if (brandContext.typography?.code) allFonts.push(`Code: ${brandContext.typography.code}`);
+      if (brandContext.fonts.length > 0) {
+        allFonts.push(...brandContext.fonts.map(f => `Font: ${f}`));
+      }
+      
+      if (allFonts.length > 0) {
+        sections.push(`- Typography: ${allFonts.join(', ')}`);
+        sections.push(`  IMPORTANT: If text appears in the image, use typography that matches these brand fonts.`);
+      }
+      
+      // Logo
+      if (brandContext.logo) {
+        sections.push(`- Logo: ${brandContext.logo}`);
+        sections.push(`  IMPORTANT: Incorporate brand visual identity elements consistent with the brand logo.`);
+      }
+      
+      return sections.join('\n');
+    };
+    
+    const brandIdentitySection = buildBrandIdentitySection();
+    
     let imagePrompt = '';
     
     if (refinementPrompt && existingImageBase64) {
-      // Image refinement mode
-      imagePrompt = `Refine this image based on the post text and refinement request.
+      // Generate new image with reference image
+      imagePrompt = `Generate a new image based on the user prompt and the reference image provided.
 
 POST TEXT:
 ${postText}
 
-REFINEMENT REQUEST:
+USER PROMPT:
 ${refinementPrompt}
 
-BRAND CONTEXT:
-- Brand Name: ${brandContext.brandName}
-${brandContext.mission ? `- Mission: ${brandContext.mission}` : ''}
-${brandContext.values ? `- Values: ${brandContext.values}` : ''}
+REFERENCE IMAGE:
+Use the provided reference image as inspiration and visual style guide. Create a NEW image (not a modification of the reference) that incorporates elements, style, or composition from the reference image while following the user prompt above.
+
+${brandIdentitySection}
 
 ${contentTheme ? `CONTENT THEME: ${contentTheme}\n` : ''}
 ${primaryPurpose ? `PRIMARY PURPOSE: ${primaryPurpose}\n` : ''}
 ${targetAudience ? `TARGET AUDIENCE: ${targetAudience}\n` : ''}
 
-Create a refined image that better matches the refinement request while maintaining brand consistency.`;
+CRITICAL REQUIREMENTS:
+- Generate a completely new image inspired by the reference image
+- The new image should incorporate visual elements, style, or composition from the reference while following the user prompt
+- Maintain strict adherence to the brand colors specified above
+- Use brand typography if text appears in the image
+- Ensure visual consistency with brand identity
+- Create an image that matches the user prompt while drawing inspiration from the reference image`;
     } else {
       // New image generation mode
       imagePrompt = `Generate an image for this social media post.
@@ -114,16 +208,22 @@ Create a refined image that better matches the refinement request while maintain
 POST TEXT:
 ${postText}
 
-BRAND CONTEXT:
-- Brand Name: ${brandContext.brandName}
-${brandContext.mission ? `- Mission: ${brandContext.mission}` : ''}
-${brandContext.values ? `- Values: ${brandContext.values}` : ''}
+${brandIdentitySection}
 
 ${contentTheme ? `CONTENT THEME: ${contentTheme}\n` : ''}
 ${primaryPurpose ? `PRIMARY PURPOSE: ${primaryPurpose}\n` : ''}
 ${targetAudience ? `TARGET AUDIENCE: ${targetAudience}\n` : ''}
 
-Create an engaging, brand-appropriate image that complements the post text. The image should be visually appealing and relevant to the content. Generate a square image (1:1 aspect ratio) suitable for social media.`;
+CRITICAL REQUIREMENTS:
+- MUST use the exact brand colors specified above throughout the image
+- If text appears in the image, use the brand typography specified above
+- Ensure visual consistency with brand identity, logo, and overall brand aesthetic
+- The image must reflect the brand's tone (${brandContext.tone || 'professional'}) and energy (${brandContext.energy || 'dynamic'})
+- Create an engaging, brand-appropriate image that complements the post text
+- The image should be visually appealing, relevant to the content, and instantly recognizable as belonging to this brand
+- Generate a square image (1:1 aspect ratio) suitable for social media
+
+The brand colors, typography, and visual identity are non-negotiable - they define what makes this brand unique and must be prominently featured in the image.`;
     }
 
     // Generate image using Gemini 2.5 Flash Image

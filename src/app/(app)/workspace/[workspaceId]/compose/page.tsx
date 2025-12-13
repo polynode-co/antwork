@@ -1033,7 +1033,7 @@ export default function ComposePage() {
   }
 
   return (
-    <div className="h-full flex flex-col bg-palette-cream overflow-hidden" style={{ overflow: 'hidden', height: '100%' }}>
+    <div className="flex-1 flex flex-col bg-white overflow-hidden">
       <div className="flex-1 overflow-hidden relative">
         <div className="w-full h-full py-3 sm:py-4 md:py-6 lg:py-8 pl-4 sm:pl-6 md:pl-8 ml-8 xl:ml-12 2xl:ml-16 overflow-hidden">
           <ComposeCanvas
