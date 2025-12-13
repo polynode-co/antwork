@@ -70,6 +70,12 @@ interface ComposeCanvasProps {
   onScheduledTimeChange?: (time: string) => void
   composeMode?: 'reels-shorts' | 'posts'
   onComposeModeChange?: (mode: 'reels-shorts' | 'posts') => void
+  // Review mode props
+  reviewDecision?: 'approve' | 'draft' | 'discard' | null
+  onApprove?: () => void
+  onMarkAsDraft?: () => void
+  onDiscard?: () => void
+  onClearDecision?: () => void
 }
 
 export function ComposeCanvas({
@@ -114,6 +120,12 @@ export function ComposeCanvas({
   onScheduledTimeChange,
   composeMode,
   onComposeModeChange,
+  // Review mode props
+  reviewDecision,
+  onApprove,
+  onMarkAsDraft,
+  onDiscard,
+  onClearDecision,
 }: ComposeCanvasProps) {
   // Use draftPost if provided, otherwise use selectedPostId to find post
   const post = draftPost || (selectedPostId ? reviewPosts.find(p => p.id === selectedPostId) : null)
@@ -1543,8 +1555,8 @@ export function ComposeCanvas({
                 )
               })()}
 
-              {/* Media Carousel - Always show in compose mode, or when there's media */}
-              {(mode === 'compose' || currentMediaUrls.length > 0) && (() => {
+              {/* Media Carousel - Always show in compose and review modes */}
+              {(() => {
                 const postId = post?.id || draftPost?.id || 'draft-preview'
                 // Default to 'text' mode if not set (enables drag and drop by default)
                 const currentRefinementMode = refinementModes.get(postId) || 'text'
@@ -1575,7 +1587,7 @@ export function ComposeCanvas({
                     }}
                     onAddMedia={() => setMediaSelectionDialogOpen(true)}
                     isEditing={true}
-                    alwaysShow={mode === 'compose'}
+                    alwaysShow={true}
                     // Media is always draggable regardless of refinement mode
                     // In image refinement mode, images can also be selected for reference
                     isImageRefinementMode={isImageRefinementMode}
@@ -1782,6 +1794,11 @@ export function ComposeCanvas({
           hasPlatformTexts={!!(displayPost?.platformTexts && Object.keys(displayPost.platformTexts).length > 0)}
           platformTexts={displayPost?.platformTexts}
           isContentValid={mode === 'compose' ? isContentValid : true}
+          reviewDecision={reviewDecision}
+          onApprove={onApprove}
+          onMarkAsDraft={onMarkAsDraft}
+          onDiscard={onDiscard}
+          onClearDecision={onClearDecision}
         />
       )}
 

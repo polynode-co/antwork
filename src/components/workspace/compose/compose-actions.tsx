@@ -1,7 +1,7 @@
 'use client'
 
 import React from 'react'
-import { Calendar, Send, Save, FileText as FileTextIcon, Loader2 } from 'lucide-react'
+import { Calendar, Send, Save, FileText as FileTextIcon, Loader2, CheckCircle2, XCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { DateTimePicker } from './date-time-picker'
@@ -39,6 +39,12 @@ interface ComposeActionsProps {
   onPlatformRemove?: (platformOrId: string) => void
   canSelectPlatform?: (platform: string) => { canSelect: boolean; reason?: string }
   isContentValid?: boolean
+  // Review mode props
+  reviewDecision?: 'approve' | 'draft' | 'discard' | null
+  onApprove?: () => void
+  onMarkAsDraft?: () => void
+  onDiscard?: () => void
+  onClearDecision?: () => void
 }
 
 export function ComposeActions({
@@ -75,6 +81,12 @@ export function ComposeActions({
   onPlatformRemove,
   canSelectPlatform,
   isContentValid = true,
+  // Review mode props
+  reviewDecision,
+  onApprove,
+  onMarkAsDraft,
+  onDiscard,
+  onClearDecision,
 }: ComposeActionsProps) {
   // Track the last section that had a selection (to determine which section Facebook/Instagram belong to)
   const [lastSelectedSection, setLastSelectedSection] = React.useState<'post' | 'reels' | null>(null)
@@ -285,223 +297,335 @@ export function ComposeActions({
 
   return (
     <div className="flex flex-col gap-6 w-full min-w-0">
-      {/* PUBLISH POST Section */}
-      <div className="flex flex-col gap-4 w-full min-w-0">
-        <span className="text-sm font-semibold text-gray-900 uppercase tracking-wide">Publish Post</span>
-        <div className="flex items-center gap-5 flex-wrap">
-          {postAccounts.map((account) => {
-            // Check if account is selected in POST section
-            // For Facebook/Instagram, only show as selected if it's in selectedPostPlatforms
-            // AND not in selectedReelsShortsPlatforms (or if reels section has no selections)
-            const accountPlatform = account.platform.toLowerCase()
-            const isFacebookOrInstagram = ['facebook', 'instagram'].includes(accountPlatform)
-            const isInReelsAccounts = reelsShortsAccounts.some(acc => acc.id === account.id)
-            
-            let isSelected = false
-            if (isFacebookOrInstagram && isInReelsAccounts) {
-              // For Facebook/Instagram that appear in both sections:
-              // Only show as selected in POST if it's in selectedPostPlatforms AND reels section has no selections
-              const hasReelsSelections = selectedReelsShortsPlatforms.length > 0
-              isSelected = selectedPostPlatforms.includes(account.id) && !hasReelsSelections
-            } else {
-              // For other platforms, check if selected in POST section
-              isSelected = selectedPostPlatforms.includes(account.id)
-            }
-            
-            // Check if platform can be selected (media requirements)
-            // Instagram is always selectable - validation bar will warn if media is missing
-            const isInstagram = account.platform.toLowerCase() === 'instagram'
-            const canSelect = isInstagram 
-              ? true 
-              : (account && canSelectPlatform
-                  ? canSelectPlatform(account.platform).canSelect
-                  : true)
-            
-            // Disable if:
-            // 1. Any accounts are selected in reels section (full mutual exclusivity), OR
-            // 2. Platform cannot be selected due to media requirements (except Instagram)
-            const isDisabled = (arePostAccountsDisabled && !isSelected) || !canSelect
-            return (
-              <div key={account.id} className="flex flex-col items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => !isDisabled && handlePlatformToggle(account.id, true)}
-                  disabled={isDisabled}
-                  className={cn(
-                    "relative transition-all rounded-full p-0.5",
-                    isDisabled && "opacity-30 cursor-not-allowed"
-                  )}
-                >
-                  <ConnectedSocialAccount
-                    account={account}
+      {/* Review Actions - Only show in review mode */}
+      {mode === 'review' && (
+        <div className="flex flex-col gap-4 w-full min-w-0">
+          <span className="text-sm font-semibold text-gray-900 uppercase tracking-wide">Review Decision</span>
+          {reviewDecision ? (
+            <div className="flex flex-col gap-3">
+              <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-gray-50 border border-gray-200">
+                {reviewDecision === 'approve' && (
+                  <span className="text-green-700 bg-green-100 px-3 py-1.5 rounded-full text-sm font-medium flex items-center gap-2">
+                    <CheckCircle2 className="h-4 w-4" />
+                    Marked for Approval
+                  </span>
+                )}
+                {reviewDecision === 'draft' && (
+                  <span className="text-blue-700 bg-blue-100 px-3 py-1.5 rounded-full text-sm font-medium flex items-center gap-2">
+                    <FileTextIcon className="h-4 w-4" />
+                    Save as Draft
+                  </span>
+                )}
+                {reviewDecision === 'discard' && (
+                  <span className="text-red-700 bg-red-100 px-3 py-1.5 rounded-full text-sm font-medium flex items-center gap-2">
+                    <XCircle className="h-4 w-4" />
+                    Marked for Discard
+                  </span>
+                )}
+                {onClearDecision && (
+                  <Button
+                    variant="ghost"
                     size="sm"
-                    showConnectedDate={false}
-                    hideAccountInfo={true}
-                    selectable={false}
-                    disabled={isDisabled}
-                    borderColor={isSelected ? 'border-palette-gold' : undefined}
-                  />
-                </button>
-                <span className={cn(
-                  "text-xs text-center max-w-[60px] truncate",
-                  isDisabled ? "text-gray-400" : "text-gray-700"
-                )}>
-                  {account.accountName || account.platform}
-                </span>
+                    onClick={onClearDecision}
+                    className="ml-auto h-7 px-2 text-xs hover:bg-gray-200"
+                  >
+                    Clear
+                  </Button>
+                )}
               </div>
-            )
-          })}
-        </div>
-      </div>
-
-      {/* PUBLISH REEL/SHORT Section */}
-      <div className="flex flex-col gap-4 w-full min-w-0">
-        <span className="text-sm font-semibold text-gray-900 uppercase tracking-wide">Publish Reel/Short</span>
-        <div className="flex items-center gap-5 flex-wrap">
-          {reelsShortsAccounts.map((account) => {
-            // Check if account is selected in REELS section
-            // For Facebook/Instagram, only show as selected if it's in selectedReelsShortsPlatforms
-            // AND not in selectedPostPlatforms (or if post section has no selections)
-            const accountPlatform = account.platform.toLowerCase()
-            const isFacebookOrInstagram = ['facebook', 'instagram'].includes(accountPlatform)
-            const isInPostAccounts = postAccounts.some(acc => acc.id === account.id)
-            
-            let isSelected = false
-            if (isFacebookOrInstagram && isInPostAccounts) {
-              // For Facebook/Instagram that appear in both sections:
-              // Only show as selected in REELS if it's in selectedReelsShortsPlatforms AND post section has no selections
-              const hasPostSelections = selectedPostPlatforms.length > 0
-              isSelected = selectedReelsShortsPlatforms.includes(account.id) && !hasPostSelections
-            } else {
-              // For other platforms, check if selected in REELS section
-              isSelected = selectedReelsShortsPlatforms.includes(account.id)
-            }
-            
-            // Check if platform can be selected (media requirements)
-            // Instagram is always selectable - validation bar will warn if media is missing
-            const isInstagram = account.platform.toLowerCase() === 'instagram'
-            const canSelect = isInstagram 
-              ? true 
-              : (account && canSelectPlatform
-                  ? canSelectPlatform(account.platform).canSelect
-                  : true)
-            
-            // Disable if:
-            // 1. Any accounts are selected in post section (full mutual exclusivity), OR
-            // 2. Platform cannot be selected due to media requirements (except Instagram)
-            const isDisabled = (areReelsShortsAccountsDisabled && !isSelected) || !canSelect
-            return (
-              <div key={account.id} className="flex flex-col items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => !isDisabled && handlePlatformToggle(account.id, false)}
-                  disabled={isDisabled}
-                  className={cn(
-                    "relative transition-all rounded-full p-0.5",
-                    isDisabled && "opacity-30 cursor-not-allowed"
-                  )}
+            </div>
+          ) : (
+            <div className="flex flex-row gap-3 w-full min-w-0">
+              {onDiscard && (
+                <Button
+                  onClick={onDiscard}
+                  className="flex items-center justify-center gap-2 h-11 px-5 bg-red-600 hover:bg-red-700 text-white font-medium shadow-sm transition-all flex-1 min-w-0"
                 >
-                  <ConnectedSocialAccount
-                    account={account}
-                    size="sm"
-                    showConnectedDate={false}
-                    hideAccountInfo={true}
-                    selectable={false}
-                    disabled={isDisabled}
-                    borderColor={isSelected ? 'border-palette-gold' : undefined}
-                  />
-                </button>
-                <span className={cn(
-                  "text-xs text-center max-w-[60px] truncate",
-                  isDisabled ? "text-gray-400" : "text-gray-700"
-                )}>
-                  {account.accountName || account.platform}
-                </span>
-              </div>
-            )
-          })}
-        </div>
-      </div>
-      
-      <div className="flex flex-row gap-3 w-full min-w-0">
-        {/* Load Draft Button */}
-        {onShowDraftSelection && (
-          <Button
-            variant="outline"
-            onClick={onShowDraftSelection}
-            className="flex items-center justify-start gap-2 h-11 px-5 border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 hover:border-gray-400 shadow-sm font-medium flex-1 min-w-0"
-            disabled={isLoadingDrafts}
-          >
-            <FileTextIcon className="h-4 w-4 flex-shrink-0" />
-            <span className="truncate flex-1 min-w-0 text-left">{isLoadingDrafts ? 'Loading...' : 'Load Draft'}</span>
-          </Button>
-        )}
-
-        {/* Save Draft Button */}
-        {onSaveDraft && (
-          <Button
-            variant="outline"
-            onClick={onSaveDraft}
-            disabled={isSavingDraft}
-            className="flex items-center justify-start gap-2 h-11 px-5 border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 hover:border-gray-400 shadow-sm font-medium flex-1 min-w-0"
-          >
-            {isSavingDraft ? (
-              <Loader2 className="h-4 w-4 animate-spin flex-shrink-0" />
-            ) : (
-              <Save className="h-4 w-4 flex-shrink-0" />
-            )}
-            <span className="truncate flex-1 min-w-0 text-left">Save Draft</span>
-          </Button>
-        )}
-
-      </div>
-
-      <div className="flex flex-col gap-4 w-full min-w-0">
-        {/* Publish Mode Toggle */}
-        {onPublishModeChange && (
-          <div className="flex items-center gap-1 border border-gray-300 rounded-md p-1 bg-white shadow-sm w-full min-w-0 -mr-1">
-            <Button
-              variant={publishMode === 'schedule' ? 'default' : 'ghost'}
-              size="sm"
-              onClick={() => onPublishModeChange('schedule')}
-              className={cn(
-                "h-9 px-3 text-sm font-medium transition-all flex-1 min-w-0",
-                publishMode === 'schedule' 
-                  ? "bg-blue-600 hover:bg-blue-700 text-white shadow-sm" 
-                  : "text-gray-700 hover:bg-gray-50"
+                  <XCircle className="h-4 w-4 flex-shrink-0" />
+                  <span className="truncate">Discard</span>
+                </Button>
               )}
+              {onMarkAsDraft && (
+                <Button
+                  onClick={onMarkAsDraft}
+                  className="flex items-center justify-center gap-2 h-11 px-5 bg-blue-600 hover:bg-blue-700 text-white font-medium shadow-sm transition-all flex-1 min-w-0"
+                >
+                  <FileTextIcon className="h-4 w-4 flex-shrink-0" />
+                  <span className="truncate">Save as Draft</span>
+                </Button>
+              )}
+              {onApprove && (
+                <Button
+                  onClick={onApprove}
+                  className="flex items-center justify-center gap-2 h-11 px-5 bg-green-600 hover:bg-green-700 text-white font-medium shadow-sm transition-all flex-1 min-w-0"
+                >
+                  <CheckCircle2 className="h-4 w-4 flex-shrink-0" />
+                  <span className="truncate">Approve</span>
+                </Button>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* PUBLISH POST Section - Show in both compose and review modes */}
+      {(mode === 'compose' || mode === 'review') && (
+        <div className="flex flex-col gap-4 w-full min-w-0">
+          <span className="text-sm font-semibold text-gray-900 uppercase tracking-wide">Publish Post</span>
+          <div className="flex items-center gap-5 flex-wrap">
+            {postAccounts.map((account) => {
+              // Check if account is selected in POST section
+              // For Facebook/Instagram, only show as selected if it's in selectedPostPlatforms
+              // AND not in selectedReelsShortsPlatforms (or if reels section has no selections)
+              const accountPlatform = account.platform.toLowerCase()
+              const isFacebookOrInstagram = ['facebook', 'instagram'].includes(accountPlatform)
+              const isInReelsAccounts = reelsShortsAccounts.some(acc => acc.id === account.id)
+              
+              let isSelected = false
+              if (isFacebookOrInstagram && isInReelsAccounts) {
+                // For Facebook/Instagram that appear in both sections:
+                // Only show as selected in POST if it's in selectedPostPlatforms AND reels section has no selections
+                const hasReelsSelections = selectedReelsShortsPlatforms.length > 0
+                isSelected = selectedPostPlatforms.includes(account.id) && !hasReelsSelections
+              } else {
+                // For other platforms, check if selected in POST section
+                isSelected = selectedPostPlatforms.includes(account.id)
+              }
+              
+              // Check if platform can be selected (media requirements)
+              // Instagram is always selectable - validation bar will warn if media is missing
+              const isInstagram = account.platform.toLowerCase() === 'instagram'
+              const canSelect = isInstagram 
+                ? true 
+                : (account && canSelectPlatform
+                    ? canSelectPlatform(account.platform).canSelect
+                    : true)
+              
+              // Disable if:
+              // 1. Any accounts are selected in reels section (full mutual exclusivity), OR
+              // 2. Platform cannot be selected due to media requirements (except Instagram)
+              const isDisabled = (arePostAccountsDisabled && !isSelected) || !canSelect
+              return (
+                <div key={account.id} className="flex flex-col items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => !isDisabled && handlePlatformToggle(account.id, true)}
+                    disabled={isDisabled}
+                    className={cn(
+                      "relative transition-all rounded-full p-0.5",
+                      isDisabled && "opacity-30 cursor-not-allowed"
+                    )}
+                  >
+                    <ConnectedSocialAccount
+                      account={account}
+                      size="sm"
+                      showConnectedDate={false}
+                      hideAccountInfo={true}
+                      selectable={false}
+                      disabled={isDisabled}
+                      borderColor={isSelected ? 'border-palette-gold' : undefined}
+                    />
+                  </button>
+                  <span className={cn(
+                    "text-xs text-center max-w-[60px] truncate",
+                    isDisabled ? "text-gray-400" : "text-gray-700"
+                  )}>
+                    {account.accountName || account.platform}
+                  </span>
+                </div>
+              )
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* PUBLISH REEL/SHORT Section - Show in both compose and review modes */}
+      {(mode === 'compose' || mode === 'review') && (
+        <div className="flex flex-col gap-4 w-full min-w-0">
+          <span className="text-sm font-semibold text-gray-900 uppercase tracking-wide">Publish Reel/Short</span>
+          <div className="flex items-center gap-5 flex-wrap">
+            {reelsShortsAccounts.map((account) => {
+              // Check if account is selected in REELS section
+              // For Facebook/Instagram, only show as selected if it's in selectedReelsShortsPlatforms
+              // AND not in selectedPostPlatforms (or if post section has no selections)
+              const accountPlatform = account.platform.toLowerCase()
+              const isFacebookOrInstagram = ['facebook', 'instagram'].includes(accountPlatform)
+              const isInPostAccounts = postAccounts.some(acc => acc.id === account.id)
+              
+              let isSelected = false
+              if (isFacebookOrInstagram && isInPostAccounts) {
+                // For Facebook/Instagram that appear in both sections:
+                // Only show as selected in REELS if it's in selectedReelsShortsPlatforms AND post section has no selections
+                const hasPostSelections = selectedPostPlatforms.length > 0
+                isSelected = selectedReelsShortsPlatforms.includes(account.id) && !hasPostSelections
+              } else {
+                // For other platforms, check if selected in REELS section
+                isSelected = selectedReelsShortsPlatforms.includes(account.id)
+              }
+              
+              // Check if platform can be selected (media requirements)
+              // Instagram is always selectable - validation bar will warn if media is missing
+              const isInstagram = account.platform.toLowerCase() === 'instagram'
+              const canSelect = isInstagram 
+                ? true 
+                : (account && canSelectPlatform
+                    ? canSelectPlatform(account.platform).canSelect
+                    : true)
+              
+              // Disable if:
+              // 1. Any accounts are selected in post section (full mutual exclusivity), OR
+              // 2. Platform cannot be selected due to media requirements (except Instagram)
+              const isDisabled = (areReelsShortsAccountsDisabled && !isSelected) || !canSelect
+              return (
+                <div key={account.id} className="flex flex-col items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => !isDisabled && handlePlatformToggle(account.id, false)}
+                    disabled={isDisabled}
+                    className={cn(
+                      "relative transition-all rounded-full p-0.5",
+                      isDisabled && "opacity-30 cursor-not-allowed"
+                    )}
+                  >
+                    <ConnectedSocialAccount
+                      account={account}
+                      size="sm"
+                      showConnectedDate={false}
+                      hideAccountInfo={true}
+                      selectable={false}
+                      disabled={isDisabled}
+                      borderColor={isSelected ? 'border-palette-gold' : undefined}
+                    />
+                  </button>
+                  <span className={cn(
+                    "text-xs text-center max-w-[60px] truncate",
+                    isDisabled ? "text-gray-400" : "text-gray-700"
+                  )}>
+                    {account.accountName || account.platform}
+                  </span>
+                </div>
+              )
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* Draft Actions - Only show in compose mode */}
+      {mode === 'compose' && (
+        <div className="flex flex-row gap-3 w-full min-w-0">
+          {/* Load Draft Button */}
+          {onShowDraftSelection && (
+            <Button
+              variant="outline"
+              onClick={onShowDraftSelection}
+              className="flex items-center justify-start gap-2 h-11 px-5 border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 hover:border-gray-400 shadow-sm font-medium flex-1 min-w-0"
+              disabled={isLoadingDrafts}
             >
+              <FileTextIcon className="h-4 w-4 flex-shrink-0" />
+              <span className="truncate flex-1 min-w-0 text-left">{isLoadingDrafts ? 'Loading...' : 'Load Draft'}</span>
+            </Button>
+          )}
+
+          {/* Save Draft Button */}
+          {onSaveDraft && (
+            <Button
+              variant="outline"
+              onClick={onSaveDraft}
+              disabled={isSavingDraft}
+              className="flex items-center justify-start gap-2 h-11 px-5 border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 hover:border-gray-400 shadow-sm font-medium flex-1 min-w-0"
+            >
+              {isSavingDraft ? (
+                <Loader2 className="h-4 w-4 animate-spin flex-shrink-0" />
+              ) : (
+                <Save className="h-4 w-4 flex-shrink-0" />
+              )}
+              <span className="truncate flex-1 min-w-0 text-left">Save Draft</span>
+            </Button>
+          )}
+        </div>
+      )}
+
+      {/* Schedule Actions - Only show in compose mode */}
+      {mode === 'compose' && (
+        <div className="flex flex-col gap-4 w-full min-w-0">
+          {/* Publish Mode Toggle */}
+          {onPublishModeChange && (
+            <div className="flex items-center gap-1 border border-gray-300 rounded-md p-1 bg-white shadow-sm w-full min-w-0 -mr-1">
+              <Button
+                variant={publishMode === 'schedule' ? 'default' : 'ghost'}
+                size="sm"
+                onClick={() => onPublishModeChange('schedule')}
+                className={cn(
+                  "h-9 px-3 text-sm font-medium transition-all flex-1 min-w-0",
+                  publishMode === 'schedule' 
+                    ? "bg-blue-600 hover:bg-blue-700 text-white shadow-sm" 
+                    : "text-gray-700 hover:bg-gray-50"
+                )}
+              >
+                <span className="truncate">Schedule</span>
+              </Button>
+              <Button
+                variant={publishMode === 'now' ? 'default' : 'ghost'}
+                size="sm"
+                onClick={() => onPublishModeChange('now')}
+                className={cn(
+                  "h-9 px-3 text-sm font-medium transition-all flex-1 min-w-0",
+                  publishMode === 'now' 
+                    ? "bg-palette-navy hover:bg-palette-navy/90 text-white shadow-sm" 
+                    : "text-gray-700 hover:bg-gray-50"
+                )}
+              >
+                <span className="truncate">Now</span>
+              </Button>
+            </div>
+          )}
+
+          {/* Date and Time Picker - Only visible when Schedule mode is selected */}
+          {publishMode === 'schedule' && scheduledDate !== undefined && scheduledTime !== undefined && (
+            <div className="w-full min-w-0">
+              <DateTimePicker
+                date={scheduledDate}
+                time={scheduledTime}
+                onDateChange={(date) => onScheduledDateChange?.(date)}
+                onTimeChange={(time) => onScheduledTimeChange?.(time)}
+                mode="compose"
+              />
+            </div>
+          )}
+
+          {/* Schedule Button */}
+          {onSchedule && publishMode === 'schedule' && (
+            <Button
+              onClick={onSchedule}
+              disabled={!scheduledDate || !scheduledTime || isSavingDraft || !isContentValid}
+              className="flex items-center justify-center gap-2 h-11 px-5 bg-blue-600 hover:bg-blue-700 text-white font-medium shadow-sm transition-all w-full min-w-0 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              <Calendar className="h-4 w-4 flex-shrink-0" />
               <span className="truncate">Schedule</span>
             </Button>
-            <Button
-              variant={publishMode === 'now' ? 'default' : 'ghost'}
-              size="sm"
-              onClick={() => onPublishModeChange('now')}
-              className={cn(
-                "h-9 px-3 text-sm font-medium transition-all flex-1 min-w-0",
-                publishMode === 'now' 
-                  ? "bg-palette-navy hover:bg-palette-navy/90 text-white shadow-sm" 
-                  : "text-gray-700 hover:bg-gray-50"
-              )}
-            >
-              <span className="truncate">Now</span>
-            </Button>
-          </div>
-        )}
+          )}
 
-        {/* Date and Time Picker - Only visible when Schedule mode is selected */}
-        {publishMode === 'schedule' && mode === 'compose' && scheduledDate !== undefined && scheduledTime !== undefined && (
-          <div className="w-full min-w-0">
-            <DateTimePicker
-              date={scheduledDate}
-              time={scheduledTime}
-              onDateChange={(date) => onScheduledDateChange?.(date)}
-              onTimeChange={(time) => onScheduledTimeChange?.(time)}
-              mode="compose"
-            />
-          </div>
-        )}
-        {publishMode === 'schedule' && mode === 'review' && editDate !== undefined && editTime !== undefined && (
+          {/* Post Now Button */}
+          {onPostNow && publishMode === 'now' && (
+            <Button
+              onClick={onPostNow}
+              disabled={isPosting || isSavingDraft || !isContentValid}
+              className="flex items-center justify-center gap-2 h-11 px-5 bg-palette-navy hover:bg-palette-navy/90 text-white font-medium shadow-sm transition-all w-full min-w-0 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {isPosting ? (
+                <Loader2 className="h-4 w-4 animate-spin flex-shrink-0" />
+              ) : (
+                <Send className="h-4 w-4 flex-shrink-0" />
+              )}
+              <span className="truncate">Post Now</span>
+            </Button>
+          )}
+        </div>
+      )}
+
+      {/* Date/Time Picker for Review Mode */}
+      {mode === 'review' && editDate !== undefined && editTime !== undefined && (
+        <div className="flex flex-col gap-4 w-full min-w-0">
           <div className="w-full min-w-0">
             <DateTimePicker
               date={editDate}
@@ -512,37 +636,8 @@ export function ComposeActions({
               mode="review"
             />
           </div>
-        )}
-
-        {/* Schedule Button */}
-        {onSchedule && publishMode === 'schedule' && (
-          <Button
-            onClick={onSchedule}
-            disabled={!scheduledDate || !scheduledTime || isSavingDraft || !isContentValid}
-            className="flex items-center justify-center gap-2 h-11 px-5 bg-blue-600 hover:bg-blue-700 text-white font-medium shadow-sm transition-all w-full min-w-0 disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            <Calendar className="h-4 w-4 flex-shrink-0" />
-            <span className="truncate">Schedule</span>
-          </Button>
-        )}
-
-        {/* Post Now Button */}
-        {onPostNow && publishMode === 'now' && (
-          <Button
-            onClick={onPostNow}
-            disabled={isPosting || isSavingDraft || !isContentValid}
-            className="flex items-center justify-center gap-2 h-11 px-5 bg-palette-navy hover:bg-palette-navy/90 text-white font-medium shadow-sm transition-all w-full min-w-0 disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            {isPosting ? (
-              <Loader2 className="h-4 w-4 animate-spin flex-shrink-0" />
-            ) : (
-              <Send className="h-4 w-4 flex-shrink-0" />
-            )}
-            <span className="truncate">Post Now</span>
-          </Button>
-        )}
-
-      </div>
+        </div>
+      )}
     </div>
   )
 }

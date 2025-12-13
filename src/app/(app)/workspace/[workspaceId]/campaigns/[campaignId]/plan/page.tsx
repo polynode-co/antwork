@@ -1830,209 +1830,197 @@ export default function CampaignPlanPage() {
 
           {/* Summary Section */}
           <div ref={summaryRef} className="space-y-6">
-              {/* Total Posts Card */}
-              <Card className="bg-white border border-gray-300">
-                <CardContent className="p-6">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-sm text-gray-600 mb-1">Total Posts</p>
-                      <p className="text-3xl font-bold text-palette-navy">{plan.posts.length}</p>
-                      {totalPublications > 0 && (
-                        <p className="text-xs text-gray-500 mt-1">Total Publications: {totalPublications}</p>
-                      )}
-                    </div>
-                    <div className="p-3 bg-blue-100 rounded-lg">
-                      <FileText className="h-6 w-6 text-blue-600" />
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-
-              {/* Campaign Description */}
-              <Card className="border-0 shadow-none">
-                <CardHeader className="pb-2">
-                  <CardTitle className="flex items-center gap-2 text-lg">
-                    <Sparkles className="h-5 w-5 text-yellow-500" />
-                    Campaign Description
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="pt-0">
-                  <Textarea
-                    value={plan.description}
-                    onChange={(e) => setPlan({ ...plan, description: e.target.value })}
-                    className="min-h-[120px] text-sm leading-relaxed resize-none border-gray-200 bg-white/60 focus:border-palette-gold focus:ring-palette-gold/20"
-                    placeholder="Describe your campaign and approach..."
-                  />
-                </CardContent>
-              </Card>
-
-              {/* Post Typology Summary */}
+              {/* Scorecards Section */}
               <div>
-                <div className="pb-3 mb-4">
-                  <h2 className="flex items-center gap-2 text-lg font-bold text-palette-navy">
-                    <Layout className="h-5 w-5 text-palette-navy" />
-                    Post Typology Summary
-                  </h2>
-                </div>
-                <div>
-                  {(() => {
-                    // Calculate typology summaries
-                    const structureCounts: Record<string, number> = {}
-                    const themeCounts: Record<string, number> = {}
-                    const purposeCounts: Record<string, number> = {}
-                    const toneCounts: Record<string, number> = {}
-                    const platformCounts: Record<string, number> = {}
-                    const formatCounts: Record<string, number> = {}
+                {(() => {
+                  // Calculate typology summaries
+                  const structureCounts: Record<string, number> = {}
+                  const themeCounts: Record<string, number> = {}
+                  const purposeCounts: Record<string, number> = {}
+                  const toneCounts: Record<string, number> = {}
+                  const platformCounts: Record<string, number> = {}
+                  const formatCounts: Record<string, number> = {}
+                  
+                  plan.posts.forEach(post => {
+                    // Count structures
+                    const structure = Array.isArray(post.postStructure) ? post.postStructure[0] : post.postStructure || 'Unknown'
+                    structureCounts[structure] = (structureCounts[structure] || 0) + 1
                     
-                    plan.posts.forEach(post => {
-                      // Count structures
-                      const structure = Array.isArray(post.postStructure) ? post.postStructure[0] : post.postStructure || 'Unknown'
-                      structureCounts[structure] = (structureCounts[structure] || 0) + 1
-                      
-                      // Count themes
-                      const theme = Array.isArray(post.theme) ? post.theme[0] : post.theme || 'Unknown'
-                      themeCounts[theme] = (themeCounts[theme] || 0) + 1
-                      
-                      // Count purposes
-                      const purpose = Array.isArray(post.primaryPurpose) ? post.primaryPurpose[0] : post.primaryPurpose || 'Unknown'
-                      purposeCounts[purpose] = (purposeCounts[purpose] || 0) + 1
-                      
-                      // Count tones
-                      const tone = Array.isArray(post.toneOfVoice) ? post.toneOfVoice[0] : post.toneOfVoice || 'Unknown'
-                      toneCounts[tone] = (toneCounts[tone] || 0) + 1
-                      
-                      // Count formats
-                      const format = Array.isArray(post.format) ? post.format[0] : post.format || 'Text-only'
-                      formatCounts[format] = (formatCounts[format] || 0) + 1
-                      
-                      // Count platforms
-                      // Handle both account IDs and platform names for backward compatibility
-                      if (Array.isArray(post.platforms)) {
-                        post.platforms.forEach(platformOrId => {
-                          // Check if it's an account ID by looking it up in socialAccounts
-                          const account = socialAccounts.find(acc => acc.id === platformOrId)
-                          const platform = account ? account.platform : platformOrId
-                          platformCounts[platform] = (platformCounts[platform] || 0) + 1
-                        })
-                      }
-                    })
+                    // Count themes
+                    const theme = Array.isArray(post.theme) ? post.theme[0] : post.theme || 'Unknown'
+                    themeCounts[theme] = (themeCounts[theme] || 0) + 1
                     
-                    return (
-                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                    // Count purposes
+                    const purpose = Array.isArray(post.primaryPurpose) ? post.primaryPurpose[0] : post.primaryPurpose || 'Unknown'
+                    purposeCounts[purpose] = (purposeCounts[purpose] || 0) + 1
+                    
+                    // Count tones
+                    const tone = Array.isArray(post.toneOfVoice) ? post.toneOfVoice[0] : post.toneOfVoice || 'Unknown'
+                    toneCounts[tone] = (toneCounts[tone] || 0) + 1
+                    
+                    // Count formats
+                    const format = Array.isArray(post.format) ? post.format[0] : post.format || 'Text-only'
+                    formatCounts[format] = (formatCounts[format] || 0) + 1
+                    
+                    // Count platforms
+                    // Handle both account IDs and platform names for backward compatibility
+                    if (Array.isArray(post.platforms)) {
+                      post.platforms.forEach(platformOrId => {
+                        // Check if it's an account ID by looking it up in socialAccounts
+                        const account = socialAccounts.find(acc => acc.id === platformOrId)
+                        const platform = account ? account.platform : platformOrId
+                        platformCounts[platform] = (platformCounts[platform] || 0) + 1
+                      })
+                    }
+                  })
+                  
+                  return (
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
                       {/* Structure Summary */}
-                      <div className="p-4 rounded-lg bg-white border border-gray-300">
-                        <div className="flex items-center gap-2 mb-3">
-                          <Layout className="h-4 w-4 text-palette-navy" />
-                          <h4 className="text-sm font-bold text-palette-navy">Structure</h4>
-                        </div>
-                        <div className="flex flex-wrap gap-2">
-                          {Object.entries(structureCounts).map(([structure, count]) => (
-                            <span
-                              key={structure}
-                              className="px-3 py-1.5 bg-gray-50 text-gray-800 rounded-lg text-xs font-semibold border border-gray-300 shadow-sm hover:shadow-md transition-shadow"
-                            >
-                              {structure} <span className="font-bold text-palette-navy">({count})</span>
-                            </span>
-                          ))}
-                        </div>
-                      </div>
+                      <Card className="bg-white border border-gray-300">
+                        <CardContent className="p-6">
+                          <div className="flex items-start justify-between mb-3">
+                            <p className="text-sm font-semibold text-gray-700">Structure</p>
+                            <div className="p-3 bg-purple-100 rounded-lg">
+                              <Layout className="h-5 w-5 text-purple-600" />
+                            </div>
+                          </div>
+                          <div className="space-y-2">
+                            {Object.entries(structureCounts).map(([structure, count]) => (
+                              <div key={structure} className="flex items-center justify-between text-sm">
+                                <span className="text-gray-700 truncate">{structure}</span>
+                                <span className="font-bold text-palette-navy ml-2">{count}</span>
+                              </div>
+                            ))}
+                          </div>
+                        </CardContent>
+                      </Card>
                       
                       {/* Theme Summary */}
-                      <div className="p-4 rounded-lg bg-white border border-gray-300">
-                        <div className="flex items-center gap-2 mb-3">
-                          <Palette className="h-4 w-4 text-palette-navy" />
-                          <h4 className="text-sm font-bold text-palette-navy">Theme</h4>
-                        </div>
-                        <div className="flex flex-wrap gap-2">
-                          {Object.entries(themeCounts).map(([theme, count]) => (
-                            <span
-                              key={theme}
-                              className="px-3 py-1.5 bg-gray-50 text-gray-800 rounded-lg text-xs font-semibold border border-gray-300 shadow-sm hover:shadow-md transition-shadow"
-                            >
-                              {theme} <span className="font-bold text-palette-navy">({count})</span>
-                            </span>
-                          ))}
-                        </div>
-                      </div>
+                      <Card className="bg-white border border-gray-300">
+                        <CardContent className="p-6">
+                          <div className="flex items-start justify-between mb-3">
+                            <p className="text-sm font-semibold text-gray-700">Theme</p>
+                            <div className="p-3 bg-pink-100 rounded-lg">
+                              <Palette className="h-5 w-5 text-pink-600" />
+                            </div>
+                          </div>
+                          <div className="space-y-2">
+                            {Object.entries(themeCounts).map(([theme, count]) => (
+                              <div key={theme} className="flex items-center justify-between text-sm">
+                                <span className="text-gray-700 truncate">{theme}</span>
+                                <span className="font-bold text-palette-navy ml-2">{count}</span>
+                              </div>
+                            ))}
+                          </div>
+                        </CardContent>
+                      </Card>
                       
                       {/* Purpose Summary */}
-                      <div className="p-4 rounded-lg bg-white border border-gray-300">
-                        <div className="flex items-center gap-2 mb-3">
-                          <Target className="h-4 w-4 text-palette-navy" />
-                          <h4 className="text-sm font-bold text-palette-navy">Purpose</h4>
-                        </div>
-                        <div className="flex flex-wrap gap-2">
-                          {Object.entries(purposeCounts).map(([purpose, count]) => (
-                            <span
-                              key={purpose}
-                              className="px-3 py-1.5 bg-gray-50 text-gray-800 rounded-lg text-xs font-semibold border border-gray-300 shadow-sm hover:shadow-md transition-shadow"
-                            >
-                              {purpose} <span className="font-bold text-palette-navy">({count})</span>
-                            </span>
-                          ))}
-                        </div>
-                      </div>
+                      <Card className="bg-white border border-gray-300">
+                        <CardContent className="p-6">
+                          <div className="flex items-start justify-between mb-3">
+                            <p className="text-sm font-semibold text-gray-700">Purpose</p>
+                            <div className="p-3 bg-green-100 rounded-lg">
+                              <Target className="h-5 w-5 text-green-600" />
+                            </div>
+                          </div>
+                          <div className="space-y-2">
+                            {Object.entries(purposeCounts).map(([purpose, count]) => (
+                              <div key={purpose} className="flex items-center justify-between text-sm">
+                                <span className="text-gray-700 truncate">{purpose}</span>
+                                <span className="font-bold text-palette-navy ml-2">{count}</span>
+                              </div>
+                            ))}
+                          </div>
+                        </CardContent>
+                      </Card>
                       
                       {/* Tone Summary */}
-                      <div className="p-4 rounded-lg bg-white border border-gray-300">
-                        <div className="flex items-center gap-2 mb-3">
-                          <MessageSquare className="h-4 w-4 text-palette-navy" />
-                          <h4 className="text-sm font-bold text-palette-navy">Tone</h4>
-                        </div>
-                        <div className="flex flex-wrap gap-2">
-                          {Object.entries(toneCounts).map(([tone, count]) => (
-                            <span
-                              key={tone}
-                              className="px-3 py-1.5 bg-gray-50 text-gray-800 rounded-lg text-xs font-semibold border border-gray-300 shadow-sm hover:shadow-md transition-shadow"
-                            >
-                              {tone} <span className="font-bold text-palette-navy">({count})</span>
-                            </span>
-                          ))}
-                        </div>
-                      </div>
+                      <Card className="bg-white border border-gray-300">
+                        <CardContent className="p-6">
+                          <div className="flex items-start justify-between mb-3">
+                            <p className="text-sm font-semibold text-gray-700">Tone</p>
+                            <div className="p-3 bg-orange-100 rounded-lg">
+                              <MessageSquare className="h-5 w-5 text-orange-600" />
+                            </div>
+                          </div>
+                          <div className="space-y-2">
+                            {Object.entries(toneCounts).map(([tone, count]) => (
+                              <div key={tone} className="flex items-center justify-between text-sm">
+                                <span className="text-gray-700 truncate">{tone}</span>
+                                <span className="font-bold text-palette-navy ml-2">{count}</span>
+                              </div>
+                            ))}
+                          </div>
+                        </CardContent>
+                      </Card>
                       
                       {/* Platform Summary */}
-                      <div className="p-4 rounded-lg bg-white border border-gray-300">
-                        <div className="flex items-center gap-2 mb-3">
-                          <Target className="h-4 w-4 text-palette-navy" />
-                          <h4 className="text-sm font-bold text-palette-navy">Platforms</h4>
-                        </div>
-                        <div className="flex flex-wrap gap-2">
-                          {Object.entries(platformCounts).map(([platform, count]) => {
-                            const platformLabel = PLATFORM_OPTIONS.find(p => p.value === platform)?.label || platform
-                            return (
-                              <span
-                                key={platform}
-                                className="px-3 py-1.5 bg-gray-50 text-gray-800 rounded-lg text-xs font-semibold border border-gray-300 shadow-sm hover:shadow-md transition-shadow"
-                              >
-                                {platformLabel} <span className="font-bold text-palette-navy">({count})</span>
-                              </span>
-                            )
-                          })}
-                        </div>
-                      </div>
+                      <Card className="bg-white border border-gray-300">
+                        <CardContent className="p-6">
+                          <div className="flex items-start justify-between mb-3">
+                            <p className="text-sm font-semibold text-gray-700">Platforms</p>
+                            <div className="p-3 bg-cyan-100 rounded-lg">
+                              <Users className="h-5 w-5 text-cyan-600" />
+                            </div>
+                          </div>
+                          <div className="space-y-2">
+                            {Object.entries(platformCounts).map(([platform, count]) => {
+                              const platformLabel = PLATFORM_OPTIONS.find(p => p.value === platform)?.label || platform
+                              return (
+                                <div key={platform} className="flex items-center justify-between text-sm">
+                                  <span className="text-gray-700 truncate">{platformLabel}</span>
+                                  <span className="font-bold text-palette-navy ml-2">{count}</span>
+                                </div>
+                              )
+                            })}
+                          </div>
+                        </CardContent>
+                      </Card>
                       
                       {/* Format Summary */}
-                      <div className="p-4 rounded-lg bg-white border border-gray-300">
-                        <div className="flex items-center gap-2 mb-3">
-                          <FileText className="h-4 w-4 text-palette-navy" />
-                          <h4 className="text-sm font-bold text-palette-navy">Format</h4>
-                        </div>
-                        <div className="flex flex-wrap gap-2">
-                          {Object.entries(formatCounts).map(([format, count]) => (
-                            <span
-                              key={format}
-                              className="px-3 py-1.5 bg-gray-50 text-gray-800 rounded-lg text-xs font-semibold border border-gray-300 shadow-sm hover:shadow-md transition-shadow"
-                            >
-                              {format} <span className="font-bold text-palette-navy">({count})</span>
-                            </span>
-                          ))}
-                        </div>
-                      </div>
+                      <Card className="bg-white border border-gray-300">
+                        <CardContent className="p-6">
+                          <div className="flex items-start justify-between mb-3">
+                            <p className="text-sm font-semibold text-gray-700">Format</p>
+                            <div className="p-3 bg-amber-100 rounded-lg">
+                              <FileText className="h-5 w-5 text-amber-600" />
+                            </div>
+                          </div>
+                          <div className="space-y-2">
+                            {Object.entries(formatCounts).map(([format, count]) => (
+                              <div key={format} className="flex items-center justify-between text-sm">
+                                <span className="text-gray-700 truncate">{format}</span>
+                                <span className="font-bold text-palette-navy ml-2">{count}</span>
+                              </div>
+                            ))}
+                          </div>
+                        </CardContent>
+                      </Card>
                     </div>
-                    )
-                  })()}
-                </div>
+                  )
+                })()}
+              </div>
+
+              {/* Campaign Description */}
+              <div className="mt-6">
+                <Card className="bg-white border-0 shadow-none">
+                  <CardHeader className="pb-3 px-0">
+                    <CardTitle className="flex items-center gap-2 text-lg font-semibold text-gray-700">
+                      <Sparkles className="h-5 w-5 text-yellow-500" />
+                      Campaign Description
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="pt-0 px-0 pb-6">
+                    <Textarea
+                      value={plan.description}
+                      onChange={(e) => setPlan({ ...plan, description: e.target.value })}
+                      className="w-full min-h-[120px] text-sm leading-relaxed resize-none border border-gray-300 bg-gray-100 focus:border-palette-gold focus:ring-palette-gold/20 focus:bg-gray-50 rounded-lg"
+                      placeholder="Describe your campaign and approach..."
+                    />
+                  </CardContent>
+                </Card>
               </div>
             </div>
 
