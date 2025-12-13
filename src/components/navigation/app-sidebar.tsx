@@ -14,7 +14,6 @@ import {
   Share2,
   LayoutDashboard,
   Calendar,
-  Dna,
   FileText,
   PenTool,
   Users,
@@ -348,38 +347,6 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
               )}
 
               {/* Brand DNA */}
-              {isCollapsed ? (
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <button 
-                      onClick={() => router.push(`/workspace/${currentWorkspace.id}/brand-dna`)}
-                      className={`flex items-center gap-3 p-3 rounded-lg transition-all w-full justify-center ${
-                        pathname?.includes('/brand-dna') 
-                          ? 'bg-black/10 text-sidebar-foreground' 
-                          : 'hover:bg-black/5 hover:shadow-sm text-sidebar-foreground/60 hover:text-sidebar-foreground'
-                      }`}
-                    >
-                      <Dna className="h-5 w-5 flex-shrink-0" />
-                    </button>
-                  </TooltipTrigger>
-                  <TooltipContent side="right" className="bg-palette-navy text-white border-palette-navy">
-                    <p>Brand DNA</p>
-                  </TooltipContent>
-                </Tooltip>
-              ) : (
-                <button 
-                  onClick={() => router.push(`/workspace/${currentWorkspace.id}/brand-dna`)}
-                  className={`flex items-center gap-3 p-3 rounded-lg transition-all w-full ${
-                    pathname?.includes('/brand-dna') 
-                      ? 'bg-black/10 text-sidebar-foreground' 
-                      : 'hover:bg-black/5 hover:shadow-sm text-sidebar-foreground/60 hover:text-sidebar-foreground'
-                  }`}
-                >
-                  <Dna className="h-5 w-5 flex-shrink-0" />
-                  <span className="text-base font-medium">Brand DNA</span>
-                </button>
-              )}
-
               {/* Knowledge Base */}
               {isCollapsed ? (
                 <Tooltip>

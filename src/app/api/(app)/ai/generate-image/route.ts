@@ -1,16 +1,19 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getAdminDb, admin } from '@/lib/firebase-admin';
+import { getAdminDb } from '@/lib/firebase-admin';
 import { BrandDNA } from '@/types/database';
-import { VertexAI } from '@google-cloud/vertexai';
-import { calculateCreditsFromTokens } from '@/lib/ai-credits';
 import { checkAICredits } from '@/lib/quota-helpers';
 import { recordAICreditUsage } from '@/lib/stripe-usage-tracking';
+import { VertexAI } from '@google-cloud/vertexai';
+import { calculateCreditsFromTokens } from '@/lib/ai-credits';
 
 const adminDb = getAdminDb();
 
-// Initialize Vertex AI
+// Initialize Vertex AI for Gemini API
 const PROJECT_ID = process.env.NEXT_PUBLIC_PROJECT_ID || 'antwork-app-dev-01';
 const LOCATION = process.env.NEXT_PUBLIC_LOCATION || 'europe-west1';
+
+// Use gemini-2.5-flash-image for image generation
+const IMAGE_MODEL = process.env.IMAGE_MODEL || 'gemini-2.5-flash-image';
 
 const vertexAI = new VertexAI({
   project: PROJECT_ID,
@@ -106,7 +109,7 @@ ${targetAudience ? `TARGET AUDIENCE: ${targetAudience}\n` : ''}
 Create a refined image that better matches the refinement request while maintaining brand consistency.`;
     } else {
       // New image generation mode
-      imagePrompt = `Create a social media image for this post.
+      imagePrompt = `Generate an image for this social media post.
 
 POST TEXT:
 ${postText}
@@ -120,58 +123,68 @@ ${contentTheme ? `CONTENT THEME: ${contentTheme}\n` : ''}
 ${primaryPurpose ? `PRIMARY PURPOSE: ${primaryPurpose}\n` : ''}
 ${targetAudience ? `TARGET AUDIENCE: ${targetAudience}\n` : ''}
 
-Create an engaging, brand-appropriate image that complements the post text. The image should be visually appealing and relevant to the content.`;
+Create an engaging, brand-appropriate image that complements the post text. The image should be visually appealing and relevant to the content. Generate a square image (1:1 aspect ratio) suitable for social media.`;
     }
 
-    // Generate image with Vertex AI (Gemini 2.5 Flash with image generation)
+    // Generate image using Gemini 2.5 Flash Image
     const model = vertexAI.getGenerativeModel({
-      model: 'gemini-2.5-flash',
+      model: IMAGE_MODEL,
     });
 
-    // Prepare content parts
-    const parts: Array<{ text?: string; inlineData?: { mimeType: string; data: string } }> = [
+    // Prepare content parts for the request
+    // For Gemini 2.5 Flash Image, we can include both text and image inputs
+    const contentParts: Array<{ text: string } | { inlineData: { mimeType: string; data: string } }> = [
       { text: imagePrompt }
     ];
 
-    // If refining existing image, include it
+    // If there's an existing image for refinement, include it
     if (existingImageBase64 && existingImageMimeType) {
-      // Remove data URL prefix if present
-      let base64Data = existingImageBase64;
-      if (base64Data.includes(',')) {
-        base64Data = base64Data.split(',')[1];
-      }
-      
-      parts.unshift({
+      contentParts.push({
         inlineData: {
           mimeType: existingImageMimeType,
-          data: base64Data,
+          data: existingImageBase64,
         },
       });
     }
 
+    // Generate image with Gemini 2.5 Flash Image
+    // The model automatically generates images when using gemini-2.5-flash-image
     const result = await model.generateContent({
       contents: [{
         role: 'user',
-        parts,
+        parts: contentParts,
       }],
       generationConfig: {
         temperature: 0.9,
-        maxOutputTokens: 1024,
         topP: 0.95,
         topK: 40,
       },
     });
 
     const response = result.response;
-    
-    // Extract image from response (Gemini 2.5 Flash can generate images)
-    // Note: This is a placeholder - actual image generation may require different handling
-    const generatedContent = response.candidates?.[0]?.content?.parts?.[0]?.text || '';
-    
-    // For now, return a placeholder structure
-    // TODO: Implement actual image generation when Gemini image generation API is available
-    // This may require using a different model or API endpoint
-    
+
+    // Extract image from response
+    // Gemini 2.5 Flash Image returns images in the parts array
+    let generatedImageBase64: string | null = null;
+    let imageMimeType = 'image/png'; // Default
+
+    for (const candidate of response.candidates || []) {
+      if (candidate.content?.parts) {
+        for (const part of candidate.content.parts) {
+          if (part.inlineData) {
+            generatedImageBase64 = part.inlineData.data;
+            imageMimeType = part.inlineData.mimeType || 'image/png';
+            break;
+          }
+        }
+      }
+      if (generatedImageBase64) break;
+    }
+
+    if (!generatedImageBase64) {
+      throw new Error('No image generated in Gemini API response');
+    }
+
     // Calculate token usage and credits
     const usageMetadata = response.usageMetadata;
     const promptTokens = usageMetadata?.promptTokenCount || 0;
@@ -188,30 +201,20 @@ Create an engaging, brand-appropriate image that complements the post text. The 
       }
     }
 
-    // TODO: Implement actual image generation
-    // For now, return error indicating image generation needs to be implemented
-    return NextResponse.json(
-      { 
-        error: 'Image generation not yet implemented',
-        message: 'Image generation endpoint needs to be fully implemented with Gemini image generation API',
+    // Return the generated image
+    return NextResponse.json({
+      success: true,
+      image: {
+        base64Data: generatedImageBase64,
+        mimeType: imageMimeType,
       },
-      { status: 501 }
-    );
-
-    // When implemented, return:
-    // return NextResponse.json({
-    //   success: true,
-    //   image: {
-    //     base64Data: generatedImageBase64,
-    //     mimeType: 'image/png',
-    //   },
-    //   tokenUsage: {
-    //     creditsUsed,
-    //     promptTokens,
-    //     outputTokens,
-    //     totalTokens: promptTokens + outputTokens,
-    //   },
-    // });
+      tokenUsage: {
+        creditsUsed,
+        promptTokens,
+        outputTokens,
+        totalTokens: promptTokens + outputTokens,
+      },
+    });
 
   } catch (error) {
     console.error('Error generating image:', error);

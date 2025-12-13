@@ -1111,14 +1111,14 @@ export default function BrandProfilePage() {
           updatedTargetAudience.buyingMotivations = audienceData.buyingMotivations
         }
         if (audienceData.decisionStyle && Array.isArray(audienceData.decisionStyle)) {
-          updatedTargetAudience.decisionStyle = audienceData.decisionStyle
+          updatedTargetAudience.decisionStyles = audienceData.decisionStyle
         }
         if (audienceData.favoritePlatforms && Array.isArray(audienceData.favoritePlatforms)) {
           updatedTargetAudience.platforms = audienceData.favoritePlatforms
         }
         if (audienceData.influencers) updatedTargetAudience.influencers = audienceData.influencers
         if (audienceData.brandPerception && Array.isArray(audienceData.brandPerception)) {
-          updatedTargetAudience.brandPerception = audienceData.brandPerception
+          updatedTargetAudience.brandPerceptions = audienceData.brandPerception
         }
         
         setTargetAudienceFormData(updatedTargetAudience as TargetAudienceFormData)
@@ -1147,6 +1147,8 @@ export default function BrandProfilePage() {
           toast.success('Brand information extracted and saved successfully!', {
             description: 'All fields have been updated with extracted data.',
             duration: 5000,
+            className: '!bg-[#131720] border-0 [&>div]:text-green-500 [&>div>div]:text-green-500 [&>div>svg]:text-green-500',
+            style: { backgroundColor: '#131720' },
           })
     } catch (error) {
       console.error('Error extracting brand info:', error)
@@ -1155,6 +1157,8 @@ export default function BrandProfilePage() {
       toast.error('Failed to extract brand information', {
         description: error instanceof Error ? error.message : 'Please try again later.',
         duration: 5000,
+        className: '!bg-[#131720] border-0 [&>div]:text-red-500 [&>div>div]:text-red-500 [&>div>svg]:text-red-500',
+        style: { backgroundColor: '#131720' },
       })
     } finally {
       setIsExtracting(false)

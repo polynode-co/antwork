@@ -440,7 +440,7 @@ export function TargetAudienceForm({ data, onChange, showFullForm = true }: Targ
               </div>
               <h3 className="text-lg font-semibold text-palette-navy">Psychographics</h3>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            <div className="grid grid-cols-1 gap-5">
               {/* Interests & Hobbies */}
               <div className="space-y-3 p-4 bg-gradient-to-br from-gray-50/50 to-white rounded-lg border-2 border-gray-100 hover:border-gray-200 transition-all">
                 <Label className="text-sm font-semibold text-gray-700 flex items-center justify-between">

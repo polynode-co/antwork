@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { ArrowUp, Plus, Image as ImageIcon, Type } from "lucide-react"
+import { ArrowUp, Image as ImageIcon, Type } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
@@ -44,7 +44,6 @@ const ChatbotInput = React.forwardRef<HTMLInputElement, ChatbotInputProps>(
       usagePercentage = 52,
       usageLabel = "used",
       onSend,
-      onAutoClick,
       mode = 'text',
       onModeChange,
       isGenerating = false,

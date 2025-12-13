@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import Stripe from 'stripe';
 import { SubscriptionService, UserSubscription } from '@/services/subscription-service';
-import { getPlanLimits, PlanType } from '@/lib/plan-limits';
 
 // Disable body parsing for webhook route to preserve raw body for signature verification
 export const runtime = 'nodejs';
@@ -229,6 +228,14 @@ async function handleSubscriptionUpdated(stripe: Stripe, subscription: Stripe.Su
       // Get previous subscription data to check if billing period changed
       const previousSubscription = await SubscriptionService.getUserSubscription(userId);
       
+      // Cast subscription to access period properties (Stripe uses snake_case in API responses)
+      const subscriptionData = subscription as unknown as {
+        id: string;
+        status: string;
+        current_period_start?: number;
+        current_period_end?: number;
+      };
+      
       await SubscriptionService.updateSubscriptionStatus(
         userId,
         subscription.status as UserSubscription['subscriptionStatus'],
@@ -236,15 +243,19 @@ async function handleSubscriptionUpdated(stripe: Stripe, subscription: Stripe.Su
           plan,
           subscriptionId: subscription.id,
           stripeCustomerId: customer.id,
-          currentPeriodStart: new Date(subscription.current_period_start * 1000),
-          currentPeriodEnd: new Date(subscription.current_period_end * 1000),
+          currentPeriodStart: typeof subscriptionData.current_period_start === 'number' 
+            ? new Date(subscriptionData.current_period_start * 1000) 
+            : undefined,
+          currentPeriodEnd: typeof subscriptionData.current_period_end === 'number' 
+            ? new Date(subscriptionData.current_period_end * 1000) 
+            : undefined,
         }
       );
       
       // Check if this is a new billing period (period start changed)
-      if (previousSubscription?.currentPeriodStart) {
+      if (previousSubscription?.currentPeriodStart && subscriptionData.current_period_start) {
         const previousPeriodStart = previousSubscription.currentPeriodStart.getTime() / 1000;
-        const newPeriodStart = subscription.current_period_start;
+        const newPeriodStart = subscriptionData.current_period_start;
         
         // If period start changed, reset AI credits for new billing cycle
         if (previousPeriodStart !== newPeriodStart) {
@@ -384,11 +395,11 @@ async function handlePaymentFailed(stripe: Stripe, invoice: Stripe.Invoice) {
  */
 async function handleInvoiceUpcoming(stripe: Stripe, invoice: Stripe.Invoice) {
   try {
-    if (!invoice.subscription) {
+    if (!(invoice as Stripe.Invoice & { subscription?: string }).subscription) {
       return; // Not a subscription invoice
     }
 
-    const subscription = await stripe.subscriptions.retrieve(invoice.subscription as string);
+    const subscription = await stripe.subscriptions.retrieve((invoice as Stripe.Invoice & { subscription?: string }).subscription as string);
     const customerResponse = await stripe.customers.retrieve(subscription.customer as string);
     
     if (customerResponse.deleted) {
@@ -419,11 +430,11 @@ async function handleInvoiceUpcoming(stripe: Stripe, invoice: Stripe.Invoice) {
  */
 async function handleInvoiceCreated(stripe: Stripe, invoice: Stripe.Invoice) {
   try {
-    if (!invoice.subscription) {
+    if (!(invoice as Stripe.Invoice & { subscription?: string }).subscription) {
       return; // Not a subscription invoice
     }
 
-    const subscription = await stripe.subscriptions.retrieve(invoice.subscription as string);
+    const subscription = await stripe.subscriptions.retrieve((invoice as Stripe.Invoice & { subscription?: string }).subscription as string);
     const customerResponse = await stripe.customers.retrieve(subscription.customer as string);
     
     if (customerResponse.deleted) {
@@ -439,11 +450,15 @@ async function handleInvoiceCreated(stripe: Stripe, invoice: Stripe.Invoice) {
 
     // Check if this is the start of a new billing period
     // We can determine this by checking if the invoice period start matches subscription current_period_start
+    // Cast subscription to access period properties (Stripe uses snake_case in API responses)
+    const subscriptionData = subscription as unknown as {
+      current_period_start?: number;
+    };
     const invoicePeriodStart = invoice.period_start;
-    const subscriptionPeriodStart = subscription.current_period_start;
+    const subscriptionPeriodStart = subscriptionData.current_period_start;
     
     // If invoice period matches subscription period, this is a new billing cycle
-    if (invoicePeriodStart === subscriptionPeriodStart) {
+    if (subscriptionPeriodStart && invoicePeriodStart === subscriptionPeriodStart) {
       console.log(`🔄 New billing period started for user ${userId}, resetting AI credits`);
       
       // Reset AI credits for the new billing period

@@ -612,9 +612,19 @@ export class SubscriptionService {
 
       const subscription = await stripe.subscriptions.retrieve(subscriptionId);
 
+      // Cast subscription to access period properties (Stripe uses snake_case in API responses)
+      const subscriptionData = subscription as unknown as {
+        current_period_start?: number;
+        current_period_end?: number;
+      };
+
+      if (!subscriptionData.current_period_start || !subscriptionData.current_period_end) {
+        return null;
+      }
+
       return {
-        start: new Date(subscription.current_period_start * 1000),
-        end: new Date(subscription.current_period_end * 1000),
+        start: new Date(subscriptionData.current_period_start * 1000),
+        end: new Date(subscriptionData.current_period_end * 1000),
       };
     } catch (error) {
       console.error('❌ Error getting usage period:', error);
@@ -640,7 +650,16 @@ export class SubscriptionService {
         apiVersion: '2025-07-30.basil',
       });
 
-      await stripe.usageRecords.create(subscriptionItemId, {
+      // Type assertion needed as Stripe TypeScript types don't include usageRecords
+      const stripeWithUsageRecords = stripe as Stripe & {
+        usageRecords: {
+          create: (
+            subscriptionItemId: string,
+            params: { quantity: number; timestamp: number }
+          ) => Promise<unknown>;
+        };
+      };
+      await stripeWithUsageRecords.usageRecords.create(subscriptionItemId, {
         quantity,
         timestamp: timestamp || Math.floor(Date.now() / 1000),
       });

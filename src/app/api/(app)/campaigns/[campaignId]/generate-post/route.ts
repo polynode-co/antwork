@@ -504,8 +504,8 @@ export async function POST(
         let platformName: string;
         const account = socialAccounts.find(acc => acc.id === platformOrId);
         if (account) {
-          platformName = account.platform;
-        } else if (supportedPlatforms.includes(platformOrId)) {
+          platformName = account!.platform;
+        } else if (supportedPlatforms.includes(platformOrId as string)) {
           platformName = platformOrId;
         } else {
           console.warn(`Skipping unknown platform/account: ${platformOrId}`);
@@ -517,7 +517,7 @@ export async function POST(
         // Collect platform-specific guidelines
         const platformGuidelines = campaign.settings?.platformGuidelines?.[platformName.toLowerCase()];
         if (platformGuidelines) {
-          platformGuidelinesMap[platformName.toLowerCase()] = platformGuidelines;
+          platformGuidelinesMap[platformName.toLowerCase()] = platformGuidelines as PlatformGuidelines;
         }
       }
 
@@ -729,7 +729,7 @@ export async function POST(
       };
       
       if (sharedImageUrl) {
-        postContent.mediaUrls = [sharedImageUrl];
+        postContent.mediaUrls = [sharedImageUrl as string];
       }
       
       const postData = {

@@ -6,7 +6,7 @@
  */
 
 import Stripe from 'stripe';
-import { SubscriptionService, UserSubscription } from '@/services/subscription-service';
+import { SubscriptionService } from '@/services/subscription-service';
 import { getPlanLimits, PlanType } from '@/lib/plan-limits';
 import { getAdminDb } from './firebase-admin';
 import { getAICreditsMeteredPriceId } from './stripe-price-ids';
@@ -40,14 +40,6 @@ async function getStripeSubscription(subscriptionId: string): Promise<Stripe.Sub
   }
 }
 
-/**
- * Check if subscription has the metered price subscription item
- */
-function hasMeteredPriceItem(subscription: Stripe.Subscription, meteredPriceId: string): boolean {
-  return subscription.items.data.some(
-    (item) => item.price.id === meteredPriceId
-  );
-}
 
 /**
  * Add metered price subscription item to subscription if not present
@@ -202,7 +194,16 @@ export async function recordUsageToStripe(
     // Usage records are tied to subscription items and must specify:
     // - quantity: number of units used
     // - timestamp: when usage occurred (defaults to now)
-    await stripe.usageRecords.create(subscriptionItem.id, {
+    // Type assertion needed as Stripe TypeScript types don't include usageRecords
+    const stripeWithUsageRecords = stripe as Stripe & {
+      usageRecords: {
+        create: (
+          subscriptionItemId: string,
+          params: { quantity: number; timestamp: number }
+        ) => Promise<unknown>;
+      };
+    };
+    await stripeWithUsageRecords.usageRecords.create(subscriptionItem.id, {
       quantity: overageCredits,
       timestamp: Math.floor(Date.now() / 1000), // Unix timestamp in seconds
     });
@@ -256,9 +257,19 @@ export async function getCurrentUsagePeriod(
       return null;
     }
     
+    // Cast subscription to access period properties (Stripe uses snake_case in API responses)
+    const subscriptionData = subscription as unknown as {
+      current_period_start?: number;
+      current_period_end?: number;
+    };
+    
+    if (!subscriptionData.current_period_start || !subscriptionData.current_period_end) {
+      return null;
+    }
+    
     return {
-      start: new Date(subscription.current_period_start * 1000),
-      end: new Date(subscription.current_period_end * 1000),
+      start: new Date(subscriptionData.current_period_start * 1000),
+      end: new Date(subscriptionData.current_period_end * 1000),
     };
   } catch (error) {
     console.error('Error getting usage period:', error);

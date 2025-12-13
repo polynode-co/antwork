@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getAdminDb, admin } from '@/lib/firebase-admin';
+import { getAdminDb } from '@/lib/firebase-admin';
 import { BrandDNA, KnowledgeBase } from '@/types/database';
 import { VertexAI } from '@google-cloud/vertexai';
 import { calculateCreditsFromTokens } from '@/lib/ai-credits';
@@ -100,10 +100,8 @@ export async function POST(request: NextRequest) {
       toneOfVoice,
       length,
       includeHashtags,
-      format,
       existingContent,
       refinementPrompt,
-      mediaUrls,
     } = body;
 
     // Validate required fields

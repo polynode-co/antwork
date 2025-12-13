@@ -17,7 +17,8 @@ import {
   ArrowUpDown,
   Play,
   Filter,
-  Check
+  Check,
+  RefreshCw
 } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -31,6 +32,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { ScheduledPost, Campaign, SocialAccount, PlatformError } from '@/types/database'
 import { 
   PostPlatformRow,
@@ -60,8 +62,14 @@ interface PostsTableViewProps {
   onRowClick?: (post: ScheduledPost) => void
   platformFilter?: string[]
   campaignFilter?: string[]
+  statusFilter?: string[]
+  statusTab?: 'draft' | 'scheduled' | 'published' | 'failed' | 'all'
+  stats?: { drafts: number; scheduled: number; published: number; failed: number }
   onPlatformFilterChange?: (selected: string[]) => void
   onCampaignFilterChange?: (selected: string[]) => void
+  onStatusTabChange?: (tab: 'draft' | 'scheduled' | 'published' | 'failed' | 'all') => void
+  onRefresh?: () => void
+  isRefreshing?: boolean
 }
 
 const getStatusIcon = (post: ScheduledPost, platformAccounts?: Array<{ platform: string; account: SocialAccount | null }>) => {
@@ -183,8 +191,13 @@ export function PostsTableView({
   onRowClick,
   platformFilter = [],
   campaignFilter = [],
+  statusTab = 'all',
+  stats = { drafts: 0, scheduled: 0, published: 0, failed: 0 },
   onPlatformFilterChange,
-  onCampaignFilterChange
+  onCampaignFilterChange,
+  onStatusTabChange,
+  onRefresh,
+  isRefreshing = false
 }: PostsTableViewProps) {
   const [previewMedia, setPreviewMedia] = useState<{ urls: string[]; initialIndex: number } | null>(null)
 
@@ -203,12 +216,75 @@ export function PostsTableView({
   const tableContent = (
     <Table>
           <TableHeader>
+            {/* Status Tabs Row */}
+            <TableRow className="border-b border-gray-200 bg-gradient-to-r from-gray-50 to-gray-50/80">
+              <TableHead colSpan={8} className="px-5 py-3">
+                <div className="flex items-center justify-between gap-4">
+                  <Tabs value={statusTab} onValueChange={(value) => onStatusTabChange?.(value as 'draft' | 'scheduled' | 'published' | 'failed' | 'all')}>
+                    <TabsList className="bg-transparent border-0 w-full md:w-auto h-auto p-1">
+                      <TabsTrigger 
+                        value="all" 
+                        className="data-[state=active]:bg-palette-navy data-[state=active]:text-white data-[state=active]:shadow-md data-[state=active]:font-semibold text-gray-600 hover:text-gray-800 hover:bg-gray-200/50 transition-colors"
+                      >
+                        All ({stats.drafts + stats.scheduled + stats.published + stats.failed})
+                      </TabsTrigger>
+                      <TabsTrigger 
+                        value="draft" 
+                        className="data-[state=active]:bg-palette-navy data-[state=active]:text-white data-[state=active]:shadow-md data-[state=active]:font-semibold text-gray-600 hover:text-gray-800 hover:bg-gray-200/50 transition-colors"
+                      >
+                        Drafts ({stats.drafts})
+                      </TabsTrigger>
+                      <TabsTrigger 
+                        value="scheduled" 
+                        className="data-[state=active]:bg-palette-navy data-[state=active]:text-white data-[state=active]:shadow-md data-[state=active]:font-semibold text-gray-600 hover:text-gray-800 hover:bg-gray-200/50 transition-colors"
+                      >
+                        Scheduled ({stats.scheduled})
+                      </TabsTrigger>
+                      <TabsTrigger 
+                        value="published" 
+                        className="data-[state=active]:bg-palette-navy data-[state=active]:text-white data-[state=active]:shadow-md data-[state=active]:font-semibold text-gray-600 hover:text-gray-800 hover:bg-gray-200/50 transition-colors"
+                      >
+                        Published ({stats.published})
+                      </TabsTrigger>
+                      <TabsTrigger 
+                        value="failed" 
+                        className="data-[state=active]:bg-palette-navy data-[state=active]:text-white data-[state=active]:shadow-md data-[state=active]:font-semibold text-gray-600 hover:text-gray-800 hover:bg-gray-200/50 transition-colors"
+                      >
+                        Failed ({stats.failed})
+                      </TabsTrigger>
+                    </TabsList>
+                  </Tabs>
+                  {onRefresh && (
+                    <TooltipProvider>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={onRefresh}
+                            disabled={isRefreshing}
+                            className="h-8 w-8 p-0 hover:bg-gray-200/70 text-gray-600 hover:text-gray-800"
+                          >
+                            <RefreshCw className={cn("h-4 w-4", isRefreshing && "animate-spin")} />
+                          </Button>
+                        </TooltipTrigger>
+                        <TooltipContent>
+                          <p>Refresh posts</p>
+                        </TooltipContent>
+                      </Tooltip>
+                    </TooltipProvider>
+                  )}
+                </div>
+              </TableHead>
+            </TableRow>
+
+            {/* Column Headers Row */}
             <TableRow className="border-b border-gray-200 bg-gradient-to-r from-gray-50 to-gray-50/80">
               <TableHead 
-                className="w-[60px] pl-2 pr-2 py-3 cursor-pointer hover:bg-gray-100/70 transition-all duration-200 select-none font-semibold text-gray-700 text-xs uppercase tracking-wider"
+                className="w-[120px] px-5 py-3 cursor-pointer hover:bg-gray-100/70 transition-all duration-200 select-none font-semibold text-gray-700 text-xs uppercase tracking-wider"
                 onClick={() => handleHeaderClick('status')}
               >
-                <div className="flex items-center justify-center gap-2">
+                <div className="flex items-center gap-2">
                   <span>Status</span>
                   {getSortIcon('status', sortBy, sortOrder)}
                 </div>

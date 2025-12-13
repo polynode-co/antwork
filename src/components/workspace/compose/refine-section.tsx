@@ -19,21 +19,20 @@ interface RefineSectionProps {
   onChatbotSend?: (prompt: string, sendMode: 'text' | 'image') => void
 }
 
+/* eslint-disable @typescript-eslint/no-unused-vars */
 export function RefineSection({
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   postId: _postId,
-  content,
-  mediaUrls,
+  content: _content,
+  mediaUrls: _mediaUrls,
   refinementMode,
   aiPrompt,
   isGenerating,
   onRefinementModeChange,
   onPromptChange,
   onPromptSubmit,
-  selectedImageForRefinement,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  selectedImageForRefinement: _selectedImageForRefinement,
   onImageSelectForRefinement: _onImageSelectForRefinement,
-  mode = 'review',
+  mode: _mode,
   onChatbotSend,
 }: RefineSectionProps) {
   return (
@@ -66,4 +65,5 @@ export function RefineSection({
     </>
   )
 }
+/* eslint-enable @typescript-eslint/no-unused-vars */
 
