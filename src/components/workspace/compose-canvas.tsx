@@ -8,14 +8,11 @@ import { ScheduledPost, Campaign, SocialAccount } from '@/types/database'
 import { PostPreviewDialog } from '@/components/posts/previews/post-preview-dialog'
 import { MediaFile } from '@/components/ui/media-upload'
 import { MediaSelectionDialog } from '@/components/forms/posts/media-selection-dialog'
-import { MediaPreviewDialog } from '@/components/posts/dialogs/media-preview-dialog'
-import { PlatformSelector } from './compose/platform-selector'
+import { MediaPreviewDialog } from '@/components/posts/media-preview-dialog'
 import { PostContentEditor } from './compose/post-content-editor'
 import { MediaCarousel } from './compose/media-carousel'
 import { RefineSection } from './compose/refine-section'
-import { ComposeActions } from './compose/compose-actions'
-import { ValidationBar } from './compose/validation-bar'
-import { MobilePreview } from '@/components/posts/previews/mobile-preview'
+import { ComposeSidebar } from './compose/compose-sidebar'
 import { DraftSelectionDialog } from './compose/draft-selection-dialog'
 import { TextSuggestionsView } from './compose/text-suggestions-view'
 import { 
@@ -70,6 +67,8 @@ interface ComposeCanvasProps {
   onPublishModeChange?: (mode: 'now' | 'schedule') => void
   onScheduledDateChange?: (date: string) => void
   onScheduledTimeChange?: (time: string) => void
+  composeMode?: 'reels-shorts' | 'posts'
+  onComposeModeChange?: (mode: 'reels-shorts' | 'posts') => void
 }
 
 export function ComposeCanvas({
@@ -112,6 +111,8 @@ export function ComposeCanvas({
   onPublishModeChange,
   onScheduledDateChange,
   onScheduledTimeChange,
+  composeMode,
+  onComposeModeChange,
 }: ComposeCanvasProps) {
   // Use draftPost if provided, otherwise use selectedPostId to find post
   const post = draftPost || (selectedPostId ? reviewPosts.find(p => p.id === selectedPostId) : null)
@@ -142,7 +143,6 @@ export function ComposeCanvas({
   const [editContent, setEditContent] = React.useState(displayPost?.content?.text || '')
   const [editDate, setEditDate] = React.useState(displayPost ? displayPost.scheduledFor.toISOString().split('T')[0] : '')
   const [editTime, setEditTime] = React.useState(displayPost ? `${displayPost.scheduledFor.getHours().toString().padStart(2, '0')}:${displayPost.scheduledFor.getMinutes().toString().padStart(2, '0')}` : '09:00')
-  const [previewVisible, setPreviewVisible] = React.useState(true)
   const [previewTheme, setPreviewTheme] = React.useState<'light' | 'dark'>('light')
   const [selectedPostForPreview, setSelectedPostForPreview] = React.useState<ScheduledPost | null>(null)
   const [selectedPlatformForView, setSelectedPlatformForView] = React.useState<Map<string, string>>(new Map())
@@ -1448,96 +1448,12 @@ export function ComposeCanvas({
   }
 
   return (
-    <div className="flex gap-0 items-center h-full">
+    <div className="flex gap-24 items-stretch h-full overflow-hidden">
       {/* Left Column: Post Card */}
-      <div className={`transition-all duration-300 flex-1 min-w-0 ${
-        previewVisible ? 'max-w-5xl' : 'w-full'
-      }`}>
+      <div className="flex-1 min-w-0 overflow-y-auto max-w-5xl">
         <Card className="bg-white border border-gray-300">
           <CardContent className="p-6">
             <div className="space-y-4">
-              {/* Target Platforms */}
-              <PlatformSelector
-                platforms={editPlatforms}
-                socialAccounts={socialAccounts}
-                displayPostId={displayPost?.id || draftPost?.id || 'draft-preview'}
-                hasPlatformTexts={!!(displayPost?.platformTexts && Object.keys(displayPost.platformTexts).length > 0)}
-                platformTexts={displayPost?.platformTexts}
-                selectedPlatformForView={selectedPlatformForView.get(displayPost?.id || draftPost?.id || 'draft-preview')}
-                onPlatformSelect={(platformId) => {
-                  const postId = displayPost?.id || draftPost?.id || 'draft-preview'
-                  setSelectedPlatformForView(prev => {
-                    const newMap = new Map(prev)
-                    newMap.set(postId, platformId)
-                    return newMap
-                  })
-                  // In compose mode, update the draft when platform is selected (for future platform-specific text support)
-                  if (mode === 'compose' && onDraftUpdate && draftPost) {
-                    // This allows the selection to persist
-                  }
-                }}
-                onPlatformRemove={(platformOrId) => {
-                  setEditPlatforms(prev => {
-                    const updated = prev.filter(p => p !== platformOrId)
-                    // Sync to parent draft in compose mode - pass account IDs directly to preserve multiple accounts from same platform
-                    if (mode === 'compose' && onDraftUpdate && draftPost) {
-                      // Pass account IDs directly instead of converting to platform names
-                      // This preserves the distinction between multiple accounts from the same platform
-                      onDraftUpdate({ platforms: updated as unknown as ScheduledPost['platforms'] }).catch(console.error)
-                    }
-                    return updated
-                  })
-                }}
-                onPlatformAdd={(platformId) => {
-                  // Find the account to get platform name
-                  const account = socialAccounts.find(acc => acc.id === platformId)
-                  if (!account) {
-                    setEditPlatforms(prev => {
-                      const updated = [...prev, platformId]
-                      // Sync to parent draft in compose mode - pass account IDs directly to preserve multiple accounts from same platform
-                      if (mode === 'compose' && onDraftUpdate && draftPost) {
-                        // Pass account IDs directly instead of converting to platform names
-                        // This preserves the distinction between multiple accounts from the same platform
-                        onDraftUpdate({ platforms: updated as unknown as ScheduledPost['platforms'] }).catch(console.error)
-                      }
-                      return updated
-                    })
-                    return
-                  }
-
-                  // Validate platform can be selected based on media requirements
-                  const validation = canSelectPlatform(account.platform, keptMediaUrls, [])
-                  if (!validation.canSelect) {
-                    toast.error(validation.reason || `Cannot select ${account.platform}`)
-                    return
-                  }
-
-                  setEditPlatforms(prev => {
-                    const updated = [...prev, platformId]
-                    // Sync to parent draft in compose mode - pass account IDs directly to preserve multiple accounts from same platform
-                    if (mode === 'compose' && onDraftUpdate && draftPost) {
-                      // Pass account IDs directly instead of converting to platform names
-                      // This preserves the distinction between multiple accounts from the same platform
-                      onDraftUpdate({ platforms: updated as unknown as ScheduledPost['platforms'] }).catch(console.error)
-                    }
-                    return updated
-                  })
-                }}
-                showAvailablePlatforms={showAvailablePlatforms}
-                onToggleAvailablePlatforms={() => setShowAvailablePlatforms(!showAvailablePlatforms)}
-                canSelectPlatform={(platform: string) => canSelectPlatform(platform, keptMediaUrls, [])}
-              />
-
-              {/* Validation Bar */}
-              <ValidationBar
-                text={editContent}
-                mediaUrls={currentMediaUrls}
-                selectedPlatforms={editPlatforms}
-                socialAccounts={socialAccounts}
-                platformTexts={displayPost?.platformTexts || draftPost?.platformTexts}
-                onValidationChange={setHasValidationErrors}
-              />
-
               {/* Post Content */}
               {(() => {
                 const postId = post?.id || draftPost?.id || 'draft-preview'
@@ -1744,81 +1660,105 @@ export function ComposeCanvas({
                   }}
                 />
               )}
-
-              {/* Compose Page Actions */}
-              <ComposeActions
-                mode={mode}
-                publishMode={publishMode}
-                scheduledDate={scheduledDate}
-                scheduledTime={scheduledTime}
-                editDate={editDate}
-                editTime={editTime}
-                isSavingDraft={isSavingDraft}
-                isPosting={isPosting}
-                previewTheme={previewTheme}
-                onShowDraftSelection={onShowDraftSelection}
-                onSaveDraft={onSaveDraft}
-                onPostNow={onPostNow}
-                onSchedule={onSchedule}
-                onPublishModeChange={onPublishModeChange}
-                onPreviewThemeChange={setPreviewTheme}
-                onScheduledDateChange={onScheduledDateChange}
-                onScheduledTimeChange={onScheduledTimeChange}
-                onEditDateChange={setEditDate}
-                onEditTimeChange={setEditTime}
-                onDateTimeUpdate={(date, time) => {
-                  if (post) {
-                    handleDateTimeUpdate(post.id, date, time)
-                  }
-                }}
-                isLoadingDrafts={isLoadingDrafts}
-                hasValidationErrors={hasValidationErrors}
-              />
             </div>
           </CardContent>
         </Card>
       </div>
 
-      {/* Right Column: Phone Preview */}
-      {displayPost && (() => {
-        const postId = post?.id || draftPost?.id || 'draft-preview'
-        const suggestions = textSuggestions.get(postId)
-        
-        // Build consolidated text from suggestions if available
-        // This shows all proposed changes (accepted + pending) in the preview
-        let previewText = editContent
-        if (suggestions && suggestions.chunks.length > 0) {
-          previewText = rebuildTextFromChunks(suggestions.chunks)
-        }
-        
-        return (
-          <MobilePreview
-            post={mode === 'compose' ? {
-              ...(draftPost || displayPost),
-              content: {
-                ...(draftPost || displayPost).content,
-                text: previewText,
-                mediaUrls: currentMediaUrls
-              },
-              platforms: editPlatforms as ('x' | 'linkedin' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'reddit' | 'tiktok' | 'pinterest')[],
-              platformTexts: draftPost?.platformTexts || displayPost?.platformTexts
-            } as ScheduledPost : {
-              ...displayPost,
-              content: {
-                ...displayPost.content,
-                text: previewText,
-                mediaUrls: currentMediaUrls
+      {/* Right Sidebar: Preview and Schedule */}
+      {displayPost && (
+        <ComposeSidebar
+          mode={mode}
+          displayPost={displayPost}
+          draftPost={draftPost || null}
+          editContent={editContent}
+          currentMediaUrls={currentMediaUrls}
+          editPlatforms={editPlatforms}
+          socialAccounts={socialAccounts}
+          selectedPlatformForView={selectedPlatformForView.get(displayPost?.id || '')}
+          previewTheme={previewTheme}
+          onPreviewThemeChange={setPreviewTheme}
+          textSuggestions={textSuggestions}
+          composeMode={composeMode}
+          onComposeModeChange={onComposeModeChange}
+          publishMode={publishMode}
+          scheduledDate={scheduledDate}
+          scheduledTime={scheduledTime}
+          editDate={editDate}
+          editTime={editTime}
+          isSavingDraft={isSavingDraft}
+          isPosting={isPosting}
+          onShowDraftSelection={onShowDraftSelection}
+          onSaveDraft={onSaveDraft}
+          onPostNow={onPostNow}
+          onSchedule={onSchedule}
+          onPublishModeChange={onPublishModeChange}
+          onScheduledDateChange={onScheduledDateChange}
+          onScheduledTimeChange={onScheduledTimeChange}
+          onEditDateChange={setEditDate}
+          onEditTimeChange={setEditTime}
+          onDateTimeUpdate={(date, time) => {
+            if (post) {
+              handleDateTimeUpdate(post.id, date, time)
+            }
+          }}
+          isLoadingDrafts={isLoadingDrafts}
+          post={post}
+          onDateTimeUpdateForPost={handleDateTimeUpdate}
+          onPlatformSelect={(platformId) => {
+            const postId = displayPost?.id || draftPost?.id || 'draft-preview'
+            setSelectedPlatformForView(prev => {
+              const newMap = new Map(prev)
+              newMap.set(postId, platformId)
+              return newMap
+            })
+            if (mode === 'compose' && onDraftUpdate && draftPost) {
+              // This allows the selection to persist
+            }
+          }}
+          onPlatformRemove={(platformOrId) => {
+            setEditPlatforms(prev => {
+              const updated = prev.filter(p => p !== platformOrId)
+              if (mode === 'compose' && onDraftUpdate && draftPost) {
+                onDraftUpdate({ platforms: updated as unknown as ScheduledPost['platforms'] }).catch(console.error)
               }
-            }}
-            socialAccounts={socialAccounts}
-            selectedPlatformForView={selectedPlatformForView.get(displayPost?.id || '')}
-            theme={previewTheme}
-            onThemeChange={setPreviewTheme}
-            isVisible={previewVisible}
-            onToggleVisibility={() => setPreviewVisible(!previewVisible)}
-          />
-        )
-      })()}
+              return updated
+            })
+          }}
+          onPlatformAdd={(platformId) => {
+            const account = socialAccounts.find(acc => acc.id === platformId)
+            if (!account) {
+              setEditPlatforms(prev => {
+                const updated = [...prev, platformId]
+                if (mode === 'compose' && onDraftUpdate && draftPost) {
+                  onDraftUpdate({ platforms: updated as unknown as ScheduledPost['platforms'] }).catch(console.error)
+                }
+                return updated
+              })
+              return
+            }
+
+            const validation = canSelectPlatform(account.platform, keptMediaUrls, [])
+            if (!validation.canSelect) {
+              toast.error(validation.reason || `Cannot select ${account.platform}`)
+              return
+            }
+
+            setEditPlatforms(prev => {
+              const updated = [...prev, platformId]
+              if (mode === 'compose' && onDraftUpdate && draftPost) {
+                onDraftUpdate({ platforms: updated as unknown as ScheduledPost['platforms'] }).catch(console.error)
+              }
+              return updated
+            })
+          }}
+          showAvailablePlatforms={showAvailablePlatforms}
+          onToggleAvailablePlatforms={() => setShowAvailablePlatforms(!showAvailablePlatforms)}
+          canSelectPlatform={(platform: string) => canSelectPlatform(platform, keptMediaUrls, [])}
+          hasPlatformTexts={!!(displayPost?.platformTexts && Object.keys(displayPost.platformTexts).length > 0)}
+          platformTexts={displayPost?.platformTexts}
+        />
+      )}
 
       {/* Media Selection Dialog */}
       <MediaSelectionDialog

@@ -63,6 +63,15 @@ export default function WorkspaceLayout({ children }: { children: React.ReactNod
   if (!workspace) {
     return <BrandedLoading />
   }
+
+  // Check if current route needs full width (calendar and compose pages)
+  const isCalendarPage = pathname?.includes('/calendar') || false
+  const isComposePage = pathname?.includes('/compose') || false
+  
+  // Check if current route uses campaign posts sidebar (plan or review pages)
+  const isCampaignPlanOrReviewPage = pathname?.includes('/campaigns/') && (pathname?.includes('/plan') || pathname?.includes('/review')) || false
+  
+  const isFullWidthPage = isCalendarPage || isComposePage || isCampaignPlanOrReviewPage
   
   return (
     <WorkspaceErrorBoundary>
@@ -77,10 +86,14 @@ export default function WorkspaceLayout({ children }: { children: React.ReactNod
             {/* Workspace Header - shown for all pages */}
             {mounted && <WorkspaceHeader />}
             
-            <div className="flex flex-1 flex-col bg-white overflow-auto w-full pb-16 md:pb-0">
-              <div className="px-16 xl:px-20 2xl:px-24 w-full h-full">
-                {children}
-              </div>
+            <div className={`flex flex-1 flex-col ${isFullWidthPage ? 'overflow-hidden h-screen' : 'overflow-auto'} w-full pb-16 md:pb-0`}>
+              {isFullWidthPage ? (
+                children
+              ) : (
+                <div className="px-16 xl:px-20 2xl:px-24 w-full h-full">
+                  {children}
+                </div>
+              )}
             </div>
           </SidebarInset>
           <MobileBottomNav />

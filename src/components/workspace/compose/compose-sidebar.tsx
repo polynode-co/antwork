@@ -2,7 +2,7 @@
 
 import React from 'react'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
-import { MobilePreview } from '@/components/posts/previews/mobile-preview'
+import { MobilePreview } from '@/components/posts/mobile-preview'
 import { ComposeActions } from './compose-actions'
 import { ScheduledPost, SocialAccount } from '@/types/database'
 import { rebuildTextFromChunks } from '@/lib/text-refinement'
@@ -70,10 +70,8 @@ export function ComposeSidebar({
   previewTheme,
   onPreviewThemeChange,
   textSuggestions,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  composeMode: _composeMode,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  onComposeModeChange: _onComposeModeChange,
+  composeMode,
+  onComposeModeChange,
   publishMode = 'now',
   scheduledDate,
   scheduledTime,
@@ -94,22 +92,14 @@ export function ComposeSidebar({
   isLoadingDrafts = false,
   post,
   onDateTimeUpdateForPost,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  onPlatformSelect: _onPlatformSelect,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  onPlatformRemove: _onPlatformRemove,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  onPlatformAdd: _onPlatformAdd,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  showAvailablePlatforms: _showAvailablePlatforms = false,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  onToggleAvailablePlatforms: _onToggleAvailablePlatforms,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  canSelectPlatform: _canSelectPlatform,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  hasPlatformTexts: _hasPlatformTexts = false,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  platformTexts: _platformTexts,
+  onPlatformSelect,
+  onPlatformRemove,
+  onPlatformAdd,
+  showAvailablePlatforms = false,
+  onToggleAvailablePlatforms,
+  canSelectPlatform,
+  hasPlatformTexts = false,
+  platformTexts,
 }: ComposeSidebarProps) {
   // Build preview text from suggestions if available
   const postId = post?.id || draftPost?.id || 'draft-preview'
@@ -199,6 +189,13 @@ export function ComposeSidebar({
                 : onDateTimeUpdate
               }
               isLoadingDrafts={isLoadingDrafts}
+              composeMode={composeMode}
+              onComposeModeChange={onComposeModeChange}
+              socialAccounts={socialAccounts}
+              editPlatforms={editPlatforms}
+              onPlatformAdd={onPlatformAdd}
+              onPlatformRemove={onPlatformRemove}
+              canSelectPlatform={canSelectPlatform}
             />
           </div>
         </TabsContent>
