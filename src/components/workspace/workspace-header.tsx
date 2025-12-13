@@ -271,9 +271,7 @@ export function WorkspaceHeader() {
                         <button
                           key={section.name}
                           onClick={() => {
-                            if (currentWorkspace) {
-                              router.push(`/workspace/${currentWorkspace.id}/brand-dna`)
-                            }
+                            setBrandDnaModalOpen(true)
                             setNotificationsOpen(false)
                           }}
                           className="w-full flex items-center justify-between p-2 rounded-md hover:bg-gray-100 text-left group"

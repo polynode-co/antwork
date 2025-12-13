@@ -1055,9 +1055,8 @@ export default function OnboardingPage() {
       // Mark that we're completing onboarding to prevent redirects
       isCompletingOnboarding.current = true;
       
-      // Use replace to avoid back button issues and redirect to brand profile with onboarding flag
-      // Use window.location for immediate redirect to avoid guard interference
-      window.location.href = `/workspace/${targetWorkspaceId}/brand-dna?onboarding=true`;
+      // Redirect to dashboard
+      window.location.href = `/workspace/${targetWorkspaceId}/dashboard`;
     } catch (error) {
       console.error('[Brand Extraction] Error:', error);
       toast.error('Failed to extract brand information. You can fill it in manually later.');

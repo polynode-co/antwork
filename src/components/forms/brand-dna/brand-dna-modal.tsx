@@ -1,16 +1,19 @@
 "use client"
 
-import React, { useState, useEffect, useMemo, useCallback } from 'react'
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { useWorkspace } from '@/contexts/workspace-context'
+import { useAuth } from '@/components/auth/auth-context'
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
+import { Button } from '@/components/ui/button'
 import { Stepper, type StepperStep } from '@/components/ui/stepper'
-import { Heart, Users, FileText, Loader2 } from 'lucide-react'
-import { BrandDNA } from '@/types/database'
+import { Heart, Users, FileText, Loader2, Sparkles } from 'lucide-react'
+import { BrandDNA, BrandIdentity, TargetAudience } from '@/types/database'
 import { DatabaseService } from '@/services/database-service'
 import { BrandDnaFormContent } from './brand-dna-form-content'
 import { 
@@ -19,6 +22,7 @@ import {
   calculateContentGuidelinesCompletion 
 } from '@/lib/brand-dna-completion'
 import { cn } from '@/components/ui/utils'
+import { toast } from 'sonner'
 
 interface BrandDnaModalProps {
   open: boolean
@@ -27,7 +31,8 @@ interface BrandDnaModalProps {
 }
 
 export function BrandDnaModal({ open, onOpenChange, initialStep = 1 }: BrandDnaModalProps) {
-  const { currentWorkspace } = useWorkspace()
+  const { currentWorkspace, refreshData } = useWorkspace()
+  const { user } = useAuth()
   
   const [currentStep, setCurrentStep] = useState(initialStep)
   const [visitedSteps, setVisitedSteps] = useState<Set<number>>(new Set([1]))
@@ -38,6 +43,9 @@ export function BrandDnaModal({ open, onOpenChange, initialStep = 1 }: BrandDnaM
     targetAudience: 0,
     contentGuidelines: 0
   })
+  const [websiteError, setWebsiteError] = useState<string | null>(null)
+  const [isExtracting, setIsExtracting] = useState(false)
+  const websiteValidationTimeoutRef = useRef<NodeJS.Timeout | null>(null)
 
   // Load brand DNA when modal opens
   useEffect(() => {
@@ -159,12 +167,220 @@ export function BrandDnaModal({ open, onOpenChange, initialStep = 1 }: BrandDnaM
     // Data is saved directly to the database, so no refresh is needed
   }, [])
 
+  // Validate website URL
+  const validateWebsite = (url: string): string | null => {
+    if (!url || url.trim() === '') return null
+    const trimmedUrl = url.trim()
+    const domainPattern = /^(https?:\/\/)?(www\.)?[-a-zA-Z0-9@:%._\+~#=]{1,256}\.[a-zA-Z0-9()]{1,6}\b([-a-zA-Z0-9()@:%_\+.~#?&//=]*)$/
+    if (!domainPattern.test(trimmedUrl)) {
+      return 'Please enter a valid website URL'
+    }
+    const urlWithoutProtocol = trimmedUrl.replace(/^https?:\/\//, '').replace(/^www\./, '')
+    const parts = urlWithoutProtocol.split('.')
+    if (parts.length < 2 || parts[parts.length - 1].length < 2) {
+      return 'Please enter a valid website URL with a domain and extension'
+    }
+    return null
+  }
+
+  const normalizeWebsiteUrl = (url: string): string => {
+    if (!url || url.trim() === '') return ''
+    return url.trim().replace(/^https?:\/\//, '')
+  }
+
+  const handleWebsiteChange = (value: string) => {
+    if (!brandDna) return
+    
+    if (websiteValidationTimeoutRef.current) {
+      clearTimeout(websiteValidationTimeoutRef.current)
+    }
+    websiteValidationTimeoutRef.current = setTimeout(() => {
+      const error = validateWebsite(value)
+      setWebsiteError(error)
+    }, 300)
+    
+    const updatedBrandDna: BrandDNA = {
+      ...brandDna,
+      brandIdentity: {
+        ...brandDna.brandIdentity,
+        website: normalizeWebsiteUrl(value)
+      } as BrandIdentity
+    }
+    handleDataChange(updatedBrandDna)
+  }
+
+  const handleExtractFromWebsite = async () => {
+    if (!currentWorkspace || !user || !brandDna?.brandIdentity?.website) {
+      toast.error('Website URL is required')
+      return
+    }
+
+    setIsExtracting(true)
+    const toastId = toast.loading('Extracting brand information...', {
+      duration: Infinity,
+      className: '!bg-[#131720] border-0 [&>div]:text-[#5774F5] [&>div>div]:text-[#5774F5] [&>div>svg]:text-[#5774F5]',
+      style: { backgroundColor: '#131720' },
+    })
+
+    try {
+      const token = await user.getIdToken()
+      const websiteUrl = brandDna.brandIdentity.website
+      const fullUrl = websiteUrl.startsWith('http://') || websiteUrl.startsWith('https://')
+        ? websiteUrl
+        : `https://${websiteUrl}`
+
+      const response = await fetch('/api/ai/brand/extract', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          website: fullUrl,
+          workspaceId: currentWorkspace.id,
+        }),
+      })
+
+      if (!response.ok) {
+        throw new Error('Failed to extract brand information')
+      }
+
+      const result = await response.json()
+      const extractedData = result.data
+
+      // Update brand DNA with extracted data
+      const updatedBrandIdentity: Partial<BrandIdentity> = {
+        ...brandDna.brandIdentity,
+      }
+
+      if (extractedData.brandData) {
+        const brandData = extractedData.brandData
+        if (brandData.brandName) updatedBrandIdentity.brandName = brandData.brandName
+        if (brandData.brandType) updatedBrandIdentity.brandType = brandData.brandType
+        if (brandData.industry) updatedBrandIdentity.industry = brandData.industry
+        if (brandData.tagline) updatedBrandIdentity.tagline = brandData.tagline
+        if (brandData.mission) updatedBrandIdentity.mission = brandData.mission
+        if (brandData.tone) updatedBrandIdentity.tone = brandData.tone
+        if (brandData.energy) updatedBrandIdentity.energy = brandData.energy
+        if (brandData.competitiveDifferentiators) {
+          updatedBrandIdentity.competitiveDifferentiators = brandData.competitiveDifferentiators
+        }
+        if (brandData.values && Array.isArray(brandData.values)) {
+          updatedBrandIdentity.values = brandData.values
+        }
+      }
+
+      if (extractedData.branding) {
+        updatedBrandIdentity.branding = {
+          ...updatedBrandIdentity.branding,
+          ...extractedData.branding
+        }
+      }
+
+      // Update target audience data if available
+      let updatedTargetAudience: TargetAudience | undefined = brandDna.targetAudience
+      if (extractedData.targetAudienceData) {
+        updatedTargetAudience = {
+          ...(brandDna.targetAudience || {}),
+          ...extractedData.targetAudienceData
+        } as TargetAudience
+      }
+
+      const updatedBrandDna: BrandDNA = {
+        ...brandDna,
+        workspaceId: currentWorkspace.id,
+        brandIdentity: updatedBrandIdentity as BrandIdentity,
+        ...(updatedTargetAudience ? { targetAudience: updatedTargetAudience } : {}),
+        updatedAt: new Date()
+      }
+
+      await DatabaseService.setDoc(
+        `brand_dna/${currentWorkspace.id}`,
+        updatedBrandDna as unknown as Record<string, unknown>
+      )
+
+      // Update workspace name to match brand name
+      if (updatedBrandIdentity.brandName && updatedBrandIdentity.brandName.trim() !== '') {
+        const newWorkspaceName = updatedBrandIdentity.brandName.trim()
+        if (currentWorkspace.name !== newWorkspaceName) {
+          try {
+            await DatabaseService.updateWorkspace(currentWorkspace.id, { name: newWorkspaceName })
+            await refreshData()
+          } catch (error) {
+            console.error('[Brand Extraction] Failed to update workspace name:', error)
+            // Don't show error toast - extraction succeeded, name update is secondary
+          }
+        }
+      }
+
+      handleDataChange(updatedBrandDna)
+      toast.success('Brand information extracted successfully', { 
+        id: toastId,
+        className: '!bg-[#131720] border-0 [&>div]:text-green-500 [&>div>div]:text-green-500 [&>div>svg]:text-green-500',
+        style: { backgroundColor: '#131720' },
+      })
+    } catch (error) {
+      console.error('Error extracting brand information:', error)
+      toast.error(`Failed to extract brand information: ${error instanceof Error ? error.message : 'Unknown error'}`, { 
+        id: toastId,
+        className: '!bg-[#131720] border-0 [&>div]:text-red-500 [&>div>div]:text-red-500 [&>div>svg]:text-red-500',
+        style: { backgroundColor: '#131720' },
+      })
+    } finally {
+      setIsExtracting(false)
+    }
+  }
+
+  const handleOpenChange = useCallback((newOpen: boolean) => {
+    // When closing, save any pending changes immediately
+    if (!newOpen && brandDna && currentWorkspace) {
+      const saveOnClose = async () => {
+        try {
+          // Remove undefined values before saving
+          const cleanedDna = Object.fromEntries(
+            Object.entries(brandDna).filter(([, value]) => value !== undefined)
+          ) as BrandDNA
+
+          // Ensure workspaceId is set
+          cleanedDna.workspaceId = currentWorkspace.id
+
+          await DatabaseService.setDoc(
+            `brand_dna/${currentWorkspace.id}`,
+            cleanedDna as unknown as Record<string, unknown>
+          )
+
+          // Update workspace name to match brand name
+          if (cleanedDna.brandIdentity?.brandName && cleanedDna.brandIdentity.brandName.trim() !== '') {
+            const newWorkspaceName = cleanedDna.brandIdentity.brandName.trim()
+            if (currentWorkspace.name !== newWorkspaceName) {
+              try {
+                await DatabaseService.updateWorkspace(currentWorkspace.id, { name: newWorkspaceName })
+                await refreshData()
+              } catch (error) {
+                console.error('[Brand DNA Modal] Failed to update workspace name on close:', error)
+                // Don't show error toast - modal is closing anyway
+              }
+            }
+          }
+
+          console.log('[Brand DNA Modal] Saved on close')
+        } catch (error) {
+          console.error('[Brand DNA Modal] Error saving on close:', error)
+          // Don't show error toast - modal is closing anyway
+        }
+      }
+      // Save immediately before closing
+      saveOnClose()
+    }
+    onOpenChange(newOpen)
+  }, [brandDna, currentWorkspace, onOpenChange, refreshData])
+
   if (!currentWorkspace) {
     return null
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent 
         className={cn(
           "max-w-[90vw] w-full max-h-[90vh] p-0 gap-0",
@@ -172,13 +388,58 @@ export function BrandDnaModal({ open, onOpenChange, initialStep = 1 }: BrandDnaM
         )}
       >
         <DialogHeader className="px-6 pt-6 pb-4 border-b border-gray-200">
-          <div className="flex items-center justify-between">
-            <div>
-              <DialogTitle className="text-2xl font-bold text-palette-navy">
-                Brand DNA
-              </DialogTitle>
+          <div className="flex items-center gap-6">
+            <DialogTitle className="text-2xl font-bold text-palette-navy flex-shrink-0">
+              Brand DNA
+            </DialogTitle>
+            
+            {/* Spacer to align with sidebar width */}
+            <div className="hidden md:block w-16 flex-shrink-0" />
+            
+            {/* Website URL - Aligned vertically with Brand Name input */}
+            <div className="flex items-center gap-2">
+              <div className="relative w-64">
+                <div className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 text-sm">
+                  https://
+                </div>
+                <Input
+                  id="website"
+                  value={brandDna?.brandIdentity?.website || ''}
+                  onChange={(e) => handleWebsiteChange(e.target.value)}
+                  onBlur={(e) => {
+                    const error = validateWebsite(e.target.value)
+                    setWebsiteError(error)
+                  }}
+                  placeholder="example.com"
+                  className={`pl-20 border-gray-300 ${websiteError ? 'border-red-300' : ''}`}
+                />
+              </div>
+              {!websiteError && brandDna?.brandIdentity?.website && (
+                <Button
+                  type="button"
+                  onClick={handleExtractFromWebsite}
+                  disabled={isExtracting}
+                  size="sm"
+                  className="flex-shrink-0 whitespace-nowrap"
+                >
+                  {isExtracting ? (
+                    <>
+                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                      Extracting...
+                    </>
+                  ) : (
+                    <>
+                      <Sparkles className="w-4 h-4 mr-2" />
+                      Extract
+                    </>
+                  )}
+                </Button>
+              )}
             </div>
           </div>
+          {websiteError && (
+            <p className="text-xs text-red-600 mt-2">{websiteError}</p>
+          )}
         </DialogHeader>
 
         <div className="flex flex-col md:flex-row h-[calc(90vh-120px)] overflow-hidden">

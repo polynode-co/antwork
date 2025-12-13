@@ -25,6 +25,7 @@ import {
   calculateTargetAudienceCompletion,
   calculateContentGuidelinesCompletion
 } from '@/lib/brand-dna-completion'
+import { BrandDnaModal } from '@/components/forms/brand-dna/brand-dna-modal'
 import { calculatePostCount } from '@/lib/campaign-utils'
 import { Calendar as CalendarComponent } from '@/components/ui/calendar'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -71,6 +72,7 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
     targetAudience: 0,
     contentGuidelines: 0
   })
+  const [brandDnaModalOpen, setBrandDnaModalOpen] = React.useState(false)
 
   // Form state
   const [formData, setFormData] = React.useState({
@@ -646,12 +648,15 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
                       <p>• Content Guidelines: {brandDnaCompletion.contentGuidelines}% complete</p>
                     )}
                   </div>
-                  <Link 
-                    href={`/workspace/${workspaceId}/brand-dna`}
+                  <button 
+                    onClick={() => {
+                      setBrandDnaModalOpen(true)
+                      onOpenChange(false)
+                    }}
                     className="text-sm text-yellow-800 hover:text-yellow-900 underline font-semibold mt-2 inline-block"
                   >
                     Complete Brand DNA →
-                  </Link>
+                  </button>
                 </div>
               </div>
             </div>
@@ -948,6 +953,12 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
         totalPosts={genTotal}
         currentCount={genCount}
         message="Generating campaign plan..."
+      />
+      
+      {/* Brand DNA Modal */}
+      <BrandDnaModal
+        open={brandDnaModalOpen}
+        onOpenChange={setBrandDnaModalOpen}
       />
     </>
   )

@@ -381,11 +381,8 @@ export function CreateWorkspaceDialog({ trigger, onSuccess }: CreateWorkspaceDia
       
       toast.success('Workspace created successfully!')
       
-      // Redirect to the brand DNA page with extraction flag
-      const redirectUrl = extracted 
-        ? `/workspace/${workspaceId}/brand-dna?extracted=true`
-        : `/workspace/${workspaceId}/brand-dna`
-      router.push(redirectUrl)
+      // Redirect to dashboard
+      router.push(`/workspace/${workspaceId}/dashboard`)
       
       onSuccess?.()
     } catch (error) {

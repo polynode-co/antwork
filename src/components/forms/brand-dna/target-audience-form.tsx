@@ -387,7 +387,7 @@ export function TargetAudienceForm({ data, onChange, showFullForm = true }: Targ
               </div>
               <h3 className="text-lg font-semibold text-palette-navy">Pain Points & Goals</h3>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="space-y-6">
               <div className="space-y-3">
                 <Label htmlFor="painPoints" className="text-sm font-semibold text-gray-700 flex items-center gap-2">
                   Main Problems They Want Solved

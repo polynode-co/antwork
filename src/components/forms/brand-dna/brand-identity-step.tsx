@@ -16,12 +16,11 @@ import {
 } from '@/components/ui/select'
 import { DatabaseService } from '@/services/database-service'
 import { StorageService } from '@/services/storage-service'
-import { useAuth } from '@/components/auth/auth-context'
 import { useWorkspace } from '@/contexts/workspace-context'
 import { toast } from 'sonner'
 import { 
   Building2, Target, Brain, Shield, Camera, 
-  Loader2, Sparkles, X, Palette, FileText, Copy, Check
+  X, Palette, FileText, Copy, Check
 } from 'lucide-react'
 import Image from 'next/image'
 import { MultiSelectChips } from './multi-select-chips'
@@ -147,8 +146,7 @@ interface BrandIdentityStepProps {
 }
 
 export function BrandIdentityStep({ brandDna, onDataChange }: BrandIdentityStepProps) {
-  const { user } = useAuth()
-  const { currentWorkspace } = useWorkspace()
+  const { currentWorkspace, refreshData } = useWorkspace()
   const [logoUrl, setLogoUrl] = useState<string | undefined>(brandDna.brandIdentity?.branding?.logo)
   const [logoPreview, setLogoPreview] = useState<string | null>(brandDna.brandIdentity?.branding?.logo || null)
   const [selectedFile, setSelectedFile] = useState<File | null>(null)
@@ -167,38 +165,50 @@ export function BrandIdentityStep({ brandDna, onDataChange }: BrandIdentityStepP
       ? brandDna.brandIdentity.industry
       : ''
   )
-  const [websiteError, setWebsiteError] = useState<string | null>(null)
-  const [isExtracting, setIsExtracting] = useState(false)
   const [typographyInputs, setTypographyInputs] = useState<{ primary?: string; heading?: string }>({})
   const [copiedHex, setCopiedHex] = useState<string | null>(null)
-  const websiteValidationTimeoutRef = useRef<NodeJS.Timeout | null>(null)
   const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null)
   const isInitialMount = useRef(true)
-
-  // Validate website URL
-  const validateWebsite = (url: string): string | null => {
-    if (!url || url.trim() === '') return null
-    const trimmedUrl = url.trim()
-    const domainPattern = /^(https?:\/\/)?(www\.)?[-a-zA-Z0-9@:%._\+~#=]{1,256}\.[a-zA-Z0-9()]{1,6}\b([-a-zA-Z0-9()@:%_\+.~#?&//=]*)$/
-    if (!domainPattern.test(trimmedUrl)) {
-      return 'Please enter a valid website URL'
-    }
-    const urlWithoutProtocol = trimmedUrl.replace(/^https?:\/\//, '').replace(/^www\./, '')
-    const parts = urlWithoutProtocol.split('.')
-    if (parts.length < 2 || parts[parts.length - 1].length < 2) {
-      return 'Please enter a valid website URL with a domain and extension'
-    }
-    return null
-  }
+  const skipNextAutosave = useRef(false)
+  const isSaving = useRef(false)
 
   const normalizeWebsiteUrl = (url: string): string => {
     if (!url || url.trim() === '') return ''
     return url.trim().replace(/^https?:\/\//, '')
   }
 
+  // Sync state when brandDna changes (e.g., after extraction)
+  useEffect(() => {
+    const newLogoUrl = brandDna.brandIdentity?.branding?.logo
+    if (newLogoUrl && newLogoUrl !== logoUrl) {
+      setLogoUrl(newLogoUrl)
+      setLogoPreview(newLogoUrl)
+    }
+    
+    const newValues = Array.isArray(brandDna.brandIdentity?.values) 
+      ? brandDna.brandIdentity.values 
+      : brandDna.brandIdentity?.values 
+        ? String(brandDna.brandIdentity.values).split(',').map(v => v.trim()).filter(v => v)
+        : []
+    const currentValuesStr = JSON.stringify(selectedValues)
+    const newValuesStr = JSON.stringify(newValues)
+    if (currentValuesStr !== newValuesStr) {
+      setSelectedValues(newValues)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [brandDna.brandIdentity?.branding?.logo, brandDna.brandIdentity?.values])
+
   // Autosave function
   const saveData = useCallback(async () => {
     if (!currentWorkspace) return
+    
+    // Prevent concurrent saves
+    if (isSaving.current) {
+      console.log('[Autosave] Skipping - save already in progress')
+      return
+    }
+
+    isSaving.current = true
 
     try {
       // Handle logo upload/removal
@@ -236,24 +246,77 @@ export function BrandIdentityStep({ brandDna, onDataChange }: BrandIdentityStepP
         }
       }
 
+      // Remove undefined values and Date objects before saving
+      const cleanedBrandIdentity = Object.fromEntries(
+        Object.entries(brandIdentity).filter(([, value]) => value !== undefined)
+      ) as Partial<BrandIdentity>
+
+      // Clean nested branding object
+      if (cleanedBrandIdentity.branding) {
+        cleanedBrandIdentity.branding = Object.fromEntries(
+          Object.entries(cleanedBrandIdentity.branding).filter(([, value]) => value !== undefined)
+        ) as BrandingInfo
+      }
+
       const updatedBrandDna: BrandDNA = {
         ...brandDna,
-        brandIdentity: brandIdentity as BrandIdentity,
-        updatedAt: new Date()
+        workspaceId: currentWorkspace.id,
+        brandIdentity: cleanedBrandIdentity as BrandIdentity,
+        // Preserve targetAudience and contentGuidelines when saving brandIdentity
+        targetAudience: brandDna.targetAudience,
+        contentGuidelines: brandDna.contentGuidelines,
+        // Don't set updatedAt - DatabaseService.setDoc handles it automatically
       }
+
+      // Remove undefined values from top level
+      const cleanedDna = Object.fromEntries(
+        Object.entries(updatedBrandDna).filter(([, value]) => value !== undefined)
+      ) as BrandDNA
 
       await DatabaseService.setDoc(
         `brand_dna/${currentWorkspace.id}`,
-        updatedBrandDna as unknown as Record<string, unknown>
+        cleanedDna as unknown as Record<string, unknown>
       )
 
-      onDataChange(updatedBrandDna)
+      // Update workspace name to match brand name
+      if (cleanedBrandIdentity.brandName && cleanedBrandIdentity.brandName.trim() !== '') {
+        const newWorkspaceName = cleanedBrandIdentity.brandName.trim()
+        if (currentWorkspace.name !== newWorkspaceName) {
+          try {
+            await DatabaseService.updateWorkspace(currentWorkspace.id, { name: newWorkspaceName })
+            await refreshData()
+          } catch (error) {
+            console.warn('[Autosave] Failed to update workspace name:', error)
+            // Don't show error toast for autosave - it's too disruptive
+          }
+        }
+      }
+
+      onDataChange(cleanedDna)
       setShouldDeleteLogo(false)
     } catch (error) {
-      console.error('Error saving brand identity:', error)
-      toast.error('Failed to save changes')
+      // Log error but don't show toast for autosave failures
+      // Autosave failures are not critical - user can manually save if needed
+      console.warn('[Autosave] Failed to save (non-critical):', error)
+      if (error instanceof Error) {
+        console.warn('Error details:', error.message)
+        // Don't show error for permission issues (user might not have access)
+        if (error.message.includes('permission') || error.message.includes('permission-denied')) {
+          console.warn('Permission error - user may not have access to save')
+          return // Silently fail for permission issues
+        }
+        // Don't show error for not-found (workspace might be deleted)
+        if (error.message.includes('not-found') || error.message.includes('not found')) {
+          console.warn('Workspace not found - may have been deleted')
+          return // Silently fail for not-found
+        }
+      }
+      // Don't show error toast for autosave - it's too disruptive
+      // The data will be saved on next successful autosave or manual save
+    } finally {
+      isSaving.current = false
     }
-  }, [brandDna, logoUrl, selectedFile, shouldDeleteLogo, selectedValues, currentWorkspace, onDataChange])
+  }, [brandDna, logoUrl, selectedFile, shouldDeleteLogo, selectedValues, currentWorkspace, onDataChange, refreshData])
 
   // Skip autosave on initial mount
   useEffect(() => {
@@ -267,6 +330,12 @@ export function BrandIdentityStep({ brandDna, onDataChange }: BrandIdentityStepP
   useEffect(() => {
     // Skip autosave on initial mount
     if (isInitialMount.current) return
+    
+    // Skip autosave if we just saved from extraction
+    if (skipNextAutosave.current) {
+      skipNextAutosave.current = false
+      return
+    }
 
     if (saveTimeoutRef.current) {
       clearTimeout(saveTimeoutRef.current)
@@ -293,18 +362,7 @@ export function BrandIdentityStep({ brandDna, onDataChange }: BrandIdentityStepP
   }
 
   const handleChange = (field: string, value: string) => {
-    if (field === 'website') {
-      if (websiteValidationTimeoutRef.current) {
-        clearTimeout(websiteValidationTimeoutRef.current)
-      }
-      websiteValidationTimeoutRef.current = setTimeout(() => {
-        const error = validateWebsite(value)
-        setWebsiteError(error)
-      }, 300)
-      updateBrandIdentity('website', normalizeWebsiteUrl(value))
-    } else {
-      updateBrandIdentity(field as keyof BrandIdentity, value)
-    }
+    updateBrandIdentity(field as keyof BrandIdentity, value)
   }
 
   const handleIndustryChange = (value: string) => {
@@ -329,107 +387,6 @@ export function BrandIdentityStep({ brandDna, onDataChange }: BrandIdentityStepP
         setLogoPreview(reader.result as string)
       }
       reader.readAsDataURL(file)
-    }
-  }
-
-  const handleExtractFromWebsite = async () => {
-    if (!currentWorkspace || !user || !brandDna.brandIdentity?.website) {
-      toast.error('Website URL is required')
-      return
-    }
-
-    setIsExtracting(true)
-    const toastId = toast.loading('Extracting brand information...', {
-      duration: Infinity, // Keep it visible until we dismiss it
-      className: '!bg-[#131720] border-0 [&>div]:text-[#5774F5] [&>div>div]:text-[#5774F5] [&>div>svg]:text-[#5774F5]',
-      style: { backgroundColor: '#131720' },
-    })
-
-    try {
-      const token = await user.getIdToken()
-      const websiteUrl = brandDna.brandIdentity.website
-      const fullUrl = websiteUrl.startsWith('http://') || websiteUrl.startsWith('https://')
-        ? websiteUrl
-        : `https://${websiteUrl}`
-
-      const response = await fetch('/api/ai/brand/extract', {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          website: fullUrl,
-          workspaceId: currentWorkspace.id,
-        }),
-      })
-
-      if (!response.ok) {
-        throw new Error('Failed to extract brand information')
-      }
-
-      const result = await response.json()
-      const extractedData = result.data
-
-      // Update brand DNA with extracted data
-      const updatedBrandIdentity: Partial<BrandIdentity> = {
-        ...brandDna.brandIdentity,
-      }
-
-      if (extractedData.brandData) {
-        const brandData = extractedData.brandData
-        if (brandData.brandName) updatedBrandIdentity.brandName = brandData.brandName
-        if (brandData.brandType) updatedBrandIdentity.brandType = brandData.brandType
-        if (brandData.industry) updatedBrandIdentity.industry = brandData.industry
-        if (brandData.tagline) updatedBrandIdentity.tagline = brandData.tagline
-        if (brandData.mission) updatedBrandIdentity.mission = brandData.mission
-        if (brandData.tone) updatedBrandIdentity.tone = brandData.tone
-        if (brandData.energy) updatedBrandIdentity.energy = brandData.energy
-        if (brandData.competitiveDifferentiators) {
-          updatedBrandIdentity.competitiveDifferentiators = brandData.competitiveDifferentiators
-        }
-        if (brandData.values && Array.isArray(brandData.values)) {
-          updatedBrandIdentity.values = brandData.values
-          setSelectedValues(brandData.values)
-        }
-      }
-
-      if (extractedData.branding) {
-        updatedBrandIdentity.branding = {
-          ...updatedBrandIdentity.branding,
-          ...extractedData.branding
-        }
-        if (extractedData.branding.logo) {
-          setLogoUrl(extractedData.branding.logo)
-          setLogoPreview(extractedData.branding.logo)
-        }
-      }
-
-      const updatedBrandDna: BrandDNA = {
-        ...brandDna,
-        brandIdentity: updatedBrandIdentity as BrandIdentity
-      }
-
-      await DatabaseService.setDoc(
-        `brand_dna/${currentWorkspace.id}`,
-        updatedBrandDna as unknown as Record<string, unknown>
-      )
-
-      onDataChange(updatedBrandDna)
-      toast.success('Brand information extracted successfully', { 
-        id: toastId,
-        className: '!bg-[#131720] border-0 [&>div]:text-green-500 [&>div>div]:text-green-500 [&>div>svg]:text-green-500',
-        style: { backgroundColor: '#131720' },
-      })
-    } catch (error) {
-      console.error('Error extracting brand information:', error)
-      toast.error('Failed to extract brand information', { 
-        id: toastId,
-        className: '!bg-[#131720] border-0 [&>div]:text-red-500 [&>div>div]:text-red-500 [&>div>svg]:text-red-500',
-        style: { backgroundColor: '#131720' },
-      })
-    } finally {
-      setIsExtracting(false)
     }
   }
 
@@ -545,55 +502,6 @@ export function BrandIdentityStep({ brandDna, onDataChange }: BrandIdentityStepP
               )}
             </div>
           </div>
-        </div>
-
-        {/* Website URL */}
-        <div className="space-y-2">
-          <Label htmlFor="website">
-            Website URL
-          </Label>
-          <div className="flex items-start gap-2">
-            <div className="relative flex-1">
-              <div className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 text-sm">
-                https://
-              </div>
-              <Input
-                id="website"
-                value={brandDna.brandIdentity?.website || ''}
-                onChange={(e) => handleChange('website', e.target.value)}
-                onBlur={(e) => {
-                  const error = validateWebsite(e.target.value)
-                  setWebsiteError(error)
-                }}
-                placeholder="example.com"
-                className={`pl-20 border-gray-300 ${websiteError ? 'border-red-300' : ''}`}
-              />
-            </div>
-            {!websiteError && brandDna.brandIdentity?.website && (
-              <Button
-                type="button"
-                onClick={handleExtractFromWebsite}
-                disabled={isExtracting}
-                size="sm"
-                className="flex-shrink-0 whitespace-nowrap"
-              >
-                {isExtracting ? (
-                  <>
-                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                    Extracting...
-                  </>
-                ) : (
-                  <>
-                    <Sparkles className="w-4 h-4 mr-2" />
-                    Extract
-                  </>
-                )}
-              </Button>
-            )}
-          </div>
-          {websiteError && (
-            <p className="text-xs text-red-600 mt-1">{websiteError}</p>
-          )}
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
