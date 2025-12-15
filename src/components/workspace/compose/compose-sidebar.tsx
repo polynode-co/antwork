@@ -181,6 +181,7 @@ export function ComposeSidebar({
                   onThemeChange={onPreviewThemeChange}
                   isVisible={true}
                   onToggleVisibility={() => {}}
+                  hideCollapseButton={true}
                 />
               </div>
             </div>

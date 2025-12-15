@@ -1816,7 +1816,7 @@ export default function CampaignPlanPage() {
   }
 
   return (
-    <div ref={scrollContainerRef} className="flex-1 h-full overflow-y-auto bg-white md:ml-[320px]">
+    <div ref={scrollContainerRef} className="flex-1 h-full overflow-y-auto bg-white md:ml-[20rem]">
       <div className="px-16 xl:px-20 2xl:px-24 py-8 pb-32">
           {/* Header */}
           <div className="mb-6">

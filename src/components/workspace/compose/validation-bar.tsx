@@ -1,7 +1,7 @@
 'use client'
 
 import React from 'react'
-import { CheckCircle2, XCircle } from 'lucide-react'
+import { CheckCircle2, XCircle, ChevronDown, ChevronUp } from 'lucide-react'
 import { SocialAccount } from '@/types/database'
 import { validateTextForPlatform, type Platform } from '@/lib/platforms/common/text-validations'
 import { 
@@ -13,12 +13,14 @@ import {
 import { cn } from '@/lib/utils'
 
 interface ValidationBarProps {
-  text: string
+  text?: string // Legacy prop name
+  content?: string // New prop name (alias for text)
   mediaUrls: string[]
   selectedPlatforms: string[] // Account IDs
   socialAccounts: SocialAccount[]
   platformTexts?: Record<string, string> // Platform-specific texts (key is platform name lowercase)
   onValidationChange?: (hasErrors: boolean) => void // Callback to report validation status
+  className?: string
 }
 
 interface PlatformValidation {
@@ -36,12 +38,16 @@ interface PlatformValidation {
 
 export function ValidationBar({
   text,
+  content,
   mediaUrls,
   selectedPlatforms,
   socialAccounts,
   platformTexts,
   onValidationChange,
+  className,
 }: ValidationBarProps) {
+  // Use content if provided, otherwise fall back to text
+  const textToValidate = content ?? text ?? ''
   // Helper to check if image media is present
   const hasImageMedia = React.useCallback((urls: string[]): boolean => {
     return urls.some(url => {
@@ -117,13 +123,13 @@ export function ValidationBar({
       const displayName = specs?.displayName || account.accountName || account.platform
 
       // Get platform-specific text if available, otherwise use base text
-      const textToValidate = platformTexts?.[platformName] ?? text
+      const platformText = platformTexts?.[platformName] ?? textToValidate
 
       // Check if text is empty (required for all platforms)
-      const textIsEmpty = !textToValidate || textToValidate.trim().length === 0
+      const textIsEmpty = !platformText || platformText.trim().length === 0
       
       // Validate text
-      const textValidation = validateTextForPlatform(platformName, textToValidate)
+      const textValidation = validateTextForPlatform(platformName, platformText)
       
       // Override validation if text is empty - all platforms require text
       if (textIsEmpty) {
@@ -185,7 +191,7 @@ export function ValidationBar({
         overallValid,
       }
     })
-  }, [selectedPlatforms, socialAccounts, text, mediaUrls, platformTexts, hasImageMedia, hasVideoMedia])
+  }, [selectedPlatforms, socialAccounts, textToValidate, mediaUrls, platformTexts, hasImageMedia, hasVideoMedia])
 
   const allValid = validations.length > 0 ? validations.every(v => v.overallValid) : true
   
@@ -207,41 +213,83 @@ export function ValidationBar({
     }
   }, [allValid, selectedPlatforms.length, onValidationChange])
 
+  // Hook must be called unconditionally before any early returns
+  const [isExpanded, setIsExpanded] = React.useState(false)
+
   // Don't show validation bar if no platforms are selected
   if (selectedPlatforms.length === 0) {
     return null
   }
+  
+  // Determine bar color based on validation status
+  let barColor = 'bg-gray-50 border-gray-200'
+  let iconColor = 'text-green-600'
+  let textColor = 'text-gray-700'
+  let Icon = CheckCircle2
+  
+  if (!allValid) {
+    barColor = 'bg-red-50 border-red-200'
+    iconColor = 'text-red-600'
+    textColor = 'text-red-900'
+    Icon = XCircle
+  }
+  
+  const hasExpandableContent = !allValid && errors.length > 1
 
   return (
     <div className={cn(
-      "border-t border-gray-300 bg-white p-3",
-      allValid ? "bg-green-50 border-green-200" : "bg-red-50 border-red-200"
+      "border rounded-lg overflow-hidden",
+      barColor,
+      className
     )}>
-      <div className="flex items-center gap-2">
-        {allValid ? (
-          <CheckCircle2 className="h-5 w-5 text-green-600 flex-shrink-0" />
-        ) : (
-          <XCircle className="h-5 w-5 text-red-600 flex-shrink-0" />
+      {/* Always visible single line - fixed height */}
+      <div 
+        className={cn(
+          "flex items-center gap-2 px-3 py-2 h-[36px] box-border",
+          hasExpandableContent && "cursor-pointer hover:opacity-80"
         )}
+        onClick={() => hasExpandableContent && setIsExpanded(!isExpanded)}
+      >
+        <Icon className={cn("h-4 w-4 flex-shrink-0", iconColor)} />
         <div className="flex-1 min-w-0">
           {allValid ? (
-            <span className="text-sm font-medium text-green-800">
-              All platforms validated successfully
-            </span>
+            <p className={cn("text-xs font-medium", textColor)}>Validated</p>
           ) : (
-            <div className="space-y-1">
-              <span className="text-sm font-medium text-red-800 block">
-                Validation errors:
-              </span>
-              <ul className="text-xs text-red-700 space-y-0.5">
-                {errors.map((error, index) => (
-                  <li key={index}>• {error}</li>
-                ))}
-              </ul>
-            </div>
+            <p className={cn("text-xs font-medium", textColor)}>
+              {errors.length} error{errors.length > 1 ? 's' : ''} found
+            </p>
           )}
         </div>
+        {hasExpandableContent && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation()
+              setIsExpanded(!isExpanded)
+            }}
+            className="flex-shrink-0"
+          >
+            {isExpanded ? (
+              <ChevronUp className={cn("h-3.5 w-3.5", iconColor)} />
+            ) : (
+              <ChevronDown className={cn("h-3.5 w-3.5", iconColor)} />
+            )}
+          </button>
+        )}
       </div>
+      
+      {/* Expandable details */}
+      {isExpanded && hasExpandableContent && (
+        <div className="px-3 pb-2 pt-0 border-t border-current/20">
+          <div className="space-y-1.5 pt-2">
+            {errors.map((error, index) => (
+              <p key={index} className={cn("text-xs font-medium", textColor)}>
+                {error}
+              </p>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   )
 }

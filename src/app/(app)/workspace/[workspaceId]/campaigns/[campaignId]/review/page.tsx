@@ -1325,6 +1325,31 @@ export default function CampaignReviewPage() {
     return reviewDecisions.get(postId) || null
   }
   
+  // Helper function to find the next undecided post
+  const findNextUndecidedPost = React.useCallback((currentPostId: string, decisions: Map<string, 'approve' | 'draft' | 'discard'>): string | null => {
+    // Find current post index
+    const currentIndex = reviewPosts.findIndex(p => p.id === currentPostId)
+    if (currentIndex === -1) return null
+    
+    // Look for next undecided post starting from current index + 1
+    for (let i = currentIndex + 1; i < reviewPosts.length; i++) {
+      const post = reviewPosts[i]
+      if (!decisions.has(post.id)) {
+        return post.id
+      }
+    }
+    
+    // If no undecided post found after current, look from the beginning
+    for (let i = 0; i < currentIndex; i++) {
+      const post = reviewPosts[i]
+      if (!decisions.has(post.id)) {
+        return post.id
+      }
+    }
+    
+    // No undecided posts found
+    return null
+  }, [reviewPosts])
 
   const handleMarkPostForApproval = (postId: string) => {
     const newDecisions = new Map(reviewDecisions)
@@ -1340,6 +1365,17 @@ export default function CampaignReviewPage() {
     const newSelected = new Set(selectedPosts)
     newSelected.delete(postId)
     setSelectedPosts(newSelected)
+    
+    // Navigate to next undecided post
+    const nextPostId = findNextUndecidedPost(postId, newDecisions)
+    if (nextPostId) {
+      setSelectedPostId(nextPostId)
+      setCurrentView('post')
+    } else {
+      // No more undecided posts, navigate to summary view
+      setSelectedPostId(null)
+      setCurrentView('summary')
+    }
   }
 
   const handleMarkPostAsDraft = (postId: string) => {
@@ -1356,6 +1392,17 @@ export default function CampaignReviewPage() {
     const newSelected = new Set(selectedPosts)
     newSelected.delete(postId)
     setSelectedPosts(newSelected)
+    
+    // Navigate to next undecided post
+    const nextPostId = findNextUndecidedPost(postId, newDecisions)
+    if (nextPostId) {
+      setSelectedPostId(nextPostId)
+      setCurrentView('post')
+    } else {
+      // No more undecided posts, navigate to summary view
+      setSelectedPostId(null)
+      setCurrentView('summary')
+    }
   }
 
   const handleMarkPostForDiscard = (postId: string) => {
@@ -1374,8 +1421,16 @@ export default function CampaignReviewPage() {
     newDecisions.set(postId, 'discard')
     setReviewDecisions(newDecisions)
     
-    // Keep the post selected/visible - don't navigate away
-    // The post will remain visible with the discarded indicator
+    // Navigate to next undecided post
+    const nextPostId = findNextUndecidedPost(postId, newDecisions)
+    if (nextPostId) {
+      setSelectedPostId(nextPostId)
+      setCurrentView('post')
+    } else {
+      // No more undecided posts, navigate to summary view
+      setSelectedPostId(null)
+      setCurrentView('summary')
+    }
     
     toast.success('Post marked as discarded')
   }
@@ -1532,6 +1587,20 @@ export default function CampaignReviewPage() {
     
     // Posts with media
     const postsWithMedia = reviewPosts.filter(post => post.content?.mediaUrls && post.content.mediaUrls.length > 0).length
+    const postsWithoutMedia = totalPosts - postsWithMedia
+    
+    // Average posts per day
+    const avgPostsPerDay = daysSpan > 0 ? (totalPosts / daysSpan).toFixed(1) : '0'
+    
+    // Average characters per post
+    const totalCharacters = reviewPosts.reduce((sum, post) => sum + (post.content?.text?.length || 0), 0)
+    const avgCharactersPerPost = totalPosts > 0 ? Math.round(totalCharacters / totalPosts) : 0
+    
+    // Posts by status breakdown
+    const scheduledPostsCount = reviewPosts.filter(post => post.status === 'scheduled').length
+    
+    // Total publications (sum of platforms across all posts)
+    const totalPublications = reviewPosts.reduce((sum, post) => sum + (post.platforms?.length || 0), 0)
     
     return {
       totalPosts,
@@ -1539,9 +1608,14 @@ export default function CampaignReviewPage() {
       draftPostsCount,
       discardedPosts,
       pendingReview,
+      scheduledPostsCount,
       platformCounts: Array.from(platformCounts.entries()).map(([platform, count]) => ({ platform, count })),
       dateRange: { minDate, maxDate, daysSpan },
       postsWithMedia,
+      postsWithoutMedia,
+      avgPostsPerDay,
+      avgCharactersPerPost,
+      totalPublications,
       completionRate: totalPosts > 0 ? Math.round((approvedPosts / totalPosts) * 100) : 0
     }
   }, [reviewPosts, reviewDecisions, draftPosts.length, socialAccounts])
@@ -1991,7 +2065,17 @@ export default function CampaignReviewPage() {
       <div className="max-w-7xl mx-auto px-6 md:px-8 pt-6 md:pt-8 pb-0">
         {/* Summary View */}
         {currentView === 'summary' && (
-          <div className="space-y-6">
+          <div className="flex flex-col items-center w-full">
+            <div className="w-full max-w-6xl space-y-6">
+              {/* Page Title */}
+              <div className="mb-2">
+                <h1 className="text-3xl font-bold text-palette-navy">Campaign Review Summary</h1>
+                <p className="text-gray-600 mt-1">
+                  {campaign?.name && `${campaign.name} • `}
+                  Overview of all posts and review progress
+                </p>
+              </div>
+              
               {/* High-Level Scorecards */}
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                 {/* Total Posts */}
@@ -2074,6 +2158,7 @@ export default function CampaignReviewPage() {
                           {summaryMetrics.dateRange.minDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} - {summaryMetrics.dateRange.maxDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
                         </p>
                         <p className="text-sm text-gray-500 mt-1">{summaryMetrics.dateRange.daysSpan} day{summaryMetrics.dateRange.daysSpan !== 1 ? 's' : ''}</p>
+                        <p className="text-xs text-gray-400 mt-2">Avg {summaryMetrics.avgPostsPerDay} posts/day</p>
                       </div>
                     ) : (
                       <p className="text-sm text-gray-500">No dates scheduled</p>
@@ -2087,18 +2172,49 @@ export default function CampaignReviewPage() {
                     <div className="flex items-center justify-between mb-4">
                       <div className="flex items-center gap-2">
                         <ImageIcon className="h-5 w-5 text-gray-600" />
-                        <p className="text-sm font-semibold text-gray-700">Posts with Media</p>
+                        <p className="text-sm font-semibold text-gray-700">Media Coverage</p>
                       </div>
                     </div>
-                    <p className="text-3xl font-bold text-palette-navy">{summaryMetrics.postsWithMedia}</p>
-                    <p className="text-sm text-gray-500 mt-1">
-                      {summaryMetrics.totalPosts > 0 
-                        ? Math.round((summaryMetrics.postsWithMedia / summaryMetrics.totalPosts) * 100) 
-                        : 0}% of total
-                    </p>
+                    <div className="space-y-2">
+                      <div className="flex items-baseline gap-2">
+                        <p className="text-3xl font-bold text-palette-navy">{summaryMetrics.postsWithMedia}</p>
+                        <p className="text-sm text-gray-500">with media</p>
+                      </div>
+                      <div className="flex items-baseline gap-2">
+                        <p className="text-lg font-semibold text-gray-600">{summaryMetrics.postsWithoutMedia}</p>
+                        <p className="text-xs text-gray-500">without media</p>
+                      </div>
+                      <p className="text-xs text-gray-400 mt-1">
+                        {summaryMetrics.totalPosts > 0 
+                          ? Math.round((summaryMetrics.postsWithMedia / summaryMetrics.totalPosts) * 100) 
+                          : 0}% of posts include media
+                      </p>
+                    </div>
                   </CardContent>
                 </Card>
 
+                {/* Total Publications */}
+                <Card className="bg-white border border-gray-300">
+                  <CardContent className="p-6">
+                    <div className="flex items-center justify-between mb-4">
+                      <div className="flex items-center gap-2">
+                        <Users className="h-5 w-5 text-gray-600" />
+                        <p className="text-sm font-semibold text-gray-700">Total Publications</p>
+                      </div>
+                    </div>
+                    <p className="text-3xl font-bold text-palette-navy">{summaryMetrics.totalPublications}</p>
+                    <p className="text-sm text-gray-500 mt-1">
+                      Across {summaryMetrics.totalPosts} post{summaryMetrics.totalPosts !== 1 ? 's' : ''}
+                    </p>
+                    <p className="text-xs text-gray-400 mt-2">
+                      Avg {summaryMetrics.totalPosts > 0 ? (summaryMetrics.totalPublications / summaryMetrics.totalPosts).toFixed(1) : '0'} platforms/post
+                    </p>
+                  </CardContent>
+                </Card>
+              </div>
+
+              {/* Detailed Metrics Row */}
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                 {/* Platform Distribution */}
                 <Card className="bg-white border border-gray-300">
                   <CardContent className="p-6">
@@ -2110,21 +2226,58 @@ export default function CampaignReviewPage() {
                     </div>
                     {summaryMetrics.platformCounts.length > 0 ? (
                       <div className="space-y-2">
-                        {summaryMetrics.platformCounts.slice(0, 3).map(({ platform, count }) => (
+                        {summaryMetrics.platformCounts.map(({ platform, count }) => (
                           <div key={platform} className="flex items-center justify-between">
                             <span className="text-sm text-gray-600 capitalize">{platform}</span>
                             <span className="text-sm font-semibold text-palette-navy">{count}</span>
                           </div>
                         ))}
-                        {summaryMetrics.platformCounts.length > 3 && (
-                          <p className="text-xs text-gray-500 mt-2">
-                            +{summaryMetrics.platformCounts.length - 3} more platform{summaryMetrics.platformCounts.length - 3 !== 1 ? 's' : ''}
-                          </p>
-                        )}
                       </div>
                     ) : (
                       <p className="text-sm text-gray-500">No platforms assigned</p>
                     )}
+                  </CardContent>
+                </Card>
+
+                {/* Average Characters */}
+                <Card className="bg-white border border-gray-300">
+                  <CardContent className="p-6">
+                    <div className="flex items-center justify-between mb-4">
+                      <div className="flex items-center gap-2">
+                        <FileText className="h-5 w-5 text-gray-600" />
+                        <p className="text-sm font-semibold text-gray-700">Avg Characters</p>
+                      </div>
+                    </div>
+                    <p className="text-3xl font-bold text-palette-navy">{summaryMetrics.avgCharactersPerPost.toLocaleString()}</p>
+                    <p className="text-xs text-gray-400 mt-2">per post</p>
+                  </CardContent>
+                </Card>
+
+                {/* Scheduled Posts */}
+                <Card className="bg-white border border-gray-300">
+                  <CardContent className="p-6">
+                    <div className="flex items-center justify-between mb-4">
+                      <div className="flex items-center gap-2">
+                        <Clock className="h-5 w-5 text-gray-600" />
+                        <p className="text-sm font-semibold text-gray-700">Scheduled</p>
+                      </div>
+                    </div>
+                    <p className="text-3xl font-bold text-blue-600">{summaryMetrics.scheduledPostsCount}</p>
+                    <p className="text-xs text-gray-400 mt-2">already scheduled</p>
+                  </CardContent>
+                </Card>
+
+                {/* Completion Rate */}
+                <Card className="bg-white border border-gray-300">
+                  <CardContent className="p-6">
+                    <div className="flex items-center justify-between mb-4">
+                      <div className="flex items-center gap-2">
+                        <CheckCircle2 className="h-5 w-5 text-gray-600" />
+                        <p className="text-sm font-semibold text-gray-700">Progress</p>
+                      </div>
+                    </div>
+                    <p className="text-3xl font-bold text-green-600">{summaryMetrics.completionRate}%</p>
+                    <p className="text-xs text-gray-400 mt-2">review complete</p>
                   </CardContent>
                 </Card>
               </div>
@@ -2136,20 +2289,20 @@ export default function CampaignReviewPage() {
                     <CardTitle className="text-lg font-semibold text-palette-navy">Campaign Details</CardTitle>
                   </CardHeader>
                   <CardContent className="pt-0">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                       <div>
-                        <p className="text-sm text-gray-600 mb-1">Campaign Name</p>
-                        <p className="text-base font-medium text-palette-navy">{campaign.name}</p>
+                        <p className="text-sm text-gray-600 mb-1 font-medium">Campaign Name</p>
+                        <p className="text-base font-semibold text-palette-navy">{campaign.name}</p>
                       </div>
                       {campaign.description && (
                         <div>
-                          <p className="text-sm text-gray-600 mb-1">Description</p>
-                          <p className="text-base text-gray-700">{campaign.description}</p>
+                          <p className="text-sm text-gray-600 mb-1 font-medium">Description</p>
+                          <p className="text-base text-gray-700 leading-relaxed">{campaign.description}</p>
                         </div>
                       )}
                       {campaign.startDate && (
                         <div>
-                          <p className="text-sm text-gray-600 mb-1">Start Date</p>
+                          <p className="text-sm text-gray-600 mb-1 font-medium">Start Date</p>
                           <p className="text-base text-gray-700">
                             {new Date(campaign.startDate).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
                           </p>
@@ -2157,17 +2310,39 @@ export default function CampaignReviewPage() {
                       )}
                       {campaign.endDate && (
                         <div>
-                          <p className="text-sm text-gray-600 mb-1">End Date</p>
+                          <p className="text-sm text-gray-600 mb-1 font-medium">End Date</p>
                           <p className="text-base text-gray-700">
                             {new Date(campaign.endDate).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
                           </p>
                         </div>
                       )}
+                      <div>
+                        <p className="text-sm text-gray-600 mb-1 font-medium">Campaign Duration</p>
+                        <p className="text-base text-gray-700">
+                          {campaign.startDate && campaign.endDate ? (
+                            (() => {
+                              const start = new Date(campaign.startDate)
+                              const end = new Date(campaign.endDate)
+                              const days = Math.ceil((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)) + 1
+                              return `${days} day${days !== 1 ? 's' : ''}`
+                            })()
+                          ) : 'N/A'}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-sm text-gray-600 mb-1 font-medium">Post Schedule</p>
+                        <p className="text-base text-gray-700">
+                          {summaryMetrics.dateRange.daysSpan > 0 
+                            ? `${summaryMetrics.totalPosts} posts over ${summaryMetrics.dateRange.daysSpan} day${summaryMetrics.dateRange.daysSpan !== 1 ? 's' : ''}`
+                            : 'No posts scheduled'}
+                        </p>
+                      </div>
                     </div>
                   </CardContent>
                 </Card>
               )}
             </div>
+          </div>
         )}
 
         {/* Calendar or Post View */}
@@ -2177,6 +2352,15 @@ export default function CampaignReviewPage() {
         {selectedPostId === null ? (
           /* Calendar View */
           <div className="mb-6 w-full">
+            {/* Page Title */}
+            <div className="mb-6">
+              <h1 className="text-3xl font-bold text-palette-navy">Calendar View</h1>
+              <p className="text-gray-600 mt-1">
+                {campaign?.name && `${campaign.name} • `}
+                Schedule overview and post timeline
+              </p>
+            </div>
+            
             <ScheduleOverviewCalendar 
               posts={scheduledPosts} 
               campaigns={campaigns}

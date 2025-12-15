@@ -176,7 +176,7 @@ export function WorkspaceHeader({ showCampaignSidebar = false }: { showCampaignS
   }
 
   return (
-    <header className={`sticky top-0 z-40 w-full bg-white ${showCampaignSidebar ? 'md:ml-[320px]' : ''}`}>
+    <header className={`sticky top-0 z-40 w-full bg-white ${showCampaignSidebar ? 'md:ml-[20rem]' : ''}`}>
       <div className="flex h-20 items-center justify-between px-16 xl:px-20 2xl:px-24">
         {/* Left: Search Bar */}
         <div className="flex items-center flex-1 max-w-md">

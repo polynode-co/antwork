@@ -103,8 +103,10 @@ export function PostContentEditor({
         maxLength={maxLength}
         disabled={isGenerating}
         className={cn(
-          "post-textarea-scrollbar border-0 bg-transparent text-base md:text-sm whitespace-pre-wrap min-h-[350px] max-h-[800px] overflow-y-auto p-0 pr-2 pb-6 focus-visible:ring-0 focus-visible:outline-none disabled:cursor-not-allowed w-full rounded-md",
-          isGenerating ? "text-gray-400" : "text-palette-navy"
+          "post-textarea-scrollbar border-0 bg-transparent whitespace-pre-wrap min-h-[350px] max-h-[800px] overflow-y-auto p-0 pr-2 pb-6 focus-visible:ring-0 focus-visible:outline-none disabled:cursor-not-allowed w-full rounded-md",
+          "text-sm leading-relaxed tracking-wide font-normal",
+          "placeholder:text-gray-400 placeholder:font-normal",
+          isGenerating ? "text-gray-400" : "text-gray-900"
         )}
         placeholder={placeholder}
         style={{ resize: 'vertical', minHeight: '350px', maxHeight: '800px' }}

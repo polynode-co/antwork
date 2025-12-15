@@ -15,7 +15,7 @@ import { RefineSection } from './compose/refine-section'
 import { ComposeSidebar } from './compose/compose-sidebar'
 import { DraftSelectionDialog } from './compose/draft-selection-dialog'
 import { TextSuggestionsView } from './compose/text-suggestions-view'
-import { ContentValidationBar } from './compose/content-validation-bar'
+import { ValidationBar } from './compose/validation-bar'
 import { 
   getPlatformSpecs,
   getRequiredMediaTypes,
@@ -918,7 +918,8 @@ export function ComposeCanvas({
             
             // Add refined image to keptMediaUrls
             const selectedImageUrl = imageSelection?.original
-            setKeptMediaUrls(prev => {
+            const updatedUrls = (() => {
+              const prev = keptMediaUrls
               const selectedIndex = selectedImageUrl ? prev.indexOf(selectedImageUrl) : -1
               if (selectedIndex >= 0) {
                 const newUrls = [...prev]
@@ -927,28 +928,73 @@ export function ComposeCanvas({
               } else {
                 return [...prev, uploadedUrl]
               }
-            })
+            })()
+            
+            setKeptMediaUrls(updatedUrls)
 
             // Update draft if in compose mode
             if (mode === 'compose' && onDraftUpdate && draftPost) {
-              const updatedUrls = [...keptMediaUrls]
-              const selectedIndex = selectedImageUrl ? updatedUrls.indexOf(selectedImageUrl) : -1
-              if (selectedIndex >= 0) {
-                updatedUrls.splice(selectedIndex + 1, 0, uploadedUrl)
-              } else {
-                updatedUrls.push(uploadedUrl)
-              }
               await onDraftUpdate({ 
                 content: { ...draftPost.content, mediaUrls: updatedUrls }
               })
+            } else if (mode === 'review' && post) {
+              // In review mode, save the refined image to the post via API
+              try {
+                const response = await fetch('/api/posts/update', {
+                  method: 'PUT',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({
+                    postId: post.id,
+                    content: {
+                      ...post.content,
+                      mediaUrls: updatedUrls
+                    },
+                    userId: user?.uid
+                  })
+                })
+
+                if (response.ok) {
+                  await refreshPosts()
+                } else {
+                  console.error('Failed to save refined image to post')
+                }
+              } catch (error) {
+                console.error('Error saving refined image to post:', error)
+              }
             }
           } else {
             // Add new image normally (either refined or newly generated)
-            setKeptMediaUrls(prev => [uploadedUrl, ...prev])
+            const updatedUrls = [uploadedUrl, ...keptMediaUrls]
+            setKeptMediaUrls(updatedUrls)
+            
             if (mode === 'compose' && onDraftUpdate && draftPost) {
               await onDraftUpdate({ 
-                content: { ...draftPost.content, mediaUrls: [uploadedUrl, ...keptMediaUrls] }
+                content: { ...draftPost.content, mediaUrls: updatedUrls }
               })
+            } else if (mode === 'review' && post) {
+              // In review mode, save the new image to the post via API
+              try {
+                const response = await fetch('/api/posts/update', {
+                  method: 'PUT',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({
+                    postId: post.id,
+                    content: {
+                      ...post.content,
+                      mediaUrls: updatedUrls
+                    },
+                    userId: user?.uid
+                  })
+                })
+
+                if (response.ok) {
+                  await refreshPosts()
+                } else {
+                  console.error('Failed to save image to post')
+                }
+              } catch (error) {
+                console.error('Error saving image to post:', error)
+              }
             }
           }
           
@@ -969,7 +1015,8 @@ export function ComposeCanvas({
         }
       }
 
-      if (mode === 'review') {
+      if (mode === 'review' && !newMediaFile) {
+        // Only refresh if no new image was added (image refresh happens above)
         await refreshPosts()
       }
     } catch (error) {
@@ -1461,15 +1508,14 @@ export function ComposeCanvas({
       {/* Left Column: Post Card */}
       <div className="flex-1 min-w-0 overflow-y-auto max-w-5xl">
         <div className="space-y-4 px-0">
-          {/* Content Validation Bar - Only show in compose mode */}
-          {mode === 'compose' && (
-            <ContentValidationBar
+          {/* Content Validation Bar - Show at top in both compose and review modes */}
+          {(mode === 'compose' || mode === 'review') && (
+            <ValidationBar
               content={editContent}
               mediaUrls={currentMediaUrls}
               selectedPlatforms={editPlatforms}
               socialAccounts={socialAccounts}
               onValidationChange={setIsContentValid}
-              className="mt-12"
             />
           )}
 
