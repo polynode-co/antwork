@@ -18,6 +18,13 @@ export default function KnowledgeBasePage() {
   const [, setIsSaving] = useState(false)
   const [isSyncing, setIsSyncing] = useState(false)
   const [websiteUrl, setWebsiteUrl] = useState<string>('')
+  const [syncQuota, setSyncQuota] = useState<{
+    limit: number
+    used: number
+    remaining: number
+    canSync: boolean
+    lastSyncAt: string | null
+  } | null>(null)
   
   // Business Context form data
   const [products, setProducts] = useState<ProductService[]>([])
@@ -38,6 +45,35 @@ export default function KnowledgeBasePage() {
   const [typeFilter, setTypeFilter] = useState<string[]>([])
   const [sortBy, setSortBy] = useState<'type' | 'title' | 'date'>('type')
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc')
+  const [currentPage, setCurrentPage] = useState(1)
+  const [rowsPerPage, setRowsPerPage] = useState(25)
+
+  // Load sync quota
+  useEffect(() => {
+    const loadSyncQuota = async () => {
+      if (!currentWorkspace || !user) return
+      
+      try {
+        const token = await user.getIdToken()
+        const response = await fetch(`/api/workspace/${currentWorkspace.id}/sync-quota`, {
+          headers: {
+            'Authorization': `Bearer ${token}`,
+          },
+        })
+        
+        if (response.ok) {
+          const quota = await response.json()
+          setSyncQuota(quota)
+        } else {
+          console.warn('Failed to load sync quota:', response.statusText)
+        }
+      } catch (error) {
+        console.error('Error loading sync quota:', error)
+      }
+    }
+    
+    loadSyncQuota()
+  }, [currentWorkspace, user])
 
   // Load knowledge base data from knowledge_base collection
   useEffect(() => {
@@ -211,11 +247,53 @@ export default function KnowledgeBasePage() {
 
       if (!response.ok) {
         const errorData = await response.json()
-        throw new Error(errorData.error || 'Failed to sync knowledge base')
+        const errorMessage = errorData.error || 'Failed to sync knowledge base'
+        
+        // If quota exceeded, refresh quota to show updated status
+        if (response.status === 403 && errorMessage.includes('sync limit')) {
+          if (user && currentWorkspace) {
+            try {
+              const token = await user.getIdToken()
+              const quotaResponse = await fetch(`/api/workspace/${currentWorkspace.id}/sync-quota`, {
+                headers: {
+                  'Authorization': `Bearer ${token}`,
+                },
+              })
+              
+              if (quotaResponse.ok) {
+                const quota = await quotaResponse.json()
+                setSyncQuota(quota)
+              }
+            } catch (error) {
+              console.error('Error refreshing sync quota:', error)
+            }
+          }
+        }
+        
+        throw new Error(errorMessage)
       }
 
       const result = await response.json()
       const extractedData = result.data
+
+      // Refresh sync quota after successful sync
+      if (user && currentWorkspace) {
+        try {
+          const token = await user.getIdToken()
+          const quotaResponse = await fetch(`/api/workspace/${currentWorkspace.id}/sync-quota`, {
+            headers: {
+              'Authorization': `Bearer ${token}`,
+            },
+          })
+          
+          if (quotaResponse.ok) {
+            const quota = await quotaResponse.json()
+            setSyncQuota(quota)
+          }
+        } catch (error) {
+          console.error('Error refreshing sync quota:', error)
+        }
+      }
 
       // Check for duplicates against both existing and provisional items
       const existingProductNames = new Set([
@@ -406,7 +484,7 @@ export default function KnowledgeBasePage() {
           provisionalAssets,
         })
         
-        toast.success(`Added "${itemToAccept.name}" to your products`)
+        // Toast removed - no individual notifications
       } else if (type === 'caseStudy') {
         // Find the item first (before state update)
         const provisionalItem = provisionalCaseStudies.find(cs => cs._provisionalId === provisionalId)
@@ -454,7 +532,7 @@ export default function KnowledgeBasePage() {
           provisionalAssets,
         })
         
-        toast.success(`Added "${itemToAccept.customerName}" to your case studies`)
+        // Toast removed - no individual notifications
       } else if (type === 'metric') {
         // Find the item first (before state update)
         const provisionalItem = provisionalMetrics.find(m => m._provisionalId === provisionalId)
@@ -502,7 +580,7 @@ export default function KnowledgeBasePage() {
           provisionalAssets,
         })
         
-        toast.success('Added metric to your knowledge base')
+        // Toast removed - no individual notifications
       } else if (type === 'news') {
         // Find the item first (before state update)
         const provisionalItem = provisionalNews.find(n => n._provisionalId === provisionalId)
@@ -550,7 +628,7 @@ export default function KnowledgeBasePage() {
           provisionalAssets,
         })
         
-        toast.success(`Added "${itemToAccept.headline}" to your news`)
+        // Toast removed - no individual notifications
       } else if (type === 'asset') {
         // Find the item first (before state update)
         const provisionalItem = provisionalAssets.find(a => a._provisionalId === provisionalId)
@@ -598,7 +676,7 @@ export default function KnowledgeBasePage() {
           provisionalAssets: updatedProvisionalAssets,
         })
         
-        toast.success(`Added "${itemToAccept.title}" to your content assets`)
+        // Toast removed - no individual notifications
       }
     } catch (error) {
       console.error('[Knowledge Base] Error accepting provisional item:', error)
@@ -619,40 +697,25 @@ export default function KnowledgeBasePage() {
       let updatedProvisionalAssets = provisionalAssets
 
       if (type === 'product') {
-        const item = provisionalProducts.find(p => p._provisionalId === provisionalId)
         updatedProvisionalProducts = provisionalProducts.filter(p => p._provisionalId !== provisionalId)
         setProvisionalProducts(updatedProvisionalProducts)
-        if (item) {
-          toast.success(`Discarded "${item.name}"`)
-        }
+        // Toast removed - no individual notifications
       } else if (type === 'caseStudy') {
-        const item = provisionalCaseStudies.find(cs => cs._provisionalId === provisionalId)
         updatedProvisionalCaseStudies = provisionalCaseStudies.filter(cs => cs._provisionalId !== provisionalId)
         setProvisionalCaseStudies(updatedProvisionalCaseStudies)
-        if (item) {
-          toast.success(`Discarded "${item.customerName}"`)
-        }
+        // Toast removed - no individual notifications
       } else if (type === 'metric') {
-        const item = provisionalMetrics.find(m => m._provisionalId === provisionalId)
         updatedProvisionalMetrics = provisionalMetrics.filter(m => m._provisionalId !== provisionalId)
         setProvisionalMetrics(updatedProvisionalMetrics)
-        if (item) {
-          toast.success('Discarded metric')
-        }
+        // Toast removed - no individual notifications
       } else if (type === 'news') {
-        const item = provisionalNews.find(n => n._provisionalId === provisionalId)
         updatedProvisionalNews = provisionalNews.filter(n => n._provisionalId !== provisionalId)
         setProvisionalNews(updatedProvisionalNews)
-        if (item) {
-          toast.success(`Discarded "${item.headline}"`)
-        }
+        // Toast removed - no individual notifications
       } else if (type === 'asset') {
-        const item = provisionalAssets.find(a => a._provisionalId === provisionalId)
         updatedProvisionalAssets = provisionalAssets.filter(a => a._provisionalId !== provisionalId)
         setProvisionalAssets(updatedProvisionalAssets)
-        if (item) {
-          toast.success(`Discarded "${item.title}"`)
-        }
+        // Toast removed - no individual notifications
       }
 
       // Save updated provisional items to Firestore
@@ -666,6 +729,202 @@ export default function KnowledgeBasePage() {
     } catch (error) {
       console.error('[Knowledge Base] Error discarding provisional item:', error)
       toast.error('Failed to discard item')
+    }
+  }
+
+  // Batch discard all provisional items at once
+  const handleDiscardAllProvisional = async (
+    items: Array<{ type: 'product' | 'caseStudy' | 'metric' | 'news' | 'asset'; provisionalId: string }>
+  ) => {
+    if (!currentWorkspace || items.length === 0) return
+
+    try {
+      // Remove all items from provisional state
+      const updatedProvisionalProducts = provisionalProducts.filter(
+        p => !items.some(item => item.type === 'product' && item.provisionalId === p._provisionalId)
+      )
+      const updatedProvisionalCaseStudies = provisionalCaseStudies.filter(
+        cs => !items.some(item => item.type === 'caseStudy' && item.provisionalId === cs._provisionalId)
+      )
+      const updatedProvisionalMetrics = provisionalMetrics.filter(
+        m => !items.some(item => item.type === 'metric' && item.provisionalId === m._provisionalId)
+      )
+      const updatedProvisionalNews = provisionalNews.filter(
+        n => !items.some(item => item.type === 'news' && item.provisionalId === n._provisionalId)
+      )
+      const updatedProvisionalAssets = provisionalAssets.filter(
+        a => !items.some(item => item.type === 'asset' && item.provisionalId === a._provisionalId)
+      )
+
+      setProvisionalProducts(updatedProvisionalProducts)
+      setProvisionalCaseStudies(updatedProvisionalCaseStudies)
+      setProvisionalMetrics(updatedProvisionalMetrics)
+      setProvisionalNews(updatedProvisionalNews)
+      setProvisionalAssets(updatedProvisionalAssets)
+
+      // Save updated provisional items
+      await saveProvisionalItems({
+        provisionalProducts: updatedProvisionalProducts,
+        provisionalCaseStudies: updatedProvisionalCaseStudies,
+        provisionalMetrics: updatedProvisionalMetrics,
+        provisionalNews: updatedProvisionalNews,
+        provisionalAssets: updatedProvisionalAssets,
+      })
+
+      toast.success(`Rejected ${items.length} item${items.length > 1 ? 's' : ''}`)
+    } catch (error) {
+      console.error('[Knowledge Base] Error discarding all provisional items:', error)
+      toast.error('Failed to reject some items')
+    }
+  }
+
+  // Batch accept all provisional items at once to prevent duplicates
+  const handleAcceptAllProvisional = async (
+    items: Array<{ type: 'product' | 'caseStudy' | 'metric' | 'news' | 'asset'; provisionalId: string }>
+  ) => {
+    if (!currentWorkspace || items.length === 0) return
+
+    try {
+      // Load existing knowledge base state once
+      const kbDoc = await DatabaseService.getDoc(
+        `knowledge_base/${currentWorkspace.id}`
+      )
+      
+      let existingProducts: ProductService[] = []
+      let existingCaseStudies: CaseStudy[] = []
+      let existingMetrics: BusinessMetric[] = []
+      let existingNews: RecentNews[] = []
+      let existingAssets: ContentAsset[] = []
+      
+      if (kbDoc.exists()) {
+        const existingData = kbDoc.data() as KnowledgeBase
+        existingProducts = existingData.products || []
+        existingCaseStudies = existingData.caseStudies || []
+        existingMetrics = existingData.metrics || []
+        existingNews = existingData.recentNews || []
+        existingAssets = existingData.contentAssets || []
+      }
+
+      // Collect all items to accept, grouped by type
+      const productsToAccept: ProductService[] = []
+      const caseStudiesToAccept: CaseStudy[] = []
+      const metricsToAccept: BusinessMetric[] = []
+      const newsToAccept: RecentNews[] = []
+      const assetsToAccept: ContentAsset[] = []
+
+      // Track provisional IDs to remove
+      const provisionalIdsToRemove = {
+        products: new Set<string>(),
+        caseStudies: new Set<string>(),
+        metrics: new Set<string>(),
+        news: new Set<string>(),
+        assets: new Set<string>(),
+      }
+
+      // Process each item
+      for (const item of items) {
+        if (item.type === 'product') {
+          const provisionalItem = provisionalProducts.find(p => p._provisionalId === item.provisionalId)
+          if (provisionalItem) {
+            // eslint-disable-next-line @typescript-eslint/no-unused-vars
+            const { _provisional, _provisionalId, ...itemToAccept } = provisionalItem
+            productsToAccept.push(itemToAccept)
+            provisionalIdsToRemove.products.add(item.provisionalId)
+          }
+        } else if (item.type === 'caseStudy') {
+          const provisionalItem = provisionalCaseStudies.find(cs => cs._provisionalId === item.provisionalId)
+          if (provisionalItem) {
+            // eslint-disable-next-line @typescript-eslint/no-unused-vars
+            const { _provisional, _provisionalId, ...itemToAccept } = provisionalItem
+            caseStudiesToAccept.push(itemToAccept)
+            provisionalIdsToRemove.caseStudies.add(item.provisionalId)
+          }
+        } else if (item.type === 'metric') {
+          const provisionalItem = provisionalMetrics.find(m => m._provisionalId === item.provisionalId)
+          if (provisionalItem) {
+            // eslint-disable-next-line @typescript-eslint/no-unused-vars
+            const { _provisional, _provisionalId, ...itemToAccept } = provisionalItem
+            metricsToAccept.push(itemToAccept)
+            provisionalIdsToRemove.metrics.add(item.provisionalId)
+          }
+        } else if (item.type === 'news') {
+          const provisionalItem = provisionalNews.find(n => n._provisionalId === item.provisionalId)
+          if (provisionalItem) {
+            // eslint-disable-next-line @typescript-eslint/no-unused-vars
+            const { _provisional, _provisionalId, ...itemToAccept } = provisionalItem
+            newsToAccept.push(itemToAccept)
+            provisionalIdsToRemove.news.add(item.provisionalId)
+          }
+        } else if (item.type === 'asset') {
+          const provisionalItem = provisionalAssets.find(a => a._provisionalId === item.provisionalId)
+          if (provisionalItem) {
+            // eslint-disable-next-line @typescript-eslint/no-unused-vars
+            const { _provisional, _provisionalId, ...itemToAccept } = provisionalItem
+            assetsToAccept.push(itemToAccept)
+            provisionalIdsToRemove.assets.add(item.provisionalId)
+          }
+        }
+      }
+
+      // Merge all accepted items with existing items
+      const mergedProducts = [...productsToAccept, ...existingProducts]
+      const mergedCaseStudies = [...caseStudiesToAccept, ...existingCaseStudies]
+      const mergedMetrics = [...metricsToAccept, ...existingMetrics]
+      const mergedNews = [...newsToAccept, ...existingNews]
+      const mergedAssets = [...assetsToAccept, ...existingAssets]
+
+      // Update state
+      setProducts(mergedProducts)
+      setCaseStudies(mergedCaseStudies)
+      setMetrics(mergedMetrics)
+      setRecentNews(mergedNews)
+      setContentAssets(mergedAssets)
+
+      // Remove accepted items from provisional state
+      const updatedProvisionalProducts = provisionalProducts.filter(
+        p => !provisionalIdsToRemove.products.has(p._provisionalId || '')
+      )
+      const updatedProvisionalCaseStudies = provisionalCaseStudies.filter(
+        cs => !provisionalIdsToRemove.caseStudies.has(cs._provisionalId || '')
+      )
+      const updatedProvisionalMetrics = provisionalMetrics.filter(
+        m => !provisionalIdsToRemove.metrics.has(m._provisionalId || '')
+      )
+      const updatedProvisionalNews = provisionalNews.filter(
+        n => !provisionalIdsToRemove.news.has(n._provisionalId || '')
+      )
+      const updatedProvisionalAssets = provisionalAssets.filter(
+        a => !provisionalIdsToRemove.assets.has(a._provisionalId || '')
+      )
+
+      setProvisionalProducts(updatedProvisionalProducts)
+      setProvisionalCaseStudies(updatedProvisionalCaseStudies)
+      setProvisionalMetrics(updatedProvisionalMetrics)
+      setProvisionalNews(updatedProvisionalNews)
+      setProvisionalAssets(updatedProvisionalAssets)
+
+      // Save everything at once
+      await handleSaveWithState({
+        products: mergedProducts,
+        caseStudies: mergedCaseStudies,
+        metrics: mergedMetrics,
+        recentNews: mergedNews,
+        contentAssets: mergedAssets,
+      }, true)
+
+      // Save updated provisional items
+      await saveProvisionalItems({
+        provisionalProducts: updatedProvisionalProducts,
+        provisionalCaseStudies: updatedProvisionalCaseStudies,
+        provisionalMetrics: updatedProvisionalMetrics,
+        provisionalNews: updatedProvisionalNews,
+        provisionalAssets: updatedProvisionalAssets,
+      })
+
+      toast.success(`Accepted ${items.length} item${items.length > 1 ? 's' : ''}`)
+    } catch (error) {
+      console.error('[Knowledge Base] Error accepting all provisional items:', error)
+      toast.error('Failed to accept some items')
     }
   }
 
@@ -844,6 +1103,8 @@ export default function KnowledgeBasePage() {
           }}
           onAcceptProvisional={handleAcceptProvisional}
           onDiscardProvisional={handleDiscardProvisional}
+          onAcceptAllProvisional={handleAcceptAllProvisional}
+          onDiscardAllProvisional={handleDiscardAllProvisional}
           onSave={handleSave}
           searchQuery={searchQuery}
           typeFilter={typeFilter}
@@ -856,6 +1117,14 @@ export default function KnowledgeBasePage() {
           }}
           onSyncFromWebsite={websiteUrl ? handleSyncFromWebsite : undefined}
           isSyncing={isSyncing}
+          syncQuota={syncQuota}
+          currentPage={currentPage}
+          rowsPerPage={rowsPerPage}
+          onPageChange={setCurrentPage}
+          onRowsPerPageChange={(rows) => {
+            setRowsPerPage(rows)
+            setCurrentPage(1)
+          }}
         />
       </div>
     </div>

@@ -51,6 +51,55 @@ function normalizeUrl(url: string): string {
 }
 
 /**
+ * Extract root domain from hostname (handles www and subdomains)
+ * Returns the root domain (e.g., "feedhive.com" from "blog.feedhive.com" or "www.feedhive.com")
+ */
+function getRootDomain(url: string): string {
+  try {
+    const urlObj = new URL(url)
+    let hostname = urlObj.hostname.toLowerCase()
+    
+    // Remove www. prefix if present
+    if (hostname.startsWith('www.')) {
+      hostname = hostname.substring(4)
+    }
+    
+    // Extract root domain (last two parts: domain.tld)
+    // Handles cases like: blog.feedhive.com -> feedhive.com
+    const parts = hostname.split('.')
+    if (parts.length >= 2) {
+      // Take the last two parts (domain.tld)
+      return parts.slice(-2).join('.')
+    }
+    
+    return hostname
+  } catch {
+    // Fallback: try to extract domain from URL string
+    const match = url.toLowerCase().match(/(?:https?:\/\/)?(?:www\.)?([^\/]+)/)
+    if (match) {
+      const hostname = match[1]
+      const parts = hostname.split('.')
+      if (parts.length >= 2) {
+        return parts.slice(-2).join('.')
+      }
+      return hostname
+    }
+    return url.toLowerCase().replace(/^https?:\/\/(www\.)?/, '').split('/')[0]
+  }
+}
+
+/**
+ * Check if two URLs are from the same root domain (handles www, subdomains, and different subdomains)
+ * Examples:
+ * - feedhive.com and blog.feedhive.com -> true
+ * - www.feedhive.com and app.feedhive.com -> true
+ * - feedhive.com and example.com -> false
+ */
+function isSameDomain(url1: string, url2: string): boolean {
+  return getRootDomain(url1) === getRootDomain(url2)
+}
+
+/**
  * Extract knowledge base data from website using Firecrawl
  */
 async function extractKnowledgeBaseData(websiteUrl: string) {
@@ -77,13 +126,40 @@ async function extractKnowledgeBaseData(websiteUrl: string) {
       })
 
       // Handle Firecrawl map response structure
-      // Response format: { success: true, links: [{ url, title, description }] }
+      // Response format can vary: array of URLs, { data: [...] }, { links: [...] }, etc.
       let discoveredUrls: string[] = []
       
       if (siteMapResponse) {
+        // Log the response structure for debugging
+        console.log('[Knowledge Base Sync] Map response type:', typeof siteMapResponse)
+        console.log('[Knowledge Base Sync] Map response keys:', typeof siteMapResponse === 'object' && siteMapResponse !== null ? Object.keys(siteMapResponse) : 'N/A')
+        // Log a sample of the response structure (first 500 chars) to help debug
+        const responseStr = JSON.stringify(siteMapResponse).substring(0, 500)
+        console.log('[Knowledge Base Sync] Map response sample:', responseStr + (JSON.stringify(siteMapResponse).length > 500 ? '...' : ''))
+        
+        // Check if it's an array directly first (most common Firecrawl map response)
+        // This must be checked before object property checks to avoid type narrowing issues
+        if (Array.isArray(siteMapResponse)) {
+          console.log('[Knowledge Base Sync] Response is array directly, length:', siteMapResponse.length)
+          discoveredUrls = siteMapResponse
+            .map((item: unknown) => {
+              // Handle array of objects with url property
+              if (typeof item === 'object' && item !== null && 'url' in item) {
+                return (item as { url: unknown }).url
+              }
+              // Handle array of strings
+              if (typeof item === 'string') {
+                return item
+              }
+              return null
+            })
+            .filter((url): url is string => typeof url === 'string' && url.startsWith('http'))
+          console.log('[Knowledge Base Sync] Extracted', discoveredUrls.length, 'URLs from array')
+        }
         // Check if it's the standard Firecrawl map response with links property
-        if (typeof siteMapResponse === 'object' && siteMapResponse !== null && 'links' in siteMapResponse) {
+        else if (typeof siteMapResponse === 'object' && siteMapResponse !== null && 'links' in siteMapResponse) {
           const links = (siteMapResponse as { links: unknown }).links
+          console.log('[Knowledge Base Sync] Found links property, type:', typeof links, 'isArray:', Array.isArray(links))
           if (Array.isArray(links)) {
             // Extract URLs from link objects
             discoveredUrls = links
@@ -91,32 +167,70 @@ async function extractKnowledgeBaseData(websiteUrl: string) {
                 if (typeof link === 'object' && link !== null && 'url' in link) {
                   return (link as { url: unknown }).url
                 }
+                // Also handle if link is a string directly
+                if (typeof link === 'string') {
+                  return link
+                }
                 return link
               })
               .filter((url): url is string => typeof url === 'string')
+            console.log('[Knowledge Base Sync] Extracted', discoveredUrls.length, 'URLs from links array')
           }
         }
-        // Fallback: check if it's an array directly
-        else if (Array.isArray(siteMapResponse)) {
-          discoveredUrls = siteMapResponse
-        }
-        // Fallback: check if it's an object with data property
+        // Check if it's an object with data property
         else if (typeof siteMapResponse === 'object' && siteMapResponse !== null && 'data' in siteMapResponse) {
           const data = (siteMapResponse as { data: unknown }).data
+          console.log('[Knowledge Base Sync] Found data property, type:', typeof data, 'isArray:', Array.isArray(data))
           if (Array.isArray(data)) {
             discoveredUrls = data
+              .map((item: unknown) => {
+                if (typeof item === 'object' && item !== null && 'url' in item) {
+                  return (item as { url: unknown }).url
+                }
+                if (typeof item === 'string') {
+                  return item
+                }
+                return null
+              })
+              .filter((url): url is string => typeof url === 'string' && url.startsWith('http'))
+            console.log('[Knowledge Base Sync] Extracted', discoveredUrls.length, 'URLs from data array')
+          }
+        }
+        // Additional fallback: check for any array property in the response
+        else if (typeof siteMapResponse === 'object' && siteMapResponse !== null) {
+          const responseObj = siteMapResponse as Record<string, unknown>
+          // Look for any property that contains an array of URLs
+          for (const [key, value] of Object.entries(responseObj)) {
+            if (Array.isArray(value) && value.length > 0) {
+              console.log('[Knowledge Base Sync] Found array property:', key, 'with', value.length, 'items')
+              const potentialUrls = value
+                .map((item: unknown) => {
+                  if (typeof item === 'object' && item !== null && 'url' in item) {
+                    return (item as { url: unknown }).url
+                  }
+                  if (typeof item === 'string' && item.startsWith('http')) {
+                    return item
+                  }
+                  return null
+                })
+                .filter((url): url is string => typeof url === 'string')
+              if (potentialUrls.length > 0) {
+                discoveredUrls = potentialUrls
+                console.log('[Knowledge Base Sync] Extracted', discoveredUrls.length, 'URLs from', key, 'property')
+                break
+              }
+            }
           }
         }
         
         if (discoveredUrls.length > 0) {
-          // Filter to same-domain URLs and normalize
+          // Filter to same-domain URLs and normalize (handle www vs non-www)
           const normalizedDiscovered = discoveredUrls
             .map((url: string) => {
               if (typeof url !== 'string') return null
               try {
-                const urlObj = new URL(url)
-                // Only include same-domain URLs
-                if (urlObj.origin !== baseUrl) return null
+                // Only include same-domain URLs (handles www vs non-www)
+                if (!isSameDomain(url, baseUrl)) return null
                 return url
               } catch {
                 // Try to construct full URL if relative
@@ -125,6 +239,8 @@ async function extractKnowledgeBaseData(websiteUrl: string) {
                     return `${baseUrl}${url}`
                   }
                   if (url.startsWith('http')) {
+                    // Check domain even if URL construction failed above
+                    if (!isSameDomain(url, baseUrl)) return null
                     return url
                   }
                   return `${baseUrl}/${url}`
@@ -135,6 +251,7 @@ async function extractKnowledgeBaseData(websiteUrl: string) {
             })
             .filter((url): url is string => url !== null && url.startsWith('http'))
           
+          console.log('[Knowledge Base Sync] After domain filtering:', normalizedDiscovered.length, 'URLs (from', discoveredUrls.length, 'discovered)')
           allUrls = Array.from(new Set([normalizedUrl, ...normalizedDiscovered]))
           console.log('[Knowledge Base Sync] Discovered', allUrls.length, 'pages via map')
         }
@@ -155,14 +272,14 @@ async function extractKnowledgeBaseData(websiteUrl: string) {
       const mainPageScrape = await mainPageScrapePromise
 
       if (mainPageScrape?.links && Array.isArray(mainPageScrape.links)) {
+        console.log('[Knowledge Base Sync] Found', mainPageScrape.links.length, 'links from main page scrape')
         const linkUrls = mainPageScrape.links
           .map((link: string) => {
             if (typeof link !== 'string') return null
             try {
               if (link.startsWith('http')) {
-                const urlObj = new URL(link)
-                // Only include same-domain URLs
-                if (urlObj.origin !== baseUrl) return null
+                // Only include same-domain URLs (handles www vs non-www)
+                if (!isSameDomain(link, baseUrl)) return null
                 return link
               }
               if (link.startsWith('/')) {
@@ -175,6 +292,8 @@ async function extractKnowledgeBaseData(websiteUrl: string) {
           })
           .filter((url): url is string => url !== null && url.startsWith('http'))
         
+        console.log('[Knowledge Base Sync] Filtered to', linkUrls.length, 'same-domain URLs from links')
+        
         // Merge with existing URLs (removes duplicates)
         const beforeCount = allUrls.length
         allUrls = Array.from(new Set([...allUrls, ...linkUrls]))
@@ -183,6 +302,8 @@ async function extractKnowledgeBaseData(websiteUrl: string) {
           console.log('[Knowledge Base Sync] Added', addedCount, 'more pages via link scraping')
         }
         console.log('[Knowledge Base Sync] Total discovered:', allUrls.length, 'pages')
+      } else {
+        console.log('[Knowledge Base Sync] No links found in main page scrape or links is not an array')
       }
     } catch (error) {
       console.warn('[Knowledge Base Sync] Error discovering pages:', error)
@@ -198,8 +319,9 @@ async function extractKnowledgeBaseData(websiteUrl: string) {
     // Optimize URL categorization with early returns and single URL parsing
     const categorizeUrl = (url: string): void => {
       try {
+        // Only categorize same-domain URLs (handles www vs non-www)
+        if (!isSameDomain(url, baseUrl)) return
         const urlObj = new URL(url)
-        if (urlObj.origin !== baseUrl) return
         
         const path = urlObj.pathname.toLowerCase()
         
@@ -308,12 +430,21 @@ async function extractKnowledgeBaseData(websiteUrl: string) {
         required: ["products"]
       },
       prompt: `Extract SPECIFIC products, services, pricing plans, or features offered by this business. 
+
 DO NOT include the company/platform name itself as a product.
+
 DO include:
-- Specific pricing tiers/plans (e.g., "Starter Plan", "Pro Plan", "Enterprise Plan")
-- Individual features or tools (e.g., "AI Content Generator", "Schedule Manager")
-- Specific services offered (e.g., "Custom Integration", "White Label Solution")
-- Add-ons or modules
+- Specific pricing tiers/plans (e.g., "Starter Plan", "Pro Plan", "Enterprise Plan") with their features and pricing
+- Individual features or tools (e.g., "AI Content Generator", "Schedule Manager") with descriptions
+- Specific services offered (e.g., "Custom Integration", "White Label Solution") with details
+- Add-ons or modules with their capabilities
+
+For each product/service:
+- Provide a clear, descriptive name
+- Include a detailed description of what it does and its benefits
+- List key features and capabilities
+- Include pricing information if available
+- Mention any unique selling points or benefits
 
 Focus on what customers can actually purchase or use, not the business itself.`
     })
@@ -359,7 +490,10 @@ Focus on what customers can actually purchase or use, not the business itself.`
             items: {
               type: "object",
               properties: {
-                description: { type: "string", description: "The metric or statistic (e.g., '10,000+ customers', '99.9% uptime')" }
+                description: { 
+                  type: "string", 
+                  description: "The full metric or statistic text as it appears on the page (e.g., 'Trusted by 10,000+ customers', '99.9% uptime guarantee', 'Rated 4.7/5 from 300+ reviews'). Include the complete statement, not just the number." 
+                }
               },
               required: ["description"]
             }
@@ -367,7 +501,16 @@ Focus on what customers can actually purchase or use, not the business itself.`
         },
         required: ["metrics"]
       },
-      prompt: "Extract business metrics, statistics, achievements, or impressive numbers. Include customer counts, performance metrics, growth stats, and business achievements."
+      prompt: `Extract ALL business metrics, statistics, achievements, and impressive numbers from the website. 
+
+IMPORTANT: 
+- Extract the COMPLETE metric text as it appears on the page, including context
+- Include customer counts, user numbers, ratings, reviews, performance metrics, growth stats, guarantees, and business achievements
+- For each metric, capture the full statement (e.g., "Trusted by 10,000+ businesses" not just "10,000+")
+- Include any qualifiers or context (e.g., "from 300+ reviews", "across 50+ countries")
+- Extract metrics from hero sections, feature highlights, testimonials, and about pages
+
+Return each metric as a complete, readable statement that provides full context.`
     })
 
     // News - only if blog/news URLs exist
@@ -799,6 +942,7 @@ export async function POST(request: NextRequest) {
       return authResult // Return error response
     }
 
+    const { userId } = authResult
     const body = await request.json()
     const { website, workspaceId } = body
 
@@ -821,6 +965,17 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         { error: 'Knowledge base sync service is not configured. Please contact support.' },
         { status: 500 }
+      )
+    }
+
+    // Check sync quota before proceeding
+    const { checkKnowledgeBaseSyncQuota } = await import('@/lib/quota-helpers')
+    try {
+      await checkKnowledgeBaseSyncQuota(userId, workspaceId)
+    } catch (quotaError) {
+      return NextResponse.json(
+        { error: quotaError instanceof Error ? quotaError.message : 'Sync quota exceeded' },
+        { status: 403 }
       )
     }
 
@@ -865,6 +1020,16 @@ export async function POST(request: NextRequest) {
       recommendations.push('Add recent news/announcements to enable timely content')
     }
 
+    // Record successful sync (only if extraction succeeded)
+    try {
+      const { recordKnowledgeBaseSync } = await import('@/lib/quota-helpers')
+      await recordKnowledgeBaseSync(workspaceId)
+      console.log(`[Knowledge Base Sync] Sync quota recorded for workspace ${workspaceId}`)
+    } catch (recordError) {
+      // Log error but don't fail the request - sync was successful
+      console.error('[Knowledge Base Sync] Error recording sync quota:', recordError)
+    }
+
     return NextResponse.json({
       success: true,
       data: extractedData,
@@ -878,6 +1043,10 @@ export async function POST(request: NextRequest) {
     })
   } catch (error) {
     console.error('Error syncing knowledge base:', error)
+    
+    // Don't record sync quota if sync failed
+    // Only record quota on successful syncs
+    
     return NextResponse.json(
       { 
         error: error instanceof Error ? error.message : 'Failed to sync knowledge base',

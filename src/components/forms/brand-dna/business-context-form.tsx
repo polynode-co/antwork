@@ -28,6 +28,16 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { Card, CardContent } from '@/components/ui/card'
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import {
+  Pagination,
+  PaginationContent,
+  PaginationEllipsis,
+  PaginationItem,
+  PaginationLink,
+  PaginationNext,
+  PaginationPrevious,
+} from '@/components/ui/pagination'
 import { cn } from '@/lib/utils'
 import { ProductService, CaseStudy, BusinessMetric, RecentNews, ContentAsset } from '@/types/database'
 import { Plus, Package, Award, TrendingUp, Newspaper, FileText, Edit, Trash2, ArrowLeft, ArrowUp, ArrowDown, ArrowUpDown, RefreshCw, Check, X, Filter } from 'lucide-react'
@@ -68,6 +78,7 @@ interface UnifiedEntry {
   originalIndex: number
   isProvisional?: boolean
   provisionalId?: string
+  dateAdded?: Date | string // Date when the item was added
 }
 
 interface BusinessContextFormProps {
@@ -88,6 +99,8 @@ interface BusinessContextFormProps {
   onContentAssetsChange: (assets: ContentAsset[]) => void
   onAcceptProvisional?: (type: EntryType, provisionalId: string) => Promise<void>
   onDiscardProvisional?: (type: EntryType, provisionalId: string) => void
+  onAcceptAllProvisional?: (items: Array<{ type: EntryType; provisionalId: string }>) => Promise<void>
+  onDiscardAllProvisional?: (items: Array<{ type: EntryType; provisionalId: string }>) => Promise<void>
   onSave?: (suppressToast?: boolean) => Promise<void>
   searchQuery?: string
   typeFilter?: string[]
@@ -97,6 +110,17 @@ interface BusinessContextFormProps {
   onSortChange?: (sortBy: 'type' | 'title' | 'date', sortOrder: 'asc' | 'desc') => void
   onSyncFromWebsite?: () => void
   isSyncing?: boolean
+  syncQuota?: {
+    limit: number
+    used: number
+    remaining: number
+    canSync: boolean
+    lastSyncAt: string | null
+  } | null
+  currentPage?: number
+  rowsPerPage?: number
+  onPageChange?: (page: number) => void
+  onRowsPerPageChange?: (rows: number) => void
 }
 
 type SortColumn = 'type' | 'title' | 'date'
@@ -120,6 +144,8 @@ export function BusinessContextForm({
   onContentAssetsChange,
   onAcceptProvisional,
   onDiscardProvisional,
+  onAcceptAllProvisional,
+  onDiscardAllProvisional,
   onSave,
   searchQuery = '',
   typeFilter = [],
@@ -129,6 +155,11 @@ export function BusinessContextForm({
   onSortChange,
   onSyncFromWebsite,
   isSyncing = false,
+  syncQuota,
+  currentPage = 1,
+  rowsPerPage = 25,
+  onPageChange,
+  onRowsPerPageChange,
 }: BusinessContextFormProps) {
   const [dialogOpen, setDialogOpen] = useState(false)
   const [selectedType, setSelectedType] = useState<EntryType | null>(null)
@@ -136,6 +167,7 @@ export function BusinessContextForm({
   const [isSaving, setIsSaving] = useState(false)
   const [sortBy, setSortBy] = useState<SortColumn>(externalSortBy || 'type')
   const [sortOrder, setSortOrder] = useState<SortOrder>(externalSortOrder || 'asc')
+  const [contentTypeTab, setContentTypeTab] = useState<'all' | EntryType>('all')
 
   // Sync external sort props
   useEffect(() => {
@@ -588,8 +620,12 @@ export function BusinessContextForm({
   // Create unified entries array (provisional items first, then regular items)
   const unifiedEntries = useMemo<UnifiedEntry[]>(() => {
     const entries: UnifiedEntry[] = []
+    const now = new Date()
     
     // Add provisional items first (they appear at the top)
+    // Use sync date if available, otherwise use current date
+    const syncDate = syncQuota?.lastSyncAt ? new Date(syncQuota.lastSyncAt) : now
+    
     provisionalProducts.forEach((product) => {
       entries.push({ 
         id: product._provisionalId || `provisional-product-${Math.random()}`, 
@@ -597,7 +633,8 @@ export function BusinessContextForm({
         data: product, 
         originalIndex: -1,
         isProvisional: true,
-        provisionalId: product._provisionalId
+        provisionalId: product._provisionalId,
+        dateAdded: syncDate
       })
     })
     
@@ -608,7 +645,8 @@ export function BusinessContextForm({
         data: study, 
         originalIndex: -1,
         isProvisional: true,
-        provisionalId: study._provisionalId
+        provisionalId: study._provisionalId,
+        dateAdded: syncDate
       })
     })
     
@@ -619,7 +657,8 @@ export function BusinessContextForm({
         data: metric, 
         originalIndex: -1,
         isProvisional: true,
-        provisionalId: metric._provisionalId
+        provisionalId: metric._provisionalId,
+        dateAdded: syncDate
       })
     })
     
@@ -630,7 +669,8 @@ export function BusinessContextForm({
         data: news, 
         originalIndex: -1,
         isProvisional: true,
-        provisionalId: news._provisionalId
+        provisionalId: news._provisionalId,
+        dateAdded: syncDate
       })
     })
     
@@ -641,36 +681,67 @@ export function BusinessContextForm({
         data: asset, 
         originalIndex: -1,
         isProvisional: true,
-        provisionalId: asset._provisionalId
+        provisionalId: asset._provisionalId,
+        dateAdded: syncDate
       })
     })
     
-    // Add regular items
+    // Add regular items (use current date as fallback for dateAdded)
     products.forEach((product, index) => {
-      entries.push({ id: `product-${index}`, type: 'product', data: product, originalIndex: index })
+      entries.push({ 
+        id: `product-${index}`, 
+        type: 'product', 
+        data: product, 
+        originalIndex: index,
+        dateAdded: now // For existing items, we don't have a creation date, so use current date
+      })
     })
     
     caseStudies.forEach((study, index) => {
-      entries.push({ id: `caseStudy-${index}`, type: 'caseStudy', data: study, originalIndex: index })
+      entries.push({ 
+        id: `caseStudy-${index}`, 
+        type: 'caseStudy', 
+        data: study, 
+        originalIndex: index,
+        dateAdded: now
+      })
     })
     
     metrics.forEach((metric, index) => {
-      entries.push({ id: `metric-${index}`, type: 'metric', data: metric, originalIndex: index })
+      entries.push({ 
+        id: `metric-${index}`, 
+        type: 'metric', 
+        data: metric, 
+        originalIndex: index,
+        dateAdded: now
+      })
     })
     
     recentNews.forEach((news, index) => {
-      entries.push({ id: `news-${index}`, type: 'news', data: news, originalIndex: index })
+      entries.push({ 
+        id: `news-${index}`, 
+        type: 'news', 
+        data: news, 
+        originalIndex: index,
+        dateAdded: now
+      })
     })
     
     contentAssets.forEach((asset, index) => {
-      entries.push({ id: `asset-${index}`, type: 'asset', data: asset, originalIndex: index })
+      entries.push({ 
+        id: `asset-${index}`, 
+        type: 'asset', 
+        data: asset, 
+        originalIndex: index,
+        dateAdded: now
+      })
     })
     
     return entries
-  }, [products, caseStudies, metrics, recentNews, contentAssets, provisionalProducts, provisionalCaseStudies, provisionalMetrics, provisionalNews, provisionalAssets])
+  }, [products, caseStudies, metrics, recentNews, contentAssets, provisionalProducts, provisionalCaseStudies, provisionalMetrics, provisionalNews, provisionalAssets, syncQuota])
 
   // Helper functions for filtering
-  const getTitle = (entry: UnifiedEntry) => {
+  const getTitle = (entry: UnifiedEntry): string => {
     switch (entry.type) {
       case 'product':
         return (entry.data as ProductService).name
@@ -682,10 +753,12 @@ export function BusinessContextForm({
         return (entry.data as RecentNews).headline
       case 'asset':
         return (entry.data as ContentAsset).title
+      default:
+        return ''
     }
   }
 
-  const getDescription = (entry: UnifiedEntry) => {
+  const getDescription = (entry: UnifiedEntry): string => {
     switch (entry.type) {
       case 'product':
         return (entry.data as ProductService).description
@@ -697,10 +770,12 @@ export function BusinessContextForm({
         return (entry.data as RecentNews).details
       case 'asset':
         return (entry.data as ContentAsset).summary
+      default:
+        return ''
     }
   }
 
-  const getAdditionalInfo = (entry: UnifiedEntry) => {
+  const getAdditionalInfo = (entry: UnifiedEntry): string => {
     switch (entry.type) {
       case 'product':
         const product = entry.data as ProductService
@@ -715,6 +790,8 @@ export function BusinessContextForm({
         return (entry.data as RecentNews).date || '-'
       case 'asset':
         return (entry.data as ContentAsset).type.charAt(0).toUpperCase() + (entry.data as ContentAsset).type.slice(1)
+      default:
+        return ''
     }
   }
 
@@ -722,7 +799,12 @@ export function BusinessContextForm({
   const filteredEntries = useMemo<UnifiedEntry[]>(() => {
     let filtered = unifiedEntries
 
-    // Type filter
+    // Content type tab filter (like status tabs in posts table)
+    if (contentTypeTab !== 'all') {
+      filtered = filtered.filter(entry => entry.type === contentTypeTab)
+    }
+
+    // Type filter (from dropdown)
     if (typeFilter.length > 0) {
       filtered = filtered.filter(entry => {
         const typeMap: Record<string, EntryType> = {
@@ -748,7 +830,20 @@ export function BusinessContextForm({
     }
 
     return filtered
-  }, [unifiedEntries, typeFilter, searchQuery])
+  }, [unifiedEntries, contentTypeTab, typeFilter, searchQuery])
+
+  // Calculate counts for each content type
+  const contentTypeStats = useMemo(() => {
+    const stats = {
+      all: unifiedEntries.length,
+      product: unifiedEntries.filter(e => e.type === 'product').length,
+      caseStudy: unifiedEntries.filter(e => e.type === 'caseStudy').length,
+      metric: unifiedEntries.filter(e => e.type === 'metric').length,
+      news: unifiedEntries.filter(e => e.type === 'news').length,
+      asset: unifiedEntries.filter(e => e.type === 'asset').length,
+    }
+    return stats
+  }, [unifiedEntries])
 
   // Sort entries
   const sortedEntries = useMemo(() => {
@@ -784,17 +879,29 @@ export function BusinessContextForm({
           bValue = (b.data as ContentAsset).title
         }
       } else if (sortBy === 'date') {
-        if (a.type === 'news') {
+        // Sort by dateAdded if available, otherwise fall back to news date
+        if (a.dateAdded) {
+          const aDate = typeof a.dateAdded === 'string' ? new Date(a.dateAdded) : a.dateAdded
+          aValue = aDate.getTime()
+        } else if (a.type === 'news') {
           aValue = (a.data as RecentNews).date || ''
         } else {
-          aValue = ''
+          aValue = 0
         }
         
-        if (b.type === 'news') {
+        if (b.dateAdded) {
+          const bDate = typeof b.dateAdded === 'string' ? new Date(b.dateAdded) : b.dateAdded
+          bValue = bDate.getTime()
+        } else if (b.type === 'news') {
           bValue = (b.data as RecentNews).date || ''
         } else {
-          bValue = ''
+          bValue = 0
         }
+      }
+      
+      // Handle numeric vs string comparison
+      if (typeof aValue === 'number' && typeof bValue === 'number') {
+        return sortOrder === 'asc' ? aValue - bValue : bValue - aValue
       }
       
       const comparison = String(aValue).localeCompare(String(bValue), undefined, { numeric: true, sensitivity: 'base' })
@@ -803,6 +910,77 @@ export function BusinessContextForm({
     
     return sorted
   }, [filteredEntries, sortBy, sortOrder])
+
+
+  // Pagination calculations
+  const totalPages = Math.ceil(sortedEntries.length / rowsPerPage)
+  const startIndex = (currentPage - 1) * rowsPerPage
+  const endIndex = startIndex + rowsPerPage
+  const paginatedEntries = sortedEntries.slice(startIndex, endIndex)
+
+  // Reset to page 1 when filters change
+  useEffect(() => {
+    if (onPageChange && currentPage !== 1) {
+      onPageChange(1)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [contentTypeTab, typeFilter, searchQuery, sortBy, sortOrder, rowsPerPage])
+
+  // Get provisional entries count
+  const provisionalEntriesCount = useMemo(() => {
+    return sortedEntries.filter(e => e.isProvisional).length
+  }, [sortedEntries])
+
+  // Handle bulk accept all provisional items
+  const handleAcceptAllProvisional = async () => {
+    if (!onAcceptAllProvisional || provisionalEntriesCount === 0) return
+    
+    const provisionalEntries = sortedEntries.filter(e => e.isProvisional && e.provisionalId)
+    
+    if (provisionalEntries.length === 0) return
+    
+    try {
+      // Use batch accept function to prevent duplicates
+      await onAcceptAllProvisional(
+        provisionalEntries.map(e => ({
+          type: e.type,
+          provisionalId: e.provisionalId!
+        }))
+      )
+    } catch (error) {
+      console.error('Error accepting all provisional items:', error)
+      toast.error('Failed to accept some items')
+    }
+  }
+
+  // Handle bulk reject all provisional items
+  const handleRejectAllProvisional = async () => {
+    if (!onDiscardAllProvisional || provisionalEntriesCount === 0) return
+    
+    const provisionalEntries = sortedEntries.filter(e => e.isProvisional && e.provisionalId)
+    
+    if (provisionalEntries.length === 0) return
+    
+    try {
+      // Use batch discard function
+      await onDiscardAllProvisional(
+        provisionalEntries.map(e => ({
+          type: e.type,
+          provisionalId: e.provisionalId!
+        }))
+      )
+    } catch (error) {
+      console.error('Error rejecting all provisional items:', error)
+      toast.error('Failed to reject some items')
+    }
+  }
+
+  // Helper to format date
+  const formatDateAdded = (dateAdded?: Date | string) => {
+    if (!dateAdded) return '-'
+    const date = typeof dateAdded === 'string' ? new Date(dateAdded) : dateAdded
+    return date.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })
+  }
 
   const handleSortChange = (column: SortColumn) => {
     const newOrder = sortBy === column && sortOrder === 'asc' ? 'desc' : 'asc'
@@ -833,10 +1011,12 @@ export function BusinessContextForm({
         return <Newspaper className="h-4 w-4 text-orange-600" />
       case 'asset':
         return <FileText className="h-4 w-4 text-indigo-600" />
+      default:
+        return null
     }
   }
 
-  const getTypeLabel = (type: EntryType) => {
+  const getTypeLabel = (type: EntryType): string => {
     switch (type) {
       case 'product':
         return 'Product/Service'
@@ -848,6 +1028,8 @@ export function BusinessContextForm({
         return 'News'
       case 'asset':
         return 'Content Asset'
+      default:
+        return ''
     }
   }
 
@@ -856,16 +1038,58 @@ export function BusinessContextForm({
       {/* Action Buttons */}
       <div className="flex items-center justify-between">
         {onSyncFromWebsite && (
-          <Button 
-            onClick={onSyncFromWebsite} 
-            disabled={isSyncing}
-            className="bg-palette-navy hover:bg-palette-navy/90 text-white font-semibold gap-2"
-          >
-            <RefreshCw className={`h-4 w-4 ${isSyncing ? 'animate-spin' : ''}`} />
-            {isSyncing ? 'Syncing...' : 'Sync from Website'}
-          </Button>
+          <div className="flex flex-col gap-1">
+            <Button 
+              onClick={onSyncFromWebsite} 
+              disabled={isSyncing || (syncQuota ? !syncQuota.canSync : false)}
+              className="bg-palette-navy hover:bg-palette-navy/90 text-white font-semibold gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+              title={syncQuota && !syncQuota.canSync 
+                ? `Sync limit reached. You've used ${syncQuota.used} of ${syncQuota.limit} sync${syncQuota.limit === 1 ? '' : 's'} this month.` 
+                : undefined}
+            >
+              <RefreshCw className={`h-4 w-4 ${isSyncing ? 'animate-spin' : ''}`} />
+              {isSyncing ? 'Syncing...' : 'Sync from Website'}
+            </Button>
+            {syncQuota && (
+              <div className="text-xs text-gray-500">
+                {syncQuota.canSync ? (
+                  <span>
+                    {syncQuota.remaining} sync{syncQuota.remaining === 1 ? '' : 's'} remaining this month
+                    {syncQuota.lastSyncAt && (
+                      <span className="ml-2">
+                        • Last synced: {new Date(syncQuota.lastSyncAt).toLocaleDateString()}
+                      </span>
+                    )}
+                  </span>
+                ) : (
+                  <span className="text-orange-600">
+                    Sync limit reached ({syncQuota.used}/{syncQuota.limit} used this month)
+                  </span>
+                )}
+              </div>
+            )}
+          </div>
         )}
-        <div className={onSyncFromWebsite ? '' : 'ml-auto'}>
+        <div className="flex items-center gap-2">
+          {provisionalEntriesCount > 0 && (
+            <>
+              <Button 
+                onClick={handleAcceptAllProvisional}
+                className="bg-green-600 hover:bg-green-700 text-white font-semibold gap-2"
+              >
+                <Check className="h-4 w-4" />
+                Accept All ({provisionalEntriesCount})
+              </Button>
+              <Button 
+                onClick={handleRejectAllProvisional}
+                variant="outline"
+                className="border-red-300 text-red-600 hover:bg-red-50 font-semibold gap-2"
+              >
+                <X className="h-4 w-4" />
+                Reject All ({provisionalEntriesCount})
+              </Button>
+            </>
+          )}
           <Button 
             onClick={handleOpenAddDialog} 
             className="bg-palette-navy hover:bg-palette-navy/90 text-white font-semibold gap-2"
@@ -877,224 +1101,446 @@ export function BusinessContextForm({
       </div>
 
       {/* Unified Table */}
-      {sortedEntries.length > 0 ? (
-        <Card className="border-gray-200 bg-white shadow-sm overflow-hidden">
-          <CardContent className="p-0">
-            <Table>
-              <TableHeader>
-                <TableRow className="border-b border-gray-200 bg-gradient-to-r from-gray-50 to-gray-50/80">
-                  <TableHead 
-                    className="w-[180px] px-5 py-3 cursor-pointer hover:bg-gray-100/70 transition-all duration-200 select-none font-semibold text-gray-700 text-xs uppercase tracking-wider"
-                    onClick={(e) => {
-                      // Don't trigger sort when clicking on filter icon
-                      if ((e.target as HTMLElement).closest('.filter-popover')) return
-                      handleSortChange('type')
-                    }}
-                  >
-                    <div className="flex items-center justify-between w-full">
-                      <div className="flex items-center gap-2 cursor-pointer hover:bg-gray-100/70 transition-all duration-200 select-none px-2 py-1 rounded -mx-2 -my-1" onClick={() => handleSortChange('type')}>
-                        <span>Object Type</span>
-                        {getSortIcon('type')}
-                      </div>
-                      {onTypeFilterChange && (
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              className="h-6 w-6 p-0 hover:bg-gray-200"
-                            >
-                              <Filter className={cn("h-3.5 w-3.5", typeFilter.length > 0 && "text-palette-navy")} />
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent 
-                            align="end" 
-                            className={cn(
-                              "bg-white border-gray-300 min-w-[200px]",
-                              "shadow-lg shadow-palette-navy/5"
-                            )}
+      {unifiedEntries.length > 0 ? (
+        <>
+          <Card className="border-gray-200 bg-white shadow-sm overflow-hidden">
+            <CardContent className="p-0">
+              <Table>
+                <TableHeader>
+                  {/* Content Type Tabs Row */}
+                  <TableRow className="border-b border-gray-200 bg-gradient-to-r from-gray-50 to-gray-50/80">
+                    <TableHead colSpan={6} className="px-5 py-3">
+                      <Tabs value={contentTypeTab} onValueChange={(value) => setContentTypeTab(value as 'all' | EntryType)}>
+                        <TabsList className="bg-transparent border-0 w-full md:w-auto h-auto p-1">
+                          <TabsTrigger 
+                            value="all" 
+                            className="data-[state=active]:bg-palette-navy data-[state=active]:text-white data-[state=active]:shadow-md data-[state=active]:font-semibold text-gray-600 hover:text-gray-800 hover:bg-gray-200/50 transition-colors"
                           >
-                            <DropdownMenuItem
-                              onClick={(e) => {
-                                e.preventDefault()
-                                onTypeFilterChange([])
-                              }}
+                            All ({contentTypeStats.all})
+                          </TabsTrigger>
+                          <TabsTrigger 
+                            value="product" 
+                            className="data-[state=active]:bg-palette-navy data-[state=active]:text-white data-[state=active]:shadow-md data-[state=active]:font-semibold text-gray-600 hover:text-gray-800 hover:bg-gray-200/50 transition-colors"
+                          >
+                            <div className="flex items-center gap-2">
+                              {getTypeIcon('product')}
+                              <span>Product/Service ({contentTypeStats.product})</span>
+                            </div>
+                          </TabsTrigger>
+                          <TabsTrigger 
+                            value="caseStudy" 
+                            className="data-[state=active]:bg-palette-navy data-[state=active]:text-white data-[state=active]:shadow-md data-[state=active]:font-semibold text-gray-600 hover:text-gray-800 hover:bg-gray-200/50 transition-colors"
+                          >
+                            <div className="flex items-center gap-2">
+                              {getTypeIcon('caseStudy')}
+                              <span>Case Study ({contentTypeStats.caseStudy})</span>
+                            </div>
+                          </TabsTrigger>
+                          <TabsTrigger 
+                            value="metric" 
+                            className="data-[state=active]:bg-palette-navy data-[state=active]:text-white data-[state=active]:shadow-md data-[state=active]:font-semibold text-gray-600 hover:text-gray-800 hover:bg-gray-200/50 transition-colors"
+                          >
+                            <div className="flex items-center gap-2">
+                              {getTypeIcon('metric')}
+                              <span>Metric ({contentTypeStats.metric})</span>
+                            </div>
+                          </TabsTrigger>
+                          <TabsTrigger 
+                            value="news" 
+                            className="data-[state=active]:bg-palette-navy data-[state=active]:text-white data-[state=active]:shadow-md data-[state=active]:font-semibold text-gray-600 hover:text-gray-800 hover:bg-gray-200/50 transition-colors"
+                          >
+                            <div className="flex items-center gap-2">
+                              {getTypeIcon('news')}
+                              <span>News ({contentTypeStats.news})</span>
+                            </div>
+                          </TabsTrigger>
+                          <TabsTrigger 
+                            value="asset" 
+                            className="data-[state=active]:bg-palette-navy data-[state=active]:text-white data-[state=active]:shadow-md data-[state=active]:font-semibold text-gray-600 hover:text-gray-800 hover:bg-gray-200/50 transition-colors"
+                          >
+                            <div className="flex items-center gap-2">
+                              {getTypeIcon('asset')}
+                              <span>Content Asset ({contentTypeStats.asset})</span>
+                            </div>
+                          </TabsTrigger>
+                        </TabsList>
+                      </Tabs>
+                    </TableHead>
+                  </TableRow>
+
+                  {/* Column Headers Row */}
+                  <TableRow className="border-b border-gray-200 bg-gradient-to-r from-gray-50 to-gray-50/80">
+                    <TableHead 
+                      className="w-[180px] px-5 py-3 cursor-pointer hover:bg-gray-100/70 transition-all duration-200 select-none font-semibold text-gray-700 text-xs uppercase tracking-wider"
+                      onClick={(e) => {
+                        // Don't trigger sort when clicking on filter icon
+                        if ((e.target as HTMLElement).closest('.filter-popover')) return
+                        handleSortChange('type')
+                      }}
+                    >
+                      <div className="flex items-center justify-between w-full">
+                        <div className="flex items-center gap-2 cursor-pointer hover:bg-gray-100/70 transition-all duration-200 select-none px-2 py-1 rounded -mx-2 -my-1" onClick={() => handleSortChange('type')}>
+                          <span>Object Type</span>
+                          {getSortIcon('type')}
+                        </div>
+                        {onTypeFilterChange && (
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="h-6 w-6 p-0 hover:bg-gray-200"
+                              >
+                                <Filter className={cn("h-3.5 w-3.5", typeFilter.length > 0 && "text-palette-navy")} />
+                              </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent 
+                              align="end" 
                               className={cn(
-                                "cursor-pointer flex items-center justify-between px-3 py-2",
-                                "hover:bg-white/50 transition-colors",
-                                typeFilter.length === 0 && "bg-palette-gold/10"
+                                "bg-white border-gray-300 min-w-[200px]",
+                                "shadow-lg shadow-palette-navy/5"
                               )}
                             >
-                              <span className="text-sm font-medium">All Types</span>
-                              {typeFilter.length === 0 && (
-                                <Check className="h-4 w-4 text-palette-navy" />
-                              )}
-                            </DropdownMenuItem>
-                            {[
-                              { value: 'product', label: 'Product/Service' },
-                              { value: 'caseStudy', label: 'Case Study' },
-                              { value: 'metric', label: 'Metric' },
-                              { value: 'news', label: 'News' },
-                              { value: 'asset', label: 'Content Asset' },
-                            ].map((option) => {
-                              const isSelected = typeFilter.includes(option.value)
-                              return (
-                                <DropdownMenuItem
-                                  key={option.value}
+                              <DropdownMenuItem
+                                onClick={(e) => {
+                                  e.preventDefault()
+                                  onTypeFilterChange([])
+                                }}
+                                className={cn(
+                                  "cursor-pointer flex items-center justify-between px-3 py-2",
+                                  "hover:bg-white/50 transition-colors",
+                                  typeFilter.length === 0 && "bg-palette-gold/10"
+                                )}
+                              >
+                                <span className="text-sm font-medium">All Types</span>
+                                {typeFilter.length === 0 && (
+                                  <Check className="h-4 w-4 text-palette-navy" />
+                                )}
+                              </DropdownMenuItem>
+                              {[
+                                { value: 'product', label: 'Product/Service' },
+                                { value: 'caseStudy', label: 'Case Study' },
+                                { value: 'metric', label: 'Metric' },
+                                { value: 'news', label: 'News' },
+                                { value: 'asset', label: 'Content Asset' },
+                              ].map((option) => {
+                                const isSelected = typeFilter.includes(option.value)
+                                return (
+                                  <DropdownMenuItem
+                                    key={option.value}
+                                    onClick={(e) => {
+                                      e.preventDefault()
+                                      if (isSelected) {
+                                        onTypeFilterChange(typeFilter.filter(t => t !== option.value))
+                                      } else {
+                                        onTypeFilterChange([...typeFilter, option.value])
+                                      }
+                                    }}
+                                    className={cn(
+                                      "cursor-pointer flex items-center justify-between px-3 py-2",
+                                      "hover:bg-white/50 transition-colors",
+                                      isSelected && "bg-palette-gold/10"
+                                    )}
+                                  >
+                                    <span className="text-sm font-medium">{option.label}</span>
+                                    {isSelected && (
+                                      <Check className="h-4 w-4 text-palette-navy" />
+                                    )}
+                                  </DropdownMenuItem>
+                                )
+                              })}
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        )}
+                      </div>
+                    </TableHead>
+                    <TableHead 
+                      className="px-5 py-3 cursor-pointer hover:bg-gray-100/70 transition-all duration-200 select-none font-semibold text-gray-700 text-xs uppercase tracking-wider"
+                      onClick={() => handleSortChange('title')}
+                    >
+                      <div className="flex items-center gap-2">
+                        <span>Title</span>
+                        {getSortIcon('title')}
+                      </div>
+                    </TableHead>
+                    <TableHead className="px-5 py-3 font-semibold text-gray-700 text-xs uppercase tracking-wider">Description</TableHead>
+                    <TableHead 
+                      className="w-[200px] px-5 py-3 cursor-pointer hover:bg-gray-100/70 transition-all duration-200 select-none font-semibold text-gray-700 text-xs uppercase tracking-wider"
+                      onClick={() => handleSortChange('date')}
+                    >
+                      <div className="flex items-center gap-2">
+                        <span>Additional Info</span>
+                        {getSortIcon('date')}
+                      </div>
+                    </TableHead>
+                    <TableHead 
+                      className="w-[150px] px-5 py-3 cursor-pointer hover:bg-gray-100/70 transition-all duration-200 select-none font-semibold text-gray-700 text-xs uppercase tracking-wider"
+                      onClick={() => handleSortChange('date')}
+                    >
+                      <div className="flex items-center gap-2">
+                        <span>Date Added</span>
+                        {getSortIcon('date')}
+                      </div>
+                    </TableHead>
+                    <TableHead className="w-[150px] px-5 py-3 font-semibold text-gray-700 text-xs uppercase tracking-wider text-right">Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {paginatedEntries.length > 0 ? (
+                    paginatedEntries.map((entry) => (
+                      <TableRow 
+                        key={entry.id}
+                        className={`border-b border-gray-100 hover:bg-gradient-to-r hover:from-blue-50/30 hover:to-purple-50/20 transition-all duration-200 group ${
+                          entry.isProvisional ? 'bg-yellow-50/50 border-yellow-200' : ''
+                        }`}
+                      >
+                        <TableCell className="px-5 py-2.5">
+                          <div className="flex items-center gap-2">
+                            {getTypeIcon(entry.type)}
+                            <span className="text-sm font-medium text-gray-700">{getTypeLabel(entry.type)}</span>
+                          </div>
+                        </TableCell>
+                        <TableCell className="px-5 py-2.5">
+                          <div className="text-sm font-medium text-gray-900">
+                            {getTitle(entry)}
+                          </div>
+                        </TableCell>
+                        <TableCell className="px-5 py-2.5">
+                          <div className="text-sm text-gray-700 line-clamp-2 max-w-[400px]">
+                            {getDescription(entry) || (
+                              <span className="text-gray-400 italic">No description</span>
+                            )}
+                          </div>
+                        </TableCell>
+                        <TableCell className="px-5 py-2.5">
+                          <div className="text-sm text-gray-600">
+                            {getAdditionalInfo(entry) || '-'}
+                          </div>
+                        </TableCell>
+                        <TableCell className="px-5 py-2.5">
+                          <div className="text-sm text-gray-600">
+                            {formatDateAdded(entry.dateAdded)}
+                          </div>
+                        </TableCell>
+                        <TableCell className="px-5 py-2.5" onClick={(e) => e.stopPropagation()}>
+                          <div className="flex items-center justify-end gap-1.5">
+                            {entry.isProvisional ? (
+                              // Provisional items: show accept/discard buttons
+                              <>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  className="h-9 w-9 p-0 bg-red-50 hover:bg-red-100 text-red-600 hover:text-red-700 rounded-md border-2 border-red-200 hover:border-red-300 transition-all"
                                   onClick={(e) => {
-                                    e.preventDefault()
-                                    if (isSelected) {
-                                      onTypeFilterChange(typeFilter.filter(t => t !== option.value))
-                                    } else {
-                                      onTypeFilterChange([...typeFilter, option.value])
+                                    e.stopPropagation()
+                                    if (entry.provisionalId && onDiscardProvisional) {
+                                      onDiscardProvisional(entry.type, entry.provisionalId)
                                     }
                                   }}
-                                  className={cn(
-                                    "cursor-pointer flex items-center justify-between px-3 py-2",
-                                    "hover:bg-white/50 transition-colors",
-                                    isSelected && "bg-palette-gold/10"
-                                  )}
+                                  title="Discard"
                                 >
-                                  <span className="text-sm font-medium">{option.label}</span>
-                                  {isSelected && (
-                                    <Check className="h-4 w-4 text-palette-navy" />
-                                  )}
-                                </DropdownMenuItem>
-                              )
-                            })}
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      )}
-                    </div>
-                  </TableHead>
-                  <TableHead 
-                    className="px-5 py-3 cursor-pointer hover:bg-gray-100/70 transition-all duration-200 select-none font-semibold text-gray-700 text-xs uppercase tracking-wider"
-                    onClick={() => handleSortChange('title')}
-                  >
-                    <div className="flex items-center gap-2">
-                      <span>Title</span>
-                      {getSortIcon('title')}
-                    </div>
-                  </TableHead>
-                  <TableHead className="px-5 py-3 font-semibold text-gray-700 text-xs uppercase tracking-wider">Description</TableHead>
-                  <TableHead 
-                    className="w-[200px] px-5 py-3 cursor-pointer hover:bg-gray-100/70 transition-all duration-200 select-none font-semibold text-gray-700 text-xs uppercase tracking-wider"
-                    onClick={() => handleSortChange('date')}
-                  >
-                    <div className="flex items-center gap-2">
-                      <span>Additional Info</span>
-                      {getSortIcon('date')}
-                    </div>
-                  </TableHead>
-                  <TableHead className="w-[150px] px-5 py-3 font-semibold text-gray-700 text-xs uppercase tracking-wider text-right">Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {sortedEntries.map((entry) => (
-                  <TableRow 
-                    key={entry.id}
-                    className={`border-b border-gray-100 hover:bg-gradient-to-r hover:from-blue-50/30 hover:to-purple-50/20 transition-all duration-200 group ${
-                      entry.isProvisional ? 'bg-yellow-50/50 border-yellow-200' : ''
-                    }`}
-                  >
-                    <TableCell className="px-5 py-2.5">
-                      <div className="flex items-center gap-2">
-                        {getTypeIcon(entry.type)}
-                        <span className="text-sm font-medium text-gray-700">{getTypeLabel(entry.type)}</span>
-                      </div>
-                    </TableCell>
-                    <TableCell className="px-5 py-2.5">
-                      <div className="text-sm font-medium text-gray-900">
-                        {getTitle(entry)}
-                      </div>
-                    </TableCell>
-                    <TableCell className="px-5 py-2.5">
-                      <div className="text-sm text-gray-700 line-clamp-2 max-w-[400px]">
-                        {getDescription(entry) || (
-                          <span className="text-gray-400 italic">No description</span>
-                        )}
-                      </div>
-                    </TableCell>
-                    <TableCell className="px-5 py-2.5">
-                      <div className="text-sm text-gray-600">
-                        {getAdditionalInfo(entry) || '-'}
-                      </div>
-                    </TableCell>
-                    <TableCell className="px-5 py-2.5" onClick={(e) => e.stopPropagation()}>
-                      <div className="flex items-center justify-end gap-1.5">
-                        {entry.isProvisional ? (
-                          // Provisional items: show accept/discard buttons
-                          <>
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              className="h-9 w-9 p-0 bg-red-50 hover:bg-red-100 text-red-600 hover:text-red-700 rounded-md border-2 border-red-200 hover:border-red-300 transition-all"
-                              onClick={(e) => {
-                                e.stopPropagation()
-                                if (entry.provisionalId && onDiscardProvisional) {
-                                  onDiscardProvisional(entry.type, entry.provisionalId)
-                                }
-                              }}
-                              title="Discard"
-                            >
-                              <X className="h-5 w-5" />
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              className="h-9 w-9 p-0 bg-green-50 hover:bg-green-100 text-green-600 hover:text-green-700 rounded-md border-2 border-green-200 hover:border-green-300 transition-all"
-                              onClick={(e) => {
-                                e.stopPropagation()
-                                if (entry.provisionalId && onAcceptProvisional) {
-                                  onAcceptProvisional(entry.type, entry.provisionalId)
-                                }
-                              }}
-                              title="Accept and Add"
-                            >
-                              <Check className="h-5 w-5" />
-                            </Button>
-                          </>
-                        ) : (
-                          // Regular items: show edit/delete buttons
-                          <>
-                            {entry.originalIndex >= 0 && (
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-purple-50 hover:text-purple-600 rounded-md"
-                                onClick={(e) => {
-                                  e.stopPropagation()
-                                  handleOpenEditDialog(entry.type, entry.originalIndex)
-                                }}
-                                title="Edit Entry"
-                              >
-                                <Edit className="h-4 w-4" />
-                              </Button>
+                                  <X className="h-5 w-5" />
+                                </Button>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  className="h-9 w-9 p-0 bg-green-50 hover:bg-green-100 text-green-600 hover:text-green-700 rounded-md border-2 border-green-200 hover:border-green-300 transition-all"
+                                  onClick={(e) => {
+                                    e.stopPropagation()
+                                    if (entry.provisionalId && onAcceptProvisional) {
+                                      onAcceptProvisional(entry.type, entry.provisionalId)
+                                    }
+                                  }}
+                                  title="Accept and Add"
+                                >
+                                  <Check className="h-5 w-5" />
+                                </Button>
+                              </>
+                            ) : (
+                              // Regular items: show edit/delete buttons
+                              <>
+                                {entry.originalIndex >= 0 && (
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-purple-50 hover:text-purple-600 rounded-md"
+                                    onClick={(e) => {
+                                      e.stopPropagation()
+                                      handleOpenEditDialog(entry.type, entry.originalIndex)
+                                    }}
+                                    title="Edit Entry"
+                                  >
+                                    <Edit className="h-4 w-4" />
+                                  </Button>
+                                )}
+                                {entry.originalIndex >= 0 && (
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-red-50 hover:text-red-600 rounded-md"
+                                    onClick={(e) => {
+                                      e.stopPropagation()
+                                      handleDelete(entry.type, entry.originalIndex)
+                                    }}
+                                    title="Delete Entry"
+                                  >
+                                    <Trash2 className="h-4 w-4" />
+                                  </Button>
+                                )}
+                              </>
                             )}
-                            {entry.originalIndex >= 0 && (
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-red-50 hover:text-red-600 rounded-md"
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    ))
+                  ) : (
+                    <TableRow>
+                      <TableCell colSpan={6} className="px-5 py-12 text-center">
+                        <div className="flex flex-col items-center justify-center gap-2">
+                          <Package className="h-12 w-12 text-gray-300" />
+                          <p className="text-sm font-medium text-gray-700">No entries match your filters</p>
+                          <p className="text-xs text-gray-500">Try adjusting your filters to find what you&apos;re looking for</p>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  )}
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
+
+          {/* Pagination */}
+          {sortedEntries.length > 0 && (
+            <div className="mt-6 flex items-center justify-between gap-4">
+              <div className="flex items-center gap-4">
+                <div className="text-sm text-gray-700 font-medium whitespace-nowrap">
+                  Showing <span className="text-palette-navy font-semibold">{startIndex + 1}</span> to <span className="text-palette-navy font-semibold">{Math.min(endIndex, sortedEntries.length)}</span> of <span className="text-palette-navy font-semibold">{sortedEntries.length}</span> {sortedEntries.length === 1 ? 'entry' : 'entries'}
+                </div>
+                {onRowsPerPageChange && (
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm text-gray-600 whitespace-nowrap">Rows per page:</span>
+                    <Select value={rowsPerPage.toString()} onValueChange={(value) => onRowsPerPageChange(Number(value))}>
+                      <SelectTrigger className="w-20 h-8 text-sm border-gray-300 hover:border-gray-400 transition-colors">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="25">25</SelectItem>
+                        <SelectItem value="50">50</SelectItem>
+                        <SelectItem value="100">100</SelectItem>
+                        <SelectItem value="200">200</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                )}
+              </div>
+              {totalPages > 1 && onPageChange && (
+                <div className="flex items-center">
+                  <Pagination>
+                    <PaginationContent>
+                      <PaginationItem>
+                        <PaginationPrevious
+                          href="#"
+                          onClick={(e) => {
+                            e.preventDefault()
+                            if (currentPage > 1) onPageChange(currentPage - 1)
+                          }}
+                          className={currentPage === 1 ? 'pointer-events-none opacity-50' : 'cursor-pointer'}
+                        />
+                      </PaginationItem>
+                      
+                      {(() => {
+                        const pages: (number | 'ellipsis')[] = []
+                        
+                        // Always show first page
+                        pages.push(1)
+                        
+                        // Add ellipsis if there's a gap after page 1
+                        if (currentPage > 3) {
+                          pages.push('ellipsis')
+                        }
+                        
+                        // Add pages around current page
+                        for (let i = Math.max(2, currentPage - 1); i <= Math.min(totalPages - 1, currentPage + 1); i++) {
+                          if (i !== 1 && i !== totalPages) {
+                            pages.push(i)
+                          }
+                        }
+                        
+                        // Add ellipsis if there's a gap before last page
+                        if (currentPage < totalPages - 2) {
+                          pages.push('ellipsis')
+                        }
+                        
+                        // Always show last page (if more than 1 page)
+                        if (totalPages > 1) {
+                          pages.push(totalPages)
+                        }
+                        
+                        // Remove duplicates
+                        const uniquePages: (number | 'ellipsis')[] = []
+                        let lastWasEllipsis = false
+                        pages.forEach((page) => {
+                          if (page === 'ellipsis') {
+                            if (!lastWasEllipsis) {
+                              uniquePages.push('ellipsis')
+                              lastWasEllipsis = true
+                            }
+                          } else {
+                            if (!uniquePages.includes(page)) {
+                              uniquePages.push(page)
+                              lastWasEllipsis = false
+                            }
+                          }
+                        })
+                        
+                        return uniquePages.map((page, idx) => {
+                          if (page === 'ellipsis') {
+                            return (
+                              <PaginationItem key={`ellipsis-${idx}`}>
+                                <PaginationEllipsis />
+                              </PaginationItem>
+                            )
+                          }
+                          return (
+                            <PaginationItem key={page}>
+                              <PaginationLink
+                                href="#"
                                 onClick={(e) => {
-                                  e.stopPropagation()
-                                  handleDelete(entry.type, entry.originalIndex)
+                                  e.preventDefault()
+                                  onPageChange(page)
                                 }}
-                                title="Delete Entry"
+                                isActive={currentPage === page}
+                                className={cn(
+                                  "cursor-pointer",
+                                  currentPage === page 
+                                    ? "bg-palette-navy text-white border-0 shadow-sm hover:bg-palette-navy/90 font-semibold" 
+                                    : "hover:bg-gray-100"
+                                )}
                               >
-                                <Trash2 className="h-4 w-4" />
-                              </Button>
-                            )}
-                          </>
-                        )}
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
+                                {page}
+                              </PaginationLink>
+                            </PaginationItem>
+                          )
+                        })
+                      })()}
+                      
+                      <PaginationItem>
+                        <PaginationNext
+                          href="#"
+                          onClick={(e) => {
+                            e.preventDefault()
+                            if (currentPage < totalPages) onPageChange(currentPage + 1)
+                          }}
+                          className={currentPage === totalPages ? 'pointer-events-none opacity-50' : 'cursor-pointer'}
+                        />
+                      </PaginationItem>
+                    </PaginationContent>
+                  </Pagination>
+                </div>
+              )}
+            </div>
+          )}
+        </>
       ) : (
         /* Empty State */
         <div className="bg-white border border-gray-200 rounded-xl p-12 text-center">
