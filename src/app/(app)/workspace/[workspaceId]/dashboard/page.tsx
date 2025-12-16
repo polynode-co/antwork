@@ -37,6 +37,7 @@ import {
   calculateTargetAudienceCompletion, 
   calculateContentGuidelinesCompletion 
 } from '@/lib/brand-dna-completion'
+import { BrandDnaModal } from '@/components/forms/brand-dna/brand-dna-modal'
 
 // Module-level cache to prevent duplicate API calls across component remounts (React Strict Mode / HMR)
 const mediaFetchCache = new Map<string, { data: { count: number; images: number; videos: number }; timestamp: number }>()
@@ -88,6 +89,7 @@ export default function WorkspaceDashboard() {
   const params = useParams()
   const workspaceId = params.workspaceId as string
   const [hasPendingInvitations, setHasPendingInvitations] = useState<boolean>(false)
+  const [brandDnaModalOpen, setBrandDnaModalOpen] = useState(false)
   
   // Knowledge Base data
   const [knowledgeBaseData, setKnowledgeBaseData] = useState<{
@@ -469,7 +471,8 @@ export default function WorkspaceDashboard() {
   if (!currentWorkspace) return null
 
   return (
-    <div className="flex-1 overflow-auto p-4 sm:p-6 bg-white relative">
+    <>
+      <div className="flex-1 overflow-auto p-4 sm:p-6 bg-white relative">
       {/* Decorative Background Elements */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
         {/* Scattered Ants Decoration - Hidden on mobile */}
@@ -706,10 +709,10 @@ export default function WorkspaceDashboard() {
                       <div className={`space-y-3 ${hasPendingInvitations ? 'pt-4 border-t border-gray-200' : ''}`}>
                         <div className="text-sm font-medium text-gray-700 mb-2">Complete Brand Profile</div>
                         {incompleteBrandDnaSections.map((section) => (
-                          <Link
+                          <button
                             key={section.name}
-                            href={`/workspace/${workspaceId}/brand-dna`}
-                            className="flex items-center justify-between p-3 rounded-lg border border-gray-200 hover:bg-gray-50 hover:border-gray-300 transition-colors group"
+                            onClick={() => setBrandDnaModalOpen(true)}
+                            className="flex items-center justify-between p-3 rounded-lg border border-gray-200 hover:bg-gray-50 hover:border-gray-300 transition-colors group w-full text-left"
                           >
                             <div className="flex items-center gap-3">
                               {section.icon}
@@ -719,7 +722,7 @@ export default function WorkspaceDashboard() {
                               </div>
                             </div>
                             <ArrowRight className="h-4 w-4 text-gray-400 group-hover:text-gray-600 transition-colors" />
-                          </Link>
+                          </button>
                         ))}
                       </div>
                     )}
@@ -727,7 +730,16 @@ export default function WorkspaceDashboard() {
                 </Card>
               </div>
             </div>
-    </div>
+      </div>
+
+      {/* Brand DNA Modal */}
+      {currentWorkspace && (
+        <BrandDnaModal
+          open={brandDnaModalOpen}
+          onOpenChange={setBrandDnaModalOpen}
+        />
+      )}
+    </>
   )
 }
 

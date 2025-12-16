@@ -56,6 +56,13 @@ interface ComposeSidebarProps {
   canSelectPlatform?: (platform: string) => { canSelect: boolean; reason?: string }
   hasPlatformTexts?: boolean
   platformTexts?: Record<string, string>
+  isContentValid?: boolean
+  // Review mode props
+  reviewDecision?: 'approve' | 'draft' | 'discard' | null
+  onApprove?: () => void
+  onMarkAsDraft?: () => void
+  onDiscard?: () => void
+  onClearDecision?: () => void
 }
 
 export function ComposeSidebar({
@@ -70,10 +77,8 @@ export function ComposeSidebar({
   previewTheme,
   onPreviewThemeChange,
   textSuggestions,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  composeMode: _composeMode,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  onComposeModeChange: _onComposeModeChange,
+  composeMode,
+  onComposeModeChange,
   publishMode = 'now',
   scheduledDate,
   scheduledTime,
@@ -96,20 +101,24 @@ export function ComposeSidebar({
   onDateTimeUpdateForPost,
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   onPlatformSelect: _onPlatformSelect,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  onPlatformRemove: _onPlatformRemove,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  onPlatformAdd: _onPlatformAdd,
+  onPlatformRemove,
+  onPlatformAdd,
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   showAvailablePlatforms: _showAvailablePlatforms = false,
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   onToggleAvailablePlatforms: _onToggleAvailablePlatforms,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  canSelectPlatform: _canSelectPlatform,
+  canSelectPlatform,
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   hasPlatformTexts: _hasPlatformTexts = false,
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   platformTexts: _platformTexts,
+  isContentValid = true,
+  // Review mode props
+  reviewDecision,
+  onApprove,
+  onMarkAsDraft,
+  onDiscard,
+  onClearDecision,
 }: ComposeSidebarProps) {
   // Build preview text from suggestions if available
   const postId = post?.id || draftPost?.id || 'draft-preview'
@@ -141,14 +150,20 @@ export function ComposeSidebar({
       }
 
   return (
-    <div className="w-[448px] border-l border-gray-300 bg-white flex flex-col h-screen overflow-hidden fixed top-0 right-0">
-      <Tabs defaultValue="preview" className="flex flex-col h-full w-full overflow-hidden">
-        <div className="border-b border-gray-300 px-4 pt-4 flex-shrink-0 overflow-hidden">
-          <TabsList className="w-full bg-gray-100 flex">
-            <TabsTrigger value="preview" className="flex-1 overflow-hidden">
+    <div className="w-[448px] border-l border-gray-200 bg-white flex flex-col h-screen overflow-hidden fixed top-0 right-0">
+      <Tabs defaultValue="schedule" className="flex flex-col h-full w-full overflow-hidden">
+        <div className="border-b border-gray-200 px-6 pt-6 pb-4 flex-shrink-0 overflow-hidden">
+          <TabsList className="w-full bg-gray-50 border border-gray-200 rounded-lg p-1 flex h-11">
+            <TabsTrigger 
+              value="preview" 
+              className="flex-1 rounded-md px-4 py-2 text-sm font-semibold transition-all data-[state=active]:bg-white data-[state=active]:text-gray-900 data-[state=active]:shadow-sm data-[state=inactive]:text-gray-600 hover:text-gray-900"
+            >
               <span className="truncate">Preview</span>
             </TabsTrigger>
-            <TabsTrigger value="schedule" className="flex-1 overflow-hidden">
+            <TabsTrigger 
+              value="schedule" 
+              className="flex-1 rounded-md px-4 py-2 text-sm font-semibold transition-all data-[state=active]:bg-white data-[state=active]:text-gray-900 data-[state=active]:shadow-sm data-[state=inactive]:text-gray-600 hover:text-gray-900"
+            >
               <span className="truncate">Schedule</span>
             </TabsTrigger>
           </TabsList>
@@ -166,14 +181,15 @@ export function ComposeSidebar({
                   onThemeChange={onPreviewThemeChange}
                   isVisible={true}
                   onToggleVisibility={() => {}}
+                  hideCollapseButton={true}
                 />
               </div>
             </div>
           )}
         </TabsContent>
         
-        <TabsContent value="schedule" className="flex-1 overflow-y-auto overflow-x-hidden m-0 mt-0 pl-4 pr-6 py-4">
-          <div className="flex flex-col gap-4 w-full min-w-0">
+        <TabsContent value="schedule" className="flex-1 overflow-y-auto overflow-x-hidden m-0 mt-0 pl-4 pr-6 py-6">
+          <div className="flex flex-col gap-6 w-full min-w-0">
             <ComposeActions
               mode={mode}
               publishMode={publishMode}
@@ -199,6 +215,19 @@ export function ComposeSidebar({
                 : onDateTimeUpdate
               }
               isLoadingDrafts={isLoadingDrafts}
+              composeMode={composeMode}
+              onComposeModeChange={onComposeModeChange}
+              socialAccounts={socialAccounts}
+              editPlatforms={editPlatforms}
+              onPlatformAdd={onPlatformAdd}
+              onPlatformRemove={onPlatformRemove}
+              canSelectPlatform={canSelectPlatform}
+              isContentValid={isContentValid}
+              reviewDecision={reviewDecision}
+              onApprove={onApprove}
+              onMarkAsDraft={onMarkAsDraft}
+              onDiscard={onDiscard}
+              onClearDecision={onClearDecision}
             />
           </div>
         </TabsContent>

@@ -6,13 +6,13 @@ import { useWorkspace } from '@/contexts/workspace-context'
 import { useAuth } from '@/components/auth/auth-context'
 import { ArrowLeft, Calendar, CalendarDays, Repeat, FileText, Clock, CheckCircle2, AlertCircle, Target, Sparkles, Edit, Trash2, MoreVertical } from 'lucide-react'
 import Image from 'next/image'
-import { FiltersSearch } from '@/components/ui/filters-search'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { PostPreviewDialog } from '@/components/posts/previews/post-preview-dialog'
+import { MobilePreviewDialog } from '@/components/posts/previews/mobile-preview-dialog'
 import { PostsTableView } from '@/components/posts/tables/posts-table-view'
 import { BrandedLoading } from '@/components/ui/branded-loading'
 import { 
@@ -41,6 +41,8 @@ import {
 } from '@/components/ui/dropdown-menu'
 
 import { getCampaignStatus } from '@/lib/campaign-status'
+import { useActiveCampaignJob } from '@/hooks/use-active-campaign-job'
+import { CampaignGenerationOverlay } from '@/components/ui/campaign-generation-overlay'
 
 export default function CampaignDetailsPage() {
   const params = useParams()
@@ -61,10 +63,15 @@ export default function CampaignDetailsPage() {
   const { user } = useAuth()
   const { socialAccounts } = useSocialAccounts()
   const [selectedPost, setSelectedPost] = React.useState<ScheduledPost | null>(null)
+  const [mobilePreviewPost, setMobilePreviewPost] = React.useState<ScheduledPost | null>(null)
+  const [mobilePreviewPlatform, setMobilePreviewPlatform] = React.useState<string | null>(null)
+  const [mobilePreviewAccount, setMobilePreviewAccount] = React.useState<SocialAccount | null>(null)
+  const [mobilePreviewPlatformAccounts, setMobilePreviewPlatformAccounts] = React.useState<Array<{ platform: string; account: SocialAccount | null }> | null>(null)
   const [postToDelete, setPostToDelete] = React.useState<ScheduledPost | null>(null)
   const [showDeleteConfirmation, setShowDeleteConfirmation] = React.useState(false)
   const [isDeleting, setIsDeleting] = React.useState(false)
   const [searchQuery, setSearchQuery] = React.useState('')
+  const [statusTab, setStatusTab] = React.useState<'draft' | 'scheduled' | 'published' | 'failed' | 'all'>('all')
   const [statusFilter, setStatusFilter] = React.useState<string[]>([])
   const [platformFilter, setPlatformFilter] = React.useState<string[]>([])
   const [sortBy, setSortBy] = React.useState<'date' | 'status' | 'platform' | 'created'>('date')
@@ -72,6 +79,9 @@ export default function CampaignDetailsPage() {
   
   const [showDeleteCampaignDialog, setShowDeleteCampaignDialog] = React.useState(false)
   const [isDeletingCampaign, setIsDeletingCampaign] = React.useState(false)
+  
+  // Check for active post generation job
+  const { activeJob } = useActiveCampaignJob(campaignId)
   
   const campaign = campaigns.find(c => c.id === campaignId)
   const campaignPosts = scheduledPosts.filter(post => post.campaignId === campaignId)
@@ -87,95 +97,136 @@ export default function CampaignDetailsPage() {
   // Reset local state when workspace changes
   React.useEffect(() => {
     setSelectedPost(null)
+    setMobilePreviewPost(null)
+    setMobilePreviewPlatform(null)
+    setMobilePreviewAccount(null)
+    setMobilePreviewPlatformAccounts(null)
     setSearchQuery('')
+    setStatusTab('all')
     setStatusFilter([])
     setPlatformFilter([])
     setSortBy('date')
     setSortOrder('desc')
   }, [workspaceId])
+
+  // Update statusFilter when statusTab changes
+  React.useEffect(() => {
+    if (statusTab === 'all') {
+      setStatusFilter([])
+    } else {
+      setStatusFilter([statusTab])
+    }
+  }, [statusTab])
   
-  // Filter posts based on search, status, and platform filters
-  const getFilteredPosts = () => {
-    const now = new Date()
-    let filtered = campaignPosts
-
-    // Search filter
-    if (searchQuery.trim()) {
-      const query = searchQuery.toLowerCase()
-      filtered = filtered.filter(post => 
-        post.content?.text?.toLowerCase().includes(query) ||
-        post.campaignId?.toLowerCase().includes(query)
-      )
-    }
-
-    // Status filter
-    if (statusFilter.length > 0) {
-      filtered = filtered.filter(post => {
-        const matchesStatus = statusFilter.some(filterStatus => {
-          if (filterStatus === 'scheduled') {
-            return post.status === 'scheduled' && post.scheduledFor > now
-          } else if (filterStatus === 'published') {
-            return post.status === 'published' || (post.status === 'scheduled' && post.scheduledFor <= now)
-          } else {
-            return post.status === filterStatus
-          }
-        })
-        return matchesStatus
-      })
-    }
-
-    // Platform filter
-    if (platformFilter.length > 0) {
-      const supportedPlatforms = ['x', 'linkedin', 'facebook', 'threads', 'youtube', 'instagram', 'reddit', 'tiktok', 'pinterest']
+  // Convert posts to PostsTableView format
+  const convertPostsToRows = React.useCallback((posts: ScheduledPost[]) => {
+    return posts.map(post => {
+      const platformAccounts = getPostPlatformAccounts(post, socialAccounts)
+      // Pass platformAccounts to ensure we check ALL target accounts, including multiple accounts of the same platform
+      const overallStatus = getPostOverallStatus(post, socialAccounts, platformAccounts)
       
-      filtered = filtered.filter(post => {
-        // Get unique platforms from the post (handles both platform names and account IDs)
-        const postPlatforms = new Set<string>()
-        for (const platformOrId of post.platforms) {
-          // Check if it's already a platform name
-          if (supportedPlatforms.includes(platformOrId)) {
-            postPlatforms.add(platformOrId)
-          } else {
-            // Otherwise, treat it as an account ID and look it up
-            const account = socialAccounts.find(acc => acc.id === platformOrId)
-            if (account && account.platform) {
-              postPlatforms.add(account.platform)
-            }
+      return {
+        post,
+        platform: 'multiple',
+        account: null,
+        platformStatus: overallStatus,
+        platformAccounts
+      } as PostPlatformRow & { platformAccounts: Array<{ platform: string; account: SocialAccount | null }> }
+    })
+  }, [socialAccounts])
+
+  // Convert all campaign posts to rows first
+  const allRows = React.useMemo(() => {
+    return convertPostsToRows(campaignPosts)
+  }, [campaignPosts, convertPostsToRows])
+
+  // Filter rows based on search, status, and platform filters
+  const filteredRows = React.useMemo(() => {
+    return allRows.filter(row => {
+      const { post, platformStatus, platformAccounts } = row
+      
+      // Search filter
+      if (searchQuery.trim()) {
+        const query = searchQuery.toLowerCase()
+        const matchesSearch = 
+          post.content?.text?.toLowerCase().includes(query) ||
+          post.campaignId?.toLowerCase().includes(query)
+        if (!matchesSearch) return false
+      }
+
+      // Status filter - always applied since we have tabs
+      if (statusFilter.length > 0) {
+        let matchesStatus = false
+        for (const status of statusFilter) {
+          if (status === 'scheduled' && platformStatus === 'scheduled') {
+            matchesStatus = true
+            break
+          } else if (status === 'draft' && platformStatus === 'draft') {
+            matchesStatus = true
+            break
+          } else if (status === 'published' && platformStatus === 'success') {
+            matchesStatus = true
+            break
+          } else if (status === 'failed' && platformStatus === 'failed') {
+            matchesStatus = true
+            break
           }
         }
-        
-        // Check if any of the post's platforms match the selected filters
-        return platformFilter.some(platform => postPlatforms.has(platform))
-      })
-    }
+        if (!matchesStatus) return false
+      }
 
-    // Sort posts
-    return filtered.sort((a, b) => {
+      // Platform filter - for posts view, check if post has any matching platform
+      if (platformFilter.length > 0) {
+        const postPlatforms = platformAccounts || []
+        const hasMatchingPlatform = postPlatforms.some((pa: { platform: string }) => 
+          platformFilter.includes(pa.platform)
+        )
+        if (!hasMatchingPlatform) return false
+      }
+
+      return true
+    })
+  }, [allRows, searchQuery, statusFilter, platformFilter])
+
+  // Sort rows
+  const sortedRows = React.useMemo(() => {
+    return [...filteredRows].sort((a, b) => {
       let comparison = 0
       
       switch (sortBy) {
         case 'date':
-          comparison = a.scheduledFor.getTime() - b.scheduledFor.getTime()
-          break
-        case 'status':
-          comparison = a.status.localeCompare(b.status)
+          comparison = a.post.scheduledFor.getTime() - b.post.scheduledFor.getTime()
           break
         case 'created':
-          comparison = (a.createdAt?.getTime() || 0) - (b.createdAt?.getTime() || 0)
+          const createdAtA = a.post.createdAt?.getTime() || 0
+          const createdAtB = b.post.createdAt?.getTime() || 0
+          comparison = createdAtA - createdAtB
+          break
+        case 'status':
+          comparison = a.platformStatus.localeCompare(b.platformStatus)
           break
         case 'platform':
-          // Sort by first platform alphabetically
-          const aPlatforms = a.platforms.join(',')
-          const bPlatforms = b.platforms.join(',')
-          comparison = aPlatforms.localeCompare(bPlatforms)
+          // For posts view, compare by number of platforms
+          const platformsA = a.platformAccounts?.length || 0
+          const platformsB = b.platformAccounts?.length || 0
+          comparison = platformsA - platformsB
           break
       }
-
+      
       return sortOrder === 'asc' ? comparison : -comparison
     })
-  }
+  }, [filteredRows, sortBy, sortOrder])
 
-  const filteredPosts = getFilteredPosts()
+  // Calculate stats for grouping (based on all rows, not filtered)
+  const stats = React.useMemo(() => {
+    return {
+      total: allRows.length,
+      drafts: allRows.filter(row => row.platformStatus === 'draft').length,
+      scheduled: allRows.filter(row => row.platformStatus === 'scheduled').length,
+      published: allRows.filter(row => row.platformStatus === 'success').length,
+      failed: allRows.filter(row => row.platformStatus === 'failed').length,
+    }
+  }, [allRows])
 
   // Get unique platforms from campaign posts (must be before early return)
   const getUniquePlatforms = React.useMemo(() => {
@@ -227,15 +278,26 @@ export default function CampaignDetailsPage() {
     )
   }
 
-  const handlePreviewClick = (row: PostPlatformRow, e: React.MouseEvent) => {
+  const handlePreviewClick = (row: PostPlatformRow & { platformAccounts?: Array<{ platform: string; account: SocialAccount | null }> }, e: React.MouseEvent) => {
     e.stopPropagation()
-    // For campaign view, we'll just show the post preview
-    setSelectedPost(row.post)
+    setMobilePreviewPost(row.post)
+    setMobilePreviewPlatform(row.platform)
+    setMobilePreviewAccount(row.account)
+    
+    // If platformAccounts are provided (from posts view), use them for the account selector
+    if (row.platformAccounts && row.platformAccounts.length > 0) {
+      setMobilePreviewPlatformAccounts(row.platformAccounts)
+    } else {
+      // For publications view, get platform accounts from the post
+      const platformAccounts = getPostPlatformAccounts(row.post, socialAccounts)
+      setMobilePreviewPlatformAccounts(platformAccounts)
+    }
   }
 
 
   const handleEditPost = (post: ScheduledPost) => {
-    setSelectedPost(post)
+    // Navigate to compose page with post ID to edit
+    router.push(`/workspace/${workspaceId}/compose?postId=${post.id}`)
   }
 
   const handleDeletePost = (post: ScheduledPost) => {
@@ -250,23 +312,6 @@ export default function CampaignDetailsPage() {
       setSortBy(column)
       setSortOrder('asc')
     }
-  }
-
-  // Convert posts to PostsTableView format
-  const convertPostsToRows = (posts: ScheduledPost[]) => {
-    return posts.map(post => {
-      const platformAccounts = getPostPlatformAccounts(post, socialAccounts)
-      // Pass platformAccounts to ensure we check ALL target accounts, including multiple accounts of the same platform
-      const overallStatus = getPostOverallStatus(post, socialAccounts, platformAccounts)
-      
-      return {
-        post,
-        platform: 'multiple',
-        account: null,
-        platformStatus: overallStatus,
-        platformAccounts
-      } as PostPlatformRow & { platformAccounts: Array<{ platform: string; account: SocialAccount | null }> }
-    })
   }
 
   const handleDeleteConfirm = async () => {
@@ -369,36 +414,37 @@ export default function CampaignDetailsPage() {
   }
 
   return (
-    <div className="flex-1 overflow-auto bg-white">
-      <div className="max-w-[1600px] mx-auto p-6 md:p-8">
-        {/* Header with Back Button */}
-        <div className="mb-8">
-          <div className="flex items-center gap-2 mb-4">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => router.push(`/workspace/${workspaceId}/campaigns`)}
-              className="text-palette-navy hover:bg-palette-gold/10"
-            >
-              <ArrowLeft className="h-4 w-4 mr-2" />
-              Back to Campaigns
-            </Button>
-          </div>
+    <>
+      <div className="flex-1 overflow-auto bg-white">
+        <div className="max-w-[1600px] mx-auto p-6 md:p-8">
+          {/* Header with Back Button */}
+          <div className="mb-8">
+            <div className="flex items-center gap-2 mb-4">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => router.push(`/workspace/${workspaceId}/campaigns`)}
+                className="text-palette-navy hover:bg-palette-gold/10"
+              >
+                <ArrowLeft className="h-4 w-4 mr-2" />
+                Back to Campaigns
+              </Button>
+            </div>
 
-          <div className="flex items-start justify-between">
-            <div className="flex-1">
-              <div className="flex items-center gap-3 mb-2">
-                <h1 className="text-4xl font-bold text-palette-navy">{campaign.name}</h1>
-                <Badge 
-                  variant="secondary" 
-                  className={`${campaignStatus.color} border-gray-200`}
-                >
-                  {campaignStatus.label}
-                </Badge>
-              </div>
-              {campaign.description && (
-                <p className="text-lg text-palette-navy/70">{campaign.description}</p>
-              )}
+            <div className="flex items-start justify-between">
+              <div className="flex-1">
+                <div className="flex items-center gap-3 mb-2">
+                  <h1 className="text-4xl font-bold text-palette-navy">{campaign.name}</h1>
+                  <Badge 
+                    variant="secondary" 
+                    className={`${campaignStatus.color} border-gray-200`}
+                  >
+                    {campaignStatus.label}
+                  </Badge>
+                </div>
+                {campaign.description && (
+                  <p className="text-lg text-palette-navy/70">{campaign.description}</p>
+                )}
               {getUniquePlatforms.length > 0 && (
                 <div className="flex items-center gap-4 mt-3">
                   {getUniquePlatforms.map((platform) => {
@@ -434,8 +480,7 @@ export default function CampaignDetailsPage() {
                   onClick={() => {
                     router.push(`/workspace/${workspaceId}/campaigns/${campaignId}/plan`)
                   }}
-                  variant="outline"
-                  className="border-palette-gold text-palette-navy hover:bg-palette-gold/10"
+                  className="bg-palette-navy hover:bg-palette-navy/90 text-white font-semibold"
                 >
                   <Sparkles className="h-4 w-4 mr-2" />
                   Edit Plan
@@ -446,7 +491,9 @@ export default function CampaignDetailsPage() {
                   onClick={() => {
                     router.push(`/workspace/${workspaceId}/campaigns/${campaignId}/review`)
                   }}
-                  className="bg-palette-navy hover:bg-palette-navy/90 text-white font-semibold"
+                  disabled={!!activeJob}
+                  className="bg-palette-navy hover:bg-palette-navy/90 text-white font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
+                  title={activeJob ? 'Please wait for post generation to complete' : undefined}
                 >
                   <Sparkles className="h-4 w-4 mr-2" />
                   View Campaign Review
@@ -631,7 +678,24 @@ export default function CampaignDetailsPage() {
         </Card>
 
         {/* Posts Table with Integrated Filters */}
-        {filteredPosts.length === 0 ? (
+        {/* Always show table if loading, has rows, or filters are applied - this keeps headers visible */}
+        {(workspaceLoading || campaignsLoading || sortedRows.length > 0 || statusFilter.length > 0 || platformFilter.length > 0 || searchQuery.trim().length > 0 || statusTab !== 'all') ? (
+          <PostsTableView
+              rows={sortedRows}
+              campaigns={[campaign]}
+              sortBy={sortBy}
+              sortOrder={sortOrder}
+              onSortChange={handleSortChange}
+              onPreviewClick={handlePreviewClick}
+              onEditPost={handleEditPost}
+              onDeletePost={handleDeletePost}
+              statusTab={statusTab}
+              stats={stats}
+              onStatusTabChange={setStatusTab}
+              platformFilter={platformFilter}
+              onPlatformFilterChange={setPlatformFilter}
+            />
+        ) : (
           <EmptyState
             icon={FileText}
             title="No posts yet"
@@ -658,75 +722,28 @@ export default function CampaignDetailsPage() {
                 : undefined
             }
           />
-        ) : (
-          <>
-            {/* Filters Section */}
-            <FiltersSearch
-              searchPlaceholder="Search posts by content..."
-              searchValue={searchQuery}
-              onSearchChange={setSearchQuery}
-              statusFilter={{
-                options: [
-                  { value: 'scheduled', label: 'Scheduled' },
-                  { value: 'draft', label: 'Draft' },
-                  { value: 'published', label: 'Published' },
-                  { value: 'failed', label: 'Failed' },
-                ],
-                selected: statusFilter,
-                onSelectionChange: setStatusFilter,
-              }}
-              platformFilter={{
-                options: [
-                  { value: 'x', label: 'X (Twitter)' },
-                  { value: 'linkedin', label: 'LinkedIn' },
-                  { value: 'facebook', label: 'Facebook' },
-                  { value: 'threads', label: 'Threads' },
-                  { value: 'youtube', label: 'YouTube' },
-                  { value: 'instagram', label: 'Instagram' },
-                  { value: 'reddit', label: 'Reddit' },
-                  { value: 'tiktok', label: 'TikTok' },
-                  { value: 'pinterest', label: 'Pinterest' },
-                ],
-                selected: platformFilter,
-                onSelectionChange: setPlatformFilter,
-              }}
-              sortOptions={[
-                { value: 'date-desc', label: 'Date (Newest)' },
-                { value: 'date-asc', label: 'Date (Oldest)' },
-                { value: 'status-asc', label: 'Status (A-Z)' },
-                { value: 'status-desc', label: 'Status (Z-A)' },
-              ]}
-              sortValue={`${sortBy}-${sortOrder}`}
-              onSortChange={(value) => {
-                const [field, order] = value.split('-')
-                setSortBy(field as 'date' | 'status')
-                setSortOrder(order as 'asc' | 'desc')
-              }}
-              onClearFilters={() => {
-                setSearchQuery('')
-                setStatusFilter([])
-                setPlatformFilter([])
-                setSortBy('date')
-                setSortOrder('desc')
-              }}
-              className="mb-6"
-            />
-
-            {/* Table Section */}
-            <PostsTableView
-              rows={convertPostsToRows(filteredPosts)}
-              campaigns={[campaign]}
-              sortBy={sortBy}
-              sortOrder={sortOrder}
-              onSortChange={handleSortChange}
-              onPreviewClick={handlePreviewClick}
-              onEditPost={handleEditPost}
-              onDeletePost={handleDeletePost}
-            />
-          </>
         )}
 
       </div>
+
+      {/* Mobile Preview Dialog */}
+      {mobilePreviewPost && (
+        <MobilePreviewDialog
+          post={mobilePreviewPost}
+          platform={mobilePreviewPlatform}
+          account={mobilePreviewAccount}
+          platformAccounts={mobilePreviewPlatformAccounts || undefined}
+          open={!!mobilePreviewPost}
+          onOpenChange={(open) => {
+            if (!open) {
+              setMobilePreviewPost(null)
+              setMobilePreviewPlatform(null)
+              setMobilePreviewAccount(null)
+              setMobilePreviewPlatformAccounts(null)
+            }
+          }}
+        />
+      )}
 
       {/* Post Preview Dialog */}
       {selectedPost && (
@@ -788,9 +805,21 @@ export default function CampaignDetailsPage() {
               {isDeletingCampaign ? 'Deleting...' : 'Delete Campaign'}
             </Button>
           </AlertDialogFooter>
-        </AlertDialogContent>
+          </AlertDialogContent>
       </AlertDialog>
-    </div>
+      </div>
+
+      {/* Post Generation Loading Overlay - Rendered outside overflow container */}
+      {activeJob && (
+        <CampaignGenerationOverlay
+          open={true}
+          totalPosts={activeJob.total}
+          currentCount={activeJob.completed}
+          title="Generating Campaign Posts"
+          message={`Creating ${activeJob.completed} of ${activeJob.total} post${activeJob.total === 1 ? '' : 's'}...`}
+        />
+      )}
+    </>
   )
 }
 

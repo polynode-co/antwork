@@ -8,7 +8,6 @@ import { BrandDNA, KnowledgeBase, ProductService, CaseStudy, BusinessMetric, Rec
 import { toast } from 'sonner'
 import { BrandedLoading } from '@/components/ui/branded-loading'
 import { BusinessContextForm } from '@/components/forms/brand-dna/business-context-form'
-import { FiltersSearch } from '@/components/ui/filters-search'
 import { PageHeader } from '@/components/ui/page-header'
 import { Globe, Database } from 'lucide-react'
 
@@ -35,7 +34,7 @@ export default function KnowledgeBasePage() {
   const [provisionalAssets, setProvisionalAssets] = useState<ProvisionalAsset[]>([])
 
   // Filter state
-  const [searchQuery, setSearchQuery] = useState('')
+  const [searchQuery] = useState('')
   const [typeFilter, setTypeFilter] = useState<string[]>([])
   const [sortBy, setSortBy] = useState<'type' | 'title' | 'date'>('type')
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc')
@@ -198,7 +197,7 @@ export default function KnowledgeBasePage() {
     setIsSyncing(true)
     try {
       const token = await user.getIdToken()
-      const response = await fetch('/api/knowledge-base/sync', {
+      const response = await fetch('/api/ai/knowledge-base/sync', {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${token}`,
@@ -816,43 +815,6 @@ export default function KnowledgeBasePage() {
           </div>
         )}
 
-        {/* Filters */}
-        <FiltersSearch
-          searchPlaceholder="Search entries by name, description, or content..."
-          searchValue={searchQuery}
-          onSearchChange={setSearchQuery}
-          hideSearchBar={true}
-          hideTitle={true}
-          customFilters={[
-            {
-              label: 'Type',
-              options: [
-                { value: 'product', label: 'Product/Service' },
-                { value: 'caseStudy', label: 'Case Study' },
-                { value: 'metric', label: 'Metric' },
-                { value: 'news', label: 'News' },
-                { value: 'asset', label: 'Content Asset' },
-              ],
-              selected: typeFilter,
-              onSelectionChange: setTypeFilter,
-            },
-          ]}
-          sortOptions={[
-            { value: 'type-asc', label: 'Type (A-Z)' },
-            { value: 'type-desc', label: 'Type (Z-A)' },
-            { value: 'title-asc', label: 'Title (A-Z)' },
-            { value: 'title-desc', label: 'Title (Z-A)' },
-            { value: 'date-asc', label: 'Date (Oldest)' },
-            { value: 'date-desc', label: 'Date (Newest)' },
-          ]}
-          sortValue={`${sortBy}-${sortOrder}`}
-          onSortChange={(value) => {
-            const [field, order] = value.split('-')
-            setSortBy(field as 'type' | 'title' | 'date')
-            setSortOrder(order as 'asc' | 'desc')
-          }}
-        />
-
         {/* Business Context Form */}
         <BusinessContextForm
           products={products}
@@ -887,6 +849,11 @@ export default function KnowledgeBasePage() {
           typeFilter={typeFilter}
           sortBy={sortBy}
           sortOrder={sortOrder}
+          onTypeFilterChange={setTypeFilter}
+          onSortChange={(newSortBy, newSortOrder) => {
+            setSortBy(newSortBy)
+            setSortOrder(newSortOrder)
+          }}
           onSyncFromWebsite={websiteUrl ? handleSyncFromWebsite : undefined}
           isSyncing={isSyncing}
         />

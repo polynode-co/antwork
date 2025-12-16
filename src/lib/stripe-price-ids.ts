@@ -43,6 +43,10 @@ const FALLBACK_PRICE_IDS = {
     monthly: 'price_1ScObhAwwjzkYRxRN1CWV6U0',
     yearly: 'price_1ScObhAwwjzkYRxRIIi80iCr',
   },
+  aiCredits: {
+    productId: 'prod_TahRAHO86HSCf7',
+    metered: 'price_1SdW2FAwwjzkYRxRMHzqoqTE',
+  },
 } as const;
 
 // Get current environment to load the correct JSON file
@@ -70,6 +74,7 @@ const priceIds = (priceIdsFromJson || FALLBACK_PRICE_IDS) as {
   readonly growth: { readonly productId: string; readonly monthly: string; readonly yearly: string };
   readonly business: { readonly productId: string; readonly monthly: string; readonly yearly: string };
   readonly agency: { readonly productId: string; readonly monthly: string; readonly yearly: string };
+  readonly aiCredits: { readonly productId: string; readonly metered: string };
 };
 
 export const STRIPE_PRICE_IDS = priceIds;
@@ -81,36 +86,59 @@ export function getPriceIds(plan: keyof typeof STRIPE_PRICE_IDS) {
   return STRIPE_PRICE_IDS[plan];
 }
 
+// Type for plans that have monthly/yearly pricing (excludes aiCredits)
+type SubscriptionPlan = Exclude<keyof typeof STRIPE_PRICE_IDS, 'aiCredits'>;
+
 /**
  * Get monthly price ID for a plan
  */
-export function getMonthlyPriceId(plan: keyof typeof STRIPE_PRICE_IDS): string {
+export function getMonthlyPriceId(plan: SubscriptionPlan): string {
   return STRIPE_PRICE_IDS[plan].monthly;
 }
 
 /**
  * Get yearly price ID for a plan
  */
-export function getYearlyPriceId(plan: keyof typeof STRIPE_PRICE_IDS): string {
+export function getYearlyPriceId(plan: SubscriptionPlan): string {
   return STRIPE_PRICE_IDS[plan].yearly;
 }
 
 /**
  * Get all price IDs (monthly + yearly) for a plan as an array
  */
-export function getAllPriceIdsForPlan(plan: keyof typeof STRIPE_PRICE_IDS): string[] {
+export function getAllPriceIdsForPlan(plan: SubscriptionPlan): string[] {
   return [STRIPE_PRICE_IDS[plan].monthly, STRIPE_PRICE_IDS[plan].yearly];
 }
 
 /**
  * Get plan name from price ID (reverse lookup)
  */
-export function getPlanFromPriceId(priceId: string): keyof typeof STRIPE_PRICE_IDS | null {
+export function getPlanFromPriceId(priceId: string): SubscriptionPlan | null {
   for (const [plan, prices] of Object.entries(STRIPE_PRICE_IDS)) {
-    if (prices.monthly === priceId || prices.yearly === priceId) {
-      return plan as keyof typeof STRIPE_PRICE_IDS;
+    if (plan === 'aiCredits') {
+      // Skip aiCredits in plan lookup
+      continue;
+    }
+    // Type assertion: after skipping aiCredits, we know prices has monthly/yearly
+    const subscriptionPrices = prices as { monthly: string; yearly: string };
+    if (subscriptionPrices.monthly === priceId || subscriptionPrices.yearly === priceId) {
+      return plan as SubscriptionPlan;
     }
   }
   return null;
+}
+
+/**
+ * Get AI Credits metered price ID
+ */
+export function getAICreditsMeteredPriceId(): string {
+  return STRIPE_PRICE_IDS.aiCredits.metered;
+}
+
+/**
+ * Get AI Credits product ID
+ */
+export function getAICreditsProductId(): string {
+  return STRIPE_PRICE_IDS.aiCredits.productId;
 }
 

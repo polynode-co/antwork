@@ -176,12 +176,12 @@ export function MediaPreviewDialog({
 
           {/* Thumbnail Strip */}
           {hasMultiple && (
-            <div className="p-4 border-t border-gray-200 flex-shrink-0" style={{ backgroundColor: '#f3e7d0' }}>
+            <div className="p-4 border-t border-gray-200 flex-shrink-0" style={{ backgroundColor: 'white' }}>
               <div 
                 className="flex items-center gap-2 overflow-x-auto scrollbar-thin"
                 style={{
                   scrollbarWidth: 'thin',
-                  scrollbarColor: 'rgba(24, 59, 78, 0.2) #f3e7d0'
+                  scrollbarColor: 'rgba(24, 59, 78, 0.2) white'
                 }}
               >
                 {mediaUrls.map((url, index) => {

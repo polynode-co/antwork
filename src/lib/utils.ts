@@ -75,25 +75,35 @@ export function renderBoldText(text: string): React.ReactNode {
 
 /**
  * Check if a post can be edited or deleted
- * Posts that have been published or failed cannot be edited or deleted
+ * Published posts cannot be edited/deleted, but failed posts can be edited/deleted to fix and retry
  * @param post - The post to check
  * @returns true if the post can be edited/deleted, false otherwise
  */
 export function canEditOrDeletePost(post: { status: string; platformStatus?: Record<string, unknown> }): boolean {
-  // Cannot edit/delete if post status is published or failed
-  if (post.status === 'published' || post.status === 'failed') {
+  // Published posts cannot be edited/deleted
+  if (post.status === 'published') {
     return false
   }
   
-  // Cannot edit/delete if any platform has been published (success) or failed
-  if (post.platformStatus) {
-    const platformStatuses = Object.values(post.platformStatus)
-    const hasPublished = platformStatuses.some(status => status === 'success')
-    const hasFailed = platformStatuses.some(status => status === 'failed')
-    if (hasPublished || hasFailed) {
-      return false
-    }
+  // Failed posts CAN be edited/deleted (to fix and retry)
+  if (post.status === 'failed') {
+    return true
   }
   
-  return true
+  // Draft and scheduled posts can be edited/deleted
+  if (post.status === 'draft' || post.status === 'scheduled') {
+    // But check if any platform has been published
+    if (post.platformStatus) {
+      const platformStatuses = Object.values(post.platformStatus)
+      const hasPublished = platformStatuses.some(status => 
+        status === 'success' || 
+        (typeof status === 'object' && status !== null && 'status' in status && status.status === 'success')
+      )
+      // If any platform published, cannot edit/delete
+      return !hasPublished
+    }
+    return true
+  }
+  
+  return false
 }

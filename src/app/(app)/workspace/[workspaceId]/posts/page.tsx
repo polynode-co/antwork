@@ -6,15 +6,14 @@ import { useWorkspace } from '@/contexts/workspace-context'
 import { useAuth } from '@/components/auth/auth-context'
 import { 
   FileText,
-  Plus,
-  RefreshCw
+  Plus
 } from 'lucide-react'
 import { PostPreviewDialog } from '@/components/posts/previews/post-preview-dialog'
 import { MobilePreviewDialog } from '@/components/posts/previews/mobile-preview-dialog'
+import { PostDetailsModal } from '@/components/posts/dialogs/post-details-modal'
 import { BrandedLoading } from '@/components/ui/branded-loading'
 import { EmptyState } from '@/components/ui/empty-state'
 import { CorporateButton } from '@/components/ui/corporate-button'
-import { Button } from '@/components/ui/button'
 import { PageHeader } from '@/components/ui/page-header'
 import { ScheduledPost, SocialAccount } from '@/types/database'
 import { toast } from 'sonner'
@@ -36,7 +35,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { cn } from '@/lib/utils'
 import { PostsTableView } from '@/components/posts/tables/posts-table-view'
 import { 
@@ -57,11 +55,21 @@ export default function PostsPage() {
   const { socialAccounts } = useSocialAccounts()
   
   // State management
-  const [statusTab, setStatusTab] = React.useState<'drafts' | 'scheduled' | 'published' | 'failed'>('published')
-  const [statusFilter, setStatusFilter] = React.useState<string[]>(['published'])
+  const [statusTab, setStatusTab] = React.useState<'draft' | 'scheduled' | 'published' | 'failed' | 'all'>('all')
+  const [statusFilter, setStatusFilter] = React.useState<string[]>([])
+
+  // Update statusFilter when statusTab changes
+  React.useEffect(() => {
+    if (statusTab === 'all') {
+      setStatusFilter([])
+    } else {
+      setStatusFilter([statusTab])
+    }
+  }, [statusTab])
   const [platformFilter, setPlatformFilter] = React.useState<string[]>([])
   const [campaignFilter, setCampaignFilter] = React.useState<string[]>([])
   const [selectedPost, setSelectedPost] = React.useState<ScheduledPost | null>(null)
+  const [selectedPostForDetails, setSelectedPostForDetails] = React.useState<ScheduledPost | null>(null)
   const [mobilePreviewPost, setMobilePreviewPost] = React.useState<ScheduledPost | null>(null)
   const [mobilePreviewPlatform, setMobilePreviewPlatform] = React.useState<string | null>(null)
   const [mobilePreviewAccount, setMobilePreviewAccount] = React.useState<SocialAccount | null>(null)
@@ -77,24 +85,12 @@ export default function PostsPage() {
 
   // Reset local state when workspace changes
   React.useEffect(() => {
-    setStatusTab('published')
-    setStatusFilter(['published'])
+    setStatusTab('all')
+    setStatusFilter([])
     setPlatformFilter([])
     setCampaignFilter([])
     setSelectedPost(null)
   }, [workspaceId])
-
-  // Update statusFilter when statusTab changes
-  React.useEffect(() => {
-    // Map tab value to status filter value
-    const statusMap: Record<string, string> = {
-      'drafts': 'draft',
-      'scheduled': 'scheduled',
-      'published': 'published',
-      'failed': 'failed'
-    }
-    setStatusFilter([statusMap[statusTab]])
-  }, [statusTab])
 
   // Get workspace-specific data
   const workspaceCampaigns = campaigns.filter(c => c.workspaceId === workspaceId)
@@ -243,7 +239,12 @@ export default function PostsPage() {
   }
 
   const handleEditPost = (post: ScheduledPost) => {
-    setSelectedPost(post)
+    // Navigate to compose page with post ID to edit
+    router.push(`/workspace/${workspaceId}/compose?postId=${post.id}`)
+  }
+
+  const handleRowClick = (post: ScheduledPost) => {
+    setSelectedPostForDetails(post)
   }
 
   const handleDeletePost = (post: ScheduledPost) => {
@@ -321,47 +322,6 @@ export default function PostsPage() {
           }
         />
 
-        {/* Status Tabs with Filters */}
-        <div className="mb-6 flex items-center justify-between gap-4 flex-wrap">
-          <Tabs value={statusTab} onValueChange={(value) => setStatusTab(value as 'drafts' | 'scheduled' | 'published' | 'failed')}>
-            <TabsList className="bg-white border border-gray-300 w-full md:w-auto">
-              <TabsTrigger 
-                value="drafts" 
-                className="data-[state=active]:bg-palette-navy data-[state=active]:text-white"
-              >
-                Drafts ({stats.drafts})
-              </TabsTrigger>
-              <TabsTrigger 
-                value="scheduled" 
-                className="data-[state=active]:bg-palette-navy data-[state=active]:text-white"
-              >
-                Scheduled ({stats.scheduled})
-              </TabsTrigger>
-              <TabsTrigger 
-                value="published" 
-                className="data-[state=active]:bg-palette-navy data-[state=active]:text-white"
-              >
-                Published ({stats.published})
-              </TabsTrigger>
-              <TabsTrigger 
-                value="failed" 
-                className="data-[state=active]:bg-palette-navy data-[state=active]:text-white"
-              >
-                Failed ({stats.failed})
-              </TabsTrigger>
-            </TabsList>
-          </Tabs>
-          <Button 
-            onClick={handleRefresh}
-            disabled={isRefreshing}
-            variant="outline"
-            className="border-gray-300 bg-white hover:bg-gray-50"
-          >
-            <RefreshCw className={cn("h-4 w-4", isRefreshing && "animate-spin")} />
-            Refresh
-          </Button>
-        </div>
-
         {/* Table */}
         {/* Always show table if filters are applied, even if no matches - this keeps headers visible */}
         {(loading || campaignsLoading || sortedRows.length > 0 || statusFilter.length > 0 || platformFilter.length > 0 || campaignFilter.length > 0) ? (
@@ -375,10 +335,17 @@ export default function PostsPage() {
             onPreviewClick={handlePreviewClick}
             onEditPost={handleEditPost}
             onDeletePost={handleDeletePost}
+            onRowClick={handleRowClick}
             platformFilter={platformFilter}
             campaignFilter={campaignFilter}
+            statusFilter={statusFilter}
+            statusTab={statusTab}
+            stats={stats}
             onPlatformFilterChange={setPlatformFilter}
             onCampaignFilterChange={setCampaignFilter}
+            onStatusTabChange={setStatusTab}
+            onRefresh={handleRefresh}
+            isRefreshing={isRefreshing}
           />
         ) : (
           <EmptyState
@@ -556,6 +523,17 @@ export default function PostsPage() {
             setPostToDelete(selectedPost)
             setShowDeleteConfirmation(true)
           }}
+        />
+      )}
+
+      {/* Post Details Modal */}
+      {selectedPostForDetails && (
+        <PostDetailsModal
+          post={selectedPostForDetails}
+          campaign={workspaceCampaigns.find(c => c.id === selectedPostForDetails.campaignId)}
+          socialAccounts={socialAccounts}
+          open={!!selectedPostForDetails}
+          onOpenChange={(open) => !open && setSelectedPostForDetails(null)}
         />
       )}
 

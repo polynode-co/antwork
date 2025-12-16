@@ -38,7 +38,9 @@ interface MediaCarouselProps {
   isImageRefinementMode?: boolean
   selectedImageForRefinement?: string
   onSelectImageForRefinement?: (imageUrl: string) => void
+  onDeselectImageForRefinement?: () => void
   isGeneratingImage?: boolean // Whether an image is currently being refined/generated
+  isGeneratingNewImage?: boolean // Whether a new image is being generated (without reference image)
 }
 
 export function MediaCarousel({
@@ -53,7 +55,9 @@ export function MediaCarousel({
   isImageRefinementMode = false,
   selectedImageForRefinement,
   onSelectImageForRefinement,
+  onDeselectImageForRefinement,
   isGeneratingImage = false,
+  isGeneratingNewImage = false,
 }: MediaCarouselProps) {
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -248,6 +252,7 @@ export function MediaCarousel({
                   isImageRefinementMode={isImageRefinementMode}
                   isSelectedForRefinement={isSelectedForRefinement}
                   onSelectForRefinement={isImage && onSelectImageForRefinement ? () => onSelectImageForRefinement(url) : undefined}
+                  onDeselectForRefinement={isImage && isSelectedForRefinement && onDeselectImageForRefinement ? onDeselectImageForRefinement : undefined}
                   sortableId={getAllMediaIds[unifiedIndex]}
                   fileType={item.type === 'file' ? item.file.type : undefined}
                 />
@@ -262,6 +267,16 @@ export function MediaCarousel({
               </React.Fragment>
             )
           })}
+          
+          {/* Show prerender placeholder when generating a new image (without reference) */}
+          {isGeneratingNewImage && (
+            <div className="w-24 h-24 rounded-lg border-2 border-dashed border-gray-300 bg-gray-50 flex items-center justify-center animate-pulse">
+              <div className="flex flex-col items-center gap-2">
+                <Loader2 className="h-6 w-6 text-gray-400 animate-spin" />
+                <span className="text-xs text-gray-500">Generating...</span>
+              </div>
+            </div>
+          )}
           
           <button
             onClick={onAddMedia}

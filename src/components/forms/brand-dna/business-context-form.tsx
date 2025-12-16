@@ -7,6 +7,12 @@ import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
+import {
   Dialog,
   DialogContent,
   DialogDescription,
@@ -22,8 +28,9 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { Card, CardContent } from '@/components/ui/card'
+import { cn } from '@/lib/utils'
 import { ProductService, CaseStudy, BusinessMetric, RecentNews, ContentAsset } from '@/types/database'
-import { Plus, Package, Award, TrendingUp, Newspaper, FileText, Edit, Trash2, ArrowLeft, ArrowUp, ArrowDown, ArrowUpDown, RefreshCw, Check, X } from 'lucide-react'
+import { Plus, Package, Award, TrendingUp, Newspaper, FileText, Edit, Trash2, ArrowLeft, ArrowUp, ArrowDown, ArrowUpDown, RefreshCw, Check, X, Filter } from 'lucide-react'
 import { toast } from 'sonner'
 
 type EntryType = 'product' | 'caseStudy' | 'metric' | 'news' | 'asset'
@@ -86,6 +93,8 @@ interface BusinessContextFormProps {
   typeFilter?: string[]
   sortBy?: 'type' | 'title' | 'date'
   sortOrder?: 'asc' | 'desc'
+  onTypeFilterChange?: (filters: string[]) => void
+  onSortChange?: (sortBy: 'type' | 'title' | 'date', sortOrder: 'asc' | 'desc') => void
   onSyncFromWebsite?: () => void
   isSyncing?: boolean
 }
@@ -116,6 +125,8 @@ export function BusinessContextForm({
   typeFilter = [],
   sortBy: externalSortBy,
   sortOrder: externalSortOrder,
+  onTypeFilterChange,
+  onSortChange,
   onSyncFromWebsite,
   isSyncing = false,
 }: BusinessContextFormProps) {
@@ -794,13 +805,12 @@ export function BusinessContextForm({
   }, [filteredEntries, sortBy, sortOrder])
 
   const handleSortChange = (column: SortColumn) => {
-    if (sortBy === column) {
-      setSortOrder(sortOrder === 'asc' ? 'desc' : 'asc')
-    } else {
-      setSortBy(column)
-      setSortOrder('asc')
-    }
+    const newOrder = sortBy === column && sortOrder === 'asc' ? 'desc' : 'asc'
+    setSortBy(column)
+    setSortOrder(newOrder)
+    onSortChange?.(column, newOrder)
   }
+
 
   const getSortIcon = (column: SortColumn) => {
     if (sortBy !== column) {
@@ -875,11 +885,86 @@ export function BusinessContextForm({
                 <TableRow className="border-b border-gray-200 bg-gradient-to-r from-gray-50 to-gray-50/80">
                   <TableHead 
                     className="w-[180px] px-5 py-3 cursor-pointer hover:bg-gray-100/70 transition-all duration-200 select-none font-semibold text-gray-700 text-xs uppercase tracking-wider"
-                    onClick={() => handleSortChange('type')}
+                    onClick={(e) => {
+                      // Don't trigger sort when clicking on filter icon
+                      if ((e.target as HTMLElement).closest('.filter-popover')) return
+                      handleSortChange('type')
+                    }}
                   >
-                    <div className="flex items-center gap-2">
-                      <span>Object Type</span>
-                      {getSortIcon('type')}
+                    <div className="flex items-center justify-between w-full">
+                      <div className="flex items-center gap-2 cursor-pointer hover:bg-gray-100/70 transition-all duration-200 select-none px-2 py-1 rounded -mx-2 -my-1" onClick={() => handleSortChange('type')}>
+                        <span>Object Type</span>
+                        {getSortIcon('type')}
+                      </div>
+                      {onTypeFilterChange && (
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="h-6 w-6 p-0 hover:bg-gray-200"
+                            >
+                              <Filter className={cn("h-3.5 w-3.5", typeFilter.length > 0 && "text-palette-navy")} />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent 
+                            align="end" 
+                            className={cn(
+                              "bg-white border-gray-300 min-w-[200px]",
+                              "shadow-lg shadow-palette-navy/5"
+                            )}
+                          >
+                            <DropdownMenuItem
+                              onClick={(e) => {
+                                e.preventDefault()
+                                onTypeFilterChange([])
+                              }}
+                              className={cn(
+                                "cursor-pointer flex items-center justify-between px-3 py-2",
+                                "hover:bg-white/50 transition-colors",
+                                typeFilter.length === 0 && "bg-palette-gold/10"
+                              )}
+                            >
+                              <span className="text-sm font-medium">All Types</span>
+                              {typeFilter.length === 0 && (
+                                <Check className="h-4 w-4 text-palette-navy" />
+                              )}
+                            </DropdownMenuItem>
+                            {[
+                              { value: 'product', label: 'Product/Service' },
+                              { value: 'caseStudy', label: 'Case Study' },
+                              { value: 'metric', label: 'Metric' },
+                              { value: 'news', label: 'News' },
+                              { value: 'asset', label: 'Content Asset' },
+                            ].map((option) => {
+                              const isSelected = typeFilter.includes(option.value)
+                              return (
+                                <DropdownMenuItem
+                                  key={option.value}
+                                  onClick={(e) => {
+                                    e.preventDefault()
+                                    if (isSelected) {
+                                      onTypeFilterChange(typeFilter.filter(t => t !== option.value))
+                                    } else {
+                                      onTypeFilterChange([...typeFilter, option.value])
+                                    }
+                                  }}
+                                  className={cn(
+                                    "cursor-pointer flex items-center justify-between px-3 py-2",
+                                    "hover:bg-white/50 transition-colors",
+                                    isSelected && "bg-palette-gold/10"
+                                  )}
+                                >
+                                  <span className="text-sm font-medium">{option.label}</span>
+                                  {isSelected && (
+                                    <Check className="h-4 w-4 text-palette-navy" />
+                                  )}
+                                </DropdownMenuItem>
+                              )
+                            })}
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      )}
                     </div>
                   </TableHead>
                   <TableHead 

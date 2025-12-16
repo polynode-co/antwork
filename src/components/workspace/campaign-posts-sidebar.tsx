@@ -96,14 +96,6 @@ export function CampaignPostsSidebar({
     return date.toLocaleDateString('en-US', {
       month: 'short',
       day: 'numeric',
-      year: 'numeric',
-    })
-  }
-
-  const formatPostTime = (date: Date) => {
-    return date.toLocaleTimeString('en-US', {
-      hour: '2-digit',
-      minute: '2-digit',
     })
   }
 
@@ -113,9 +105,9 @@ export function CampaignPostsSidebar({
   }
 
   return (
-    <div className="hidden md:flex fixed top-0 left-0 z-50 w-[320px] h-screen bg-palette-navy text-white p-6 flex-col relative overflow-hidden overflow-x-hidden">
+    <div className="hidden md:flex fixed top-0 left-0 z-50 w-[20rem] h-screen bg-white border-r border-gray-300 text-palette-navy p-6 flex-col overflow-hidden">
       {/* Decorative background pattern */}
-      <div className="absolute inset-0 opacity-5">
+      <div className="absolute inset-0 opacity-[0.02]">
         <div className="absolute top-0 left-0 w-64 h-64 bg-palette-gold rounded-full -translate-x-1/2 -translate-y-1/2"></div>
         <div className="absolute bottom-0 right-0 w-96 h-96 bg-palette-blue rounded-full translate-x-1/3 translate-y-1/3"></div>
       </div>
@@ -128,7 +120,7 @@ export function CampaignPostsSidebar({
               variant="ghost"
               size="sm"
               onClick={onBack}
-              className="text-white hover:bg-white/10 hover:text-white w-full justify-start"
+              className="text-palette-navy hover:bg-gray-100 hover:text-palette-navy w-full justify-start"
             >
               <ArrowLeft className="h-4 w-4 mr-2" />
               {backLabel}
@@ -138,9 +130,9 @@ export function CampaignPostsSidebar({
 
         {/* Header */}
         <div className="mb-8">
-          <h1 className="text-2xl font-bold mb-2">{title}</h1>
+          <h1 className="text-2xl font-bold mb-2 text-palette-navy">{title}</h1>
           {subtitle && (
-            <p className="text-white/70 text-sm">
+            <p className="text-gray-600 text-sm">
               {subtitle}
             </p>
           )}
@@ -155,11 +147,11 @@ export function CampaignPostsSidebar({
               className={`flex-1 border-2 transition-all ${
                 selectedPostsCount === totalDraftPosts && totalDraftPosts > 0
                   ? 'bg-palette-navy border-palette-navy text-white hover:bg-palette-navy/90'
-                  : 'border-white/20 bg-white/10 text-white hover:bg-white/20'
+                  : 'border-gray-300 bg-gray-50 text-palette-navy hover:bg-gray-100'
               }`}
               size="sm"
             >
-              <CheckCheck className={`h-4 w-4 mr-2 ${selectedPostsCount === totalDraftPosts && totalDraftPosts > 0 ? 'text-palette-navy' : 'text-white'}`} />
+              <CheckCheck className={`h-4 w-4 mr-2 ${selectedPostsCount === totalDraftPosts && totalDraftPosts > 0 ? 'text-white' : 'text-palette-navy'}`} />
               {selectedPostsCount > 0 
                 ? `${selectedPostsCount} selected` 
                 : 'Select All'}
@@ -184,25 +176,25 @@ export function CampaignPostsSidebar({
         {/* Bulk Operations (for plan page) - Always visible, below Add Post */}
         {showNavigation && onApproveAll && onDiscardAll && (
           <div className="mb-4 space-y-2">
-            <div className="flex gap-2">
+            <div className="flex gap-2 items-stretch">
               <Button
                 onClick={onApproveAll}
                 size="sm"
                 disabled={pendingPostsCount === 0}
-                className="flex-1 bg-green-600 hover:bg-green-700 text-white text-sm h-9 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="flex-1 min-w-0 bg-green-600 hover:bg-green-700 text-white text-xs h-9 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center px-2"
               >
-                <CheckCircle2 className="h-4 w-4 mr-2" />
-                Approve All ({pendingPostsCount})
+                <CheckCircle2 className="h-3.5 w-3.5 mr-1.5 flex-shrink-0" />
+                <span className="truncate">Approve ({pendingPostsCount})</span>
               </Button>
               <Button
                 onClick={onDiscardAll}
                 size="sm"
                 variant="destructive"
                 disabled={pendingPostsCount === 0}
-                className="flex-1 bg-red-600 hover:bg-red-700 text-white text-sm h-9 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="flex-1 min-w-0 bg-red-600 hover:bg-red-700 text-white text-xs h-9 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center px-2"
               >
-                <XCircle className="h-4 w-4 mr-2" />
-                Discard All ({pendingPostsCount})
+                <XCircle className="h-3.5 w-3.5 mr-1.5 flex-shrink-0" />
+                <span className="truncate">Discard ({pendingPostsCount})</span>
               </Button>
             </div>
             {onClearAll && (
@@ -228,21 +220,21 @@ export function CampaignPostsSidebar({
                 onPostSelect(null)
               }}
               className={`flex items-center gap-3 transition-all rounded-lg p-2 -mx-2 cursor-pointer ${
-                currentView === 'summary' && selectedPostId === null ? 'bg-white/10' : ''
-              } hover:bg-white/5`}
+                currentView === 'summary' && selectedPostId === null ? 'bg-gray-100' : ''
+              } hover:bg-gray-50`}
             >
               <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold transition-all ${
                 currentView === 'summary' && selectedPostId === null
-                  ? 'bg-white text-palette-navy' 
-                  : 'bg-white/10 text-white/70'
+                  ? 'bg-palette-navy text-white' 
+                  : 'bg-gray-100 text-gray-600'
               }`}>
                 <Sparkles className="h-4 w-4" />
               </div>
               <div className="flex-1">
                 <div className={`text-sm font-medium transition-all ${
                   currentView === 'summary' && selectedPostId === null
-                    ? 'text-white' 
-                    : 'text-white/80'
+                    ? 'text-palette-navy' 
+                    : 'text-gray-700'
                 }`}>
                   Summary
                 </div>
@@ -255,21 +247,21 @@ export function CampaignPostsSidebar({
                   onCalendarSelect()
                 }}
                 className={`flex items-center gap-3 transition-all rounded-lg p-2 -mx-2 cursor-pointer ${
-                  currentView === 'calendar' && selectedPostId === null ? 'bg-white/10' : ''
-                } hover:bg-white/5`}
+                  currentView === 'calendar' && selectedPostId === null ? 'bg-gray-100' : ''
+                } hover:bg-gray-50`}
               >
                 <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold transition-all ${
                   currentView === 'calendar' && selectedPostId === null
-                    ? 'bg-white text-palette-navy' 
-                    : 'bg-white/10 text-white/70'
+                    ? 'bg-palette-navy text-white' 
+                    : 'bg-gray-100 text-gray-600'
                 }`}>
                   <Calendar className="h-4 w-4" />
                 </div>
                 <div className="flex-1">
                   <div className={`text-sm font-medium transition-all ${
                     currentView === 'calendar' && selectedPostId === null
-                      ? 'text-white' 
-                      : 'text-white/80'
+                      ? 'text-palette-navy' 
+                      : 'text-gray-700'
                   }`}>
                     Calendar View
                   </div>
@@ -285,21 +277,21 @@ export function CampaignPostsSidebar({
             <div 
               onClick={onCalendarSelect}
               className={`flex items-center gap-3 transition-all rounded-lg p-2 -mx-2 cursor-pointer ${
-                selectedPostId === null ? 'bg-white/10' : ''
-              } hover:bg-white/5`}
+                selectedPostId === null ? 'bg-gray-100' : ''
+              } hover:bg-gray-50`}
             >
               <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold transition-all ${
                 selectedPostId === null
-                  ? 'bg-white text-palette-navy' 
-                  : 'bg-white/10 text-white/70'
+                  ? 'bg-palette-navy text-white' 
+                  : 'bg-gray-100 text-gray-600'
               }`}>
                 <Calendar className="h-4 w-4" />
               </div>
               <div className="flex-1">
                 <div className={`text-sm font-medium transition-all ${
                   selectedPostId === null
-                    ? 'text-white' 
-                    : 'text-white/80'
+                    ? 'text-palette-navy' 
+                    : 'text-gray-700'
                 }`}>
                   Calendar View
                 </div>
@@ -311,7 +303,7 @@ export function CampaignPostsSidebar({
 
         {/* Posts List */}
         <div className="flex-1 overflow-y-auto overflow-x-hidden min-h-0 sidebar-scrollbar">
-          <h3 className="text-sm font-semibold mb-4 text-white/90">Posts</h3>
+          <h3 className="text-sm font-semibold mb-4 text-palette-navy">Posts</h3>
           <div className="space-y-2 pb-4">
             {/* Post Entries */}
             {sortedPosts.map((post, index) => {
@@ -329,19 +321,19 @@ export function CampaignPostsSidebar({
                     }
                   }}
                   className={`flex items-center gap-2 transition-all rounded-lg p-2 -mx-2 cursor-pointer ${
-                    isSelected ? 'bg-white/10' : ''
-                  } hover:bg-white/5`}
+                    isSelected ? 'bg-gray-100' : ''
+                  } hover:bg-gray-50`}
                 >
                   <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold transition-all flex-shrink-0 ${
                     isSelected
-                      ? 'bg-white text-palette-navy' 
+                      ? 'bg-palette-navy text-white' 
                       : decision === 'approve'
-                      ? 'bg-green-500/30 text-green-300'
+                      ? 'bg-green-100 text-green-700'
                       : decision === 'discard'
-                      ? 'bg-red-500/30 text-red-300'
+                      ? 'bg-red-100 text-red-700'
                       : decision === 'draft'
-                      ? 'bg-blue-500/30 text-blue-300'
-                      : 'bg-white/10 text-white/50'
+                      ? 'bg-blue-100 text-blue-700'
+                      : 'bg-gray-100 text-gray-500'
                   }`}>
                     {decision === 'approve' ? (
                       <CheckCircle2 className="h-3 w-3" />
@@ -356,15 +348,13 @@ export function CampaignPostsSidebar({
                   <div className="flex-1 min-w-0 flex items-center gap-2 overflow-hidden">
                     <div className={`text-xs font-medium transition-all truncate flex-1 min-w-0 ${
                       isSelected
-                        ? 'text-white' 
-                        : 'text-white/80'
+                        ? 'text-palette-navy' 
+                        : 'text-gray-700'
                     }`}>
-                      {truncateText(postText, 30)}
+                      {truncateText(postText, 35)}
                     </div>
-                    <div className="text-xs text-white/60 flex items-center gap-1 flex-shrink-0 whitespace-nowrap">
+                    <div className="text-xs text-gray-500 flex items-center gap-1 flex-shrink-0 whitespace-nowrap">
                       <span>{formatPostDate(post.scheduledFor)}</span>
-                      <span>•</span>
-                      <span>{formatPostTime(post.scheduledFor)}</span>
                     </div>
                   </div>
                 </div>
@@ -374,7 +364,7 @@ export function CampaignPostsSidebar({
         </div>
 
         {/* Footer Stats */}
-        <div className="mt-auto pt-4 border-t border-white/10 flex-shrink-0">
+        <div className="mt-auto pt-4 border-t border-gray-300 flex-shrink-0">
           {!showNavigation && (() => {
             const approvedCount = Array.from(reviewDecisions.values()).filter(d => d === 'approve').length
             const discardedCount = Array.from(reviewDecisions.values()).filter(d => d === 'discard').length
@@ -384,40 +374,40 @@ export function CampaignPostsSidebar({
               <div className="mb-3 space-y-2">
                 <div className="flex items-center justify-between text-sm">
                   <div className="flex items-center gap-2">
-                    <CheckCircle2 className="h-4 w-4 text-green-400" />
-                    <span className="text-white/70">Approved</span>
+                    <CheckCircle2 className="h-4 w-4 text-green-600" />
+                    <span className="text-gray-600">Approved</span>
                   </div>
-                  <span className="font-semibold text-white">{approvedCount}</span>
+                  <span className="font-semibold text-palette-navy">{approvedCount}</span>
                 </div>
                 <div className="flex items-center justify-between text-sm">
                   <div className="flex items-center gap-2">
-                    <XCircle className="h-4 w-4 text-red-400" />
-                    <span className="text-white/70">Discarded</span>
+                    <XCircle className="h-4 w-4 text-red-600" />
+                    <span className="text-gray-600">Discarded</span>
                   </div>
-                  <span className="font-semibold text-white">{discardedCount}</span>
+                  <span className="font-semibold text-palette-navy">{discardedCount}</span>
                 </div>
                 <div className="flex items-center justify-between text-sm">
                   <div className="flex items-center gap-2">
-                    <FileText className="h-4 w-4 text-blue-400" />
-                    <span className="text-white/70">Marked as Draft</span>
+                    <FileText className="h-4 w-4 text-blue-600" />
+                    <span className="text-gray-600">Marked as Draft</span>
                   </div>
-                  <span className="font-semibold text-white">{draftCount}</span>
+                  <span className="font-semibold text-palette-navy">{draftCount}</span>
                 </div>
               </div>
             )
           })()}
           <div className="flex items-center justify-between text-sm mb-2">
-            <span className="text-white/70">Pending Review</span>
-            <span className="font-semibold text-white">{Math.max(0, totalDraftPosts - reviewDecisions.size)}</span>
+            <span className="text-gray-600">Pending Review</span>
+            <span className="font-semibold text-palette-navy">{Math.max(0, totalDraftPosts - reviewDecisions.size)}</span>
           </div>
           <div className="flex items-center justify-between text-sm">
-            <span className="text-white/70">Total Posts</span>
-            <span className="font-semibold text-white">{posts.length}</span>
+            <span className="text-gray-600">Total Posts</span>
+            <span className="font-semibold text-palette-navy">{posts.length}</span>
           </div>
           {totalPublications !== undefined && (
             <div className="flex items-center justify-between text-sm mt-2">
-              <span className="text-white/70">Total Publications</span>
-              <span className="font-semibold text-white">{totalPublications}</span>
+              <span className="text-gray-600">Total Publications</span>
+              <span className="font-semibold text-palette-navy">{totalPublications}</span>
             </div>
           )}
         </div>
@@ -426,7 +416,7 @@ export function CampaignPostsSidebar({
       <style dangerouslySetInnerHTML={{__html: `
         .sidebar-scrollbar {
           scrollbar-width: thin;
-          scrollbar-color: rgba(255, 255, 255, 0.15) transparent;
+          scrollbar-color: rgba(0, 0, 0, 0.15) transparent;
           padding-right: 0;
         }
         .sidebar-scrollbar::-webkit-scrollbar {
@@ -437,12 +427,12 @@ export function CampaignPostsSidebar({
           margin-right: 0;
         }
         .sidebar-scrollbar::-webkit-scrollbar-thumb {
-          background-color: rgba(255, 255, 255, 0.15);
+          background-color: rgba(0, 0, 0, 0.15);
           border-radius: 2px;
           border: none;
         }
         .sidebar-scrollbar::-webkit-scrollbar-thumb:hover {
-          background-color: rgba(255, 255, 255, 0.25);
+          background-color: rgba(0, 0, 0, 0.25);
         }
       `}} />
     </div>

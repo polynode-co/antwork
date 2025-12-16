@@ -6,11 +6,9 @@ import { useWorkspace } from '@/contexts/workspace-context'
 import { useAuth } from '@/components/auth/auth-context'
 import { 
   ArrowLeft, 
-  Calendar,
   CheckCircle2,
   Clock,
   CheckCheck,
-  Loader2,
   XCircle,
   FileText,
   ChevronLeft,
@@ -22,21 +20,11 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { BrandedLoading } from '@/components/ui/branded-loading'
-import { ScheduledPost, Campaign, SocialAccount, BrandDNA } from '@/types/database'
-import { DatabaseService } from '@/services/database-service'
-import { PostPreviewDialog } from '@/components/posts/previews/post-preview-dialog'
-import { Textarea } from '@/components/ui/textarea'
-import { renderBoldText, canEditOrDeletePost as canEditOrDeletePostUtil, cn } from '@/lib/utils'
-import { getImageUrl } from '@/lib/image-utils'
+import { ScheduledPost, Campaign, SocialAccount } from '@/types/database'
+import { canEditOrDeletePost as canEditOrDeletePostUtil } from '@/lib/utils'
 import { PostHoverPreviewWrapper } from '@/components/posts/previews/post-hover-preview'
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
-import { MultiPlatformPreview } from '@/components/posts/shared/multi-platform-preview'
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { MediaPreviewDialog } from '@/components/posts/dialogs/media-preview-dialog'
 import { FixedActionButton } from '@/components/ui/fixed-action-button'
 import { useSocialAccounts } from '@/components/forms/shared/platform-selector'
-import { ConnectedSocialAccount } from '@/components/socials/connected-social-account'
-import { MobilePreview } from '@/components/posts/previews/mobile-preview'
 import { MediaFile } from '@/components/ui/media-upload'
 import { StorageService } from '@/services/storage-service'
 import { 
@@ -45,32 +33,12 @@ import {
   getRequiredMediaTypes,
   detectMediaTypeFromPath
 } from '@/lib/platforms/client'
-import Image from 'next/image'
-import { Image as ImageIcon, X as XIcon,   Play, Plus, Upload, Send, Check, Eye, CheckCircle } from 'lucide-react'
+import { Image as ImageIcon } from 'lucide-react'
 import { useCampaignSidebar } from '@/components/workspace/campaign-sidebar-provider'
-import { MediaSelectionDialog } from '@/components/forms/posts/media-selection-dialog'
-import { Calendar as CalendarComponent } from '@/components/ui/calendar'
 import { BulkActionConfirmationDialog } from '@/components/ui/bulk-action-confirmation-dialog'
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import {
-  DndContext,
-  closestCenter,
-  KeyboardSensor,
-  PointerSensor,
-  useSensor,
-  useSensors,
-  DragEndEvent,
-} from '@dnd-kit/core'
-import {
-  arrayMove,
-  SortableContext,
-  sortableKeyboardCoordinates,
-  useSortable,
-  horizontalListSortingStrategy,
-} from '@dnd-kit/sortable'
-import { CSS } from '@dnd-kit/utilities'
-import { GripVertical } from 'lucide-react'
+import { ComposeCanvas } from '@/components/workspace/compose-canvas'
+import { useActiveCampaignJob } from '@/hooks/use-active-campaign-job'
+import { CampaignGenerationOverlay } from '@/components/ui/campaign-generation-overlay'
 
 // Types for text suggestions
 type TextChunkType = 'unchanged' | 'added' | 'removed'
@@ -114,160 +82,6 @@ function addSpacingBetweenChunks(prevText: string, nextText: string): string {
   return ''
 }
 
-// Diff utility function to compare original and refined text using sentence-based comparison
-// Preserves spacing and paragraph breaks
-function createTextDiff(original: string, refined: string): TextChunk[] {
-  const chunks: TextChunk[] = []
-  let chunkId = 0
-  
-  // Split into sentences while preserving delimiters (spaces, newlines, punctuation)
-  // This regex captures: sentence content, punctuation + following whitespace/newlines
-  const sentenceRegex = /([.!?][\s\n]*|\n+)/g
-  
-  // Split and keep delimiters by using capturing groups
-  const splitWithDelimiters = (text: string): Array<{ content: string; delimiter: string }> => {
-    const parts: Array<{ content: string; delimiter: string }> = []
-    let lastIndex = 0
-    let match
-    
-    // Reset regex
-    sentenceRegex.lastIndex = 0
-    
-    while ((match = sentenceRegex.exec(text)) !== null) {
-      // Content before the delimiter
-      const content = text.substring(lastIndex, match.index)
-      // The delimiter (punctuation + whitespace/newlines)
-      const delimiter = match[0]
-      
-      if (content || delimiter) {
-        parts.push({ content, delimiter })
-      }
-      lastIndex = sentenceRegex.lastIndex
-    }
-    
-    // Add remaining text
-    if (lastIndex < text.length) {
-      parts.push({ content: text.substring(lastIndex), delimiter: '' })
-    }
-    
-    return parts
-  }
-  
-  const originalParts = splitWithDelimiters(original)
-  const refinedParts = splitWithDelimiters(refined)
-  
-  // Create maps for faster lookup (normalize content for comparison)
-  const origMap = new Map<string, number[]>()
-  originalParts.forEach((part, idx) => {
-    const normalized = part.content.trim().toLowerCase()
-    if (normalized && !origMap.has(normalized)) {
-      origMap.set(normalized, [])
-    }
-    if (normalized) {
-      origMap.get(normalized)!.push(idx)
-    }
-  })
-  
-  let origIdx = 0
-  let refIdx = 0
-  
-  while (origIdx < originalParts.length || refIdx < refinedParts.length) {
-    if (origIdx >= originalParts.length) {
-      // Only refined parts remain
-      const remaining = refinedParts.slice(refIdx)
-      const remainingText = remaining.map(p => p.content + p.delimiter).join('')
-      if (remainingText.trim()) {
-        chunks.push({ type: 'added', text: remainingText, id: `chunk-${chunkId++}` })
-      }
-      break
-    }
-    
-    if (refIdx >= refinedParts.length) {
-      // Only original parts remain (should be removed)
-      const remaining = originalParts.slice(origIdx)
-      const remainingText = remaining.map(p => p.content + p.delimiter).join('')
-      if (remainingText.trim()) {
-        chunks.push({ type: 'removed', text: remainingText, id: `chunk-${chunkId++}` })
-      }
-      break
-    }
-    
-    const origPart = originalParts[origIdx]
-    const refPart = refinedParts[refIdx]
-    const normalizedOrig = origPart.content.trim().toLowerCase()
-    const normalizedRef = refPart.content.trim().toLowerCase()
-    
-    // Build full text with delimiter for each part
-    const origText = origPart.content + origPart.delimiter
-    const refText = refPart.content + refPart.delimiter
-    
-    if (normalizedOrig === normalizedRef && normalizedOrig) {
-      // Exact match - preserve original text with its spacing
-      chunks.push({ type: 'unchanged', text: origText, id: `chunk-${chunkId++}` })
-      origIdx++
-      refIdx++
-    } else {
-      // Look for the refined content in remaining original parts
-      const origPositions = origMap.get(normalizedRef)
-      const foundInOrig = normalizedRef && origPositions && origPositions.some(pos => pos > origIdx)
-      
-      if (foundInOrig) {
-        // Original part was removed - preserve its delimiter/spacing
-        chunks.push({ type: 'removed', text: origText, id: `chunk-${chunkId++}` })
-        origIdx++
-      } else {
-        // Check if original content appears later in refined
-        const refMap = new Map<string, number[]>()
-        refinedParts.forEach((part, idx) => {
-          const normalized = part.content.trim().toLowerCase()
-          if (normalized && !refMap.has(normalized)) {
-            refMap.set(normalized, [])
-          }
-          if (normalized) {
-            refMap.get(normalized)!.push(idx)
-          }
-        })
-        const refPositions = normalizedOrig ? refMap.get(normalizedOrig) : undefined
-        const foundInRef = normalizedOrig && refPositions && refPositions.some(pos => pos > refIdx)
-        
-        if (foundInRef) {
-          // New part was added - preserve its delimiter/spacing
-          chunks.push({ type: 'added', text: refText, id: `chunk-${chunkId++}` })
-          refIdx++
-        } else {
-          // Part was modified - show as removed + added, preserving delimiters
-          chunks.push({ type: 'removed', text: origText, id: `chunk-${chunkId++}` })
-          chunks.push({ type: 'added', text: refText, id: `chunk-${chunkId++}` })
-          origIdx++
-          refIdx++
-        }
-      }
-    }
-  }
-  
-  // Merge adjacent chunks of the same type, preserving spacing
-  // Since chunks already include their delimiters, we just concatenate them
-  const merged: TextChunk[] = []
-  for (let i = 0; i < chunks.length; i++) {
-    const current = chunks[i]
-    const last = merged[merged.length - 1]
-    
-    if (last && last.type === current.type && current.type !== 'unchanged') {
-      // Merge with previous chunk of same type
-      // Chunks already include delimiters, so just concatenate
-      // Only add spacing if there's a gap (no whitespace on either side)
-      let spacing = ''
-      if (!/\s$/.test(last.text) && !/^\s/.test(current.text)) {
-        spacing = addSpacingBetweenChunks(last.text, current.text)
-      }
-      last.text = last.text + spacing + current.text
-    } else {
-      merged.push({ ...current })
-    }
-  }
-  
-  return merged
-}
 
 // Small monthly calendar showing expected publish dates
 function ScheduleOverviewCalendar({ posts, campaigns, campaignId, className = '', onOpenPost }: { posts: ScheduledPost[]; campaigns: Campaign[]; campaignId: string; className?: string; onOpenPost: (post: ScheduledPost) => void }) {
@@ -425,174 +239,6 @@ function ScheduleOverviewCalendar({ posts, campaigns, campaignId, className = ''
   )
 }
 
-// Sortable Media Item Component
-function SortableMediaItem({ 
-  url, 
-  index, 
-  isEditing = false,
-  onRemove,
-  onClick,
-  isImageRefinementMode = false,
-  isSelectedForRefinement = false,
-  onSelectForRefinement
-}: { 
-  url: string
-  index: number
-  isEditing?: boolean
-  onRemove?: () => void
-  onClick?: () => void
-  isImageRefinementMode?: boolean
-  isSelectedForRefinement?: boolean
-  onSelectForRefinement?: () => void
-}) {
-  const {
-    attributes,
-    listeners,
-    setNodeRef,
-    transform,
-    transition,
-    isDragging,
-  } = useSortable({ id: url })
-
-  const style = {
-    transform: CSS.Transform.toString(transform),
-    transition,
-    opacity: isDragging ? 0.5 : 1,
-  }
-
-  const pathMatch = url.match(/\/o\/(.+?)(\?|$)/) || url.match(/storage\.googleapis\.com\/(.+?)(\?|$)/)
-  const path = pathMatch ? decodeURIComponent(pathMatch[1]) : url
-  const isImage = /\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i.test(path) || 
-                 /\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i.test(url) || 
-                 url.includes('image') ||
-                 url.includes('generated-image')
-  const isVideo = /\.(mp4|mov|avi|wmv|flv|webm|mkv|m4v|3gp)$/i.test(path) || 
-                 /\.(mp4|mov|avi|wmv|flv|webm|mkv|m4v|3gp)$/i.test(url) || 
-                 url.includes('video')
-  
-  const imageUrl = isImage ? (getImageUrl(url) || url) : url
-
-  console.log('SortableMediaItem render:', {
-    url: url.substring(0, 50),
-    isImage,
-    isImageRefinementMode,
-    isSelectedForRefinement,
-    hasOnSelectForRefinement: !!onSelectForRefinement
-  })
-
-  return (
-    <div ref={setNodeRef} style={style} className="relative group overflow-visible">
-      <div 
-        className={cn(
-          "w-24 h-24 rounded-lg border bg-gray-50 overflow-visible flex items-center justify-center relative transition-all duration-200",
-          isImageRefinementMode && isImage && isSelectedForRefinement
-            ? "border-2 border-palette-gold shadow-md ring-2 ring-palette-gold/20 bg-palette-gold/5"
-            : isImageRefinementMode && isImage
-            ? "border-2 border-gray-300 hover:border-gray-400 hover:bg-gray-100"
-            : "border border-gray-300",
-          isImage && (onClick || (isImageRefinementMode && onSelectForRefinement)) ? "cursor-pointer" : ""
-        )}
-        onClick={(e) => {
-          if (isImageRefinementMode && isImage && onSelectForRefinement) {
-            e.preventDefault()
-            e.stopPropagation()
-            console.log('Image refinement button clicked', { url, isImageRefinementMode, isImage, onSelectForRefinement: !!onSelectForRefinement })
-            onSelectForRefinement()
-          } else if (isImage && onClick && !(e.target as HTMLElement).closest('[data-drag-handle]')) {
-            e.preventDefault()
-            e.stopPropagation()
-            onClick()
-          }
-        }}
-      >
-        {/* Drag handle - always visible when isEditing is true, even if post has review decision */}
-        {isEditing && !isImageRefinementMode && (
-          <div
-            {...attributes}
-            {...listeners}
-            data-drag-handle
-            className="absolute top-0 left-0 z-20 w-6 h-6 bg-gray-800/70 hover:bg-gray-800 flex items-center justify-center cursor-grab active:cursor-grabbing rounded-br-lg pointer-events-auto"
-            title="Drag to reorder"
-            style={{ touchAction: 'none' }}
-            onClick={(e) => {
-              e.stopPropagation()
-            }}
-          >
-            <GripVertical className="h-3 w-3 text-white" />
-          </div>
-        )}
-        
-        {isImage ? (
-          <>
-            <Image
-              src={imageUrl}
-              alt={`Media ${index + 1}`}
-              width={96}
-              height={96}
-              className="object-cover w-full h-full pointer-events-none rounded-lg"
-              unoptimized
-              onError={(e) => {
-                const target = e.target as HTMLImageElement
-                target.style.display = 'none'
-                const parent = target.parentElement
-                if (parent) {
-                  parent.innerHTML = `
-                    <div class="flex flex-col items-center justify-center p-2">
-                      <svg class="h-8 w-8 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                      </svg>
-                      <span class="text-xs text-gray-500 mt-1">Image</span>
-                    </div>
-                  `
-                }
-              }}
-            />
-            {isImageRefinementMode && isSelectedForRefinement && (
-              <div className="absolute inset-0 bg-palette-gold/20 flex items-center justify-center pointer-events-none z-20 rounded-lg">
-                <div className="bg-palette-gold rounded-full p-1.5">
-                  <Check className="w-4 h-4 text-white" />
-                </div>
-              </div>
-            )}
-          </>
-        ) : isVideo ? (
-          <div className="relative w-full h-full" onClick={onClick}>
-            <video
-              src={url}
-              className="w-full h-full object-cover rounded-lg"
-              preload="metadata"
-              muted
-              playsInline
-            />
-            <div className="absolute inset-0 flex items-center justify-center bg-black/20 rounded-lg">
-              <div className="bg-black/50 rounded-full p-2">
-                <Play className="w-6 h-6 text-white fill-white" />
-              </div>
-            </div>
-          </div>
-        ) : (
-          <div className="flex flex-col items-center justify-center p-2">
-            <FileText className="h-8 w-8 text-gray-400" />
-            <span className="text-xs text-gray-500 mt-1">File</span>
-          </div>
-        )}
-      </div>
-      {isEditing && onRemove && (
-        <button
-          onClick={(e) => {
-            e.stopPropagation()
-            onRemove()
-          }}
-          className="absolute -top-2 -right-2 w-5 h-5 bg-red-500 text-white rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity text-xs z-10"
-          title="Remove media"
-        >
-          <XIcon className="h-3 w-3" />
-        </button>
-      )}
-    </div>
-  )
-}
-
 export default function CampaignReviewPage() {
   const params = useParams()
   const router = useRouter()
@@ -603,6 +249,9 @@ export default function CampaignReviewPage() {
   const { user } = useAuth()
   const { socialAccounts } = useSocialAccounts()
   const { setSidebarProps } = useCampaignSidebar()
+  
+  // Check for active post generation job - block access if job is running
+  const { activeJob, loading: jobLoading } = useActiveCampaignJob(campaignId)
   
   const [selectedPosts, setSelectedPosts] = React.useState<Set<string>>(new Set())
   // Track review decisions: 'approve', 'draft', or 'discard'
@@ -615,7 +264,7 @@ export default function CampaignReviewPage() {
   const [editContent, setEditContent] = React.useState('')
   const [editDate, setEditDate] = React.useState('')
   const [editTime, setEditTime] = React.useState('')
-  const [isAutoSaving, setIsAutoSaving] = React.useState(false)
+  const [, setIsAutoSaving] = React.useState(false)
   const [, setIsSaved] = React.useState(false)
   const autosaveTimeoutRef = React.useRef<NodeJS.Timeout | null>(null)
   const lastSavedStateRef = React.useRef<string>('')
@@ -629,39 +278,12 @@ export default function CampaignReviewPage() {
   const [newMediaFiles, setNewMediaFiles] = React.useState<MediaFile[]>([])
   const [editPlatforms, setEditPlatforms] = React.useState<string[]>([])
   const [bulkActionDialog, setBulkActionDialog] = React.useState<{ open: boolean; action: 'approve' | 'discard' | 'clear'; count: number }>({ open: false, action: 'approve', count: 0 })
-  const [showAvailablePlatforms, setShowAvailablePlatforms] = React.useState(false)
-  const [selectedAvailablePlatforms, setSelectedAvailablePlatforms] = React.useState<string[]>([])
   // Track selected platform for viewing platform-specific text (key: postId, value: platform name)
   const [selectedPlatformForView, setSelectedPlatformForView] = React.useState<Map<string, string>>(new Map())
-  const [selectedPostForPreview, setSelectedPostForPreview] = React.useState<ScheduledPost | null>(null)
-  const [previewPost, setPreviewPost] = React.useState<ScheduledPost | null>(null)
-  const [selectedMediaUrls, setSelectedMediaUrls] = React.useState<string[] | null>(null)
-  const [selectedMediaIndex, setSelectedMediaIndex] = React.useState<number>(0)
-  const [mediaSelectionDialogOpen, setMediaSelectionDialogOpen] = React.useState(false)
-  const [plan, setPlan] = React.useState<{
-    posts?: Array<{
-      scheduledFor: string;
-      suggestedTime?: string;
-      postStructure?: string | string[];
-      theme?: string | string[];
-      primaryPurpose?: string | string[];
-      toneOfVoice?: string | string[];
-      length?: string;
-      format?: string | string[];
-      targetAudience?: string | string[];
-      includeHashtags?: boolean;
-    }>;
-  } | null>(null)
-  
   // Preview mode state
-  const previewMode = false // true = Preview All, false = Review All
-  const [previewTheme, setPreviewTheme] = React.useState<'light' | 'dark'>('light')
-  const [previewVisible, setPreviewVisible] = React.useState(true) // true = preview visible, false = preview hidden
   const [selectedPostId, setSelectedPostId] = React.useState<string | null>(null) // null = calendar, string = post ID
-  const [aiPrompts, setAiPrompts] = React.useState<Map<string, string>>(new Map()) // Post ID -> AI prompt
-  const [isGeneratingAI, setIsGeneratingAI] = React.useState<Map<string, boolean>>(new Map()) // Post ID -> is generating
-  const [refinementModes, setRefinementModes] = React.useState<Map<string, 'text' | 'image'>>(new Map()) // Post ID -> refinement mode
-  const [selectedImageForRefinement, setSelectedImageForRefinement] = React.useState<Map<string, { original: string, refined?: string }>>(new Map()) // Post ID -> { original image URL, optional refined image URL }
+  const [isGeneratingAI] = React.useState<Map<string, boolean>>(new Map()) // Post ID -> is generating
+  const [refinementModes] = React.useState<Map<string, 'text' | 'image'>>(new Map()) // Post ID -> refinement mode
   const [textSuggestions, setTextSuggestions] = React.useState<Map<string, { original: string, refined: string, chunks: TextChunk[], platformKey?: string }>>(new Map()) // Post ID -> text suggestions with diff chunks
   const [currentView, setCurrentView] = React.useState<'summary' | 'calendar' | 'post'>('calendar')
   
@@ -673,33 +295,6 @@ export default function CampaignReviewPage() {
     })))
   }, [textSuggestions])
 
-  
-  // Drag and drop sensors
-  const sensors = useSensors(
-    useSensor(PointerSensor, {
-      activationConstraint: {
-        distance: 8,
-      },
-    }),
-    useSensor(KeyboardSensor, {
-      coordinateGetter: sortableKeyboardCoordinates,
-    })
-  )
-
-  // Handle drag end for media reordering
-  const handleMediaDragEnd = React.useCallback((event: DragEndEvent, mediaUrls: string[], setMediaUrls: (urls: string[]) => void) => {
-    const { active, over } = event
-
-    if (over && active.id !== over.id) {
-      const oldIndex = mediaUrls.indexOf(active.id as string)
-      const newIndex = mediaUrls.indexOf(over.id as string)
-
-      if (oldIndex !== -1 && newIndex !== -1) {
-        const newOrder = arrayMove(mediaUrls, oldIndex, newIndex)
-        setMediaUrls(newOrder)
-      }
-    }
-  }, [])
   
   const campaign = campaigns.find(c => c.id === campaignId)
   
@@ -758,10 +353,8 @@ export default function CampaignReviewPage() {
         if (abortController.signal.aborted) return
         
         if (response.ok) {
-          const data = await response.json()
-          if (data.plan && data.plan.posts) {
-            setPlan(data.plan)
-          }
+          // Plan data fetched but not stored (plan state removed as unused)
+          await response.json()
         }
         // Silently handle errors - plan might not exist yet or might be approved
       } catch (error) {
@@ -830,63 +423,20 @@ export default function CampaignReviewPage() {
     return post.content.text
   }, [selectedPlatformForView, socialAccounts])
 
-  const getPostPlanDetails = (post: ScheduledPost) => {
-    // First, try to get plan details from the fetched plan
-    if (plan && plan.posts && plan.posts.length > 0) {
-      // Match by scheduled date/time (within 2 hours tolerance)
-      const postDate = new Date(post.scheduledFor)
-      const postTime = postDate.getHours() * 60 + postDate.getMinutes()
-      
-      const matchedPlanPost = plan.posts.find((planPost: {
-        scheduledFor: string;
-        suggestedTime?: string;
-        postStructure?: string | string[];
-        theme?: string | string[];
-        primaryPurpose?: string | string[];
-        toneOfVoice?: string | string[];
-        length?: string;
-        format?: string | string[];
-        targetAudience?: string | string[];
-        includeHashtags?: boolean;
-      }) => {
-        const planDate = new Date(planPost.scheduledFor)
-        if (planPost.suggestedTime) {
-          const [hours, minutes] = planPost.suggestedTime.split(':')
-          planDate.setHours(parseInt(hours || '9'), parseInt(minutes || '0'), 0, 0)
-        }
-        const planTime = planDate.getHours() * 60 + planDate.getMinutes()
-        
-        // Match if same date and time is within 2 hours (more flexible matching)
-        const sameDate = planDate.toDateString() === postDate.toDateString()
-        const timeDiff = Math.abs(planTime - postTime)
-        return sameDate && timeDiff <= 120 // 2 hours tolerance
-      })
-      
-      if (matchedPlanPost) {
-        return matchedPlanPost
-      }
-    }
-    
-    // Fallback: Check if post has plan data stored directly (from when it was generated)
-    // This handles cases where plan might not be available but post has the metadata
-    if (post.primaryPurpose || post.postStructure || post.theme || post.toneOfVoice) {
-      return {
-        primaryPurpose: post.primaryPurpose ? (typeof post.primaryPurpose === 'string' ? [post.primaryPurpose] : [post.primaryPurpose]) : undefined,
-        postStructure: post.postStructure ? (typeof post.postStructure === 'string' ? [post.postStructure] : [post.postStructure]) : undefined,
-        theme: post.theme ? (typeof post.theme === 'string' ? [post.theme] : [post.theme]) : undefined,
-        toneOfVoice: post.toneOfVoice ? (typeof post.toneOfVoice === 'string' ? [post.toneOfVoice] : [post.toneOfVoice]) : undefined,
-      }
-    }
-    
-    return null
-  }
-  
   // Check if review has already been completed - redirect if so (without toast)
   React.useEffect(() => {
     if (campaign && campaign.reviewCompletedAt) {
       router.push(`/workspace/${workspaceId}/campaigns/${campaignId}`)
     }
   }, [campaign, campaignId, workspaceId, router])
+  
+  // Redirect back to campaign page if there's an active generation job (user shouldn't be here)
+  React.useEffect(() => {
+    if (!jobLoading && activeJob && campaign && !campaign.reviewCompletedAt) {
+      toast.info('Please wait for post generation to complete before reviewing')
+      router.push(`/workspace/${workspaceId}/campaigns/${campaignId}`)
+    }
+  }, [activeJob, jobLoading, campaign, campaignId, workspaceId, router])
   
   // Show both draft and scheduled posts (drafts are pending, scheduled are approved)
   const reviewPosts = React.useMemo(() => {
@@ -976,514 +526,6 @@ export default function CampaignReviewPage() {
     }
   }, [selectedPlatformForView, platformSelectionStorageKey])
 
-  // Helper function to process base64 image into MediaFile
-  const processBase64Image = React.useCallback((base64Data: string, mimeType: string): MediaFile => {
-    // Clean base64 string (remove data URL prefix if present and trim whitespace)
-    let cleanedBase64 = base64Data.trim()
-    if (cleanedBase64.includes(',')) {
-      cleanedBase64 = cleanedBase64.split(',')[1].trim()
-    }
-    
-    // Validate base64 string
-    if (!cleanedBase64 || cleanedBase64.length === 0) {
-      throw new Error('Empty base64 data')
-    }
-    
-    // Convert base64 to blob
-    const byteCharacters = atob(cleanedBase64)
-    const byteNumbers = new Array(byteCharacters.length)
-    for (let i = 0; i < byteCharacters.length; i++) {
-      byteNumbers[i] = byteCharacters.charCodeAt(i)
-    }
-    const byteArray = new Uint8Array(byteNumbers)
-    const blob = new Blob([byteArray], { type: mimeType || 'image/png' })
-    
-    // Validate blob
-    if (blob.size === 0) {
-      throw new Error('Generated blob is empty')
-    }
-    
-    // Create a File object
-    const fileName = `ai-generated-${Date.now()}.png`
-    const file = new File([blob], fileName, { type: mimeType || 'image/png' })
-    
-    // Create preview URL
-    const preview = URL.createObjectURL(blob)
-    
-    return {
-      file,
-      preview,
-      type: 'image',
-    }
-  }, [])
-
-  // Helper function to convert image URL to base64 (matches composer implementation)
-  const imageUrlToBase64 = React.useCallback(async (imageUrl: string): Promise<string> => {
-    try {
-      // Helper function to convert blob to base64
-      const blobToBase64 = (blob: Blob): Promise<string> => {
-        return new Promise((resolve, reject) => {
-          const reader = new FileReader()
-          reader.onloadend = () => {
-            if (!reader.result || typeof reader.result !== 'string') {
-              reject(new Error('FileReader returned invalid result'))
-              return
-            }
-            const base64String = reader.result
-            // Remove data URL prefix
-            const base64 = base64String.includes(',') ? base64String.split(',')[1] : base64String
-            if (!base64 || base64.length === 0) {
-              reject(new Error('Empty base64 string after processing'))
-              return
-            }
-            resolve(base64)
-          }
-          reader.onerror = (error) => {
-            reject(new Error(`FileReader error: ${error}`))
-          }
-          reader.readAsDataURL(blob)
-        })
-      }
-
-      // If it's a blob URL, fetch it directly
-      if (imageUrl.startsWith('blob:')) {
-        const response = await fetch(imageUrl)
-        if (!response.ok) {
-          throw new Error(`Failed to fetch blob URL: ${response.statusText}`)
-        }
-        const blob = await response.blob()
-        return await blobToBase64(blob)
-      }
-
-      // If it's a Firebase Storage URL, use proxy endpoint
-      if (imageUrl.includes('firebasestorage.googleapis.com')) {
-        const proxyUrl = `/api/image/proxy?url=${encodeURIComponent(imageUrl)}`
-        const response = await fetch(proxyUrl)
-        if (!response.ok) {
-          throw new Error(`Failed to fetch image via proxy: ${response.statusText}`)
-        }
-        const blob = await response.blob()
-        return await blobToBase64(blob)
-      }
-
-      // For other URLs, try direct fetch
-      const response = await fetch(imageUrl)
-      if (!response.ok) {
-        throw new Error(`Failed to fetch image: ${response.statusText}`)
-      }
-      const blob = await response.blob()
-      return await blobToBase64(blob)
-    } catch (error) {
-      throw new Error(`Failed to convert image to base64: ${error instanceof Error ? error.message : 'Unknown error'}`)
-    }
-  }, [])
-
-  // Handle AI prompt submission
-  const handleAIPrompt = React.useCallback(async (postId: string, prompt: string) => {
-    if (!prompt.trim() || !currentWorkspace || !user?.uid) {
-      return
-    }
-
-    const post = reviewPosts.find(p => p.id === postId)
-    if (!post) {
-      toast.error('Post not found')
-      return
-    }
-
-    setIsGeneratingAI(prev => {
-      const newMap = new Map(prev)
-      newMap.set(postId, true)
-      return newMap
-    })
-
-    try {
-      // Get brand DNA to get brand name
-      let brandDna: BrandDNA | null = null
-      try {
-        const brandDnaDoc = await DatabaseService.getDoc(
-          `brand_dna/${currentWorkspace.id}`
-        )
-        
-        if (brandDnaDoc.exists()) {
-          brandDna = brandDnaDoc.data() as BrandDNA
-        } else {
-          // Fallback to workspace name if brand DNA doesn't exist
-          brandDna = {
-            workspaceId: currentWorkspace.id,
-            brandIdentity: {
-              brandName: currentWorkspace.name || 'Brand'
-            },
-            targetAudience: {},
-            contentGuidelines: {}
-          }
-        }
-      } catch (error) {
-        console.error('Error loading brand DNA:', error)
-        // Fallback to workspace name
-        brandDna = {
-          workspaceId: currentWorkspace.id,
-          brandIdentity: {
-            brandName: currentWorkspace.name || 'Brand'
-          },
-          targetAudience: {},
-          contentGuidelines: {}
-        }
-      }
-
-      const brandName = brandDna?.brandIdentity?.brandName || currentWorkspace.name || 'Brand'
-
-      if (!brandName) {
-        throw new Error('Brand name not found')
-      }
-
-      const postText = getPostText(post)
-      const isRefinement = postText.trim().length > 0
-      const hasExistingMedia = post.content.mediaUrls && post.content.mediaUrls.length > 0
-      const hasExistingImages = hasExistingMedia && post.content.mediaUrls!.some(url => {
-        const urlLower = url.toLowerCase()
-        return urlLower.includes('.jpg') || urlLower.includes('.jpeg') || urlLower.includes('.png') || urlLower.includes('.webp') || urlLower.includes('image')
-      })
-
-      // Get refinement mode for this post (default to 'text' if not set)
-      const refinementMode = refinementModes.get(postId) || 'text'
-      
-      // Determine what to refine/generate based on refinement mode
-      const effectiveRefinementMode = isRefinement && !hasExistingImages ? 'text' : refinementMode
-      const refineText = isRefinement && effectiveRefinementMode === 'text'
-      const refineImage = isRefinement && hasExistingImages && effectiveRefinementMode === 'image'
-      const generateNewImage = !isRefinement
-
-      let refinedText = postText
-      let newMediaFile: MediaFile | undefined
-
-      // Refine or generate text
-      if (refineText || !isRefinement) {
-        // Extract media URLs from post (filter out blob URLs if any)
-        const postMediaUrls = post.content.mediaUrls?.filter(url => !url.startsWith('blob:')) || []
-        
-        const response = await fetch('/api/posts/generate', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            workspaceId: currentWorkspace.id,
-            brandName: brandName,
-            campaign: {
-              name: campaign?.name || 'General Content',
-              description: campaign?.description || '',
-            },
-            existingContent: isRefinement ? postText : undefined,
-            refinementPrompt: isRefinement ? prompt : undefined,
-            format: generateNewImage ? ['Text+Image'] : ['Text-only'],
-            mediaUrls: postMediaUrls.length > 0 ? postMediaUrls : undefined,
-          })
-        })
-
-        if (!response.ok) {
-          const errorData = await response.json()
-          throw new Error(errorData.error || errorData.details || 'Failed to process AI request')
-        }
-
-        const result = await response.json()
-
-        if (result.success && result.content) {
-          refinedText = result.content
-
-          // Handle generated image if present (for new content generation)
-          if (result.image?.base64Data && generateNewImage) {
-            try {
-              newMediaFile = processBase64Image(result.image.base64Data, result.image.mimeType || 'image/png')
-            } catch (imageError) {
-              console.error('Error processing generated image:', imageError)
-              toast.error(`Failed to process generated image: ${imageError instanceof Error ? imageError.message : 'Unknown error'}`)
-            }
-          }
-        } else {
-          throw new Error('No content generated')
-        }
-      }
-
-      // Refine existing image separately if needed (only image, not text)
-      if (refineImage && !refineText && hasExistingImages && post.content.mediaUrls) {
-        try {
-          // Get selected image URL or fallback to first image
-          const imageSelection = selectedImageForRefinement.get(postId)
-          const selectedImageUrl = imageSelection?.original
-          const imageUrlToRefine = selectedImageUrl || post.content.mediaUrls.find(url => {
-            const urlLower = url.toLowerCase()
-            return urlLower.includes('.jpg') || urlLower.includes('.jpeg') || urlLower.includes('.png') || urlLower.includes('.webp') || urlLower.includes('image')
-          })
-
-          if (imageUrlToRefine) {
-            // Convert existing image to base64
-            let existingImageBase64: string | undefined
-            let existingImageMimeType = 'image/png'
-
-            try {
-              existingImageBase64 = await imageUrlToBase64(imageUrlToRefine)
-              // Determine mime type from URL
-              if (imageUrlToRefine.includes('.jpg') || imageUrlToRefine.includes('.jpeg')) {
-                existingImageMimeType = 'image/jpeg'
-              } else if (imageUrlToRefine.includes('.png')) {
-                existingImageMimeType = 'image/png'
-              } else if (imageUrlToRefine.includes('.webp')) {
-                existingImageMimeType = 'image/webp'
-              }
-            } catch (error) {
-              console.error('Error converting image to base64:', error)
-              toast.error(`Failed to process existing image: ${error instanceof Error ? error.message : 'Unknown error'}. Refining without image reference.`)
-            }
-
-            // Call image refinement API
-            const imageResponse = await fetch('/api/posts/generate-image', {
-              method: 'POST',
-              headers: {
-                'Content-Type': 'application/json',
-              },
-              body: JSON.stringify({
-                workspaceId: currentWorkspace.id,
-                brandName: brandName,
-                postText: refinedText, // Use refined text
-                refinementPrompt: prompt,
-                existingImageBase64,
-                existingImageMimeType,
-              })
-            })
-
-            if (!imageResponse.ok) {
-              const errorData = await imageResponse.json()
-              throw new Error(errorData.error || errorData.details || 'Failed to refine image')
-            }
-
-            const imageResult = await imageResponse.json()
-
-            if (imageResult.success && imageResult.image?.base64Data) {
-              try {
-                newMediaFile = processBase64Image(imageResult.image.base64Data, imageResult.image.mimeType || 'image/png')
-              } catch (imageError) {
-                console.error('Error processing refined image:', imageError)
-                throw new Error(`Failed to process refined image: ${imageError instanceof Error ? imageError.message : 'Unknown error'}`)
-              }
-            } else {
-              throw new Error('No image generated')
-            }
-          }
-        } catch (error) {
-          console.error('Error refining image:', error)
-          // Continue with text update even if image refinement fails
-          toast.error(`Image refinement failed: ${error instanceof Error ? error.message : 'Unknown error'}. Text has been updated.`)
-        }
-      }
-
-      // Upload new media file if generated/refined
-      let finalMediaUrls = post.content.mediaUrls || []
-      if (newMediaFile) {
-        try {
-          // Upload the new media file
-          const uploadedUrl = await StorageService.uploadWorkspaceMedia(workspaceId, newMediaFile.file)
-          
-          // Determine file type
-          let fileType: 'image' | 'video' | 'other' = 'other'
-          if (newMediaFile.file.type.startsWith('image/')) {
-            fileType = 'image'
-          } else if (newMediaFile.file.type.startsWith('video/')) {
-            fileType = 'video'
-          }
-          
-          // Save metadata to Firestore media collection
-          await fetch(`/api/workspace/${workspaceId}/media`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              url: uploadedUrl,
-              name: newMediaFile.file.name,
-              type: fileType,
-              size: newMediaFile.file.size,
-              userId: user.uid,
-              tags: ['campaign-review', 'ai-generated']
-            })
-          })
-
-          // For image refinement: Store refined image in state and add to keptMediaUrls if editing
-          // Don't replace original - let user accept/discard via UI
-          if (refineImage && finalMediaUrls.length > 0) {
-            const imageSelection = selectedImageForRefinement.get(postId)
-            const selectedImageUrl = imageSelection?.original
-            
-            // Store refined image in state (don't replace original yet)
-            if (imageSelection) {
-              const newSelection = new Map(selectedImageForRefinement)
-              newSelection.set(postId, { ...imageSelection, refined: uploadedUrl })
-              setSelectedImageForRefinement(newSelection)
-            }
-            
-            // If editing this post, add refined image to keptMediaUrls right after the selected image
-            if (editingPost?.id === postId) {
-              setKeptMediaUrls(prev => {
-                const selectedIndex = selectedImageUrl ? prev.indexOf(selectedImageUrl) : -1
-                if (selectedIndex >= 0) {
-                  // Insert right after the selected image
-                  const newUrls = [...prev]
-                  newUrls.splice(selectedIndex + 1, 0, uploadedUrl)
-                  return newUrls
-                } else {
-                  // Fallback: append if selected image not found
-                  return [...prev, uploadedUrl]
-                }
-              })
-            }
-            
-            // Don't update finalMediaUrls - keep original, refined will be shown in UI
-            // User will accept/discard via buttons
-          } else {
-            // Not refining image - add new image normally
-            finalMediaUrls = [uploadedUrl, ...finalMediaUrls.filter(url => {
-              // Keep non-image URLs when adding new image
-              const urlLower = url.toLowerCase()
-              return !urlLower.includes('.jpg') && !urlLower.includes('.jpeg') && !urlLower.includes('.png') && !urlLower.includes('.webp') && !urlLower.includes('image')
-            })]
-          }
-
-          // Clean up preview URL
-          if (newMediaFile.preview?.startsWith('blob:')) {
-            URL.revokeObjectURL(newMediaFile.preview)
-          }
-        } catch (uploadError) {
-          console.error('Error uploading media file:', uploadError)
-          toast.error(`Failed to upload image: ${uploadError instanceof Error ? uploadError.message : 'Unknown error'}. Text has been updated.`)
-        }
-      }
-
-      // For image-only refinement: Don't save immediately - let user accept/discard first
-      // For text refinement: Store suggestions instead of saving immediately
-      if (refineImage && !refineText && newMediaFile) {
-        // Image-only refinement - don't save yet, just show UI
-        setAiPrompts(prev => {
-          const newMap = new Map(prev)
-          newMap.delete(postId)
-          return newMap
-        })
-        toast.success('Refined image generated! Review and accept or discard it.')
-      } else if (refineText || (!isRefinement && refinedText)) {
-        // Text refinement or new content generation - always store suggestions for inline review
-        // Get the text for the currently selected platform (or empty string for new content)
-        const postTextForRefinement = isRefinement ? getPostText(post) : (postText || '')
-        const chunks = createTextDiff(postTextForRefinement, refinedText)
-        
-        // Get the selected platform to scope suggestions to that platform only
-        const selectedValue = selectedPlatformForView.get(postId)
-        const account = selectedValue ? socialAccounts.find(acc => acc.id === selectedValue) : null
-        const platformKey = account ? account.platform.toLowerCase() : (selectedValue ? selectedValue.toLowerCase() : null)
-        
-        const suggestionsData = {
-          original: postTextForRefinement,
-          refined: refinedText,
-          chunks,
-          platformKey: platformKey || undefined // Store which platform this suggestion is for
-        }
-        
-        setTextSuggestions(prev => {
-          const newMap = new Map(prev)
-          newMap.set(postId, suggestionsData)
-          return newMap
-        })
-        
-        // Auto-save suggestions to Firestore
-        try {
-          await fetch('/api/posts/update', {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              postId: post.id,
-              textSuggestions: suggestionsData,
-              userId: user.uid
-            })
-          })
-        } catch (error) {
-          console.error('Error saving text suggestions:', error)
-          // Don't show error to user, suggestions are still in local state
-        }
-        
-        // Update editContent to show suggestions if post is being edited
-        if (editingPost?.id === postId) {
-          setEditContent(refinedText) // Show refined text in textarea
-        }
-        
-        setAiPrompts(prev => {
-          const newMap = new Map(prev)
-          newMap.delete(postId)
-          return newMap
-        })
-        
-        // If there are media changes, save those immediately
-        if (finalMediaUrls.length > 0 && JSON.stringify(finalMediaUrls) !== JSON.stringify(post.content.mediaUrls || [])) {
-          const postTextForUpdate = getPostText(post)
-          
-          // If post has platform-specific texts, update only the selected platform's text
-          let platformTexts: Record<string, string> | undefined
-          if (post.platformTexts && Object.keys(post.platformTexts).length > 0 && platformKey) {
-            platformTexts = { ...post.platformTexts }
-            platformTexts[platformKey] = postTextForUpdate // Keep original text for this platform
-          }
-          
-          const updateResponse = await fetch('/api/posts/update', {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              postId: post.id,
-              content: {
-                text: post.content.text, // Keep base text unchanged
-                mediaUrls: finalMediaUrls
-              },
-              scheduledFor: post.scheduledFor.toISOString(),
-              platforms: post.platforms,
-              platformTexts: platformTexts, // Update platform-specific text if applicable
-              userId: user.uid
-            })
-          })
-          
-          if (updateResponse.ok) {
-            await refreshPosts()
-          }
-        }
-        
-        const message = isRefinement 
-          ? 'Text suggestions generated! Review and accept or reject changes.'
-          : 'AI content suggestions generated! Review and accept or reject changes.'
-        toast.success(message)
-      } else {
-        // This else block should not be reached anymore since we handle both refinement and generation above
-        // But keeping it as fallback for edge cases
-        console.warn('Unexpected flow: neither refineText nor new content generation')
-        
-        // Clean up state in case of unexpected flow
-        setAiPrompts(prev => {
-          const newMap = new Map(prev)
-          newMap.delete(postId)
-          return newMap
-        })
-        
-        // Clear refinement mode after completion
-        setRefinementModes(prev => {
-          const newModes = new Map(prev)
-          newModes.delete(postId)
-          return newModes
-        })
-        
-        toast.error('Unexpected flow encountered. Please try again.')
-      }
-    } catch (error) {
-      console.error('Error processing AI request:', error)
-      toast.error(`Failed to process AI request: ${error instanceof Error ? error.message : 'Unknown error'}`)
-    } finally {
-      setIsGeneratingAI(prev => {
-        const newMap = new Map(prev)
-        newMap.set(postId, false)
-        return newMap
-      })
-    }
-  }, [currentWorkspace, user?.uid, workspaceId, campaign, reviewPosts, refreshPosts, processBase64Image, imageUrlToBase64, editingPost?.id, refinementModes, selectedImageForRefinement, getPostText, selectedPlatformForView, socialAccounts])
 
   // Debug: Log when refinementModes changes
   React.useEffect(() => {
@@ -1495,44 +537,6 @@ export default function CampaignReviewPage() {
     console.log('🔍 isGeneratingAI changed:', Array.from(isGeneratingAI.entries()))
   }, [isGeneratingAI])
 
-  // Auto-select first image when entering image refinement mode
-  React.useEffect(() => {
-    reviewPosts.forEach(post => {
-      if (refinementModes.get(post.id) === 'image') {
-        console.log('Auto-selecting image for post in refinement mode', { postId: post.id })
-        // Check if image is already selected for this post
-        setSelectedImageForRefinement(prev => {
-          if (prev.get(post.id)) {
-            return prev // Already has selection, don't change
-          }
-          
-          // No selection, find first image and set it - check keptMediaUrls if editing
-          const mediaUrlsToCheck = editingPost?.id === post.id && keptMediaUrls.length > 0 
-            ? keptMediaUrls 
-            : post.content.mediaUrls || []
-          
-          if (mediaUrlsToCheck.length > 0) {
-            const firstImageUrl = mediaUrlsToCheck.find(url => {
-              const pathMatch = url.match(/\/o\/(.+?)(\?|$)/) || url.match(/storage\.googleapis\.com\/(.+?)(\?|$)/)
-              const path = pathMatch ? decodeURIComponent(pathMatch[1]) : url
-              return /\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i.test(path) || 
-                     /\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i.test(url) || 
-                     url.includes('image') ||
-                     url.includes('generated-image')
-            })
-            if (firstImageUrl) {
-              const newMap = new Map(prev)
-              newMap.set(post.id, { original: firstImageUrl })
-              console.log('Auto-selected image in useEffect', { postId: post.id, imageUrl: firstImageUrl.substring(0, 50) })
-              return newMap
-            }
-          }
-          return prev
-        })
-      }
-    })
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [refinementModes, reviewPostIds, editingPost?.id, keptMediaUrls.length]) // Use stable reviewPostIds instead of reviewPosts.length
 
   // Initialize selection to first post if available, otherwise calendar
   React.useEffect(() => {
@@ -1651,8 +655,6 @@ export default function CampaignReviewPage() {
 
   // Track if we're loading suggestions from DB to prevent auto-save during load
   const isLoadingSuggestionsRef = React.useRef(false)
-  // Track posts that are transitioning (processing last chunk) to keep overlay visible
-  const transitioningPostsRef = React.useRef<Set<string>>(new Set())
   // Track posts that have had their suggestions explicitly removed (to prevent reloading)
   const removedSuggestionsRef = React.useRef<Set<string>>(new Set())
   // Track posts that are currently applying changes to prevent useEffect from overwriting
@@ -2077,255 +1079,7 @@ export default function CampaignReviewPage() {
     }
   }, [editingPost, editContent, editDate, editTime, editPlatforms, keptMediaUrls, newMediaFiles, user?.uid, workspaceId, refreshPosts, selectedPlatformForView, socialAccounts, canSelectPlatform])
 
-  // Immediate save function for media changes - takes explicit values to avoid closure issues
-  const saveMediaChanges = React.useCallback(async (
-    updatedKeptMediaUrls: string[],
-    updatedNewMediaFiles: MediaFile[]
-  ) => {
-    console.log('saveMediaChanges called with:', {
-      keptUrls: updatedKeptMediaUrls.length,
-      newFiles: updatedNewMediaFiles.length,
-      editingPost: !!editingPost,
-      userId: !!user?.uid,
-      workspaceId: !!workspaceId
-    })
-    
-    if (!editingPost || !user?.uid || !workspaceId) {
-      console.log('saveMediaChanges: Early return - missing requirements')
-      return
-    }
 
-    isSavingMediaRef.current = true
-    setIsAutoSaving(true)
-    
-    try {
-      console.log('saveMediaChanges: Starting validation checks')
-      
-      // Validate at least one platform is selected
-      if (editPlatforms.length === 0) {
-        console.log('saveMediaChanges: Early return - no platforms selected')
-        setIsAutoSaving(false)
-        isSavingMediaRef.current = false
-        return
-      }
-      console.log('saveMediaChanges: Platforms check passed:', editPlatforms.length)
-
-      // Validate platforms that require media have media attached
-      const allMediaUrls = [...updatedKeptMediaUrls]
-      const allMediaFiles = [...updatedNewMediaFiles]
-      console.log('saveMediaChanges: Validating platforms with media - URLs:', allMediaUrls.length, 'Files:', allMediaFiles.length)
-      
-      for (const platformOrId of editPlatforms) {
-        const account = socialAccounts.find(acc => acc.id === platformOrId || acc.platform === platformOrId)
-        if (!account) continue
-        
-        const validation = canSelectPlatform(account.platform, allMediaUrls, allMediaFiles)
-        if (!validation.canSelect) {
-          console.log('saveMediaChanges: Early return - platform validation failed:', account.platform, validation.reason)
-          setIsAutoSaving(false)
-          isSavingMediaRef.current = false
-          return
-        }
-      }
-      console.log('saveMediaChanges: Platform validation passed')
-      
-      // Combine date and time
-      const scheduledDateTime = new Date(`${editDate}T${editTime}`)
-      console.log('saveMediaChanges: Scheduled datetime:', scheduledDateTime.toISOString(), 'Current:', new Date().toISOString())
-      
-      if (scheduledDateTime <= new Date()) {
-        console.log('saveMediaChanges: Early return - scheduled time is in the past')
-        setIsAutoSaving(false)
-        isSavingMediaRef.current = false
-        return
-      }
-      console.log('saveMediaChanges: Date/time validation passed')
-
-      // Upload new media files if any
-      let newMediaUrls: string[] = []
-      
-      if (updatedNewMediaFiles.length > 0) {
-        isUploadingMediaRef.current = true
-        try {
-          const uploadPromises = updatedNewMediaFiles.map(async (mediaFile) => {
-            const url = await StorageService.uploadWorkspaceMedia(workspaceId, mediaFile.file)
-            
-            // Determine file type
-            let fileType: 'image' | 'video' | 'other' = 'other'
-            if (mediaFile.file.type.startsWith('image/')) {
-              fileType = 'image'
-            } else if (mediaFile.file.type.startsWith('video/')) {
-              fileType = 'video'
-            }
-            
-            // Save metadata to Firestore media collection
-            await fetch(`/api/workspace/${workspaceId}/media`, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                url,
-                name: mediaFile.file.name,
-                type: fileType,
-                size: mediaFile.file.size,
-                userId: user.uid,
-                tags: ['campaign-review']
-              })
-            })
-            
-            return url
-          })
-          newMediaUrls = await Promise.all(uploadPromises)
-          
-          // Clean up preview URLs
-          updatedNewMediaFiles.forEach(file => {
-            if (file.preview) {
-              URL.revokeObjectURL(file.preview)
-            }
-          })
-          
-          console.log('Uploaded media files:', newMediaUrls.length)
-        } catch (error) {
-          console.error('Error uploading media files:', error)
-          isUploadingMediaRef.current = false
-          setIsAutoSaving(false)
-          isSavingMediaRef.current = false
-          return
-        } finally {
-          isUploadingMediaRef.current = false
-        }
-      }
-      
-      // Calculate final media URLs
-      const finalKeptMediaUrls = [...updatedKeptMediaUrls, ...newMediaUrls]
-      
-      // Update state
-      setKeptMediaUrls(finalKeptMediaUrls)
-      if (updatedNewMediaFiles.length > 0) {
-        setNewMediaFiles([])
-      }
-      
-      // Build content object
-      const content: ScheduledPost['content'] = {
-        text: editContent.trim(),
-        mediaUrls: finalKeptMediaUrls
-      }
-
-      // Handle platform-specific texts
-      let platformTexts: Record<string, string> | undefined
-      if (editingPost.platformTexts && Object.keys(editingPost.platformTexts).length > 0) {
-        const selectedValue = selectedPlatformForView.get(editingPost.id)
-        if (selectedValue) {
-          const account = socialAccounts.find(acc => acc.id === selectedValue)
-          const platformKey = account ? account.platform.toLowerCase() : selectedValue.toLowerCase()
-          platformTexts = { ...editingPost.platformTexts }
-          platformTexts[platformKey] = editContent.trim()
-        }
-      }
-
-      console.log('saveMediaChanges: About to save post with mediaUrls:', finalKeptMediaUrls.length, 'URLs:', finalKeptMediaUrls)
-      console.log('saveMediaChanges: Post ID:', editingPost.id, 'Content:', JSON.stringify(content))
-
-      const response = await fetch('/api/posts/update', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          postId: editingPost.id,
-          content,
-          scheduledFor: scheduledDateTime.toISOString(),
-          platforms: editPlatforms,
-          platformTexts: platformTexts,
-          userId: user.uid
-        })
-      })
-
-      console.log('saveMediaChanges: API response status:', response.status, response.statusText)
-      
-      if (response.ok) {
-        console.log('saveMediaChanges: Save successful!')
-        // Update last saved state
-        lastSavedStateRef.current = JSON.stringify({
-          content: editContent,
-          date: editDate,
-          time: editTime,
-          platforms: editPlatforms.sort(),
-          keptMediaUrls: finalKeptMediaUrls,
-          newMediaFilesCount: 0
-        })
-        
-        console.log('saveMediaChanges: Refreshing posts...')
-        await refreshPosts()
-        console.log('saveMediaChanges: Posts refreshed')
-        
-        // Clear flags after successful save
-        isUploadingMediaRef.current = false
-        isSavingMediaRef.current = false
-        
-        setIsSaved(true)
-        console.log('saveMediaChanges: Complete - media saved successfully')
-      } else {
-        const data = await response.json()
-        console.error('saveMediaChanges: Save failed - status:', response.status, 'error:', data.error, 'data:', data)
-        setIsSaved(false)
-        isUploadingMediaRef.current = false
-        isSavingMediaRef.current = false
-      }
-    } catch (error) {
-      console.error('Error saving media changes:', error)
-      setIsSaved(false)
-      isUploadingMediaRef.current = false
-      isSavingMediaRef.current = false
-    } finally {
-      setIsAutoSaving(false)
-    }
-  }, [editingPost, editContent, editDate, editTime, editPlatforms, user?.uid, workspaceId, refreshPosts, selectedPlatformForView, socialAccounts, canSelectPlatform])
-
-  // Handle date/time update from chips (when not in full edit mode)
-  const handleDateTimeUpdate = React.useCallback(async (postId: string, newDate?: string, newTime?: string) => {
-    const post = reviewPosts.find(p => p.id === postId)
-    if (!post || !user?.uid) return
-
-    const currentDate = new Date(post.scheduledFor)
-    // Use new value if provided, otherwise use current post value
-    const dateStr = newDate !== undefined ? newDate : currentDate.toISOString().split('T')[0]
-    const timeStr = newTime !== undefined ? newTime : currentDate.toTimeString().slice(0, 5)
-
-    // Combine date and time
-    const scheduledDateTime = new Date(`${dateStr}T${timeStr}`)
-    
-    if (isNaN(scheduledDateTime.getTime())) {
-      return // Invalid date, don't update
-    }
-    
-    if (scheduledDateTime <= new Date()) {
-      toast.error('Scheduled date/time must be in the future')
-      return
-    }
-
-    try {
-      const response = await fetch('/api/posts/update', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          postId: post.id,
-          content: post.content,
-          scheduledFor: scheduledDateTime.toISOString(),
-          platforms: post.platforms,
-          userId: user.uid
-        })
-      })
-
-      if (response.ok) {
-        await refreshPosts()
-        toast.success('Schedule updated')
-      } else {
-        const data = await response.json()
-        toast.error(data.error || 'Failed to update schedule')
-      }
-    } catch (error) {
-      console.error('Error updating schedule:', error)
-      toast.error('Failed to update schedule')
-    }
-  }, [reviewPosts, user?.uid, refreshPosts])
 
   // Autosave effect with debouncing
   React.useEffect(() => {
@@ -2450,8 +1204,6 @@ export default function CampaignReviewPage() {
         })
         
         setEditPlatforms(normalizedPlatforms)
-        setShowAvailablePlatforms(false)
-        setSelectedAvailablePlatforms([])
         
         const date = new Date(selectedPost.scheduledFor)
         // Format date in local timezone to avoid timezone issues
@@ -2524,59 +1276,6 @@ export default function CampaignReviewPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedPost?.id, selectedPost?.content.mediaUrls, socialAccounts.length, reviewDecisionsSerialized])
 
-  // Helper function to consolidate adjacent unchanged chunks
-  const consolidateChunks = React.useCallback((chunks: TextChunk[]): TextChunk[] => {
-    const consolidated: TextChunk[] = []
-    for (let i = 0; i < chunks.length; i++) {
-      const current = chunks[i]
-      const last = consolidated[consolidated.length - 1]
-      
-      // Merge adjacent unchanged chunks by creating a new merged chunk
-      if (last && last.type === 'unchanged' && current.type === 'unchanged') {
-        // Chunks already include delimiters, so just concatenate
-        // Only add spacing if there's a gap (no whitespace on either side)
-        let spacing = ''
-        if (!/\s$/.test(last.text) && !/^\s/.test(current.text)) {
-          spacing = addSpacingBetweenChunks(last.text, current.text)
-        }
-        // Replace the last chunk with a merged version
-        consolidated[consolidated.length - 1] = {
-          ...last,
-          text: last.text + spacing + current.text
-        }
-      } else {
-        consolidated.push({ ...current })
-      }
-    }
-    return consolidated
-  }, [])
-
-  // Helper function to rebuild text from chunks (matches buildEditableText logic)
-  // Chunks already include their delimiters (spacing/newlines), so we just concatenate them
-  const rebuildTextFromChunks = React.useCallback((chunks: Array<{ type: string; text: string; accepted?: boolean }>) => {
-    let rebuiltText = ''
-    for (let i = 0; i < chunks.length; i++) {
-      const chunk = chunks[i]
-      if (chunk.type === 'unchanged') {
-        // Chunks already include delimiters, so just concatenate
-        // Only add spacing if there's a gap (no whitespace on either side)
-        if (i > 0 && rebuiltText && !/\s$/.test(rebuiltText) && !/^\s/.test(chunk.text)) {
-          rebuiltText += addSpacingBetweenChunks(rebuiltText, chunk.text)
-        }
-        rebuiltText += chunk.text
-      } else if (chunk.type === 'added') {
-        // Include all added chunks (both accepted and pending)
-        // Chunks already include delimiters, so just concatenate
-        // Only add spacing if there's a gap (no whitespace on either side)
-        if (i > 0 && rebuiltText && !/\s$/.test(rebuiltText) && !/^\s/.test(chunk.text)) {
-          rebuiltText += addSpacingBetweenChunks(rebuiltText, chunk.text)
-        }
-        rebuiltText += chunk.text
-      }
-      // Removed chunks are always excluded
-    }
-    return rebuiltText
-  }, [])
 
   // Sync editContent when text suggestions are first loaded for the current editing post
   // Accept/discard handlers handle syncing after chunk updates
@@ -2639,20 +1338,31 @@ export default function CampaignReviewPage() {
     return reviewDecisions.get(postId) || null
   }
   
-  // Check if a post is marked for approval
-  const isPostMarkedForApproval = (postId: string) => {
-    return reviewDecisions.get(postId) === 'approve'
-  }
-  
-  // Check if a post is marked to save as draft
-  const isPostMarkedAsDraft = (postId: string) => {
-    return reviewDecisions.get(postId) === 'draft'
-  }
-  
-  // Check if a post is marked for discard
-  const isPostMarkedForDiscard = (postId: string) => {
-    return reviewDecisions.get(postId) === 'discard'
-  }
+  // Helper function to find the next undecided post
+  const findNextUndecidedPost = React.useCallback((currentPostId: string, decisions: Map<string, 'approve' | 'draft' | 'discard'>): string | null => {
+    // Find current post index
+    const currentIndex = reviewPosts.findIndex(p => p.id === currentPostId)
+    if (currentIndex === -1) return null
+    
+    // Look for next undecided post starting from current index + 1
+    for (let i = currentIndex + 1; i < reviewPosts.length; i++) {
+      const post = reviewPosts[i]
+      if (!decisions.has(post.id)) {
+        return post.id
+      }
+    }
+    
+    // If no undecided post found after current, look from the beginning
+    for (let i = 0; i < currentIndex; i++) {
+      const post = reviewPosts[i]
+      if (!decisions.has(post.id)) {
+        return post.id
+      }
+    }
+    
+    // No undecided posts found
+    return null
+  }, [reviewPosts])
 
   const handleMarkPostForApproval = (postId: string) => {
     const newDecisions = new Map(reviewDecisions)
@@ -2668,6 +1378,17 @@ export default function CampaignReviewPage() {
     const newSelected = new Set(selectedPosts)
     newSelected.delete(postId)
     setSelectedPosts(newSelected)
+    
+    // Navigate to next undecided post
+    const nextPostId = findNextUndecidedPost(postId, newDecisions)
+    if (nextPostId) {
+      setSelectedPostId(nextPostId)
+      setCurrentView('post')
+    } else {
+      // No more undecided posts, navigate to summary view
+      setSelectedPostId(null)
+      setCurrentView('summary')
+    }
   }
 
   const handleMarkPostAsDraft = (postId: string) => {
@@ -2684,6 +1405,17 @@ export default function CampaignReviewPage() {
     const newSelected = new Set(selectedPosts)
     newSelected.delete(postId)
     setSelectedPosts(newSelected)
+    
+    // Navigate to next undecided post
+    const nextPostId = findNextUndecidedPost(postId, newDecisions)
+    if (nextPostId) {
+      setSelectedPostId(nextPostId)
+      setCurrentView('post')
+    } else {
+      // No more undecided posts, navigate to summary view
+      setSelectedPostId(null)
+      setCurrentView('summary')
+    }
   }
 
   const handleMarkPostForDiscard = (postId: string) => {
@@ -2702,8 +1434,16 @@ export default function CampaignReviewPage() {
     newDecisions.set(postId, 'discard')
     setReviewDecisions(newDecisions)
     
-    // Keep the post selected/visible - don't navigate away
-    // The post will remain visible with the discarded indicator
+    // Navigate to next undecided post
+    const nextPostId = findNextUndecidedPost(postId, newDecisions)
+    if (nextPostId) {
+      setSelectedPostId(nextPostId)
+      setCurrentView('post')
+    } else {
+      // No more undecided posts, navigate to summary view
+      setSelectedPostId(null)
+      setCurrentView('summary')
+    }
     
     toast.success('Post marked as discarded')
   }
@@ -2860,6 +1600,20 @@ export default function CampaignReviewPage() {
     
     // Posts with media
     const postsWithMedia = reviewPosts.filter(post => post.content?.mediaUrls && post.content.mediaUrls.length > 0).length
+    const postsWithoutMedia = totalPosts - postsWithMedia
+    
+    // Average posts per day
+    const avgPostsPerDay = daysSpan > 0 ? (totalPosts / daysSpan).toFixed(1) : '0'
+    
+    // Average characters per post
+    const totalCharacters = reviewPosts.reduce((sum, post) => sum + (post.content?.text?.length || 0), 0)
+    const avgCharactersPerPost = totalPosts > 0 ? Math.round(totalCharacters / totalPosts) : 0
+    
+    // Posts by status breakdown
+    const scheduledPostsCount = reviewPosts.filter(post => post.status === 'scheduled').length
+    
+    // Total publications (sum of platforms across all posts)
+    const totalPublications = reviewPosts.reduce((sum, post) => sum + (post.platforms?.length || 0), 0)
     
     return {
       totalPosts,
@@ -2867,9 +1621,14 @@ export default function CampaignReviewPage() {
       draftPostsCount,
       discardedPosts,
       pendingReview,
+      scheduledPostsCount,
       platformCounts: Array.from(platformCounts.entries()).map(([platform, count]) => ({ platform, count })),
       dateRange: { minDate, maxDate, daysSpan },
       postsWithMedia,
+      postsWithoutMedia,
+      avgPostsPerDay,
+      avgCharactersPerPost,
+      totalPublications,
       completionRate: totalPosts > 0 ? Math.round((approvedPosts / totalPosts) * 100) : 0
     }
   }, [reviewPosts, reviewDecisions, draftPosts.length, socialAccounts])
@@ -3312,6 +2071,21 @@ export default function CampaignReviewPage() {
     )
   }
 
+  // Block access if post generation job is active
+  if (activeJob) {
+    return (
+      <div className="flex-1 overflow-hidden bg-white h-full flex items-center justify-center">
+        <CampaignGenerationOverlay
+          open={true}
+          totalPosts={activeJob.total}
+          currentCount={activeJob.completed}
+          title="Generating Campaign Posts"
+          message={`Creating ${activeJob.completed} of ${activeJob.total} post${activeJob.total === 1 ? '' : 's'}... Please wait until generation is complete before reviewing posts.`}
+        />
+      </div>
+    )
+  }
+
   return (
     <div className="flex-1 overflow-hidden bg-white h-full">
       {/* Main Content */}
@@ -3319,7 +2093,17 @@ export default function CampaignReviewPage() {
       <div className="max-w-7xl mx-auto px-6 md:px-8 pt-6 md:pt-8 pb-0">
         {/* Summary View */}
         {currentView === 'summary' && (
-          <div className="space-y-6">
+          <div className="flex flex-col items-center w-full">
+            <div className="w-full max-w-6xl space-y-6">
+              {/* Page Title */}
+              <div className="mb-2">
+                <h1 className="text-3xl font-bold text-palette-navy">Campaign Review Summary</h1>
+                <p className="text-gray-600 mt-1">
+                  {campaign?.name && `${campaign.name} • `}
+                  Overview of all posts and review progress
+                </p>
+              </div>
+              
               {/* High-Level Scorecards */}
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                 {/* Total Posts */}
@@ -3402,6 +2186,7 @@ export default function CampaignReviewPage() {
                           {summaryMetrics.dateRange.minDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} - {summaryMetrics.dateRange.maxDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
                         </p>
                         <p className="text-sm text-gray-500 mt-1">{summaryMetrics.dateRange.daysSpan} day{summaryMetrics.dateRange.daysSpan !== 1 ? 's' : ''}</p>
+                        <p className="text-xs text-gray-400 mt-2">Avg {summaryMetrics.avgPostsPerDay} posts/day</p>
                       </div>
                     ) : (
                       <p className="text-sm text-gray-500">No dates scheduled</p>
@@ -3415,18 +2200,49 @@ export default function CampaignReviewPage() {
                     <div className="flex items-center justify-between mb-4">
                       <div className="flex items-center gap-2">
                         <ImageIcon className="h-5 w-5 text-gray-600" />
-                        <p className="text-sm font-semibold text-gray-700">Posts with Media</p>
+                        <p className="text-sm font-semibold text-gray-700">Media Coverage</p>
                       </div>
                     </div>
-                    <p className="text-3xl font-bold text-palette-navy">{summaryMetrics.postsWithMedia}</p>
-                    <p className="text-sm text-gray-500 mt-1">
-                      {summaryMetrics.totalPosts > 0 
-                        ? Math.round((summaryMetrics.postsWithMedia / summaryMetrics.totalPosts) * 100) 
-                        : 0}% of total
-                    </p>
+                    <div className="space-y-2">
+                      <div className="flex items-baseline gap-2">
+                        <p className="text-3xl font-bold text-palette-navy">{summaryMetrics.postsWithMedia}</p>
+                        <p className="text-sm text-gray-500">with media</p>
+                      </div>
+                      <div className="flex items-baseline gap-2">
+                        <p className="text-lg font-semibold text-gray-600">{summaryMetrics.postsWithoutMedia}</p>
+                        <p className="text-xs text-gray-500">without media</p>
+                      </div>
+                      <p className="text-xs text-gray-400 mt-1">
+                        {summaryMetrics.totalPosts > 0 
+                          ? Math.round((summaryMetrics.postsWithMedia / summaryMetrics.totalPosts) * 100) 
+                          : 0}% of posts include media
+                      </p>
+                    </div>
                   </CardContent>
                 </Card>
 
+                {/* Total Publications */}
+                <Card className="bg-white border border-gray-300">
+                  <CardContent className="p-6">
+                    <div className="flex items-center justify-between mb-4">
+                      <div className="flex items-center gap-2">
+                        <Users className="h-5 w-5 text-gray-600" />
+                        <p className="text-sm font-semibold text-gray-700">Total Publications</p>
+                      </div>
+                    </div>
+                    <p className="text-3xl font-bold text-palette-navy">{summaryMetrics.totalPublications}</p>
+                    <p className="text-sm text-gray-500 mt-1">
+                      Across {summaryMetrics.totalPosts} post{summaryMetrics.totalPosts !== 1 ? 's' : ''}
+                    </p>
+                    <p className="text-xs text-gray-400 mt-2">
+                      Avg {summaryMetrics.totalPosts > 0 ? (summaryMetrics.totalPublications / summaryMetrics.totalPosts).toFixed(1) : '0'} platforms/post
+                    </p>
+                  </CardContent>
+                </Card>
+              </div>
+
+              {/* Detailed Metrics Row */}
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                 {/* Platform Distribution */}
                 <Card className="bg-white border border-gray-300">
                   <CardContent className="p-6">
@@ -3438,21 +2254,58 @@ export default function CampaignReviewPage() {
                     </div>
                     {summaryMetrics.platformCounts.length > 0 ? (
                       <div className="space-y-2">
-                        {summaryMetrics.platformCounts.slice(0, 3).map(({ platform, count }) => (
+                        {summaryMetrics.platformCounts.map(({ platform, count }) => (
                           <div key={platform} className="flex items-center justify-between">
                             <span className="text-sm text-gray-600 capitalize">{platform}</span>
                             <span className="text-sm font-semibold text-palette-navy">{count}</span>
                           </div>
                         ))}
-                        {summaryMetrics.platformCounts.length > 3 && (
-                          <p className="text-xs text-gray-500 mt-2">
-                            +{summaryMetrics.platformCounts.length - 3} more platform{summaryMetrics.platformCounts.length - 3 !== 1 ? 's' : ''}
-                          </p>
-                        )}
                       </div>
                     ) : (
                       <p className="text-sm text-gray-500">No platforms assigned</p>
                     )}
+                  </CardContent>
+                </Card>
+
+                {/* Average Characters */}
+                <Card className="bg-white border border-gray-300">
+                  <CardContent className="p-6">
+                    <div className="flex items-center justify-between mb-4">
+                      <div className="flex items-center gap-2">
+                        <FileText className="h-5 w-5 text-gray-600" />
+                        <p className="text-sm font-semibold text-gray-700">Avg Characters</p>
+                      </div>
+                    </div>
+                    <p className="text-3xl font-bold text-palette-navy">{summaryMetrics.avgCharactersPerPost.toLocaleString()}</p>
+                    <p className="text-xs text-gray-400 mt-2">per post</p>
+                  </CardContent>
+                </Card>
+
+                {/* Scheduled Posts */}
+                <Card className="bg-white border border-gray-300">
+                  <CardContent className="p-6">
+                    <div className="flex items-center justify-between mb-4">
+                      <div className="flex items-center gap-2">
+                        <Clock className="h-5 w-5 text-gray-600" />
+                        <p className="text-sm font-semibold text-gray-700">Scheduled</p>
+                      </div>
+                    </div>
+                    <p className="text-3xl font-bold text-blue-600">{summaryMetrics.scheduledPostsCount}</p>
+                    <p className="text-xs text-gray-400 mt-2">already scheduled</p>
+                  </CardContent>
+                </Card>
+
+                {/* Completion Rate */}
+                <Card className="bg-white border border-gray-300">
+                  <CardContent className="p-6">
+                    <div className="flex items-center justify-between mb-4">
+                      <div className="flex items-center gap-2">
+                        <CheckCircle2 className="h-5 w-5 text-gray-600" />
+                        <p className="text-sm font-semibold text-gray-700">Progress</p>
+                      </div>
+                    </div>
+                    <p className="text-3xl font-bold text-green-600">{summaryMetrics.completionRate}%</p>
+                    <p className="text-xs text-gray-400 mt-2">review complete</p>
                   </CardContent>
                 </Card>
               </div>
@@ -3464,20 +2317,20 @@ export default function CampaignReviewPage() {
                     <CardTitle className="text-lg font-semibold text-palette-navy">Campaign Details</CardTitle>
                   </CardHeader>
                   <CardContent className="pt-0">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                       <div>
-                        <p className="text-sm text-gray-600 mb-1">Campaign Name</p>
-                        <p className="text-base font-medium text-palette-navy">{campaign.name}</p>
+                        <p className="text-sm text-gray-600 mb-1 font-medium">Campaign Name</p>
+                        <p className="text-base font-semibold text-palette-navy">{campaign.name}</p>
                       </div>
                       {campaign.description && (
                         <div>
-                          <p className="text-sm text-gray-600 mb-1">Description</p>
-                          <p className="text-base text-gray-700">{campaign.description}</p>
+                          <p className="text-sm text-gray-600 mb-1 font-medium">Description</p>
+                          <p className="text-base text-gray-700 leading-relaxed">{campaign.description}</p>
                         </div>
                       )}
                       {campaign.startDate && (
                         <div>
-                          <p className="text-sm text-gray-600 mb-1">Start Date</p>
+                          <p className="text-sm text-gray-600 mb-1 font-medium">Start Date</p>
                           <p className="text-base text-gray-700">
                             {new Date(campaign.startDate).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
                           </p>
@@ -3485,17 +2338,39 @@ export default function CampaignReviewPage() {
                       )}
                       {campaign.endDate && (
                         <div>
-                          <p className="text-sm text-gray-600 mb-1">End Date</p>
+                          <p className="text-sm text-gray-600 mb-1 font-medium">End Date</p>
                           <p className="text-base text-gray-700">
                             {new Date(campaign.endDate).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
                           </p>
                         </div>
                       )}
+                      <div>
+                        <p className="text-sm text-gray-600 mb-1 font-medium">Campaign Duration</p>
+                        <p className="text-base text-gray-700">
+                          {campaign.startDate && campaign.endDate ? (
+                            (() => {
+                              const start = new Date(campaign.startDate)
+                              const end = new Date(campaign.endDate)
+                              const days = Math.ceil((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)) + 1
+                              return `${days} day${days !== 1 ? 's' : ''}`
+                            })()
+                          ) : 'N/A'}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-sm text-gray-600 mb-1 font-medium">Post Schedule</p>
+                        <p className="text-base text-gray-700">
+                          {summaryMetrics.dateRange.daysSpan > 0 
+                            ? `${summaryMetrics.totalPosts} posts over ${summaryMetrics.dateRange.daysSpan} day${summaryMetrics.dateRange.daysSpan !== 1 ? 's' : ''}`
+                            : 'No posts scheduled'}
+                        </p>
+                      </div>
                     </div>
                   </CardContent>
                 </Card>
               )}
             </div>
+          </div>
         )}
 
         {/* Calendar or Post View */}
@@ -3505,12 +2380,20 @@ export default function CampaignReviewPage() {
         {selectedPostId === null ? (
           /* Calendar View */
           <div className="mb-6 w-full">
+            {/* Page Title */}
+            <div className="mb-6">
+              <h1 className="text-3xl font-bold text-palette-navy">Calendar View</h1>
+              <p className="text-gray-600 mt-1">
+                {campaign?.name && `${campaign.name} • `}
+                Schedule overview and post timeline
+              </p>
+            </div>
+            
             <ScheduleOverviewCalendar 
               posts={scheduledPosts} 
               campaigns={campaigns}
               campaignId={campaignId}
               onOpenPost={(p) => {
-                setSelectedPostForPreview(p)
                 // Also select the post in sidebar
                 const postIndex = reviewPosts.findIndex(post => post.id === p.id)
                 if (postIndex >= 0) {
@@ -3521,2989 +2404,42 @@ export default function CampaignReviewPage() {
             />
           </div>
         ) : selectedPost ? (
-          /* Single Post View */
-          <div className="mb-6 -mr-6 md:-mr-8 lg:-mr-12">
-            {(() => {
-              const post = selectedPost
-            const decision = getPostReviewDecision(post.id)
-            const isMarkedForApproval = isPostMarkedForApproval(post.id)
-            const isMarkedAsDraft = isPostMarkedAsDraft(post.id)
-            const isMarkedForDiscard = isPostMarkedForDiscard(post.id)
-            
-            // When in preview mode, show just the previews without card wrapper
-            if (previewMode) {
-              return (
-                  <div className="relative min-h-[600px]">
-                  <div className="flex justify-center">
-                    <MobilePreview
-                      post={post}
-                      socialAccounts={socialAccounts}
-                      selectedPlatformForView={selectedPlatformForView.get(post.id)}
-                      theme={previewTheme}
-                      onThemeChange={setPreviewTheme}
-                      isVisible={true}
-                      onToggleVisibility={() => {}}
-                    />
-                  </div>
-                  </div>
-              )
-            }
-            
-            // Default: Two-column layout with post card on left and preview on right
-            return (
-              <div className={`flex gap-8 items-end ${previewVisible ? 'justify-between' : ''}`}>
-                {/* Left Column: Post Card */}
-                <div className={`transition-all duration-300 -ml-16 md:-ml-24 relative ${
-                  previewVisible
-                    ? 'flex-1 min-w-0 flex-shrink-0 max-w-4xl'
-                    : 'flex-1 min-w-0 w-full'
-                }`}>
-
-                  <div className="transition-all relative flex flex-col">
-                <div className="py-4">
-                  <div className="flex items-start gap-4">
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center justify-between gap-2 mb-3">
-                        <div className="flex items-center gap-2">
-                          {/* Date - Show calendar dropdown when editing, otherwise show chip */}
-                          {editingPost?.id === post.id ? (
-                            <Popover>
-                              <PopoverTrigger asChild>
-                                <Button
-                                  variant="outline"
-                                  className="flex items-center gap-2 text-sm font-semibold rounded-lg px-4 py-2 h-auto border-2 bg-white text-palette-navy border-gray-300 hover:bg-gray-50 hover:border-gray-400 hover:shadow-sm"
-                                >
-                                  <Calendar className="h-4 w-4 text-gray-600" />
-                                  <span>
-                                    {editDate ? new Date(editDate).toLocaleDateString('en-US', { 
-                                      weekday: 'short',
-                                      month: 'short', 
-                                      day: 'numeric',
-                                      year: 'numeric'
-                                    }) : 'Select date'}
-                                  </span>
-                                </Button>
-                              </PopoverTrigger>
-                              <PopoverContent className="w-auto p-0 bg-white border border-gray-200" align="start">
-                                <CalendarComponent
-                                  mode="single"
-                                  selected={editDate ? new Date(editDate + 'T00:00:00') : undefined}
-                                  onSelect={(date) => {
-                                    if (date) {
-                                      // Format date in local timezone to avoid timezone issues
-                                      const year = date.getFullYear()
-                                      const month = String(date.getMonth() + 1).padStart(2, '0')
-                                      const day = String(date.getDate()).padStart(2, '0')
-                                      const dateStr = `${year}-${month}-${day}`
-                                      setEditDate(dateStr)
-                                    }
-                                  }}
-                                  disabled={(date) => {
-                                    const today = new Date()
-                                    today.setHours(0, 0, 0, 0)
-                                    const compareDate = new Date(date)
-                                    compareDate.setHours(0, 0, 0, 0)
-                                    return compareDate < today
-                                  }}
-                                  initialFocus
-                                  className="rounded-md border-0 bg-white"
-                                />
-                              </PopoverContent>
-                            </Popover>
-                          ) : (
-                            <Popover>
-                              <PopoverTrigger asChild>
-                                <Button
-                                  variant="outline"
-                                  className="flex items-center gap-2 text-sm rounded-lg px-3 py-1.5 h-auto bg-white text-gray-700 border border-gray-200 shadow-sm hover:shadow-md transition-shadow"
-                                >
-                                  <Calendar className="h-4 w-4 text-gray-500" />
-                                  <span className="font-medium">
-                                    {post.scheduledFor.toLocaleDateString('en-US', { 
-                                      weekday: 'short',
-                                      month: 'short', 
-                                      day: 'numeric',
-                                      year: 'numeric'
-                                    })}
-                                  </span>
-                                </Button>
-                              </PopoverTrigger>
-                              <PopoverContent className="w-auto p-0 bg-white border border-gray-200" align="start">
-                                <CalendarComponent
-                                  mode="single"
-                                  selected={new Date(post.scheduledFor)}
-                                  onSelect={(date) => {
-                                    if (date) {
-                                      const currentTime = new Date(post.scheduledFor).toTimeString().slice(0, 5)
-                                      // Format date in local timezone to avoid timezone issues
-                                      const year = date.getFullYear()
-                                      const month = String(date.getMonth() + 1).padStart(2, '0')
-                                      const day = String(date.getDate()).padStart(2, '0')
-                                      const dateStr = `${year}-${month}-${day}`
-                                      handleDateTimeUpdate(post.id, dateStr, currentTime)
-                                    }
-                                  }}
-                                  disabled={(date) => {
-                                    const today = new Date()
-                                    today.setHours(0, 0, 0, 0)
-                                    const compareDate = new Date(date)
-                                    compareDate.setHours(0, 0, 0, 0)
-                                    return compareDate < today
-                                  }}
-                                  initialFocus
-                                  className="rounded-md border-0 bg-white"
-                                />
-                              </PopoverContent>
-                            </Popover>
-                          )}
-
-                          {/* Time - Show select dropdown when editing, otherwise show chip */}
-                          {editingPost?.id === post.id ? (
-                            <Select
-                              value={editTime}
-                              onValueChange={(value) => setEditTime(value)}
-                            >
-                              <SelectTrigger className="flex items-center gap-2 text-sm font-semibold rounded-lg px-4 py-2 h-auto border-2 bg-white text-palette-navy border-gray-300 hover:bg-gray-50 hover:border-gray-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition-all">
-                                <Clock className="h-4 w-4 text-gray-600" />
-                                <SelectValue placeholder="Select time" />
-                              </SelectTrigger>
-                              <SelectContent className="max-h-[300px]">
-                                {Array.from({ length: 24 }, (_, hour) => 
-                                  Array.from({ length: 4 }, (_, quarter) => {
-                                    const minutes = quarter * 15
-                                    const timeValue = `${hour.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}`
-                                    const displayTime = new Date(`2000-01-01T${timeValue}`).toLocaleTimeString('en-US', { 
-                                      hour: '2-digit', 
-                                      minute: '2-digit',
-                                      hour12: true
-                                    })
-                                    return (
-                                      <SelectItem key={timeValue} value={timeValue}>
-                                        {displayTime}
-                                      </SelectItem>
-                                    )
-                                  })
-                                )}
-                              </SelectContent>
-                            </Select>
-                          ) : (
-                            <Select
-                              value={new Date(post.scheduledFor).toTimeString().slice(0, 5)}
-                              onValueChange={(value) => {
-                                if (value) {
-                                  const currentDate = new Date(post.scheduledFor).toISOString().split('T')[0]
-                                  handleDateTimeUpdate(post.id, currentDate, value)
-                                }
-                              }}
-                            >
-                              <SelectTrigger className="flex items-center gap-2 text-sm rounded-lg px-3 py-1.5 h-auto bg-white text-gray-700 border border-gray-200 shadow-sm hover:shadow-md transition-shadow">
-                                <Clock className="h-4 w-4 text-gray-500" />
-                                <SelectValue className="font-medium" />
-                              </SelectTrigger>
-                              <SelectContent className="max-h-[300px]">
-                                {Array.from({ length: 24 }, (_, hour) => 
-                                  Array.from({ length: 4 }, (_, quarter) => {
-                                    const minutes = quarter * 15
-                                    const timeValue = `${hour.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}`
-                                    const displayTime = new Date(`2000-01-01T${timeValue}`).toLocaleTimeString('en-US', { 
-                                      hour: '2-digit', 
-                                      minute: '2-digit',
-                                      hour12: true
-                                    })
-                                    return (
-                                      <SelectItem key={timeValue} value={timeValue}>
-                                        {displayTime}
-                                      </SelectItem>
-                                    )
-                                  })
-                                )}
-                              </SelectContent>
-                            </Select>
-                          )}
-                        </div>
-
-                        {/* Action bars - aligned to right */}
-                        <div className="flex items-center gap-2">
-                          {/* Decision status and Clear button */}
-                          {decision && (
-                            <div className="flex items-center gap-2 px-3 py-1.5 rounded-full text-sm font-medium">
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => handleClearDecision(post.id)}
-                                className="h-6 px-2 text-xs hover:bg-gray-200"
-                              >
-                                Clear
-                              </Button>
-                              {isMarkedForApproval && (
-                                <span className="text-green-700 bg-green-100 px-2 py-1 rounded-full">
-                                  ✓ Marked for Approval
-                                </span>
-                              )}
-                              {isMarkedAsDraft && (
-                                <span className="text-blue-700 bg-blue-100 px-2 py-1 rounded-full">
-                                  📝 Save as Draft
-                                </span>
-                              )}
-                              {isMarkedForDiscard && (
-                                <span className="text-red-700 bg-red-100 px-2 py-1 rounded-full">
-                                  🗑️ Marked for Discard
-                                </span>
-                              )}
-                            </div>
-                          )}
-                          
-                          {/* Decision buttons - only show when no decision has been made */}
-                          <TooltipProvider delayDuration={300}>
-                            {!decision && (
-                              <>
-                                <Tooltip>
-                                  <TooltipTrigger asChild>
-                                    <Button
-                                      size="icon"
-                                      onClick={() => handleMarkPostForDiscard(post.id)}
-                                      className={`h-9 w-9 ${
-                                        isMarkedForDiscard 
-                                          ? 'bg-red-700 hover:bg-red-800' 
-                                          : 'bg-red-600 hover:bg-red-700'
-                                      } text-white`}
-                                    >
-                                      <XCircle className="h-5 w-5" />
-                                    </Button>
-                                  </TooltipTrigger>
-                                  <TooltipContent className="bg-gray-800 text-white">
-                                    <p>Discard</p>
-                                  </TooltipContent>
-                                </Tooltip>
-                                <Tooltip>
-                                  <TooltipTrigger asChild>
-                                    <Button
-                                      size="icon"
-                                      onClick={() => handleMarkPostAsDraft(post.id)}
-                                      className={`h-9 w-9 ${
-                                        isMarkedAsDraft 
-                                          ? 'bg-blue-700 hover:bg-blue-800' 
-                                          : 'bg-blue-600 hover:bg-blue-700'
-                                      } text-white`}
-                                    >
-                                      <FileText className="h-5 w-5" />
-                                    </Button>
-                                  </TooltipTrigger>
-                                  <TooltipContent className="bg-gray-800 text-white">
-                                    <p>Save as draft</p>
-                                  </TooltipContent>
-                                </Tooltip>
-                                <Tooltip>
-                                  <TooltipTrigger asChild>
-                                    <Button
-                                      size="icon"
-                                      onClick={() => handleMarkPostForApproval(post.id)}
-                                      className={`h-9 w-9 ${
-                                        isMarkedForApproval 
-                                          ? 'bg-green-700 hover:bg-green-800' 
-                                          : 'bg-green-600 hover:bg-green-700'
-                                      } text-white`}
-                                    >
-                                      <CheckCircle2 className="h-5 w-5" />
-                                    </Button>
-                                  </TooltipTrigger>
-                                  <TooltipContent className="bg-gray-800 text-white">
-                                    <p>Approve</p>
-                                  </TooltipContent>
-                                </Tooltip>
-                              </>
-                            )}
-                          </TooltipProvider>
-                        </div>
-                      </div>
-                      
-                      {/* Plan Specifications Labels - Below Date/Time */}
-                      {(() => {
-                        const planDetails = getPostPlanDetails(post)
-                        if (!planDetails) return null
-                        
-                          const labels: string[] = []
-                          if (planDetails.primaryPurpose) {
-                            const purpose = Array.isArray(planDetails.primaryPurpose) ? planDetails.primaryPurpose[0] : planDetails.primaryPurpose
-                            if (purpose) labels.push(purpose)
-                          }
-                          if (planDetails.postStructure) {
-                            const structure = Array.isArray(planDetails.postStructure) ? planDetails.postStructure[0] : planDetails.postStructure
-                            if (structure) labels.push(structure)
-                          }
-                          if (planDetails.theme) {
-                            const theme = Array.isArray(planDetails.theme) ? planDetails.theme[0] : planDetails.theme
-                            if (theme) labels.push(theme)
-                          }
-                          if (planDetails.toneOfVoice) {
-                            const tone = Array.isArray(planDetails.toneOfVoice) ? planDetails.toneOfVoice[0] : planDetails.toneOfVoice
-                            if (tone) labels.push(tone)
-                          }
-                          
-                          if (labels.length === 0) return null
-                        
-                        return (
-                          <div className="flex flex-wrap gap-2 mb-3">
-                              {labels.map((label, idx) => (
-                                <span
-                                  key={idx}
-                                  className="text-xs px-3 py-1 rounded-lg bg-gradient-to-br from-palette-gold/15 to-palette-gold/10 text-palette-navy border border-palette-gold/30 shadow-sm hover:shadow-md transition-shadow font-medium"
-                                >
-                                  {label}
-                                    </span>
-                              ))}
-                          </div>
-                        )
-                      })()}
-                      
-                      {/* Platform Selection - Above Post Text Box */}
-                      <div className="mb-3">
-                        {editingPost?.id === post.id ? (
-                          <div className="space-y-3">
-                            {/* Platform editing controls */}
-                            <div className="flex flex-wrap gap-2 items-center justify-between">
-                              <div className="flex flex-wrap gap-2 items-center">
-                                {(() => {
-                                  // Group accounts by platform
-                                  const accountsByPlatform = new Map<string, Array<{ account: SocialAccount, platformOrId: string }>>()
-                                  
-                                  editPlatforms.forEach((platformOrId) => {
-                                    const account = socialAccounts.find(acc => acc.id === platformOrId || acc.platform === platformOrId)
-                                    if (!account) return
-                                    
-                                    const platformKey = account.platform.toLowerCase()
-                                    if (!accountsByPlatform.has(platformKey)) {
-                                      accountsByPlatform.set(platformKey, [])
-                                    }
-                                    accountsByPlatform.get(platformKey)!.push({ account, platformOrId })
-                                  })
-                                  
-                                  // Check if post has platform-specific texts
-                                  const hasPlatformTexts = post.platformTexts && Object.keys(post.platformTexts).length > 0
-                                  const platformNames = hasPlatformTexts ? Object.keys(post.platformTexts || {}) : []
-                                  const selectedValue = selectedPlatformForView.get(post.id)
-                                  
-                                  // Get default selection (first account, prioritizing those with text)
-                                  let defaultSelection: string | null = null
-                                  const allAccountsList = Array.from(accountsByPlatform.values()).flat()
-                                  if (hasPlatformTexts && platformNames.length > 0) {
-                                    const firstAccountWithText = allAccountsList
-                                      .find(({ account }) => platformNames.includes(account.platform.toLowerCase()))
-                                    defaultSelection = firstAccountWithText?.account.id || null
-                                  }
-                                  // If no account with text, use first account
-                                  if (!defaultSelection && allAccountsList.length > 0) {
-                                    defaultSelection = allAccountsList[0].account.id
-                                  }
-                                  
-                                  return Array.from(accountsByPlatform.entries()).map(([platformKey, accounts]) => (
-                                    <div key={platformKey} className="flex items-center gap-1">
-                                      {accounts.map(({ account, platformOrId }) => {
-                                        const hasTextForPlatform = hasPlatformTexts && platformNames.includes(platformKey)
-                                        const isSelectedForView = selectedValue === account.id || 
-                                          (!selectedValue && account.id === defaultSelection)
-                                        
-                                        return (
-                                          <div key={account.id} className="relative group">
-                                            <button
-                                              type="button"
-                                              onClick={(e) => {
-                                                e.preventDefault()
-                                                e.stopPropagation()
-                                                // Allow selection for all accounts (will show base text if no platform-specific text)
-                                                setSelectedPlatformForView(prev => {
-                                                  const newMap = new Map(prev)
-                                                  newMap.set(post.id, account.id)
-                                                  return newMap
-                                                })
-                                              }}
-                                              className={cn(
-                                                "relative transition-all rounded-full p-1 cursor-pointer",
-                                                isSelectedForView
-                                                  ? "scale-105"
-                                                  : "opacity-100"
-                                              )}
-                                              title={hasTextForPlatform 
-                                                ? `View ${account.platform} optimized text for ${account.accountName || account.platform}` 
-                                                : `View base post text for ${account.accountName || account.platform}`}
-                                            >
-                                              <div style={{ pointerEvents: 'none' }}>
-                                                <ConnectedSocialAccount
-                                                  account={account}
-                                                  size="sm"
-                                                  showConnectedDate={false}
-                                                  hideAccountInfo={true}
-                                                  selectable={false}
-                                                  borderColor={isSelectedForView ? 'border-palette-gold' : undefined}
-                                                />
-                                              </div>
-                                            </button>
-                                            <button
-                                              onClick={(e) => {
-                                                e.preventDefault()
-                                                e.stopPropagation()
-                                                setEditPlatforms(prev => prev.filter(p => p !== platformOrId && p !== account.platform))
-                                              }}
-                                              className="absolute -top-1 -right-1 w-4 h-4 bg-red-500 text-white rounded-full flex items-center justify-center text-xs opacity-0 group-hover:opacity-100 transition-opacity z-10"
-                                              title="Remove platform"
-                                            >
-                                              ×
-                                            </button>
-                                          </div>
-                                        )
-                                      })}
-                                    </div>
-                                  ))
-                                })()}
-                              
-                            {/* Show available platforms when toggled */}
-                              {showAvailablePlatforms && (() => {
-                                const availableAccounts = socialAccounts.filter(account => {
-                                  if (editPlatforms.includes(account.id)) {
-                                    return false
-                                  }
-                                  if (editPlatforms.includes(account.platform)) {
-                                    return false
-                                  }
-                                  return true
-                                })
-                                
-                                if (availableAccounts.length === 0) {
-                                  return null
-                                }
-                                
-                                return (
-                                  <TooltipProvider key={`platform-tooltips-${editingPost?.id || 'none'}`}>
-                                    {availableAccounts.map((account) => {
-                                      const isSelected = editPlatforms.includes(account.id) || selectedAvailablePlatforms.includes(account.id)
-                                      const validation = canSelectPlatform(account.platform, keptMediaUrls, newMediaFiles)
-                                      const isDisabled = !validation.canSelect && !isSelected
-                                      
-                                      return (
-                                        <Tooltip key={account.id}>
-                                          <TooltipTrigger asChild>
-                                            <button
-                                              onClick={() => {
-                                                if (isSelected) {
-                                                  setEditPlatforms(prev => prev.filter(p => p !== account.id && p !== account.platform))
-                                                  setSelectedAvailablePlatforms(prev => prev.filter(p => p !== account.id))
-                                                } else {
-                                                  // Check validation before adding
-                                                  const checkValidation = canSelectPlatform(account.platform, keptMediaUrls, newMediaFiles)
-                                                  if (!checkValidation.canSelect) {
-                                                    toast.error(checkValidation.reason || `Cannot select ${account.platform}`)
-                                                    return
-                                                  }
-                                                  setEditPlatforms(prev => {
-                                                    const filtered = prev.filter(p => p !== account.platform)
-                                                    return [...filtered, account.id]
-                                                  })
-                                                  setSelectedAvailablePlatforms(prev => [...prev, account.id])
-                                                }
-                                              }}
-                                              disabled={isDisabled}
-                                              className={`relative transition-opacity rounded-full ${
-                                                isSelected 
-                                                  ? 'opacity-100' 
-                                                  : isDisabled
-                                                  ? 'opacity-30 cursor-not-allowed'
-                                                  : 'opacity-50 hover:opacity-75'
-                                              }`}
-                                              title={isDisabled ? validation.reason : `${isSelected ? 'Remove' : 'Add'} ${account.accountName || account.platform}`}
-                                            >
-                                              <ConnectedSocialAccount
-                                                account={account}
-                                                size="sm"
-                                                showConnectedDate={false}
-                                                hideAccountInfo={true}
-                                                selectable={false}
-                                                borderColor={isSelected ? 'border-palette-gold' : undefined}
-                                              />
-                                            </button>
-                                          </TooltipTrigger>
-                                          {isDisabled && validation.reason && (
-                                            <TooltipContent className="bg-gray-900 text-white px-4 py-2 max-w-xs">
-                                              <p>{validation.reason}</p>
-                                            </TooltipContent>
-                                          )}
-                                        </Tooltip>
-                                      )
-                                    })}
-                                  </TooltipProvider>
-                                )
-                              })()}
-                              
-                            {/* Add Platform Button */}
-                              {!showAvailablePlatforms && (() => {
-                                const availableAccounts = socialAccounts.filter(account => {
-                                  if (editPlatforms.includes(account.id)) {
-                                    return false
-                                  }
-                                  if (editPlatforms.includes(account.platform)) {
-                                    return false
-                                  }
-                                  return true
-                                })
-                                
-                                if (availableAccounts.length === 0) return null
-                                
-                                return (
-                                  <button
-                                    onClick={() => {
-                                      setShowAvailablePlatforms(true)
-                                      setSelectedAvailablePlatforms([])
-                                    }}
-                                    className="w-12 h-12 rounded-full border-2 border-gray-300 hover:border-palette-gold bg-white hover:bg-gray-50 flex items-center justify-center transition-colors cursor-pointer"
-                                    title="Add platform"
-                                  >
-                                    <Plus className="h-5 w-5 text-gray-600" />
-                                  </button>
-                                )
-                              })()}
-                            </div>
-                              
-                            {/* Close Button - Rightmost - Only visible when + button is clicked */}
-                            {showAvailablePlatforms && (
-                              <button
-                                onClick={() => {
-                                  setShowAvailablePlatforms(false)
-                                  setSelectedAvailablePlatforms([])
-                                }}
-                                className="w-12 h-12 rounded-full border-2 border-gray-300 hover:border-palette-gold bg-white hover:bg-gray-50 flex items-center justify-center transition-colors cursor-pointer shrink-0"
-                                title="Close platform selection"
-                              >
-                                <XIcon className="h-5 w-5 text-gray-600" />
-                              </button>
-                            )}
-                            </div>
-                          </div>
-                        ) : (
-                          <div className="flex items-center gap-2 justify-between">
-                            {/* Platform selector for viewing platform-specific text */}
-                            {(() => {
-                              // Get all accounts for this post's platforms
-                              const accountMap = new Map<string, SocialAccount>()
-                              
-                              post.platforms.forEach(platformOrId => {
-                                const accountById = socialAccounts.find(account => account.id === platformOrId && account.isActive)
-                                if (accountById) {
-                                  accountMap.set(accountById.id, accountById)
-                                } else {
-                                  const accountsForPlatform = socialAccounts.filter(account => account.platform === platformOrId && account.isActive)
-                                  accountsForPlatform.forEach(account => {
-                                    accountMap.set(account.id, account)
-                                  })
-                                }
-                              })
-                              
-                              const allAccounts = Array.from(accountMap.values())
-                              
-                              // Check if post has platform-specific texts
-                              const hasPlatformTexts = post.platformTexts && Object.keys(post.platformTexts).length > 0
-                              const platformNames = hasPlatformTexts ? Object.keys(post.platformTexts || {}) : []
-                              
-                              // Group ALL accounts by platform (not just those with platform-specific text)
-                              const accountsByPlatform = new Map<string, SocialAccount[]>()
-                              allAccounts.forEach(account => {
-                                const platformKey = account.platform.toLowerCase()
-                                if (!accountsByPlatform.has(platformKey)) {
-                                  accountsByPlatform.set(platformKey, [])
-                                }
-                                accountsByPlatform.get(platformKey)!.push(account)
-                              })
-                              
-                              // Get default selection (first account, prioritizing those with text)
-                              let defaultSelection: string | null = null
-                              if (hasPlatformTexts && platformNames.length > 0) {
-                                const firstAccountWithText = allAccounts.find(account => 
-                                  platformNames.includes(account.platform.toLowerCase())
-                                )
-                                defaultSelection = firstAccountWithText?.id || null
-                              }
-                              // If no account with text, use first account
-                              if (!defaultSelection && allAccounts.length > 0) {
-                                defaultSelection = allAccounts[0].id
-                              }
-                              const selectedValue = selectedPlatformForView.get(post.id)
-                              
-                              if (allAccounts.length > 0) {
-                                // Show ALL accounts grouped by platform, each individually selectable
-                                return (
-                                  <div className="flex items-center gap-3 flex-wrap">
-                                    {Array.from(accountsByPlatform.entries()).map(([platformKey, accounts]) => {
-                                      const hasTextForPlatform = hasPlatformTexts && platformNames.includes(platformKey)
-                                      
-                                      return (
-                                        <div key={platformKey} className="flex items-center gap-1">
-                                          {accounts.map((account) => {
-                                            const isSelected = selectedValue === account.id || (!selectedValue && account.id === defaultSelection)
-                                            
-                                            return (
-                                              <button
-                                                key={account.id}
-                                                type="button"
-                                                onClick={(e) => {
-                                                  e.preventDefault()
-                                                  e.stopPropagation()
-                                                  setSelectedPlatformForView(prev => {
-                                                    const newMap = new Map(prev)
-                                                    newMap.set(post.id, account.id)
-                                                    return newMap
-                                                  })
-                                                }}
-                                                className={cn(
-                                                  "relative transition-all rounded-full p-1 cursor-pointer",
-                                                  isSelected 
-                                                    ? "scale-105" 
-                                                    : "opacity-70 hover:opacity-100"
-                                                )}
-                                                title={hasTextForPlatform 
-                                                  ? `View ${account.platform} optimized text for ${account.accountName || account.platform}` 
-                                                  : `View base post text for ${account.accountName || account.platform}`}
-                                              >
-                                                <div style={{ pointerEvents: 'none' }}>
-                                                  <ConnectedSocialAccount
-                                                    account={account}
-                                                    size="sm"
-                                                    showConnectedDate={false}
-                                                    hideAccountInfo={true}
-                                                    selectable={false}
-                                                    borderColor={isSelected ? 'border-palette-gold' : undefined}
-                                                  />
-                                                </div>
-                                              </button>
-                                            )
-                                          })}
-                                        </div>
-                                      )
-                                    })}
-                                    {/* Show platform names that don't have accounts */}
-                                    {platformNames.filter(p => !accountsByPlatform.has(p)).map((platformName) => {
-                                      const isSelected = selectedValue === platformName
-                                      return (
-                                        <button
-                                          key={platformName}
-                                          type="button"
-                                          onClick={(e) => {
-                                            e.preventDefault()
-                                            e.stopPropagation()
-                                            setSelectedPlatformForView(prev => {
-                                              const newMap = new Map(prev)
-                                              newMap.set(post.id, platformName)
-                                              return newMap
-                                            })
-                                          }}
-                                          className={cn(
-                                            "relative transition-all rounded-lg border-2 px-3 py-1.5 cursor-pointer",
-                                            isSelected 
-                                              ? "ring-2 ring-palette-gold border-palette-gold bg-palette-gold/10 shadow-md" 
-                                              : "border-gray-300 bg-white hover:border-palette-gold/50 hover:bg-gray-50 opacity-70 hover:opacity-100"
-                                          )}
-                                          title={`View ${platformName} optimized text`}
-                                        >
-                                          <span className="text-sm font-medium text-gray-700 capitalize pointer-events-none">
-                                            {platformName}
-                                          </span>
-                                        </button>
-                                      )
-                                    })}
-                                  </div>
-                                )
-                              } else {
-                                // Show all accounts as selectable (will show base post text)
-                                const defaultSelection = allAccounts.length > 0 ? allAccounts[0].id : null
-                                const selectedValue = selectedPlatformForView.get(post.id)
-                                
-                                // Group accounts by platform
-                                const accountsByPlatform = new Map<string, SocialAccount[]>()
-                                allAccounts.forEach(account => {
-                                  const platformKey = account.platform.toLowerCase()
-                                  if (!accountsByPlatform.has(platformKey)) {
-                                    accountsByPlatform.set(platformKey, [])
-                                  }
-                                  accountsByPlatform.get(platformKey)!.push(account)
-                                })
-                                
-                                return (
-                                  <div className="flex items-center gap-3 flex-wrap">
-                                    {Array.from(accountsByPlatform.entries()).map(([platformKey, accounts]) => (
-                                      <div key={platformKey} className="flex items-center gap-1">
-                                        {accounts.map((account) => {
-                                          const isSelected = selectedValue === account.id || (!selectedValue && account.id === defaultSelection)
-                                          
-                                          return (
-                                            <button
-                                              key={account.id}
-                                              type="button"
-                                              onClick={(e) => {
-                                                e.preventDefault()
-                                                e.stopPropagation()
-                                                setSelectedPlatformForView(prev => {
-                                                  const newMap = new Map(prev)
-                                                  newMap.set(post.id, account.id)
-                                                  return newMap
-                                                })
-                                              }}
-                                              className={cn(
-                                                "relative transition-all rounded-full p-1 cursor-pointer",
-                                                isSelected 
-                                                  ? "scale-105" 
-                                                  : "opacity-70 hover:opacity-100"
-                                              )}
-                                              title={`View base post text for ${account.accountName || account.platform}`}
-                                            >
-                                              <div style={{ pointerEvents: 'none' }}>
-                                                <ConnectedSocialAccount
-                                                  account={account}
-                                                  size="sm"
-                                                  showConnectedDate={false}
-                                                  hideAccountInfo={true}
-                                                  selectable={false}
-                                                  borderColor={isSelected ? 'border-palette-gold' : undefined}
-                                                />
-                                              </div>
-                                            </button>
-                                          )
-                                        })}
-                                      </div>
-                                    ))}
-                                  </div>
-                                )
-                              }
-                            })()}
-                          </div>
-                        )}
-                      </div>
-                      
-                        {/* Post Content */}
-                          {editingPost?.id === post.id ? (
-                            <>
-                              <div className="mb-3 border border-gray-300 bg-gray-100 rounded-lg p-4 pr-0 relative" key={`text-content-${post.id}-${JSON.stringify(Array.from(isGeneratingAI.entries()))}-${refinementModes.get(post.id) || 'none'}`}>
-                                {(() => {
-                                  const isGenerating = isGeneratingAI.get(post.id) || false
-                                  const refinementMode = refinementModes.get(post.id)
-                                  const postTextForRefinement = getPostText(post)
-                                  const hasExistingText = postTextForRefinement.trim().length > 0
-                                  // Show skeleton when generating and refining text (not image refinement)
-                                  const isRefiningText = isGenerating && hasExistingText && refinementMode !== 'image'
-                                  
-                                  if (isRefiningText) {
-                                    return (
-                                      <div className="post-textarea-scrollbar min-h-[350px] max-h-[350px] overflow-y-auto pr-6 space-y-3 py-2">
-                                        <div className="h-4 w-full bg-gray-300 rounded animate-pulse" />
-                                        <div className="h-4 w-full bg-gray-300 rounded animate-pulse" />
-                                        <div className="h-4 w-5/6 bg-gray-300 rounded animate-pulse" />
-                                        <div className="h-4 w-full bg-gray-300 rounded animate-pulse" />
-                                        <div className="h-4 w-4/5 bg-gray-300 rounded animate-pulse" />
-                                        <div className="h-4 w-full bg-gray-300 rounded animate-pulse" />
-                                        <div className="h-4 w-3/4 bg-gray-300 rounded animate-pulse" />
-                                        <div className="h-4 w-full bg-gray-300 rounded animate-pulse" />
-                                        <div className="h-4 w-5/6 bg-gray-300 rounded animate-pulse" />
-                                        <div className="h-4 w-full bg-gray-300 rounded animate-pulse" />
-                                        <div className="h-4 w-4/5 bg-gray-300 rounded animate-pulse" />
-                                        <div className="h-4 w-full bg-gray-300 rounded animate-pulse" />
-                                        <div className="h-4 w-3/4 bg-gray-300 rounded animate-pulse" />
-                                        <div className="h-4 w-full bg-gray-300 rounded animate-pulse" />
-                                        <div className="h-4 w-5/6 bg-gray-300 rounded animate-pulse" />
-                                      </div>
-                                    )
-                                  }
-                                  
-                                  // Check if there are text suggestions to show inline
-                                  const suggestions = textSuggestions.get(post.id)
-                                  
-                                  // Check if suggestions are for the currently selected platform
-                                  const selectedValue = selectedPlatformForView.get(post.id)
-                                  const account = selectedValue ? socialAccounts.find(acc => acc.id === selectedValue) : null
-                                  const currentPlatformKey = account ? account.platform.toLowerCase() : (selectedValue ? selectedValue.toLowerCase() : null)
-                                  
-                                  // Only show suggestions if they match the current platform (or if no platformKey was stored, show for backward compatibility)
-                                  const suggestionsMatchPlatform = !suggestions?.platformKey || suggestions.platformKey === currentPlatformKey
-                                  
-                                  // Only show overlay textarea if there are pending (unaccepted) changes
-                                  // OR if the post is transitioning (processing last chunk) to prevent button disappearing
-                                  const hasPendingChanges = suggestions && suggestions.chunks.some(c => 
-                                    c.type === 'added' && c.accepted !== true
-                                  )
-                                  const isTransitioning = transitioningPostsRef.current.has(post.id)
-                                  // Force React to track changes by using serialized Map state
-                                  const suggestionsKey = `${post.id}-${textSuggestionsSerialized}`
-                                  // Show overlay if there are pending changes OR if transitioning (to keep buttons visible)
-                                  // AND suggestions match the current platform
-                                  if (suggestions && suggestions.chunks.length > 0 && suggestionsMatchPlatform && (hasPendingChanges || isTransitioning)) {
-                                    return (
-                                      <>
-                                        <div className="post-textarea-scrollbar min-h-[350px] max-h-[350px] overflow-y-auto pr-6 py-2 relative" key={`suggestions-${post.id}-${suggestionsKey}`}>
-                                          {/* Suggestions display - shows highlights and buttons */}
-                                          {/* Display layer has pointer-events-none so textarea can capture text clicks, but buttons have pointer-events-auto */}
-                                          <div className="text-palette-navy text-base md:text-sm whitespace-pre-wrap leading-relaxed relative z-0 pointer-events-none" key={`chunks-${suggestionsKey}`}>
-                                          {suggestions.chunks.map((chunk) => {
-                                            if (chunk.type === 'unchanged') {
-                                              return <span key={`${chunk.id}-${chunk.type}`} className="relative z-0 pointer-events-none">{chunk.text}</span>
-                                            } else if (chunk.type === 'added') {
-                                              const isAccepted = chunk.accepted === true
-                                              return (
-                                                <span
-                                                  key={`${chunk.id}-${chunk.type}-${isAccepted}`}
-                                                  className={cn(
-                                                    "relative inline-block z-0 pointer-events-none",
-                                                    isAccepted ? "" : "px-1 py-0.5 rounded bg-green-100"
-                                                  )}
-                                                >
-                                                  <span className="relative z-0 pointer-events-none">{chunk.text}</span>
-                                                  {!isAccepted && (
-                                                    <span 
-                                                      className="ml-1 inline-flex gap-1"
-                                                      style={{ 
-                                                        position: 'relative', 
-                                                        zIndex: 30, 
-                                                        pointerEvents: 'auto',
-                                                        isolation: 'isolate' // Create new stacking context
-                                                      }}
-                                                    >
-                                                      <button
-                                                        type="button"
-                                                        onMouseDown={(e) => {
-                                                          // Ensure button receives mouse events
-                                                          e.stopPropagation()
-                                                          e.preventDefault()
-                                                        }}
-                                                        onClick={async (e) => {
-                                                          e.stopPropagation()
-                                                          e.preventDefault()
-                                                          if (e.nativeEvent) {
-                                                            e.nativeEvent.stopImmediatePropagation()
-                                                          }
-                                                          console.log('✅ Accept button clicked for chunk:', chunk.id)
-                                                          setTextSuggestions(prev => {
-                                                            // Create a completely new Map instance from scratch
-                                                            const newMap = new Map()
-                                                            const current = prev.get(post.id)
-                                                            if (!current) {
-                                                              // Copy all other entries
-                                                              prev.forEach((value, key) => {
-                                                                if (key !== post.id) {
-                                                                  newMap.set(key, value)
-                                                                }
-                                                              })
-                                                              return newMap
-                                                            }
-                                                            
-                                                            const chunkIndex = current.chunks.findIndex(c => c.id === chunk.id)
-                                                            if (chunkIndex === -1) {
-                                                              // Copy all entries including this one
-                                                              prev.forEach((value, key) => {
-                                                                newMap.set(key, value)
-                                                              })
-                                                              return newMap
-                                                            }
-                                                            
-                                                            console.log('📝 Before accept - chunks:', current.chunks.map(c => ({ id: c.id, type: c.type })))
-                                                            
-                                                            let updatedChunks: typeof current.chunks
-                                                            
-                                                            // When accepting an added chunk:
-                                                            // 1. Remove the immediately preceding removed chunk if it exists (red strikethrough disappears)
-                                                            // 2. Convert the added chunk to unchanged (green highlight removed, becomes normal text)
-                                                            if (chunkIndex > 0 && current.chunks[chunkIndex - 1].type === 'removed') {
-                                                              // Remove the preceding removed chunk (red strikethrough) and convert added to unchanged
-                                                              updatedChunks = current.chunks
-                                                                .map((c, idx) => {
-                                                                  // Skip the removed chunk (it will be filtered out)
-                                                                  if (idx === chunkIndex - 1) {
-                                                                    return null // Mark for removal
-                                                                  }
-                                                                  // Convert the added chunk to unchanged (removes green highlight)
-                                                                  if (c.id === chunk.id) {
-                                                                    return { ...c, type: 'unchanged' as const, accepted: undefined }
-                                                                  }
-                                                                  return { ...c } // Create new object reference
-                                                                })
-                                                                .filter((c): c is NonNullable<typeof c> => c !== null) // Remove null entries
-                                                            } else {
-                                                              // No preceding removed chunk, just convert added to unchanged (removes green highlight)
-                                                              updatedChunks = current.chunks.map(c => {
-                                                                if (c.id === chunk.id) {
-                                                                  return { ...c, type: 'unchanged' as const, accepted: undefined }
-                                                                }
-                                                                return { ...c } // Create new object reference
-                                                              })
-                                                            }
-                                                            
-                                                            // Consolidate adjacent unchanged chunks after accept
-                                                            updatedChunks = consolidateChunks(updatedChunks)
-                                                            
-                                                            console.log('📝 After accept - chunks:', updatedChunks.map(c => ({ id: c.id, type: c.type })))
-                                                            
-                                                            // Check if all changes are now accepted (no more pending added chunks)
-                                                            const allAccepted = !updatedChunks.some(c => 
-                                                              c.type === 'added' && c.accepted !== true
-                                                            )
-                                                            
-                                                            // Rebuild editable text using shared helper function
-                                                            const rebuiltEditableText = rebuildTextFromChunks(updatedChunks)
-                                                            
-                                                            // Copy all other entries first
-                                                            prev.forEach((value, key) => {
-                                                              if (key !== post.id) {
-                                                                newMap.set(key, value)
-                                                              }
-                                                            })
-                                                            
-                                                            // Always update the suggestions with the new chunks first
-                                                            // This ensures the state update completes before we potentially remove suggestions
-                                                            const updatedSuggestions = { 
-                                                              original: current.original,
-                                                              refined: current.refined,
-                                                              chunks: updatedChunks 
-                                                            }
-                                                            newMap.set(post.id, updatedSuggestions)
-                                                            console.log('✅ Updated suggestions set for post:', post.id, 'chunks:', updatedChunks.length)
-                                                            
-                                                            // Auto-save suggestions (or deletion if all accepted)
-                                                            if (user?.uid) {
-                                                              // If all accepted, also update the post text for the selected platform
-                                                              const updatePayload: {
-                                                                postId: string;
-                                                                userId: string;
-                                                                content?: { text: string; mediaUrls?: string[] };
-                                                                scheduledFor?: string;
-                                                                platforms?: string[];
-                                                                textSuggestions?: object | null;
-                                                                platformTexts?: Record<string, string>;
-                                                              } = {
-                                                                postId: post.id,
-                                                                userId: user.uid
-                                                              }
-                                                              
-                                                              if (allAccepted) {
-                                                                // Mark that we're applying changes to prevent useEffect from overwriting
-                                                                applyingChangesRef.current.add(post.id)
-                                                                // Store the saved text
-                                                                appliedChangesTextRef.current.set(post.id, rebuiltEditableText.trim())
-                                                                
-                                                                // Get the selected platform to update only that platform's text
-                                                                const selectedValue = selectedPlatformForView.get(post.id)
-                                                                const account = selectedValue ? socialAccounts.find(acc => acc.id === selectedValue) : null
-                                                                const platformKey = account ? account.platform.toLowerCase() : (selectedValue ? selectedValue.toLowerCase() : null)
-                                                                
-                                                                // If post has platform-specific texts, update only the selected platform
-                                                                if (post.platformTexts && Object.keys(post.platformTexts).length > 0 && platformKey) {
-                                                                  const updatedPlatformTexts = { ...post.platformTexts }
-                                                                  updatedPlatformTexts[platformKey] = rebuiltEditableText.trim()
-                                                                  updatePayload.platformTexts = updatedPlatformTexts
-                                                                  // Keep base text unchanged
-                                                                  updatePayload.content = { text: post.content.text }
-                                                                } else {
-                                                                  // No platform-specific texts, update base text
-                                                                  updatePayload.content = { text: rebuiltEditableText.trim() }
-                                                                }
-                                                                
-                                                                updatePayload.textSuggestions = null
-                                                              } else {
-                                                                updatePayload.textSuggestions = { ...current, chunks: updatedChunks }
-                                                              }
-                                                              
-                                                              // Await the save and refresh posts if successful
-                                                              fetch('/api/posts/update', {
-                                                                method: 'PUT',
-                                                                headers: { 'Content-Type': 'application/json' },
-                                                                body: JSON.stringify(updatePayload)
-                                                              })
-                                                              .then(async (response) => {
-                                                                if (response.ok) {
-                                                                  if (allAccepted) {
-                                                                    // Set flags BEFORE refresh to prevent useEffect from resetting editContent
-                                                                    applyingChangesRef.current.add(post.id)
-                                                                    appliedChangesTextRef.current.set(post.id, rebuiltEditableText.trim())
-                                                                    // Update editContent immediately with the saved text
-                                                                    setEditContent(rebuiltEditableText.trim())
-                                                                  }
-                                                                  // Refresh posts to get updated data from server
-                                                                  await refreshPosts()
-                                                                  if (allAccepted) {
-                                                                    // Wait for React to re-render with refreshed data before removing suggestions
-                                                                    // Use requestAnimationFrame to wait for the next render cycle
-                                                                    requestAnimationFrame(() => {
-                                                                      setTimeout(() => {
-                                                                        // Verify the refreshed post has the correct text before removing suggestions
-                                                                        const refreshedPost = reviewPosts.find(p => p.id === post.id)
-                                                                        if (refreshedPost) {
-                                                                          const refreshedText = getPostText(refreshedPost)
-                                                                          // If refreshed text matches our saved text, it's safe to remove suggestions
-                                                                          // Otherwise, keep suggestions until refresh completes properly
-                                                                          if (refreshedText === rebuiltEditableText.trim() || refreshedText !== current.original) {
-                                                                            // Refresh completed successfully, proceed with removing suggestions
-                                                                            // This will happen in the setTimeout below
-                                                                          }
-                                                                        }
-                                                                      }, 100)
-                                                                    })
-                                                                    toast.success('Changes saved successfully!')
-                                                                  }
-                                                                } else {
-                                                                  const errorData = await response.json().catch(() => ({ error: 'Failed to save changes' }))
-                                                                  console.error('Error saving suggestions:', errorData)
-                                                                  toast.error(errorData.error || 'Failed to save changes')
-                                                                  if (allAccepted) {
-                                                                    applyingChangesRef.current.delete(post.id)
-                                                                    appliedChangesTextRef.current.delete(post.id)
-                                                                  }
-                                                                }
-                                                              })
-                                                              .catch(error => {
-                                                                console.error('Error auto-saving suggestions:', error)
-                                                                toast.error('Failed to save changes')
-                                                                if (allAccepted) {
-                                                                  applyingChangesRef.current.delete(post.id)
-                                                                  appliedChangesTextRef.current.delete(post.id)
-                                                                }
-                                                              })
-                                                            }
-                                                            
-                                                            console.log('📦 Returning new Map with', newMap.size, 'entries (prev had', prev.size, ')')
-                                                            // Ensure we return a completely new Map instance that React will detect
-                                                            const finalMap = new Map(newMap)
-                                                            
-                                                            // If all changes are accepted, mark as transitioning to keep overlay visible
-                                                            if (allAccepted) {
-                                                              transitioningPostsRef.current.add(post.id)
-                                                            }
-                                                            
-                                                            // Sync editContent after state update completes
-                                                            setTimeout(() => {
-                                                              setEditContent(rebuiltEditableText)
-                                                              
-                                                              // If all changes are accepted, remove suggestions after UI has updated
-                                                              // This prevents the component from switching modes mid-operation
-                                                              if (allAccepted) {
-                                                                // Ensure applying flag is set before removing suggestions
-                                                                // This prevents useEffect from resetting editContent when component switches modes
-                                                                if (!applyingChangesRef.current.has(post.id)) {
-                                                                  applyingChangesRef.current.add(post.id)
-                                                                  appliedChangesTextRef.current.set(post.id, rebuiltEditableText.trim())
-                                                                }
-                                                                
-                                                                setTimeout(() => {
-                                                                  console.log('✅ All changes accepted, removing suggestions after UI update')
-                                                                  // Get the saved text before removing suggestions
-                                                                  const savedText = appliedChangesTextRef.current.get(post.id) || rebuiltEditableText.trim()
-                                                                  
-                                                                  // CRITICAL: Update editingPost with the new text BEFORE removing suggestions
-                                                                  // This ensures that when the useEffect runs after suggestions are removed,
-                                                                  // it sees the correct text in editingPost and doesn't reset editContent
-                                                                  const refreshedPost = reviewPosts.find(p => p.id === post.id)
-                                                                  if (refreshedPost && editingPost?.id === post.id) {
-                                                                    // Create an updated version of the post with the new text
-                                                                    const selectedValue = selectedPlatformForView.get(post.id)
-                                                                    const account = selectedValue ? socialAccounts.find(acc => acc.id === selectedValue) : null
-                                                                    const platformKey = account ? account.platform.toLowerCase() : (selectedValue ? selectedValue.toLowerCase() : null)
-                                                                    
-                                                                    const updatedPost = { ...refreshedPost }
-                                                                    if (platformKey && updatedPost.platformTexts) {
-                                                                      updatedPost.platformTexts = {
-                                                                        ...updatedPost.platformTexts,
-                                                                        [platformKey]: savedText
-                                                                      }
-                                                                    } else {
-                                                                      updatedPost.content = {
-                                                                        ...updatedPost.content,
-                                                                        text: savedText
-                                                                      }
-                                                                    }
-                                                                    setEditingPost(updatedPost)
-                                                                  }
-                                                                  
-                                                                  // Ensure editContent is set to saved text BEFORE removing suggestions
-                                                                  setEditContent(savedText)
-                                                                  
-                                                                  // Clear transitioning flag
-                                                                  transitioningPostsRef.current.delete(post.id)
-                                                                  // Mark as removed to prevent reloading from post data
-                                                                  removedSuggestionsRef.current.add(post.id)
-                                                                  
-                                                                  // Remove suggestions - this will trigger useEffect, but editingPost and editContent are already set correctly
-                                                                  setTextSuggestions(prev => {
-                                                                    const newMap = new Map(prev)
-                                                                    newMap.delete(post.id)
-                                                                    return newMap
-                                                                  })
-                                                                  
-                                                                  // Keep flags set for a while to prevent useEffect from overriding
-                                                                  // Clear the applying flag after refresh has completed and useEffect has run
-                                                                  setTimeout(() => {
-                                                                    applyingChangesRef.current.delete(post.id)
-                                                                    setTimeout(() => {
-                                                                      appliedChangesTextRef.current.delete(post.id)
-                                                                    }, 300)
-                                                                  }, 1000) // Longer delay to ensure refresh completes and useEffect runs
-                                                                }, 500) // Increased delay to ensure refresh has completed
-                                                              }
-                                                            }, 0)
-                                                            
-                                                            return finalMap
-                                                          })
-                                                        }}
-                                                        className="text-xs px-1.5 py-0.5 bg-green-600 text-white rounded hover:bg-green-700"
-                                                        title="Accept"
-                                                        style={{ position: 'relative', zIndex: 30, pointerEvents: 'auto' }}
-                                                      >
-                                                        ✓
-                                                      </button>
-                                                      <button
-                                                        type="button"
-                                                        onMouseDown={(e) => {
-                                                          // Ensure button receives mouse events
-                                                          e.stopPropagation()
-                                                          e.preventDefault()
-                                                        }}
-                                                        onClick={(e) => {
-                                                          // Stop event propagation to prevent textarea from capturing
-                                                          e.stopPropagation()
-                                                          e.preventDefault()
-                                                          if (e.nativeEvent) {
-                                                            e.nativeEvent.stopImmediatePropagation()
-                                                          }
-                                                          
-                                                          console.log('❌ Discard button clicked for chunk:', chunk.id)
-                                                          // Handle the discard logic
-                                                          setTextSuggestions(prev => {
-                                                            // Create a completely new Map instance from scratch
-                                                            const newMap = new Map()
-                                                            const current = prev.get(post.id)
-                                                            if (!current) {
-                                                              // Copy all other entries
-                                                              prev.forEach((value, key) => {
-                                                                if (key !== post.id) {
-                                                                  newMap.set(key, value)
-                                                                }
-                                                              })
-                                                              return newMap
-                                                            }
-                                                            
-                                                            const chunkIndex = current.chunks.findIndex(c => c.id === chunk.id)
-                                                            if (chunkIndex === -1) {
-                                                              // Copy all entries including this one
-                                                              prev.forEach((value, key) => {
-                                                                newMap.set(key, value)
-                                                              })
-                                                              return newMap
-                                                            }
-                                                            
-                                                            console.log('📝 Before discard - chunks:', current.chunks.map(c => ({ id: c.id, type: c.type })))
-                                                            
-                                                            let updatedChunks: typeof current.chunks
-                                                            
-                                                            // When discarding an added chunk:
-                                                            // 1. Remove the added chunk completely (green highlight disappears)
-                                                            // 2. Convert the immediately preceding removed chunk to unchanged (red strikethrough becomes normal text, no highlight)
-                                                            //    This restores the original text that was proposed for removal
-                                                            if (chunkIndex > 0 && current.chunks[chunkIndex - 1].type === 'removed') {
-                                                              // Convert the preceding removed chunk to unchanged and remove the added chunk
-                                                              // This restores the removed text back into the document as normal text
-                                                              updatedChunks = current.chunks
-                                                                .map((c, idx) => {
-                                                                  // Convert the immediately preceding removed chunk to unchanged
-                                                                  // This restores the text that was proposed for disposal back into the document
-                                                                  if (idx === chunkIndex - 1) {
-                                                                    return { 
-                                                                      ...c, 
-                                                                      type: 'unchanged' as const,
-                                                                      accepted: undefined // Clear any accepted status since it's now unchanged
-                                                                    }
-                                                                  }
-                                                                  // Skip the added chunk being discarded (it will be filtered out)
-                                                                  if (c.id === chunk.id) {
-                                                                    return null // Mark for removal
-                                                                  }
-                                                                  return { ...c } // Create new object reference
-                                                                })
-                                                                .filter((c): c is NonNullable<typeof c> => c !== null) // Remove null entries
-                                                            } else {
-                                                              // No preceding removed chunk, just remove the added chunk
-                                                              updatedChunks = current.chunks
-                                                                .filter(c => c.id !== chunk.id)
-                                                                .map(c => ({ ...c })) // Create new object references
-                                                            }
-                                                            
-                                                            // Consolidate adjacent unchanged chunks after discard
-                                                            // This merges the restored removed chunk with any adjacent unchanged chunks
-                                                            updatedChunks = consolidateChunks(updatedChunks)
-                                                            
-                                                            console.log('📝 After discard - chunks:', updatedChunks.map(c => ({ id: c.id, type: c.type })))
-                                                            
-                                                            // Check if all changes are now accepted (after discarding this one)
-                                                            const allAccepted = !updatedChunks.some(c => 
-                                                              c.type === 'added' && c.accepted !== true
-                                                            )
-                                                            
-                                                            // Rebuild editable text using shared helper function
-                                                            const rebuiltEditableText = rebuildTextFromChunks(updatedChunks)
-                                                            
-                                                            // Copy all other entries first
-                                                            prev.forEach((value, key) => {
-                                                              if (key !== post.id) {
-                                                                newMap.set(key, value)
-                                                              }
-                                                            })
-                                                            
-                                                            // Always update the suggestions with the new chunks first
-                                                            // This ensures the state update completes before we potentially remove suggestions
-                                                            const updatedSuggestions = { 
-                                                              original: current.original,
-                                                              refined: current.refined,
-                                                              chunks: updatedChunks 
-                                                            }
-                                                            newMap.set(post.id, updatedSuggestions)
-                                                            console.log('✅ Updated suggestions set for post:', post.id, 'chunks:', updatedChunks.length)
-                                                            
-                                                            // Auto-save suggestions (or deletion if all accepted)
-                                                            if (user?.uid) {
-                                                              fetch('/api/posts/update', {
-                                                                method: 'PUT',
-                                                                headers: { 'Content-Type': 'application/json' },
-                                                                body: JSON.stringify({
-                                                                  postId: post.id,
-                                                                  ...(allAccepted ? { textSuggestions: null } : { textSuggestions: { ...current, chunks: updatedChunks } }),
-                                                                    userId: user.uid
-                                                                })
-                                                              }).catch(error => {
-                                                                console.error('Error auto-saving suggestions:', error)
-                                                              })
-                                                            }
-                                                            
-                                                            console.log('📦 Returning new Map with', newMap.size, 'entries (prev had', prev.size, ')')
-                                                            // Ensure we return a completely new Map instance that React will detect
-                                                            const finalMap = new Map(newMap)
-                                                            
-                                                            // If all changes are accepted, mark as transitioning to keep overlay visible
-                                                            if (allAccepted) {
-                                                              transitioningPostsRef.current.add(post.id)
-                                                            }
-                                                            
-                                                            // Sync editContent after state update completes
-                                                            setTimeout(() => {
-                                                              setEditContent(rebuiltEditableText)
-                                                              
-                                                              // If all changes are accepted, remove suggestions after UI has updated
-                                                              // This prevents the component from switching modes mid-operation
-                                                              if (allAccepted) {
-                                                                setTimeout(() => {
-                                                                  console.log('✅ All changes accepted, removing suggestions after UI update')
-                                                                  // Clear transitioning flag
-                                                                  transitioningPostsRef.current.delete(post.id)
-                                                                  // Mark as removed to prevent reloading from post data
-                                                                  removedSuggestionsRef.current.add(post.id)
-                                                                  setTextSuggestions(prev => {
-                                                                    const newMap = new Map(prev)
-                                                                    newMap.delete(post.id)
-                                                                    return newMap
-                                                                  })
-                                                                }, 150) // Small delay to ensure UI has updated and button click completes
-                                                              }
-                                                            }, 0)
-                                                            
-                                                            return finalMap
-                                                          })
-                                                        }}
-                                                        className="text-xs px-1.5 py-0.5 bg-red-600 text-white rounded hover:bg-red-700"
-                                                        title="Reject"
-                                                        style={{ position: 'relative', zIndex: 30, pointerEvents: 'auto', cursor: 'pointer' }}
-                                                      >
-                                                        ✕
-                                                      </button>
-                                                    </span>
-                                                  )}
-                                                </span>
-                                              )
-                                            } else if (chunk.type === 'removed') {
-                                              return (
-                                                <span
-                                                  key={`${chunk.id}-${chunk.type}`}
-                                                  className="relative inline-block px-1 py-0.5 rounded line-through bg-red-100 pointer-events-none"
-                                                  style={{ pointerEvents: 'none' }}
-                                                >
-                                                  {chunk.text}
-                                                </span>
-                                              )
-                                            }
-                                            return null
-                                          })}
-                                          </div>
-                                          {/* Editable textarea overlay - transparent but captures input */}
-                                          {/* Use editContent which is synced with editable text (proposed + accepted + unchanged, excluding removed) */}
-                                          {/* Textarea wrapper enables pointer events only when clicking on text, not buttons */}
-                                          <div
-                                            className="absolute inset-0 z-10"
-                                            style={{ pointerEvents: 'none' }}
-                                            onPointerDown={(e) => {
-                                              // Check what element is actually under the pointer
-                                              const elementUnderPoint = document.elementFromPoint(e.clientX, e.clientY) as HTMLElement
-                                              
-                                              // If clicking on a button, don't do anything - let button handle it
-                                              if (elementUnderPoint && (elementUnderPoint.tagName === 'BUTTON' || elementUnderPoint.closest('button'))) {
-                                                // Don't interfere with button clicks at all
-                                                e.stopPropagation()
-                                                return
-                                              }
-                                              
-                                              // Otherwise, enable pointer events on textarea and focus it
-                                              const textarea = e.currentTarget.querySelector('textarea') as HTMLTextAreaElement
-                                              if (textarea) {
-                                                textarea.style.pointerEvents = 'auto'
-                                                textarea.focus()
-                                                // Re-dispatch the event to the textarea
-                                                const clickEvent = new MouseEvent('mousedown', {
-                                                  bubbles: true,
-                                                  cancelable: true,
-                                                  clientX: e.clientX,
-                                                  clientY: e.clientY
-                                                })
-                                                textarea.dispatchEvent(clickEvent)
-                                              }
-                                            }}
-                                            onClick={(e) => {
-                                              // Also handle click events to ensure buttons work
-                                              const elementUnderPoint = document.elementFromPoint(e.clientX, e.clientY) as HTMLElement
-                                              if (elementUnderPoint && (elementUnderPoint.tagName === 'BUTTON' || elementUnderPoint.closest('button'))) {
-                                                e.stopPropagation()
-                                                return
-                                              }
-                                            }}
-                                          >
-                                            <Textarea
-                                              value={editContent}
-                                              onChange={(e) => {
-                                                const newValue = e.target.value
-                                                if (newValue.length <= 3000) {
-                                                  setEditContent(newValue)
-                                                }
-                                              }}
-                                              maxLength={3000}
-                                              className="w-full h-full border-0 bg-transparent text-transparent text-base md:text-sm whitespace-pre-wrap resize-none p-0 pr-6 focus-visible:ring-0 focus-visible:ring-offset-0 caret-palette-navy"
-                                              placeholder="Post content..."
-                                              style={{ caretColor: '#1e293b', pointerEvents: 'none' }}
-                                              onBlur={(e) => {
-                                                // Disable pointer events when blurring to allow button clicks again
-                                                e.currentTarget.style.pointerEvents = 'none'
-                                              }}
-                                            />
-                                          </div>
-                                        </div>
-                                        {hasPendingChanges && (
-                                          <div className="mt-2 flex gap-2">
-                                            <Button
-                                              onClick={async () => {
-                                                const current = textSuggestions.get(post.id)
-                                                if (!current) return
-                                                
-                                                // Build final text by accepting all pending chunks
-                                                let finalText = ''
-                                                for (let i = 0; i < current.chunks.length; i++) {
-                                                  const chunk = current.chunks[i]
-                                                  if (chunk.type === 'unchanged') {
-                                                    // Only add spacing if there's a gap (no whitespace on either side)
-                                                    if (i > 0 && finalText && !/\s$/.test(finalText) && !/^\s/.test(chunk.text)) {
-                                                      finalText += addSpacingBetweenChunks(finalText, chunk.text)
-                                                    }
-                                                    finalText += chunk.text
-                                                  } else if (chunk.type === 'added') {
-                                                    // Accept all added chunks (including pending ones)
-                                                    // Only add spacing if there's a gap (no whitespace on either side)
-                                                    if (i > 0 && finalText && !/\s$/.test(finalText) && !/^\s/.test(chunk.text)) {
-                                                      finalText += addSpacingBetweenChunks(finalText, chunk.text)
-                                                    }
-                                                    finalText += chunk.text
-                                                  }
-                                                  // Removed chunks are always excluded
-                                                }
-                                                
-                                                // Update editContent immediately to show the applied changes
-                                                // Use trimmed version to match what will be saved
-                                                setEditContent(finalText.trim())
-                                                
-                                                // Get the selected platform to update only that platform's text
-                                                const selectedValue = selectedPlatformForView.get(post.id)
-                                                const account = selectedValue ? socialAccounts.find(acc => acc.id === selectedValue) : null
-                                                const platformKey = account ? account.platform.toLowerCase() : (selectedValue ? selectedValue.toLowerCase() : null)
-                                                
-                                                // Build update payload
-                                                const updatePayload: {
-                                                  postId: string;
-                                                  userId?: string;
-                                                  content?: { text: string; mediaUrls?: string[] };
-                                                  scheduledFor?: string;
-                                                  platforms?: string[];
-                                                  textSuggestions?: object | null;
-                                                  platformTexts?: Record<string, string>;
-                                                } = {
-                                                  postId: post.id,
-                                                  scheduledFor: post.scheduledFor.toISOString(),
-                                                  platforms: post.platforms,
-                                                  textSuggestions: null,
-                                                  userId: user?.uid
-                                                }
-                                                
-                                                // If post has platform-specific texts, update only the selected platform
-                                                if (post.platformTexts && Object.keys(post.platformTexts).length > 0 && platformKey) {
-                                                  const updatedPlatformTexts = { ...post.platformTexts }
-                                                  updatedPlatformTexts[platformKey] = finalText.trim()
-                                                  updatePayload.platformTexts = updatedPlatformTexts
-                                                  // Keep base text unchanged
-                                                  updatePayload.content = { 
-                                                    text: post.content.text,
-                                                    ...(post.content.mediaUrls && post.content.mediaUrls.length > 0 && { mediaUrls: post.content.mediaUrls })
-                                                  }
-                                                } else {
-                                                  // No platform-specific texts, update base text
-                                                  updatePayload.content = {
-                                                    text: finalText.trim(),
-                                                    ...(post.content.mediaUrls && post.content.mediaUrls.length > 0 && { mediaUrls: post.content.mediaUrls })
-                                                  }
-                                                }
-                                                
-                                                // Mark that we're applying changes to prevent useEffect from overwriting
-                                                applyingChangesRef.current.add(post.id)
-                                                
-                                                // Save the changes
-                                                const updateResponse = await fetch('/api/posts/update', {
-                                                  method: 'PUT',
-                                                  headers: { 'Content-Type': 'application/json' },
-                                                  body: JSON.stringify(updatePayload)
-                                                })
-                                                
-                                                if (updateResponse.ok) {
-                                                  // Update editContent immediately with the saved text
-                                                  const savedText = finalText.trim()
-                                                  setEditContent(savedText)
-                                                  
-                                                  // Store the saved text so we can verify it matches after refresh
-                                                  applyingChangesRef.current.add(post.id)
-                                                  appliedChangesTextRef.current.set(post.id, savedText)
-                                                  
-                                                  await refreshPosts()
-                                                  
-                                                  // CRITICAL: Update editingPost with the new text BEFORE removing suggestions
-                                                  // This ensures that when the useEffect runs after suggestions are removed,
-                                                  // it sees the correct text in editingPost and doesn't reset editContent
-                                                  setTimeout(() => {
-                                                    const refreshedPost = reviewPosts.find(p => p.id === post.id)
-                                                    if (refreshedPost && editingPost?.id === post.id) {
-                                                      // Create an updated version of the post with the new text
-                                                      const selectedValue = selectedPlatformForView.get(post.id)
-                                                      const account = selectedValue ? socialAccounts.find(acc => acc.id === selectedValue) : null
-                                                      const platformKey = account ? account.platform.toLowerCase() : (selectedValue ? selectedValue.toLowerCase() : null)
-                                                      
-                                                      const updatedPost = { ...refreshedPost }
-                                                      if (platformKey && updatedPost.platformTexts) {
-                                                        updatedPost.platformTexts = {
-                                                          ...updatedPost.platformTexts,
-                                                          [platformKey]: savedText
-                                                        }
-                                                      } else {
-                                                        updatedPost.content = {
-                                                          ...updatedPost.content,
-                                                          text: savedText
-                                                        }
-                                                      }
-                                                      setEditingPost(updatedPost)
-                                                    }
-                                                    
-                                                    // Now remove suggestions - editingPost and editContent are already set correctly
-                                                    setTextSuggestions(prev => {
-                                                      const newMap = new Map(prev)
-                                                      newMap.delete(post.id)
-                                                      return newMap
-                                                    })
-                                                    
-                                                    // Clear the applying flag after a delay
-                                                    setTimeout(() => {
-                                                      applyingChangesRef.current.delete(post.id)
-                                                      setTimeout(() => {
-                                                        appliedChangesTextRef.current.delete(post.id)
-                                                      }, 300)
-                                                    }, 500)
-                                                  }, 200)
-                                                  
-                                                  toast.success('Changes applied successfully!')
-                                                } else {
-                                                  const errorData = await updateResponse.json().catch(() => ({ error: 'Failed to apply changes' }))
-                                                  toast.error(errorData.error || 'Failed to apply changes')
-                                                  // Clear the applying flag on error
-                                                  applyingChangesRef.current.delete(post.id)
-                                                  appliedChangesTextRef.current.delete(post.id)
-                                                }
-                                              }}
-                                              className="text-sm px-3 py-1 bg-green-600 hover:bg-green-700 text-white"
-                                            >
-                                              Apply All Changes
-                                            </Button>
-                                            <Button
-                                              onClick={async () => {
-                                                const suggestions = textSuggestions.get(post.id)
-                                                // Get original text for the currently selected platform
-                                                const originalText = suggestions?.original || getPostText(post)
-                                                
-                                                // Mark as removed to prevent reloading from database
-                                                removedSuggestionsRef.current.add(post.id)
-                                                
-                                                // Clear suggestions from state immediately
-                                                setTextSuggestions(prev => {
-                                                  const newMap = new Map(prev)
-                                                  newMap.delete(post.id)
-                                                  return newMap
-                                                })
-                                                setEditContent(originalText)
-                                                
-                                                // Get the selected platform to update only that platform's text
-                                                const selectedValue = selectedPlatformForView.get(post.id)
-                                                const account = selectedValue ? socialAccounts.find(acc => acc.id === selectedValue) : null
-                                                const platformKey = account ? account.platform.toLowerCase() : (selectedValue ? selectedValue.toLowerCase() : null)
-                                                
-                                                // Build update payload
-                                                const updatePayload: {
-                                                  postId: string;
-                                                  userId?: string;
-                                                  content?: { text: string; mediaUrls?: string[] };
-                                                  scheduledFor?: string;
-                                                  platforms?: string[];
-                                                  textSuggestions?: object | null;
-                                                  platformTexts?: Record<string, string>;
-                                                } = {
-                                                  postId: post.id,
-                                                  scheduledFor: post.scheduledFor.toISOString(),
-                                                  platforms: post.platforms,
-                                                  textSuggestions: null,
-                                                  userId: user?.uid
-                                                }
-                                                
-                                                // If post has platform-specific texts, update only the selected platform
-                                                if (post.platformTexts && Object.keys(post.platformTexts).length > 0 && platformKey) {
-                                                  const updatedPlatformTexts = { ...post.platformTexts }
-                                                  updatedPlatformTexts[platformKey] = originalText.trim()
-                                                  updatePayload.platformTexts = updatedPlatformTexts
-                                                  // Keep base text unchanged
-                                                  updatePayload.content = { 
-                                                    text: post.content.text,
-                                                    ...(post.content.mediaUrls && post.content.mediaUrls.length > 0 && { mediaUrls: post.content.mediaUrls })
-                                                  }
-                                                } else {
-                                                  // No platform-specific texts, update base text
-                                                  updatePayload.content = {
-                                                    text: originalText.trim(),
-                                                    ...(post.content.mediaUrls && post.content.mediaUrls.length > 0 && { mediaUrls: post.content.mediaUrls })
-                                                  }
-                                                }
-                                                
-                                                // Save to database to persist the discard
-                                                const updateResponse = await fetch('/api/posts/update', {
-                                                  method: 'PUT',
-                                                  headers: { 'Content-Type': 'application/json' },
-                                                  body: JSON.stringify(updatePayload)
-                                                })
-                                                
-                                                if (updateResponse.ok) {
-                                                  await refreshPosts()
-                                                  toast.success('All changes discarded')
-                                                } else {
-                                                  toast.error('Failed to discard changes')
-                                                  // Revert the removed flag if save failed
-                                                  removedSuggestionsRef.current.delete(post.id)
-                                                }
-                                              }}
-                                              className="text-sm px-3 py-1 bg-gray-500 hover:bg-gray-600 text-white"
-                                            >
-                                              Discard All
-                                            </Button>
-                                          </div>
-                                        )}
-                                      </>
-                                    )
-                                  }
-                                  
-                                  return (
-                                    <Textarea
-                                      value={editContent}
-                                      onChange={(e) => {
-                                        const newValue = e.target.value
-                                        if (newValue.length <= 3000) {
-                                          setEditContent(newValue)
-                                        }
-                                      }}
-                                      maxLength={3000}
-                                      className="post-textarea-scrollbar border-0 bg-transparent text-palette-navy text-base md:text-sm whitespace-pre-wrap resize-none min-h-[350px] max-h-[350px] overflow-y-auto p-0 pr-6 focus-visible:ring-0 focus-visible:ring-offset-0"
-                                      placeholder="Post content..."
-                                    />
-                                  )
-                                })()}
-                                <div className="absolute bottom-0 right-0 text-sm text-gray-600 pr-1 bg-gray-100 px-1">
-                                  <span className={editContent.length > 3000 ? 'text-red-600' : ''}>
-                                    {editContent.length} / 3000
-                                  </span>
-                                </div>
-                              </div>
-                            </>
-                          ) : (
-                            <>
-                              <div 
-                                key={`post-text-${post.id}-${selectedPlatformForView.get(post.id) || 'default'}`}
-                                className="mb-3 border border-gray-300 bg-gray-100 rounded-lg p-4 pr-0 relative"
-                              >
-                                <div className="post-textarea-scrollbar min-h-[350px] max-h-[350px] overflow-y-auto pr-6">
-                                  <p className="text-palette-navy text-base md:text-sm whitespace-pre-wrap leading-relaxed">
-                                    {renderBoldText(getPostText(post))}
-                                  </p>
-                                </div>
-                                <div className="absolute bottom-0 right-0 text-sm text-gray-600 pr-1 bg-gray-100 px-1">
-                                  <span className={getPostText(post).length > 3000 ? 'text-red-600' : ''}>
-                                    {getPostText(post).length} / 3000
-                                  </span>
-                                </div>
-                              </div>
-                              
-                              {/* Media Display - Only show when editing or no decision made */}
-                              {post.content.mediaUrls && post.content.mediaUrls.length > 0 && !decision && (() => {
-                                // Force React to track isGeneratingAI changes by converting Map to string
-                                const generatingKey = JSON.stringify(Array.from(isGeneratingAI.entries()))
-                                return (
-                                  <div 
-                                    key={`media-${post.id}-${refinementModes.get(post.id) || 'none'}-${generatingKey}`}
-                                    className="mb-3 flex flex-wrap gap-2 overflow-visible"
-                                    style={{ paddingTop: '8px', paddingRight: '8px' }}
-                                  >
-                                  {editingPost?.id === post.id && keptMediaUrls.length > 0 ? (
-                                    // Show sortable media when editing this post (uses keptMediaUrls)
-                                    (() => {
-                                      const currentRefinementMode = refinementModes.get(post.id)
-                                      const isImageRefinementMode = currentRefinementMode === 'image'
-                                      const imageSelection = selectedImageForRefinement.get(post.id)
-                                      const selectedImageUrl = imageSelection?.original
-                                      const refinedImageUrl = imageSelection?.refined
-                                      
-                                      // Debug: Log refinement mode state
-                                      console.log('🔍 Media display check:', {
-                                        postId: post.id,
-                                        isEditing: editingPost?.id === post.id,
-                                        keptMediaUrlsCount: keptMediaUrls.length,
-                                        currentRefinementMode,
-                                        refinementModeCheck: refinementModes.get(post.id),
-                                        isImageRefinementMode,
-                                        refinementModesMap: Array.from(refinementModes.entries()),
-                                        refinementModesSize: refinementModes.size,
-                                        allRefinementModes: JSON.stringify(Array.from(refinementModes.entries()))
-                                      })
-                                      
-                                      // Force check refinement mode directly from state - do this FIRST before any other logic
-                                      const directRefinementModeCheck = refinementModes.get(post.id) === 'image'
-                                      const finalRefinementModeCheck = isImageRefinementMode || directRefinementModeCheck
-                                      
-                                      console.log('🔍 Direct refinement mode check:', {
-                                        postId: post.id,
-                                        isImageRefinementMode,
-                                        directCheck: directRefinementModeCheck,
-                                        finalCheck: finalRefinementModeCheck,
-                                        modeValue: refinementModes.get(post.id),
-                                        refinementModesEntries: Array.from(refinementModes.entries())
-                                      })
-                                      
-                                      // When in image refinement mode, don't use DndContext to avoid blocking clicks
-                                      // MUST check this FIRST before any DndContext rendering
-                                      if (finalRefinementModeCheck) {
-                                        const generatingState = isGeneratingAI.get(post.id)
-                                        console.log('✅ Rendering in image refinement mode - drag and drop DISABLED', {
-                                          postId: post.id,
-                                          refinementMode: currentRefinementMode,
-                                          isImageRefinementMode,
-                                          directRefinementModeCheck,
-                                          finalRefinementModeCheck,
-                                          keptMediaUrlsCount: keptMediaUrls.length,
-                                          refinementModesState: Array.from(refinementModes.entries()),
-                                          isGeneratingAI: generatingState,
-                                          isGeneratingAIEntries: Array.from(isGeneratingAI.entries()),
-                                          selectedImageUrl: selectedImageUrl?.substring(0, 50)
-                                        })
-                                        
-                                        // Filter to only images, excluding refined image (it will be rendered separately)
-                                        const imageUrls = keptMediaUrls.filter(url => {
-                                          // Exclude refined image from the main array - it will be rendered separately
-                                          if (refinedImageUrl && url === refinedImageUrl) {
-                                            return false
-                                          }
-                                          const pathMatch = url.match(/\/o\/(.+?)(\?|$)/) || url.match(/storage\.googleapis\.com\/(.+?)(\?|$)/)
-                                          const path = pathMatch ? decodeURIComponent(pathMatch[1]) : url
-                                          return /\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i.test(path) || 
-                                                 /\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i.test(url) || 
-                                                 url.includes('image') ||
-                                                 url.includes('generated-image')
-                                        })
-                                        
-                                        // Debug: Log immediately after filter
-                                        console.log('🔍 After filter - imageUrls count:', imageUrls.length, 'keptMediaUrls:', keptMediaUrls.length)
-                                        
-                                        if (imageUrls.length === 0) {
-                                          console.log('🔍 No images - returning early')
-                                          return (
-                                            <div className="text-sm text-gray-500">
-                                              No images available for refinement
-                                            </div>
-                                          )
-                                        }
-                                        
-                                        // Debug: Log before mapping to see what we're working with
-                                        const currentIsGenerating = isGeneratingAI.get(post.id) || false
-                                        console.log('🔍 Before mapping images - ALWAYS LOG:', {
-                                          postId: post.id,
-                                          imageUrlsCount: imageUrls.length,
-                                          selectedImageUrl: selectedImageUrl?.substring(0, 50),
-                                          selectedImageInArray: selectedImageUrl ? imageUrls.includes(selectedImageUrl) : false,
-                                          isGeneratingAI: currentIsGenerating,
-                                          isGeneratingAIEntries: Array.from(isGeneratingAI.entries()),
-                                          refinedImageUrl: refinedImageUrl?.substring(0, 50),
-                                          isImageRefinementMode
-                                        })
-                                        
-                                        return (
-                                          <div 
-                                            className="flex flex-wrap gap-2 overflow-visible" 
-                                            data-refinement-mode="image"
-                                            style={{ touchAction: 'pan-y', paddingTop: '8px', paddingRight: '8px' }}
-                                            onDragStart={(e) => {
-                                              e.preventDefault()
-                                              e.stopPropagation()
-                                              return false
-                                            }}
-                                            onDragOver={(e) => {
-                                              e.preventDefault()
-                                              e.stopPropagation()
-                                              return false
-                                            }}
-                                            onDrop={(e) => {
-                                              e.preventDefault()
-                                              e.stopPropagation()
-                                              return false
-                                            }}
-                                          >
-                                            {imageUrls.map((url, index) => {
-                                              const isSelectedForRefinement = url === selectedImageUrl
-                                              const imageUrl = getImageUrl(url) || url
-                                              // Get generating state directly from Map for reactivity
-                                              const isGenerating = isGeneratingAI.get(post.id) || false
-                                              
-                                              // Debug: Log for every image in the map
-                                              if (index === 0 || isSelectedForRefinement) {
-                                                console.log('🔍 Mapping image:', {
-                                                  index,
-                                                  url: url.substring(0, 50),
-                                                  isSelectedForRefinement,
-                                                  selectedImageUrl: selectedImageUrl?.substring(0, 50),
-                                                  isGeneratingAI: isGenerating
-                                                })
-                                              }
-                                              
-                                              return (
-                                                <div key={url} className="relative group overflow-visible">
-                                                  <div
-                                                    role="button"
-                                                    tabIndex={0}
-                                                    data-refinement-image="true"
-                                                    draggable={false}
-                                                    className={cn(
-                                                      "w-24 h-24 rounded-lg border bg-gray-50 overflow-hidden flex items-center justify-center transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-palette-gold/50 cursor-pointer",
-                                                      isSelectedForRefinement
-                                                        ? "border-2 border-palette-gold shadow-md ring-2 ring-palette-gold/20 bg-palette-gold/5"
-                                                        : "border-2 border-gray-300 hover:border-gray-400 hover:bg-gray-100"
-                                                    )}
-                                                    onDragStart={(e) => {
-                                                      console.log('Drag start prevented on refinement image')
-                                                      e.preventDefault()
-                                                      e.stopPropagation()
-                                                      return false
-                                                    }}
-                                                    onDrag={(e) => {
-                                                      e.preventDefault()
-                                                      e.stopPropagation()
-                                                      return false
-                                                    }}
-                                                    onDragEnd={(e) => {
-                                                      e.preventDefault()
-                                                      e.stopPropagation()
-                                                      return false
-                                                    }}
-                                                    onMouseDown={(e) => {
-                                                      // Prevent drag initiation
-                                                      e.preventDefault()
-                                                      e.stopPropagation()
-                                                    }}
-                                                    onPointerDown={(e) => {
-                                                      e.preventDefault()
-                                                      e.stopPropagation()
-                                                    }}
-                                                    onTouchStart={(e) => {
-                                                      e.preventDefault()
-                                                      e.stopPropagation()
-                                                    }}
-                                                    onKeyDown={(e) => {
-                                                      if (e.key === 'Enter' || e.key === ' ') {
-                                                        e.preventDefault()
-                                                        const newSelection = new Map(selectedImageForRefinement)
-                                                        const existing = selectedImageForRefinement.get(post.id)
-                                                        newSelection.set(post.id, { original: url, refined: existing?.refined })
-                                                        setSelectedImageForRefinement(newSelection)
-                                                      }
-                                                    }}
-                                                    onClick={(e) => {
-                                                      e.preventDefault()
-                                                      e.stopPropagation()
-                                                      console.log('✅ Image clicked in refinement mode', { 
-                                                        postId: post.id, 
-                                                        url: url.substring(0, 50),
-                                                        eventType: e.type,
-                                                        target: e.target,
-                                                        currentTarget: e.currentTarget
-                                                      })
-                                                      const newSelection = new Map(selectedImageForRefinement)
-                                                      const existing = selectedImageForRefinement.get(post.id)
-                                                      newSelection.set(post.id, { original: url, refined: existing?.refined })
-                                                      setSelectedImageForRefinement(newSelection)
-                                                    }}
-                                                    style={{ 
-                                                      touchAction: 'manipulation',
-                                                      userSelect: 'none',
-                                                      WebkitUserSelect: 'none',
-                                                      WebkitTouchCallout: 'none'
-                                                    }}
-                                                  >
-                                                    <Image
-                                                      src={imageUrl}
-                                                      alt={`Media ${index + 1}`}
-                                                      width={96}
-                                                      height={96}
-                                                      className="object-cover w-full h-full pointer-events-none"
-                                                      unoptimized
-                                                      draggable={false}
-                                                    />
-                                                    {/* Preview icon button */}
-                                                    <button
-                                                      type="button"
-                                                      className="absolute top-1 left-1 w-6 h-6 rounded-full bg-black/60 hover:bg-black/80 flex items-center justify-center z-30 transition-colors"
-                                                      onClick={(e) => {
-                                                        e.preventDefault()
-                                                        e.stopPropagation()
-                                                        setSelectedMediaUrls(imageUrls)
-                                                        setSelectedMediaIndex(index)
-                                                      }}
-                                                      title="Preview image"
-                                                    >
-                                                      <Eye className="w-3.5 h-3.5 text-white" />
-                                                    </button>
-                                                    {isSelectedForRefinement && (
-                                                      <div className="absolute inset-0 bg-palette-gold/20 flex items-center justify-center pointer-events-none z-20">
-                                                        <div className="bg-palette-gold rounded-full p-1.5">
-                                                          <Check className="w-4 h-4 text-white" />
-                                                        </div>
-                                                      </div>
-                                                    )}
-                                                  </div>
-                                                  {/* Discard/Remove button - positioned relative to wrapper */}
-                                                  <button
-                                                    type="button"
-                                                    className="absolute -top-2 -right-2 w-5 h-5 bg-red-500 text-white rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity text-xs z-10"
-                                                    onClick={async (e) => {
-                                                      e.preventDefault()
-                                                      e.stopPropagation()
-                                                      
-                                                      // Remove image from keptMediaUrls
-                                                      let updatedUrls: string[] = []
-                                                      setKeptMediaUrls(prev => {
-                                                        updatedUrls = prev.filter(u => u !== url)
-                                                        return updatedUrls
-                                                      })
-                                                      
-                                                      // If this is the selected image for refinement, clear selection
-                                                      setSelectedImageForRefinement(prev => {
-                                                        const imageSelection = prev.get(post.id)
-                                                        if (imageSelection?.original === url) {
-                                                          const newSelection = new Map(prev)
-                                                          newSelection.delete(post.id)
-                                                          return newSelection
-                                                        }
-                                                        // If this is the refined image, also clear it
-                                                        if (imageSelection?.refined === url) {
-                                                          const newSelection = new Map(prev)
-                                                          const current = prev.get(post.id)
-                                                          if (current) {
-                                                            newSelection.set(post.id, { original: current.original })
-                                                          }
-                                                          return newSelection
-                                                        }
-                                                        return prev
-                                                      })
-                                                      
-                                                      // Update post if editing
-                                                      if (editingPost?.id === post.id) {
-                                                        const postToUpdate = reviewPosts.find(p => p.id === post.id)
-                                                        if (postToUpdate && user) {
-                                                          await fetch('/api/posts/update', {
-                                                            method: 'PUT',
-                                                            headers: { 'Content-Type': 'application/json' },
-                                                            body: JSON.stringify({
-                                                              postId: post.id,
-                                                              content: {
-                                                                text: postToUpdate.content.text,
-                                                                mediaUrls: updatedUrls
-                                                              },
-                                                              scheduledFor: postToUpdate.scheduledFor.toISOString(),
-                                                              platforms: postToUpdate.platforms,
-                                                              userId: user.uid
-                                                            })
-                                                          })
-                                                          await refreshPosts()
-                                                        }
-                                                      }
-                                                    }}
-                                                    title="Remove image"
-                                                  >
-                                                    <XIcon className="h-3 w-3" />
-                                                  </button>
-                                                  
-                                                  {/* Show refined image right after selected image (only when not generating a new refinement) */}
-                                                  {isSelectedForRefinement && refinedImageUrl && !currentIsGenerating && isImageRefinementMode && (
-                                                    <div className="relative w-24 h-24 rounded-lg border-2 border-green-500 shadow-lg bg-gray-50 overflow-visible">
-                                                      <div className="relative w-full h-full overflow-hidden rounded-lg">
-                                                        <Image
-                                                          src={getImageUrl(refinedImageUrl) || refinedImageUrl}
-                                                          alt="Refined image"
-                                                          width={96}
-                                                          height={96}
-                                                          className="object-cover w-full h-full"
-                                                          unoptimized
-                                                        />
-                                                        {/* Badge indicating this is a refined version */}
-                                                        <div className="absolute top-1 left-1 bg-green-500 text-white text-xs px-1.5 py-0.5 rounded font-medium">
-                                                          New
-                                                        </div>
-                                                      </div>
-                                                      {/* Accept/Discard buttons */}
-                                                      <div className="absolute -top-2 -right-2 flex gap-1 z-50">
-                                                        <button
-                                                          type="button"
-                                                          onClick={async () => {
-                                                            // Accept: Replace original with refined
-                                                            const originalIndex = keptMediaUrls.indexOf(selectedImageUrl)
-                                                            if (originalIndex >= 0) {
-                                                              const updatedUrls = [...keptMediaUrls]
-                                                              updatedUrls[originalIndex] = refinedImageUrl
-                                                              setKeptMediaUrls(updatedUrls)
-                                                              
-                                                              // Remove refined from list if it was added
-                                                              const refinedIndex = updatedUrls.indexOf(refinedImageUrl, originalIndex + 1)
-                                                              if (refinedIndex >= 0) {
-                                                                updatedUrls.splice(refinedIndex, 1)
-                                                                setKeptMediaUrls(updatedUrls)
-                                                              }
-                                                              
-                                                              // Save to post
-                                                              const postToUpdate = reviewPosts.find(p => p.id === post.id)
-                                                              if (postToUpdate) {
-                                                                const finalMediaUrls = editingPost?.id === post.id 
-                                                                  ? updatedUrls 
-                                                                  : (postToUpdate.content.mediaUrls || [])
-                                                                if (originalIndex < finalMediaUrls.length) {
-                                                                  finalMediaUrls[originalIndex] = refinedImageUrl
-                                                                }
-                                                                
-                                                                if (user) {
-                                                                  await fetch('/api/posts/update', {
-                                                                    method: 'PUT',
-                                                                    headers: { 'Content-Type': 'application/json' },
-                                                                    body: JSON.stringify({
-                                                                      postId: post.id,
-                                                                      content: {
-                                                                        text: postToUpdate.content.text,
-                                                                        mediaUrls: finalMediaUrls
-                                                                      },
-                                                                      scheduledFor: postToUpdate.scheduledFor.toISOString(),
-                                                                      platforms: postToUpdate.platforms,
-                                                                      userId: user.uid
-                                                                    })
-                                                                  })
-                                                                }
-                                                                await refreshPosts()
-                                                              }
-                                                            }
-                                                            
-                                                            // Update state
-                                                            const newSelection = new Map(selectedImageForRefinement)
-                                                            const current = selectedImageForRefinement.get(post.id)
-                                                            if (current) {
-                                                              newSelection.set(post.id, { original: refinedImageUrl })
-                                                            }
-                                                            setSelectedImageForRefinement(newSelection)
-                                                          }}
-                                                          className="w-6 h-6 bg-green-600 hover:bg-green-700 text-white rounded-full flex items-center justify-center shadow-lg transition-colors"
-                                                          title="Accept refined image"
-                                                        >
-                                                          <CheckCircle className="w-4 h-4" />
-                                                        </button>
-                                                        <button
-                                                          type="button"
-                                                          onClick={() => {
-                                                            // Discard: Remove refined image from keptMediaUrls and state
-                                                            setKeptMediaUrls(prev => prev.filter(url => url !== refinedImageUrl))
-                                                            const newSelection = new Map(selectedImageForRefinement)
-                                                            const current = selectedImageForRefinement.get(post.id)
-                                                            if (current) {
-                                                              newSelection.set(post.id, { original: current.original })
-                                                            }
-                                                            setSelectedImageForRefinement(newSelection)
-                                                          }}
-                                                          className="w-6 h-6 bg-red-600 hover:bg-red-700 text-white rounded-full flex items-center justify-center shadow-lg transition-colors"
-                                                          title="Discard refined image"
-                                                        >
-                                                          <XCircle className="w-4 h-4" />
-                                                        </button>
-                                                      </div>
-                                                    </div>
-                                                  )}
-                                                </div>
-                                              )
-                                            })}
-                                            
-                                          </div>
-                                        )
-                                      }
-                                      
-                                      // Normal editing mode with drag and drop enabled
-                                      // IMPORTANT: Double-check we're NOT in refinement mode before rendering DndContext
-                                      const doubleCheckRefinementMode = refinementModes.get(post.id) === 'image'
-                                      
-                                      console.log('🔍 About to check if should use DndContext:', {
-                                        postId: post.id,
-                                        doubleCheckRefinementMode,
-                                        finalRefinementModeCheck,
-                                        refinementMode: refinementModes.get(post.id),
-                                        willUseDndContext: !doubleCheckRefinementMode
-                                      })
-                                      
-                                      if (doubleCheckRefinementMode) {
-                                        console.error('❌ ERROR: Should not reach DndContext path when in refinement mode! Rendering refinement UI instead.', {
-                                          postId: post.id,
-                                          refinementMode: refinementModes.get(post.id)
-                                        })
-                                        // Fallback: render refinement mode UI
-                                        const imageUrls = keptMediaUrls.filter(url => {
-                                          const pathMatch = url.match(/\/o\/(.+?)(\?|$)/) || url.match(/storage\.googleapis\.com\/(.+?)(\?|$)/)
-                                          const path = pathMatch ? decodeURIComponent(pathMatch[1]) : url
-                                          return /\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i.test(path) || 
-                                                 /\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i.test(url) || 
-                                                 url.includes('image') ||
-                                                 url.includes('generated-image')
-                                        })
-                                        return (
-                                          <div className="flex flex-wrap gap-2">
-                                            {imageUrls.map((url) => {
-                                              const isSelected = url === selectedImageUrl
-                                              return (
-                                                <div
-                                                  key={url}
-                                                  role="button"
-                                                  onClick={() => {
-                                                    const newSelection = new Map(selectedImageForRefinement)
-                                                    const existing = selectedImageForRefinement.get(post.id)
-                                                    newSelection.set(post.id, { original: url, refined: existing?.refined })
-                                                    setSelectedImageForRefinement(newSelection)
-                                                  }}
-                                                  className={cn(
-                                                    "relative w-24 h-24 rounded-lg border-2 cursor-pointer",
-                                                    isSelected ? "border-palette-gold" : "border-gray-300"
-                                                  )}
-                                                >
-                                                  <Image
-                                                    src={getImageUrl(url) || url}
-                                                    alt="Media"
-                                                    width={96}
-                                                    height={96}
-                                                    className="object-cover w-full h-full"
-                                                    unoptimized
-                                                    draggable={false}
-                                                  />
-                                                </div>
-                                              )
-                                            })}
-                                          </div>
-                                        )
-                                      }
-                                      
-                                      console.log('✅ Using DndContext (normal editing mode, NOT in refinement mode)', {
-                                        postId: post.id,
-                                        refinementMode: refinementModes.get(post.id)
-                                      })
-                                      
-                                      return (
-                                        <DndContext
-                                          sensors={sensors}
-                                          collisionDetection={closestCenter}
-                                          onDragEnd={(event) => handleMediaDragEnd(event, keptMediaUrls, setKeptMediaUrls)}
-                                        >
-                                          <SortableContext items={keptMediaUrls} strategy={horizontalListSortingStrategy}>
-                                            {keptMediaUrls.map((url, index) => {
-                                              return (
-                                                <SortableMediaItem
-                                                  key={url}
-                                                  url={url}
-                                                  index={index}
-                                                  isEditing={true}
-                                                  isImageRefinementMode={false}
-                                                  onClick={() => {
-                                                    const clickedIndex = keptMediaUrls.indexOf(url)
-                                                    setSelectedMediaUrls(keptMediaUrls)
-                                                    setSelectedMediaIndex(clickedIndex >= 0 ? clickedIndex : 0)
-                                                  }}
-                                                  onRemove={() => {
-                                                    setKeptMediaUrls(prev => prev.filter((_, i) => i !== index))
-                                                  }}
-                                                />
-                                              )
-                                            })}
-                                          </SortableContext>
-                                        </DndContext>
-                                      )
-                                    })()
-                                  ) : (
-                                    // Show non-sortable media when not editing (read-only view)
-                                    post.content.mediaUrls.map((url, index) => {
-                                        const pathMatch = url.match(/\/o\/(.+?)(\?|$)/) || url.match(/storage\.googleapis\.com\/(.+?)(\?|$)/)
-                                        const path = pathMatch ? decodeURIComponent(pathMatch[1]) : url
-                                        const isImage = /\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i.test(path) || 
-                                                       /\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i.test(url) || 
-                                                       url.includes('image') ||
-                                                       url.includes('generated-image')
-                                        const isVideo = /\.(mp4|mov|avi|wmv|flv|webm|mkv|m4v|3gp)$/i.test(path) || 
-                                                       /\.(mp4|mov|avi|wmv|flv|webm|mkv|m4v|3gp)$/i.test(url) || 
-                                                       url.includes('video')
-                                        
-                                        const imageUrl = isImage ? (getImageUrl(url) || url) : url
-                                        
-                                        return (
-                                          <div key={url} className="relative">
-                                            <div 
-                                              className="w-24 h-24 rounded-lg border border-gray-300 bg-gray-50 overflow-hidden flex items-center justify-center cursor-pointer hover:opacity-80 transition-opacity"
-                                              onClick={() => {
-                                                // Open media preview
-                                                const clickedIndex = post.content.mediaUrls!.indexOf(url)
-                                                setSelectedMediaUrls(post.content.mediaUrls!)
-                                                setSelectedMediaIndex(clickedIndex >= 0 ? clickedIndex : 0)
-                                              }}
-                                            >
-                                              {isImage ? (
-                                                <Image
-                                                  src={imageUrl}
-                                                  alt={`Media ${index + 1}`}
-                                                  width={96}
-                                                  height={96}
-                                                  className="object-cover w-full h-full"
-                                                  unoptimized
-                                                  onError={(e) => {
-                                                    const target = e.target as HTMLImageElement
-                                                    target.style.display = 'none'
-                                                    const parent = target.parentElement
-                                                    if (parent) {
-                                                      parent.innerHTML = `
-                                                        <div class="flex flex-col items-center justify-center p-2">
-                                                          <svg class="h-8 w-8 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                                                          </svg>
-                                                          <span class="text-xs text-gray-500 mt-1">Image</span>
-                                                        </div>
-                                                      `
-                                                    }
-                                                  }}
-                                                />
-                                              ) : isVideo ? (
-                                                <div className="relative w-full h-full group cursor-pointer" onClick={(e) => {
-                                                  e.stopPropagation()
-                                                  const clickedIndex = post.content.mediaUrls!.indexOf(url)
-                                                  setSelectedMediaUrls(post.content.mediaUrls!)
-                                                  setSelectedMediaIndex(clickedIndex >= 0 ? clickedIndex : 0)
-                                                }}>
-                                                  <video
-                                                    src={url}
-                                                    className="w-full h-full object-cover"
-                                                    preload="metadata"
-                                                    muted
-                                                    playsInline
-                                                  />
-                                                  <div className="play-icon-overlay absolute inset-0 flex items-center justify-center bg-black/20 group-hover:bg-black/30 transition-colors">
-                                                    <div className="bg-black/50 rounded-full p-2">
-                                                      <Play className="w-6 h-6 text-white fill-white" />
-                                                    </div>
-                                                  </div>
-                                                </div>
-                                              ) : (
-                                                <div className="flex flex-col items-center justify-center p-2">
-                                                  <FileText className="h-8 w-8 text-gray-400" />
-                                                  <span className="text-xs text-gray-500 mt-1">File</span>
-                                                </div>
-                                              )}
-                                            </div>
-                                          </div>
-                                        )
-                                      })
-                                  )}
-                                </div>
-                                )
-                              })()}
-                        </>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              </div>
-              
-              {/* Media Management - Always visible when post is selected */}
-              {selectedPostId === post.id && (() => {
-                const decision = getPostReviewDecision(post.id)
-                const hasDecision = !!decision
-                
-                return (
-                  <div className="-mt-2 mb-1">
-                    <div className="flex gap-2 items-center overflow-x-auto scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-transparent" style={{ scrollbarWidth: 'thin' }}>
-                      {/* Use keptMediaUrls if editing, otherwise use post.content.mediaUrls */}
-                      {(() => {
-                        const currentMediaUrls = editingPost?.id === post.id && keptMediaUrls.length > 0
-                          ? keptMediaUrls
-                          : (post.content.mediaUrls || [])
-                      
-                      // Check if we're in image refinement mode for this post
-                      const currentRefinementMode = refinementModes.get(post.id)
-                      const isImageRefinementMode = currentRefinementMode === 'image'
-                      const imageSelection = selectedImageForRefinement.get(post.id)
-                      const selectedImageUrl = imageSelection?.original
-                      
-                      // If in image refinement mode, render selectable buttons
-                      if (isImageRefinementMode && currentMediaUrls.length > 0) {
-                        const imageUrls = currentMediaUrls.filter(url => {
-                          const pathMatch = url.match(/\/o\/(.+?)(\?|$)/) || url.match(/storage\.googleapis\.com\/(.+?)(\?|$)/)
-                          const path = pathMatch ? decodeURIComponent(pathMatch[1]) : url
-                          return /\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i.test(path) || 
-                                 /\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i.test(url) || 
-                                 url.includes('image') ||
-                                 url.includes('generated-image')
-                        })
-                        
-                        return (
-                          <div className="flex gap-2 items-center flex-shrink-0">
-                            {imageUrls.map((url, index) => {
-                              const isSelected = url === selectedImageUrl
-                              return (
-                                <div
-                                  key={url}
-                                  role="button"
-                                  tabIndex={0}
-                                  draggable={false}
-                                  className={cn(
-                                    "relative group w-24 h-24 rounded-lg border-2 cursor-pointer overflow-visible",
-                                    isSelected ? "border-palette-gold bg-palette-gold/5" : "border-gray-300"
-                                  )}
-                                  onClick={(e) => {
-                                    e.preventDefault()
-                                    e.stopPropagation()
-                                    const newSelection = new Map(selectedImageForRefinement)
-                                    const existing = selectedImageForRefinement.get(post.id)
-                                    newSelection.set(post.id, { original: url, refined: existing?.refined })
-                                    setSelectedImageForRefinement(newSelection)
-                                  }}
-                                  onDragStart={(e) => e.preventDefault()}
-                                  style={{ touchAction: 'manipulation' }}
-                                >
-                                  <Image
-                                    src={getImageUrl(url) || url}
-                                    alt={`Media ${index + 1}`}
-                                    width={96}
-                                    height={96}
-                                    className="object-cover w-full h-full pointer-events-none"
-                                    unoptimized
-                                    draggable={false}
-                                  />
-                                  <button
-                                    type="button"
-                                    className="absolute top-1 left-1 w-6 h-6 rounded-full bg-black/60 hover:bg-black/80 flex items-center justify-center z-30 transition-colors"
-                                    onClick={(e) => {
-                                      e.preventDefault()
-                                      e.stopPropagation()
-                                      setSelectedMediaUrls(imageUrls)
-                                      setSelectedMediaIndex(index)
-                                    }}
-                                    title="Preview image"
-                                  >
-                                    <Eye className="w-3.5 h-3.5 text-white" />
-                                  </button>
-                                  {editingPost?.id === post.id && (
-                                    <button
-                                      type="button"
-                                      className="absolute -top-2 -right-2 w-5 h-5 bg-red-500 text-white rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity text-xs z-10"
-                                      onClick={async (e) => {
-                                        e.preventDefault()
-                                        e.stopPropagation()
-                                        
-                                        if (editingPost?.id === post.id) {
-                                          let updatedUrls: string[] = []
-                                          setKeptMediaUrls(prev => {
-                                            updatedUrls = prev.filter(u => u !== url)
-                                            return updatedUrls
-                                          })
-                                          
-                                          // Update post
-                                          const postToUpdate = reviewPosts.find(p => p.id === post.id)
-                                          if (postToUpdate && user) {
-                                            await fetch('/api/posts/update', {
-                                              method: 'PUT',
-                                              headers: { 'Content-Type': 'application/json' },
-                                              body: JSON.stringify({
-                                                postId: post.id,
-                                                content: {
-                                                  text: postToUpdate.content.text,
-                                                  mediaUrls: updatedUrls
-                                                },
-                                                scheduledFor: postToUpdate.scheduledFor.toISOString(),
-                                                platforms: postToUpdate.platforms,
-                                                userId: user.uid
-                                              })
-                                            })
-                                            await refreshPosts()
-                                          }
-                                        }
-                                      }}
-                                      title="Remove image"
-                                    >
-                                      <XIcon className="h-3 w-3" />
-                                    </button>
-                                  )}
-                                  {isSelected && (
-                                    <div className="absolute inset-0 bg-palette-gold/20 flex items-center justify-center pointer-events-none z-20">
-                                      <div className="bg-palette-gold rounded-full p-1.5">
-                                        <Check className="w-4 h-4 text-white" />
-                                      </div>
-                                    </div>
-                                  )}
-                                </div>
-                              )
-                            })}
-                          </div>
-                        )
-                      }
-                      
-                      // Normal mode - show media with drag and drop if editing
-                      if (editingPost?.id === post.id && currentMediaUrls.length > 0) {
-                        return (
-                          <div className="flex gap-2 items-center flex-shrink-0 overflow-visible">
-                            <DndContext
-                              sensors={sensors}
-                              collisionDetection={closestCenter}
-                              onDragEnd={(event) => handleMediaDragEnd(event, keptMediaUrls, setKeptMediaUrls)}
-                            >
-                              <SortableContext items={keptMediaUrls} strategy={horizontalListSortingStrategy}>
-                                {keptMediaUrls.map((url, index) => (
-                                  <SortableMediaItem
-                                    key={url}
-                                    url={url}
-                                    index={index}
-                                    isEditing={true}
-                                    isImageRefinementMode={false}
-                                    onClick={() => {
-                                      const clickedIndex = keptMediaUrls.indexOf(url)
-                                      setSelectedMediaUrls(keptMediaUrls)
-                                      setSelectedMediaIndex(clickedIndex >= 0 ? clickedIndex : 0)
-                                    }}
-                                    onRemove={() => {
-                                      setKeptMediaUrls(prev => prev.filter((_, i) => i !== index))
-                                    }}
-                                  />
-                                ))}
-                              </SortableContext>
-                            </DndContext>
-                            {/* New Media Files - render inline with images for consistent spacing */}
-                            {newMediaFiles.map((file, index) => (
-                              <div key={`new-${index}`} className="relative group">
-                                <div className="w-24 h-24 rounded-lg border border-gray-300 bg-gray-50 overflow-hidden">
-                                  {file.preview ? (
-                                    <Image
-                                      src={file.preview}
-                                      alt={`New media ${index + 1}`}
-                                      width={96}
-                                      height={96}
-                                      className="object-cover w-full h-full"
-                                      unoptimized
-                                    />
-                                  ) : (
-                                    <div className="flex items-center justify-center h-full">
-                                      <ImageIcon className="h-8 w-8 text-gray-400" />
-                                    </div>
-                                  )}
-                                </div>
-                                <button
-                                  onClick={() => {
-                                    if (file.preview) {
-                                      URL.revokeObjectURL(file.preview)
-                                    }
-                                    setNewMediaFiles(prev => prev.filter((_, i) => i !== index))
-                                  }}
-                                  className="absolute -top-2 -right-2 w-6 h-6 bg-red-500 text-white rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
-                                  disabled={isAutoSaving && newMediaFiles.length > 0}
-                                >
-                                  <XIcon className="h-4 w-4" />
-                                </button>
-                              </div>
-                            ))}
-                          </div>
-                        )
-                      }
-                      
-                      // Non-editing mode - show read-only media
-                      if (currentMediaUrls.length > 0) {
-                        return (
-                          <div className="flex gap-2 items-center flex-shrink-0">
-                            {currentMediaUrls.map((url, index) => {
-                              const pathMatch = url.match(/\/o\/(.+?)(\?|$)/) || url.match(/storage\.googleapis\.com\/(.+?)(\?|$)/)
-                              const path = pathMatch ? decodeURIComponent(pathMatch[1]) : url
-                              const isImage = /\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i.test(path) || 
-                                             /\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i.test(url) || 
-                                             url.includes('image') ||
-                                             url.includes('generated-image')
-                              const isVideo = /\.(mp4|mov|avi|wmv|flv|webm|mkv|m4v|3gp)$/i.test(path) || 
-                                              /\.(mp4|mov|avi|wmv|flv|webm|mkv|m4v|3gp)$/i.test(url) || 
-                                              url.includes('video')
-                              const imageUrl = isImage ? (getImageUrl(url) || url) : url
-                              
-                              return (
-                                <div key={url} className="relative">
-                                  <div 
-                                    className="w-24 h-24 rounded-lg border border-gray-300 bg-gray-50 overflow-hidden flex items-center justify-center cursor-pointer hover:opacity-80 transition-opacity"
-                                    onClick={() => {
-                                      const clickedIndex = currentMediaUrls.indexOf(url)
-                                      setSelectedMediaUrls(currentMediaUrls)
-                                      setSelectedMediaIndex(clickedIndex >= 0 ? clickedIndex : 0)
-                                    }}
-                                  >
-                                    {isImage ? (
-                                      <Image
-                                        src={imageUrl}
-                                        alt={`Media ${index + 1}`}
-                                        width={96}
-                                        height={96}
-                                        className="object-cover w-full h-full"
-                                        unoptimized
-                                      />
-                                    ) : isVideo ? (
-                                      <div className="relative w-full h-full group cursor-pointer">
-                                        <video
-                                          src={url}
-                                          className="w-full h-full object-cover"
-                                          preload="metadata"
-                                          muted
-                                          playsInline
-                                        />
-                                        <div className="play-icon-overlay absolute inset-0 flex items-center justify-center bg-black/20 group-hover:bg-black/30 transition-colors">
-                                          <div className="bg-black/50 rounded-full p-2">
-                                            <Play className="w-6 h-6 text-white fill-white" />
-                                          </div>
-                                        </div>
-                                      </div>
-                                    ) : (
-                                      <div className="flex flex-col items-center justify-center p-2">
-                                        <FileText className="h-8 w-8 text-gray-400" />
-                                        <span className="text-xs text-gray-500 mt-1">File</span>
-                                      </div>
-                                    )}
-                                  </div>
-                                </div>
-                              )
-                            })}
-                          </div>
-                        )
-                      }
-                      
-                      // Show newMediaFiles in a separate container only when there are no existing images
-                      if (editingPost?.id === post.id && currentMediaUrls.length === 0 && newMediaFiles.length > 0) {
-                        return (
-                          <div className="flex gap-2 items-center flex-shrink-0">
-                            {newMediaFiles.map((file, index) => (
-                              <div key={`new-${index}`} className="relative group">
-                                <div className="w-24 h-24 rounded-lg border border-gray-300 bg-gray-50 overflow-hidden">
-                                  {file.preview ? (
-                                    <Image
-                                      src={file.preview}
-                                      alt={`New media ${index + 1}`}
-                                      width={96}
-                                      height={96}
-                                      className="object-cover w-full h-full"
-                                      unoptimized
-                                    />
-                                  ) : (
-                                    <div className="flex items-center justify-center h-full">
-                                      <ImageIcon className="h-8 w-8 text-gray-400" />
-                                    </div>
-                                  )}
-                                </div>
-                                <button
-                                  onClick={() => {
-                                    if (file.preview) {
-                                      URL.revokeObjectURL(file.preview)
-                                    }
-                                    setNewMediaFiles(prev => prev.filter((_, i) => i !== index))
-                                  }}
-                                  className="absolute -top-2 -right-2 w-6 h-6 bg-red-500 text-white rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
-                                  disabled={isAutoSaving && newMediaFiles.length > 0}
-                                >
-                                  <XIcon className="h-4 w-4" />
-                                </button>
-                              </div>
-                            ))}
-                          </div>
-                        )
-                      }
-                      
-                      return null
-                    })()}
-                    
-                    {/* Upload Button - Always visible when post is selected */}
-                    <button
-                      onClick={() => {
-                        // Initialize editing if not already editing
-                        if (editingPost?.id !== post.id) {
-                          setEditingPost(post)
-                          setEditContent(post.content.text || '')
-                          setEditDate(post.scheduledFor.toISOString().split('T')[0])
-                          const hours = post.scheduledFor.getHours().toString().padStart(2, '0')
-                          const minutes = post.scheduledFor.getMinutes().toString().padStart(2, '0')
-                          setEditTime(`${hours}:${minutes}`)
-                          setEditPlatforms(post.platforms || [])
-                          setKeptMediaUrls(post.content.mediaUrls || [])
-                        }
-                        setMediaSelectionDialogOpen(true)
-                      }}
-                      className={cn(
-                        "w-24 h-24 rounded-lg border-2 border-dashed transition-all duration-200 flex items-center justify-center group flex-shrink-0",
-                        hasDecision
-                          ? "border-gray-200 bg-gray-100 cursor-not-allowed"
-                          : "border-gray-300 bg-gray-50 hover:border-purple-400 hover:bg-purple-50"
-                      )}
-                      aria-label="Add media"
-                      disabled={hasDecision || (isAutoSaving && newMediaFiles.length > 0)}
-                    >
-                      <Upload className={cn(
-                        "w-6 h-6 transition-colors",
-                        hasDecision ? "text-gray-300" : "text-gray-400 group-hover:text-purple-500"
-                      )} />
-                    </button>
-                  </div>
-                </div>
-                )
-              })()}
-              
-              {/* AI Prompt Input Component */}
-              <div className="mt-6">
-                <div className="flex flex-col gap-3">
-                  {/* Refinement Mode Selector - Show when there's existing content and post is selected */}
-                  {post.content.text.trim() && selectedPostId === post.id && (
-                    <div className="flex items-center gap-2 text-xs text-gray-600">
-                      <span className="font-medium">Refine:</span>
-                      <div className="flex gap-1">
-                        <button
-                          onClick={() => {
-                            const newModes = new Map(refinementModes)
-                            newModes.set(post.id, 'text')
-                            setRefinementModes(newModes)
-                            
-                            // Clear image selection when switching to text mode
-                            if (selectedImageForRefinement.has(post.id)) {
-                              const newSelection = new Map(selectedImageForRefinement)
-                              newSelection.delete(post.id)
-                              setSelectedImageForRefinement(newSelection)
-                            }
-                          }}
-                          className={cn(
-                            "px-2.5 py-1 rounded-md transition-colors duration-200",
-                            (refinementModes.get(post.id) || 'text') === 'text'
-                              ? "bg-purple-100 text-purple-700 font-medium"
-                              : "bg-gray-100 text-gray-600 hover:bg-gray-200"
-                          )}
-                          disabled={isGeneratingAI.get(post.id) || false}
-                        >
-                          Text
-                        </button>
-                        {post.content.mediaUrls && post.content.mediaUrls.some(url => {
-                          const urlLower = url.toLowerCase()
-                          return urlLower.includes('.jpg') || urlLower.includes('.jpeg') || urlLower.includes('.png') || urlLower.includes('.webp') || urlLower.includes('image')
-                        }) && (
-                          <>
-                        <button
-                          onClick={() => {
-                            console.log('Image refinement button clicked', { postId: post.id, currentMode: refinementModes.get(post.id) })
-                            const newModes = new Map(refinementModes)
-                            newModes.set(post.id, 'image')
-                            setRefinementModes(newModes)
-                            console.log('Refinement mode set to image', { postId: post.id, newModes: Array.from(newModes.entries()) })
-                            
-                            // Auto-select first image if none selected - use keptMediaUrls if editing, otherwise post.content.mediaUrls
-                            const mediaUrlsToCheck = editingPost?.id === post.id && keptMediaUrls.length > 0 
-                              ? keptMediaUrls 
-                              : post.content.mediaUrls || []
-                            
-                            if (!selectedImageForRefinement.get(post.id) && mediaUrlsToCheck.length > 0) {
-                              const firstImageUrl = mediaUrlsToCheck.find(url => {
-                                const pathMatch = url.match(/\/o\/(.+?)(\?|$)/) || url.match(/storage\.googleapis\.com\/(.+?)(\?|$)/)
-                                const path = pathMatch ? decodeURIComponent(pathMatch[1]) : url
-                                return /\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i.test(path) || 
-                                       /\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i.test(url) || 
-                                       url.includes('image') ||
-                                       url.includes('generated-image')
-                              })
-                              if (firstImageUrl) {
-                                const newSelection = new Map(selectedImageForRefinement)
-                                newSelection.set(post.id, { original: firstImageUrl })
-                                setSelectedImageForRefinement(newSelection)
-                                console.log('Auto-selected first image', { postId: post.id, imageUrl: firstImageUrl.substring(0, 50) })
-                              }
-                            }
-                          }}
-                          className={cn(
-                            "px-2.5 py-1 rounded-md transition-colors duration-200",
-                            refinementModes.get(post.id) === 'image'
-                              ? "bg-purple-100 text-purple-700 font-medium"
-                              : "bg-gray-100 text-gray-600 hover:bg-gray-200"
-                          )}
-                          disabled={isGeneratingAI.get(post.id) || false}
-                        >
-                          Image
-                        </button>
-                          </>
-                        )}
-                      </div>
-                    </div>
-                  )}
-                  
-                  <div className="relative group">
-                    {/* Block overlay when not in editing mode */}
-                    {editingPost?.id !== post.id && (
-                      <div className="absolute inset-0 bg-white/90 backdrop-blur-sm rounded-lg z-10 flex items-center justify-center border-2 border-gray-200 overflow-hidden">
-                        {/* Diagonal cross lines pattern */}
-                        <div className="absolute inset-0 opacity-20">
-                          <div className="absolute inset-0" style={{
-                            backgroundImage: `repeating-linear-gradient(
-                              45deg,
-                              transparent,
-                              transparent 10px,
-                              rgba(156, 163, 175, 0.3) 10px,
-                              rgba(156, 163, 175, 0.3) 11px
-                            ),
-                            repeating-linear-gradient(
-                              -45deg,
-                              transparent,
-                              transparent 10px,
-                              rgba(156, 163, 175, 0.3) 10px,
-                              rgba(156, 163, 175, 0.3) 11px
-                            )`
-                          }} />
-                        </div>
-                        <div className="text-sm text-gray-600 font-medium relative z-10">
-                          AI refinement is only available when editing the post.
-                        </div>
-                      </div>
-                    )}
-                    {/* Block overlay when in image refinement mode and no image is selected */}
-                    {editingPost?.id === post.id && refinementModes.get(post.id) === 'image' && !selectedImageForRefinement.get(post.id)?.original && (
-                      <div className="absolute inset-0 bg-white/90 backdrop-blur-sm rounded-lg z-10 flex items-center justify-center border-2 border-gray-200">
-                        <div className="text-sm text-gray-600 font-medium">
-                          Click an image above to select it for refinement
-                        </div>
-                      </div>
-                    )}
-                    
-                    <div className="absolute inset-0 bg-gradient-to-r from-palette-gold/5 via-transparent to-transparent rounded-lg opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none" />
-                    <Textarea
-                      placeholder="Enter a prompt to refine or regenerate this post content..."
-                      value={aiPrompts.get(post.id) || ''}
-                      onChange={(e) => {
-                        const newPrompts = new Map(aiPrompts)
-                        newPrompts.set(post.id, e.target.value)
-                        setAiPrompts(newPrompts)
-                      }}
-                      onKeyDown={(e) => {
-                        // Submit on Enter (without Shift), prevent default newline
-                        if (e.key === 'Enter' && !e.shiftKey) {
-                          e.preventDefault()
-                          const prompt = aiPrompts.get(post.id) || ''
-                          if (prompt.trim() && !isGeneratingAI.get(post.id)) {
-                            handleAIPrompt(post.id, prompt)
-                          }
-                        }
-                      }}
-                      className="min-h-[100px] resize-none border-2 border-gray-200 pr-14 bg-gray-100 focus:bg-gray-50 focus:border-palette-gold/60 rounded-xl shadow-md hover:shadow-lg focus:shadow-xl transition-all duration-300 placeholder:text-gray-400 placeholder:font-normal text-gray-900 focus:ring-4 focus:ring-palette-gold/15 focus:ring-offset-0 backdrop-blur-sm"
-                      disabled={editingPost?.id !== post.id || isGeneratingAI.get(post.id) || false || (refinementModes.get(post.id) === 'image' && !selectedImageForRefinement.get(post.id)?.original)}
-                    />
-                    <Button
-                      onClick={() => {
-                        const prompt = aiPrompts.get(post.id) || ''
-                        if (prompt.trim()) {
-                          handleAIPrompt(post.id, prompt)
-                        }
-                      }}
-                      disabled={editingPost?.id !== post.id || !aiPrompts.get(post.id)?.trim() || isGeneratingAI.get(post.id) || false || (refinementModes.get(post.id) === 'image' && !selectedImageForRefinement.get(post.id))}
-                      className="group absolute right-3 bottom-3 h-10 w-10 rounded-full bg-gradient-to-br from-palette-gold via-palette-gold to-amber-600 hover:from-palette-gold/95 hover:via-palette-gold/95 hover:to-amber-600/95 text-white border-0 p-0 flex items-center justify-center shadow-lg hover:shadow-xl hover:shadow-palette-gold/30 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-300 hover:scale-110 active:scale-100 ring-2 ring-palette-gold/20 hover:ring-palette-gold/40"
-                    >
-                      {isGeneratingAI.get(post.id) ? (
-                        <Loader2 className="h-4 w-4 animate-spin text-white" />
-                      ) : (
-                        <Send className="h-4 w-4 text-white transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-                      )}
-                    </Button>
-                  </div>
-                </div>
-              </div>
-                </div>
-                
-                {/* Right Column: Mobile Preview */}
-                <MobilePreview
-                  post={post}
-                  socialAccounts={socialAccounts}
-                  selectedPlatformForView={selectedPlatformForView.get(post.id)}
-                  theme={previewTheme}
-                  onThemeChange={setPreviewTheme}
-                  isVisible={previewVisible}
-                  onToggleVisibility={() => setPreviewVisible(!previewVisible)}
-                />
-              </div>
-              )
-            })()}
-            </div>
-        ) : null}
-      {/* Edit dialog removed in favor of inline editing */}
-
-      {/* Hide native picker icons so chips keep a single left icon */}
-      <style jsx global>{`
-        .hide-picker::-webkit-calendar-picker-indicator { display: none; }
-        .hide-picker::-webkit-inner-spin-button { display: none; }
-        .hide-picker::-webkit-clear-button { display: none; }
-        .hide-picker { -moz-appearance: textfield; }
-        
-        /* Custom scrollbar styling for post text areas */
-        .post-textarea-scrollbar {
-          scrollbar-width: thin;
-          scrollbar-color: rgba(156, 163, 175, 0.5) transparent;
-          padding-right: 0 !important;
-        }
-        
-        .post-textarea-scrollbar::-webkit-scrollbar {
-          width: 4px;
-        }
-        
-        .post-textarea-scrollbar::-webkit-scrollbar-track {
-          background: transparent;
-        }
-        
-        .post-textarea-scrollbar::-webkit-scrollbar-thumb {
-          background-color: rgba(156, 163, 175, 0.5);
-          border-radius: 2px;
-        }
-        
-        .post-textarea-scrollbar::-webkit-scrollbar-thumb:hover {
-          background-color: rgba(156, 163, 175, 0.7);
-        }
-      `}</style>
-
-      {/* Multi-Platform Preview Dialog */}
-      {previewPost && (
-        <Dialog open={!!previewPost} onOpenChange={(open) => !open && setPreviewPost(null)}>
-          <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto bg-white">
-            <DialogHeader>
-              <DialogTitle className="text-2xl font-bold text-palette-navy">
-                Post Preview - All Platforms
-              </DialogTitle>
-            </DialogHeader>
-            <div className="mt-4">
-              <MultiPlatformPreview
-                post={previewPost}
-                userName={user?.displayName || user?.email || 'User'}
-                userHandle={user?.email?.split('@')[0] || 'username'}
-                userAvatar={user?.photoURL || undefined}
-              />
-            </div>
-          </DialogContent>
-        </Dialog>
-      )}
-
-      {/* Media Preview Dialog */}
-      {selectedMediaUrls && selectedMediaUrls.length > 0 && (
-        <MediaPreviewDialog
-          mediaUrls={selectedMediaUrls}
-          initialIndex={selectedMediaIndex}
-          open={!!selectedMediaUrls}
-          onOpenChange={(open) => !open && setSelectedMediaUrls(null)}
-        />
-      )}
-
-      {/* Media Selection Dialog */}
-      {currentWorkspace && (
-        <MediaSelectionDialog
-          open={mediaSelectionDialogOpen}
-          onOpenChange={setMediaSelectionDialogOpen}
-          onSelectMedia={(newFiles) => {
-            // Separate files that already have Firebase URLs (from gallery) vs new uploads
-            const existingMediaUrls: string[] = []
-            const filesToUpload: MediaFile[] = []
-            
-            newFiles.forEach(file => {
-              // If file has firebaseUrl, it's from the gallery - add URL directly to keptMediaUrls
-              if (file.firebaseUrl) {
-                // Check if URL is already in keptMediaUrls to prevent duplicates
-                if (!keptMediaUrls.includes(file.firebaseUrl)) {
-                  existingMediaUrls.push(file.firebaseUrl)
-                }
-              } else {
-                // New file to upload
-                filesToUpload.push(file)
-              }
-            })
-            
-            // Check for mixing violations with all media (kept + existing + new)
-            const allMediaUrls = [...keptMediaUrls, ...existingMediaUrls]
-            const allMediaFiles = [...newMediaFiles, ...filesToUpload]
-            const hasImages = allMediaUrls.some(url => /\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i.test(url) || url.includes('image')) ||
-                             allMediaFiles.some(f => f.type === 'image')
-            const hasVideos = allMediaUrls.some(url => /\.(mp4|mov|avi|wmv|flv|webm|mkv|m4v|3gp)$/i.test(url) || url.includes('video')) ||
-                             allMediaFiles.some(f => f.type === 'video')
-
-            const selectedPlatformNames = new Set<string>()
-            editPlatforms.forEach(accountId => {
-              const account = socialAccounts.find(acc => acc.id === accountId)
-              if (account?.platform) {
-                selectedPlatformNames.add(account.platform.toLowerCase())
-              }
-            })
-
-            let hasMixingViolation = false
-            selectedPlatformNames.forEach(platform => {
-              const specs = getPlatformSpecs(platform)
-              if (specs && hasImages && hasVideos && !specs.canMixImageAndVideo) {
-                toast.error(`${specs.displayName} does not allow mixing images and videos in the same post.`)
-                hasMixingViolation = true
-              }
-            })
-
-            if (!hasMixingViolation) {
-              // Calculate updated values
-              const updatedKeptMediaUrls = existingMediaUrls.length > 0 
-                ? [...keptMediaUrls, ...existingMediaUrls]
-                : keptMediaUrls
-              const updatedNewMediaFiles = filesToUpload.length > 0
-                ? [...newMediaFiles, ...filesToUpload]
-                : newMediaFiles
-              
-              console.log('Media selected - existing URLs:', existingMediaUrls.length, 'new files:', filesToUpload.length)
-              console.log('Updated keptMediaUrls:', updatedKeptMediaUrls.length, 'updated newMediaFiles:', updatedNewMediaFiles.length)
-              
-              // Update state
-              if (existingMediaUrls.length > 0) {
-                setKeptMediaUrls(updatedKeptMediaUrls)
-              }
-              if (filesToUpload.length > 0) {
-                setNewMediaFiles(updatedNewMediaFiles)
-              }
-              
-              // Trigger immediate save with explicit values to avoid closure issues
-              // This ensures media is saved before user navigates away
-              if (editingPost && (existingMediaUrls.length > 0 || filesToUpload.length > 0)) {
-                console.log('Triggering immediate save for media changes')
-                // Clear any pending autosave timeout
-                if (autosaveTimeoutRef.current) {
-                  clearTimeout(autosaveTimeoutRef.current)
-                  autosaveTimeoutRef.current = null
-                }
-                // Save immediately with the updated values
-                saveMediaChanges(updatedKeptMediaUrls, updatedNewMediaFiles).catch(error => {
-                  console.error('Error in saveMediaChanges:', error)
-                })
-              } else {
-                console.log('Not saving - no editingPost or no media changes')
-              }
-            }
-          }}
-          workspaceId={currentWorkspace.id}
-          selectedPlatforms={editPlatforms}
-          socialAccounts={socialAccounts}
-          existingMediaFiles={newMediaFiles}
-          acceptTypes={(() => {
-            const selectedPlatformNames = new Set<string>()
-            editPlatforms.forEach(accountId => {
-              const account = socialAccounts.find(acc => acc.id === accountId)
-              if (account?.platform) {
-                selectedPlatformNames.add(account.platform.toLowerCase())
-              }
-            })
-
-            const acceptTypes = new Set<string>()
-            selectedPlatformNames.forEach(platform => {
-              const specs = getPlatformSpecs(platform)
-              if (specs) {
-                Object.values(specs.mediaTypes).forEach(typeSpec => {
-                  if (typeSpec) {
-                    typeSpec.mimeTypes.forEach(mime => {
-                      if (mime !== 'image/svg+xml' && mime !== 'image/webp') {
-                        acceptTypes.add(mime)
-                      }
-                    })
-                  }
-                })
-              }
-            })
-
-            if (acceptTypes.size === 0) {
-              return 'image/jpeg,image/jpg,image/png,image/gif,image/avif,image/apng,video/*'
-            } else {
-              const filteredTypes = Array.from(acceptTypes).filter(type => type !== 'image/svg+xml' && type !== 'image/webp')
-              if (filteredTypes.includes('image/*')) {
-                filteredTypes.splice(filteredTypes.indexOf('image/*'), 1)
-                filteredTypes.push('image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/avif', 'image/apng')
-              }
-              return filteredTypes.join(',')
-            }
-          })()}
-        />
-      )}
-
-      {/* Post Preview Dialog (for full edit mode) */}
-      {selectedPostForPreview && (
-        <PostPreviewDialog
-          post={selectedPostForPreview}
-          campaign={campaign}
-          open={!!selectedPostForPreview}
-          onOpenChange={(open) => !open && setSelectedPostForPreview(null)}
-          onUpdate={async () => {
-            await refreshPosts()
-          }}
-          onDelete={async () => {
-            if (!selectedPostForPreview) return
-            if (!canEditOrDeletePost(selectedPostForPreview)) {
-              toast.error('Cannot delete posts that have been published or failed')
-              return
-            }
-            // Don't allow deletion from preview in review mode
-            toast.info('Please approve or edit posts from the review screen')
-          }}
-        />
-      )}
-
-            {/* Bulk Action Confirmation Dialog */}
-            <BulkActionConfirmationDialog
-              open={bulkActionDialog.open}
-              onOpenChange={(open) => setBulkActionDialog({ ...bulkActionDialog, open })}
-              onConfirm={bulkActionDialog.action === 'approve' ? confirmApproveAll : bulkActionDialog.action === 'discard' ? confirmDiscardAll : confirmClearAll}
-              action={bulkActionDialog.action}
-              count={bulkActionDialog.count}
+          /* Single Post View - Using ComposeCanvas */
+          <div className="w-full h-full">
+            <ComposeCanvas
+              workspaceId={workspaceId}
+              campaignId={campaignId}
+              campaign={campaign}
+              reviewPosts={reviewPosts}
+              scheduledPosts={scheduledPosts}
+              campaigns={campaigns}
+              socialAccounts={socialAccounts}
+              currentView={currentView}
+              selectedPostId={selectedPostId}
+              onPostSelect={handlePostSelect}
+              onViewChange={handleViewChange}
+              refreshPosts={refreshPosts}
+              user={user}
+              mode="review"
+              reviewDecision={getPostReviewDecision(selectedPostId || '')}
+              onApprove={selectedPostId ? () => handleMarkPostForApproval(selectedPostId) : undefined}
+              onMarkAsDraft={selectedPostId ? () => handleMarkPostAsDraft(selectedPostId) : undefined}
+              onDiscard={selectedPostId ? () => handleMarkPostForDiscard(selectedPostId) : undefined}
+              onClearDecision={selectedPostId ? () => handleClearDecision(selectedPostId) : undefined}
             />
+          </div>
+        ) : null}
           </>
         )}
+
+        {/* Bulk Action Confirmation Dialog */}
+        <BulkActionConfirmationDialog
+          open={bulkActionDialog.open}
+          onOpenChange={(open) => setBulkActionDialog({ ...bulkActionDialog, open })}
+          onConfirm={bulkActionDialog.action === 'approve' ? confirmApproveAll : bulkActionDialog.action === 'discard' ? confirmDiscardAll : confirmClearAll}
+          action={bulkActionDialog.action}
+          count={bulkActionDialog.count}
+        />
 
         {/* Fixed Finish Review Button - Bottom Right (shown in all views) */}
         {allPostsResolved && draftPosts.length > 0 && (

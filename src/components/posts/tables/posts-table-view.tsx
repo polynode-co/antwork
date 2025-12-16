@@ -17,7 +17,11 @@ import {
   ArrowUpDown,
   Play,
   Filter,
-  Check
+  Check,
+  RefreshCw,
+  X,
+  RotateCw,
+  ExternalLink
 } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -31,6 +35,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { ScheduledPost, Campaign, SocialAccount, PlatformError } from '@/types/database'
 import { 
   PostPlatformRow,
@@ -40,11 +45,14 @@ import {
   getDateDisplay,
   getCreatedDateDisplay,
   isVideoUrl,
-  getPostOverallStatus
+  getPostOverallStatus,
+  getPublishedUrl
 } from '../shared/table-utils'
 import { canEditOrDeletePost, cn } from '@/lib/utils'
 import { MediaPreviewDialog } from '../dialogs/media-preview-dialog'
 import { getImageUrl } from '@/lib/image-utils'
+import { useAuth } from '@/components/auth/auth-context'
+import { toast } from 'sonner'
 
 interface PostsTableViewProps {
   rows: (PostPlatformRow & { platformAccounts: Array<{ platform: string; account: SocialAccount | null }> })[]
@@ -60,8 +68,14 @@ interface PostsTableViewProps {
   onRowClick?: (post: ScheduledPost) => void
   platformFilter?: string[]
   campaignFilter?: string[]
+  statusFilter?: string[]
+  statusTab?: 'draft' | 'scheduled' | 'published' | 'failed' | 'all'
+  stats?: { drafts: number; scheduled: number; published: number; failed: number }
   onPlatformFilterChange?: (selected: string[]) => void
   onCampaignFilterChange?: (selected: string[]) => void
+  onStatusTabChange?: (tab: 'draft' | 'scheduled' | 'published' | 'failed' | 'all') => void
+  onRefresh?: () => void
+  isRefreshing?: boolean
 }
 
 const getStatusIcon = (post: ScheduledPost, platformAccounts?: Array<{ platform: string; account: SocialAccount | null }>) => {
@@ -183,10 +197,88 @@ export function PostsTableView({
   onRowClick,
   platformFilter = [],
   campaignFilter = [],
+  statusTab = 'all',
+  stats = { drafts: 0, scheduled: 0, published: 0, failed: 0 },
   onPlatformFilterChange,
-  onCampaignFilterChange
+  onCampaignFilterChange,
+  onStatusTabChange,
+  onRefresh,
+  isRefreshing = false
 }: PostsTableViewProps) {
   const [previewMedia, setPreviewMedia] = useState<{ urls: string[]; initialIndex: number } | null>(null)
+  const [isUnscheduling, setIsUnscheduling] = useState<string | null>(null)
+  const { user } = useAuth()
+
+  const handleUnschedule = async (e: React.MouseEvent, post: ScheduledPost) => {
+    e.stopPropagation()
+    if (!user?.uid) {
+      toast.error('You must be logged in to unschedule posts')
+      return
+    }
+
+    if (post.status !== 'scheduled') {
+      toast.error('Only scheduled posts can be unscheduled')
+      return
+    }
+
+    setIsUnscheduling(post.id)
+    try {
+      const response = await fetch('/api/posts/disapprove', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ postIds: [post.id], userId: user.uid })
+      })
+
+      const data = await response.json()
+      if (response.ok && data.success) {
+        toast.success('Post unscheduled successfully')
+        if (onRefresh) {
+          onRefresh()
+        } else {
+          window.location.reload()
+        }
+      } else {
+        toast.error(data.error || 'Failed to unschedule post')
+      }
+    } catch (error) {
+      console.error('Error unscheduling post:', error)
+      toast.error('Failed to unschedule post')
+    } finally {
+      setIsUnscheduling(null)
+    }
+  }
+
+  const handleRetry = (e: React.MouseEvent, post: ScheduledPost) => {
+    e.stopPropagation()
+    if (onEditPost) {
+      onEditPost(post)
+    }
+  }
+
+  const handleViewPublished = (e: React.MouseEvent, post: ScheduledPost, platformAccounts: Array<{ platform: string; account: SocialAccount | null }>) => {
+    e.stopPropagation()
+    // Get the first published URL from any platform
+    for (const { platform, account } of platformAccounts) {
+      if (account) {
+        const publishedUrl = getPublishedUrl(post, platform, account)
+        if (publishedUrl) {
+          window.open(publishedUrl, '_blank')
+          return
+        }
+      }
+    }
+    toast.error('No published URL available for this post')
+  }
+
+  const hasPublishedUrl = (post: ScheduledPost, platformAccounts: Array<{ platform: string; account: SocialAccount | null }>): boolean => {
+    for (const { platform, account } of platformAccounts) {
+      if (account) {
+        const publishedUrl = getPublishedUrl(post, platform, account)
+        if (publishedUrl) return true
+      }
+    }
+    return false
+  }
 
   const handleHeaderClick = (column: 'date' | 'status' | 'platform' | 'created') => {
     onSortChange(column)
@@ -203,12 +295,75 @@ export function PostsTableView({
   const tableContent = (
     <Table>
           <TableHeader>
+            {/* Status Tabs Row */}
+            <TableRow className="border-b border-gray-200 bg-gradient-to-r from-gray-50 to-gray-50/80">
+              <TableHead colSpan={8} className="px-5 py-3">
+                <div className="flex items-center justify-between gap-4">
+                  <Tabs value={statusTab} onValueChange={(value) => onStatusTabChange?.(value as 'draft' | 'scheduled' | 'published' | 'failed' | 'all')}>
+                    <TabsList className="bg-transparent border-0 w-full md:w-auto h-auto p-1">
+                      <TabsTrigger 
+                        value="all" 
+                        className="data-[state=active]:bg-palette-navy data-[state=active]:text-white data-[state=active]:shadow-md data-[state=active]:font-semibold text-gray-600 hover:text-gray-800 hover:bg-gray-200/50 transition-colors"
+                      >
+                        All ({stats.drafts + stats.scheduled + stats.published + stats.failed})
+                      </TabsTrigger>
+                      <TabsTrigger 
+                        value="draft" 
+                        className="data-[state=active]:bg-palette-navy data-[state=active]:text-white data-[state=active]:shadow-md data-[state=active]:font-semibold text-gray-600 hover:text-gray-800 hover:bg-gray-200/50 transition-colors"
+                      >
+                        Drafts ({stats.drafts})
+                      </TabsTrigger>
+                      <TabsTrigger 
+                        value="scheduled" 
+                        className="data-[state=active]:bg-palette-navy data-[state=active]:text-white data-[state=active]:shadow-md data-[state=active]:font-semibold text-gray-600 hover:text-gray-800 hover:bg-gray-200/50 transition-colors"
+                      >
+                        Scheduled ({stats.scheduled})
+                      </TabsTrigger>
+                      <TabsTrigger 
+                        value="published" 
+                        className="data-[state=active]:bg-palette-navy data-[state=active]:text-white data-[state=active]:shadow-md data-[state=active]:font-semibold text-gray-600 hover:text-gray-800 hover:bg-gray-200/50 transition-colors"
+                      >
+                        Published ({stats.published})
+                      </TabsTrigger>
+                      <TabsTrigger 
+                        value="failed" 
+                        className="data-[state=active]:bg-palette-navy data-[state=active]:text-white data-[state=active]:shadow-md data-[state=active]:font-semibold text-gray-600 hover:text-gray-800 hover:bg-gray-200/50 transition-colors"
+                      >
+                        Failed ({stats.failed})
+                      </TabsTrigger>
+                    </TabsList>
+                  </Tabs>
+                  {onRefresh && (
+                    <TooltipProvider>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={onRefresh}
+                            disabled={isRefreshing}
+                            className="h-8 w-8 p-0 hover:bg-gray-200/70 text-gray-600 hover:text-gray-800"
+                          >
+                            <RefreshCw className={cn("h-4 w-4", isRefreshing && "animate-spin")} />
+                          </Button>
+                        </TooltipTrigger>
+                        <TooltipContent>
+                          <p>Refresh posts</p>
+                        </TooltipContent>
+                      </Tooltip>
+                    </TooltipProvider>
+                  )}
+                </div>
+              </TableHead>
+            </TableRow>
+
+            {/* Column Headers Row */}
             <TableRow className="border-b border-gray-200 bg-gradient-to-r from-gray-50 to-gray-50/80">
               <TableHead 
-                className="w-[60px] pl-2 pr-2 py-3 cursor-pointer hover:bg-gray-100/70 transition-all duration-200 select-none font-semibold text-gray-700 text-xs uppercase tracking-wider"
+                className="w-[120px] px-5 py-3 cursor-pointer hover:bg-gray-100/70 transition-all duration-200 select-none font-semibold text-gray-700 text-xs uppercase tracking-wider"
                 onClick={() => handleHeaderClick('status')}
               >
-                <div className="flex items-center justify-center gap-2">
+                <div className="flex items-center gap-2">
                   <span>Status</span>
                   {getSortIcon('status', sortBy, sortOrder)}
                 </div>
@@ -653,6 +808,67 @@ export function PostsTableView({
                           </Button>
                         )}
 
+                        {/* View Published Post - for published posts */}
+                        {post.status === 'published' && hasPublishedUrl(post, platformAccounts) && (
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-green-50 hover:text-green-600 rounded-md"
+                                onClick={(e) => handleViewPublished(e, post, platformAccounts)}
+                                title="View Published Post"
+                              >
+                                <ExternalLink className="h-4 w-4" />
+                              </Button>
+                            </TooltipTrigger>
+                            <TooltipContent>
+                              <p>View Published Post</p>
+                            </TooltipContent>
+                          </Tooltip>
+                        )}
+
+                        {/* Unschedule - for scheduled posts */}
+                        {post.status === 'scheduled' && (
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-orange-50 hover:text-orange-600 rounded-md disabled:opacity-30 disabled:cursor-not-allowed"
+                                onClick={(e) => handleUnschedule(e, post)}
+                                disabled={isUnscheduling === post.id}
+                                title="Unschedule Post"
+                              >
+                                <X className="h-4 w-4" />
+                              </Button>
+                            </TooltipTrigger>
+                            <TooltipContent>
+                              <p>{isUnscheduling === post.id ? 'Unscheduling...' : 'Unschedule Post'}</p>
+                            </TooltipContent>
+                          </Tooltip>
+                        )}
+
+                        {/* Retry - for failed posts */}
+                        {post.status === 'failed' && (
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-blue-50 hover:text-blue-600 rounded-md"
+                                onClick={(e) => handleRetry(e, post)}
+                                title="Retry/Edit Post"
+                              >
+                                <RotateCw className="h-4 w-4" />
+                              </Button>
+                            </TooltipTrigger>
+                            <TooltipContent>
+                              <p>Retry/Edit Post</p>
+                            </TooltipContent>
+                          </Tooltip>
+                        )}
+
                         {/* Edit Post */}
                         <Tooltip>
                           <TooltipTrigger asChild>
@@ -667,13 +883,13 @@ export function PostsTableView({
                                 }
                               }}
                               disabled={!canEditOrDeletePost(post)}
-                              title={canEditOrDeletePost(post) ? "Edit Post" : "Cannot edit published or failed posts"}
+                              title={canEditOrDeletePost(post) ? "Edit Post" : "Cannot edit published posts"}
                             >
                               <Edit className="h-4 w-4" />
                             </Button>
                           </TooltipTrigger>
                           <TooltipContent>
-                            <p>{canEditOrDeletePost(post) ? "Edit Post" : "Cannot edit published or failed posts"}</p>
+                            <p>{canEditOrDeletePost(post) ? "Edit Post" : "Cannot edit published posts"}</p>
                           </TooltipContent>
                         </Tooltip>
 
@@ -691,13 +907,13 @@ export function PostsTableView({
                                 }
                               }}
                               disabled={!canEditOrDeletePost(post)}
-                              title={canEditOrDeletePost(post) ? "Delete Post" : "Cannot delete published or failed posts"}
+                              title={canEditOrDeletePost(post) ? "Delete Post" : "Cannot delete published posts"}
                             >
                               <Trash2 className="h-4 w-4" />
                             </Button>
                           </TooltipTrigger>
                           <TooltipContent>
-                            <p>{canEditOrDeletePost(post) ? "Delete Post" : "Cannot delete published or failed posts"}</p>
+                            <p>{canEditOrDeletePost(post) ? "Delete Post" : "Cannot delete published posts"}</p>
                           </TooltipContent>
                         </Tooltip>
                       </div>

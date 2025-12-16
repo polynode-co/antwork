@@ -35,10 +35,19 @@ export async function GET(request: NextRequest) {
 
   try {
     // Decode state to get workspaceId, userId, and onboarding flag
+    // URL decode first in case it's URL-encoded
+    const decodedState = decodeURIComponent(state);
     const stateData = JSON.parse(
-      Buffer.from(state, 'base64').toString('utf-8')
+      Buffer.from(decodedState, 'base64').toString('utf-8')
     );
     const { workspaceId, userId } = stateData;
+    
+    if (!workspaceId || !userId) {
+      console.error('Missing workspaceId or userId in state:', { workspaceId, userId });
+      return NextResponse.redirect(
+        `${process.env.APP_URL}/home?error=invalid_state`
+      );
+    }
 
     // Exchange authorization code for access token
     const tokenResponse = await fetch('https://www.linkedin.com/oauth/v2/accessToken', {
@@ -153,6 +162,7 @@ export async function GET(request: NextRequest) {
         logoV2?: {
           ['original~']?: {
             elements?: Array<{
+              width?: number;
               identifiers?: Array<{ identifier?: string }>;
             }>;
           };
@@ -209,21 +219,45 @@ export async function GET(request: NextRequest) {
 
     // Add organization accounts
     for (const org of organizations) {
-      const organization = org['organization~'];
-      if (!organization) continue;
-      
-      const orgId = String(organization.id); // Ensure ID is always a string
-      const orgName = organization.localizedName || 'Unknown Organization';
-      const orgVanityName = organization.vanityName;
-      const orgLogo = organization.logoV2?.['original~']?.elements?.[0]?.identifiers?.[0]?.identifier;
-      
-      accounts.push({
-        id: orgId,
-        name: orgName,
-        handle: orgVanityName,
-        type: 'organization',
-        profileImageUrl: orgLogo,
-      });
+      try {
+        const organization = org['organization~'];
+        if (!organization) continue;
+        
+        const orgId = String(organization.id); // Ensure ID is always a string
+        const orgName = organization.localizedName || 'Unknown Organization';
+        const orgVanityName = organization.vanityName;
+        
+        // Extract logo - handle different possible structures
+        let orgLogo = '';
+        try {
+          const logoV2 = organization.logoV2;
+          if (logoV2?.['original~']?.elements) {
+            // Try to find the highest quality logo (usually 400x400 or the last one)
+            const elements = logoV2['original~'].elements;
+            if (Array.isArray(elements) && elements.length > 0) {
+              // Sort by width if available, or just take the last one (usually highest quality)
+              const sortedElements = elements.sort((a: { width?: number }, b: { width?: number }) => 
+                (b.width || 0) - (a.width || 0)
+              );
+              orgLogo = sortedElements[0]?.identifiers?.[0]?.identifier || '';
+            }
+          }
+        } catch (logoError) {
+          console.log('Failed to extract organization logo:', logoError);
+          // Continue without logo - not a critical error
+        }
+        
+        accounts.push({
+          id: orgId,
+          name: orgName,
+          handle: orgVanityName,
+          type: 'organization',
+          profileImageUrl: orgLogo || undefined,
+        });
+      } catch (orgError) {
+        console.error('Error processing organization:', orgError);
+        // Continue with other organizations - don't fail the whole flow
+      }
     }
 
     // Generate a unique session ID for storing temporary OAuth data
@@ -255,21 +289,22 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(`${process.env.APP_URL}${redirectPath}`);
   } catch (error) {
     console.error('Error in LinkedIn OAuth callback:', error);
+    console.error('Error details:', {
+      message: error instanceof Error ? error.message : String(error),
+      stack: error instanceof Error ? error.stack : undefined,
+      code,
+      state: state ? state.substring(0, 50) + '...' : null,
+    });
+    
     // Try to extract workspaceId from state for better error redirect
     let workspaceId = '';
-    try {
-      if (state) {
-        const decoded = JSON.parse(Buffer.from(state, 'base64').toString('utf-8'));
-        workspaceId = decoded.workspaceId || '';
-      }
-    } catch (err) {
-      console.error('Failed to decode state in error handler:', err);
-    }
-    // Try to get onboarding flag from state for better error redirect
     let isOnboarding = false;
     try {
       if (state) {
-        const decoded = JSON.parse(Buffer.from(state, 'base64').toString('utf-8'));
+        // URL decode first in case it's URL-encoded
+        const decodedState = decodeURIComponent(state);
+        const decoded = JSON.parse(Buffer.from(decodedState, 'base64').toString('utf-8'));
+        workspaceId = decoded.workspaceId || '';
         isOnboarding = decoded.onboarding || false;
       }
     } catch (err) {
@@ -277,10 +312,10 @@ export async function GET(request: NextRequest) {
     }
     
     const redirectUrl = isOnboarding
-      ? `${process.env.APP_URL}/onboarding?error=connection_failed`
+      ? `${process.env.APP_URL}/onboarding?error=connection_failed&details=${encodeURIComponent(error instanceof Error ? error.message : 'Unknown error')}`
       : workspaceId 
-        ? `${process.env.APP_URL}/workspace/${workspaceId}/socials?error=connection_failed`
-        : `${process.env.APP_URL}/home?error=connection_failed`;
+        ? `${process.env.APP_URL}/workspace/${workspaceId}/socials?error=connection_failed&details=${encodeURIComponent(error instanceof Error ? error.message : 'Unknown error')}`
+        : `${process.env.APP_URL}/home?error=connection_failed&details=${encodeURIComponent(error instanceof Error ? error.message : 'Unknown error')}`;
     return NextResponse.redirect(redirectUrl);
   }
 }

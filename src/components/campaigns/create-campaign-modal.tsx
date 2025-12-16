@@ -6,17 +6,16 @@ import { useAuth } from '@/components/auth/auth-context'
 import Link from 'next/link'
 import { toast } from 'sonner'
 import { DatabaseService } from '@/services/database-service'
-import { Campaign, BrandDNA } from '@/types/database'
+import { Campaign, BrandDNA, KnowledgeBase } from '@/types/database'
 import { FORM_CONSTANTS } from '@/components/forms/shared/form-constants'
 import { collection, query, where, getDocs } from 'firebase/firestore'
 import { db } from '@/lib/firebase'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Textarea } from '@/components/ui/textarea'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { PlatformSelector, useSocialAccounts } from '@/components/forms/shared/platform-selector'
-import { Sparkles, CalendarDays, Target, FileText, Megaphone, Repeat, Calendar, AlertCircle } from 'lucide-react'
+import { Sparkles, CalendarDays, Target, FileText, Megaphone, Repeat, Calendar, AlertCircle, ChevronRight, ChevronLeft } from 'lucide-react'
 import { CampaignGenerationOverlay } from '@/components/ui/campaign-generation-overlay'
 import Image from 'next/image'
 import { 
@@ -25,6 +24,7 @@ import {
   calculateTargetAudienceCompletion,
   calculateContentGuidelinesCompletion
 } from '@/lib/brand-dna-completion'
+import { BrandDnaModal } from '@/components/forms/brand-dna/brand-dna-modal'
 import { calculatePostCount } from '@/lib/campaign-utils'
 import { Calendar as CalendarComponent } from '@/components/ui/calendar'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -35,6 +35,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { TargetAudienceForm, TargetAudienceFormData } from '@/components/forms/brand-dna/target-audience-form'
+import { ContentGuidelinesForm, ContentGuidelinesFormData } from '@/components/forms/brand-dna/content-guidelines-form'
+import { ChipInput } from '@/components/ui/chip-input'
 
 // Content Guidelines options (matching brand DNA page) - kept for reference but not used in this component
 
@@ -57,6 +60,10 @@ interface CreateCampaignModalProps {
 export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateCampaignModalProps) {
   const { user } = useAuth()
 
+  // Step management
+  const [currentStep, setCurrentStep] = React.useState(1)
+  const totalSteps = 3
+
   // Brand profile state
   const [, setIsProfileComplete] = React.useState<boolean>(false)
   const [, setProfileCompletion] = React.useState<number>(0)
@@ -71,40 +78,52 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
     targetAudience: 0,
     contentGuidelines: 0
   })
+  const [brandDnaModalOpen, setBrandDnaModalOpen] = React.useState(false)
+  
+  // Knowledge Base state
+  const [knowledgeBaseHasData, setKnowledgeBaseHasData] = React.useState<boolean>(false)
+  const [isLoadingKnowledgeBase, setIsLoadingKnowledgeBase] = React.useState(true)
 
-  // Form state
-  const [formData, setFormData] = React.useState({
+  // Step 1: Campaign Details
+  const [campaignDetails, setCampaignDetails] = React.useState({
     name: '',
     startDate: '',
     endDate: '',
-    // Target Audience fields (matching TargetAudienceFormData)
+    postingFrequency: '',
+    campaignGoals: [] as string[], // Changed to array to support multiple independent purposes
+    selectedPlatforms: [] as string[],
+  })
+
+  // Step 2: Target Audience (prepopulated from brand DNA, editable)
+  const [targetAudienceData, setTargetAudienceData] = React.useState<TargetAudienceFormData>({
     targetAudience: '',
-    ageRange: [] as string[],
+    ageRange: [],
     gender: '',
-    location: [] as string[],
+    location: [],
     incomeLevel: '',
     businessType: '',
-    platforms: [] as string[],
+    platforms: [],
     painPoints: '',
     goals: '',
     influencers: '',
-    interests: [] as string[],
-    lifestyle: [] as string[],
-    buyingMotivations: [] as string[],
-    decisionStyles: [] as string[],
-    brandPerceptions: [] as string[],
-    // Content Guidelines fields (matching ContentGuidelinesFormData)
-    contentTheme: [] as string[],
-    doNotMention: '',
-    toneOfVoice: [] as string[],
-    campaignGoals: '',
-    postStructure: [] as string[],
-    contentFormats: [] as string[],
+    interests: [],
+    lifestyle: [],
+    buyingMotivations: [],
+    decisionStyles: [],
+    brandPerceptions: [],
+  })
+
+  // Step 3: Content Guidelines (prepopulated from brand DNA, editable)
+  const [contentGuidelinesData, setContentGuidelinesData] = React.useState<ContentGuidelinesFormData>({
+    contentPurpose: [],
+    toneOfVoice: [],
+    postStructure: [],
     contentLength: '',
     postingFrequency: '',
+    contentThemes: [],
+    contentFormats: [],
+    doNotMention: '',
     includeHashtags: '',
-    selectedPlatforms: [] as string[],
-    optimizeByPlatform: false
   })
   
   const [isSubmitting, setIsSubmitting] = React.useState(false)
@@ -170,15 +189,50 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
     checkBrandDna()
   }, [workspaceId])
 
-  // Populate form data from Brand DNA by default
+  // Check for knowledge base completeness
+  React.useEffect(() => {
+    const checkKnowledgeBase = async () => {
+      if (!workspaceId) return
+      
+      setIsLoadingKnowledgeBase(true)
+      try {
+        const kbDoc = await DatabaseService.getDoc(
+          `knowledge_base/${workspaceId}`
+        )
+        
+        if (kbDoc.exists()) {
+          const kb = kbDoc.data() as KnowledgeBase
+          const hasData = 
+            (kb.products && kb.products.length > 0) ||
+            (kb.caseStudies && kb.caseStudies.length > 0) ||
+            (kb.metrics && kb.metrics.length > 0) ||
+            (kb.recentNews && kb.recentNews.length > 0) ||
+            (kb.contentAssets && kb.contentAssets.length > 0)
+          setKnowledgeBaseHasData(hasData || false)
+        } else {
+          setKnowledgeBaseHasData(false)
+        }
+      } catch (error) {
+        console.error('Error checking knowledge base:', error)
+        setKnowledgeBaseHasData(false)
+      } finally {
+        setIsLoadingKnowledgeBase(false)
+      }
+    }
+    
+    checkKnowledgeBase()
+  }, [workspaceId])
+
+  // Populate target audience and content guidelines from Brand DNA when brand DNA is loaded
+  // This happens once when brand DNA is first loaded, and the user can then edit these values
+  // without affecting the brand DNA
   React.useEffect(() => {
     if (!brandDna) return
     
     // Always populate target audience from Brand DNA
     if (brandDna.targetAudience) {
       const targetAudience = brandDna.targetAudience
-      setFormData(prev => ({
-        ...prev,
+      setTargetAudienceData({
         targetAudience: targetAudience.targetAudience?.trim() || '',
         ageRange: Array.isArray(targetAudience.ageRange) ? targetAudience.ageRange : [],
         gender: targetAudience.gender || '',
@@ -194,7 +248,7 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
         buyingMotivations: Array.isArray(targetAudience.buyingMotivations) ? targetAudience.buyingMotivations : [],
         decisionStyles: Array.isArray(targetAudience.decisionStyle) ? targetAudience.decisionStyle : [],
         brandPerceptions: Array.isArray(targetAudience.brandPerception) ? targetAudience.brandPerception : [],
-      }))
+      })
     }
     
     // Always populate content guidelines from Brand DNA
@@ -217,21 +271,23 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
         ? contentGuidelines.length[0] || ''
         : contentGuidelines.length || ''
       
-      // Convert contentPurpose array to a string for campaignGoals
-      const campaignGoals = Array.isArray(contentGuidelines.contentPurpose)
-        ? contentGuidelines.contentPurpose.join(', ')
-        : contentGuidelines.contentPurpose || ''
+      const contentPurpose = Array.isArray(contentGuidelines.contentPurpose)
+        ? contentGuidelines.contentPurpose
+        : typeof contentGuidelines.contentPurpose === 'string'
+        ? [contentGuidelines.contentPurpose]
+        : []
       
-      setFormData(prev => ({
-        ...prev,
-        contentTheme: themes,
-        doNotMention: contentGuidelines.doNotMention || '',
+      setContentGuidelinesData({
+        contentPurpose,
         toneOfVoice,
-        campaignGoals,
         postStructure: Array.isArray(contentGuidelines.postStructure) ? contentGuidelines.postStructure : [],
-        contentFormats: Array.isArray(contentGuidelines.formats) ? contentGuidelines.formats : [],
         contentLength,
-      }))
+        postingFrequency: contentGuidelines.postingFrequency || '',
+        contentThemes: themes,
+        contentFormats: Array.isArray(contentGuidelines.formats) ? contentGuidelines.formats : [],
+        doNotMention: contentGuidelines.doNotMention || '',
+        includeHashtags: contentGuidelines.includeHashtags || '',
+      })
     }
   }, [brandDna])
 
@@ -247,13 +303,13 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
       .filter(account => excludedPlatforms.includes(account.platform.toLowerCase()))
       .map(account => account.id)
     
-    if (excludedAccountIds.length > 0 && formData.selectedPlatforms.some(id => excludedAccountIds.includes(id))) {
-      setFormData(prev => ({
+    if (excludedAccountIds.length > 0 && campaignDetails.selectedPlatforms.some(id => excludedAccountIds.includes(id))) {
+      setCampaignDetails(prev => ({
         ...prev,
         selectedPlatforms: prev.selectedPlatforms.filter(id => !excludedAccountIds.includes(id))
       }))
     }
-  }, [socialAccounts, open, formData.selectedPlatforms])
+  }, [socialAccounts, open, campaignDetails.selectedPlatforms])
 
   // Helper function to get max date (30 days from today) - reused from compose page
   const getMaxDate = React.useCallback(() => {
@@ -265,39 +321,31 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
 
   // Calculate number of posts to be generated
   const postCount = React.useMemo(() => {
-    if (!formData.startDate || !formData.endDate || !formData.postingFrequency) {
+    if (!campaignDetails.startDate || !campaignDetails.endDate || !campaignDetails.postingFrequency) {
       return 0
     }
     return calculatePostCount(
-      formData.startDate,
-      formData.endDate,
-      formData.postingFrequency
+      campaignDetails.startDate,
+      campaignDetails.endDate,
+      campaignDetails.postingFrequency
     )
-  }, [formData.startDate, formData.endDate, formData.postingFrequency])
+  }, [campaignDetails.startDate, campaignDetails.endDate, campaignDetails.postingFrequency])
 
-  // Validate if form is ready to submit
-  const isFormValid = React.useMemo(() => {
-    // Check that all Brand DNA sections are at 100%
-    if (brandDnaCompletion.brandIdentity < 100 || 
-        brandDnaCompletion.targetAudience < 100 || 
-        brandDnaCompletion.contentGuidelines < 100) {
-      return false
-    }
-
-    // Required fields: name, startDate, endDate, campaignGoals
-    if (!formData.name?.trim() || !formData.startDate || !formData.endDate || !formData.campaignGoals?.trim()) {
+  // Validate step 1 (Campaign Details)
+  const isStep1Valid = React.useMemo(() => {
+    if (!campaignDetails.name?.trim() || !campaignDetails.startDate || !campaignDetails.endDate || !campaignDetails.campaignGoals || campaignDetails.campaignGoals.length === 0) {
       return false
     }
 
     // Validate date range
     try {
-      const startDate = new Date(formData.startDate)
-      const endDate = new Date(formData.endDate)
+      const startDate = new Date(campaignDetails.startDate)
+      const endDate = new Date(campaignDetails.endDate)
       if (startDate >= endDate) {
         return false
       }
 
-      // Validate that dates are not more than 30 days from today (same as compose page schedule functionality)
+      // Validate that dates are not more than 30 days from today
       const today = new Date()
       today.setHours(0, 0, 0, 0)
       const maxDate = getMaxDate()
@@ -313,22 +361,82 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
     }
 
     // At least one platform must be selected
-    if (formData.selectedPlatforms.length === 0) {
+    if (campaignDetails.selectedPlatforms.length === 0) {
       return false
     }
 
     return true
+  }, [campaignDetails, getMaxDate])
+
+  // Validate step 2 (Target Audience) - check required fields
+  const isStep2Valid = React.useMemo(() => {
+    return !!(
+      targetAudienceData.targetAudience?.trim() &&
+      targetAudienceData.ageRange.length > 0 &&
+      targetAudienceData.location.length > 0 &&
+      targetAudienceData.painPoints?.trim() &&
+      targetAudienceData.goals?.trim() &&
+      targetAudienceData.interests.length > 0 &&
+      targetAudienceData.lifestyle.length > 0 &&
+      targetAudienceData.buyingMotivations.length > 0
+    )
+  }, [targetAudienceData])
+
+  // Validate step 3 (Content Guidelines) - check required fields
+  const isStep3Valid = React.useMemo(() => {
+    return !!(
+      contentGuidelinesData.toneOfVoice.length > 0 &&
+      contentGuidelinesData.postStructure.length > 0 &&
+      contentGuidelinesData.contentLength &&
+      contentGuidelinesData.contentThemes.length > 0 &&
+      contentGuidelinesData.contentFormats.length > 0
+    )
+  }, [contentGuidelinesData])
+
+  // Validate if form is ready to submit (all steps valid)
+  const isFormValid = React.useMemo(() => {
+    // Check that all Brand DNA sections are at 100%
+    if (brandDnaCompletion.brandIdentity < 100 || 
+        brandDnaCompletion.targetAudience < 100 || 
+        brandDnaCompletion.contentGuidelines < 100) {
+      return false
+    }
+
+    return isStep1Valid && isStep2Valid && isStep3Valid
   }, [
     brandDnaCompletion.brandIdentity,
     brandDnaCompletion.targetAudience,
     brandDnaCompletion.contentGuidelines,
-    formData.name, 
-    formData.startDate, 
-    formData.endDate,
-    formData.campaignGoals,
-    formData.selectedPlatforms,
-    getMaxDate
+    isStep1Valid,
+    isStep2Valid,
+    isStep3Valid
   ])
+
+  // Navigation handlers
+  const handleNext = (e?: React.MouseEvent) => {
+    if (e) {
+      e.preventDefault()
+      e.stopPropagation()
+    }
+    if (currentStep < totalSteps) {
+      // Validate current step before proceeding
+      if (currentStep === 1 && !isStep1Valid) {
+        toast.error('Please complete all required fields before proceeding')
+        return
+      }
+      if (currentStep === 2 && !isStep2Valid) {
+        toast.error('Please complete all required target audience fields before proceeding')
+        return
+      }
+      setCurrentStep(currentStep + 1)
+    }
+  }
+
+  const handlePrevious = () => {
+    if (currentStep > 1) {
+      setCurrentStep(currentStep - 1)
+    }
+  }
 
   // Cleanup interval on unmount
   React.useEffect(() => {
@@ -343,37 +451,16 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
   // Reset form when modal closes
   React.useEffect(() => {
     if (!open) {
-      setFormData({
+      setCurrentStep(1)
+      setCampaignDetails({
         name: '',
         startDate: '',
         endDate: '',
-        targetAudience: '',
-        ageRange: [],
-        gender: '',
-        location: [],
-        incomeLevel: '',
-        businessType: '',
-        platforms: [],
-        painPoints: '',
-        goals: '',
-        influencers: '',
-        interests: [],
-        lifestyle: [],
-        buyingMotivations: [],
-        decisionStyles: [],
-        brandPerceptions: [],
-        contentTheme: [],
-        doNotMention: '',
-        toneOfVoice: [],
-        campaignGoals: '',
-        postStructure: [],
-        contentFormats: [],
-        contentLength: '',
         postingFrequency: '',
-        includeHashtags: '',
+        campaignGoals: [],
         selectedPlatforms: [],
-        optimizeByPlatform: false
       })
+      // Reset target audience and content guidelines will be repopulated from brand DNA when modal opens
       setIsSubmitting(false)
       setGenOpen(false)
       setIsGeneratingPlan(false)
@@ -383,6 +470,12 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
   const handleCreateCampaign = async (e?: React.FormEvent) => {
     if (e) {
       e.preventDefault()
+      e.stopPropagation()
+    }
+    
+    // Only allow submission on the final step
+    if (currentStep !== totalSteps) {
+      return
     }
     
     if (!user?.uid) {
@@ -408,13 +501,26 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
       return
     }
 
+    // Warn if Knowledge Base is empty (but don't block)
+    if (!isLoadingKnowledgeBase && !knowledgeBaseHasData) {
+      toast.warning('Knowledge Base is empty. For more accurate, on-brand content, consider syncing your Knowledge Base with products, customers, and metrics.', {
+        duration: 6000,
+        action: {
+          label: 'Sync Knowledge Base',
+          onClick: () => {
+            window.open(`/workspace/${workspaceId}/knowledge-base`, '_blank')
+          }
+        }
+      })
+    }
+
     // Validate all required fields
-    if (!formData.name?.trim() || !formData.startDate || !formData.endDate || !formData.campaignGoals?.trim()) {
+    if (!campaignDetails.name?.trim() || !campaignDetails.startDate || !campaignDetails.endDate || !campaignDetails.campaignGoals || campaignDetails.campaignGoals.length === 0) {
       toast.error('Please fill in all required fields')
       return
     }
     
-    if (formData.selectedPlatforms.length === 0) {
+    if (campaignDetails.selectedPlatforms.length === 0) {
       toast.error('Please select at least one social media account')
       return
     }
@@ -427,7 +533,7 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
     })
 
     try {
-      if (!formData.startDate || !formData.endDate) {
+      if (!campaignDetails.startDate || !campaignDetails.endDate) {
         toast.error('Please select start and end dates')
         setIsSubmitting(false)
         setGenOpen(false)
@@ -435,8 +541,8 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
         return
       }
       
-      const startDate = new Date(formData.startDate)
-      const endDate = new Date(formData.endDate)
+      const startDate = new Date(campaignDetails.startDate)
+      const endDate = new Date(campaignDetails.endDate)
       
       if (startDate >= endDate) {
         toast.error('End date must be after start date')
@@ -474,74 +580,78 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
 
       const settings: Record<string, unknown> = {}
       
-      if (formData.targetAudience && formData.targetAudience.trim()) {
-        settings.targetAudience = formData.targetAudience.trim()
+      // Save Target Audience fields
+      if (targetAudienceData.targetAudience && targetAudienceData.targetAudience.trim()) {
+        settings.targetAudience = targetAudienceData.targetAudience.trim()
       }
       
       // Save demographics fields
-      if (formData.ageRange && formData.ageRange.length > 0) {
-        settings.ageRange = formData.ageRange
+      if (targetAudienceData.ageRange && targetAudienceData.ageRange.length > 0) {
+        settings.ageRange = targetAudienceData.ageRange
       }
-      if (formData.gender) {
-        settings.gender = formData.gender
+      if (targetAudienceData.gender) {
+        settings.gender = targetAudienceData.gender
       }
-      if (formData.location && formData.location.length > 0) {
-        settings.location = formData.location
+      if (targetAudienceData.location && targetAudienceData.location.length > 0) {
+        settings.location = targetAudienceData.location
       }
-      if (formData.incomeLevel) {
-        settings.incomeLevel = formData.incomeLevel
+      if (targetAudienceData.incomeLevel) {
+        settings.incomeLevel = targetAudienceData.incomeLevel
       }
-      if (formData.businessType) {
-        settings.businessType = formData.businessType
-      }
-      
-      if (formData.contentTheme && formData.contentTheme.length > 0) {
-        settings.contentTheme = formData.contentTheme.join(', ')
+      if (targetAudienceData.businessType) {
+        settings.businessType = targetAudienceData.businessType
       }
       
-      // Save all Content Guidelines fields
-      if (formData.doNotMention && formData.doNotMention.trim()) {
-        settings.doNotMention = formData.doNotMention.trim()
+      // Save Content Guidelines fields
+      if (contentGuidelinesData.contentThemes && contentGuidelinesData.contentThemes.length > 0) {
+        settings.contentTheme = contentGuidelinesData.contentThemes.join(', ')
       }
       
-      if (formData.toneOfVoice && formData.toneOfVoice.length > 0) {
-        settings.toneOfVoice = formData.toneOfVoice
+      if (contentGuidelinesData.doNotMention && contentGuidelinesData.doNotMention.trim()) {
+        settings.doNotMention = contentGuidelinesData.doNotMention.trim()
       }
       
-      if (formData.campaignGoals && formData.campaignGoals.trim()) {
-        settings.campaignGoals = formData.campaignGoals.trim()
-        // Also set contentPurpose for backward compatibility
-        settings.contentPurpose = formData.campaignGoals.trim()
+      if (contentGuidelinesData.toneOfVoice && contentGuidelinesData.toneOfVoice.length > 0) {
+        settings.toneOfVoice = contentGuidelinesData.toneOfVoice
       }
       
-      if (formData.postStructure && formData.postStructure.length > 0) {
-        settings.postStructure = formData.postStructure
+      // Save campaign goals as both string (for backward compatibility) and array (for contentPurpose)
+      if (campaignDetails.campaignGoals && campaignDetails.campaignGoals.length > 0) {
+        // Join goals with comma for display/storage as string
+        const goalsString = campaignDetails.campaignGoals.join(', ')
+        settings.campaignGoals = goalsString
+        // Store as array for contentPurpose to allow distribution across posts
+        settings.contentPurpose = campaignDetails.campaignGoals
       }
       
-      if (formData.contentFormats && formData.contentFormats.length > 0) {
-        settings.contentFormats = formData.contentFormats
+      if (contentGuidelinesData.postStructure && contentGuidelinesData.postStructure.length > 0) {
+        settings.postStructure = contentGuidelinesData.postStructure
       }
       
-      if (formData.contentLength && formData.contentLength.trim()) {
-        settings.contentLength = formData.contentLength.trim()
+      if (contentGuidelinesData.contentFormats && contentGuidelinesData.contentFormats.length > 0) {
+        settings.contentFormats = contentGuidelinesData.contentFormats
       }
       
-      if (formData.postingFrequency && formData.postingFrequency.trim()) {
-        settings.postingFrequency = formData.postingFrequency.trim()
+      if (contentGuidelinesData.contentLength && contentGuidelinesData.contentLength.trim()) {
+        settings.contentLength = contentGuidelinesData.contentLength.trim()
+      }
+      
+      if (campaignDetails.postingFrequency && campaignDetails.postingFrequency.trim()) {
+        settings.postingFrequency = campaignDetails.postingFrequency.trim()
       }
 
-      // Use postingFrequency from Content Guidelines if available, otherwise default to 'weekly'
-      const postFrequency = formData.postingFrequency 
-        ? (formData.postingFrequency.toLowerCase().includes('daily') ? 'daily' :
-           formData.postingFrequency.toLowerCase().includes('weekly') ? 'weekly' :
-           formData.postingFrequency.toLowerCase().includes('bi-weekly') ? 'bi-weekly' :
-           formData.postingFrequency.toLowerCase().includes('monthly') ? 'monthly' :
+      // Use postingFrequency from campaign details
+      const postFrequency = campaignDetails.postingFrequency 
+        ? (campaignDetails.postingFrequency.toLowerCase().includes('daily') ? 'daily' :
+           campaignDetails.postingFrequency.toLowerCase().includes('weekly') ? 'weekly' :
+           campaignDetails.postingFrequency.toLowerCase().includes('bi-weekly') ? 'bi-weekly' :
+           campaignDetails.postingFrequency.toLowerCase().includes('monthly') ? 'monthly' :
            'weekly') as Campaign['postFrequency']
         : 'weekly' as Campaign['postFrequency']
 
       // Convert selected account IDs to platform names (before campaign creation)
       const selectedAccounts = socialAccounts.filter(account => 
-        formData.selectedPlatforms.includes(account.id)
+        campaignDetails.selectedPlatforms.includes(account.id)
       )
       const platforms = Array.from(new Set(selectedAccounts.map(account => account.platform))) as Array<'x' | 'linkedin' | 'facebook' | 'threads'>
       
@@ -557,11 +667,11 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
       const campaignSettings = {
         ...settings,
         platforms: platforms,
-        optimizeByPlatform: formData.optimizeByPlatform || false,
+        optimizeByPlatform: false,
       } as Campaign['settings']
 
       const campaignId = await DatabaseService.createCampaign(user.uid, {
-        name: formData.name,
+        name: campaignDetails.name,
         workspaceId,
         startDate,
         endDate,
@@ -572,7 +682,7 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
       setIsSubmitting(false)
       
       // Start plan generation immediately after campaign creation
-      const planGenerationPromise = fetch(`/api/campaigns/${campaignId}/plan`, {
+      const planGenerationPromise = fetch(`/api/ai/campaigns/${campaignId}/plan`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -646,11 +756,40 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
                       <p>• Content Guidelines: {brandDnaCompletion.contentGuidelines}% complete</p>
                     )}
                   </div>
-                  <Link 
-                    href={`/workspace/${workspaceId}/brand-dna`}
+                  <button 
+                    onClick={() => {
+                      setBrandDnaModalOpen(true)
+                      onOpenChange(false)
+                    }}
                     className="text-sm text-yellow-800 hover:text-yellow-900 underline font-semibold mt-2 inline-block"
                   >
                     Complete Brand DNA →
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Knowledge Base Warning */}
+          {!isLoadingKnowledgeBase && !knowledgeBaseHasData && 
+           brandDnaCompletion.brandIdentity === 100 && 
+           brandDnaCompletion.targetAudience === 100 && 
+           brandDnaCompletion.contentGuidelines === 100 && (
+            <div className="p-4 bg-gradient-to-br from-blue-50 to-blue-100 border-2 border-blue-300 rounded-lg shadow-sm">
+              <div className="flex items-start gap-3">
+                <AlertCircle className="h-5 w-5 text-blue-600 flex-shrink-0 mt-0.5" />
+                <div className="flex-1">
+                  <p className="text-sm font-semibold text-blue-800 mb-2">
+                    Knowledge Base is empty
+                  </p>
+                  <p className="text-xs text-blue-700 mb-2">
+                    For more accurate, on-brand content that references your actual products, customers, and metrics, consider syncing your Knowledge Base. Brand DNA and Knowledge Base are equally important for creating relevant content.
+                  </p>
+                  <Link 
+                    href={`/workspace/${workspaceId}/knowledge-base`}
+                    className="text-sm text-blue-800 hover:text-blue-900 underline font-semibold inline-block"
+                  >
+                    Sync Knowledge Base →
                   </Link>
                 </div>
               </div>
@@ -678,267 +817,405 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
               </div>
             </div>
           ) : (
-            <form className="space-y-5" onSubmit={handleCreateCampaign}>
-              {/* Campaign Details Section */}
-              <div className="bg-white rounded-xl p-5 shadow-sm">
-                <div className="flex items-center justify-between mb-5">
-                  <div className="flex items-center gap-2">
-                    <div className="p-1.5 bg-gradient-to-br from-blue-50 to-blue-100 rounded-lg">
-                      <Sparkles className="h-4 w-4 text-blue-600" />
+            <div className="space-y-6">
+              {/* Step Indicator */}
+              <div className="flex items-center justify-between mb-6">
+                {[1, 2, 3].map((step) => (
+                  <React.Fragment key={step}>
+                    <div className="flex items-center">
+                      <div className={`flex items-center justify-center w-10 h-10 rounded-full border-2 transition-all ${
+                        currentStep === step
+                          ? 'bg-palette-navy text-white border-palette-navy'
+                          : currentStep > step
+                          ? 'bg-green-500 text-white border-green-500'
+                          : 'bg-white text-gray-400 border-gray-300'
+                      }`}>
+                        {currentStep > step ? (
+                          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                          </svg>
+                        ) : (
+                          <span className="font-semibold">{step}</span>
+                        )}
+                      </div>
+                      <span className={`ml-2 text-sm font-medium ${
+                        currentStep === step ? 'text-palette-navy' : currentStep > step ? 'text-green-600' : 'text-gray-400'
+                      }`}>
+                        {step === 1 ? 'Campaign Details' : step === 2 ? 'Target Audience' : 'Content Guidelines'}
+                      </span>
                     </div>
-                    <h2 className="text-lg font-semibold text-palette-navy">Campaign Details</h2>
-                  </div>
-                  {postCount > 0 && formData.startDate && formData.endDate && formData.postingFrequency && (
-                    <div className="flex items-center gap-2 px-3 py-2 bg-blue-50 border border-blue-200 rounded-lg">
+                    {step < totalSteps && (
+                      <div className={`flex-1 h-0.5 mx-4 ${
+                        currentStep > step ? 'bg-green-500' : 'bg-gray-300'
+                      }`} />
+                    )}
+                  </React.Fragment>
+                ))}
+              </div>
+
+              <form className="space-y-5" onSubmit={handleCreateCampaign}>
+              {/* Step Content */}
+              {currentStep === 1 && (
+                <div className="space-y-5">
+                  {/* Campaign Details Section */}
+                  <div className="bg-white rounded-xl p-5 shadow-sm border border-gray-200">
+                    <div className="flex items-center justify-between mb-5">
                       <div className="flex items-center gap-2">
-                        <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
-                        <p className="text-sm text-blue-700 font-medium">
-                          {postCount} {postCount === 1 ? 'post' : 'posts'} will be generated
+                        <div className="p-1.5 bg-gradient-to-br from-blue-50 to-blue-100 rounded-lg">
+                          <Sparkles className="h-4 w-4 text-blue-600" />
+                        </div>
+                        <h2 className="text-lg font-semibold text-palette-navy">Campaign Details</h2>
+                      </div>
+                      {postCount > 0 && campaignDetails.startDate && campaignDetails.endDate && campaignDetails.postingFrequency && (
+                        <div className="flex items-center gap-2 px-3 py-2 bg-blue-50 border border-blue-200 rounded-lg">
+                          <div className="flex items-center gap-2">
+                            <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
+                            <p className="text-sm text-blue-700 font-medium">
+                              {postCount} {postCount === 1 ? 'post' : 'posts'} will be generated
+                            </p>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                      <div className="space-y-2 md:col-span-3">
+                        <Label htmlFor="name" className="text-palette-navy flex items-center gap-2 text-sm font-semibold">
+                          <FileText className="h-3.5 w-3.5 text-gray-600" />
+                          Campaign Name <span className="text-red-500">*</span>
+                        </Label>
+                        <Input
+                          id="name"
+                          placeholder="Enter campaign name"
+                          value={campaignDetails.name}
+                          onChange={(e) => setCampaignDetails({ ...campaignDetails, name: e.target.value })}
+                          maxLength={FORM_CONSTANTS.MAX_LENGTHS.CAMPAIGN_NAME}
+                          required
+                          className="bg-white border-2 border-gray-200 hover:border-gray-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 placeholder:text-gray-400 transition-all h-10"
+                        />
+                        <p className="text-xs text-gray-500">
+                          {campaignDetails.name.length}/{FORM_CONSTANTS.MAX_LENGTHS.CAMPAIGN_NAME} characters
                         </p>
                       </div>
+
+                      <div className="space-y-2 md:col-span-3">
+                        <Label htmlFor="campaignGoals" className="text-palette-navy flex items-center gap-2 text-sm font-semibold">
+                          <Target className="h-3.5 w-3.5 text-gray-600" />
+                          Campaign Goals <span className="text-red-500">*</span>
+                        </Label>
+                        
+                        {/* Predefined purposes as selectable chips */}
+                        <div className="mb-3">
+                          <p className="text-xs text-gray-600 mb-2 font-medium">Quick add purposes:</p>
+                          <div className="flex flex-wrap gap-2">
+                            {['Educate', 'Inspire', 'Entertain', 'Sell', 'Build community', 'Build brand awareness', 'Generate leads', 'Showcase products'].map((purpose) => {
+                              const isSelected = campaignDetails.campaignGoals.includes(purpose)
+                              return (
+                                <button
+                                  key={purpose}
+                                  type="button"
+                                  onClick={() => {
+                                    if (isSelected) {
+                                      setCampaignDetails({
+                                        ...campaignDetails,
+                                        campaignGoals: campaignDetails.campaignGoals.filter(g => g !== purpose)
+                                      })
+                                    } else {
+                                      setCampaignDetails({
+                                        ...campaignDetails,
+                                        campaignGoals: [...campaignDetails.campaignGoals, purpose]
+                                      })
+                                    }
+                                  }}
+                                  className={`px-3 py-1.5 text-xs font-medium rounded-md transition-all border ${
+                                    isSelected
+                                      ? 'bg-palette-navy text-white border-palette-navy hover:bg-palette-navy/90'
+                                      : 'bg-white text-gray-700 border-gray-300 hover:border-gray-400 hover:bg-gray-50'
+                                  }`}
+                                >
+                                  {purpose}
+                                </button>
+                              )
+                            })}
+                          </div>
+                        </div>
+                        
+                        <div className="bg-gray-50 border-2 border-gray-200 hover:border-gray-300 focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/20 transition-all rounded-md min-h-[100px]">
+                          <ChipInput
+                            value={campaignDetails.campaignGoals}
+                            onChange={(goals) => setCampaignDetails({ ...campaignDetails, campaignGoals: goals })}
+                            placeholder="Or type a custom goal and press Enter to add..."
+                            className="border-0 shadow-none bg-transparent"
+                          />
+                        </div>
+                        <p className="text-xs text-gray-500">
+                          Add multiple independent goals/purposes. Each will be distributed across different posts in your campaign. You can select predefined purposes above or type your own.
+                        </p>
+                      </div>
+
+                      <div className="space-y-2">
+                        <Label htmlFor="startDate" className="text-palette-navy flex items-center gap-2 text-sm font-semibold">
+                          <CalendarDays className="h-3.5 w-3.5 text-gray-600" />
+                          Start Date <span className="text-red-500">*</span>
+                        </Label>
+                        <Popover>
+                          <PopoverTrigger asChild>
+                            <Button
+                              id="startDate"
+                              variant="outline"
+                              className="w-full justify-start text-left font-normal bg-white border-2 border-gray-200 hover:border-gray-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition-all h-10"
+                            >
+                              <Calendar className="h-4 w-4 mr-2 text-gray-600" />
+                              {campaignDetails.startDate ? (
+                                new Date(campaignDetails.startDate + 'T00:00:00').toLocaleDateString('en-US', {
+                                  weekday: 'short',
+                                  month: 'short',
+                                  day: 'numeric',
+                                  year: 'numeric'
+                                })
+                              ) : (
+                                <span className="text-gray-400">Select start date</span>
+                              )}
+                            </Button>
+                          </PopoverTrigger>
+                          <PopoverContent className="w-auto p-0 bg-white border border-gray-200" align="start">
+                            <CalendarComponent
+                              mode="single"
+                              selected={campaignDetails.startDate ? new Date(campaignDetails.startDate + 'T00:00:00') : undefined}
+                              onSelect={(date) => {
+                                if (date) {
+                                  const year = date.getFullYear()
+                                  const month = String(date.getMonth() + 1).padStart(2, '0')
+                                  const day = String(date.getDate()).padStart(2, '0')
+                                  const dateStr = `${year}-${month}-${day}`
+                                  setCampaignDetails({ ...campaignDetails, startDate: dateStr })
+                                }
+                              }}
+                              disabled={(date) => {
+                                const today = new Date()
+                                today.setHours(0, 0, 0, 0)
+                                const compareDate = new Date(date)
+                                compareDate.setHours(0, 0, 0, 0)
+                                const maxDate = getMaxDate()
+                                return compareDate < today || compareDate > maxDate
+                              }}
+                              initialFocus
+                              className="rounded-md border-0 bg-white"
+                            />
+                          </PopoverContent>
+                        </Popover>
+                      </div>
+
+                      <div className="space-y-2">
+                        <Label htmlFor="endDate" className="text-palette-navy flex items-center gap-2 text-sm font-semibold">
+                          <CalendarDays className="h-3.5 w-3.5 text-gray-600" />
+                          End Date <span className="text-red-500">*</span>
+                        </Label>
+                        <Popover>
+                          <PopoverTrigger asChild>
+                            <Button
+                              id="endDate"
+                              variant="outline"
+                              className="w-full justify-start text-left font-normal bg-white border-2 border-gray-200 hover:border-gray-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition-all h-10"
+                            >
+                              <Calendar className="h-4 w-4 mr-2 text-gray-600" />
+                              {campaignDetails.endDate ? (
+                                new Date(campaignDetails.endDate + 'T00:00:00').toLocaleDateString('en-US', {
+                                  weekday: 'short',
+                                  month: 'short',
+                                  day: 'numeric',
+                                  year: 'numeric'
+                                })
+                              ) : (
+                                <span className="text-gray-400">Select end date</span>
+                              )}
+                            </Button>
+                          </PopoverTrigger>
+                          <PopoverContent className="w-auto p-0 bg-white border border-gray-200" align="start">
+                            <CalendarComponent
+                              mode="single"
+                              selected={campaignDetails.endDate ? new Date(campaignDetails.endDate + 'T00:00:00') : undefined}
+                              onSelect={(date) => {
+                                if (date) {
+                                  const year = date.getFullYear()
+                                  const month = String(date.getMonth() + 1).padStart(2, '0')
+                                  const day = String(date.getDate()).padStart(2, '0')
+                                  const dateStr = `${year}-${month}-${day}`
+                                  setCampaignDetails({ ...campaignDetails, endDate: dateStr })
+                                }
+                              }}
+                              disabled={(date) => {
+                                const today = new Date()
+                                today.setHours(0, 0, 0, 0)
+                                const compareDate = new Date(date)
+                                compareDate.setHours(0, 0, 0, 0)
+                                const maxDate = getMaxDate()
+                                if (compareDate < today || compareDate > maxDate) return true
+                                if (campaignDetails.startDate) {
+                                  const startDate = new Date(campaignDetails.startDate + 'T00:00:00')
+                                  startDate.setHours(0, 0, 0, 0)
+                                  return compareDate < startDate
+                                }
+                                return false
+                              }}
+                              initialFocus
+                              className="rounded-md border-0 bg-white"
+                            />
+                          </PopoverContent>
+                        </Popover>
+                      </div>
+
+                      <div className="space-y-2">
+                        <Label className="text-palette-navy flex items-center gap-2 text-sm font-semibold">
+                          <Repeat className="h-3.5 w-3.5 text-gray-600" />
+                          Posting Frequency <span className="text-red-500">*</span>
+                        </Label>
+                        <Select
+                          value={campaignDetails.postingFrequency}
+                          onValueChange={(value) => setCampaignDetails({ ...campaignDetails, postingFrequency: value })}
+                        >
+                          <SelectTrigger className="bg-white border-2 border-gray-200 hover:border-gray-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 h-10 transition-all">
+                            <SelectValue placeholder="Select..." />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {POSTING_FREQUENCY_OPTIONS.map((option) => (
+                              <SelectItem key={option} value={option}>
+                                {option}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
                     </div>
-                  )}
-                </div>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  <div className="space-y-2 md:col-span-3">
-                    <Label htmlFor="name" className="text-palette-navy flex items-center gap-2 text-sm font-semibold">
-                      <FileText className="h-3.5 w-3.5 text-gray-600" />
-                      Campaign Name <span className="text-red-500">*</span>
-                    </Label>
-                    <Input
-                      id="name"
-                      placeholder="Enter campaign name"
-                      value={formData.name}
-                      onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                      maxLength={FORM_CONSTANTS.MAX_LENGTHS.CAMPAIGN_NAME}
-                      required
-                      className="bg-white border-2 border-gray-200 hover:border-gray-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 placeholder:text-gray-400 transition-all h-10"
-                    />
-                    <p className="text-xs text-gray-500">
-                      {formData.name.length}/{FORM_CONSTANTS.MAX_LENGTHS.CAMPAIGN_NAME} characters
-                    </p>
                   </div>
 
-                  <div className="space-y-2 md:col-span-3">
-                    <Label htmlFor="campaignGoals" className="text-palette-navy flex items-center gap-2 text-sm font-semibold">
-                      <Target className="h-3.5 w-3.5 text-gray-600" />
-                      Describe campaign goals <span className="text-red-500">*</span>
-                    </Label>
-                    <Textarea
-                      id="campaignGoals"
-                      placeholder="Describe your campaign goals in detail..."
-                      value={formData.campaignGoals}
-                      onChange={(e) => setFormData({ ...formData, campaignGoals: e.target.value })}
-                      className="bg-white border-2 border-gray-200 hover:border-gray-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 placeholder:text-gray-400 transition-all min-h-[100px] resize-y"
-                      required
-                    />
-                    <p className="text-xs text-gray-500">
-                      The more specific you are, the better the AI will generate the posts for that objective.
-                    </p>
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="startDate" className="text-palette-navy flex items-center gap-2 text-sm font-semibold">
-                      <CalendarDays className="h-3.5 w-3.5 text-gray-600" />
-                      Start Date <span className="text-red-500">*</span>
-                    </Label>
-                    <Popover>
-                      <PopoverTrigger asChild>
-                        <Button
-                          id="startDate"
-                          variant="outline"
-                          className="w-full justify-start text-left font-normal bg-white border-2 border-gray-200 hover:border-gray-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition-all h-10"
-                        >
-                          <Calendar className="h-4 w-4 mr-2 text-gray-600" />
-                          {formData.startDate ? (
-                            new Date(formData.startDate + 'T00:00:00').toLocaleDateString('en-US', {
-                              weekday: 'short',
-                              month: 'short',
-                              day: 'numeric',
-                              year: 'numeric'
-                            })
-                          ) : (
-                            <span className="text-gray-400">Select start date</span>
-                          )}
-                        </Button>
-                      </PopoverTrigger>
-                      <PopoverContent className="w-auto p-0 bg-white border border-gray-200" align="start">
-                        <CalendarComponent
-                          mode="single"
-                          selected={formData.startDate ? new Date(formData.startDate + 'T00:00:00') : undefined}
-                          onSelect={(date) => {
-                            if (date) {
-                              const year = date.getFullYear()
-                              const month = String(date.getMonth() + 1).padStart(2, '0')
-                              const day = String(date.getDate()).padStart(2, '0')
-                              const dateStr = `${year}-${month}-${day}`
-                              setFormData({ ...formData, startDate: dateStr })
-                            }
-                          }}
-                          disabled={(date) => {
-                            const today = new Date()
-                            today.setHours(0, 0, 0, 0)
-                            const compareDate = new Date(date)
-                            compareDate.setHours(0, 0, 0, 0)
-                            // Maximum 30 days from today (same as compose page schedule functionality)
-                            const maxDate = getMaxDate()
-                            return compareDate < today || compareDate > maxDate
-                          }}
-                          initialFocus
-                          className="rounded-md border-0 bg-white"
-                        />
-                      </PopoverContent>
-                    </Popover>
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="endDate" className="text-palette-navy flex items-center gap-2 text-sm font-semibold">
-                      <CalendarDays className="h-3.5 w-3.5 text-gray-600" />
-                      End Date <span className="text-red-500">*</span>
-                    </Label>
-                    <Popover>
-                      <PopoverTrigger asChild>
-                        <Button
-                          id="endDate"
-                          variant="outline"
-                          className="w-full justify-start text-left font-normal bg-white border-2 border-gray-200 hover:border-gray-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition-all h-10"
-                        >
-                          <Calendar className="h-4 w-4 mr-2 text-gray-600" />
-                          {formData.endDate ? (
-                            new Date(formData.endDate + 'T00:00:00').toLocaleDateString('en-US', {
-                              weekday: 'short',
-                              month: 'short',
-                              day: 'numeric',
-                              year: 'numeric'
-                            })
-                          ) : (
-                            <span className="text-gray-400">Select end date</span>
-                          )}
-                        </Button>
-                      </PopoverTrigger>
-                      <PopoverContent className="w-auto p-0 bg-white border border-gray-200" align="start">
-                        <CalendarComponent
-                          mode="single"
-                          selected={formData.endDate ? new Date(formData.endDate + 'T00:00:00') : undefined}
-                          onSelect={(date) => {
-                            if (date) {
-                              const year = date.getFullYear()
-                              const month = String(date.getMonth() + 1).padStart(2, '0')
-                              const day = String(date.getDate()).padStart(2, '0')
-                              const dateStr = `${year}-${month}-${day}`
-                              setFormData({ ...formData, endDate: dateStr })
-                            }
-                          }}
-                          disabled={(date) => {
-                            const today = new Date()
-                            today.setHours(0, 0, 0, 0)
-                            const compareDate = new Date(date)
-                            compareDate.setHours(0, 0, 0, 0)
-                            // Maximum 30 days from today (same as compose page schedule functionality)
-                            const maxDate = getMaxDate()
-                            if (compareDate < today || compareDate > maxDate) return true
-                            if (formData.startDate) {
-                              const startDate = new Date(formData.startDate + 'T00:00:00')
-                              startDate.setHours(0, 0, 0, 0)
-                              return compareDate < startDate
-                            }
-                            return false
-                          }}
-                          initialFocus
-                          className="rounded-md border-0 bg-white"
-                        />
-                      </PopoverContent>
-                    </Popover>
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label className="text-palette-navy flex items-center gap-2 text-sm font-semibold">
-                      <Repeat className="h-3.5 w-3.5 text-gray-600" />
-                      Posting Frequency <span className="text-red-500">*</span>
-                    </Label>
-                    <Select
-                      value={formData.postingFrequency}
-                      onValueChange={(value) => setFormData({ ...formData, postingFrequency: value })}
-                    >
-                      <SelectTrigger className="bg-white border-2 border-gray-200 hover:border-gray-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 h-10 transition-all">
-                        <SelectValue placeholder="Select..." />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {POSTING_FREQUENCY_OPTIONS.map((option) => (
-                          <SelectItem key={option} value={option}>
-                            {option}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                  {/* Target Platforms Section */}
+                  <div className="bg-white rounded-xl p-5 shadow-sm border border-gray-200">
+                    <div className="flex items-center gap-2 mb-4">
+                      <div className="p-1.5 bg-gradient-to-br from-pink-50 to-pink-100 rounded-lg">
+                        <Megaphone className="h-4 w-4 text-pink-600" />
+                      </div>
+                      <Label className="text-lg font-semibold text-palette-navy">
+                        Target Platforms <span className="text-red-500">*</span>
+                      </Label>
+                    </div>
+                    {socialAccounts.length === 0 ? (
+                      <div className="p-4 bg-gradient-to-br from-yellow-50 to-yellow-100 border-2 border-yellow-300 rounded-lg shadow-sm">
+                        <p className="text-sm text-yellow-800 font-medium">
+                          No social media accounts connected.{' '}
+                          <Link 
+                            href={`/workspace/${workspaceId}/socials`}
+                            className="text-palette-gold hover:underline font-semibold"
+                          >
+                            Please connect accounts in your workspace settings first.
+                          </Link>
+                        </p>
+                      </div>
+                    ) : (
+                      <PlatformSelector
+                        selectedPlatforms={campaignDetails.selectedPlatforms}
+                        onSelectedPlatformsChange={(accountIds) => setCampaignDetails({ ...campaignDetails, selectedPlatforms: accountIds })}
+                        mode="detailed"
+                        size="sm"
+                        contentFormats={contentGuidelinesData.contentFormats}
+                        excludePlatforms={['tiktok', 'youtube']}
+                        alwaysSelectable={true}
+                      />
+                    )}
                   </div>
                 </div>
-              </div>
+              )}
 
-              {/* Target Platforms Section */}
-              <div className="bg-white rounded-xl p-5 shadow-sm">
-                <div className="flex items-center gap-2 mb-4">
-                  <div className="p-1.5 bg-gradient-to-br from-pink-50 to-pink-100 rounded-lg">
-                    <Megaphone className="h-4 w-4 text-pink-600" />
-                  </div>
-                  <Label className="text-lg font-semibold text-palette-navy">
-                    Target Platforms <span className="text-red-500">*</span>
-                  </Label>
-                </div>
-                {socialAccounts.length === 0 ? (
-                  <div className="p-4 bg-gradient-to-br from-yellow-50 to-yellow-100 border-2 border-yellow-300 rounded-lg shadow-sm">
-                    <p className="text-sm text-yellow-800 font-medium">
-                      No social media accounts connected.{' '}
-                      <Link 
-                        href={`/workspace/${workspaceId}/socials`}
-                        className="text-palette-gold hover:underline font-semibold"
-                      >
-                        Please connect accounts in your workspace settings first.
-                      </Link>
+              {currentStep === 2 && (
+                <div className="space-y-5">
+                  <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-4">
+                    <p className="text-sm text-blue-800">
+                      <strong>Note:</strong> Target audience is prepopulated from your Brand DNA. You can customize these values for this specific campaign without affecting your general Brand DNA configuration.
                     </p>
                   </div>
-                ) : (
-                  <PlatformSelector
-                    selectedPlatforms={formData.selectedPlatforms}
-                    onSelectedPlatformsChange={(accountIds) => setFormData({ ...formData, selectedPlatforms: accountIds })}
-                    mode="detailed"
-                    size="sm"
-                    contentFormats={formData.contentFormats}
-                    excludePlatforms={['tiktok', 'youtube']}
-                    alwaysSelectable={true}
+                  <TargetAudienceForm
+                    data={targetAudienceData}
+                    onChange={setTargetAudienceData}
+                    showFullForm={true}
                   />
-                )}
-              </div>
+                </div>
+              )}
 
-              {/* Submit Button */}
-              <div className="flex justify-end gap-3 pt-4">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => onOpenChange(false)}
-                  disabled={isSubmitting}
-                >
-                  Cancel
-                </Button>
-                <Button
-                  type="submit"
-                  disabled={isSubmitting || !isFormValid}
-                  className="bg-palette-navy hover:bg-palette-navy/90 text-white"
-                >
-                  {isSubmitting ? (
-                    <>
-                      <Sparkles className="h-4 w-4 mr-2 animate-spin" />
-                      Creating...
-                    </>
-                  ) : (
-                    <>
-                      <Sparkles className="h-4 w-4 mr-2" />
-                      Create Campaign Plan
-                    </>
+              {currentStep === 3 && (
+                <div className="space-y-5">
+                  <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-4">
+                    <p className="text-sm text-blue-800">
+                      <strong>Note:</strong> Content guidelines are prepopulated from your Brand DNA. You can customize these values for this specific campaign without affecting your general Brand DNA configuration.
+                    </p>
+                  </div>
+                  <ContentGuidelinesForm
+                    data={contentGuidelinesData}
+                    onChange={setContentGuidelinesData}
+                    showCampaignFields={true}
+                  />
+                </div>
+              )}
+
+              {/* Navigation Buttons */}
+              <div className="flex justify-between gap-3 pt-4 border-t border-gray-200">
+                <div className="flex gap-3">
+                  {currentStep > 1 && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={handlePrevious}
+                      disabled={isSubmitting}
+                    >
+                      <ChevronLeft className="h-4 w-4 mr-2" />
+                      Previous
+                    </Button>
                   )}
-                </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => onOpenChange(false)}
+                    disabled={isSubmitting}
+                  >
+                    Cancel
+                  </Button>
+                </div>
+                <div className="flex gap-3">
+                  {currentStep < totalSteps ? (
+                    <Button
+                      type="button"
+                      onClick={(e) => {
+                        e.preventDefault()
+                        e.stopPropagation()
+                        handleNext(e)
+                      }}
+                      disabled={isSubmitting || (currentStep === 1 && !isStep1Valid) || (currentStep === 2 && !isStep2Valid)}
+                      className="bg-palette-navy hover:bg-palette-navy/90 text-white"
+                    >
+                      Next
+                      <ChevronRight className="h-4 w-4 ml-2" />
+                    </Button>
+                  ) : (
+                    <Button
+                      type="submit"
+                      disabled={isSubmitting || !isFormValid}
+                      className="bg-palette-navy hover:bg-palette-navy/90 text-white"
+                    >
+                      {isSubmitting ? (
+                        <>
+                          <Sparkles className="h-4 w-4 mr-2 animate-spin" />
+                          Creating...
+                        </>
+                      ) : (
+                        <>
+                          <Sparkles className="h-4 w-4 mr-2" />
+                          Create Campaign Plan
+                        </>
+                      )}
+                    </Button>
+                  )}
+                </div>
               </div>
             </form>
+            </div>
           )}
         </DialogContent>
       </Dialog>
@@ -948,6 +1225,12 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
         totalPosts={genTotal}
         currentCount={genCount}
         message="Generating campaign plan..."
+      />
+      
+      {/* Brand DNA Modal */}
+      <BrandDnaModal
+        open={brandDnaModalOpen}
+        onOpenChange={setBrandDnaModalOpen}
       />
     </>
   )

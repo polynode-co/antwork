@@ -3,12 +3,14 @@ import { getAdminDb, admin, canSignUrls } from '@/lib/firebase-admin';
 import { Campaign } from '@/types/database';
 import { checkAICredits } from '@/lib/quota-helpers';
 import { retryWithBackoff, randomDelay } from '@/lib/utils/retry';
+import { recordAICreditUsage } from '@/lib/stripe-usage-tracking';
 
 const adminDb = getAdminDb();
 
 interface BrandContext {
   workspaceId: string;
   brandName: string;
+  userId?: string; // Optional userId for internal calls
 }
 
 interface PlatformGuidelines {
@@ -22,6 +24,7 @@ interface PlatformGuidelines {
 async function generateAIContent(
   campaign: Campaign,
   brandContext: BrandContext,
+  userId?: string, // Pass userId separately for credit tracking
   planDetails?: {
     postStructure?: string;
     theme?: string;
@@ -31,7 +34,16 @@ async function generateAIContent(
     length?: string;
     format?: string[];
   },
-  includeHashtags?: string
+  includeHashtags?: string,
+  previouslyGeneratedPosts?: Array<{
+    content: string;
+    theme?: string;
+    primaryPurpose?: string;
+    postStructure?: string;
+    toneOfVoice?: string;
+    targetAudience?: string;
+    length?: string;
+  }>
 ): Promise<{ content: string; imageUrl?: string; tokenUsage: { creditsUsed: number } }> {
   try {
     // For server-to-server API calls within Next.js, always use localhost
@@ -40,10 +52,12 @@ async function generateAIContent(
     const baseUrl = `http://localhost:${port}`;
     
     // First generate the text content
-    const textResponse = await fetch(`${baseUrl}/api/posts/generate`, {
+    // For internal server-to-server calls, pass userId in header
+    const textResponse = await fetch(`${baseUrl}/api/ai/generate-text`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
+        'X-Internal-User-Id': userId || '', // Pass userId for internal calls
       },
       body: JSON.stringify({
         workspaceId: brandContext.workspaceId,
@@ -60,6 +74,7 @@ async function generateAIContent(
         length: planDetails?.length,
         includeHashtags: includeHashtags || campaign.settings?.includeHashtags,
         format: ['Text-only'], // Always generate text first
+        previouslyGeneratedPosts: previouslyGeneratedPosts || [], // Pass previously generated posts
       }),
     });
 
@@ -121,7 +136,7 @@ async function generateAIContent(
         // Use retry logic for image generation to handle 429 rate limit errors
         const imageResponse = await retryWithBackoff(
           async () => {
-            const response = await fetch(`${baseUrl}/api/posts/generate-image`, {
+            const response = await fetch(`${baseUrl}/api/ai/generate-image`, {
               method: 'POST',
               headers: {
                 'Content-Type': 'application/json',
@@ -425,13 +440,17 @@ export async function POST(
       .where('isActive', '==', true)
       .get();
     
-    const socialAccounts = socialAccountsQuery.docs.map(doc => ({
-      id: doc.id,
-      platform: doc.data().platform as string,
-      ...doc.data(),
-    }));
+    const socialAccounts = socialAccountsQuery.docs.map(doc => {
+      const data = doc.data();
+      return {
+        id: doc.id,
+        platform: data.platform as string,
+        isActive: data.isActive as boolean ?? true,
+        ...data,
+      };
+    });
     
-    // Trust the plan - preserve account IDs and platform names from the plan without filtering
+    // Trust the plan - preserve account IDs and platform names from the plan
     // The plan was already validated against campaign settings when it was created
     const supportedPlatforms = ['x', 'linkedin', 'facebook', 'threads', 'youtube', 'instagram', 'reddit', 'tiktok', 'pinterest'];
     const validatedAccountIds: string[] = [];
@@ -440,11 +459,23 @@ export async function POST(
     if (Array.isArray(planPost.platforms) && planPost.platforms.length > 0) {
       for (const platformOrId of planPost.platforms) {
         // Check if it's already a platform name
-        if (supportedPlatforms.includes(platformOrId)) {
-          validatedPlatformNames.push(platformOrId);
+        if (supportedPlatforms.includes(platformOrId.toLowerCase())) {
+          // If it's a platform name, try to find matching account IDs for that platform
+          // If multiple accounts exist for the platform, use the first active one
+          // Otherwise, preserve the platform name
+          const accountsForPlatform = socialAccounts.filter(acc => 
+            acc.platform.toLowerCase() === platformOrId.toLowerCase() && acc.isActive
+          );
+          if (accountsForPlatform.length > 0) {
+            // Use the first active account ID for this platform
+            validatedAccountIds.push(accountsForPlatform[0].id);
+          } else {
+            // No active accounts found, preserve platform name
+            validatedPlatformNames.push(platformOrId.toLowerCase());
+          }
         } else {
           // Treat it as an account ID and validate it exists and is active
-          const account = socialAccounts.find(acc => acc.id === platformOrId);
+          const account = socialAccounts.find(acc => acc.id === platformOrId && acc.isActive);
           if (account) {
             // Preserve the account ID
             validatedAccountIds.push(account.id);
@@ -471,13 +502,10 @@ export async function POST(
     }
     
     // Check if user has sufficient AI credits
-    // With combined endpoint: 1 call for base post + platform optimization
-    // Plus 1 additional call if image is needed
+    // 1 call for text generation + 1 additional call if image is needed
     const formats = Array.isArray(planPost.format) ? planPost.format : planPost.format ? [planPost.format] : ['Text-only'];
     const needsImage = formats.includes('Text+Image') || formats.includes('Image') || formats.some((f: string) => f.toLowerCase().includes('image'));
-    const creditsNeeded = (campaign.settings?.optimizeByPlatform && postPlatforms.length > 1) 
-      ? (needsImage ? 2 : 1)  // Combined generation + image if needed
-      : (needsImage ? 2 : 1); // Base post + image if needed
+    const creditsNeeded = needsImage ? 2 : 1; // Base post + image if needed
     
     try {
       await checkAICredits(userId, creditsNeeded);
@@ -491,8 +519,9 @@ export async function POST(
       );
     }
 
-    // Use combined endpoint for base post generation + platform optimization (single API call)
-    if (campaign.settings?.optimizeByPlatform && postPlatforms.length > 1) {
+    // Always use single generation endpoint (platform optimization removed)
+    // Platform optimization removed - always generate single post text
+    if (false) {
       // Collect unique platform names from postPlatforms (could be account IDs or platform names)
       const uniquePlatformNames = new Set<string>();
       const platformGuidelinesMap: Record<string, PlatformGuidelines> = {};
@@ -501,8 +530,8 @@ export async function POST(
         let platformName: string;
         const account = socialAccounts.find(acc => acc.id === platformOrId);
         if (account) {
-          platformName = account.platform;
-        } else if (supportedPlatforms.includes(platformOrId)) {
+          platformName = account!.platform;
+        } else if (supportedPlatforms.includes(platformOrId as string)) {
           platformName = platformOrId;
         } else {
           console.warn(`Skipping unknown platform/account: ${platformOrId}`);
@@ -514,7 +543,7 @@ export async function POST(
         // Collect platform-specific guidelines
         const platformGuidelines = campaign.settings?.platformGuidelines?.[platformName.toLowerCase()];
         if (platformGuidelines) {
-          platformGuidelinesMap[platformName.toLowerCase()] = platformGuidelines;
+          platformGuidelinesMap[platformName.toLowerCase()] = platformGuidelines as PlatformGuidelines;
         }
       }
 
@@ -634,7 +663,7 @@ export async function POST(
           // Generate image using the image endpoint with retry
           const imageResponse = await retryWithBackoff(
             async () => {
-              const response = await fetch(`${baseUrl}/api/posts/generate-image`, {
+              const response = await fetch(`${baseUrl}/api/ai/generate-image`, {
                 method: 'POST',
                 headers: {
                   'Content-Type': 'application/json',
@@ -726,7 +755,7 @@ export async function POST(
       };
       
       if (sharedImageUrl) {
-        postContent.mediaUrls = [sharedImageUrl];
+        postContent.mediaUrls = [sharedImageUrl as string];
       }
       
       const postData = {
@@ -751,14 +780,13 @@ export async function POST(
       const postRef = await adminDb.collection('posts').add(postData);
       const postId = postRef.id;
 
-      // Deduct total AI credits
+      // Deduct total AI credits and record overage to Stripe
       if (totalCreditsUsed > 0) {
         try {
-          await adminDb.collection('users').doc(userId).update({
-            aiCreditsUsed: admin.firestore.FieldValue.increment(totalCreditsUsed),
-          });
+          await recordAICreditUsage(userId, totalCreditsUsed);
         } catch (error) {
-          console.error('Error deducting AI credits:', error);
+          console.error('Error recording AI credit usage:', error);
+          // Don't fail the request if credit recording fails
         }
       }
 
@@ -788,51 +816,47 @@ export async function POST(
       });
     }
 
-    // Original single-post generation (when optimizeByPlatform is disabled or single platform)
-    // Check for platform-specific guidelines if optimization is enabled
-    let platformGuidelines: {
-      toneOfVoice?: string[];
-      postStructure?: string[];
-      contentLength?: string;
-      contentFormats?: string[];
-      includeHashtags?: string;
-    } | undefined;
-
-    if (campaign.settings?.optimizeByPlatform && campaign.settings?.platformGuidelines && postPlatforms.length > 0) {
-      // Get the first platform (or use guidelines from the primary platform)
-      const primaryPlatform = postPlatforms[0];
-      const account = socialAccounts.find(acc => acc.id === primaryPlatform);
-      const platformName = account?.platform || (supportedPlatforms.includes(primaryPlatform) ? primaryPlatform : '');
-      platformGuidelines = platformName ? campaign.settings.platformGuidelines[platformName.toLowerCase()] : undefined;
-      
-      if (platformGuidelines) {
-        console.log(`✅ Using platform-specific guidelines for ${platformName}:`, platformGuidelines);
-      }
-    }
-
-    // Generate AI content for this post using plan details, with platform-specific overrides
+    // Single-post generation (platform optimization removed)
+    // Generate AI content for this post using plan details (no platform-specific overrides)
     const planDetails = {
-      postStructure: platformGuidelines?.postStructure?.[0] || 
-        (Array.isArray(planPost.postStructure) ? planPost.postStructure[0] : planPost.postStructure),
+      postStructure: Array.isArray(planPost.postStructure) ? planPost.postStructure[0] : planPost.postStructure,
       theme: Array.isArray(planPost.theme) ? planPost.theme[0] : planPost.theme,
       primaryPurpose: Array.isArray(planPost.primaryPurpose) ? planPost.primaryPurpose[0] : planPost.primaryPurpose,
-      toneOfVoice: platformGuidelines?.toneOfVoice?.[0] || 
-        (Array.isArray(planPost.toneOfVoice) ? planPost.toneOfVoice[0] : planPost.toneOfVoice),
+      toneOfVoice: Array.isArray(planPost.toneOfVoice) ? planPost.toneOfVoice[0] : planPost.toneOfVoice,
       targetAudience: Array.isArray(planPost.targetAudience) 
         ? planPost.targetAudience.filter((aud: unknown): aud is string => typeof aud === 'string')
         : planPost.targetAudience 
         ? [planPost.targetAudience].filter((aud: unknown): aud is string => typeof aud === 'string')
         : undefined,
-      length: platformGuidelines?.contentLength || planPost.length,
-      format: platformGuidelines?.contentFormats || 
-        (Array.isArray(planPost.format) ? planPost.format : planPost.format ? [planPost.format] : ['Text-only']),
+      length: planPost.length,
+      format: Array.isArray(planPost.format) ? planPost.format : planPost.format ? [planPost.format] : ['Text-only'],
     };
 
-    // Determine includeHashtags: use platform guidelines, then plan setting, then campaign setting
-    const includeHashtags = platformGuidelines?.includeHashtags ||
-      (typeof planPost.includeHashtags === 'boolean' 
-        ? (planPost.includeHashtags ? 'always' : 'never')
-        : campaign.settings?.includeHashtags || 'sometimes');
+    // Determine includeHashtags: use plan setting, then campaign setting
+    const includeHashtags = typeof planPost.includeHashtags === 'boolean' 
+      ? (planPost.includeHashtags ? 'always' : 'never')
+      : campaign.settings?.includeHashtags || 'sometimes';
+
+    // Fetch previously generated posts for this campaign to ensure uniqueness
+    const existingPostsQuery = await adminDb.collection('posts')
+      .where('campaignId', '==', campaignId)
+      .where('status', 'in', ['draft', 'scheduled', 'published'])
+      .orderBy('createdAt', 'desc')
+      .limit(10) // Get last 10 posts to avoid repetition
+      .get();
+    
+    const previouslyGeneratedPosts = existingPostsQuery.docs.map(doc => {
+      const data = doc.data();
+      return {
+        content: data.content?.text || '',
+        theme: data.theme || '',
+        primaryPurpose: data.primaryPurpose || '',
+        postStructure: data.postStructure || '',
+        toneOfVoice: data.toneOfVoice || '',
+        targetAudience: data.targetAudience || '',
+        length: data.length || '',
+      };
+    });
 
     // Log plan details being used for this post
     console.log('📋 Generating post with plan details:', {
@@ -845,13 +869,16 @@ export async function POST(
       format: planDetails.format,
       scheduledFor: scheduledDate.toISOString(),
       platforms: postPlatforms,
+      previouslyGeneratedCount: previouslyGeneratedPosts.length,
     });
 
     const result = await generateAIContent(
       campaign,
       brandContext,
+      userId, // Pass userId for credit tracking
       planDetails,
-      includeHashtags
+      includeHashtags,
+      previouslyGeneratedPosts // Pass previously generated posts for uniqueness
     );
 
     // Create the post in Firestore as DRAFT
@@ -867,6 +894,29 @@ export async function POST(
       console.log('⚠️ No image URL in result, format was:', planDetails.format);
     }
     
+    // Extract characteristics from plan post, handling both string and array formats
+    const primaryPurpose = Array.isArray(planPost.primaryPurpose) && planPost.primaryPurpose.length > 0
+      ? planPost.primaryPurpose[0]
+      : planPost.primaryPurpose || planDetails.primaryPurpose || null;
+    
+    const postStructure = Array.isArray(planPost.postStructure) && planPost.postStructure.length > 0
+      ? planPost.postStructure[0]
+      : planPost.postStructure || planDetails.postStructure || null;
+    
+    const theme = Array.isArray(planPost.theme) && planPost.theme.length > 0
+      ? planPost.theme[0]
+      : planPost.theme || planDetails.theme || null;
+    
+    const toneOfVoice = Array.isArray(planPost.toneOfVoice) && planPost.toneOfVoice.length > 0
+      ? planPost.toneOfVoice[0]
+      : planPost.toneOfVoice || planDetails.toneOfVoice || null;
+    
+    const targetAudience = Array.isArray(planPost.targetAudience) && planPost.targetAudience.length > 0
+      ? planPost.targetAudience[0]
+      : planPost.targetAudience || planDetails.targetAudience?.[0] || null;
+    
+    const length = planPost.length || planDetails.length || null;
+
     const postData = {
       workspaceId,
       campaignId,
@@ -876,10 +926,12 @@ export async function POST(
       platforms: postPlatforms,
       status: 'draft',
       // Save planning labels from plan details
-      primaryPurpose: planDetails.primaryPurpose || null,
-      postStructure: planDetails.postStructure || null,
-      theme: planDetails.theme || null,
-      toneOfVoice: planDetails.toneOfVoice || null,
+      primaryPurpose,
+      postStructure,
+      theme,
+      toneOfVoice,
+      targetAudience,
+      length,
       createdAt: admin.firestore.FieldValue.serverTimestamp(),
       updatedAt: admin.firestore.FieldValue.serverTimestamp(),
       createdBy: userId,
@@ -889,14 +941,13 @@ export async function POST(
     const postRef = await adminDb.collection('posts').add(postData);
     const postId = postRef.id;
 
-    // Deduct AI credits
+    // Deduct AI credits and record overage to Stripe
     if (result.tokenUsage.creditsUsed > 0) {
       try {
-        await adminDb.collection('users').doc(userId).update({
-          aiCreditsUsed: admin.firestore.FieldValue.increment(result.tokenUsage.creditsUsed),
-        });
+        await recordAICreditUsage(userId, result.tokenUsage.creditsUsed);
       } catch (error) {
-        console.error('Error deducting AI credits:', error);
+        console.error('Error recording AI credit usage:', error);
+        // Don't fail the request if credit recording fails
       }
     }
 

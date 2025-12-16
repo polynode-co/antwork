@@ -124,7 +124,7 @@ export function CreateWorkspaceDialog({ trigger, onSuccess }: CreateWorkspaceDia
       setShowExtractionLoading(true)
       setIsExtracting(true)
       const token = await user.getIdToken()
-      const response = await fetch('/api/brand/extract', {
+      const response = await fetch('/api/ai/brand/extract', {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${token}`,
@@ -359,7 +359,6 @@ export function CreateWorkspaceDialog({ trigger, onSuccess }: CreateWorkspaceDia
       }
       
       // Extract brand info if website is provided
-      let extracted = false
       if (!noWebsite && website.trim()) {
         // Normalize URL (remove https:// prefix) and add it back for API call
         const normalizedUrl = normalizeWebsiteUrl(website.trim())
@@ -367,7 +366,6 @@ export function CreateWorkspaceDialog({ trigger, onSuccess }: CreateWorkspaceDia
           ? normalizedUrl
           : `https://${normalizedUrl}`
         await extractBrandInfo(urlString, workspaceId)
-        extracted = true
       }
       
       // Refresh data to include the new workspace
@@ -381,11 +379,8 @@ export function CreateWorkspaceDialog({ trigger, onSuccess }: CreateWorkspaceDia
       
       toast.success('Workspace created successfully!')
       
-      // Redirect to the brand DNA page with extraction flag
-      const redirectUrl = extracted 
-        ? `/workspace/${workspaceId}/brand-dna?extracted=true`
-        : `/workspace/${workspaceId}/brand-dna`
-      router.push(redirectUrl)
+      // Redirect to dashboard
+      router.push(`/workspace/${workspaceId}/dashboard`)
       
       onSuccess?.()
     } catch (error) {

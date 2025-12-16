@@ -24,7 +24,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { SocialIconButton } from '@/components/socials/social-icon-button';
-import { ConnectedSocialAccount } from '@/components/socials/connected-social-account';
+import { ConnectedAccountsTable } from '@/components/socials/connected-accounts-table';
 import { Skeleton } from '@/components/ui/skeleton';
 
 export default function SocialsPage() {
@@ -558,29 +558,13 @@ export default function SocialsPage() {
                 </span>
               </p>
             </div>
-            <div className="flex flex-wrap gap-6 sm:gap-8">
-              {accounts.map((account) => (
-                <div key={account.id} className="relative w-[120px] sm:w-[140px] flex-shrink-0">
-                  <div className="relative group">
-                    <div
-                      onClick={() => router.push(`/workspace/${workspaceId}/socials/account/${account.id}`)}
-                      className="cursor-pointer transition-transform hover:scale-105"
-                      title={`View ${account.accountName} details`}
-                    >
-                      <ConnectedSocialAccount
-                        account={account}
-                        onDisconnect={handleDisconnectAccount}
-                        onRefresh={handleRefreshAccount}
-                        onReauthenticate={handleReauthenticateAccount}
-                        showActions={true}
-                        workspaceId={workspaceId}
-                        userId={user?.uid}
-                      />
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
+            <ConnectedAccountsTable
+              accounts={accounts}
+              workspaceId={workspaceId}
+              onDisconnect={handleDisconnectAccount}
+              onRefresh={handleRefreshAccount}
+              onReauthenticate={handleReauthenticateAccount}
+            />
           </div>
         ) : (
           <div>

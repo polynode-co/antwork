@@ -1,0 +1,357 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { getAdminDb } from '@/lib/firebase-admin';
+import { BrandDNA } from '@/types/database';
+import { checkAICredits } from '@/lib/quota-helpers';
+import { recordAICreditUsage } from '@/lib/stripe-usage-tracking';
+import { VertexAI } from '@google-cloud/vertexai';
+import { calculateCreditsFromTokens } from '@/lib/ai-credits';
+import { retryWithBackoff } from '@/lib/utils/retry';
+import { imageGenerationLimiter } from '@/lib/utils/rate-limiter';
+
+const adminDb = getAdminDb();
+
+// Initialize Vertex AI for Gemini API
+// Use global endpoint as recommended by Google to reduce 429 errors
+// See: https://docs.cloud.google.com/vertex-ai/generative-ai/docs/provisioned-throughput/error-code-429
+const PROJECT_ID = process.env.NEXT_PUBLIC_PROJECT_ID || 'antwork-app-dev-01';
+
+// Use gemini-2.5-flash-image for image generation
+const IMAGE_MODEL = process.env.IMAGE_MODEL || 'gemini-2.5-flash-image';
+
+const vertexAI = new VertexAI({
+  project: PROJECT_ID,
+  location: 'global',
+  apiEndpoint: 'aiplatform.googleapis.com',
+});
+
+export async function POST(request: NextRequest) {
+  try {
+    const body = await request.json();
+    const {
+      workspaceId,
+      brandName,
+      postText,
+      contentTheme,
+      primaryPurpose,
+      targetAudience,
+      refinementPrompt,
+      existingImageBase64,
+      existingImageMimeType,
+    } = body;
+
+    // Validate required fields
+    if (!workspaceId || !brandName || !postText) {
+      return NextResponse.json(
+        { error: 'Missing required fields: workspaceId, brandName, and postText are required' },
+        { status: 400 }
+      );
+    }
+
+    // Fetch brand DNA
+    const brandDnaQuery = await adminDb
+      .collection('brand_dna')
+      .where('workspaceId', '==', workspaceId)
+      .limit(1)
+      .get();
+
+    if (brandDnaQuery.empty) {
+      return NextResponse.json(
+        { error: 'Brand DNA not found' },
+        { status: 404 }
+      );
+    }
+
+    const brandDna = brandDnaQuery.docs[0].data() as BrandDNA;
+
+    // Get user ID from brand DNA (if available)
+    const userId = brandDnaQuery.docs[0].data()?.userId as string | undefined;
+    
+    // Check AI credits (if userId available)
+    if (userId) {
+      try {
+        await checkAICredits(userId, 1); // Estimate 1 credit for image generation
+      } catch (error) {
+        return NextResponse.json(
+          { 
+            error: error instanceof Error ? error.message : 'Insufficient AI credits',
+          },
+          { status: 403 }
+        );
+      }
+    }
+
+    // Build comprehensive brand context for image generation
+    const branding = brandDna.brandIdentity?.branding;
+    const brandContext = {
+      brandName: brandDna.brandIdentity?.brandName || brandName,
+      tagline: brandDna.brandIdentity?.tagline || '',
+      mission: brandDna.brandIdentity?.mission || '',
+      values: Array.isArray(brandDna.brandIdentity?.values)
+        ? brandDna.brandIdentity.values.join(', ')
+        : brandDna.brandIdentity?.values || '',
+      tone: brandDna.brandIdentity?.tone || '',
+      energy: brandDna.brandIdentity?.energy || '',
+      industry: brandDna.brandIdentity?.industry || '',
+      // Branding elements
+      logo: branding?.logo ? 'Brand has a logo (reference brand visual identity)' : '',
+      colors: branding?.colors ? {
+        primary: branding.colors.primary || '',
+        secondary: branding.colors.secondary || '',
+        accent: branding.colors.accent || '',
+        background: branding.colors.background || '',
+        textPrimary: branding.colors.textPrimary || '',
+        textSecondary: branding.colors.textSecondary || '',
+      } : null,
+      fonts: branding?.fonts ? branding.fonts.map(f => f.family).filter(Boolean) : [],
+      typography: branding?.typography ? {
+        primary: branding.typography.fontFamilies?.primary || '',
+        heading: branding.typography.fontFamilies?.heading || '',
+        code: branding.typography.fontFamilies?.code || '',
+      } : null,
+    };
+
+    // Build brand identity section for prompt
+    const buildBrandIdentitySection = () => {
+      const sections: string[] = [];
+      
+      sections.push(`BRAND IDENTITY (CRITICAL - USE THESE ELEMENTS IN THE IMAGE):`);
+      sections.push(`- Brand Name: ${brandContext.brandName}`);
+      
+      if (brandContext.tagline) {
+        sections.push(`- Tagline: ${brandContext.tagline}`);
+      }
+      if (brandContext.mission) {
+        sections.push(`- Mission: ${brandContext.mission}`);
+      }
+      if (brandContext.values) {
+        sections.push(`- Core Values: ${brandContext.values}`);
+      }
+      if (brandContext.tone) {
+        sections.push(`- Brand Tone: ${brandContext.tone}`);
+      }
+      if (brandContext.energy) {
+        sections.push(`- Brand Energy: ${brandContext.energy}`);
+      }
+      if (brandContext.industry) {
+        sections.push(`- Industry: ${brandContext.industry}`);
+      }
+      
+      // Brand colors - CRITICAL for visual consistency
+      if (brandContext.colors) {
+        const colorParts: string[] = [];
+        if (brandContext.colors.primary) colorParts.push(`Primary: ${brandContext.colors.primary}`);
+        if (brandContext.colors.secondary) colorParts.push(`Secondary: ${brandContext.colors.secondary}`);
+        if (brandContext.colors.accent) colorParts.push(`Accent: ${brandContext.colors.accent}`);
+        if (brandContext.colors.background) colorParts.push(`Background: ${brandContext.colors.background}`);
+        if (brandContext.colors.textPrimary) colorParts.push(`Text Primary: ${brandContext.colors.textPrimary}`);
+        if (brandContext.colors.textSecondary) colorParts.push(`Text Secondary: ${brandContext.colors.textSecondary}`);
+        
+        if (colorParts.length > 0) {
+          sections.push(`- Brand Colors: ${colorParts.join(', ')}`);
+          sections.push(`  CRITICAL: Use these exact brand colors in the image. The color palette is essential for brand recognition.`);
+        }
+      }
+      
+      // Typography/Fonts
+      const allFonts: string[] = [];
+      if (brandContext.typography?.primary) allFonts.push(`Primary: ${brandContext.typography.primary}`);
+      if (brandContext.typography?.heading) allFonts.push(`Heading: ${brandContext.typography.heading}`);
+      if (brandContext.typography?.code) allFonts.push(`Code: ${brandContext.typography.code}`);
+      if (brandContext.fonts.length > 0) {
+        allFonts.push(...brandContext.fonts.map(f => `Font: ${f}`));
+      }
+      
+      if (allFonts.length > 0) {
+        sections.push(`- Typography: ${allFonts.join(', ')}`);
+        sections.push(`  IMPORTANT: If text appears in the image, use typography that matches these brand fonts.`);
+      }
+      
+      // Logo
+      if (brandContext.logo) {
+        sections.push(`- Logo: ${brandContext.logo}`);
+        sections.push(`  IMPORTANT: Incorporate brand visual identity elements consistent with the brand logo.`);
+      }
+      
+      return sections.join('\n');
+    };
+    
+    const brandIdentitySection = buildBrandIdentitySection();
+    
+    let imagePrompt = '';
+    
+    if (refinementPrompt && existingImageBase64) {
+      // Generate new image with reference image
+      imagePrompt = `Generate a new image based on the user prompt and the reference image provided.
+
+POST TEXT:
+${postText}
+
+USER PROMPT:
+${refinementPrompt}
+
+REFERENCE IMAGE:
+Use the provided reference image as inspiration and visual style guide. Create a NEW image (not a modification of the reference) that incorporates elements, style, or composition from the reference image while following the user prompt above.
+
+${brandIdentitySection}
+
+${contentTheme ? `CONTENT THEME: ${contentTheme}\n` : ''}
+${primaryPurpose ? `PRIMARY PURPOSE: ${primaryPurpose}\n` : ''}
+${targetAudience ? `TARGET AUDIENCE: ${targetAudience}\n` : ''}
+
+CRITICAL REQUIREMENTS:
+- Generate a completely new image inspired by the reference image
+- The new image should incorporate visual elements, style, or composition from the reference while following the user prompt
+- Maintain strict adherence to the brand colors specified above
+- Use brand typography if text appears in the image
+- Ensure visual consistency with brand identity
+- Create an image that matches the user prompt while drawing inspiration from the reference image`;
+    } else {
+      // New image generation mode
+      imagePrompt = `Generate an image for this social media post.
+
+POST TEXT:
+${postText}
+
+${brandIdentitySection}
+
+${contentTheme ? `CONTENT THEME: ${contentTheme}\n` : ''}
+${primaryPurpose ? `PRIMARY PURPOSE: ${primaryPurpose}\n` : ''}
+${targetAudience ? `TARGET AUDIENCE: ${targetAudience}\n` : ''}
+
+CRITICAL REQUIREMENTS:
+- MUST use the exact brand colors specified above throughout the image
+- If text appears in the image, use the brand typography specified above
+- Ensure visual consistency with brand identity, logo, and overall brand aesthetic
+- The image must reflect the brand's tone (${brandContext.tone || 'professional'}) and energy (${brandContext.energy || 'dynamic'})
+- Create an engaging, brand-appropriate image that complements the post text
+- The image should be visually appealing, relevant to the content, and instantly recognizable as belonging to this brand
+- Generate a square image (1:1 aspect ratio) suitable for social media
+
+The brand colors, typography, and visual identity are non-negotiable - they define what makes this brand unique and must be prominently featured in the image.`;
+    }
+
+    // Generate image using Gemini 2.5 Flash Image
+    const model = vertexAI.getGenerativeModel({
+      model: IMAGE_MODEL,
+    });
+
+    // Prepare content parts for the request
+    // For Gemini 2.5 Flash Image, we can include both text and image inputs
+    const contentParts: Array<{ text: string } | { inlineData: { mimeType: string; data: string } }> = [
+      { text: imagePrompt }
+    ];
+
+    // If there's an existing image for refinement, include it
+    if (existingImageBase64 && existingImageMimeType) {
+      contentParts.push({
+        inlineData: {
+          mimeType: existingImageMimeType,
+          data: existingImageBase64,
+        },
+      });
+    }
+
+    // Generate image with Gemini 2.5 Flash Image
+    // The model automatically generates images when using gemini-2.5-flash-image
+    // Use rate limiter + retry with truncated exponential backoff as per Google's recommendations
+    const result = await imageGenerationLimiter.execute(async () => {
+      return await retryWithBackoff(async () => {
+        return await model.generateContent({
+          contents: [{
+            role: 'user',
+            parts: contentParts,
+          }],
+          generationConfig: {
+            temperature: 0.9,
+            topP: 0.95,
+            topK: 40,
+          },
+        });
+      }, {
+        maxRetries: 5, // Increased retries as per Google's recommendation
+        initialDelayMs: 2000, // Start with 2s delay
+        maxDelayMs: 30000, // Max 30s delay (truncated exponential backoff)
+        backoffMultiplier: 2, // Double delay on each retry
+        retryableErrors: (error: unknown) => {
+          if (error instanceof Error) {
+            const message = error.message.toLowerCase();
+            return (
+              message.includes('429') ||
+              message.includes('rate limit') ||
+              message.includes('resource exhausted') ||
+              message.includes('too many requests') ||
+              message.includes('quota exceeded')
+            );
+          }
+          return false;
+        }
+      });
+    });
+
+    const response = result.response;
+
+    // Extract image from response
+    // Gemini 2.5 Flash Image returns images in the parts array
+    let generatedImageBase64: string | null = null;
+    let imageMimeType = 'image/png'; // Default
+
+    for (const candidate of response.candidates || []) {
+      if (candidate.content?.parts) {
+        for (const part of candidate.content.parts) {
+          if (part.inlineData) {
+            generatedImageBase64 = part.inlineData.data;
+            imageMimeType = part.inlineData.mimeType || 'image/png';
+            break;
+          }
+        }
+      }
+      if (generatedImageBase64) break;
+    }
+
+    if (!generatedImageBase64) {
+      throw new Error('No image generated in Gemini API response');
+    }
+
+    // Calculate token usage and credits
+    const usageMetadata = response.usageMetadata;
+    const promptTokens = usageMetadata?.promptTokenCount || 0;
+    const outputTokens = usageMetadata?.candidatesTokenCount || 0;
+    const creditsUsed = calculateCreditsFromTokens(promptTokens, outputTokens);
+
+    // Deduct credits and record overage to Stripe (if userId available)
+    if (userId && creditsUsed > 0) {
+      try {
+        await recordAICreditUsage(userId, creditsUsed);
+      } catch (error) {
+        console.error('Error recording AI credit usage:', error);
+        // Don't fail the request if credit recording fails
+      }
+    }
+
+    // Return the generated image
+    return NextResponse.json({
+      success: true,
+      image: {
+        base64Data: generatedImageBase64,
+        mimeType: imageMimeType,
+      },
+      tokenUsage: {
+        creditsUsed,
+        promptTokens,
+        outputTokens,
+        totalTokens: promptTokens + outputTokens,
+      },
+    });
+
+  } catch (error) {
+    console.error('Error generating image:', error);
+    return NextResponse.json(
+      { 
+        error: 'Failed to generate image',
+        details: error instanceof Error ? error.message : 'Unknown error'
+      },
+      { status: 500 }
+    );
+  }
+}
+

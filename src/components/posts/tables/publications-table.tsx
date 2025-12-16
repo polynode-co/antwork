@@ -15,7 +15,9 @@ import {
   ArrowUpDown,
   Play,
   Filter,
-  Check
+  Check,
+  RotateCw,
+  ExternalLink
 } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -36,10 +38,13 @@ import {
   getPlatformDisplayName,
   getDateDisplay,
   isVideoUrl,
-  getPostPlatformAccounts
+  getPostPlatformAccounts,
+  getPublishedUrl
 } from '../shared/table-utils'
 import { canEditOrDeletePost, cn } from '@/lib/utils'
 import { MediaPreviewDialog } from '../dialogs/media-preview-dialog'
+import { useAuth } from '@/components/auth/auth-context'
+import { toast } from 'sonner'
 
 interface PublicationsTableProps {
   rows: PostPlatformRow[]
@@ -50,7 +55,7 @@ interface PublicationsTableProps {
   sortOrder: 'asc' | 'desc'
   onSortChange: (column: 'date' | 'status' | 'platform' | 'created') => void
   onPreviewClick: (row: PostPlatformRow & { platformAccounts?: Array<{ platform: string; account: SocialAccount | null }> }, e: React.MouseEvent) => void
-  onEditPost: (post: ScheduledPost) => void
+  onEditPost?: (post: ScheduledPost) => void
   onDeletePost: (post: ScheduledPost) => void
   postPlatformCounts: Map<string, number>
   postColorMap: Map<string, string>
@@ -160,6 +165,62 @@ export function PublicationsTable({
   onCampaignFilterChange
 }: PublicationsTableProps) {
   const [previewMedia, setPreviewMedia] = useState<{ urls: string[]; initialIndex: number } | null>(null)
+  const [isUnscheduling, setIsUnscheduling] = useState<string | null>(null)
+  const { user } = useAuth()
+
+  const handleUnschedule = async (e: React.MouseEvent, post: ScheduledPost) => {
+    e.stopPropagation()
+    if (!user?.uid) {
+      toast.error('You must be logged in to unschedule posts')
+      return
+    }
+
+    if (post.status !== 'scheduled') {
+      toast.error('Only scheduled posts can be unscheduled')
+      return
+    }
+
+    setIsUnscheduling(post.id)
+    try {
+      const response = await fetch('/api/posts/disapprove', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ postIds: [post.id], userId: user.uid })
+      })
+
+      const data = await response.json()
+      if (response.ok && data.success) {
+        toast.success('Post unscheduled successfully')
+        window.location.reload()
+      } else {
+        toast.error(data.error || 'Failed to unschedule post')
+      }
+    } catch (error) {
+      console.error('Error unscheduling post:', error)
+      toast.error('Failed to unschedule post')
+    } finally {
+      setIsUnscheduling(null)
+    }
+  }
+
+  const handleRetry = (e: React.MouseEvent, post: ScheduledPost) => {
+    e.stopPropagation()
+    if (onEditPost) {
+      onEditPost(post)
+    }
+  }
+
+  const handleViewPublished = (e: React.MouseEvent, post: ScheduledPost, platform: string, account: SocialAccount | null) => {
+    e.stopPropagation()
+    if (account) {
+      const publishedUrl = getPublishedUrl(post, platform, account)
+      if (publishedUrl) {
+        window.open(publishedUrl, '_blank')
+        return
+      }
+    }
+    toast.error('No published URL available for this post')
+  }
 
   const handleHeaderClick = (column: 'date' | 'status' | 'platform') => {
     onSortChange(column)
@@ -582,6 +643,67 @@ export function PublicationsTable({
                           <Eye className="h-4 w-4" />
                         </Button>
 
+                        {/* View Published Post - for published posts */}
+                        {row.platformStatus === 'success' && account && (
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-green-50 hover:text-green-600 rounded-md"
+                                onClick={(e) => handleViewPublished(e, post, row.platform, account)}
+                                title="View Published Post"
+                              >
+                                <ExternalLink className="h-4 w-4" />
+                              </Button>
+                            </TooltipTrigger>
+                            <TooltipContent>
+                              <p>View Published Post</p>
+                            </TooltipContent>
+                          </Tooltip>
+                        )}
+
+                        {/* Unschedule - for scheduled posts */}
+                        {post.status === 'scheduled' && (
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-orange-50 hover:text-orange-600 rounded-md disabled:opacity-30 disabled:cursor-not-allowed"
+                                onClick={(e) => handleUnschedule(e, post)}
+                                disabled={isUnscheduling === post.id}
+                                title="Unschedule Post"
+                              >
+                                <X className="h-4 w-4" />
+                              </Button>
+                            </TooltipTrigger>
+                            <TooltipContent>
+                              <p>{isUnscheduling === post.id ? 'Unscheduling...' : 'Unschedule Post'}</p>
+                            </TooltipContent>
+                          </Tooltip>
+                        )}
+
+                        {/* Retry - for failed posts */}
+                        {post.status === 'failed' && onEditPost && (
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-blue-50 hover:text-blue-600 rounded-md"
+                                onClick={(e) => handleRetry(e, post)}
+                                title="Retry/Edit Post"
+                              >
+                                <RotateCw className="h-4 w-4" />
+                              </Button>
+                            </TooltipTrigger>
+                            <TooltipContent>
+                              <p>Retry/Edit Post</p>
+                            </TooltipContent>
+                          </Tooltip>
+                        )}
+
                         {/* Edit Post */}
                         <Tooltip>
                           <TooltipTrigger asChild>
@@ -591,18 +713,18 @@ export function PublicationsTable({
                               className="h-8 w-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-purple-50 hover:text-purple-600 rounded-md disabled:opacity-30 disabled:cursor-not-allowed"
                               onClick={(e) => {
                                 e.stopPropagation()
-                                if (canEditOrDeletePost(post)) {
+                                if (canEditOrDeletePost(post) && onEditPost) {
                                   onEditPost(post)
                                 }
                               }}
                               disabled={!canEditOrDeletePost(post)}
-                              title={canEditOrDeletePost(post) ? "Edit Post" : "Cannot edit published or failed posts"}
+                              title={canEditOrDeletePost(post) ? "Edit Post" : "Cannot edit published posts"}
                             >
                               <Edit className="h-4 w-4" />
                             </Button>
                           </TooltipTrigger>
                           <TooltipContent>
-                            <p>{canEditOrDeletePost(post) ? "Edit Post" : "Cannot edit published or failed posts"}</p>
+                            <p>{canEditOrDeletePost(post) ? "Edit Post" : "Cannot edit published posts"}</p>
                           </TooltipContent>
                         </Tooltip>
 
@@ -620,13 +742,13 @@ export function PublicationsTable({
                                 }
                               }}
                               disabled={!canEditOrDeletePost(post)}
-                              title={canEditOrDeletePost(post) ? "Delete Post" : "Cannot delete published or failed posts"}
+                              title={canEditOrDeletePost(post) ? "Delete Post" : "Cannot delete published posts"}
                             >
                               <Trash2 className="h-4 w-4" />
                             </Button>
                           </TooltipTrigger>
                           <TooltipContent>
-                            <p>{canEditOrDeletePost(post) ? "Delete Post" : "Cannot delete published or failed posts"}</p>
+                            <p>{canEditOrDeletePost(post) ? "Delete Post" : "Cannot delete published posts"}</p>
                           </TooltipContent>
                         </Tooltip>
                       </div>

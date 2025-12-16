@@ -15,6 +15,7 @@ interface MobilePreviewProps {
   onThemeChange: (theme: 'light' | 'dark') => void
   isVisible: boolean
   onToggleVisibility: () => void
+  hideCollapseButton?: boolean
 }
 
 export function MobilePreview({
@@ -25,6 +26,7 @@ export function MobilePreview({
   onThemeChange,
   isVisible,
   onToggleVisibility,
+  hideCollapseButton = false,
 }: MobilePreviewProps) {
   // Check if there are any platforms selected and they correspond to active accounts
   const hasValidPlatforms = React.useMemo(() => {
@@ -159,17 +161,19 @@ export function MobilePreview({
         {isVisible && (
           <div className="hidden lg:block flex-shrink-0 sticky top-0 transition-all duration-300 ml-16">
             <div className="flex justify-end relative">
-              <div className="absolute -left-16 top-1/2 -translate-y-1/2 z-20">
-                <div className="relative h-10 w-10 rounded-full bg-white border border-gray-300 shadow-lg overflow-hidden">
-                  <button
-                    onClick={onToggleVisibility}
-                    className="w-full h-full hover:bg-gray-50 transition-colors flex items-center justify-center"
-                    aria-label="Hide preview"
-                  >
-                    <ChevronRight className="h-5 w-5 text-gray-500" />
-                  </button>
+              {!hideCollapseButton && (
+                <div className="absolute -left-16 top-1/2 -translate-y-1/2 z-20">
+                  <div className="relative h-10 w-10 rounded-full bg-white border border-gray-300 shadow-lg overflow-hidden">
+                    <button
+                      onClick={onToggleVisibility}
+                      className="w-full h-full hover:bg-gray-50 transition-colors flex items-center justify-center"
+                      aria-label="Hide preview"
+                    >
+                      <ChevronRight className="h-5 w-5 text-gray-500" />
+                    </button>
+                  </div>
                 </div>
-              </div>
+              )}
               {/* Phone frame wrapper with black screen */}
               <div className="relative w-[375px] h-[812px] bg-gray-900 rounded-[3rem] p-2 shadow-2xl">
                 {/* Phone bezel */}
@@ -248,7 +252,7 @@ export function MobilePreview({
             </div>
           </div>
         )}
-        {!isVisible && (
+        {!isVisible && !hideCollapseButton && (
           <div className="hidden lg:flex items-center justify-center fixed right-0 top-1/2 -translate-y-1/2 translate-x-1/2 z-20">
             <div className="relative h-10 w-10 rounded-full bg-white border border-gray-300 shadow-lg overflow-hidden">
               <button
@@ -294,17 +298,19 @@ export function MobilePreview({
       {isVisible && (
         <div className="hidden lg:block flex-shrink-0 sticky top-0 transition-all duration-300 ml-16">
           <div className="flex justify-end relative">
-            <div className="absolute -left-16 top-1/2 -translate-y-1/2 z-20">
-              <div className="relative h-10 w-10 rounded-full bg-white border border-gray-300 shadow-lg overflow-hidden">
-                <button
-                  onClick={onToggleVisibility}
-                  className="w-full h-full hover:bg-gray-50 transition-colors flex items-center justify-center"
-                  aria-label="Hide preview"
-                >
-                  <ChevronRight className="h-5 w-5 text-gray-500" />
-                </button>
+            {!hideCollapseButton && (
+              <div className="absolute -left-16 top-1/2 -translate-y-1/2 z-20">
+                <div className="relative h-10 w-10 rounded-full bg-white border border-gray-300 shadow-lg overflow-hidden">
+                  <button
+                    onClick={onToggleVisibility}
+                    className="w-full h-full hover:bg-gray-50 transition-colors flex items-center justify-center"
+                    aria-label="Hide preview"
+                  >
+                    <ChevronRight className="h-5 w-5 text-gray-500" />
+                  </button>
+                </div>
               </div>
-            </div>
+            )}
             <MobilePhoneFrame
               currentAccount={account}
               selectedAccounts={[]}
@@ -320,7 +326,7 @@ export function MobilePreview({
           </div>
         </div>
       )}
-      {!isVisible && (
+      {!isVisible && !hideCollapseButton && (
         <div className="hidden lg:flex items-center justify-center fixed right-0 top-1/2 -translate-y-1/2 translate-x-1/2 z-20">
           <div className="relative h-10 w-10 rounded-full bg-white border border-gray-300 shadow-lg overflow-hidden">
             <button

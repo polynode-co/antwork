@@ -35,6 +35,8 @@ interface UsageData {
     aiCredits: {
       current: number;
       limit: number;
+      overage?: number;
+      estimatedCharge?: number;
     };
     workspaces: {
       current: number;
@@ -311,14 +313,39 @@ export default function UsagePage() {
                   className="h-3"
                   indicatorClassName={getUsageColor(getUsagePercentage(usage.aiCredits.current, usage.aiCredits.limit))}
                 />
-                <div className="text-sm text-palette-navy/60">
-                  Used: {usage.aiCredits.current.toLocaleString()} credits this billing cycle
+                <div className="space-y-2">
+                  <div className="text-sm text-palette-navy/60">
+                    Used: {usage.aiCredits.current.toLocaleString()} credits this billing cycle
+                  </div>
+                  {usage.aiCredits.overage && usage.aiCredits.overage > 0 && (
+                    <div className="space-y-1">
+                      <div className="text-sm font-medium text-orange-600">
+                        Overage: {usage.aiCredits.overage.toLocaleString()} credits beyond your plan
+                      </div>
+                      {usage.aiCredits.estimatedCharge !== undefined && usage.aiCredits.estimatedCharge > 0 && (
+                        <div className="text-sm text-palette-navy/60">
+                          Estimated charge: €{usage.aiCredits.estimatedCharge.toFixed(2)} (€0.02 per credit)
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
                 {usage.aiCredits.current >= usage.aiCredits.limit && (
                   <Alert variant="destructive" className="mt-4">
                     <AlertCircle className="h-4 w-4" />
                     <AlertDescription>
-                      You&apos;ve used all your AI credits. Upgrade for more credits or wait for next billing cycle.
+                      {usage.aiCredits.overage && usage.aiCredits.overage > 0 ? (
+                        <>
+                          You&apos;ve exceeded your monthly allocation. Additional credits are being billed at €0.02 per credit.
+                          {usage.aiCredits.estimatedCharge !== undefined && usage.aiCredits.estimatedCharge > 0 && (
+                            <> Estimated charge this cycle: €{usage.aiCredits.estimatedCharge.toFixed(2)}.</>
+                          )}
+                        </>
+                      ) : (
+                        <>
+                          You&apos;ve used all your AI credits. Upgrade for more credits or wait for next billing cycle.
+                        </>
+                      )}
                     </AlertDescription>
                   </Alert>
                 )}
@@ -326,7 +353,7 @@ export default function UsagePage() {
                   <Alert className="mt-4 border-yellow-200 bg-yellow-50">
                     <AlertCircle className="h-4 w-4 text-yellow-600" />
                     <AlertDescription className="text-yellow-800">
-                      You&apos;re running low on AI credits. Consider upgrading your plan.
+                      You&apos;re running low on AI credits. Additional credits beyond your plan will be billed at €0.02 per credit.
                     </AlertDescription>
                   </Alert>
                 )}

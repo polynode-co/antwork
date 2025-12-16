@@ -48,12 +48,6 @@ export function PaymentGuard({ children }: PaymentGuardProps) {
       return;
     }
 
-    // Always allow access to brand-dna page (users may be completing onboarding flow)
-    const isBrandProfilePage = pathname?.match(/^\/workspace\/[^/]+\/brand-dna$/);
-    if (isBrandProfilePage) {
-      // Always allow access to brand profile page if payment is collected
-      return;
-    }
 
     // DEVELOPMENT MODE: Skip trial expiration check
     // In production, you would check subscription status here
@@ -80,12 +74,6 @@ export function PaymentGuard({ children }: PaymentGuardProps) {
     return <BrandedLoading message="Redirecting to onboarding..." size="sm" />;
   }
 
-  // Always allow access to brand-dna page (users may be completing onboarding flow)
-  const isBrandProfilePage = pathname?.match(/^\/workspace\/[^/]+\/brand-dna$/);
-  if (isBrandProfilePage) {
-    // Always allow access to brand profile page if payment is collected
-    return <>{children}</>;
-  }
 
   // DEVELOPMENT MODE: Skip trial expiration check
   // In production, you would check subscription status here

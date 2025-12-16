@@ -335,6 +335,13 @@ export default function CampaignPlanPage() {
   const autosaveTimeoutRef = React.useRef<NodeJS.Timeout | null>(null)
   const lastSavedStateRef = React.useRef<string>('')
   
+  // Refs for scrolling to sections
+  const scrollContainerRef = React.useRef<HTMLDivElement>(null)
+  const summaryRef = React.useRef<HTMLDivElement>(null)
+  const calendarRef = React.useRef<HTMLDivElement>(null)
+  const postsRef = React.useRef<HTMLDivElement>(null)
+  const postRefs = React.useRef<(HTMLDivElement | null)[]>([])
+  
   // Get campaign sidebar context
   const { setSidebarProps } = useCampaignSidebar()
   
@@ -446,7 +453,7 @@ export default function CampaignPlanPage() {
         setLoading(true)
         
         // Try to load existing plan
-        const response = await fetch(`/api/campaigns/${campaignId}/plan`)
+        const response = await fetch(`/api/ai/campaigns/${campaignId}/plan`)
         if (response.status === 403) {
           // Plan has been approved - block access
           setPlanApproved(true)
@@ -477,7 +484,14 @@ export default function CampaignPlanPage() {
                 ...post,
                 postStructure: Array.isArray(post.postStructure) ? post.postStructure[0] || '' : post.postStructure || '',
                 theme: Array.isArray(post.theme) ? post.theme[0] || '' : post.theme || '',
-                primaryPurpose: Array.isArray(post.primaryPurpose) ? post.primaryPurpose[0] || '' : post.primaryPurpose || '',
+                primaryPurpose: (() => {
+                  const purpose = Array.isArray(post.primaryPurpose) ? post.primaryPurpose[0] : post.primaryPurpose
+                  // Ensure purpose is always set - use first available purpose option as fallback
+                  if (!purpose || (typeof purpose === 'string' && purpose.trim() === '')) {
+                    return availablePurposes.length > 0 ? availablePurposes[0] : 'Educate'
+                  }
+                  return purpose
+                })(),
                 toneOfVoice: Array.isArray(post.toneOfVoice) ? post.toneOfVoice[0] || '' : post.toneOfVoice || '',
                 format: Array.isArray(post.format) ? post.format[0] || '' : post.format || '',
                 includeHashtags: typeof post.includeHashtags === 'boolean' ? post.includeHashtags : undefined,
@@ -547,7 +561,7 @@ export default function CampaignPlanPage() {
           setLoading(true)
           
           try {
-            const generateResponse = await fetch(`/api/campaigns/${campaignId}/plan`, {
+            const generateResponse = await fetch(`/api/ai/campaigns/${campaignId}/plan`, {
               method: 'POST',
               headers: {
                 'Content-Type': 'application/json',
@@ -582,7 +596,14 @@ export default function CampaignPlanPage() {
                   ...post,
                   postStructure: Array.isArray(post.postStructure) ? post.postStructure[0] || '' : post.postStructure || '',
                   theme: Array.isArray(post.theme) ? post.theme[0] || '' : post.theme || '',
-                  primaryPurpose: Array.isArray(post.primaryPurpose) ? post.primaryPurpose[0] || '' : post.primaryPurpose || '',
+                  primaryPurpose: (() => {
+                    const purpose = Array.isArray(post.primaryPurpose) ? post.primaryPurpose[0] : post.primaryPurpose
+                    // Ensure purpose is always set - use first available purpose option as fallback
+                    if (!purpose || (typeof purpose === 'string' && purpose.trim() === '')) {
+                      return availablePurposes.length > 0 ? availablePurposes[0] : 'Educate'
+                    }
+                    return purpose
+                  })(),
                   toneOfVoice: Array.isArray(post.toneOfVoice) ? post.toneOfVoice[0] || '' : post.toneOfVoice || '',
                   format: Array.isArray(post.format) ? post.format[0] || '' : post.format || '',
                   includeHashtags: typeof post.includeHashtags === 'boolean' ? post.includeHashtags : undefined,
@@ -686,7 +707,7 @@ export default function CampaignPlanPage() {
         postDecisionsObj[index.toString()] = decision
       })
       
-      const response = await fetch(`/api/campaigns/${campaignId}/plan`, {
+      const response = await fetch(`/api/ai/campaigns/${campaignId}/plan`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -882,7 +903,7 @@ export default function CampaignPlanPage() {
         postDecisionsObj[idx.toString()] = decision
       })
       
-      const response = await fetch(`/api/campaigns/${campaignId}/plan`, {
+      const response = await fetch(`/api/ai/campaigns/${campaignId}/plan`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -997,34 +1018,11 @@ export default function CampaignPlanPage() {
       .map((_, index) => index)
       .filter(index => !postDecisions.has(index))
 
-    // Remove all pending posts from the plan (discard them)
-    // Sort indices in descending order to avoid index shifting issues
-    const sortedIndices = [...pendingPosts].sort((a, b) => b - a)
-    
-    // Remove posts starting from the highest index
-    let updatedPosts = [...plan.posts]
-    sortedIndices.forEach(index => {
-      updatedPosts = updatedPosts.filter((_, i) => i !== index)
+    // Mark all pending posts as discarded (don't delete them)
+    const newDecisions = new Map(postDecisions)
+    pendingPosts.forEach(index => {
+      newDecisions.set(index, 'discard')
     })
-    
-    // Reindex decisions for remaining posts
-    const newDecisions = new Map<number, 'accept' | 'discard'>()
-    postDecisions.forEach((decision, oldIndex) => {
-      // Count how many discarded posts come before this index
-      const discardedBefore = sortedIndices.filter(idx => idx < oldIndex).length
-      const newIndex = oldIndex - discardedBefore
-      if (newIndex >= 0) {
-        newDecisions.set(newIndex, decision)
-      }
-    })
-    
-    const updatedPlan = {
-      ...plan,
-      posts: updatedPosts,
-      estimatedPosts: updatedPosts.length
-    }
-    
-    setPlan(updatedPlan)
     setPostDecisions(newDecisions)
     
     // Clear selected post if it was discarded
@@ -1032,8 +1030,11 @@ export default function CampaignPlanPage() {
       setSelectedPostIndex(null)
     }
     
-    toast.success(`Discarded ${pendingPosts.length} ${pendingPosts.length === 1 ? 'post' : 'posts'}`)
+    toast.success(`Marked ${pendingPosts.length} ${pendingPosts.length === 1 ? 'post' : 'posts'} as discarded`)
     setBulkActionDialog({ open: false, action: 'discard', count: 0 })
+    
+    // Redirect to summary view
+    setCurrentView('summary')
   }
 
   const handleClearAll = useCallback(() => {
@@ -1109,7 +1110,7 @@ export default function CampaignPlanPage() {
         }
       })
       
-      const response = await fetch(`/api/campaigns/${campaignId}/plan`, {
+      const response = await fetch(`/api/ai/campaigns/${campaignId}/plan`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -1470,17 +1471,13 @@ export default function CampaignPlanPage() {
       const errors: string[] = []
 
       // Create generation promises only for accepted posts
-      // Add staggered delays to avoid rate limiting when generating multiple posts
-      const generationPromises = acceptedPosts.map(async ({ planPost, index }) => {
+      // Use concurrency limit to avoid 429 Resource Exhausted errors
+      // Server-side rate limiting handles the actual API throttling, but we still limit client-side
+      // to avoid overwhelming the server with too many simultaneous requests
+      const MAX_CONCURRENCY = 1; // Process 1 post at a time (server handles rate limiting)
+      
+      const processPost = async ({ planPost, index }: { planPost: PlannedPost, index: number }) => {
         try {
-          // Stagger requests: add delay based on index to avoid thundering herd
-          // Delay increases with index: 0ms, 500ms, 1000ms, 1500ms, etc.
-          // This helps avoid hitting rate limits when generating many posts
-          if (index > 0) {
-            const delay = Math.min(index * 500, 5000); // Max 5 second delay
-            await new Promise(resolve => setTimeout(resolve, delay));
-          }
-
           // Log what we're sending for debugging
           console.log(`📤 Sending planPost ${index + 1}:`, {
             postStructure: planPost.postStructure,
@@ -1493,7 +1490,7 @@ export default function CampaignPlanPage() {
             scheduledFor: planPost.scheduledFor,
           })
           
-          const response = await fetch(`/api/campaigns/${campaignId}/generate-post`, {
+          const response = await fetch(`/api/ai/campaigns/${campaignId}/generate-post`, {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
@@ -1502,7 +1499,7 @@ export default function CampaignPlanPage() {
               userId: user.uid,
               workspaceId,
               planPost, // Pass single planned post with all its details
-              postIndex: index, // Pass index for rate limiting/staggering
+              postIndex: index, // Pass index for logging
             }),
           })
 
@@ -1526,10 +1523,35 @@ export default function CampaignPlanPage() {
           console.error(`Error generating post ${index + 1}:`, error)
           return { success: false, index, error }
         }
-      })
+      };
 
-      // Wait for all posts to be generated (in parallel)
-      await Promise.all(generationPromises)
+      // Helper for concurrency
+      const processWithConcurrency = async <T, R>(
+        items: T[],
+        concurrency: number,
+        fn: (item: T) => Promise<R>
+      ): Promise<R[]> => {
+        const executing = new Set<Promise<R>>();
+        const promises: Promise<R>[] = [];
+        
+        for (const item of items) {
+          const p = fn(item);
+          promises.push(p);
+          executing.add(p);
+          
+          const clean = () => executing.delete(p);
+          p.then(clean).catch(clean);
+          
+          if (executing.size >= concurrency) {
+            await Promise.race(executing);
+          }
+        }
+        
+        return Promise.all(promises);
+      };
+
+      // Execute with concurrency limit
+      await processWithConcurrency(acceptedPosts, MAX_CONCURRENCY, processPost);
       
       const successCount = progressRef.success
       const errorCount = progressRef.errors
@@ -1641,10 +1663,25 @@ export default function CampaignPlanPage() {
 
   // Handle sidebar post selection
   const handlePostSelect = React.useCallback((postId: string | null) => {
-    if (postId && postId.startsWith('planned-')) {
+    if (!postId) {
+      setSelectedPostIndex(null)
+      return
+    }
+    
+    if (postId.startsWith('planned-')) {
       const index = parseInt(postId.replace('planned-', ''))
+      console.log('Scrolling to post index:', index)
       setSelectedPostIndex(index)
       setCurrentView('post')
+      // Scroll to the specific post after a short delay to ensure DOM is ready
+      setTimeout(() => {
+        const element = postRefs.current[index]
+        console.log('Element found:', element ? 'yes' : 'no', 'for index:', index)
+        console.log('All refs:', postRefs.current.length)
+        if (element) {
+          element.scrollIntoView({ behavior: 'smooth', block: 'start' })
+        }
+      }, 150)
     } else {
       setSelectedPostIndex(null)
     }
@@ -1653,13 +1690,33 @@ export default function CampaignPlanPage() {
   const handleCalendarSelect = React.useCallback(() => {
     setSelectedPostIndex(null)
     setCurrentView('calendar')
+    // Scroll to calendar section
+    setTimeout(() => {
+      const element = calendarRef.current
+      if (element) {
+        element.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      }
+    }, 100)
   }, [])
 
   const handleViewChange = React.useCallback((view: 'summary' | 'calendar' | 'post') => {
     setCurrentView(view)
-    if (view !== 'post') {
-      setSelectedPostIndex(null)
-    }
+    setSelectedPostIndex(null)
+    // Scroll to the relevant section
+    setTimeout(() => {
+      let element: HTMLDivElement | null = null
+      if (view === 'summary') {
+        element = summaryRef.current
+      } else if (view === 'calendar') {
+        element = calendarRef.current
+      } else if (view === 'post') {
+        element = postsRef.current
+      }
+      
+      if (element) {
+        element.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      }
+    }, 100)
   }, [])
 
   // Update sidebar props whenever relevant state changes
@@ -1774,10 +1831,8 @@ export default function CampaignPlanPage() {
   }
 
   return (
-    <div className="flex-1 overflow-auto bg-white min-h-screen md:ml-[320px]">
-      {/* Main Content */}
-      <div className="flex-1 overflow-auto">
-        <div className="container mx-auto px-4 py-8 pb-32 max-w-7xl">
+    <div ref={scrollContainerRef} className="flex-1 h-full overflow-y-auto bg-white md:ml-[20rem]">
+      <div className="px-16 xl:px-20 2xl:px-24 py-8 pb-32">
           {/* Header */}
           <div className="mb-6">
             <div className="flex items-center justify-between">
@@ -1788,231 +1843,227 @@ export default function CampaignPlanPage() {
             </div>
           </div>
 
-          {/* Render different views based on currentView */}
-          {currentView === 'summary' && (
-            <div className="space-y-6">
-              {/* Total Posts Card */}
-              <Card className="bg-white border border-gray-300">
-                <CardContent className="p-6">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-sm text-gray-600 mb-1">Total Posts</p>
-                      <p className="text-3xl font-bold text-palette-navy">{plan.posts.length}</p>
-                      {totalPublications > 0 && (
-                        <p className="text-xs text-gray-500 mt-1">Total Publications: {totalPublications}</p>
-                      )}
-                    </div>
-                    <div className="p-3 bg-blue-100 rounded-lg">
-                      <FileText className="h-6 w-6 text-blue-600" />
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-
-              {/* Campaign Description */}
-              <Card className="border-0 shadow-none">
-                <CardHeader className="pb-2">
-                  <CardTitle className="flex items-center gap-2 text-lg">
-                    <Sparkles className="h-5 w-5 text-yellow-500" />
-                    Campaign Description
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="pt-0">
-                  <Textarea
-                    value={plan.description}
-                    onChange={(e) => setPlan({ ...plan, description: e.target.value })}
-                    className="min-h-[120px] text-sm leading-relaxed resize-none border-gray-200 bg-white/60 focus:border-palette-gold focus:ring-palette-gold/20"
-                    placeholder="Describe your campaign and approach..."
-                  />
-                </CardContent>
-              </Card>
-
-              {/* Post Typology Summary */}
+          {/* Summary Section */}
+          <div ref={summaryRef} className="space-y-6">
+              {/* Scorecards Section */}
               <div>
-                <div className="pb-3 mb-4">
-                  <h2 className="flex items-center gap-2 text-lg font-bold text-palette-navy">
-                    <Layout className="h-5 w-5 text-palette-navy" />
-                    Post Typology Summary
-                  </h2>
-                </div>
-                <div>
-                  {(() => {
-                    // Calculate typology summaries
-                    const structureCounts: Record<string, number> = {}
-                    const themeCounts: Record<string, number> = {}
-                    const purposeCounts: Record<string, number> = {}
-                    const toneCounts: Record<string, number> = {}
-                    const platformCounts: Record<string, number> = {}
-                    const formatCounts: Record<string, number> = {}
+                {(() => {
+                  // Calculate typology summaries
+                  const structureCounts: Record<string, number> = {}
+                  const themeCounts: Record<string, number> = {}
+                  const purposeCounts: Record<string, number> = {}
+                  const toneCounts: Record<string, number> = {}
+                  const platformCounts: Record<string, number> = {}
+                  const formatCounts: Record<string, number> = {}
+                  
+                  plan.posts.forEach(post => {
+                    // Count structures
+                    const structure = Array.isArray(post.postStructure) ? post.postStructure[0] : post.postStructure || 'Unknown'
+                    structureCounts[structure] = (structureCounts[structure] || 0) + 1
                     
-                    plan.posts.forEach(post => {
-                      // Count structures
-                      const structure = Array.isArray(post.postStructure) ? post.postStructure[0] : post.postStructure || 'Unknown'
-                      structureCounts[structure] = (structureCounts[structure] || 0) + 1
-                      
-                      // Count themes
-                      const theme = Array.isArray(post.theme) ? post.theme[0] : post.theme || 'Unknown'
-                      themeCounts[theme] = (themeCounts[theme] || 0) + 1
-                      
-                      // Count purposes
-                      const purpose = Array.isArray(post.primaryPurpose) ? post.primaryPurpose[0] : post.primaryPurpose || 'Unknown'
-                      purposeCounts[purpose] = (purposeCounts[purpose] || 0) + 1
-                      
-                      // Count tones
-                      const tone = Array.isArray(post.toneOfVoice) ? post.toneOfVoice[0] : post.toneOfVoice || 'Unknown'
-                      toneCounts[tone] = (toneCounts[tone] || 0) + 1
-                      
-                      // Count formats
-                      const format = Array.isArray(post.format) ? post.format[0] : post.format || 'Text-only'
-                      formatCounts[format] = (formatCounts[format] || 0) + 1
-                      
-                      // Count platforms
-                      // Handle both account IDs and platform names for backward compatibility
-                      if (Array.isArray(post.platforms)) {
-                        post.platforms.forEach(platformOrId => {
-                          // Check if it's an account ID by looking it up in socialAccounts
-                          const account = socialAccounts.find(acc => acc.id === platformOrId)
-                          const platform = account ? account.platform : platformOrId
-                          platformCounts[platform] = (platformCounts[platform] || 0) + 1
-                        })
-                      }
-                    })
+                    // Count themes
+                    const theme = Array.isArray(post.theme) ? post.theme[0] : post.theme || 'Unknown'
+                    themeCounts[theme] = (themeCounts[theme] || 0) + 1
                     
-                    return (
-                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                    // Count purposes
+                    const purpose = Array.isArray(post.primaryPurpose) ? post.primaryPurpose[0] : post.primaryPurpose || 'Unknown'
+                    purposeCounts[purpose] = (purposeCounts[purpose] || 0) + 1
+                    
+                    // Count tones
+                    const tone = Array.isArray(post.toneOfVoice) ? post.toneOfVoice[0] : post.toneOfVoice || 'Unknown'
+                    toneCounts[tone] = (toneCounts[tone] || 0) + 1
+                    
+                    // Count formats
+                    const format = Array.isArray(post.format) ? post.format[0] : post.format || 'Text-only'
+                    formatCounts[format] = (formatCounts[format] || 0) + 1
+                    
+                    // Count platforms
+                    // Handle both account IDs and platform names for backward compatibility
+                    if (Array.isArray(post.platforms)) {
+                      post.platforms.forEach(platformOrId => {
+                        // Check if it's an account ID by looking it up in socialAccounts
+                        const account = socialAccounts.find(acc => acc.id === platformOrId)
+                        const platform = account ? account.platform : platformOrId
+                        platformCounts[platform] = (platformCounts[platform] || 0) + 1
+                      })
+                    }
+                  })
+                  
+                  return (
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
                       {/* Structure Summary */}
-                      <div className="p-4 rounded-lg bg-white border border-gray-300">
-                        <div className="flex items-center gap-2 mb-3">
-                          <Layout className="h-4 w-4 text-palette-navy" />
-                          <h4 className="text-sm font-bold text-palette-navy">Structure</h4>
-                        </div>
-                        <div className="flex flex-wrap gap-2">
-                          {Object.entries(structureCounts).map(([structure, count]) => (
-                            <span
-                              key={structure}
-                              className="px-3 py-1.5 bg-gray-50 text-gray-800 rounded-lg text-xs font-semibold border border-gray-300 shadow-sm hover:shadow-md transition-shadow"
-                            >
-                              {structure} <span className="font-bold text-palette-navy">({count})</span>
-                            </span>
-                          ))}
-                        </div>
-                      </div>
+                      <Card className="bg-white border border-gray-300">
+                        <CardContent className="p-6">
+                          <div className="flex items-start justify-between mb-3">
+                            <p className="text-sm font-semibold text-gray-700">Structure</p>
+                            <div className="p-3 bg-purple-100 rounded-lg">
+                              <Layout className="h-5 w-5 text-purple-600" />
+                            </div>
+                          </div>
+                          <div className="space-y-2">
+                            {Object.entries(structureCounts).map(([structure, count]) => (
+                              <div key={structure} className="flex items-center justify-between text-sm">
+                                <span className="text-gray-700 truncate">{structure}</span>
+                                <span className="font-bold text-palette-navy ml-2">{count}</span>
+                              </div>
+                            ))}
+                          </div>
+                        </CardContent>
+                      </Card>
                       
                       {/* Theme Summary */}
-                      <div className="p-4 rounded-lg bg-white border border-gray-300">
-                        <div className="flex items-center gap-2 mb-3">
-                          <Palette className="h-4 w-4 text-palette-navy" />
-                          <h4 className="text-sm font-bold text-palette-navy">Theme</h4>
-                        </div>
-                        <div className="flex flex-wrap gap-2">
-                          {Object.entries(themeCounts).map(([theme, count]) => (
-                            <span
-                              key={theme}
-                              className="px-3 py-1.5 bg-gray-50 text-gray-800 rounded-lg text-xs font-semibold border border-gray-300 shadow-sm hover:shadow-md transition-shadow"
-                            >
-                              {theme} <span className="font-bold text-palette-navy">({count})</span>
-                            </span>
-                          ))}
-                        </div>
-                      </div>
+                      <Card className="bg-white border border-gray-300">
+                        <CardContent className="p-6">
+                          <div className="flex items-start justify-between mb-3">
+                            <p className="text-sm font-semibold text-gray-700">Theme</p>
+                            <div className="p-3 bg-pink-100 rounded-lg">
+                              <Palette className="h-5 w-5 text-pink-600" />
+                            </div>
+                          </div>
+                          <div className="space-y-2">
+                            {Object.entries(themeCounts).map(([theme, count]) => (
+                              <div key={theme} className="flex items-center justify-between text-sm">
+                                <span className="text-gray-700 truncate">{theme}</span>
+                                <span className="font-bold text-palette-navy ml-2">{count}</span>
+                              </div>
+                            ))}
+                          </div>
+                        </CardContent>
+                      </Card>
                       
                       {/* Purpose Summary */}
-                      <div className="p-4 rounded-lg bg-white border border-gray-300">
-                        <div className="flex items-center gap-2 mb-3">
-                          <Target className="h-4 w-4 text-palette-navy" />
-                          <h4 className="text-sm font-bold text-palette-navy">Purpose</h4>
-                        </div>
-                        <div className="flex flex-wrap gap-2">
-                          {Object.entries(purposeCounts).map(([purpose, count]) => (
-                            <span
-                              key={purpose}
-                              className="px-3 py-1.5 bg-gray-50 text-gray-800 rounded-lg text-xs font-semibold border border-gray-300 shadow-sm hover:shadow-md transition-shadow"
-                            >
-                              {purpose} <span className="font-bold text-palette-navy">({count})</span>
-                            </span>
-                          ))}
-                        </div>
-                      </div>
+                      <Card className="bg-white border border-gray-300">
+                        <CardContent className="p-6">
+                          <div className="flex items-start justify-between mb-3">
+                            <p className="text-sm font-semibold text-gray-700">Purpose</p>
+                            <div className="p-3 bg-green-100 rounded-lg">
+                              <Target className="h-5 w-5 text-green-600" />
+                            </div>
+                          </div>
+                          <div className="space-y-2">
+                            {Object.entries(purposeCounts).map(([purpose, count]) => (
+                              <div key={purpose} className="flex items-center justify-between text-sm">
+                                <span className="text-gray-700 truncate">{purpose}</span>
+                                <span className="font-bold text-palette-navy ml-2">{count}</span>
+                              </div>
+                            ))}
+                          </div>
+                        </CardContent>
+                      </Card>
                       
                       {/* Tone Summary */}
-                      <div className="p-4 rounded-lg bg-white border border-gray-300">
-                        <div className="flex items-center gap-2 mb-3">
-                          <MessageSquare className="h-4 w-4 text-palette-navy" />
-                          <h4 className="text-sm font-bold text-palette-navy">Tone</h4>
-                        </div>
-                        <div className="flex flex-wrap gap-2">
-                          {Object.entries(toneCounts).map(([tone, count]) => (
-                            <span
-                              key={tone}
-                              className="px-3 py-1.5 bg-gray-50 text-gray-800 rounded-lg text-xs font-semibold border border-gray-300 shadow-sm hover:shadow-md transition-shadow"
-                            >
-                              {tone} <span className="font-bold text-palette-navy">({count})</span>
-                            </span>
-                          ))}
-                        </div>
-                      </div>
+                      <Card className="bg-white border border-gray-300">
+                        <CardContent className="p-6">
+                          <div className="flex items-start justify-between mb-3">
+                            <p className="text-sm font-semibold text-gray-700">Tone</p>
+                            <div className="p-3 bg-orange-100 rounded-lg">
+                              <MessageSquare className="h-5 w-5 text-orange-600" />
+                            </div>
+                          </div>
+                          <div className="space-y-2">
+                            {Object.entries(toneCounts).map(([tone, count]) => (
+                              <div key={tone} className="flex items-center justify-between text-sm">
+                                <span className="text-gray-700 truncate">{tone}</span>
+                                <span className="font-bold text-palette-navy ml-2">{count}</span>
+                              </div>
+                            ))}
+                          </div>
+                        </CardContent>
+                      </Card>
                       
                       {/* Platform Summary */}
-                      <div className="p-4 rounded-lg bg-white border border-gray-300">
-                        <div className="flex items-center gap-2 mb-3">
-                          <Target className="h-4 w-4 text-palette-navy" />
-                          <h4 className="text-sm font-bold text-palette-navy">Platforms</h4>
-                        </div>
-                        <div className="flex flex-wrap gap-2">
-                          {Object.entries(platformCounts).map(([platform, count]) => {
-                            const platformLabel = PLATFORM_OPTIONS.find(p => p.value === platform)?.label || platform
-                            return (
-                              <span
-                                key={platform}
-                                className="px-3 py-1.5 bg-gray-50 text-gray-800 rounded-lg text-xs font-semibold border border-gray-300 shadow-sm hover:shadow-md transition-shadow"
-                              >
-                                {platformLabel} <span className="font-bold text-palette-navy">({count})</span>
-                              </span>
-                            )
-                          })}
-                        </div>
-                      </div>
+                      <Card className="bg-white border border-gray-300">
+                        <CardContent className="p-6">
+                          <div className="flex items-start justify-between mb-3">
+                            <p className="text-sm font-semibold text-gray-700">Platforms</p>
+                            <div className="p-3 bg-cyan-100 rounded-lg">
+                              <Users className="h-5 w-5 text-cyan-600" />
+                            </div>
+                          </div>
+                          <div className="space-y-2">
+                            {Object.entries(platformCounts).map(([platform, count]) => {
+                              const platformLabel = PLATFORM_OPTIONS.find(p => p.value === platform)?.label || platform
+                              return (
+                                <div key={platform} className="flex items-center justify-between text-sm">
+                                  <span className="text-gray-700 truncate">{platformLabel}</span>
+                                  <span className="font-bold text-palette-navy ml-2">{count}</span>
+                                </div>
+                              )
+                            })}
+                          </div>
+                        </CardContent>
+                      </Card>
                       
                       {/* Format Summary */}
-                      <div className="p-4 rounded-lg bg-white border border-gray-300">
-                        <div className="flex items-center gap-2 mb-3">
-                          <FileText className="h-4 w-4 text-palette-navy" />
-                          <h4 className="text-sm font-bold text-palette-navy">Format</h4>
-                        </div>
-                        <div className="flex flex-wrap gap-2">
-                          {Object.entries(formatCounts).map(([format, count]) => (
-                            <span
-                              key={format}
-                              className="px-3 py-1.5 bg-gray-50 text-gray-800 rounded-lg text-xs font-semibold border border-gray-300 shadow-sm hover:shadow-md transition-shadow"
-                            >
-                              {format} <span className="font-bold text-palette-navy">({count})</span>
-                            </span>
-                          ))}
-                        </div>
-                      </div>
+                      <Card className="bg-white border border-gray-300">
+                        <CardContent className="p-6">
+                          <div className="flex items-start justify-between mb-3">
+                            <p className="text-sm font-semibold text-gray-700">Format</p>
+                            <div className="p-3 bg-amber-100 rounded-lg">
+                              <FileText className="h-5 w-5 text-amber-600" />
+                            </div>
+                          </div>
+                          <div className="space-y-2">
+                            {Object.entries(formatCounts).map(([format, count]) => (
+                              <div key={format} className="flex items-center justify-between text-sm">
+                                <span className="text-gray-700 truncate">{format}</span>
+                                <span className="font-bold text-palette-navy ml-2">{count}</span>
+                              </div>
+                            ))}
+                          </div>
+                        </CardContent>
+                      </Card>
                     </div>
-                    )
-                  })()}
-                </div>
+                  )
+                })()}
+              </div>
+
+              {/* Campaign Description */}
+              <div className="mt-6">
+                <Card className="bg-white border-0 shadow-none">
+                  <CardHeader className="pb-3 px-0">
+                    <CardTitle className="flex items-center gap-2 text-lg font-semibold text-gray-700">
+                      <Sparkles className="h-5 w-5 text-yellow-500" />
+                      Campaign Description
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="pt-0 px-0 pb-6">
+                    <Textarea
+                      value={plan.description}
+                      onChange={(e) => setPlan({ ...plan, description: e.target.value })}
+                      className="w-full min-h-[120px] text-sm leading-relaxed resize-none border border-gray-300 bg-gray-100 focus:border-palette-gold focus:ring-palette-gold/20 focus:bg-gray-50 rounded-lg"
+                      placeholder="Describe your campaign and approach..."
+                    />
+                  </CardContent>
+                </Card>
               </div>
             </div>
-          )}
 
           {/* Calendar View */}
-          {currentView === 'calendar' && (
-            <div className="space-y-6">
-              <ScheduleOverviewCalendar
-                posts={scheduledPosts.filter(p => p.workspaceId === workspaceId && p.campaignId !== campaignId)}
-                plannedPosts={plan.posts.filter((_, index) => postDecisions.get(index) === 'accept')}
-                campaigns={campaigns.filter(c => c.workspaceId === workspaceId)}
-                campaignId={campaignId}
-                className="mt-6"
-              />
+          <div ref={calendarRef} className="space-y-6 mt-8">
+            <div className="pb-3">
+              <h2 className="flex items-center gap-2 text-lg font-bold text-palette-navy">
+                <Calendar className="h-5 w-5 text-palette-navy" />
+                Calendar Overview
+              </h2>
             </div>
-          )}
+            <ScheduleOverviewCalendar
+              posts={scheduledPosts.filter(p => p.workspaceId === workspaceId && p.campaignId !== campaignId)}
+              plannedPosts={plan.posts.filter((_, index) => postDecisions.get(index) === 'accept')}
+              campaigns={campaigns.filter(c => c.workspaceId === workspaceId)}
+              campaignId={campaignId}
+              className=""
+            />
+          </div>
 
-          {/* Individual Post View */}
-          {currentView === 'post' && (
+          {/* Posts Section */}
+          <div ref={postsRef} className="space-y-6 mt-8">
+            <div className="pb-3">
+              <h2 className="flex items-center gap-2 text-lg font-bold text-palette-navy">
+                <FileText className="h-5 w-5 text-palette-navy" />
+                Posts ({plan.posts.length})
+              </h2>
+            </div>
             <div className="space-y-6">
               {plan.posts.map((post, index) => {
                 const isAccepted = postDecisions.get(index) === 'accept'
@@ -2020,7 +2071,14 @@ export default function CampaignPlanPage() {
                 const isBlocked = isAccepted || isDiscarded
 
                 return (
-                  <Card key={index} className={`border-2 ${isAccepted ? 'border-green-200 bg-green-50' : isDiscarded ? 'border-red-200 bg-red-50' : 'border-gray-200 bg-gradient-to-br from-white to-gray-50/50'} shadow-md hover:shadow-lg transition-all duration-200 ${isBlocked ? '' : 'hover:border-palette-gold/30'} relative`}>
+                  <Card 
+                    key={index} 
+                    ref={el => {
+                      if (el) {
+                        postRefs.current[index] = el
+                      }
+                    }}
+                    className={`border-2 ${isAccepted ? 'border-green-200 bg-green-50' : isDiscarded ? 'border-red-200 bg-red-50' : 'border-gray-200 bg-gradient-to-br from-white to-gray-50/50'} shadow-md hover:shadow-lg transition-all duration-200 ${isBlocked ? '' : 'hover:border-palette-gold/30'} relative`}>
                     {/* Post Number Badge */}
                     <div className="absolute -top-3 -left-3 bg-palette-gold text-palette-navy rounded-full min-w-[2rem] h-8 px-2 flex items-center justify-center font-bold text-sm shadow-md border-2 border-white z-10">
                       {index + 1}
@@ -2495,10 +2553,9 @@ export default function CampaignPlanPage() {
                 )
               })}
             </div>
-          )}
+          </div>
 
-
-      {/* Fixed Action Button */}
+          {/* Fixed Action Button */}
       {areAllPostsResolved() && hasAcceptedPosts() && (
         <FixedActionButton
           onClick={approveAndGenerate}
@@ -2561,7 +2618,6 @@ export default function CampaignPlanPage() {
         action={bulkActionDialog.action}
         count={bulkActionDialog.count}
       />
-      </div>
     </div>
   )
 }

@@ -1,7 +1,7 @@
 'use client'
 
 import React from 'react'
-import { FileText, Loader2 } from 'lucide-react'
+import { FileText, Loader2, Target, Layout, Palette, MessageSquare, Users } from 'lucide-react'
 import { toast } from 'sonner'
 import { Card, CardContent } from '@/components/ui/card'
 import { ScheduledPost, Campaign, SocialAccount } from '@/types/database'
@@ -9,15 +9,13 @@ import { PostPreviewDialog } from '@/components/posts/previews/post-preview-dial
 import { MediaFile } from '@/components/ui/media-upload'
 import { MediaSelectionDialog } from '@/components/forms/posts/media-selection-dialog'
 import { MediaPreviewDialog } from '@/components/posts/dialogs/media-preview-dialog'
-import { PlatformSelector } from './compose/platform-selector'
 import { PostContentEditor } from './compose/post-content-editor'
 import { MediaCarousel } from './compose/media-carousel'
 import { RefineSection } from './compose/refine-section'
-import { ComposeActions } from './compose/compose-actions'
-import { ValidationBar } from './compose/validation-bar'
-import { MobilePreview } from '@/components/posts/previews/mobile-preview'
+import { ComposeSidebar } from './compose/compose-sidebar'
 import { DraftSelectionDialog } from './compose/draft-selection-dialog'
 import { TextSuggestionsView } from './compose/text-suggestions-view'
+import { ValidationBar } from './compose/validation-bar'
 import { 
   getPlatformSpecs,
   getRequiredMediaTypes,
@@ -70,6 +68,14 @@ interface ComposeCanvasProps {
   onPublishModeChange?: (mode: 'now' | 'schedule') => void
   onScheduledDateChange?: (date: string) => void
   onScheduledTimeChange?: (time: string) => void
+  composeMode?: 'reels-shorts' | 'posts'
+  onComposeModeChange?: (mode: 'reels-shorts' | 'posts') => void
+  // Review mode props
+  reviewDecision?: 'approve' | 'draft' | 'discard' | null
+  onApprove?: () => void
+  onMarkAsDraft?: () => void
+  onDiscard?: () => void
+  onClearDecision?: () => void
 }
 
 export function ComposeCanvas({
@@ -112,6 +118,14 @@ export function ComposeCanvas({
   onPublishModeChange,
   onScheduledDateChange,
   onScheduledTimeChange,
+  composeMode,
+  onComposeModeChange,
+  // Review mode props
+  reviewDecision,
+  onApprove,
+  onMarkAsDraft,
+  onDiscard,
+  onClearDecision,
 }: ComposeCanvasProps) {
   // Use draftPost if provided, otherwise use selectedPostId to find post
   const post = draftPost || (selectedPostId ? reviewPosts.find(p => p.id === selectedPostId) : null)
@@ -142,7 +156,6 @@ export function ComposeCanvas({
   const [editContent, setEditContent] = React.useState(displayPost?.content?.text || '')
   const [editDate, setEditDate] = React.useState(displayPost ? displayPost.scheduledFor.toISOString().split('T')[0] : '')
   const [editTime, setEditTime] = React.useState(displayPost ? `${displayPost.scheduledFor.getHours().toString().padStart(2, '0')}:${displayPost.scheduledFor.getMinutes().toString().padStart(2, '0')}` : '09:00')
-  const [previewVisible, setPreviewVisible] = React.useState(true)
   const [previewTheme, setPreviewTheme] = React.useState<'light' | 'dark'>('light')
   const [selectedPostForPreview, setSelectedPostForPreview] = React.useState<ScheduledPost | null>(null)
   const [selectedPlatformForView, setSelectedPlatformForView] = React.useState<Map<string, string>>(new Map())
@@ -176,7 +189,7 @@ export function ComposeCanvas({
   const [isGeneratingAI, setIsGeneratingAI] = React.useState<Map<string, boolean>>(new Map())
   const [selectedImageForRefinement, setSelectedImageForRefinement] = React.useState<Map<string, { original: string, refined?: string }>>(new Map()) // Post ID -> { original image URL, optional refined image URL }
   const [textSuggestions, setTextSuggestions] = React.useState<Map<string, TextSuggestions>>(new Map()) // Post ID -> text suggestions with diff chunks
-  const [hasValidationErrors, setHasValidationErrors] = React.useState(false)
+  const [isContentValid, setIsContentValid] = React.useState(true)
 
   // Helper function to check if image media is present
   const hasImageMedia = React.useCallback((keptUrls: string[], newFiles: MediaFile[]): boolean => {
@@ -304,14 +317,9 @@ export function ComposeCanvas({
       }
     }
 
-    // Instagram requires image OR video (both types are marked as required, meaning either is acceptable)
+    // Instagram is always selectable - validation bar will warn if media is missing
     if (platform === 'instagram') {
-      if (!hasImage && !hasVideo) {
-        return {
-          canSelect: false,
-          reason: `${specs.displayName} requires an image or video to be attached`
-        }
-      }
+      return { canSelect: true }
     }
 
     // TikTok requires video only
@@ -696,10 +704,26 @@ export function ComposeCanvas({
           existingContentLength: postText.length
         })
         
+        // Get Firebase auth token
+        if (!user?.uid) {
+          throw new Error('Not authenticated');
+        }
+        
+        const { getAuth } = await import('firebase/auth');
+        const auth = getAuth();
+        const token = await auth.currentUser?.getIdToken();
+
+        if (!token) {
+          throw new Error('Not authenticated');
+        }
+
         // Always pass as refinement - use existingContent (even if empty) and refinementPrompt
-        const response = await fetch('/api/posts/generate', {
+        const response = await fetch('/api/ai/generate-text', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`,
+          },
           body: JSON.stringify({
             workspaceId,
             brandName,
@@ -709,6 +733,7 @@ export function ComposeCanvas({
             },
             existingContent: postText || '', // Always pass, even if empty
             refinementPrompt: prompt || 'Create engaging social media content', // Always pass prompt
+            userPrompt: prompt, // User prompt takes highest priority
             format: ['Text-only'],
             mediaUrls: uniqueMediaUrls.length > 0 ? uniqueMediaUrls : undefined,
           }),
@@ -727,50 +752,49 @@ export function ComposeCanvas({
         }
       }
 
-      // Refine image - only when in image refinement mode and an image is selected
+      // Generate image - works with or without a reference image
       if (refineImage) {
         const imageSelection = selectedImageForRefinement.get(postId)
         const selectedImageUrl = imageSelection?.original
-
-        if (!selectedImageUrl) {
-          toast.error('Please select an image to refine')
-          setIsGeneratingAI(prev => {
-            const newMap = new Map(prev)
-            newMap.set(postId, false)
-            return newMap
-          })
-          return
-        }
+        const hasReferenceImage = !!selectedImageUrl
 
         try {
           let existingImageBase64: string | undefined
           let existingImageMimeType = 'image/png'
 
-          try {
-            existingImageBase64 = await imageUrlToBase64(selectedImageUrl)
-            if (selectedImageUrl.includes('.jpg') || selectedImageUrl.includes('.jpeg')) {
-              existingImageMimeType = 'image/jpeg'
-            } else if (selectedImageUrl.includes('.png')) {
-              existingImageMimeType = 'image/png'
-            } else if (selectedImageUrl.includes('.webp')) {
-              existingImageMimeType = 'image/webp'
+          // Only convert image to base64 if one is explicitly selected (for reference-based generation)
+          if (hasReferenceImage) {
+            try {
+              existingImageBase64 = await imageUrlToBase64(selectedImageUrl)
+              if (selectedImageUrl.includes('.jpg') || selectedImageUrl.includes('.jpeg')) {
+                existingImageMimeType = 'image/jpeg'
+              } else if (selectedImageUrl.includes('.png')) {
+                existingImageMimeType = 'image/png'
+              } else if (selectedImageUrl.includes('.webp')) {
+                existingImageMimeType = 'image/webp'
+              }
+            } catch (error) {
+              console.error('Error converting image to base64:', error)
+              toast.error(`Failed to process reference image: ${error instanceof Error ? error.message : 'Unknown error'}. Generating new image without reference instead.`)
+              // Continue without existing image - will generate new image based only on prompt
             }
-          } catch (error) {
-            console.error('Error converting image to base64:', error)
-            toast.error(`Failed to process existing image: ${error instanceof Error ? error.message : 'Unknown error'}. Refining without image reference.`)
           }
 
-          // When refining image, pass minimal postText (API requires it) but use only the prompt for refinement
-          const imageResponse = await fetch('/api/posts/generate-image', {
+          // Generate image based on user prompt
+          // If reference image is selected: generate new image based on prompt + reference image
+          // If no reference image: generate new image based only on prompt
+          const imageResponse = await fetch('/api/ai/generate-image', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
               workspaceId,
               brandName,
-              postText: postText || 'Image refinement', // API requires postText, use existing or placeholder
-              refinementPrompt: prompt, // Only use the prompt for image refinement
-              existingImageBase64,
-              existingImageMimeType,
+              // Use postText if available, otherwise use prompt
+              postText: postText || prompt || 'Generate an image',
+              // Only include refinementPrompt and existingImageBase64 if a reference image is selected
+              refinementPrompt: hasReferenceImage && existingImageBase64 ? prompt : undefined,
+              existingImageBase64: hasReferenceImage && existingImageBase64 ? existingImageBase64 : undefined,
+              existingImageMimeType: hasReferenceImage && existingImageBase64 ? existingImageMimeType : undefined,
             }),
           })
 
@@ -786,42 +810,67 @@ export function ComposeCanvas({
             throw new Error('No image generated')
           }
         } catch (error) {
-          console.error('Error refining image:', error)
-          toast.error(`Image refinement failed: ${error instanceof Error ? error.message : 'Unknown error'}`)
+          console.error('Error generating/refining image:', error)
+          toast.error(`Image generation failed: ${error instanceof Error ? error.message : 'Unknown error'}`)
         }
       }
 
-      // Only store text suggestions when refining text (not when refining images)
+      // Handle text generation/refinement
       if (refineText && !refineImage && refinedText) {
         const originalText = postText || ''
-        const chunks = createTextDiff(originalText, refinedText)
         
-        // Get the selected platform to scope suggestions to that platform only
-        const selectedValue = selectedPlatformForView.get(postId)
-        const account = selectedValue ? socialAccounts.find(acc => acc.id === selectedValue) : null
-        const platformKey = account ? account.platform.toLowerCase() : (selectedValue ? selectedValue.toLowerCase() : null)
-        
-        const suggestionsData: TextSuggestions = {
-          original: originalText,
-          refined: refinedText,
-          chunks,
-          platformKey: platformKey || undefined
+        // If generating new content (empty post), apply directly
+        // If refining existing content, show as suggestions for review
+        if (!originalText.trim() && mode === 'compose' && onDraftUpdate && draftPost) {
+          // Directly apply generated content when starting from scratch
+          try {
+            await onDraftUpdate({
+              content: { ...draftPost.content, text: refinedText.trim() }
+            })
+            
+            // Clear prompt
+            setAiPrompts(prev => {
+              const newMap = new Map(prev)
+              newMap.delete(postId)
+              return newMap
+            })
+            
+            toast.success('Content generated successfully!')
+          } catch (error) {
+            console.error('Error applying generated content:', error)
+            toast.error('Failed to apply generated content')
+          }
+        } else {
+          // Refining existing content - show as suggestions
+          const chunks = createTextDiff(originalText, refinedText)
+          
+          // Get the selected platform to scope suggestions to that platform only
+          const selectedValue = selectedPlatformForView.get(postId)
+          const account = selectedValue ? socialAccounts.find(acc => acc.id === selectedValue) : null
+          const platformKey = account ? account.platform.toLowerCase() : (selectedValue ? selectedValue.toLowerCase() : null)
+          
+          const suggestionsData: TextSuggestions = {
+            original: originalText,
+            refined: refinedText,
+            chunks,
+            platformKey: platformKey || undefined
+          }
+          
+          setTextSuggestions(prev => {
+            const newMap = new Map(prev)
+            newMap.set(postId, suggestionsData)
+            return newMap
+          })
+          
+          // Clear prompt
+          setAiPrompts(prev => {
+            const newMap = new Map(prev)
+            newMap.delete(postId)
+            return newMap
+          })
+          
+          toast.success('Content suggestions generated! Review and accept or reject changes.')
         }
-        
-        setTextSuggestions(prev => {
-          const newMap = new Map(prev)
-          newMap.set(postId, suggestionsData)
-          return newMap
-        })
-        
-        // Clear prompt
-        setAiPrompts(prev => {
-          const newMap = new Map(prev)
-          newMap.delete(postId)
-          return newMap
-        })
-        
-        toast.success('Content suggestions generated! Review and accept or reject changes.')
       }
 
       // Clear prompt after image refinement (if not already cleared by text refinement)
@@ -869,7 +918,8 @@ export function ComposeCanvas({
             
             // Add refined image to keptMediaUrls
             const selectedImageUrl = imageSelection?.original
-            setKeptMediaUrls(prev => {
+            const updatedUrls = (() => {
+              const prev = keptMediaUrls
               const selectedIndex = selectedImageUrl ? prev.indexOf(selectedImageUrl) : -1
               if (selectedIndex >= 0) {
                 const newUrls = [...prev]
@@ -878,28 +928,73 @@ export function ComposeCanvas({
               } else {
                 return [...prev, uploadedUrl]
               }
-            })
+            })()
+            
+            setKeptMediaUrls(updatedUrls)
 
             // Update draft if in compose mode
             if (mode === 'compose' && onDraftUpdate && draftPost) {
-              const updatedUrls = [...keptMediaUrls]
-              const selectedIndex = selectedImageUrl ? updatedUrls.indexOf(selectedImageUrl) : -1
-              if (selectedIndex >= 0) {
-                updatedUrls.splice(selectedIndex + 1, 0, uploadedUrl)
-              } else {
-                updatedUrls.push(uploadedUrl)
-              }
               await onDraftUpdate({ 
                 content: { ...draftPost.content, mediaUrls: updatedUrls }
               })
+            } else if (mode === 'review' && post) {
+              // In review mode, save the refined image to the post via API
+              try {
+                const response = await fetch('/api/posts/update', {
+                  method: 'PUT',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({
+                    postId: post.id,
+                    content: {
+                      ...post.content,
+                      mediaUrls: updatedUrls
+                    },
+                    userId: user?.uid
+                  })
+                })
+
+                if (response.ok) {
+                  await refreshPosts()
+                } else {
+                  console.error('Failed to save refined image to post')
+                }
+              } catch (error) {
+                console.error('Error saving refined image to post:', error)
+              }
             }
           } else {
             // Add new image normally (either refined or newly generated)
-            setKeptMediaUrls(prev => [uploadedUrl, ...prev])
+            const updatedUrls = [uploadedUrl, ...keptMediaUrls]
+            setKeptMediaUrls(updatedUrls)
+            
             if (mode === 'compose' && onDraftUpdate && draftPost) {
               await onDraftUpdate({ 
-                content: { ...draftPost.content, mediaUrls: [uploadedUrl, ...keptMediaUrls] }
+                content: { ...draftPost.content, mediaUrls: updatedUrls }
               })
+            } else if (mode === 'review' && post) {
+              // In review mode, save the new image to the post via API
+              try {
+                const response = await fetch('/api/posts/update', {
+                  method: 'PUT',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({
+                    postId: post.id,
+                    content: {
+                      ...post.content,
+                      mediaUrls: updatedUrls
+                    },
+                    userId: user?.uid
+                  })
+                })
+
+                if (response.ok) {
+                  await refreshPosts()
+                } else {
+                  console.error('Failed to save image to post')
+                }
+              } catch (error) {
+                console.error('Error saving image to post:', error)
+              }
             }
           }
           
@@ -920,7 +1015,8 @@ export function ComposeCanvas({
         }
       }
 
-      if (mode === 'review') {
+      if (mode === 'review' && !newMediaFile) {
+        // Only refresh if no new image was added (image refresh happens above)
         await refreshPosts()
       }
     } catch (error) {
@@ -1408,97 +1504,76 @@ export function ComposeCanvas({
   }
 
   return (
-    <div className="flex gap-0 items-center h-full">
+    <div className="flex gap-24 items-stretch h-full overflow-hidden">
       {/* Left Column: Post Card */}
-      <div className={`transition-all duration-300 flex-1 min-w-0 ${
-        previewVisible ? 'max-w-5xl' : 'w-full'
-      }`}>
-        <Card className="bg-white border border-gray-300">
-          <CardContent className="p-6">
-            <div className="space-y-4">
-              {/* Target Platforms */}
-              <PlatformSelector
-                platforms={editPlatforms}
-                socialAccounts={socialAccounts}
-                displayPostId={displayPost?.id || draftPost?.id || 'draft-preview'}
-                hasPlatformTexts={!!(displayPost?.platformTexts && Object.keys(displayPost.platformTexts).length > 0)}
-                platformTexts={displayPost?.platformTexts}
-                selectedPlatformForView={selectedPlatformForView.get(displayPost?.id || draftPost?.id || 'draft-preview')}
-                onPlatformSelect={(platformId) => {
-                  const postId = displayPost?.id || draftPost?.id || 'draft-preview'
-                  setSelectedPlatformForView(prev => {
-                    const newMap = new Map(prev)
-                    newMap.set(postId, platformId)
-                    return newMap
-                  })
-                  // In compose mode, update the draft when platform is selected (for future platform-specific text support)
-                  if (mode === 'compose' && onDraftUpdate && draftPost) {
-                    // This allows the selection to persist
-                  }
-                }}
-                onPlatformRemove={(platformOrId) => {
-                  setEditPlatforms(prev => {
-                    const updated = prev.filter(p => p !== platformOrId)
-                    // Sync to parent draft in compose mode - pass account IDs directly to preserve multiple accounts from same platform
-                    if (mode === 'compose' && onDraftUpdate && draftPost) {
-                      // Pass account IDs directly instead of converting to platform names
-                      // This preserves the distinction between multiple accounts from the same platform
-                      onDraftUpdate({ platforms: updated as unknown as ScheduledPost['platforms'] }).catch(console.error)
-                    }
-                    return updated
-                  })
-                }}
-                onPlatformAdd={(platformId) => {
-                  // Find the account to get platform name
-                  const account = socialAccounts.find(acc => acc.id === platformId)
-                  if (!account) {
-                    setEditPlatforms(prev => {
-                      const updated = [...prev, platformId]
-                      // Sync to parent draft in compose mode - pass account IDs directly to preserve multiple accounts from same platform
-                      if (mode === 'compose' && onDraftUpdate && draftPost) {
-                        // Pass account IDs directly instead of converting to platform names
-                        // This preserves the distinction between multiple accounts from the same platform
-                        onDraftUpdate({ platforms: updated as unknown as ScheduledPost['platforms'] }).catch(console.error)
-                      }
-                      return updated
-                    })
-                    return
-                  }
+      <div className="flex-1 min-w-0 overflow-y-auto max-w-5xl">
+        <div className="space-y-4 px-0">
+          {/* Content Validation Bar - Show at top in both compose and review modes */}
+          {(mode === 'compose' || mode === 'review') && (
+            <ValidationBar
+              content={editContent}
+              mediaUrls={currentMediaUrls}
+              selectedPlatforms={editPlatforms}
+              socialAccounts={socialAccounts}
+              platformTexts={displayPost?.platformTexts}
+              onValidationChange={setIsContentValid}
+            />
+          )}
 
-                  // Validate platform can be selected based on media requirements
-                  const validation = canSelectPlatform(account.platform, keptMediaUrls, [])
-                  if (!validation.canSelect) {
-                    toast.error(validation.reason || `Cannot select ${account.platform}`)
-                    return
-                  }
+          {/* Planning Characteristics - Show in review mode */}
+          {mode === 'review' && displayPost && (displayPost.primaryPurpose || displayPost.postStructure || displayPost.theme || displayPost.toneOfVoice || (displayPost as ScheduledPost & { targetAudience?: string; length?: string }).targetAudience || (displayPost as ScheduledPost & { targetAudience?: string; length?: string }).length) && (
+            <Card className="bg-white border border-gray-300">
+              <CardContent className="p-4">
+                <div className="flex items-center gap-2 mb-3">
+                  <FileText className="h-4 w-4 text-gray-600" />
+                  <p className="text-sm font-semibold text-gray-700">Planning Characteristics</p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {displayPost.primaryPurpose && (
+                    <span className="px-2.5 py-1 bg-blue-50 text-blue-700 rounded-md text-xs font-medium border border-blue-200 flex items-center gap-1.5">
+                      <Target className="h-3 w-3" />
+                      {displayPost.primaryPurpose}
+                    </span>
+                  )}
+                  {displayPost.postStructure && (
+                    <span className="px-2.5 py-1 bg-purple-50 text-purple-700 rounded-md text-xs font-medium border border-purple-200 flex items-center gap-1.5">
+                      <Layout className="h-3 w-3" />
+                      {displayPost.postStructure}
+                    </span>
+                  )}
+                  {displayPost.theme && (
+                    <span className="px-2.5 py-1 bg-green-50 text-green-700 rounded-md text-xs font-medium border border-green-200 flex items-center gap-1.5">
+                      <Palette className="h-3 w-3" />
+                      {displayPost.theme}
+                    </span>
+                  )}
+                  {displayPost.toneOfVoice && (
+                    <span className="px-2.5 py-1 bg-orange-50 text-orange-700 rounded-md text-xs font-medium border border-orange-200 flex items-center gap-1.5">
+                      <MessageSquare className="h-3 w-3" />
+                      {displayPost.toneOfVoice}
+                    </span>
+                  )}
+                  {(displayPost as ScheduledPost & { targetAudience?: string; length?: string }).targetAudience && (
+                    <span className="px-2.5 py-1 bg-indigo-50 text-indigo-700 rounded-md text-xs font-medium border border-indigo-200 flex items-center gap-1.5">
+                      <Users className="h-3 w-3" />
+                      {(displayPost as ScheduledPost & { targetAudience?: string; length?: string }).targetAudience}
+                    </span>
+                  )}
+                  {(displayPost as ScheduledPost & { targetAudience?: string; length?: string }).length && (
+                    <span className="px-2.5 py-1 bg-gray-50 text-gray-700 rounded-md text-xs font-medium border border-gray-200 flex items-center gap-1.5">
+                      <FileText className="h-3 w-3" />
+                      {(displayPost as ScheduledPost & { targetAudience?: string; length?: string }).length}
+                    </span>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+          )}
 
-                  setEditPlatforms(prev => {
-                    const updated = [...prev, platformId]
-                    // Sync to parent draft in compose mode - pass account IDs directly to preserve multiple accounts from same platform
-                    if (mode === 'compose' && onDraftUpdate && draftPost) {
-                      // Pass account IDs directly instead of converting to platform names
-                      // This preserves the distinction between multiple accounts from the same platform
-                      onDraftUpdate({ platforms: updated as unknown as ScheduledPost['platforms'] }).catch(console.error)
-                    }
-                    return updated
-                  })
-                }}
-                showAvailablePlatforms={showAvailablePlatforms}
-                onToggleAvailablePlatforms={() => setShowAvailablePlatforms(!showAvailablePlatforms)}
-                canSelectPlatform={(platform: string) => canSelectPlatform(platform, keptMediaUrls, [])}
-              />
-
-              {/* Validation Bar */}
-              <ValidationBar
-                text={editContent}
-                mediaUrls={currentMediaUrls}
-                selectedPlatforms={editPlatforms}
-                socialAccounts={socialAccounts}
-                platformTexts={displayPost?.platformTexts || draftPost?.platformTexts}
-                onValidationChange={setHasValidationErrors}
-              />
-
-              {/* Post Content */}
+          <Card className="bg-white border-0 shadow-none">
+            <CardContent className="p-0">
+              <div className="space-y-4">
+                {/* Post Content */}
               {(() => {
                 const postId = post?.id || draftPost?.id || 'draft-preview'
                 const isGenerating = isGeneratingAI.get(postId) || false
@@ -1577,17 +1652,18 @@ export function ComposeCanvas({
                 )
               })()}
 
-              {/* Media Carousel - Always show in compose mode, or when there's media */}
-              {(mode === 'compose' || currentMediaUrls.length > 0) && (() => {
+              {/* Media Carousel - Always show in compose and review modes */}
+              {(() => {
                 const postId = post?.id || draftPost?.id || 'draft-preview'
                 // Default to 'text' mode if not set (enables drag and drop by default)
                 const currentRefinementMode = refinementModes.get(postId) || 'text'
                 const isImageRefinementMode = currentRefinementMode === 'image'
                 const selectedImageUrl = selectedImageForRefinement.get(postId)?.original
                 
-                // Check if an image is currently being refined
+                // Check if an image is currently being generated (either refining existing or generating new)
                 const isGeneratingImage = isGeneratingAI.get(postId) || false
-                const isRefiningImage = isGeneratingImage && isImageRefinementMode
+                const isRefiningImage = isGeneratingImage && isImageRefinementMode && !!selectedImageUrl
+                const isGeneratingNewImage = isGeneratingImage && isImageRefinementMode && !selectedImageUrl
                 
                 return (
                   <MediaCarousel
@@ -1608,160 +1684,220 @@ export function ComposeCanvas({
                     }}
                     onAddMedia={() => setMediaSelectionDialogOpen(true)}
                     isEditing={true}
-                    alwaysShow={mode === 'compose'}
-                    // Respect the refinement mode setting - when in image refinement mode, disable drag handles
-                    // but allow image selection. When not in image refinement mode, enable drag handles.
+                    alwaysShow={true}
+                    // Media is always draggable regardless of refinement mode
+                    // In image refinement mode, images can also be selected for reference
                     isImageRefinementMode={isImageRefinementMode}
                     selectedImageForRefinement={selectedImageUrl}
                     onSelectImageForRefinement={(imageUrl) => {
                       const newSelection = new Map(selectedImageForRefinement)
                       const existing = selectedImageForRefinement.get(postId)
-                      newSelection.set(postId, { original: imageUrl, refined: existing?.refined })
+                      // Toggle selection: if clicking the same image that's already selected, deselect it
+                      if (existing?.original === imageUrl) {
+                        newSelection.delete(postId)
+                      } else {
+                        newSelection.set(postId, { original: imageUrl, refined: existing?.refined })
+                      }
                       setSelectedImageForRefinement(newSelection)
                     }}
-                    isGeneratingImage={isRefiningImage}
-                  />
-                )
-              })()}
-
-              {/* Refine Section */}
-              {(post || mode === 'compose') && (
-                <RefineSection
-                  postId={post?.id || draftPost?.id || 'draft-preview'}
-                  content={editContent}
-                  mediaUrls={currentMediaUrls}
-                  refinementMode={refinementModes.get(post?.id || draftPost?.id || 'draft-preview') || 'text'}
-                  aiPrompt={aiPrompts.get(post?.id || draftPost?.id || 'draft-preview') || ''}
-                  isGenerating={isGeneratingAI.get(post?.id || draftPost?.id || 'draft-preview') || false}
-                  mode={mode}
-                  onRefinementModeChange={(mode) => {
-                    const postId = post?.id || draftPost?.id || 'draft-preview'
-                    const newModes = new Map(refinementModes)
-                    newModes.set(postId, mode)
-                    setRefinementModes(newModes)
-                    
-                    // Clear image selection when switching to text mode
-                    if (mode === 'text' && selectedImageForRefinement.has(postId)) {
+                    onDeselectImageForRefinement={() => {
                       const newSelection = new Map(selectedImageForRefinement)
                       newSelection.delete(postId)
                       setSelectedImageForRefinement(newSelection)
-                    }
-                    
-                    // Auto-select first image if none selected when switching to image mode
-                    if (mode === 'image' && !selectedImageForRefinement.get(postId)) {
-                      const firstImageUrl = currentMediaUrls.find(url => {
-                        const pathMatch = url.match(/\/o\/(.+?)(\?|$)/) || url.match(/storage\.googleapis\.com\/(.+?)(\?|$)/)
-                        const path = pathMatch ? decodeURIComponent(pathMatch[1]) : url
-                        return /\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i.test(path) || 
-                               /\.(jpg|jpeg|png|gif|webp|bmp|svg)$/i.test(url) || 
-                               url.includes('image') ||
-                               url.includes('generated-image')
-                      })
-                      if (firstImageUrl) {
-                        const newSelection = new Map(selectedImageForRefinement)
-                        newSelection.set(postId, { original: firstImageUrl })
-                        setSelectedImageForRefinement(newSelection)
-                      }
-                    }
-                  }}
-                  onPromptChange={(prompt) => {
-                    const postId = post?.id || draftPost?.id || 'draft-preview'
-                    const newPrompts = new Map(aiPrompts)
-                    newPrompts.set(postId, prompt)
-                    setAiPrompts(newPrompts)
-                  }}
-                  onPromptSubmit={() => {
-                    const postId = post?.id || draftPost?.id || 'draft-preview'
-                    const prompt = aiPrompts.get(postId) || ''
-                    if (prompt.trim()) {
-                      handleAIPrompt(postId, prompt)
-                    }
-                  }}
-                  selectedImageForRefinement={selectedImageForRefinement.get(post?.id || draftPost?.id || 'draft-preview')}
-                  onImageSelectForRefinement={(imageUrl) => {
-                    const postId = post?.id || draftPost?.id || 'draft-preview'
-                    const newSelection = new Map(selectedImageForRefinement)
-                    const existing = selectedImageForRefinement.get(postId)
-                    newSelection.set(postId, { original: imageUrl, refined: existing?.refined })
-                    setSelectedImageForRefinement(newSelection)
-                  }}
-                />
-              )}
+                    }}
+                    isGeneratingImage={isRefiningImage || isGeneratingNewImage}
+                    isGeneratingNewImage={isGeneratingNewImage}
+                  />
+                )
+              })()}
+              </div>
+            </CardContent>
+          </Card>
 
-              {/* Compose Page Actions */}
-              <ComposeActions
-                mode={mode}
-                publishMode={publishMode}
-                scheduledDate={scheduledDate}
-                scheduledTime={scheduledTime}
-                editDate={editDate}
-                editTime={editTime}
-                isSavingDraft={isSavingDraft}
-                isPosting={isPosting}
-                previewTheme={previewTheme}
-                onShowDraftSelection={onShowDraftSelection}
-                onSaveDraft={onSaveDraft}
-                onPostNow={onPostNow}
-                onSchedule={onSchedule}
-                onPublishModeChange={onPublishModeChange}
-                onPreviewThemeChange={setPreviewTheme}
-                onScheduledDateChange={onScheduledDateChange}
-                onScheduledTimeChange={onScheduledTimeChange}
-                onEditDateChange={setEditDate}
-                onEditTimeChange={setEditTime}
-                onDateTimeUpdate={(date, time) => {
-                  if (post) {
-                    handleDateTimeUpdate(post.id, date, time)
-                  }
-                }}
-                isLoadingDrafts={isLoadingDrafts}
-                hasValidationErrors={hasValidationErrors}
-              />
-            </div>
-          </CardContent>
-        </Card>
+          {/* Refine Section */}
+          {(post || mode === 'compose') && (
+            <RefineSection
+              postId={post?.id || draftPost?.id || 'draft-preview'}
+              content={editContent}
+              mediaUrls={currentMediaUrls}
+              refinementMode={refinementModes.get(post?.id || draftPost?.id || 'draft-preview') || 'text'}
+              aiPrompt={aiPrompts.get(post?.id || draftPost?.id || 'draft-preview') || ''}
+              isGenerating={isGeneratingAI.get(post?.id || draftPost?.id || 'draft-preview') || false}
+              mode={mode}
+              onRefinementModeChange={(mode) => {
+                const postId = post?.id || draftPost?.id || 'draft-preview'
+                const newModes = new Map(refinementModes)
+                newModes.set(postId, mode)
+                setRefinementModes(newModes)
+                
+                // Clear image selection when switching to text mode
+                if (mode === 'text' && selectedImageForRefinement.has(postId)) {
+                  const newSelection = new Map(selectedImageForRefinement)
+                  newSelection.delete(postId)
+                  setSelectedImageForRefinement(newSelection)
+                }
+                
+                // Do NOT auto-select image when switching to image mode
+                // User must explicitly select an image if they want to use it as a reference
+              }}
+              onPromptChange={(prompt) => {
+                const postId = post?.id || draftPost?.id || 'draft-preview'
+                const newPrompts = new Map(aiPrompts)
+                newPrompts.set(postId, prompt)
+                setAiPrompts(newPrompts)
+              }}
+              onPromptSubmit={() => {
+                const postId = post?.id || draftPost?.id || 'draft-preview'
+                const prompt = aiPrompts.get(postId) || ''
+                if (prompt.trim()) {
+                  handleAIPrompt(postId, prompt)
+                }
+              }}
+              onChatbotSend={async (prompt: string, sendMode: 'text' | 'image') => {
+                const postId = post?.id || draftPost?.id || 'draft-preview'
+                
+                // Update the prompt in state
+                const newPrompts = new Map(aiPrompts)
+                newPrompts.set(postId, prompt)
+                setAiPrompts(newPrompts)
+                
+                // Update refinement mode to match the send mode
+                const newModes = new Map(refinementModes)
+                newModes.set(postId, sendMode)
+                setRefinementModes(newModes)
+                
+                // Call handleAIPrompt which will use the correct mode based on sendMode
+                // handleAIPrompt reads from refinementModes, so we need to ensure it's set first
+                await handleAIPrompt(postId, prompt)
+              }}
+              selectedImageForRefinement={selectedImageForRefinement.get(post?.id || draftPost?.id || 'draft-preview')}
+              onImageSelectForRefinement={(imageUrl) => {
+                const postId = post?.id || draftPost?.id || 'draft-preview'
+                const newSelection = new Map(selectedImageForRefinement)
+                const existing = selectedImageForRefinement.get(postId)
+                // Toggle selection: if clicking the same image that's already selected, deselect it
+                if (existing?.original === imageUrl) {
+                  newSelection.delete(postId)
+                } else {
+                  newSelection.set(postId, { original: imageUrl, refined: existing?.refined })
+                }
+                setSelectedImageForRefinement(newSelection)
+              }}
+              onImageDeselectForRefinement={() => {
+                const postId = post?.id || draftPost?.id || 'draft-preview'
+                const newSelection = new Map(selectedImageForRefinement)
+                newSelection.delete(postId)
+                setSelectedImageForRefinement(newSelection)
+              }}
+            />
+          )}
+        </div>
       </div>
 
-      {/* Right Column: Phone Preview */}
-      {displayPost && (() => {
-        const postId = post?.id || draftPost?.id || 'draft-preview'
-        const suggestions = textSuggestions.get(postId)
-        
-        // Build consolidated text from suggestions if available
-        // This shows all proposed changes (accepted + pending) in the preview
-        let previewText = editContent
-        if (suggestions && suggestions.chunks.length > 0) {
-          previewText = rebuildTextFromChunks(suggestions.chunks)
-        }
-        
-        return (
-          <MobilePreview
-            post={mode === 'compose' ? {
-              ...(draftPost || displayPost),
-              content: {
-                ...(draftPost || displayPost).content,
-                text: previewText,
-                mediaUrls: currentMediaUrls
-              },
-              platforms: editPlatforms as ('x' | 'linkedin' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'reddit' | 'tiktok' | 'pinterest')[],
-              platformTexts: draftPost?.platformTexts || displayPost?.platformTexts
-            } as ScheduledPost : {
-              ...displayPost,
-              content: {
-                ...displayPost.content,
-                text: previewText,
-                mediaUrls: currentMediaUrls
+      {/* Right Sidebar: Preview and Schedule */}
+      {displayPost && (
+        <ComposeSidebar
+          mode={mode}
+          displayPost={displayPost}
+          draftPost={draftPost || null}
+          editContent={editContent}
+          currentMediaUrls={currentMediaUrls}
+          editPlatforms={editPlatforms}
+          socialAccounts={socialAccounts}
+          selectedPlatformForView={selectedPlatformForView.get(displayPost?.id || '')}
+          previewTheme={previewTheme}
+          onPreviewThemeChange={setPreviewTheme}
+          textSuggestions={textSuggestions}
+          composeMode={composeMode}
+          onComposeModeChange={onComposeModeChange}
+          publishMode={publishMode}
+          scheduledDate={scheduledDate}
+          scheduledTime={scheduledTime}
+          editDate={editDate}
+          editTime={editTime}
+          isSavingDraft={isSavingDraft}
+          isPosting={isPosting}
+          onShowDraftSelection={onShowDraftSelection}
+          onSaveDraft={onSaveDraft}
+          onPostNow={onPostNow}
+          onSchedule={onSchedule}
+          onPublishModeChange={onPublishModeChange}
+          onScheduledDateChange={onScheduledDateChange}
+          onScheduledTimeChange={onScheduledTimeChange}
+          onEditDateChange={setEditDate}
+          onEditTimeChange={setEditTime}
+          onDateTimeUpdate={(date, time) => {
+            if (post) {
+              handleDateTimeUpdate(post.id, date, time)
+            }
+          }}
+          isLoadingDrafts={isLoadingDrafts}
+          post={post}
+          onDateTimeUpdateForPost={handleDateTimeUpdate}
+          onPlatformSelect={(platformId) => {
+            const postId = displayPost?.id || draftPost?.id || 'draft-preview'
+            setSelectedPlatformForView(prev => {
+              const newMap = new Map(prev)
+              newMap.set(postId, platformId)
+              return newMap
+            })
+            if (mode === 'compose' && onDraftUpdate && draftPost) {
+              // This allows the selection to persist
+            }
+          }}
+          onPlatformRemove={(platformOrId) => {
+            setEditPlatforms(prev => {
+              const updated = prev.filter(p => p !== platformOrId)
+              if (mode === 'compose' && onDraftUpdate && draftPost) {
+                onDraftUpdate({ platforms: updated as unknown as ScheduledPost['platforms'] }).catch(console.error)
               }
-            }}
-            socialAccounts={socialAccounts}
-            selectedPlatformForView={selectedPlatformForView.get(displayPost?.id || '')}
-            theme={previewTheme}
-            onThemeChange={setPreviewTheme}
-            isVisible={previewVisible}
-            onToggleVisibility={() => setPreviewVisible(!previewVisible)}
-          />
-        )
-      })()}
+              return updated
+            })
+          }}
+          onPlatformAdd={(platformId) => {
+            const account = socialAccounts.find(acc => acc.id === platformId)
+            if (!account) {
+              setEditPlatforms(prev => {
+                const updated = [...prev, platformId]
+                if (mode === 'compose' && onDraftUpdate && draftPost) {
+                  onDraftUpdate({ platforms: updated as unknown as ScheduledPost['platforms'] }).catch(console.error)
+                }
+                return updated
+              })
+              return
+            }
+
+            // Instagram is always selectable - validation bar will warn if media is missing
+            const isInstagram = account.platform.toLowerCase() === 'instagram'
+            if (!isInstagram) {
+              const validation = canSelectPlatform(account.platform, keptMediaUrls, [])
+              if (!validation.canSelect) {
+                toast.error(validation.reason || `Cannot select ${account.platform}`)
+                return
+              }
+            }
+
+            setEditPlatforms(prev => {
+              const updated = [...prev, platformId]
+              if (mode === 'compose' && onDraftUpdate && draftPost) {
+                onDraftUpdate({ platforms: updated as unknown as ScheduledPost['platforms'] }).catch(console.error)
+              }
+              return updated
+            })
+          }}
+          showAvailablePlatforms={showAvailablePlatforms}
+          onToggleAvailablePlatforms={() => setShowAvailablePlatforms(!showAvailablePlatforms)}
+          canSelectPlatform={(platform: string) => canSelectPlatform(platform, keptMediaUrls, [])}
+          hasPlatformTexts={!!(displayPost?.platformTexts && Object.keys(displayPost.platformTexts).length > 0)}
+          platformTexts={displayPost?.platformTexts}
+          isContentValid={mode === 'compose' ? isContentValid : true}
+          reviewDecision={reviewDecision}
+          onApprove={onApprove}
+          onMarkAsDraft={onMarkAsDraft}
+          onDiscard={onDiscard}
+          onClearDecision={onClearDecision}
+        />
+      )}
 
       {/* Media Selection Dialog */}
       <MediaSelectionDialog

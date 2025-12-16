@@ -1,7 +1,7 @@
 'use client'
 
 import React, { useState, useEffect, useMemo } from 'react'
-import { Search, Grid, HelpCircle, Bell, Plus, FileText, Mail, Building2, Target, ArrowRight } from 'lucide-react'
+import { Search, Grid, HelpCircle, Bell, Plus, FileText, Mail, Building2, Target, ArrowRight, Dna } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useRouter } from 'next/navigation'
@@ -17,12 +17,14 @@ import {
   calculateTargetAudienceCompletion, 
   calculateContentGuidelinesCompletion 
 } from '@/lib/brand-dna-completion'
+import { BrandDnaModal } from '@/components/forms/brand-dna/brand-dna-modal'
 
-export function WorkspaceHeader() {
+export function WorkspaceHeader({ showCampaignSidebar = false }: { showCampaignSidebar?: boolean }) {
   const [searchQuery, setSearchQuery] = useState('')
   const [mounted, setMounted] = useState(false)
   const [pendingInvitations, setPendingInvitations] = useState<WorkspaceInvitation[]>([])
   const [notificationsOpen, setNotificationsOpen] = useState(false)
+  const [brandDnaModalOpen, setBrandDnaModalOpen] = useState(false)
   const [brandDnaCompletion, setBrandDnaCompletion] = useState<{
     brandIdentity: number
     targetAudience: number
@@ -174,7 +176,7 @@ export function WorkspaceHeader() {
   }
 
   return (
-    <header className="sticky top-0 z-40 w-full bg-white">
+    <header className={`sticky top-0 z-40 w-full bg-white ${showCampaignSidebar ? 'md:ml-[20rem]' : ''}`}>
       <div className="flex h-20 items-center justify-between px-16 xl:px-20 2xl:px-24">
         {/* Left: Search Bar */}
         <div className="flex items-center flex-1 max-w-md">
@@ -269,9 +271,7 @@ export function WorkspaceHeader() {
                         <button
                           key={section.name}
                           onClick={() => {
-                            if (currentWorkspace) {
-                              router.push(`/workspace/${currentWorkspace.id}/brand-dna`)
-                            }
+                            setBrandDnaModalOpen(true)
                             setNotificationsOpen(false)
                           }}
                           className="w-full flex items-center justify-between p-2 rounded-md hover:bg-gray-100 text-left group"
@@ -300,6 +300,21 @@ export function WorkspaceHeader() {
           </Popover>
 
           <Button
+            variant="ghost"
+            size="icon"
+            className="h-9 w-9 text-gray-600 hover:text-gray-900 hover:bg-gray-100 relative"
+            title="Brand DNA"
+            onClick={() => setBrandDnaModalOpen(true)}
+          >
+            <Dna className="h-5 w-5" />
+            {(brandDnaCompletion.brandIdentity < 100 || 
+              brandDnaCompletion.targetAudience < 100 || 
+              brandDnaCompletion.contentGuidelines < 100) && (
+              <span className="absolute -top-0.5 -right-0.5 h-4 w-4 rounded-full bg-orange-500 border-2 border-white" />
+            )}
+          </Button>
+
+          <Button
             size="icon"
             className="h-9 w-9 bg-palette-navy hover:bg-palette-navy/90 text-white rounded-full ml-1"
             title="Compose"
@@ -313,6 +328,14 @@ export function WorkspaceHeader() {
           </Button>
         </div>
       </div>
+
+      {/* Brand DNA Modal */}
+      {currentWorkspace && (
+        <BrandDnaModal
+          open={brandDnaModalOpen}
+          onOpenChange={setBrandDnaModalOpen}
+        />
+      )}
     </header>
   )
 }
