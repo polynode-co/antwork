@@ -235,6 +235,7 @@ export function ValidationBar({
   }
   
   const hasExpandableContent = !allValid && errors.length > 1
+  const hasSingleError = !allValid && errors.length === 1
 
   return (
     <div className={cn(
@@ -254,6 +255,10 @@ export function ValidationBar({
         <div className="flex-1 min-w-0">
           {allValid ? (
             <p className={cn("text-xs font-medium", textColor)}>Validated</p>
+          ) : hasSingleError ? (
+            <p className={cn("text-xs font-medium truncate", textColor)} title={errors[0]}>
+              {errors[0]}
+            </p>
           ) : (
             <p className={cn("text-xs font-medium", textColor)}>
               {errors.length} error{errors.length > 1 ? 's' : ''} found
@@ -278,7 +283,7 @@ export function ValidationBar({
         )}
       </div>
       
-      {/* Expandable details */}
+      {/* Expandable details - show when multiple errors */}
       {isExpanded && hasExpandableContent && (
         <div className="px-3 pb-2 pt-0 border-t border-current/20">
           <div className="space-y-1.5 pt-2">

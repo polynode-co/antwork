@@ -1,7 +1,7 @@
 'use client'
 
 import React from 'react'
-import { FileText, Loader2 } from 'lucide-react'
+import { FileText, Loader2, Target, Layout, Palette, MessageSquare, Users } from 'lucide-react'
 import { toast } from 'sonner'
 import { Card, CardContent } from '@/components/ui/card'
 import { ScheduledPost, Campaign, SocialAccount } from '@/types/database'
@@ -1515,8 +1515,59 @@ export function ComposeCanvas({
               mediaUrls={currentMediaUrls}
               selectedPlatforms={editPlatforms}
               socialAccounts={socialAccounts}
+              platformTexts={displayPost?.platformTexts}
               onValidationChange={setIsContentValid}
             />
+          )}
+
+          {/* Planning Characteristics - Show in review mode */}
+          {mode === 'review' && displayPost && (displayPost.primaryPurpose || displayPost.postStructure || displayPost.theme || displayPost.toneOfVoice || (displayPost as ScheduledPost & { targetAudience?: string; length?: string }).targetAudience || (displayPost as ScheduledPost & { targetAudience?: string; length?: string }).length) && (
+            <Card className="bg-white border border-gray-300">
+              <CardContent className="p-4">
+                <div className="flex items-center gap-2 mb-3">
+                  <FileText className="h-4 w-4 text-gray-600" />
+                  <p className="text-sm font-semibold text-gray-700">Planning Characteristics</p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {displayPost.primaryPurpose && (
+                    <span className="px-2.5 py-1 bg-blue-50 text-blue-700 rounded-md text-xs font-medium border border-blue-200 flex items-center gap-1.5">
+                      <Target className="h-3 w-3" />
+                      {displayPost.primaryPurpose}
+                    </span>
+                  )}
+                  {displayPost.postStructure && (
+                    <span className="px-2.5 py-1 bg-purple-50 text-purple-700 rounded-md text-xs font-medium border border-purple-200 flex items-center gap-1.5">
+                      <Layout className="h-3 w-3" />
+                      {displayPost.postStructure}
+                    </span>
+                  )}
+                  {displayPost.theme && (
+                    <span className="px-2.5 py-1 bg-green-50 text-green-700 rounded-md text-xs font-medium border border-green-200 flex items-center gap-1.5">
+                      <Palette className="h-3 w-3" />
+                      {displayPost.theme}
+                    </span>
+                  )}
+                  {displayPost.toneOfVoice && (
+                    <span className="px-2.5 py-1 bg-orange-50 text-orange-700 rounded-md text-xs font-medium border border-orange-200 flex items-center gap-1.5">
+                      <MessageSquare className="h-3 w-3" />
+                      {displayPost.toneOfVoice}
+                    </span>
+                  )}
+                  {(displayPost as ScheduledPost & { targetAudience?: string; length?: string }).targetAudience && (
+                    <span className="px-2.5 py-1 bg-indigo-50 text-indigo-700 rounded-md text-xs font-medium border border-indigo-200 flex items-center gap-1.5">
+                      <Users className="h-3 w-3" />
+                      {(displayPost as ScheduledPost & { targetAudience?: string; length?: string }).targetAudience}
+                    </span>
+                  )}
+                  {(displayPost as ScheduledPost & { targetAudience?: string; length?: string }).length && (
+                    <span className="px-2.5 py-1 bg-gray-50 text-gray-700 rounded-md text-xs font-medium border border-gray-200 flex items-center gap-1.5">
+                      <FileText className="h-3 w-3" />
+                      {(displayPost as ScheduledPost & { targetAudience?: string; length?: string }).length}
+                    </span>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
           )}
 
           <Card className="bg-white border-0 shadow-none">

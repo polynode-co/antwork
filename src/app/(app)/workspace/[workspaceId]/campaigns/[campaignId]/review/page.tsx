@@ -37,6 +37,8 @@ import { Image as ImageIcon } from 'lucide-react'
 import { useCampaignSidebar } from '@/components/workspace/campaign-sidebar-provider'
 import { BulkActionConfirmationDialog } from '@/components/ui/bulk-action-confirmation-dialog'
 import { ComposeCanvas } from '@/components/workspace/compose-canvas'
+import { useActiveCampaignJob } from '@/hooks/use-active-campaign-job'
+import { CampaignGenerationOverlay } from '@/components/ui/campaign-generation-overlay'
 
 // Types for text suggestions
 type TextChunkType = 'unchanged' | 'added' | 'removed'
@@ -248,6 +250,9 @@ export default function CampaignReviewPage() {
   const { socialAccounts } = useSocialAccounts()
   const { setSidebarProps } = useCampaignSidebar()
   
+  // Check for active post generation job - block access if job is running
+  const { activeJob, loading: jobLoading } = useActiveCampaignJob(campaignId)
+  
   const [selectedPosts, setSelectedPosts] = React.useState<Set<string>>(new Set())
   // Track review decisions: 'approve', 'draft', or 'discard'
   const [reviewDecisions, setReviewDecisions] = React.useState<Map<string, 'approve' | 'draft' | 'discard'>>(new Map())
@@ -424,6 +429,14 @@ export default function CampaignReviewPage() {
       router.push(`/workspace/${workspaceId}/campaigns/${campaignId}`)
     }
   }, [campaign, campaignId, workspaceId, router])
+  
+  // Redirect back to campaign page if there's an active generation job (user shouldn't be here)
+  React.useEffect(() => {
+    if (!jobLoading && activeJob && campaign && !campaign.reviewCompletedAt) {
+      toast.info('Please wait for post generation to complete before reviewing')
+      router.push(`/workspace/${workspaceId}/campaigns/${campaignId}`)
+    }
+  }, [activeJob, jobLoading, campaign, campaignId, workspaceId, router])
   
   // Show both draft and scheduled posts (drafts are pending, scheduled are approved)
   const reviewPosts = React.useMemo(() => {
@@ -2054,6 +2067,21 @@ export default function CampaignReviewPage() {
             </CardContent>
           </Card>
         </div>
+      </div>
+    )
+  }
+
+  // Block access if post generation job is active
+  if (activeJob) {
+    return (
+      <div className="flex-1 overflow-hidden bg-white h-full flex items-center justify-center">
+        <CampaignGenerationOverlay
+          open={true}
+          totalPosts={activeJob.total}
+          currentCount={activeJob.completed}
+          title="Generating Campaign Posts"
+          message={`Creating ${activeJob.completed} of ${activeJob.total} post${activeJob.total === 1 ? '' : 's'}... Please wait until generation is complete before reviewing posts.`}
+        />
       </div>
     )
   }

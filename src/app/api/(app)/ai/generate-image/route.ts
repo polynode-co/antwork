@@ -5,19 +5,23 @@ import { checkAICredits } from '@/lib/quota-helpers';
 import { recordAICreditUsage } from '@/lib/stripe-usage-tracking';
 import { VertexAI } from '@google-cloud/vertexai';
 import { calculateCreditsFromTokens } from '@/lib/ai-credits';
+import { retryWithBackoff } from '@/lib/utils/retry';
+import { imageGenerationLimiter } from '@/lib/utils/rate-limiter';
 
 const adminDb = getAdminDb();
 
 // Initialize Vertex AI for Gemini API
+// Use global endpoint as recommended by Google to reduce 429 errors
+// See: https://docs.cloud.google.com/vertex-ai/generative-ai/docs/provisioned-throughput/error-code-429
 const PROJECT_ID = process.env.NEXT_PUBLIC_PROJECT_ID || 'antwork-app-dev-01';
-const LOCATION = process.env.NEXT_PUBLIC_LOCATION || 'europe-west1';
 
 // Use gemini-2.5-flash-image for image generation
 const IMAGE_MODEL = process.env.IMAGE_MODEL || 'gemini-2.5-flash-image';
 
 const vertexAI = new VertexAI({
   project: PROJECT_ID,
-  location: LOCATION,
+  location: 'global',
+  apiEndpoint: 'aiplatform.googleapis.com',
 });
 
 export async function POST(request: NextRequest) {
@@ -249,16 +253,39 @@ The brand colors, typography, and visual identity are non-negotiable - they defi
 
     // Generate image with Gemini 2.5 Flash Image
     // The model automatically generates images when using gemini-2.5-flash-image
-    const result = await model.generateContent({
-      contents: [{
-        role: 'user',
-        parts: contentParts,
-      }],
-      generationConfig: {
-        temperature: 0.9,
-        topP: 0.95,
-        topK: 40,
-      },
+    // Use rate limiter + retry with truncated exponential backoff as per Google's recommendations
+    const result = await imageGenerationLimiter.execute(async () => {
+      return await retryWithBackoff(async () => {
+        return await model.generateContent({
+          contents: [{
+            role: 'user',
+            parts: contentParts,
+          }],
+          generationConfig: {
+            temperature: 0.9,
+            topP: 0.95,
+            topK: 40,
+          },
+        });
+      }, {
+        maxRetries: 5, // Increased retries as per Google's recommendation
+        initialDelayMs: 2000, // Start with 2s delay
+        maxDelayMs: 30000, // Max 30s delay (truncated exponential backoff)
+        backoffMultiplier: 2, // Double delay on each retry
+        retryableErrors: (error: unknown) => {
+          if (error instanceof Error) {
+            const message = error.message.toLowerCase();
+            return (
+              message.includes('429') ||
+              message.includes('rate limit') ||
+              message.includes('resource exhausted') ||
+              message.includes('too many requests') ||
+              message.includes('quota exceeded')
+            );
+          }
+          return false;
+        }
+      });
     });
 
     const response = result.response;

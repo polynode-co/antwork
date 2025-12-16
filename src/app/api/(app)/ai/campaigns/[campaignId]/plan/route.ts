@@ -7,12 +7,13 @@ import { getPlatformSpecs, isMediaRequired, getRequiredMediaTypes } from '@/lib/
 const adminDb = getAdminDb();
 
 // Initialize Vertex AI (same as posts/generate route)
+// Use global endpoint as recommended by Google to reduce 429 errors
 const PROJECT_ID = process.env.NEXT_PUBLIC_PROJECT_ID || 'antwork-app-dev-01';
-const LOCATION = process.env.NEXT_PUBLIC_LOCATION || 'europe-west1';
 
 const vertexAI = new VertexAI({
   project: PROJECT_ID,
-  location: LOCATION,
+  location: 'global',
+  apiEndpoint: 'aiplatform.googleapis.com',
 });
 
 /**
@@ -442,6 +443,7 @@ export async function POST(
       ]
     }
     
+    
     // Function to randomly select a length from available options
     // If "Mix" is selected, randomly choose from Short, Medium, or Long (excluding Very Short)
     const getRandomLength = () => {
@@ -474,6 +476,9 @@ export async function POST(
       contentPurpose: Array.isArray(campaign.settings?.contentPurpose) 
         ? campaign.settings.contentPurpose.join(', ') 
         : campaign.settings?.contentPurpose || '',
+      contentPurposeArray: Array.isArray(campaign.settings?.contentPurpose) 
+        ? campaign.settings.contentPurpose 
+        : [],
       toneOfVoice: Array.isArray(campaign.settings?.toneOfVoice)
         ? campaign.settings.toneOfVoice.join(', ')
         : campaign.settings?.toneOfVoice || '',
@@ -561,7 +566,7 @@ ${existingPosts.map((post, idx) => `${idx + 1}. ${post.scheduledFor.toISOString(
 
 Create a strategic campaign plan with the following structure:
 
-1. Campaign Description: A brief description of the campaign and approach.
+1. Campaign Description: ${campaignContext.description ? `Use this exact description: "${campaignContext.description}"` : 'A brief description of the campaign and approach.'}
 
 2. Post Schedule: For each of the ${campaignContext.numberOfPosts} posting dates, provide labels/categories:
    - scheduledFor: ISO date string (must match one of the posting dates)
@@ -576,7 +581,25 @@ Create a strategic campaign plan with the following structure:
      * Distribute posts across different platforms to maximize reach while respecting media type compatibility
    - length: Content length. MUST be one of: ${campaignContext.contentLengthOptions.map(l => `"${l}"`).join(', ')}. ${hasMix ? 'CRITICAL: You MUST randomly assign different lengths to different posts. Each post should have a DIFFERENT length - vary between Short, Medium, and Long across all posts. Do NOT use the same length for all posts.' : 'Randomly vary the length across posts to create diversity.'} Do NOT use "Mix" or any other value.
    - targetAudience: Array of 1-2 specific audience segments (subset of main target audience, e.g., "Young professionals", "Small business owners", "Tech enthusiasts")
-   - primaryPurpose: Array of 1-2 purposes from: ${campaignContext.contentPurpose || 'Educate, Inspire, Entertain, Sell, Build community, Build brand awareness, Generate leads, Showcase products'}
+   - primaryPurpose: Array of 1-2 purposes. ${campaignContext.contentPurposeArray && campaignContext.contentPurposeArray.length > 0 ? `The campaign purposes are: ${campaignContext.contentPurposeArray.map(p => `"${p}"`).join(', ')}. 
+
+CRITICAL DISTRIBUTION INSTRUCTIONS:
+1. Use the purposes exactly as provided - each purpose is already separated and should be treated as-is
+2. DISTRIBUTE these purposes evenly across DIFFERENT posts:
+   - Count how many purposes are provided (e.g., if there are 4 purposes and 8 posts, assign each purpose to 2 posts)
+   - Do NOT put all purposes in a single post
+   - Each post should have 1-2 purposes maximum
+   - Ensure all purposes are represented across the campaign posts
+   - Cycle through purposes to ensure even distribution
+   - Use the exact purpose text as provided (do not modify or map to other purposes)
+
+Example: If purposes are ["Publicly launch the product", "Generate first leads", "Educate about value proposition"] and there are 6 posts:
+- Post 1: ["Publicly launch the product"]
+- Post 2: ["Generate first leads"]
+- Post 3: ["Educate about value proposition"]
+- Post 4: ["Publicly launch the product"]
+- Post 5: ["Generate first leads"]
+- Post 6: ["Educate about value proposition"]` : campaignContext.contentPurpose ? `The campaign purpose description is: "${campaignContext.contentPurpose}". Parse this into distinct purposes and distribute them evenly across posts.` : 'Use a variety of purposes, distributing them evenly across posts.'}
    - toneOfVoice: Array of 1-2 tones from: ${campaignContext.toneOfVoice || 'Professional, Casual, Friendly, Authoritative, Conversational, Playful, Inspirational, Educational, Empathetic, Bold'}
    - includeHashtags: Boolean indicating whether to include hashtags in this post${campaign.settings?.includeHashtags === 'never' ? '. MUST be false' : campaign.settings?.includeHashtags === 'always' ? '. MUST be true' : '. Set to true or false based on whether hashtags are appropriate for this post'}
 
@@ -606,7 +629,16 @@ IMPORTANT REQUIREMENTS:
 - Each post should ONLY have labels/chips - NO descriptions or content
 - Use ALL the provided information: demographics, content guidelines, key messages, and topics to avoid
 ${businessContext ? '- CRITICAL: When selecting themes like "Customer Stories" or "Case Studies", prioritize using REAL customer success stories from the Business Context section. When selecting "Product Education", reference ACTUAL products/services listed above. DO NOT make up or fabricate information.' : ''}
-- Distribute themes and purposes evenly across the campaign
+- Distribute themes and purposes evenly across the campaign. CRITICAL FOR PURPOSES: 
+  * INTELLIGENTLY analyze the campaign purpose description to identify ALL distinct purposes, whether comma-separated or in natural language
+  * Look for connecting words ("and", "also", "plus", etc.) to identify multiple purposes even without commas
+  * Extract each distinct purpose separately and map it to the appropriate standard purpose option
+  * Count the total number of distinct purposes you identified
+  * Distribute these purposes evenly across DIFFERENT posts - never put all purposes in a single post
+  * Each post should have 1-2 purposes maximum
+  * Ensure variety - do NOT use the same purpose for all posts
+  * If there are more purposes than posts, cycle through them evenly (e.g., 4 purposes across 8 posts = each purpose appears in 2 posts)
+  * If there are fewer purposes than posts, cycle through them to ensure even distribution
 - Vary posting times based on platform best practices
 - Vary targetAudience segments to reach different parts of the main target audience
 - Each post must have a unique scheduledFor date matching one of the posting dates provided
@@ -702,7 +734,7 @@ ${businessContext ? '- CRITICAL: When selecting themes like "Customer Stories" o
         : ['Professional', 'Friendly']
       
       planJson = {
-        description: 'Campaign focusing on engaging the target audience with varied content formats.',
+        description: campaign.description || 'Campaign focusing on engaging the target audience with varied content formats.',
         posts: postingDates.map((date, idx) => ({
           scheduledFor: date.toISOString(),
           suggestedTime: '09:00',
@@ -776,6 +808,23 @@ ${businessContext ? '- CRITICAL: When selecting themes like "Customer Stories" o
     // Determine agreed platforms from campaign settings or request (use filtered compatible platforms)
     const agreedPlatforms = finalPlatforms.length > 0 ? finalPlatforms : (requestedPlatformsList || campaign.settings?.platforms || ['x'])
     
+    // Get purposes from campaign settings
+    // Since purposes are now entered as separate chips (array), use them directly
+    let purposesToDistribute: string[] = []
+    if (Array.isArray(campaign.settings?.contentPurpose) && campaign.settings.contentPurpose.length > 0) {
+      // Use purposes directly - they're already separated by the user
+      purposesToDistribute = campaign.settings.contentPurpose.filter((p): p is string => typeof p === 'string' && p.trim() !== '')
+    } else if (campaign.settings?.contentPurpose) {
+      // Legacy support: if it's a string, split by comma
+      const contentPurposeStr = typeof campaign.settings.contentPurpose === 'string' 
+        ? campaign.settings.contentPurpose 
+        : String(campaign.settings.contentPurpose)
+      purposesToDistribute = contentPurposeStr.split(',').map((p: string) => p.trim()).filter((p: string) => p.length > 0)
+    } else {
+      // Fallback to defaults
+      purposesToDistribute = defaultPurposes
+    }
+    
     if (!planJson.posts || !Array.isArray(planJson.posts)) {
       planJson.posts = postingDates.map((date, idx) => ({
         scheduledFor: date.toISOString(),
@@ -786,7 +835,7 @@ ${businessContext ? '- CRITICAL: When selecting themes like "Customer Stories" o
         platforms: agreedPlatforms,
         length: getRandomLength(),
         targetAudience: [campaign.settings?.targetAudience || 'General audience'],
-        primaryPurpose: [defaultPurposes[idx % defaultPurposes.length]],
+        primaryPurpose: [purposesToDistribute[idx % purposesToDistribute.length]],
         toneOfVoice: [defaultTones[idx % defaultTones.length]],
       }));
     }
@@ -961,9 +1010,38 @@ ${businessContext ? '- CRITICAL: When selecting themes like "Customer Stories" o
         targetAudience: Array.isArray(post.targetAudience) && post.targetAudience.length > 0
           ? post.targetAudience
           : [campaign.settings?.targetAudience || 'General audience'],
-        primaryPurpose: Array.isArray(post.primaryPurpose) && post.primaryPurpose.length > 0
-          ? post.primaryPurpose
-          : [defaultPurposes[idx % defaultPurposes.length]],
+        primaryPurpose: (() => {
+          // All purposes are treated equally - use purposesToDistribute directly
+          // Handle both array and string formats from AI response
+          if (Array.isArray(post.primaryPurpose) && post.primaryPurpose.length > 0) {
+            // Filter to only include non-empty strings
+            const validPurposes = post.primaryPurpose.filter((p): p is string => {
+              return typeof p === 'string' && p.trim() !== ''
+            })
+            if (validPurposes.length > 0) {
+              // Check if any match our purposes (case-insensitive), otherwise use as-is
+              return validPurposes.map((p: string) => {
+                const trimmed = p.trim()
+                // Try to find exact match in purposesToDistribute (case-insensitive)
+                const matched = purposesToDistribute.find(cp => cp.toLowerCase() === trimmed.toLowerCase())
+                return matched || trimmed
+              })
+            }
+          }
+          // Handle case where AI might return purpose as a string (runtime edge case)
+          const purposeValue = post.primaryPurpose as string[] | string | undefined
+          if (typeof purposeValue === 'string' && purposeValue.trim() !== '') {
+            const purposeStr = purposeValue.trim()
+            // Try to find match in purposesToDistribute
+            const matchedPurpose = purposesToDistribute.find(cp => 
+              cp.toLowerCase() === purposeStr.toLowerCase()
+            )
+            return [matchedPurpose || purposeStr]
+          }
+          // Fallback: distribute purposes evenly across posts
+          // Cycle through purposesToDistribute to ensure all purposes are represented
+          return [purposesToDistribute[idx % purposesToDistribute.length]]
+        })(),
         toneOfVoice: Array.isArray(post.toneOfVoice) && post.toneOfVoice.length > 0
           ? post.toneOfVoice
           : [defaultTones[idx % defaultTones.length]],
@@ -978,7 +1056,7 @@ ${businessContext ? '- CRITICAL: When selecting themes like "Customer Stories" o
     });
 
     planJson.estimatedPosts = planJson.posts.length;
-    planJson.description = planJson.description || 'Campaign focusing on engaging the target audience.';
+    planJson.description = planJson.description || campaign.description || 'Campaign focusing on engaging the target audience.';
 
     // Save plan to Firestore
     await adminDb.collection('campaign_plans').doc(campaignId).set({

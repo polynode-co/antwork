@@ -41,6 +41,8 @@ import {
 } from '@/components/ui/dropdown-menu'
 
 import { getCampaignStatus } from '@/lib/campaign-status'
+import { useActiveCampaignJob } from '@/hooks/use-active-campaign-job'
+import { CampaignGenerationOverlay } from '@/components/ui/campaign-generation-overlay'
 
 export default function CampaignDetailsPage() {
   const params = useParams()
@@ -77,6 +79,9 @@ export default function CampaignDetailsPage() {
   
   const [showDeleteCampaignDialog, setShowDeleteCampaignDialog] = React.useState(false)
   const [isDeletingCampaign, setIsDeletingCampaign] = React.useState(false)
+  
+  // Check for active post generation job
+  const { activeJob } = useActiveCampaignJob(campaignId)
   
   const campaign = campaigns.find(c => c.id === campaignId)
   const campaignPosts = scheduledPosts.filter(post => post.campaignId === campaignId)
@@ -408,36 +413,37 @@ export default function CampaignDetailsPage() {
   }
 
   return (
-    <div className="flex-1 overflow-auto bg-white">
-      <div className="max-w-[1600px] mx-auto p-6 md:p-8">
-        {/* Header with Back Button */}
-        <div className="mb-8">
-          <div className="flex items-center gap-2 mb-4">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => router.push(`/workspace/${workspaceId}/campaigns`)}
-              className="text-palette-navy hover:bg-palette-gold/10"
-            >
-              <ArrowLeft className="h-4 w-4 mr-2" />
-              Back to Campaigns
-            </Button>
-          </div>
+    <>
+      <div className="flex-1 overflow-auto bg-white">
+        <div className="max-w-[1600px] mx-auto p-6 md:p-8">
+          {/* Header with Back Button */}
+          <div className="mb-8">
+            <div className="flex items-center gap-2 mb-4">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => router.push(`/workspace/${workspaceId}/campaigns`)}
+                className="text-palette-navy hover:bg-palette-gold/10"
+              >
+                <ArrowLeft className="h-4 w-4 mr-2" />
+                Back to Campaigns
+              </Button>
+            </div>
 
-          <div className="flex items-start justify-between">
-            <div className="flex-1">
-              <div className="flex items-center gap-3 mb-2">
-                <h1 className="text-4xl font-bold text-palette-navy">{campaign.name}</h1>
-                <Badge 
-                  variant="secondary" 
-                  className={`${campaignStatus.color} border-gray-200`}
-                >
-                  {campaignStatus.label}
-                </Badge>
-              </div>
-              {campaign.description && (
-                <p className="text-lg text-palette-navy/70">{campaign.description}</p>
-              )}
+            <div className="flex items-start justify-between">
+              <div className="flex-1">
+                <div className="flex items-center gap-3 mb-2">
+                  <h1 className="text-4xl font-bold text-palette-navy">{campaign.name}</h1>
+                  <Badge 
+                    variant="secondary" 
+                    className={`${campaignStatus.color} border-gray-200`}
+                  >
+                    {campaignStatus.label}
+                  </Badge>
+                </div>
+                {campaign.description && (
+                  <p className="text-lg text-palette-navy/70">{campaign.description}</p>
+                )}
               {getUniquePlatforms.length > 0 && (
                 <div className="flex items-center gap-4 mt-3">
                   {getUniquePlatforms.map((platform) => {
@@ -473,8 +479,7 @@ export default function CampaignDetailsPage() {
                   onClick={() => {
                     router.push(`/workspace/${workspaceId}/campaigns/${campaignId}/plan`)
                   }}
-                  variant="outline"
-                  className="border-palette-gold text-palette-navy hover:bg-palette-gold/10"
+                  className="bg-palette-navy hover:bg-palette-navy/90 text-white font-semibold"
                 >
                   <Sparkles className="h-4 w-4 mr-2" />
                   Edit Plan
@@ -485,7 +490,9 @@ export default function CampaignDetailsPage() {
                   onClick={() => {
                     router.push(`/workspace/${workspaceId}/campaigns/${campaignId}/review`)
                   }}
-                  className="bg-palette-navy hover:bg-palette-navy/90 text-white font-semibold"
+                  disabled={!!activeJob}
+                  className="bg-palette-navy hover:bg-palette-navy/90 text-white font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
+                  title={activeJob ? 'Please wait for post generation to complete' : undefined}
                 >
                   <Sparkles className="h-4 w-4 mr-2" />
                   View Campaign Review
@@ -797,9 +804,21 @@ export default function CampaignDetailsPage() {
               {isDeletingCampaign ? 'Deleting...' : 'Delete Campaign'}
             </Button>
           </AlertDialogFooter>
-        </AlertDialogContent>
+          </AlertDialogContent>
       </AlertDialog>
-    </div>
+      </div>
+
+      {/* Post Generation Loading Overlay - Rendered outside overflow container */}
+      {activeJob && (
+        <CampaignGenerationOverlay
+          open={true}
+          totalPosts={activeJob.total}
+          currentCount={activeJob.completed}
+          title="Generating Campaign Posts"
+          message={`Creating ${activeJob.completed} of ${activeJob.total} post${activeJob.total === 1 ? '' : 's'}...`}
+        />
+      )}
+    </>
   )
 }
 

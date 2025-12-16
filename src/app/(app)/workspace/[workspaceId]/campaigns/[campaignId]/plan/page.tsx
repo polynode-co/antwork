@@ -484,7 +484,14 @@ export default function CampaignPlanPage() {
                 ...post,
                 postStructure: Array.isArray(post.postStructure) ? post.postStructure[0] || '' : post.postStructure || '',
                 theme: Array.isArray(post.theme) ? post.theme[0] || '' : post.theme || '',
-                primaryPurpose: Array.isArray(post.primaryPurpose) ? post.primaryPurpose[0] || '' : post.primaryPurpose || '',
+                primaryPurpose: (() => {
+                  const purpose = Array.isArray(post.primaryPurpose) ? post.primaryPurpose[0] : post.primaryPurpose
+                  // Ensure purpose is always set - use first available purpose option as fallback
+                  if (!purpose || (typeof purpose === 'string' && purpose.trim() === '')) {
+                    return availablePurposes.length > 0 ? availablePurposes[0] : 'Educate'
+                  }
+                  return purpose
+                })(),
                 toneOfVoice: Array.isArray(post.toneOfVoice) ? post.toneOfVoice[0] || '' : post.toneOfVoice || '',
                 format: Array.isArray(post.format) ? post.format[0] || '' : post.format || '',
                 includeHashtags: typeof post.includeHashtags === 'boolean' ? post.includeHashtags : undefined,
@@ -589,7 +596,14 @@ export default function CampaignPlanPage() {
                   ...post,
                   postStructure: Array.isArray(post.postStructure) ? post.postStructure[0] || '' : post.postStructure || '',
                   theme: Array.isArray(post.theme) ? post.theme[0] || '' : post.theme || '',
-                  primaryPurpose: Array.isArray(post.primaryPurpose) ? post.primaryPurpose[0] || '' : post.primaryPurpose || '',
+                  primaryPurpose: (() => {
+                    const purpose = Array.isArray(post.primaryPurpose) ? post.primaryPurpose[0] : post.primaryPurpose
+                    // Ensure purpose is always set - use first available purpose option as fallback
+                    if (!purpose || (typeof purpose === 'string' && purpose.trim() === '')) {
+                      return availablePurposes.length > 0 ? availablePurposes[0] : 'Educate'
+                    }
+                    return purpose
+                  })(),
                   toneOfVoice: Array.isArray(post.toneOfVoice) ? post.toneOfVoice[0] || '' : post.toneOfVoice || '',
                   format: Array.isArray(post.format) ? post.format[0] || '' : post.format || '',
                   includeHashtags: typeof post.includeHashtags === 'boolean' ? post.includeHashtags : undefined,
@@ -1004,34 +1018,11 @@ export default function CampaignPlanPage() {
       .map((_, index) => index)
       .filter(index => !postDecisions.has(index))
 
-    // Remove all pending posts from the plan (discard them)
-    // Sort indices in descending order to avoid index shifting issues
-    const sortedIndices = [...pendingPosts].sort((a, b) => b - a)
-    
-    // Remove posts starting from the highest index
-    let updatedPosts = [...plan.posts]
-    sortedIndices.forEach(index => {
-      updatedPosts = updatedPosts.filter((_, i) => i !== index)
+    // Mark all pending posts as discarded (don't delete them)
+    const newDecisions = new Map(postDecisions)
+    pendingPosts.forEach(index => {
+      newDecisions.set(index, 'discard')
     })
-    
-    // Reindex decisions for remaining posts
-    const newDecisions = new Map<number, 'accept' | 'discard'>()
-    postDecisions.forEach((decision, oldIndex) => {
-      // Count how many discarded posts come before this index
-      const discardedBefore = sortedIndices.filter(idx => idx < oldIndex).length
-      const newIndex = oldIndex - discardedBefore
-      if (newIndex >= 0) {
-        newDecisions.set(newIndex, decision)
-      }
-    })
-    
-    const updatedPlan = {
-      ...plan,
-      posts: updatedPosts,
-      estimatedPosts: updatedPosts.length
-    }
-    
-    setPlan(updatedPlan)
     setPostDecisions(newDecisions)
     
     // Clear selected post if it was discarded
@@ -1039,8 +1030,11 @@ export default function CampaignPlanPage() {
       setSelectedPostIndex(null)
     }
     
-    toast.success(`Discarded ${pendingPosts.length} ${pendingPosts.length === 1 ? 'post' : 'posts'}`)
+    toast.success(`Marked ${pendingPosts.length} ${pendingPosts.length === 1 ? 'post' : 'posts'} as discarded`)
     setBulkActionDialog({ open: false, action: 'discard', count: 0 })
+    
+    // Redirect to summary view
+    setCurrentView('summary')
   }
 
   const handleClearAll = useCallback(() => {
@@ -1477,17 +1471,13 @@ export default function CampaignPlanPage() {
       const errors: string[] = []
 
       // Create generation promises only for accepted posts
-      // Add staggered delays to avoid rate limiting when generating multiple posts
-      const generationPromises = acceptedPosts.map(async ({ planPost, index }) => {
+      // Use concurrency limit to avoid 429 Resource Exhausted errors
+      // Server-side rate limiting handles the actual API throttling, but we still limit client-side
+      // to avoid overwhelming the server with too many simultaneous requests
+      const MAX_CONCURRENCY = 1; // Process 1 post at a time (server handles rate limiting)
+      
+      const processPost = async ({ planPost, index }: { planPost: PlannedPost, index: number }) => {
         try {
-          // Stagger requests: add delay based on index to avoid thundering herd
-          // Delay increases with index: 0ms, 500ms, 1000ms, 1500ms, etc.
-          // This helps avoid hitting rate limits when generating many posts
-          if (index > 0) {
-            const delay = Math.min(index * 500, 5000); // Max 5 second delay
-            await new Promise(resolve => setTimeout(resolve, delay));
-          }
-
           // Log what we're sending for debugging
           console.log(`📤 Sending planPost ${index + 1}:`, {
             postStructure: planPost.postStructure,
@@ -1500,7 +1490,7 @@ export default function CampaignPlanPage() {
             scheduledFor: planPost.scheduledFor,
           })
           
-          const response = await fetch(`/api/campaigns/${campaignId}/generate-post`, {
+          const response = await fetch(`/api/ai/campaigns/${campaignId}/generate-post`, {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
@@ -1509,7 +1499,7 @@ export default function CampaignPlanPage() {
               userId: user.uid,
               workspaceId,
               planPost, // Pass single planned post with all its details
-              postIndex: index, // Pass index for rate limiting/staggering
+              postIndex: index, // Pass index for logging
             }),
           })
 
@@ -1533,10 +1523,35 @@ export default function CampaignPlanPage() {
           console.error(`Error generating post ${index + 1}:`, error)
           return { success: false, index, error }
         }
-      })
+      };
 
-      // Wait for all posts to be generated (in parallel)
-      await Promise.all(generationPromises)
+      // Helper for concurrency
+      const processWithConcurrency = async <T, R>(
+        items: T[],
+        concurrency: number,
+        fn: (item: T) => Promise<R>
+      ): Promise<R[]> => {
+        const executing = new Set<Promise<R>>();
+        const promises: Promise<R>[] = [];
+        
+        for (const item of items) {
+          const p = fn(item);
+          promises.push(p);
+          executing.add(p);
+          
+          const clean = () => executing.delete(p);
+          p.then(clean).catch(clean);
+          
+          if (executing.size >= concurrency) {
+            await Promise.race(executing);
+          }
+        }
+        
+        return Promise.all(promises);
+      };
+
+      // Execute with concurrency limit
+      await processWithConcurrency(acceptedPosts, MAX_CONCURRENCY, processPost);
       
       const successCount = progressRef.success
       const errorCount = progressRef.errors

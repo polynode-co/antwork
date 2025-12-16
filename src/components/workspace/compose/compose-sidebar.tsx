@@ -151,7 +151,7 @@ export function ComposeSidebar({
 
   return (
     <div className="w-[448px] border-l border-gray-200 bg-white flex flex-col h-screen overflow-hidden fixed top-0 right-0">
-      <Tabs defaultValue={mode === 'compose' ? 'schedule' : 'preview'} className="flex flex-col h-full w-full overflow-hidden">
+      <Tabs defaultValue="schedule" className="flex flex-col h-full w-full overflow-hidden">
         <div className="border-b border-gray-200 px-6 pt-6 pb-4 flex-shrink-0 overflow-hidden">
           <TabsList className="w-full bg-gray-50 border border-gray-200 rounded-lg p-1 flex h-11">
             <TabsTrigger 

@@ -6,16 +6,20 @@ import { calculateCreditsFromTokens } from '@/lib/ai-credits';
 import { checkAICredits } from '@/lib/quota-helpers';
 import { recordAICreditUsage } from '@/lib/stripe-usage-tracking';
 import { verifyAuthOrRespond } from '@/lib/api-auth';
+import { retryWithBackoff } from '@/lib/utils/retry';
+import { textGenerationLimiter } from '@/lib/utils/rate-limiter';
 
 const adminDb = getAdminDb();
 
 // Initialize Vertex AI
+// Use global endpoint as recommended by Google to reduce 429 errors
+// See: https://docs.cloud.google.com/vertex-ai/generative-ai/docs/provisioned-throughput/error-code-429
 const PROJECT_ID = process.env.NEXT_PUBLIC_PROJECT_ID || 'antwork-app-dev-01';
-const LOCATION = process.env.NEXT_PUBLIC_LOCATION || 'europe-west1';
 
 const vertexAI = new VertexAI({
   project: PROJECT_ID,
-  location: LOCATION,
+  location: 'global',
+  apiEndpoint: 'aiplatform.googleapis.com',
 });
 
 /**
@@ -264,17 +268,40 @@ CRITICAL: Output ONLY the post text content as plain text. Do NOT include any ma
       model: 'gemini-2.5-flash',
     });
 
-    const result = await model.generateContent({
-      contents: [{
-        role: 'user',
-        parts: [{ text: prompt }]
-      }],
-      generationConfig: {
-        temperature: 0.9,
-        maxOutputTokens: 1500, // Increased from 500 to allow for longer, complete posts
-        topP: 0.95,
-        topK: 40,
-      },
+    // Use rate limiter + retry with truncated exponential backoff as per Google's recommendations
+    const result = await textGenerationLimiter.execute(async () => {
+      return await retryWithBackoff(async () => {
+        return await model.generateContent({
+          contents: [{
+            role: 'user',
+            parts: [{ text: prompt }]
+          }],
+          generationConfig: {
+            temperature: 0.9,
+            maxOutputTokens: 1500, // Increased from 500 to allow for longer, complete posts
+            topP: 0.95,
+            topK: 40,
+          },
+        });
+      }, {
+        maxRetries: 5, // Increased retries as per Google's recommendation
+        initialDelayMs: 1000, // Start with 1s delay
+        maxDelayMs: 30000, // Max 30s delay (truncated exponential backoff)
+        backoffMultiplier: 2, // Double delay on each retry
+        retryableErrors: (error: unknown) => {
+          if (error instanceof Error) {
+            const message = error.message.toLowerCase();
+            return (
+              message.includes('429') ||
+              message.includes('rate limit') ||
+              message.includes('resource exhausted') ||
+              message.includes('too many requests') ||
+              message.includes('quota exceeded')
+            );
+          }
+          return false;
+        }
+      });
     });
 
     const response = result.response;

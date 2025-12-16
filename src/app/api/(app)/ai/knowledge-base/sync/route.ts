@@ -8,12 +8,13 @@ import { VertexAI } from '@google-cloud/vertexai'
 const adminDb = getAdminDb()
 
 // Initialize Vertex AI
+// Use global endpoint as recommended by Google to reduce 429 errors
 const PROJECT_ID = process.env.NEXT_PUBLIC_PROJECT_ID || 'antwork-app-dev-01'
-const LOCATION = process.env.NEXT_PUBLIC_LOCATION || 'europe-west1'
 
 const vertexAI = new VertexAI({
   project: PROJECT_ID,
-  location: LOCATION,
+  location: 'global',
+  apiEndpoint: 'aiplatform.googleapis.com',
 })
 
 // Cache Vertex AI model instance
@@ -852,6 +853,7 @@ export async function POST(request: NextRequest) {
     )
   }
 }
+
 
 
 
