@@ -1,12 +1,12 @@
 "use client"
 
-import React, { useState, useEffect, useCallback } from 'react'
+import React, { useState, useEffect, useCallback, useMemo } from 'react'
 import Image from 'next/image'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { MediaFile } from '@/components/ui/media-upload'
-import { Upload, Image as ImageIcon, Video, File as FileIcon, Loader2, X, Play } from 'lucide-react'
+import { Upload, Image as ImageIcon, Video, File as FileIcon, Loader2, X, Play, Eye } from 'lucide-react'
 import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
 import {
@@ -22,27 +22,51 @@ function VideoThumbnail({ url }: { url: string }) {
   const [hasError, setHasError] = useState(false)
 
   useEffect(() => {
+    // Reset error state when URL changes
+    setHasError(false)
+    
     // Fetch signed URL for Firebase Storage videos to avoid CORS issues
     if (url.startsWith('https://firebasestorage.googleapis.com')) {
       setIsLoading(true)
-      fetch(`/api/media/signed-url?url=${encodeURIComponent(url)}`)
-        .then(res => res.json())
+      const abortController = new AbortController()
+      
+      fetch(`/api/media/signed-url?url=${encodeURIComponent(url)}`, {
+        signal: abortController.signal,
+      })
+        .then(res => {
+          if (!res.ok) {
+            throw new Error(`HTTP error! status: ${res.status}`)
+          }
+          return res.json()
+        })
         .then(data => {
-          if (data.signedUrl) {
+          if (!abortController.signal.aborted && data.signedUrl) {
             setVideoUrl(data.signedUrl)
           }
         })
         .catch(err => {
-          console.warn('Failed to get signed URL for video:', err)
-          setVideoUrl(url) // Fallback to original URL
+          if (err.name !== 'AbortError' && !abortController.signal.aborted) {
+            console.warn('Failed to get signed URL for video:', err)
+            setVideoUrl(url) // Fallback to original URL
+          }
         })
         .finally(() => {
-          setIsLoading(false)
+          if (!abortController.signal.aborted) {
+            setIsLoading(false)
+          }
         })
+      
+      return () => {
+        abortController.abort()
+      }
     } else {
       setVideoUrl(url)
     }
   }, [url])
+
+  const handleVideoError = useCallback(() => {
+    setHasError(true)
+  }, [])
 
   if (hasError || isLoading) {
     return (
@@ -64,9 +88,7 @@ function VideoThumbnail({ url }: { url: string }) {
         preload="metadata"
         muted
         playsInline
-        onError={() => {
-          setHasError(true)
-        }}
+        onError={handleVideoError}
       />
       {/* Play icon overlay */}
       <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
@@ -114,6 +136,8 @@ export function MediaSelectionDialog({
   const [loadingMedia, setLoadingMedia] = useState(false)
   const [selectedWorkspaceItems, setSelectedWorkspaceItems] = useState<Set<string>>(new Set())
   const [uploadFiles, setUploadFiles] = useState<File[]>([])
+  const [previewItem, setPreviewItem] = useState<WorkspaceMediaItem | null>(null)
+  const [previewUploadFile, setPreviewUploadFile] = useState<File | null>(null)
 
   const loadWorkspaceMedia = useCallback(async () => {
     try {
@@ -153,7 +177,25 @@ export function MediaSelectionDialog({
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files
     if (!files) return
-    setUploadFiles(Array.from(files))
+    // Append new files instead of replacing
+    setUploadFiles(prev => [...prev, ...Array.from(files)])
+    // Reset input to allow selecting the same files again
+    e.target.value = ''
+  }
+
+  const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault()
+    e.stopPropagation()
+    const files = e.dataTransfer.files
+    if (files && files.length > 0) {
+      // Append new files instead of replacing
+      setUploadFiles(prev => [...prev, ...Array.from(files)])
+    }
+  }
+
+  const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault()
+    e.stopPropagation()
   }
 
   const handleConfirm = async () => {
@@ -289,23 +331,40 @@ export function MediaSelectionDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-4xl max-h-[90vh] overflow-hidden flex flex-col">
-        <DialogHeader>
-          <DialogTitle>Add Media</DialogTitle>
-          <DialogDescription>
+      <DialogContent 
+        className="max-h-[85vh] overflow-hidden flex flex-col p-8 !max-w-[70vw]" 
+        style={{ maxWidth: '85vw', width: '85vw' }}
+      >
+        <DialogHeader className="pb-6">
+          <DialogTitle className="text-2xl font-bold">Add Media</DialogTitle>
+          <DialogDescription className="text-base mt-2">
             Upload new files or select from your workspace media
           </DialogDescription>
         </DialogHeader>
 
         <Tabs defaultValue="upload" className="flex-1 flex flex-col overflow-hidden">
-          <TabsList className="grid w-full grid-cols-2 gap-8">
-            <TabsTrigger value="upload" className="text-black bg-yellow-400 data-[state=active]:bg-yellow-500 data-[state=active]:text-black hover:bg-yellow-500">Upload from Computer</TabsTrigger>
-            <TabsTrigger value="workspace" className="text-black bg-yellow-400 data-[state=active]:bg-yellow-500 data-[state=active]:text-black hover:bg-yellow-500">Select from Workspace</TabsTrigger>
+          <TabsList className="grid w-full grid-cols-2 gap-4 mb-6 bg-gray-100 p-1 rounded-lg">
+            <TabsTrigger 
+              value="upload" 
+              className="text-sm font-medium data-[state=active]:bg-white data-[state=active]:text-palette-navy data-[state=active]:shadow-sm transition-all rounded-md py-2.5"
+            >
+              Upload from Computer
+            </TabsTrigger>
+            <TabsTrigger 
+              value="workspace" 
+              className="text-sm font-medium data-[state=active]:bg-white data-[state=active]:text-palette-navy data-[state=active]:shadow-sm transition-all rounded-md py-2.5"
+            >
+              Select from Workspace
+            </TabsTrigger>
           </TabsList>
 
-          <TabsContent value="upload" className="flex-1 overflow-auto mt-4">
-            <div className="space-y-4">
-              <div className="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center">
+          <TabsContent value="upload" className="flex-1 overflow-auto mt-0">
+            <div className="space-y-6">
+              <div 
+                className="border-2 border-dashed border-gray-300 rounded-xl p-12 text-center bg-gray-50/50 hover:border-palette-gold/50 hover:bg-gray-50 transition-all cursor-pointer group"
+                onDrop={handleDrop}
+                onDragOver={handleDragOver}
+              >
                 <input
                   type="file"
                   id="file-upload"
@@ -314,21 +373,23 @@ export function MediaSelectionDialog({
                   onChange={handleFileSelect}
                   className="hidden"
                 />
-                <label htmlFor="file-upload" className="cursor-pointer">
-                  <Upload className="w-12 h-12 mx-auto mb-4 text-gray-400" />
-                  <p className="text-sm font-medium text-gray-700 mb-1">
+                <label htmlFor="file-upload" className="cursor-pointer flex flex-col items-center">
+                  <div className="mb-4 p-4 rounded-full bg-white group-hover:bg-palette-gold/10 transition-colors">
+                    <Upload className="w-10 h-10 mx-auto text-gray-400 group-hover:text-palette-gold transition-colors" />
+                  </div>
+                  <p className="text-base font-semibold text-gray-800 mb-1">
                     Click to upload or drag and drop
                   </p>
-                  <p className="text-xs text-gray-500">
+                  <p className="text-sm text-gray-500">
                     Images, videos, and PDFs
                   </p>
                 </label>
               </div>
 
               {uploadFiles.length > 0 && (
-                <div className="space-y-2">
-                  <h4 className="text-sm font-semibold text-gray-700">Selected Files:</h4>
-                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+                <div className="space-y-4">
+                  <h4 className="text-base font-semibold text-gray-800">Selected Files:</h4>
+                  <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-5">
                     {uploadFiles.map((file, index) => {
                       const previewUrl = URL.createObjectURL(file)
                       const isVideo = file.type.startsWith('video/')
@@ -336,7 +397,7 @@ export function MediaSelectionDialog({
                       
                       return (
                         <div key={index} className="relative group">
-                          <div className="aspect-square rounded-lg overflow-hidden bg-gray-100 border border-gray-300">
+                          <div className="aspect-square rounded-xl overflow-hidden bg-gray-100 border-2 border-gray-200 shadow-sm hover:shadow-md hover:border-palette-gold/50 transition-all">
                             {isImage ? (
                               // eslint-disable-next-line @next/next/no-img-element
                               <img
@@ -377,16 +438,27 @@ export function MediaSelectionDialog({
                               </div>
                             )}
                           </div>
+                          {/* Preview button */}
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              setPreviewUploadFile(file)
+                            }}
+                            className="absolute top-2 left-2 bg-black/60 hover:bg-black/80 text-white rounded-full p-1.5 opacity-0 group-hover:opacity-100 transition-all shadow-lg z-10"
+                            title="Preview"
+                          >
+                            <Eye className="w-4 h-4" />
+                          </button>
                           <button
                             onClick={() => {
                               URL.revokeObjectURL(previewUrl)
                               setUploadFiles(prev => prev.filter((_, i) => i !== index))
                             }}
-                            className="absolute top-1 right-1 bg-red-500 text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity"
+                            className="absolute top-2 right-2 bg-red-500 hover:bg-red-600 text-white rounded-full p-1.5 opacity-0 group-hover:opacity-100 transition-all shadow-lg"
                           >
-                            <X className="w-3 h-3" />
+                            <X className="w-3.5 h-3.5" />
                           </button>
-                          <p className="text-xs text-gray-600 mt-1 truncate" title={file.name}>
+                          <p className="text-sm text-gray-700 mt-2 truncate font-medium" title={file.name}>
                             {file.name}
                           </p>
                         </div>
@@ -398,18 +470,21 @@ export function MediaSelectionDialog({
             </div>
           </TabsContent>
 
-          <TabsContent value="workspace" className="flex-1 overflow-auto mt-4">
+          <TabsContent value="workspace" className="flex-1 overflow-auto mt-0">
             {loadingMedia ? (
-              <div className="flex items-center justify-center py-12">
-                <Loader2 className="w-8 h-8 animate-spin text-gray-400" />
+              <div className="flex items-center justify-center py-16">
+                <Loader2 className="w-10 h-10 animate-spin text-palette-gold" />
               </div>
             ) : workspaceMedia.length === 0 ? (
-              <div className="text-center py-12">
-                <ImageIcon className="w-12 h-12 mx-auto mb-4 text-gray-400" />
-                <p className="text-sm text-gray-600">No media files in your workspace</p>
+              <div className="text-center py-16">
+                <div className="inline-flex p-4 rounded-full bg-gray-100 mb-4">
+                  <ImageIcon className="w-12 h-12 text-gray-400" />
+                </div>
+                <p className="text-base text-gray-600 font-medium">No media files in your workspace</p>
+                <p className="text-sm text-gray-500 mt-1">Upload files to get started</p>
               </div>
             ) : (
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+              <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-5">
                 {workspaceMedia.map((item) => {
                   const isSelected = selectedWorkspaceItems.has(item.id)
                   return (
@@ -417,10 +492,10 @@ export function MediaSelectionDialog({
                       key={item.id}
                       onClick={() => handleWorkspaceItemToggle(item.id)}
                       className={cn(
-                        "relative group cursor-pointer rounded-lg overflow-hidden border-2 transition-all",
+                        "relative group cursor-pointer rounded-xl overflow-hidden border-2 transition-all shadow-sm hover:shadow-md",
                         isSelected
-                          ? "border-palette-gold ring-2 ring-palette-gold/20"
-                          : "border-gray-300 hover:border-gray-400"
+                          ? "border-palette-gold ring-2 ring-palette-gold/30 shadow-md"
+                          : "border-gray-200 hover:border-palette-gold/50"
                       )}
                     >
                       <div className="aspect-square bg-gray-100 relative">
@@ -441,14 +516,25 @@ export function MediaSelectionDialog({
                           </div>
                         )}
                       </div>
+                      {/* Preview button */}
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          setPreviewItem(item)
+                        }}
+                        className="absolute top-2 left-2 bg-black/60 hover:bg-black/80 text-white rounded-full p-1.5 opacity-0 group-hover:opacity-100 transition-all shadow-lg z-10"
+                        title="Preview"
+                      >
+                        <Eye className="w-4 h-4" />
+                      </button>
                       {isSelected && (
-                        <div className="absolute top-2 right-2 bg-palette-gold text-palette-navy rounded-full p-1">
+                        <div className="absolute top-2 right-2 bg-palette-gold text-palette-navy rounded-full p-1.5 shadow-lg">
                           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
                           </svg>
                         </div>
                       )}
-                      <div className="absolute bottom-0 left-0 right-0 bg-black/60 text-white text-xs p-2 truncate">
+                      <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 to-black/60 text-white text-sm p-3 truncate font-medium">
                         {item.name}
                       </div>
                     </div>
@@ -459,20 +545,205 @@ export function MediaSelectionDialog({
           </TabsContent>
         </Tabs>
 
-        <div className="flex justify-end gap-2 pt-4 border-t border-gray-200">
-          <Button variant="outline" onClick={() => onOpenChange(false)} className="text-white bg-black border-black hover:bg-gray-800">
+        <div className="flex justify-end gap-3 pt-6 mt-6 border-t border-gray-200">
+          <Button 
+            variant="outline" 
+            onClick={() => onOpenChange(false)} 
+            className="px-6 py-2.5 border-gray-300 text-gray-700 hover:bg-gray-50 hover:border-gray-400 transition-all"
+          >
             Cancel
           </Button>
           <Button
             onClick={handleConfirm}
             disabled={!hasSelection}
-            className="bg-black hover:bg-gray-800 text-white"
+            className="px-6 py-2.5 bg-palette-navy hover:bg-palette-navy/90 text-white disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-sm hover:shadow-md font-medium"
           >
             Add {selectedWorkspaceItems.size + uploadFiles.length > 0 && `(${selectedWorkspaceItems.size + uploadFiles.length})`}
           </Button>
         </div>
       </DialogContent>
+
+      {/* Preview Dialog for Workspace Media */}
+      <Dialog open={!!previewItem} onOpenChange={(open) => !open && setPreviewItem(null)}>
+        <DialogContent className="max-w-[90vw] max-h-[90vh] p-0 overflow-hidden">
+          {previewItem && <PreviewContent item={previewItem} onClose={() => setPreviewItem(null)} />}
+        </DialogContent>
+      </Dialog>
+
+      {/* Preview Dialog for Uploaded Files */}
+      <Dialog open={!!previewUploadFile} onOpenChange={(open) => !open && setPreviewUploadFile(null)}>
+        <DialogContent className="max-w-[90vw] max-h-[90vh] p-0 overflow-hidden">
+          {previewUploadFile && <PreviewUploadFileContent file={previewUploadFile} onClose={() => setPreviewUploadFile(null)} />}
+        </DialogContent>
+      </Dialog>
     </Dialog>
+  )
+}
+
+// Preview content component to handle video URL fetching
+function PreviewContent({ item, onClose }: { item: WorkspaceMediaItem; onClose: () => void }) {
+  const [videoUrl, setVideoUrl] = useState<string>(item.url)
+  const [isLoadingVideo, setIsLoadingVideo] = useState(false)
+
+  useEffect(() => {
+    if (item.type === 'video' && item.url.startsWith('https://firebasestorage.googleapis.com')) {
+      setIsLoadingVideo(true)
+      fetch(`/api/media/signed-url?url=${encodeURIComponent(item.url)}`)
+        .then(res => res.json())
+        .then(data => {
+          if (data.signedUrl) {
+            setVideoUrl(data.signedUrl)
+          }
+        })
+        .catch(err => {
+          console.warn('Failed to get signed URL for video:', err)
+          setVideoUrl(item.url) // Fallback to original URL
+        })
+        .finally(() => {
+          setIsLoadingVideo(false)
+        })
+    } else {
+      setVideoUrl(item.url)
+    }
+  }, [item.url, item.type])
+
+  return (
+    <div className="relative w-full h-full flex flex-col">
+      <DialogHeader className="px-6 pt-6 pb-4">
+        <DialogTitle className="text-lg font-semibold">{item.name}</DialogTitle>
+      </DialogHeader>
+      <div className="flex-1 overflow-auto p-6 flex items-center justify-center bg-gray-50">
+        {item.type === 'image' ? (
+          <div className="relative max-w-full max-h-[70vh]">
+            <Image
+              src={item.url}
+              alt={item.name}
+              width={1200}
+              height={1200}
+              className="max-w-full max-h-[70vh] w-auto h-auto object-contain rounded-lg shadow-lg"
+              unoptimized
+            />
+          </div>
+        ) : item.type === 'video' ? (
+          <div className="relative max-w-full max-h-[70vh] w-full">
+            {isLoadingVideo ? (
+              <div className="flex items-center justify-center p-12">
+                <Loader2 className="w-8 h-8 animate-spin text-gray-400" />
+              </div>
+            ) : (
+              <video
+                src={videoUrl}
+                controls
+                className="max-w-full max-h-[70vh] w-auto h-auto rounded-lg shadow-lg"
+                style={{ maxHeight: '70vh' }}
+              />
+            )}
+          </div>
+        ) : (
+          <div className="flex flex-col items-center justify-center p-12">
+            <FileIcon className="w-16 h-16 text-gray-400 mb-4" />
+            <p className="text-gray-600 font-medium">{item.name}</p>
+            <p className="text-sm text-gray-500 mt-2">Preview not available for this file type</p>
+          </div>
+        )}
+      </div>
+      <div className="px-6 pb-6 pt-4 border-t border-gray-200">
+        <div className="flex justify-between items-center text-sm text-gray-600">
+          <div>
+            {item.size && (
+              <span>Size: {(item.size / 1024 / 1024).toFixed(2)} MB</span>
+            )}
+          </div>
+          <Button
+            onClick={onClose}
+            className="px-4 py-2"
+          >
+            Close
+          </Button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+// Preview content component for uploaded files
+function PreviewUploadFileContent({ file, onClose }: { file: File; onClose: () => void }) {
+  // Create blob URL only once when file changes
+  const previewUrl = useMemo(() => {
+    return URL.createObjectURL(file)
+  }, [file])
+
+  const isVideo = file.type.startsWith('video/')
+  const isImage = file.type.startsWith('image/')
+  const isPdf = file.type === 'application/pdf'
+
+  // Cleanup blob URL on unmount
+  useEffect(() => {
+    return () => {
+      URL.revokeObjectURL(previewUrl)
+    }
+  }, [previewUrl])
+
+  return (
+    <div className="relative w-full h-full flex flex-col">
+      <DialogHeader className="px-6 pt-6 pb-4">
+        <DialogTitle className="text-lg font-semibold">{file.name}</DialogTitle>
+      </DialogHeader>
+      <div className="flex-1 overflow-auto p-6 flex items-center justify-center bg-gray-50">
+        {isImage ? (
+          <div className="relative max-w-full max-h-[70vh] flex items-center justify-center">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={previewUrl}
+              alt={file.name}
+              className="max-w-full max-h-[70vh] w-auto h-auto object-contain rounded-lg shadow-lg"
+              onError={(e) => {
+                console.error('Failed to load image preview:', file.name)
+                const target = e.target as HTMLImageElement
+                target.style.display = 'none'
+              }}
+            />
+          </div>
+        ) : isVideo ? (
+          <div className="relative max-w-full max-h-[70vh] w-full">
+            <video
+              src={previewUrl}
+              controls
+              className="max-w-full max-h-[70vh] w-auto h-auto rounded-lg shadow-lg"
+              style={{ maxHeight: '70vh' }}
+            />
+          </div>
+        ) : isPdf ? (
+          <div className="flex flex-col items-center justify-center p-12">
+            <FileIcon className="w-16 h-16 text-gray-400 mb-4" />
+            <p className="text-gray-600 font-medium">{file.name}</p>
+            <p className="text-sm text-gray-500 mt-2">PDF preview not available. File will be uploaded when you click Add.</p>
+          </div>
+        ) : (
+          <div className="flex flex-col items-center justify-center p-12">
+            <FileIcon className="w-16 h-16 text-gray-400 mb-4" />
+            <p className="text-gray-600 font-medium">{file.name}</p>
+            <p className="text-sm text-gray-500 mt-2">Preview not available for this file type</p>
+          </div>
+        )}
+      </div>
+      <div className="px-6 pb-6 pt-4 border-t border-gray-200">
+        <div className="flex justify-between items-center text-sm text-gray-600">
+          <div>
+            <span>Size: {(file.size / 1024 / 1024).toFixed(2)} MB</span>
+            {file.type && (
+              <span className="ml-4">Type: {file.type}</span>
+            )}
+          </div>
+          <Button
+            onClick={onClose}
+            className="px-4 py-2"
+          >
+            Close
+          </Button>
+        </div>
+      </div>
+    </div>
   )
 }
 

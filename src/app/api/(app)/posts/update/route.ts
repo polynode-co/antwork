@@ -31,46 +31,42 @@ export async function PUT(request: NextRequest) {
 
     const postData = postDoc.data();
     
-    // Prevent editing of published or failed posts
+    // Prevent editing of published posts
     const postStatus = postData?.status;
-    if (postStatus === 'published' || postStatus === 'failed') {
+    if (postStatus === 'published') {
       return NextResponse.json(
-        { error: 'Cannot edit posts that have been published or failed' },
+        { error: 'Cannot edit posts that have been published' },
         { status: 403 }
       );
     }
     
-    // Check if any platform has been published or failed
-    const platformStatus = postData?.platformStatus;
-    if (platformStatus) {
-      const platformStatuses = Object.values(platformStatus);
-      const hasPublished = platformStatuses.some((status: unknown) => {
-        if (status === 'success') return true;
-        if (typeof status === 'object' && status !== null && 'status' in status) {
-          return status.status === 'success';
+    // Failed posts CAN be edited (to fix and retry)
+    // Draft and scheduled posts can be edited, but check if any platform has been published
+    if (postStatus === 'draft' || postStatus === 'scheduled' || postStatus === 'failed') {
+      // Check if any platform has been published
+      const platformStatus = postData?.platformStatus;
+      if (platformStatus) {
+        const platformStatuses = Object.values(platformStatus);
+        const hasPublished = platformStatuses.some((status: unknown) => {
+          if (status === 'success') return true;
+          if (typeof status === 'object' && status !== null && 'status' in status) {
+            return status.status === 'success';
+          }
+          return false;
+        });
+        
+        // If any platform published, cannot edit/delete
+        if (hasPublished) {
+          return NextResponse.json(
+            { error: 'Cannot edit posts that have been published' },
+            { status: 403 }
+          );
         }
-        return false;
-      });
-      const hasFailed = platformStatuses.some((status: unknown) => {
-        if (status === 'failed') return true;
-        if (typeof status === 'object' && status !== null && 'status' in status) {
-          return status.status === 'failed';
-        }
-        return false;
-      });
-      
-      if (hasPublished || hasFailed) {
-        return NextResponse.json(
-          { error: 'Cannot edit posts that have been published or failed' },
-          { status: 403 }
-        );
       }
-    }
-    
-    // Only allow updating scheduled or draft posts
-    if (postStatus !== 'scheduled' && postStatus !== 'draft') {
+    } else {
+      // Only allow updating draft, scheduled, or failed posts
       return NextResponse.json(
-        { error: 'Can only update scheduled or draft posts' },
+        { error: 'Can only update draft, scheduled, or failed posts' },
         { status: 400 }
       );
     }

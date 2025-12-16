@@ -6,7 +6,7 @@ import { useAuth } from '@/components/auth/auth-context'
 import Link from 'next/link'
 import { toast } from 'sonner'
 import { DatabaseService } from '@/services/database-service'
-import { Campaign, BrandDNA } from '@/types/database'
+import { Campaign, BrandDNA, KnowledgeBase } from '@/types/database'
 import { FORM_CONSTANTS } from '@/components/forms/shared/form-constants'
 import { collection, query, where, getDocs } from 'firebase/firestore'
 import { db } from '@/lib/firebase'
@@ -79,6 +79,10 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
     contentGuidelines: 0
   })
   const [brandDnaModalOpen, setBrandDnaModalOpen] = React.useState(false)
+  
+  // Knowledge Base state
+  const [knowledgeBaseHasData, setKnowledgeBaseHasData] = React.useState<boolean>(false)
+  const [isLoadingKnowledgeBase, setIsLoadingKnowledgeBase] = React.useState(true)
 
   // Step 1: Campaign Details
   const [campaignDetails, setCampaignDetails] = React.useState({
@@ -183,6 +187,40 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
     }
     
     checkBrandDna()
+  }, [workspaceId])
+
+  // Check for knowledge base completeness
+  React.useEffect(() => {
+    const checkKnowledgeBase = async () => {
+      if (!workspaceId) return
+      
+      setIsLoadingKnowledgeBase(true)
+      try {
+        const kbDoc = await DatabaseService.getDoc(
+          `knowledge_base/${workspaceId}`
+        )
+        
+        if (kbDoc.exists()) {
+          const kb = kbDoc.data() as KnowledgeBase
+          const hasData = 
+            (kb.products && kb.products.length > 0) ||
+            (kb.caseStudies && kb.caseStudies.length > 0) ||
+            (kb.metrics && kb.metrics.length > 0) ||
+            (kb.recentNews && kb.recentNews.length > 0) ||
+            (kb.contentAssets && kb.contentAssets.length > 0)
+          setKnowledgeBaseHasData(hasData || false)
+        } else {
+          setKnowledgeBaseHasData(false)
+        }
+      } catch (error) {
+        console.error('Error checking knowledge base:', error)
+        setKnowledgeBaseHasData(false)
+      } finally {
+        setIsLoadingKnowledgeBase(false)
+      }
+    }
+    
+    checkKnowledgeBase()
   }, [workspaceId])
 
   // Populate target audience and content guidelines from Brand DNA when brand DNA is loaded
@@ -463,6 +501,19 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
       return
     }
 
+    // Warn if Knowledge Base is empty (but don't block)
+    if (!isLoadingKnowledgeBase && !knowledgeBaseHasData) {
+      toast.warning('Knowledge Base is empty. For more accurate, on-brand content, consider syncing your Knowledge Base with products, customers, and metrics.', {
+        duration: 6000,
+        action: {
+          label: 'Sync Knowledge Base',
+          onClick: () => {
+            window.open(`/workspace/${workspaceId}/knowledge-base`, '_blank')
+          }
+        }
+      })
+    }
+
     // Validate all required fields
     if (!campaignDetails.name?.trim() || !campaignDetails.startDate || !campaignDetails.endDate || !campaignDetails.campaignGoals || campaignDetails.campaignGoals.length === 0) {
       toast.error('Please fill in all required fields')
@@ -714,6 +765,32 @@ export function CreateCampaignModal({ open, onOpenChange, workspaceId }: CreateC
                   >
                     Complete Brand DNA →
                   </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Knowledge Base Warning */}
+          {!isLoadingKnowledgeBase && !knowledgeBaseHasData && 
+           brandDnaCompletion.brandIdentity === 100 && 
+           brandDnaCompletion.targetAudience === 100 && 
+           brandDnaCompletion.contentGuidelines === 100 && (
+            <div className="p-4 bg-gradient-to-br from-blue-50 to-blue-100 border-2 border-blue-300 rounded-lg shadow-sm">
+              <div className="flex items-start gap-3">
+                <AlertCircle className="h-5 w-5 text-blue-600 flex-shrink-0 mt-0.5" />
+                <div className="flex-1">
+                  <p className="text-sm font-semibold text-blue-800 mb-2">
+                    Knowledge Base is empty
+                  </p>
+                  <p className="text-xs text-blue-700 mb-2">
+                    For more accurate, on-brand content that references your actual products, customers, and metrics, consider syncing your Knowledge Base. Brand DNA and Knowledge Base are equally important for creating relevant content.
+                  </p>
+                  <Link 
+                    href={`/workspace/${workspaceId}/knowledge-base`}
+                    className="text-sm text-blue-800 hover:text-blue-900 underline font-semibold inline-block"
+                  >
+                    Sync Knowledge Base →
+                  </Link>
                 </div>
               </div>
             </div>

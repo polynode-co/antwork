@@ -838,9 +838,43 @@ export async function POST(request: NextRequest) {
       extractedData.products = await deduplicateProducts(extractedData.products, existingProducts)
     }
 
+    // Calculate completeness score
+    const completeness = {
+      products: extractedData.products.length,
+      caseStudies: extractedData.caseStudies.length,
+      metrics: extractedData.metrics.length,
+      news: extractedData.recentNews.length,
+      contentAssets: extractedData.contentAssets.length,
+    }
+    
+    const totalItems = completeness.products + completeness.caseStudies + completeness.metrics + completeness.news + completeness.contentAssets
+    const hasData = totalItems > 0
+    
+    // Generate recommendations
+    const recommendations: string[] = []
+    if (completeness.products === 0) {
+      recommendations.push('Add products/services to enable product-focused content')
+    }
+    if (completeness.caseStudies === 0) {
+      recommendations.push('Add case studies/customer stories to enable social proof content')
+    }
+    if (completeness.metrics === 0) {
+      recommendations.push('Add business metrics to enable data-driven content')
+    }
+    if (completeness.news === 0) {
+      recommendations.push('Add recent news/announcements to enable timely content')
+    }
+
     return NextResponse.json({
       success: true,
       data: extractedData,
+      completeness: {
+        score: hasData ? 'good' : 'empty',
+        hasData,
+        totalItems,
+        breakdown: completeness,
+        recommendations: recommendations.length > 0 ? recommendations : ['Knowledge Base is well-populated!']
+      },
     })
   } catch (error) {
     console.error('Error syncing knowledge base:', error)

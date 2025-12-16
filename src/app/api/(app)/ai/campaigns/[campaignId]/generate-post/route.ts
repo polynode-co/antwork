@@ -34,7 +34,16 @@ async function generateAIContent(
     length?: string;
     format?: string[];
   },
-  includeHashtags?: string
+  includeHashtags?: string,
+  previouslyGeneratedPosts?: Array<{
+    content: string;
+    theme?: string;
+    primaryPurpose?: string;
+    postStructure?: string;
+    toneOfVoice?: string;
+    targetAudience?: string;
+    length?: string;
+  }>
 ): Promise<{ content: string; imageUrl?: string; tokenUsage: { creditsUsed: number } }> {
   try {
     // For server-to-server API calls within Next.js, always use localhost
@@ -65,6 +74,7 @@ async function generateAIContent(
         length: planDetails?.length,
         includeHashtags: includeHashtags || campaign.settings?.includeHashtags,
         format: ['Text-only'], // Always generate text first
+        previouslyGeneratedPosts: previouslyGeneratedPosts || [], // Pass previously generated posts
       }),
     });
 
@@ -827,6 +837,27 @@ export async function POST(
       ? (planPost.includeHashtags ? 'always' : 'never')
       : campaign.settings?.includeHashtags || 'sometimes';
 
+    // Fetch previously generated posts for this campaign to ensure uniqueness
+    const existingPostsQuery = await adminDb.collection('posts')
+      .where('campaignId', '==', campaignId)
+      .where('status', 'in', ['draft', 'scheduled', 'published'])
+      .orderBy('createdAt', 'desc')
+      .limit(10) // Get last 10 posts to avoid repetition
+      .get();
+    
+    const previouslyGeneratedPosts = existingPostsQuery.docs.map(doc => {
+      const data = doc.data();
+      return {
+        content: data.content?.text || '',
+        theme: data.theme || '',
+        primaryPurpose: data.primaryPurpose || '',
+        postStructure: data.postStructure || '',
+        toneOfVoice: data.toneOfVoice || '',
+        targetAudience: data.targetAudience || '',
+        length: data.length || '',
+      };
+    });
+
     // Log plan details being used for this post
     console.log('📋 Generating post with plan details:', {
       postStructure: planDetails.postStructure,
@@ -838,6 +869,7 @@ export async function POST(
       format: planDetails.format,
       scheduledFor: scheduledDate.toISOString(),
       platforms: postPlatforms,
+      previouslyGeneratedCount: previouslyGeneratedPosts.length,
     });
 
     const result = await generateAIContent(
@@ -845,7 +877,8 @@ export async function POST(
       brandContext,
       userId, // Pass userId for credit tracking
       planDetails,
-      includeHashtags
+      includeHashtags,
+      previouslyGeneratedPosts // Pass previously generated posts for uniqueness
     );
 
     // Create the post in Firestore as DRAFT
@@ -957,3 +990,4 @@ export async function POST(
     );
   }
 }
+

@@ -296,7 +296,8 @@ export default function CampaignDetailsPage() {
 
 
   const handleEditPost = (post: ScheduledPost) => {
-    setSelectedPost(post)
+    // Navigate to compose page with post ID to edit
+    router.push(`/workspace/${workspaceId}/compose?postId=${post.id}`)
   }
 
   const handleDeletePost = (post: ScheduledPost) => {

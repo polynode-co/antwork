@@ -147,6 +147,78 @@ export default function ComposePage() {
       setSelectedCampaign(campaignIdFromUrl)
     }
   }, [searchParams, workspaceCampaigns])
+
+  // Track if we've already loaded a post from URL to prevent reloading
+  const loadedPostIdRef = React.useRef<string | null>(null)
+
+  // Load post from URL query parameter if present
+  useEffect(() => {
+    const postIdFromUrl = searchParams.get('postId')
+    if (!postIdFromUrl) {
+      // Clear ref if no postId in URL
+      loadedPostIdRef.current = null
+      return
+    }
+
+    // Don't reload if we've already loaded this post
+    if (loadedPostIdRef.current === postIdFromUrl) return
+
+    // Find the post in workspace posts
+    const postToLoad = workspacePosts.find(p => p.id === postIdFromUrl)
+    
+    const loadPost = (post: ScheduledPost) => {
+      // Mark as loaded
+      loadedPostIdRef.current = postIdFromUrl
+      
+      // Only load if post is draft or scheduled (can be edited)
+      if (post.status === 'draft' || post.status === 'scheduled') {
+        // Check if there's unsaved content before loading
+        if (hasUnsavedContent()) {
+          // Show confirmation dialog
+          setPendingDraftToLoad(post)
+          setShowUnsavedChangesDialog(true)
+        } else {
+          performLoadDraft(post)
+        }
+      } else {
+        toast.error('Only draft and scheduled posts can be edited')
+      }
+    }
+    
+    if (!postToLoad) {
+      // Post not found in current workspace posts, try fetching from API
+      if (!user?.uid) return
+      
+      fetch(`/api/posts/${postIdFromUrl}?workspaceId=${workspaceId}&userId=${user.uid}`)
+        .then(async (response) => {
+          if (!response.ok) {
+            if (response.status === 404) {
+              toast.error('Post not found')
+            } else {
+              toast.error('Failed to load post')
+            }
+            return
+          }
+          
+          const data = await response.json()
+          const post = data.post as ScheduledPost
+          
+          if (post && post.workspaceId === workspaceId) {
+            loadPost(post)
+          } else {
+            toast.error('Post not found')
+          }
+        })
+        .catch(error => {
+          console.error('Error fetching post:', error)
+          toast.error('Failed to load post')
+        })
+      return
+    }
+
+    loadPost(postToLoad)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams, workspacePosts, workspaceId, user?.uid])
   const [isSaving, setIsSaving] = useState(false)
   const [draftId, setDraftId] = useState<string | null>(null)
   const [isPublishing, setIsPublishing] = useState(false)
@@ -215,11 +287,49 @@ export default function ComposePage() {
     return hasUnsaved
   }, [content, mediaFiles, draftId])
 
+  // Convert platform names/IDs to account IDs
+  // Preserves all original target platforms - if platform name is found, includes ALL accounts for that platform
+  const convertPlatformsToAccountIds = useCallback((platforms: ScheduledPost['platforms']): string[] => {
+    if (!platforms || platforms.length === 0) return []
+    
+    const supportedPlatforms = ['x', 'linkedin', 'facebook', 'threads', 'youtube', 'instagram', 'reddit', 'tiktok', 'pinterest']
+    const accountIds: string[] = []
+    const usedAccountIds = new Set<string>()
+    
+    for (const platformOrId of platforms) {
+      // Check if it's already an account ID
+      const accountById = socialAccounts.find(a => a.id === platformOrId && a.isActive)
+      if (accountById && !usedAccountIds.has(accountById.id)) {
+        accountIds.push(accountById.id)
+        usedAccountIds.add(accountById.id)
+        continue
+      }
+      
+      // Otherwise, check if it's a platform name
+      if (supportedPlatforms.includes(platformOrId)) {
+        // Find ALL active accounts for this platform to preserve original target platforms
+        const accountsForPlatform = socialAccounts.filter(a => 
+          a.platform === platformOrId && a.isActive && !usedAccountIds.has(a.id)
+        )
+        accountsForPlatform.forEach(account => {
+          accountIds.push(account.id)
+          usedAccountIds.add(account.id)
+        })
+      }
+    }
+    
+    return accountIds
+  }, [socialAccounts])
+
   // Actually load the draft (internal function)
   const performLoadDraft = useCallback(async (draftPost: ScheduledPost) => {
     try {
       setContent(draftPost.content.text || '')
-      setSelectedPlatforms(draftPost.platforms || [])
+      
+      // Convert platforms to account IDs (handles both platform names and account IDs)
+      const accountIds = convertPlatformsToAccountIds(draftPost.platforms || [])
+      setSelectedPlatforms(accountIds)
+      
       setSelectedCampaign(draftPost.campaignId || '')
       setDraftId(draftPost.id)
       
@@ -257,12 +367,12 @@ export default function ComposePage() {
       clearPersistedState()
       
       setShowDraftSelection(false)
-      toast.success('Draft loaded')
+      toast.success('Post loaded')
     } catch (error) {
-      console.error('Error loading draft:', error)
-      toast.error('Failed to load draft')
+      console.error('Error loading post:', error)
+      toast.error('Failed to load post')
     }
-  }, [setContent, setSelectedPlatforms, setSelectedCampaign, setDraftId, setMediaFiles, setScheduledDate, setScheduledTime, setPublishMode, clearPersistedState])
+  }, [setContent, setSelectedPlatforms, setSelectedCampaign, setDraftId, setMediaFiles, setScheduledDate, setScheduledTime, setPublishMode, clearPersistedState, convertPlatformsToAccountIds])
 
   // Helper function to upload media files to Firebase Storage
   const uploadMediaFiles = useCallback(async (files: MediaFile[]): Promise<string[]> => {
@@ -373,11 +483,10 @@ export default function ComposePage() {
         scheduledFor.setMinutes(scheduledFor.getMinutes() + 1)
       }
 
-      // Convert account IDs to platform names for saving
-      const platformNames = selectedPlatforms.map(accountId => {
-        const account = socialAccounts.find(a => a.id === accountId)
-        return account?.platform || 'x'
-      }) as ('x' | 'linkedin' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'reddit' | 'tiktok' | 'pinterest')[]
+      // Save account IDs directly to preserve original target platforms
+      const platformsToSave = selectedPlatforms.length > 0 
+        ? selectedPlatforms // Save account IDs directly to preserve original selections
+        : [] // Empty array if no platforms selected
 
       // Save current content as draft
       await DatabaseService.saveDraftPost(user.uid, workspaceId, {
@@ -385,7 +494,7 @@ export default function ComposePage() {
           text: content,
           mediaUrls: finalMediaUrls
         },
-        platforms: platformNames,
+        platforms: platformsToSave as ScheduledPost['platforms'], // Can be account IDs or platform names
         scheduledFor,
         campaignId: selectedCampaign || null
       } as Partial<ScheduledPost>, draftId ? {
@@ -409,7 +518,7 @@ export default function ComposePage() {
     } finally {
       setIsSaving(false)
     }
-  }, [pendingDraftToLoad, user?.uid, workspaceId, content, mediaFiles, selectedPlatforms, publishMode, scheduledDate, scheduledTime, selectedCampaign, draftId, uploadMediaFiles, clearPersistedState, performLoadDraft, socialAccounts])
+  }, [pendingDraftToLoad, user?.uid, workspaceId, content, mediaFiles, selectedPlatforms, publishMode, scheduledDate, scheduledTime, selectedCampaign, draftId, uploadMediaFiles, clearPersistedState, performLoadDraft])
 
   // Handle discard and load
   const handleDiscardAndLoadDraft = useCallback(async () => {
@@ -524,11 +633,12 @@ export default function ComposePage() {
         scheduledFor.setMinutes(scheduledFor.getMinutes() + 1)
       }
 
-      // Convert account IDs to platform names for saving
-      const platformNames = selectedPlatforms.map(accountId => {
-        const account = socialAccounts.find(a => a.id === accountId)
-        return account?.platform || 'x'
-      }) as ('x' | 'linkedin' | 'facebook' | 'threads' | 'youtube' | 'instagram' | 'reddit' | 'tiktok' | 'pinterest')[]
+      // Save account IDs directly to preserve original target platforms
+      // This maintains which specific accounts were selected, not just platform names
+      // The platforms array can contain account IDs (for specific accounts) or platform names (for all accounts of that platform)
+      const platformsToSave = selectedPlatforms.length > 0 
+        ? selectedPlatforms // Save account IDs directly to preserve original selections
+        : [] // Empty array if no platforms selected
 
       // If we're working on an existing draft, update it. Otherwise, create a new one.
       const id = await DatabaseService.saveDraftPost(user.uid, workspaceId, {
@@ -536,7 +646,7 @@ export default function ComposePage() {
           text: content,
           mediaUrls: finalMediaUrls
         },
-        platforms: platformNames,
+        platforms: platformsToSave as ScheduledPost['platforms'], // Can be account IDs or platform names
         scheduledFor,
         campaignId: selectedCampaign || null
       } as Partial<ScheduledPost>, draftId ? {

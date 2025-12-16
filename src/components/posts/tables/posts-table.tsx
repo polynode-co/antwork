@@ -16,7 +16,10 @@ import {
   Target,
   Layout,
   Palette,
-  MessageSquare
+  MessageSquare,
+  X,
+  RotateCw,
+  ExternalLink
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -27,6 +30,9 @@ import { ScheduledPost, Campaign, SocialAccount } from '@/types/database'
 import { POST_STATUS_COLORS } from '@/lib/status-constants'
 import { renderBoldText, canEditOrDeletePost } from '@/lib/utils'
 import { MediaPreviewDialog } from '../dialogs/media-preview-dialog'
+import { useAuth } from '@/components/auth/auth-context'
+import { toast } from 'sonner'
+import { getPublishedUrl } from '../shared/table-utils'
 
 // Helper function to get platform status
 const getPlatformStatus = (post: ScheduledPost, platform: string): 'success' | 'failed' | null => {
@@ -181,6 +187,8 @@ export function PostsTable({
   title
 }: PostsTableProps) {
   const [previewMedia, setPreviewMedia] = useState<{ urls: string[]; initialIndex: number } | null>(null)
+  const [isUnscheduling, setIsUnscheduling] = useState<string | null>(null)
+  const { user } = useAuth()
   const allSelected = posts.length > 0 && selectedPosts.size === posts.length
 
   const handleMediaClick = (e: React.MouseEvent, mediaUrls: string[]) => {
@@ -189,6 +197,78 @@ export function PostsTable({
     if (mediaUrls && mediaUrls.length > 0) {
       setPreviewMedia({ urls: mediaUrls, initialIndex: 0 })
     }
+  }
+
+  const handleUnschedule = async (e: React.MouseEvent, post: ScheduledPost) => {
+    e.stopPropagation()
+    if (!user?.uid) {
+      toast.error('You must be logged in to unschedule posts')
+      return
+    }
+
+    if (post.status !== 'scheduled') {
+      toast.error('Only scheduled posts can be unscheduled')
+      return
+    }
+
+    setIsUnscheduling(post.id)
+    try {
+      const response = await fetch('/api/posts/disapprove', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ postIds: [post.id], userId: user.uid })
+      })
+
+      const data = await response.json()
+      if (response.ok && data.success) {
+        toast.success('Post unscheduled successfully')
+        // Refresh the page or trigger a refresh callback if available
+        window.location.reload()
+      } else {
+        toast.error(data.error || 'Failed to unschedule post')
+      }
+    } catch (error) {
+      console.error('Error unscheduling post:', error)
+      toast.error('Failed to unschedule post')
+    } finally {
+      setIsUnscheduling(null)
+    }
+  }
+
+  const handleRetry = (e: React.MouseEvent, post: ScheduledPost) => {
+    e.stopPropagation()
+    if (onEditPost) {
+      onEditPost(post)
+    }
+  }
+
+  const handleViewPublished = (e: React.MouseEvent, post: ScheduledPost) => {
+    e.stopPropagation()
+    // Get the first published URL from any platform
+    const platforms = getPostPlatforms(post, socialAccounts)
+    for (const platform of platforms) {
+      const account = socialAccounts.find(acc => acc.platform === platform && acc.isActive)
+      if (account) {
+        const publishedUrl = getPublishedUrl(post, platform, account)
+        if (publishedUrl) {
+          window.open(publishedUrl, '_blank')
+          return
+        }
+      }
+    }
+    toast.error('No published URL available for this post')
+  }
+
+  const hasPublishedUrl = (post: ScheduledPost): boolean => {
+    const platforms = getPostPlatforms(post, socialAccounts)
+    for (const platform of platforms) {
+      const account = socialAccounts.find(acc => acc.platform === platform && acc.isActive)
+      if (account) {
+        const publishedUrl = getPublishedUrl(post, platform, account)
+        if (publishedUrl) return true
+      }
+    }
+    return false
   }
 
   return (
@@ -436,6 +516,41 @@ export function PostsTable({
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end" className="bg-white border-gray-300 shadow-lg">
+                          {/* View Published Post - for published posts */}
+                          {post.status === 'published' && hasPublishedUrl(post) && (
+                            <DropdownMenuItem 
+                              onClick={(e) => handleViewPublished(e, post)}
+                              className="cursor-pointer"
+                            >
+                              <ExternalLink className="h-4 w-4 mr-2" />
+                              View Published Post
+                            </DropdownMenuItem>
+                          )}
+                          
+                          {/* Unschedule - for scheduled posts */}
+                          {post.status === 'scheduled' && (
+                            <DropdownMenuItem 
+                              onClick={(e) => handleUnschedule(e, post)}
+                              disabled={isUnscheduling === post.id}
+                              className="cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                            >
+                              <X className="h-4 w-4 mr-2" />
+                              {isUnscheduling === post.id ? 'Unscheduling...' : 'Unschedule'}
+                            </DropdownMenuItem>
+                          )}
+                          
+                          {/* Retry - for failed posts */}
+                          {post.status === 'failed' && onEditPost && (
+                            <DropdownMenuItem 
+                              onClick={(e) => handleRetry(e, post)}
+                              className="cursor-pointer"
+                            >
+                              <RotateCw className="h-4 w-4 mr-2" />
+                              Retry/Edit Post
+                            </DropdownMenuItem>
+                          )}
+                          
+                          {/* Edit - for draft, scheduled, and failed posts */}
                           {onEditPost && (
                             <DropdownMenuItem 
                               onClick={(e) => {
@@ -448,9 +563,11 @@ export function PostsTable({
                               className="cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                             >
                               <Edit className="h-4 w-4 mr-2" />
-                              {canEditOrDeletePost(post) ? 'View/Edit Post' : 'Cannot edit published/failed posts'}
+                              {canEditOrDeletePost(post) ? 'View/Edit Post' : 'Cannot edit published posts'}
                             </DropdownMenuItem>
                           )}
+                          
+                          {/* Delete - for draft, scheduled, and failed posts */}
                           {onDeletePost && (
                             <DropdownMenuItem 
                               onClick={(e) => {
@@ -463,7 +580,7 @@ export function PostsTable({
                               className="text-red-600 cursor-pointer focus:text-red-600 disabled:opacity-50 disabled:cursor-not-allowed"
                             >
                               <Trash2 className="h-4 w-4 mr-2" />
-                              {canEditOrDeletePost(post) ? 'Delete Post' : 'Cannot delete published/failed posts'}
+                              {canEditOrDeletePost(post) ? 'Delete Post' : 'Cannot delete published posts'}
                             </DropdownMenuItem>
                           )}
                         </DropdownMenuContent>

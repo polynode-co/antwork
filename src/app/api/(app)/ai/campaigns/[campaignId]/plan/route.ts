@@ -17,12 +17,103 @@ const vertexAI = new VertexAI({
 });
 
 /**
+ * Validate Brand DNA completeness
+ * Returns null if valid, error message if invalid
+ */
+function validateBrandDNA(brandDna: BrandDNA): string | null {
+  const missing: string[] = []
+  
+  // Check brand identity
+  if (!brandDna.brandIdentity?.brandName) {
+    missing.push('Brand Name')
+  }
+  if (!brandDna.brandIdentity?.mission && (!brandDna.brandIdentity?.values || brandDna.brandIdentity.values.length === 0)) {
+    missing.push('Mission or Values')
+  }
+  
+  // Check target audience
+  if (!brandDna.targetAudience?.targetAudience || brandDna.targetAudience.targetAudience.trim() === '') {
+    missing.push('Target Audience Description')
+  }
+  
+  // Check content guidelines
+  if (!brandDna.contentGuidelines?.keyMessages && (!brandDna.contentGuidelines?.toneOfVoice || brandDna.contentGuidelines.toneOfVoice.length === 0)) {
+    missing.push('Key Messages or Tone of Voice')
+  }
+  
+  if (missing.length > 0) {
+    return `Brand DNA incomplete. Please complete the following fields: ${missing.join(', ')}`
+  }
+  
+  return null
+}
+
+/**
+ * Validate Knowledge Base completeness
+ * Returns completeness info
+ */
+function validateKnowledgeBase(knowledgeBase: KnowledgeBase | null): {
+  hasData: boolean
+  completeness: {
+    products: number
+    caseStudies: number
+    metrics: number
+    news: number
+    contentAssets: number
+  }
+  isEmpty: boolean
+} {
+  if (!knowledgeBase) {
+    return {
+      hasData: false,
+      completeness: { products: 0, caseStudies: 0, metrics: 0, news: 0, contentAssets: 0 },
+      isEmpty: true
+    }
+  }
+  
+  const products = knowledgeBase.products?.length || 0
+  const caseStudies = knowledgeBase.caseStudies?.length || 0
+  const metrics = knowledgeBase.metrics?.length || 0
+  const news = knowledgeBase.recentNews?.length || 0
+  const contentAssets = knowledgeBase.contentAssets?.length || 0
+  
+  const hasData = products > 0 || caseStudies > 0 || metrics > 0 || news > 0 || contentAssets > 0
+  
+  return {
+    hasData,
+    completeness: { products, caseStudies, metrics, news, contentAssets },
+    isEmpty: !hasData
+  }
+}
+
+/**
  * Format business context data for prompt from KnowledgeBase structure
+ * Enhanced with completeness indicators and empty state messaging
  */
 function formatBusinessContextForPrompt(knowledgeBase: KnowledgeBase | null): string {
   const parts: string[] = []
-
-  if (!knowledgeBase) return ''
+  
+  if (!knowledgeBase) {
+    return 'BUSINESS CONTEXT / KNOWLEDGE BASE: NO DATA AVAILABLE - Do not reference any products, customers, metrics, or news.'
+  }
+  
+  const kbValidation = validateKnowledgeBase(knowledgeBase)
+  
+  if (kbValidation.isEmpty) {
+    return 'BUSINESS CONTEXT / KNOWLEDGE BASE: NO DATA AVAILABLE - Do not reference any products, customers, metrics, or news.'
+  }
+  
+  // Add completeness header
+  const completenessParts: string[] = []
+  if (kbValidation.completeness.products > 0) completenessParts.push(`${kbValidation.completeness.products} product(s)`)
+  if (kbValidation.completeness.caseStudies > 0) completenessParts.push(`${kbValidation.completeness.caseStudies} case study/studies`)
+  if (kbValidation.completeness.metrics > 0) completenessParts.push(`${kbValidation.completeness.metrics} metric(s)`)
+  if (kbValidation.completeness.news > 0) completenessParts.push(`${kbValidation.completeness.news} news item(s)`)
+  if (kbValidation.completeness.contentAssets > 0) completenessParts.push(`${kbValidation.completeness.contentAssets} content asset(s)`)
+  
+  parts.push(`=== BUSINESS CONTEXT / KNOWLEDGE BASE (REQUIRED WHEN AVAILABLE - USE ONLY THESE VALUES) ===`)
+  parts.push(`Available: ${completenessParts.join(', ')}`)
+  parts.push('')
 
   // Products & Services
   if (knowledgeBase.products && knowledgeBase.products.length > 0) {
@@ -32,6 +123,8 @@ function formatBusinessContextForPrompt(knowledgeBase: KnowledgeBase | null): st
       return `${idx + 1}. ${p.name}: ${p.description}${features ? ` | Features: ${features}` : ''}${benefits ? ` | Benefits: ${benefits}` : ''}${p.pricing ? ` | Pricing: ${p.pricing}` : ''}`
     }).join('\n')
     parts.push(`PRODUCTS/SERVICES:\n${productsList}`)
+  } else {
+    parts.push('PRODUCTS/SERVICES: NO PRODUCTS AVAILABLE - Do not reference products.')
   }
 
   // Case Studies
@@ -39,13 +132,17 @@ function formatBusinessContextForPrompt(knowledgeBase: KnowledgeBase | null): st
     const caseStudiesList = knowledgeBase.caseStudies.map((cs, idx) => {
       return `${idx + 1}. ${cs.customerName} (${cs.industry}): Problem - ${cs.problem} | Solution - ${cs.solution} | Results - ${cs.results}`
     }).join('\n')
-    parts.push(`CUSTOMER SUCCESS STORIES:\n${caseStudiesList}`)
+    parts.push(`\nCUSTOMER SUCCESS STORIES:\n${caseStudiesList}`)
+  } else {
+    parts.push('\nCUSTOMER SUCCESS STORIES: NO CASE STUDIES AVAILABLE - Do not reference customers or case studies.')
   }
 
   // Metrics
   if (knowledgeBase.metrics && knowledgeBase.metrics.length > 0) {
     const metricsList = knowledgeBase.metrics.map(m => m.description).join(', ')
-    parts.push(`KEY METRICS: ${metricsList}`)
+    parts.push(`\nKEY METRICS: ${metricsList}`)
+  } else {
+    parts.push('\nKEY METRICS: NO METRICS AVAILABLE - Do not reference metrics or statistics.')
   }
 
   // Recent News
@@ -53,7 +150,9 @@ function formatBusinessContextForPrompt(knowledgeBase: KnowledgeBase | null): st
     const newsList = knowledgeBase.recentNews.map((n, idx) => {
       return `${idx + 1}. [${n.date}] ${n.headline}: ${n.details}`
     }).join('\n')
-    parts.push(`RECENT NEWS & MILESTONES:\n${newsList}`)
+    parts.push(`\nRECENT NEWS & MILESTONES:\n${newsList}`)
+  } else {
+    parts.push('\nRECENT NEWS & MILESTONES: NO NEWS AVAILABLE - Do not reference recent news or announcements.')
   }
 
   // Content Assets
@@ -61,10 +160,12 @@ function formatBusinessContextForPrompt(knowledgeBase: KnowledgeBase | null): st
     const assetsList = knowledgeBase.contentAssets.map((a, idx) => {
       return `${idx + 1}. [${a.type.toUpperCase()}] ${a.title}: ${a.summary}${a.url ? ` | URL: ${a.url}` : ''}`
     }).join('\n')
-    parts.push(`CONTENT ASSETS TO REFERENCE:\n${assetsList}`)
+    parts.push(`\nCONTENT ASSETS TO REFERENCE:\n${assetsList}`)
+  } else {
+    parts.push('\nCONTENT ASSETS: NO CONTENT ASSETS AVAILABLE - Do not reference blog posts, videos, or other content assets.')
   }
 
-  return parts.length > 0 ? parts.join('\n\n') : ''
+  return parts.join('\n')
 }
 
 /**
@@ -288,6 +389,15 @@ export async function POST(
 
     const brandDna = brandDnaQuery.docs[0].data() as BrandDNA;
 
+    // Validate Brand DNA completeness
+    const brandDnaValidationError = validateBrandDNA(brandDna);
+    if (brandDnaValidationError) {
+      return NextResponse.json(
+        { error: brandDnaValidationError },
+        { status: 400 }
+      );
+    }
+
     // Load knowledge base from separate collection
     let knowledgeBase: KnowledgeBase | null = null;
     try {
@@ -302,6 +412,9 @@ export async function POST(
     } catch (error) {
       console.warn('[Campaign Plan] Failed to load knowledge base:', error);
     }
+
+    // Validate Knowledge Base (informational, not blocking)
+    const kbValidation = validateKnowledgeBase(knowledgeBase);
 
     // Calculate posting dates based on posting frequency from settings or postFrequency
     const postingFrequency = campaign.settings?.postingFrequency || campaign.postFrequency || 'weekly'
@@ -496,6 +609,7 @@ export async function POST(
       numberOfPosts: postingDates.length,
     };
 
+    // Build enhanced brand context with all Brand DNA fields
     const brandContext = {
       brandName: brandDna.brandIdentity?.brandName || '',
       mission: brandDna.brandIdentity?.mission || '',
@@ -503,7 +617,47 @@ export async function POST(
         ? brandDna.brandIdentity.values.join(', ')
         : brandDna.brandIdentity?.values || '',
       tone: brandDna.brandIdentity?.tone || '',
+      energy: brandDna.brandIdentity?.energy || '',
+      tagline: brandDna.brandIdentity?.tagline || '',
+      industry: brandDna.brandIdentity?.industry || '',
+      competitiveDifferentiators: brandDna.brandIdentity?.competitiveDifferentiators || '',
       keyMessages: brandDna.contentGuidelines?.keyMessages || '',
+    };
+
+    // Build enhanced target audience context with psychographics
+    const targetAudienceContext = {
+      description: brandDna.targetAudience?.targetAudience || campaign.settings?.targetAudience || '',
+      demographics: {
+        ageRange: Array.isArray(brandDna.targetAudience?.ageRange) 
+          ? brandDna.targetAudience.ageRange.join(', ') 
+          : brandDna.targetAudience?.ageRange || '',
+        gender: brandDna.targetAudience?.gender || '',
+        location: Array.isArray(brandDna.targetAudience?.location) 
+          ? brandDna.targetAudience.location.join(', ') 
+          : brandDna.targetAudience?.location || '',
+        incomeLevel: brandDna.targetAudience?.incomeLevel || '',
+        businessType: brandDna.targetAudience?.businessType || '',
+      },
+      psychographics: {
+        painPoints: brandDna.targetAudience?.painPoints || '',
+        goals: brandDna.targetAudience?.goals || '',
+        interests: Array.isArray(brandDna.targetAudience?.interests) 
+          ? brandDna.targetAudience.interests.join(', ') 
+          : brandDna.targetAudience?.interests || '',
+        lifestyle: Array.isArray(brandDna.targetAudience?.lifestyle) 
+          ? brandDna.targetAudience.lifestyle.join(', ') 
+          : brandDna.targetAudience?.lifestyle || '',
+        buyingMotivations: Array.isArray(brandDna.targetAudience?.buyingMotivations) 
+          ? brandDna.targetAudience.buyingMotivations.join(', ') 
+          : brandDna.targetAudience?.buyingMotivations || '',
+        decisionStyle: Array.isArray(brandDna.targetAudience?.decisionStyle) 
+          ? brandDna.targetAudience.decisionStyle.join(', ') 
+          : brandDna.targetAudience?.decisionStyle || '',
+        brandPerception: Array.isArray(brandDna.targetAudience?.brandPerception) 
+          ? brandDna.targetAudience.brandPerception.join(', ') 
+          : brandDna.targetAudience?.brandPerception || '',
+        influencers: brandDna.targetAudience?.influencers || '',
+      }
     };
 
     // Format business context from knowledge base
@@ -519,6 +673,59 @@ export async function POST(
 
     const prompt = `You are a social media campaign strategist. Create a detailed campaign plan for ${brandContext.brandName}.
 
+CRITICAL RULE: You MUST ONLY use information provided in the sections below. DO NOT invent, fabricate, or make up ANY information including: brand values, target audience characteristics, products, customers, metrics, news, or content themes.
+
+CRITICAL: Brand DNA and Knowledge Base are EQUALLY IMPORTANT primary sources. You must use BOTH when available. Do not prioritize one over the other or ignore either source.
+
+=== BRAND IDENTITY (REQUIRED - USE ONLY THESE VALUES) ===
+- Brand Name: ${brandContext.brandName}
+${brandContext.mission ? `- Mission: ${brandContext.mission}` : ''}
+${brandContext.values ? `- Values: ${brandContext.values}` : ''}
+${brandContext.tone ? `- Tone: ${brandContext.tone}` : ''}
+${brandContext.energy ? `- Energy: ${brandContext.energy}` : ''}
+${brandContext.tagline ? `- Tagline: ${brandContext.tagline}` : ''}
+${brandContext.industry ? `- Industry: ${brandContext.industry}` : ''}
+${brandContext.competitiveDifferentiators ? `- Competitive Differentiators: ${brandContext.competitiveDifferentiators}` : ''}
+${brandContext.keyMessages ? `- Key Messages: ${brandContext.keyMessages}` : ''}
+
+CRITICAL: You MUST use ONLY the brand identity provided above. DO NOT invent or modify these values.
+
+=== TARGET AUDIENCE (REQUIRED - USE ONLY THIS DESCRIPTION AND CHARACTERISTICS) ===
+- Description: ${targetAudienceContext.description || campaignContext.targetAudience || 'Not provided'}
+${targetAudienceContext.demographics.ageRange ? `- Age Range: ${targetAudienceContext.demographics.ageRange}` : campaignContext.ageRange ? `- Age Range: ${campaignContext.ageRange}` : ''}
+${targetAudienceContext.demographics.gender ? `- Gender: ${targetAudienceContext.demographics.gender}` : campaignContext.gender ? `- Gender: ${campaignContext.gender}` : ''}
+${targetAudienceContext.demographics.location ? `- Location: ${targetAudienceContext.demographics.location}` : campaignContext.location ? `- Location: ${campaignContext.location}` : ''}
+${targetAudienceContext.demographics.incomeLevel ? `- Income Level: ${targetAudienceContext.demographics.incomeLevel}` : campaignContext.incomeLevel ? `- Income Level: ${campaignContext.incomeLevel}` : ''}
+${targetAudienceContext.demographics.businessType ? `- Business Type: ${targetAudienceContext.demographics.businessType}` : campaignContext.businessType ? `- Business Type: ${campaignContext.businessType}` : ''}
+
+Psychographics (USE ONLY THESE - DO NOT INVENT):
+${targetAudienceContext.psychographics.painPoints ? `- Pain Points: ${targetAudienceContext.psychographics.painPoints}` : '- Pain Points: Not provided - Do not invent pain points'}
+${targetAudienceContext.psychographics.goals ? `- Goals: ${targetAudienceContext.psychographics.goals}` : '- Goals: Not provided - Do not invent goals'}
+${targetAudienceContext.psychographics.interests ? `- Interests: ${targetAudienceContext.psychographics.interests}` : '- Interests: Not provided - Do not invent interests'}
+${targetAudienceContext.psychographics.lifestyle ? `- Lifestyle: ${targetAudienceContext.psychographics.lifestyle}` : '- Lifestyle: Not provided - Do not invent lifestyle characteristics'}
+${targetAudienceContext.psychographics.buyingMotivations ? `- Buying Motivations: ${targetAudienceContext.psychographics.buyingMotivations}` : '- Buying Motivations: Not provided - Do not invent buying motivations'}
+${targetAudienceContext.psychographics.decisionStyle ? `- Decision Style: ${targetAudienceContext.psychographics.decisionStyle}` : '- Decision Style: Not provided - Do not invent decision styles'}
+${targetAudienceContext.psychographics.brandPerception ? `- Brand Perception: ${targetAudienceContext.psychographics.brandPerception}` : '- Brand Perception: Not provided - Do not invent brand perceptions'}
+${targetAudienceContext.psychographics.influencers ? `- Influencers: ${targetAudienceContext.psychographics.influencers}` : ''}
+
+CRITICAL: Use ONLY the target audience description and characteristics provided above. Do NOT invent demographics, pain points, goals, interests, lifestyle, buying motivations, decision styles, or brand perceptions not listed.
+
+=== CONTENT GUIDELINES (REQUIRED - FOLLOW ONLY THESE) ===
+${campaignContext.contentTheme ? `- Content Themes: ${campaignContext.contentTheme}` : '- Content Themes: Not provided'}
+${campaignContext.contentPurpose ? `- Content Purpose: ${campaignContext.contentPurpose}` : '- Content Purpose: Not provided'}
+${campaignContext.toneOfVoice ? `- Tone of Voice: ${campaignContext.toneOfVoice}` : brandContext.tone ? `- Tone of Voice: ${brandContext.tone}` : '- Tone of Voice: Not provided'}
+${campaignContext.postStructure ? `- Post Structure: ${campaignContext.postStructure}` : '- Post Structure: Not provided'}
+${campaignContext.contentFormats ? `- Content Formats: ${campaignContext.contentFormats}` : '- Content Formats: Not provided'}
+${campaignContext.contentLength ? `- Content Length: ${campaignContext.contentLength}` : '- Content Length: Not provided'}
+${campaignContext.keyMessages || brandContext.keyMessages ? `- Key Messages: ${campaignContext.keyMessages || brandContext.keyMessages}` : '- Key Messages: Not provided'}
+${campaignContext.doNotMention ? `- Topics to Avoid: ${campaignContext.doNotMention}` : '- Topics to Avoid: Not provided'}
+
+CRITICAL: Follow ONLY these content guidelines. DO NOT add messages or topics not explicitly provided.
+
+${businessContext ? `\n${businessContext}\n\nCRITICAL: If BUSINESS CONTEXT / KNOWLEDGE BASE contains data, you MUST use ONLY the products, customers, metrics, and news listed there. DO NOT invent any products, customers, metrics, or news. If a section says "NO DATA AVAILABLE" or "NOT AVAILABLE", DO NOT reference that type of information.\n` : '\n=== BUSINESS CONTEXT / KNOWLEDGE BASE ===\nNO DATA AVAILABLE - Do not reference any products, customers, metrics, or news.\n\n'}
+
+NOTE: Brand DNA and Knowledge Base are EQUALLY IMPORTANT. Use both sources when available.
+
 CAMPAIGN DETAILS:
 - Campaign Name: ${campaignContext.name}
 ${campaignContext.description ? `- Description: ${campaignContext.description}` : ''}
@@ -530,33 +737,6 @@ ${campaignContext.description ? `- Description: ${campaignContext.description}` 
 
 PLATFORM MEDIA SPECIFICATIONS (CRITICAL - Use this to determine platform distribution):
 ${platformMediaSpecs}
-
-TARGET AUDIENCE:
-- Target Audience Description: ${campaignContext.targetAudience}
-${campaignContext.ageRange ? `- Age Range: ${campaignContext.ageRange}` : ''}
-${campaignContext.gender ? `- Gender: ${campaignContext.gender}` : ''}
-${campaignContext.location ? `- Location: ${campaignContext.location}` : ''}
-${campaignContext.incomeLevel ? `- Income Level: ${campaignContext.incomeLevel}` : ''}
-${campaignContext.businessType ? `- Business Type: ${campaignContext.businessType}` : ''}
-
-CONTENT GUIDELINES:
-- Content Themes: ${campaignContext.contentTheme}
-- Content Purpose: ${campaignContext.contentPurpose}
-- Tone of Voice: ${campaignContext.toneOfVoice}
-- Post Structure: ${campaignContext.postStructure}
-- Content Formats: ${campaignContext.contentFormats}
-- Content Length: ${campaignContext.contentLength}
-${campaignContext.keyMessages ? `- Key Messages: ${campaignContext.keyMessages}` : ''}
-${campaignContext.doNotMention ? `- Topics to Avoid: ${campaignContext.doNotMention}` : ''}
-
-BRAND CONTEXT:
-- Brand Name: ${brandContext.brandName}
-- Mission: ${brandContext.mission}
-- Values: ${brandContext.values}
-- Tone: ${brandContext.tone}
-- Key Messages: ${brandContext.keyMessages}
-
-${businessContext ? `BUSINESS CONTEXT (USE THIS REAL DATA TO GROUND CAMPAIGN THEMES AND POST STRUCTURES - REFERENCE SPECIFIC PRODUCTS, CUSTOMERS, METRICS, AND NEWS):\n${businessContext}\n` : ''}
 
 POSTING DATES (${postingDates.length} dates):
 ${postingDates.map((date, idx) => `${idx + 1}. ${date.toISOString()}`).join('\n')}
@@ -574,6 +754,12 @@ Create a strategic campaign plan with the following structure:
    - postStructure: Array of 1-3 post structures from: ${campaignContext.postStructure || 'Hook → Value → CTA, Story → Lesson → Invite, Problem → Solution → Benefit, Question → Insight → Call to Action, Fact → Explanation → Takeaway, Tip → Why it Works → CTA, Quote → Reflection → Engagement, Hook → Story → CTA, Problem → Agitation → Solution (PAS), Before → After → Bridge (BAB)'}
    - format: Single content format (string, not array). CRITICAL: You MUST ONLY use formats from this list: ${availableFormats.map(f => `"${f}"`).join(', ')}. Do NOT use "Video", "Carousel", or any other format. Use exactly one of: ${availableFormats.map(f => `"${f}"`).join(' or ')}.
    - theme: Array of 1-2 themes from: ${campaignContext.contentTheme || 'Product Education, Industry Insights, Customer Stories, Behind-the-scenes, Tips & How-tos, Company News, Case Studies, Trends & Analysis'}
+     ${kbValidation.hasData ? `CRITICAL: When selecting themes, you MUST link them to actual data from BUSINESS CONTEXT / KNOWLEDGE BASE:
+     * "Product Education" → Use ONLY products listed in BUSINESS CONTEXT / KNOWLEDGE BASE
+     * "Customer Stories" or "Case Studies" → Use ONLY case studies listed in BUSINESS CONTEXT / KNOWLEDGE BASE
+     * "Company News" → Use ONLY news items listed in BUSINESS CONTEXT / KNOWLEDGE BASE
+     * "Industry Insights" → Reference ONLY metrics and industry context from BUSINESS CONTEXT / KNOWLEDGE BASE
+     DO NOT invent products, customers, or news for any theme.` : 'CRITICAL: BUSINESS CONTEXT / KNOWLEDGE BASE has no data. For themes like "Product Education" or "Customer Stories", you MUST indicate that specific information is not available rather than making up details.'}
    - platforms: Array of platform names from: ${campaignContext.platforms.join(', ')}. CRITICAL: When assigning platforms to posts, you MUST use the Platform Media Specifications above to determine compatibility:
      ${hasTextImageFormat ? '* For "Text+Image" format posts: Check the Platform Media Specifications above. Assign to platforms that support "image" media type. Do NOT assign to platforms that ONLY support "video" (like YouTube Shorts, TikTok).' : ''}
      ${availableFormats.includes('Text-only') ? '* For "Text-only" format posts: Check the Platform Media Specifications above. ONLY assign to platforms where "Media required: No" (text-only posts are supported). DO NOT assign to platforms that have "REQUIRED media types" (like Instagram, Pinterest, YouTube Shorts, TikTok).' : ''}
@@ -627,8 +813,9 @@ Return your response as a JSON object with this exact structure:
 IMPORTANT REQUIREMENTS:
 - Create EXACTLY ${campaignContext.numberOfPosts} posts (one for each posting date)
 - Each post should ONLY have labels/chips - NO descriptions or content
-- Use ALL the provided information: demographics, content guidelines, key messages, and topics to avoid
-${businessContext ? '- CRITICAL: When selecting themes like "Customer Stories" or "Case Studies", prioritize using REAL customer success stories from the Business Context section. When selecting "Product Education", reference ACTUAL products/services listed above. DO NOT make up or fabricate information.' : ''}
+- Use ALL the provided information from Brand DNA and Knowledge Base sections above
+- Before using any value, verify it exists in the provided sections above. Check BOTH Brand DNA and Knowledge Base sections.
+${businessContext && !kbValidation.isEmpty ? '- CRITICAL: When selecting themes like "Customer Stories" or "Case Studies", you MUST use ONLY REAL customer success stories from the BUSINESS CONTEXT / KNOWLEDGE BASE section above. When selecting "Product Education", you MUST reference ONLY ACTUAL products/services listed in the BUSINESS CONTEXT / KNOWLEDGE BASE section. DO NOT make up or fabricate any information.' : '- CRITICAL: BUSINESS CONTEXT / KNOWLEDGE BASE has no data available. DO NOT reference any products, customers, metrics, or news.'}
 - Distribute themes and purposes evenly across the campaign. CRITICAL FOR PURPOSES: 
   * INTELLIGENTLY analyze the campaign purpose description to identify ALL distinct purposes, whether comma-separated or in natural language
   * Look for connecting words ("and", "also", "plus", etc.) to identify multiple purposes even without commas

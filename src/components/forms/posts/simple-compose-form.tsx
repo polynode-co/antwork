@@ -12,6 +12,7 @@ import { MediaFile } from '@/components/ui/media-upload'
 import Image from 'next/image'
 import { MediaPreviewDialog } from '@/components/posts/dialogs/media-preview-dialog'
 import { MediaSelectionDialog } from '@/components/forms/posts/media-selection-dialog'
+import { MobilePreviewDialog } from '@/components/posts/previews/mobile-preview-dialog'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -134,6 +135,12 @@ export function SimpleComposeForm({
   // State for draft selection sorting
   const [draftSortBy, setDraftSortBy] = useState<'date' | 'status' | 'platform' | 'created'>('date')
   const [draftSortOrder, setDraftSortOrder] = useState<'asc' | 'desc'>('desc')
+  
+  // Mobile preview state
+  const [mobilePreviewPost, setMobilePreviewPost] = useState<ScheduledPost | null>(null)
+  const [mobilePreviewPlatform, setMobilePreviewPlatform] = useState<string | null>(null)
+  const [mobilePreviewAccount, setMobilePreviewAccount] = useState<SocialAccount | null>(null)
+  const [mobilePreviewPlatformAccounts, setMobilePreviewPlatformAccounts] = useState<Array<{ platform: string; account: SocialAccount | null }> | null>(null)
   
   // Form state
   const [isGenerating, setIsGenerating] = useState(false)
@@ -1241,6 +1248,23 @@ export function SimpleComposeForm({
     }
   }, [content, selectedPlatforms.length, isSubmitting])
 
+  // Handle preview click for drafts table
+  const handlePreviewClick = (row: PostPlatformRow & { platformAccounts?: Array<{ platform: string; account: SocialAccount | null }> }, e: React.MouseEvent) => {
+    e.stopPropagation()
+    setMobilePreviewPost(row.post)
+    setMobilePreviewPlatform(row.platform)
+    setMobilePreviewAccount(row.account)
+    
+    // If platformAccounts are provided (from posts view), use them for the account selector
+    if (row.platformAccounts && row.platformAccounts.length > 0) {
+      setMobilePreviewPlatformAccounts(row.platformAccounts)
+    } else {
+      // For publications view, get platform accounts from the post
+      const platformAccounts = getPostPlatformAccounts(row.post, socialAccounts)
+      setMobilePreviewPlatformAccounts(platformAccounts)
+    }
+  }
+
   return (
     <Card className="border-gray-300 bg-white shadow-sm hover:shadow-md transition-shadow duration-300 p-5 sm:p-7 h-full flex flex-col overflow-hidden">
       <div className="flex flex-col flex-1 min-h-0 overflow-hidden">
@@ -1359,7 +1383,7 @@ export function SimpleComposeForm({
                       setDraftSortOrder('asc')
                     }
                   }}
-                  onPreviewClick={() => {}}
+                  onPreviewClick={handlePreviewClick}
                   onEditPost={(post) => {
                     onLoadDraft?.(post)
                   }}
@@ -2226,6 +2250,25 @@ export function SimpleComposeForm({
         )}
         </div>
       </div>
+
+      {/* Mobile Preview Dialog */}
+      {mobilePreviewPost && (
+        <MobilePreviewDialog
+          post={mobilePreviewPost}
+          platform={mobilePreviewPlatform}
+          account={mobilePreviewAccount}
+          platformAccounts={mobilePreviewPlatformAccounts || undefined}
+          open={!!mobilePreviewPost}
+          onOpenChange={(open) => {
+            if (!open) {
+              setMobilePreviewPost(null)
+              setMobilePreviewPlatform(null)
+              setMobilePreviewAccount(null)
+              setMobilePreviewPlatformAccounts(null)
+            }
+          }}
+        />
+      )}
     </Card>
   )
 }

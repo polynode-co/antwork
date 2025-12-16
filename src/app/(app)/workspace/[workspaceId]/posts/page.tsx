@@ -10,6 +10,7 @@ import {
 } from 'lucide-react'
 import { PostPreviewDialog } from '@/components/posts/previews/post-preview-dialog'
 import { MobilePreviewDialog } from '@/components/posts/previews/mobile-preview-dialog'
+import { PostDetailsModal } from '@/components/posts/dialogs/post-details-modal'
 import { BrandedLoading } from '@/components/ui/branded-loading'
 import { EmptyState } from '@/components/ui/empty-state'
 import { CorporateButton } from '@/components/ui/corporate-button'
@@ -68,6 +69,7 @@ export default function PostsPage() {
   const [platformFilter, setPlatformFilter] = React.useState<string[]>([])
   const [campaignFilter, setCampaignFilter] = React.useState<string[]>([])
   const [selectedPost, setSelectedPost] = React.useState<ScheduledPost | null>(null)
+  const [selectedPostForDetails, setSelectedPostForDetails] = React.useState<ScheduledPost | null>(null)
   const [mobilePreviewPost, setMobilePreviewPost] = React.useState<ScheduledPost | null>(null)
   const [mobilePreviewPlatform, setMobilePreviewPlatform] = React.useState<string | null>(null)
   const [mobilePreviewAccount, setMobilePreviewAccount] = React.useState<SocialAccount | null>(null)
@@ -237,7 +239,12 @@ export default function PostsPage() {
   }
 
   const handleEditPost = (post: ScheduledPost) => {
-    setSelectedPost(post)
+    // Navigate to compose page with post ID to edit
+    router.push(`/workspace/${workspaceId}/compose?postId=${post.id}`)
+  }
+
+  const handleRowClick = (post: ScheduledPost) => {
+    setSelectedPostForDetails(post)
   }
 
   const handleDeletePost = (post: ScheduledPost) => {
@@ -328,6 +335,7 @@ export default function PostsPage() {
             onPreviewClick={handlePreviewClick}
             onEditPost={handleEditPost}
             onDeletePost={handleDeletePost}
+            onRowClick={handleRowClick}
             platformFilter={platformFilter}
             campaignFilter={campaignFilter}
             statusFilter={statusFilter}
@@ -515,6 +523,17 @@ export default function PostsPage() {
             setPostToDelete(selectedPost)
             setShowDeleteConfirmation(true)
           }}
+        />
+      )}
+
+      {/* Post Details Modal */}
+      {selectedPostForDetails && (
+        <PostDetailsModal
+          post={selectedPostForDetails}
+          campaign={workspaceCampaigns.find(c => c.id === selectedPostForDetails.campaignId)}
+          socialAccounts={socialAccounts}
+          open={!!selectedPostForDetails}
+          onOpenChange={(open) => !open && setSelectedPostForDetails(null)}
         />
       )}
 
