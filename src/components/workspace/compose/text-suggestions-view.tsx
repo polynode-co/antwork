@@ -12,6 +12,7 @@ interface TextSuggestionsViewProps {
   onAcceptAll?: () => void
   onDiscardAll?: () => void
   hasPendingChanges: boolean
+  minHeight?: number
 }
 
 export function TextSuggestionsView({
@@ -21,6 +22,7 @@ export function TextSuggestionsView({
   onAcceptAll,
   onDiscardAll,
   hasPendingChanges,
+  minHeight = 350,
 }: TextSuggestionsViewProps) {
   // Group chunks into sections for better display
   const sections: Array<{
@@ -54,8 +56,8 @@ export function TextSuggestionsView({
   }
 
   return (
-    <>
-      <div className="post-textarea-scrollbar min-h-[350px] max-h-[350px] overflow-y-auto pr-6 py-2 relative">
+    <div className="flex flex-col" style={{ minHeight: `${minHeight}px`, maxHeight: `${minHeight}px` }}>
+      <div className="post-textarea-scrollbar flex-1 overflow-y-auto pr-6 py-2 relative">
         <div className="text-palette-navy text-base md:text-sm leading-relaxed relative z-0">
           {sections.map((section, sectionIdx) => {
             if (section.type === 'unchanged') {
@@ -167,27 +169,30 @@ export function TextSuggestionsView({
           })}
         </div>
       </div>
-      {hasPendingChanges && (
-        <div className="mt-2 flex gap-2">
-          {onAcceptAll && (
-            <Button
-              onClick={onAcceptAll}
-              className="text-sm px-3 py-1 bg-green-600 hover:bg-green-700 text-white"
-            >
-              Apply All Changes
-            </Button>
-          )}
-          {onDiscardAll && (
-            <Button
-              onClick={onDiscardAll}
-              className="text-sm px-3 py-1 bg-gray-500 hover:bg-gray-600 text-white"
-            >
-              Discard All
-            </Button>
-          )}
-        </div>
-      )}
-    </>
+      {/* Reserve space for buttons to prevent height changes */}
+      <div className="mt-2 flex gap-2 h-[36px]">
+        {hasPendingChanges && (
+          <>
+            {onAcceptAll && (
+              <Button
+                onClick={onAcceptAll}
+                className="text-sm px-3 py-1 bg-green-600 hover:bg-green-700 text-white"
+              >
+                Apply All Changes
+              </Button>
+            )}
+            {onDiscardAll && (
+              <Button
+                onClick={onDiscardAll}
+                className="text-sm px-3 py-1 bg-gray-500 hover:bg-gray-600 text-white"
+              >
+                Discard All
+              </Button>
+            )}
+          </>
+        )}
+      </div>
+    </div>
   )
 }
 

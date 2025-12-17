@@ -542,7 +542,7 @@ CRITICAL: You MUST complete the entire post. Do NOT cut off mid-sentence. Ensure
           }],
           generationConfig: {
             temperature: 0.9,
-            maxOutputTokens: 3000, // Increased to allow for longer, complete posts (especially with previously generated context)
+            maxOutputTokens: 8192, // Increased to prevent truncation - Gemini 2.5 Flash supports up to 8192 output tokens
             topP: 0.95,
             topK: 40,
           },
@@ -571,15 +571,70 @@ CRITICAL: You MUST complete the entire post. Do NOT cut off mid-sentence. Ensure
     const response = result.response;
     const candidate = response.candidates?.[0];
     let generatedText = candidate?.content?.parts?.[0]?.text || '';
-    
-    // Check if response was cut off due to token limit
     const finishReason = candidate?.finishReason;
-    if (finishReason === 'MAX_TOKENS' || finishReason === 'OTHER') {
-      console.warn(`⚠️ Post generation may have been truncated. Finish reason: ${finishReason}`);
-      // If text ends mid-sentence, try to complete it or at least end properly
-      if (generatedText && !generatedText.match(/[.!?]\s*$/)) {
-        // Text doesn't end with proper punctuation - might be incomplete
-        console.warn('⚠️ Generated text appears incomplete (does not end with punctuation)');
+    
+    // If truncated, retry with continuation prompt to complete the post
+    if (finishReason === 'MAX_TOKENS' && generatedText) {
+      // Check if text ends mid-sentence
+      const endsWithPunctuation = generatedText.match(/[.!?]\s*$/);
+      const endsMidSentence = !endsWithPunctuation && generatedText.trim().length > 0;
+      
+      if (endsMidSentence) {
+        // Try to complete the truncated post
+        try {
+          const continuationPrompt = `Complete the following social media post. It was cut off mid-sentence. Finish it naturally with proper punctuation. Do not repeat any content, just complete it:
+
+${generatedText}
+
+Complete the post:`;
+          
+          const continuationResult = await textGenerationLimiter.execute(async () => {
+            return await model.generateContent({
+              contents: [{
+                role: 'user',
+                parts: [{ text: continuationPrompt }]
+              }],
+              generationConfig: {
+                temperature: 0.9,
+                maxOutputTokens: 2048, // Enough to complete the post
+                topP: 0.95,
+                topK: 40,
+              },
+            });
+          });
+          
+          const continuationResponse = continuationResult.response;
+          const continuationCandidate = continuationResponse.candidates?.[0];
+          const continuationText = continuationCandidate?.content?.parts?.[0]?.text || '';
+          
+          if (continuationText) {
+            // Append continuation, ensuring no duplication
+            const lastSentence = generatedText.trim().split(/[.!?]\s*/).pop() || '';
+            const continuationStarts = continuationText.trim().substring(0, Math.min(50, continuationText.length));
+            
+            // If continuation doesn't start with the last sentence, append it
+            if (!continuationStarts.toLowerCase().includes(lastSentence.toLowerCase().substring(0, 20))) {
+              generatedText = generatedText.trim() + ' ' + continuationText.trim();
+            } else {
+              // Continuation might have repeated content, just use the original
+              generatedText = generatedText.trim();
+            }
+            
+            // Ensure it ends with punctuation
+            if (!generatedText.match(/[.!?]\s*$/)) {
+              generatedText = generatedText.trim() + '.';
+            }
+          }
+        } catch (continuationError) {
+          // If continuation fails, at least ensure the text ends properly
+          console.warn('Failed to complete truncated post:', continuationError);
+          if (!generatedText.match(/[.!?]\s*$/)) {
+            generatedText = generatedText.trim() + '.';
+          }
+        }
+      } else if (!endsWithPunctuation) {
+        // Text ends but without punctuation - add it
+        generatedText = generatedText.trim() + '.';
       }
     }
     

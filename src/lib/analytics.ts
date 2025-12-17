@@ -1,7 +1,8 @@
-// GA4 utility functions for testing and custom event tracking
+// Analytics utility functions for GA4 and PostHog
 'use client'
 
 import { getConfig } from '@/lib/config'
+import posthog from 'posthog-js'
 
 declare global {
   interface Window {
@@ -10,31 +11,43 @@ declare global {
   }
 }
 
+// Extend PostHog type to include internal __loaded property
+declare module 'posthog-js' {
+  interface PostHog {
+    __loaded: boolean
+  }
+}
+
 export function trackEvent(eventName: string, parameters?: Record<string, unknown>) {
   const config = getConfig()
   
-  // Only track events in production
-  if (!config.analytics.ga4MeasurementId || typeof window === 'undefined') {
-    return
+  // Track to GA4 if configured
+  if (config.analytics.ga4MeasurementId && typeof window !== 'undefined' && window.gtag) {
+    window.gtag('event', eventName, parameters)
   }
 
-  if (window.gtag) {
-    window.gtag('event', eventName, parameters)
+  // Track to PostHog if configured and initialized
+  if (config.analytics.posthog.apiKey && typeof window !== 'undefined' && posthog.__loaded) {
+    posthog.capture(eventName, parameters)
   }
 }
 
 export function trackPageView(url: string, title?: string) {
   const config = getConfig()
   
-  // Only track page views in production
-  if (!config.analytics.ga4MeasurementId || typeof window === 'undefined') {
-    return
-  }
-
-  if (window.gtag) {
+  // Track to GA4 if configured
+  if (config.analytics.ga4MeasurementId && typeof window !== 'undefined' && window.gtag) {
     window.gtag('config', config.analytics.ga4MeasurementId, {
       page_title: title || document.title,
       page_location: url,
+    })
+  }
+
+  // Track to PostHog if configured and initialized (PostHogProvider handles automatic pageviews, but this allows manual tracking)
+  if (config.analytics.posthog.apiKey && typeof window !== 'undefined' && posthog.__loaded) {
+    posthog.capture('$pageview', {
+      $current_url: url,
+      page_title: title || document.title,
     })
   }
 }
@@ -68,5 +81,40 @@ export const analytics = {
   // Track page views manually (useful for SPA navigation)
   trackPageView: (url: string, title?: string) => {
     trackPageView(url, title)
+  }
+}
+
+// PostHog-specific utilities
+export const posthogAnalytics = {
+  // Identify a user in PostHog
+  identify: (userId: string, properties?: Record<string, unknown>) => {
+    const config = getConfig()
+    if (config.analytics.posthog.apiKey && typeof window !== 'undefined' && posthog.__loaded) {
+      posthog.identify(userId, properties)
+    }
+  },
+
+  // Reset user identification (on logout)
+  reset: () => {
+    const config = getConfig()
+    if (config.analytics.posthog.apiKey && typeof window !== 'undefined' && posthog.__loaded) {
+      posthog.reset()
+    }
+  },
+
+  // Set user properties
+  setPersonProperties: (properties: Record<string, unknown>) => {
+    const config = getConfig()
+    if (config.analytics.posthog.apiKey && typeof window !== 'undefined' && posthog.__loaded) {
+      posthog.setPersonProperties(properties)
+    }
+  },
+
+  // Group users (for multi-tenant/organization tracking)
+  group: (groupType: string, groupKey: string, properties?: Record<string, unknown>) => {
+    const config = getConfig()
+    if (config.analytics.posthog.apiKey && typeof window !== 'undefined' && posthog.__loaded) {
+      posthog.group(groupType, groupKey, properties)
+    }
   }
 }

@@ -264,6 +264,12 @@ export interface Workspace {
       preferredTimes: string[]; // Array of time strings like "09:00", "18:00"
     };
   };
+  // Knowledge base sync tracking (per workspace per month)
+  knowledgeBaseSyncTracking?: {
+    month: string; // Format: "YYYY-MM"
+    count: number; // Number of syncs this month
+    lastSyncAt: Date | { toDate: () => Date }; // Timestamp of last sync
+  };
 }
 
 export type InvitationStatus = 'pending' | 'accepted' | 'declined' | 'expired';

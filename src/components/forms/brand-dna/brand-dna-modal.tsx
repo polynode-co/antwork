@@ -411,7 +411,7 @@ export function BrandDnaModal({ open, onOpenChange, initialStep = 1 }: BrandDnaM
                     setWebsiteError(error)
                   }}
                   placeholder="example.com"
-                  className={`pl-20 border-gray-300 ${websiteError ? 'border-red-300' : ''}`}
+                  className={`pl-20 border-gray-300 placeholder:text-gray-400 ${websiteError ? 'border-red-300' : ''}`}
                 />
               </div>
               {!websiteError && brandDna?.brandIdentity?.website && (

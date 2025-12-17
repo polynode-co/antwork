@@ -1,7 +1,7 @@
 'use client'
 
 import React from 'react'
-import { FileText, Loader2, Target, Layout, Palette, MessageSquare, Users } from 'lucide-react'
+import { FileText, Target, Layout, Palette, MessageSquare, Users } from 'lucide-react'
 import { toast } from 'sonner'
 import { Card, CardContent } from '@/components/ui/card'
 import { ScheduledPost, Campaign, SocialAccount } from '@/types/database'
@@ -173,6 +173,8 @@ export function ComposeCanvas({
   }, [displayPost?.platforms, socialAccounts])
   const [editPlatforms, setEditPlatforms] = React.useState<string[]>(initialPlatforms)
   const [keptMediaUrls, setKeptMediaUrls] = React.useState<string[]>(displayPost?.content?.mediaUrls || [])
+  // Track textarea height to maintain it when showing suggestions
+  const textareaHeightRef = React.useRef<Map<string, number>>(new Map())
   // Refs to access current values in useEffect without causing dependency issues
   const keptMediaUrlsRef = React.useRef(keptMediaUrls)
   
@@ -1584,20 +1586,9 @@ export function ComposeCanvas({
                 const suggestions = textSuggestions.get(postId)
                 const hasPending = hasPendingChanges(suggestions)
 
-                // Show centered loading when generating text refinement (NOT when refining images)
-                if (isRefiningText && !isRefiningImage) {
-                  return (
-                    <div className="border border-gray-300 bg-gray-200 rounded-lg p-4 pr-0 relative min-h-[350px] flex items-center justify-center">
-                      <div className="flex flex-col items-center gap-3">
-                        <Loader2 className="h-8 w-8 animate-spin text-gray-600" />
-                        <p className="text-gray-600 text-sm font-medium">Refining content...</p>
-                      </div>
-                    </div>
-                  )
-                }
-
                 // Show suggestions if available (even if all accepted, to show the consolidated view)
                 if (suggestions && suggestions.chunks.length > 0) {
+                  const savedHeight = textareaHeightRef.current.get(postId) || 350
                   return (
                     <div className="border border-gray-300 bg-gray-100 rounded-lg p-4 pr-0 relative">
                       <TextSuggestionsView
@@ -1607,12 +1598,14 @@ export function ComposeCanvas({
                         onAcceptAll={hasPending ? () => handleAcceptAll(postId) : undefined}
                         onDiscardAll={hasPending ? () => handleDiscardAll(postId) : undefined}
                         hasPendingChanges={hasPending}
+                        minHeight={savedHeight}
                       />
                     </div>
                   )
                 }
 
-                // Show normal editor
+                // Show editor (with loader overlay when refining text)
+                const savedHeight = textareaHeightRef.current.get(postId)
                 return (
                       <PostContentEditor
                     content={editContent}
@@ -1645,9 +1638,13 @@ export function ComposeCanvas({
                     }}
                     maxLength={3000}
                     placeholder="Post content..."
-                    // Don't show loading in text editor when refining images
-                    isGenerating={isGenerating && !isRefiningText && !isRefiningImage}
+                    // Show loading overlay when refining text (NOT when refining images)
+                    isGenerating={isRefiningText && !isRefiningImage}
                     refinementMode={refinementMode}
+                    onHeightChange={(height) => {
+                      textareaHeightRef.current.set(postId, height)
+                    }}
+                    initialHeight={savedHeight}
                   />
                 )
               })()}

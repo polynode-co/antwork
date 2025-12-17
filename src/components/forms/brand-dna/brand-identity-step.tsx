@@ -515,7 +515,7 @@ export function BrandIdentityStep({ brandDna, onDataChange }: BrandIdentityStepP
               value={brandDna.brandIdentity?.brandName || ''}
               onChange={(e) => handleChange('brandName', e.target.value)}
               placeholder="e.g., Acme Corp"
-              className="border-gray-300"
+              className="border-gray-300 placeholder:text-gray-400"
             />
           </div>
 
@@ -569,7 +569,7 @@ export function BrandIdentityStep({ brandDna, onDataChange }: BrandIdentityStepP
                   updateBrandIdentity('industry', e.target.value)
                 }}
                 placeholder="Specify industry..."
-                className="border-gray-300"
+                className="border-gray-300 placeholder:text-gray-400"
               />
             )}
           </div>
@@ -584,7 +584,7 @@ export function BrandIdentityStep({ brandDna, onDataChange }: BrandIdentityStepP
               value={brandDna.brandIdentity?.tagline || ''}
               onChange={(e) => handleChange('tagline', e.target.value)}
               placeholder="e.g., Innovation that inspires"
-              className="border-gray-300"
+              className="border-gray-300 placeholder:text-gray-400"
             />
           </div>
         </div>
@@ -660,7 +660,7 @@ export function BrandIdentityStep({ brandDna, onDataChange }: BrandIdentityStepP
                           }))
                         }}
                         placeholder="#000000"
-                        className="h-8 text-sm px-2 py-1 w-full bg-white border border-gray-200 rounded-md focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition-all font-mono"
+                        className="h-8 text-sm px-2 py-1 w-full bg-white border border-gray-200 rounded-md focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition-all font-mono placeholder:text-gray-400"
                         pattern="^#[0-9A-Fa-f]{6}$"
                       />
                     </div>
@@ -796,7 +796,7 @@ export function BrandIdentityStep({ brandDna, onDataChange }: BrandIdentityStepP
               onChange={(e) => handleChange('mission', e.target.value)}
               placeholder="Describe your brand's purpose"
               rows={4}
-              className="border-gray-300 resize-y"
+              className="border-gray-300 resize-y placeholder:text-gray-400"
             />
           </div>
           <div className="space-y-2">
@@ -809,7 +809,7 @@ export function BrandIdentityStep({ brandDna, onDataChange }: BrandIdentityStepP
               onChange={(e) => handleChange('competitiveDifferentiators', e.target.value)}
               placeholder="What sets you apart"
               rows={4}
-              className="border-gray-300 resize-y"
+              className="border-gray-300 resize-y placeholder:text-gray-400"
             />
           </div>
         </div>
@@ -836,7 +836,7 @@ export function BrandIdentityStep({ brandDna, onDataChange }: BrandIdentityStepP
               onChange={(e) => handleChange('tone', e.target.value)}
               placeholder="e.g., Professional, Casual, Friendly"
               rows={3}
-              className="border-gray-300 resize-y"
+              className="border-gray-300 resize-y placeholder:text-gray-400"
             />
           </div>
           <div className="space-y-2">
@@ -849,7 +849,7 @@ export function BrandIdentityStep({ brandDna, onDataChange }: BrandIdentityStepP
               onChange={(e) => handleChange('energy', e.target.value)}
               placeholder="e.g., Energetic, Calm, Professional"
               rows={3}
-              className="border-gray-300 resize-y"
+              className="border-gray-300 resize-y placeholder:text-gray-400"
             />
           </div>
         </div>
@@ -883,7 +883,7 @@ export function BrandIdentityStep({ brandDna, onDataChange }: BrandIdentityStepP
           onChange={(e) => setValuesInput(e.target.value)}
           onKeyDown={handleAddValueChip}
           placeholder="Type and press Enter to add custom value..."
-          className="border-gray-300"
+          className="border-gray-300 placeholder:text-gray-400"
         />
         </div>
       </div>

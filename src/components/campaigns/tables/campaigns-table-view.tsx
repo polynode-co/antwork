@@ -83,20 +83,20 @@ const getStatusIcon = (campaign: Campaign) => {
       )
     case 'running':
       return (
-        <div className="flex items-center justify-center w-8 h-8 rounded-full bg-green-100 group-hover:bg-green-200 transition-colors">
-          <PlayCircle className="h-5 w-5 text-green-600" />
+        <div className="flex items-center justify-center w-8 h-8 rounded-full bg-orange-100 group-hover:bg-orange-200 transition-colors">
+          <PlayCircle className="h-5 w-5 text-orange-600" />
         </div>
       )
     case 'published':
       return (
-        <div className="flex items-center justify-center w-8 h-8 rounded-full bg-gray-100 group-hover:bg-gray-200 transition-colors">
-          <CheckCircle2 className="h-5 w-5 text-gray-600" />
+        <div className="flex items-center justify-center w-8 h-8 rounded-full bg-green-100 group-hover:bg-green-200 transition-colors">
+          <CheckCircle2 className="h-5 w-5 text-green-600" />
         </div>
       )
     case 'paused':
       return (
-        <div className="flex items-center justify-center w-8 h-8 rounded-full bg-gray-100 group-hover:bg-gray-200 transition-colors">
-          <PauseCircle className="h-5 w-5 text-gray-600" />
+        <div className="flex items-center justify-center w-8 h-8 rounded-full bg-red-100 group-hover:bg-red-200 transition-colors">
+          <PauseCircle className="h-5 w-5 text-red-600" />
         </div>
       )
     default:
@@ -222,37 +222,55 @@ export function CampaignsTableView({
                     value="planning" 
                     className="data-[state=active]:bg-palette-navy data-[state=active]:text-white data-[state=active]:shadow-md data-[state=active]:font-semibold text-gray-600 hover:text-gray-800 hover:bg-gray-200/50 transition-colors"
                   >
-                    Planning ({stats.planning})
+                    <div className="flex items-center gap-2">
+                      <Lightbulb className="h-4 w-4 text-yellow-600" />
+                      <span>Planning ({stats.planning})</span>
+                    </div>
                   </TabsTrigger>
                   <TabsTrigger 
                     value="in_review" 
                     className="data-[state=active]:bg-palette-navy data-[state=active]:text-white data-[state=active]:shadow-md data-[state=active]:font-semibold text-gray-600 hover:text-gray-800 hover:bg-gray-200/50 transition-colors"
                   >
-                    In Review ({stats.in_review})
+                    <div className="flex items-center gap-2">
+                      <Eye className="h-4 w-4 text-purple-600" />
+                      <span>In Review ({stats.in_review})</span>
+                    </div>
                   </TabsTrigger>
                   <TabsTrigger 
                     value="scheduled" 
                     className="data-[state=active]:bg-palette-navy data-[state=active]:text-white data-[state=active]:shadow-md data-[state=active]:font-semibold text-gray-600 hover:text-gray-800 hover:bg-gray-200/50 transition-colors"
                   >
-                    Scheduled ({stats.scheduled})
+                    <div className="flex items-center gap-2">
+                      <Clock className="h-4 w-4 text-blue-600" />
+                      <span>Scheduled ({stats.scheduled})</span>
+                    </div>
                   </TabsTrigger>
                   <TabsTrigger 
                     value="running" 
                     className="data-[state=active]:bg-palette-navy data-[state=active]:text-white data-[state=active]:shadow-md data-[state=active]:font-semibold text-gray-600 hover:text-gray-800 hover:bg-gray-200/50 transition-colors"
                   >
-                    Running ({stats.running})
+                    <div className="flex items-center gap-2">
+                      <PlayCircle className="h-4 w-4 text-orange-600" />
+                      <span>Running ({stats.running})</span>
+                    </div>
                   </TabsTrigger>
                   <TabsTrigger 
                     value="published" 
                     className="data-[state=active]:bg-palette-navy data-[state=active]:text-white data-[state=active]:shadow-md data-[state=active]:font-semibold text-gray-600 hover:text-gray-800 hover:bg-gray-200/50 transition-colors"
                   >
-                    Published ({stats.published})
+                    <div className="flex items-center gap-2">
+                      <CheckCircle2 className="h-4 w-4 text-green-600" />
+                      <span>Published ({stats.published})</span>
+                    </div>
                   </TabsTrigger>
                   <TabsTrigger 
                     value="paused" 
                     className="data-[state=active]:bg-palette-navy data-[state=active]:text-white data-[state=active]:shadow-md data-[state=active]:font-semibold text-gray-600 hover:text-gray-800 hover:bg-gray-200/50 transition-colors"
                   >
-                    Paused ({stats.paused})
+                    <div className="flex items-center gap-2">
+                      <PauseCircle className="h-4 w-4 text-red-600" />
+                      <span>Paused ({stats.paused})</span>
+                    </div>
                   </TabsTrigger>
                 </TabsList>
               </Tabs>

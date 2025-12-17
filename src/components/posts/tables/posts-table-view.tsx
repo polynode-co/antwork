@@ -311,25 +311,37 @@ export function PostsTableView({
                         value="draft" 
                         className="data-[state=active]:bg-palette-navy data-[state=active]:text-white data-[state=active]:shadow-md data-[state=active]:font-semibold text-gray-600 hover:text-gray-800 hover:bg-gray-200/50 transition-colors"
                       >
-                        Drafts ({stats.drafts})
+                        <div className="flex items-center gap-2">
+                          <FileText className="h-4 w-4 text-gray-600" />
+                          <span>Drafts ({stats.drafts})</span>
+                        </div>
                       </TabsTrigger>
                       <TabsTrigger 
                         value="scheduled" 
                         className="data-[state=active]:bg-palette-navy data-[state=active]:text-white data-[state=active]:shadow-md data-[state=active]:font-semibold text-gray-600 hover:text-gray-800 hover:bg-gray-200/50 transition-colors"
                       >
-                        Scheduled ({stats.scheduled})
+                        <div className="flex items-center gap-2">
+                          <Clock className="h-4 w-4 text-blue-600" />
+                          <span>Scheduled ({stats.scheduled})</span>
+                        </div>
                       </TabsTrigger>
                       <TabsTrigger 
-                        value="published" 
+                        value="published"
                         className="data-[state=active]:bg-palette-navy data-[state=active]:text-white data-[state=active]:shadow-md data-[state=active]:font-semibold text-gray-600 hover:text-gray-800 hover:bg-gray-200/50 transition-colors"
                       >
-                        Published ({stats.published})
+                        <div className="flex items-center gap-2">
+                          <CheckCircle2 className="h-4 w-4 text-green-600" />
+                          <span>Published ({stats.published})</span>
+                        </div>
                       </TabsTrigger>
                       <TabsTrigger 
                         value="failed" 
                         className="data-[state=active]:bg-palette-navy data-[state=active]:text-white data-[state=active]:shadow-md data-[state=active]:font-semibold text-gray-600 hover:text-gray-800 hover:bg-gray-200/50 transition-colors"
                       >
-                        Failed ({stats.failed})
+                        <div className="flex items-center gap-2">
+                          <AlertCircle className="h-4 w-4 text-red-600" />
+                          <span>Failed ({stats.failed})</span>
+                        </div>
                       </TabsTrigger>
                     </TabsList>
                   </Tabs>
