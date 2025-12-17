@@ -4,7 +4,7 @@ import { useAuth } from '@/components/auth/auth-context';
 import { useWorkspace } from '@/contexts/workspace-context';
 import { BrandedLoading } from '@/components/ui/branded-loading';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useEffect, useState, useCallback, useRef } from 'react';
+import { useEffect, useState, useCallback, useRef, Suspense } from 'react';
 import { UserProfileUpdate } from '@/types/user';
 import { DatabaseService } from '@/services/database-service';
 import { toast } from 'sonner';
@@ -68,7 +68,7 @@ const REFERRAL_OPTIONS = [
 
 
 
-export default function OnboardingPage() {
+function OnboardingPageContent() {
   const { user, userProfile, updateUserProfile, refreshUserProfile } = useAuth();
   const { refreshData } = useWorkspace();
   const router = useRouter();
@@ -1972,5 +1972,13 @@ export default function OnboardingPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function OnboardingPage() {
+  return (
+    <Suspense fallback={<BrandedLoading message="Loading..." />}>
+      <OnboardingPageContent />
+    </Suspense>
   );
 } 

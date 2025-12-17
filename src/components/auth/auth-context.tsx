@@ -14,6 +14,7 @@ import {
 import { doc, setDoc, getDoc } from 'firebase/firestore';
 import { auth, googleProvider, db } from '@/lib/firebase';
 import { UserProfile } from '@/types/user';
+import { posthogAnalytics } from '@/lib/analytics';
 
 interface AuthContextType {
   user: User | null;
@@ -263,6 +264,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
       // Clear user profile first to prevent context issues
       setUserProfile(null);
       setUser(null);
+      // Reset PostHog identification before signing out
+      posthogAnalytics.reset();
       // Then sign out from Firebase
       await signOut(auth);
     } catch (error) {
@@ -270,6 +273,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
       // Even if Firebase logout fails, clear local state
       setUserProfile(null);
       setUser(null);
+      // Reset PostHog even on error
+      posthogAnalytics.reset();
       throw error;
     }
   };
@@ -362,12 +367,42 @@ export function AuthProvider({ children }: AuthProviderProps) {
         // Only set profile if user is verified (unverified users will have null profile)
         setUserProfile(user.emailVerified ? profile : null);
         
+        // Identify user in PostHog when they sign in and email is verified
+        if (user.emailVerified) {
+          // Helper to safely convert Firestore Timestamp or Date to ISO string
+          const getCreatedAtISO = () => {
+            if (!profile?.createdAt) return undefined
+            // Check if it's a Firestore Timestamp (has toDate method)
+            if (typeof profile.createdAt === 'object' && 'toDate' in profile.createdAt && typeof profile.createdAt.toDate === 'function') {
+              return profile.createdAt.toDate().toISOString()
+            }
+            // Otherwise assume it's already a Date
+            if (profile.createdAt instanceof Date) {
+              return profile.createdAt.toISOString()
+            }
+            return undefined
+          }
+
+          posthogAnalytics.identify(user.uid, {
+            email: user.email,
+            displayName: user.displayName,
+            emailVerified: user.emailVerified,
+            ...(profile && {
+              createdAt: getCreatedAtISO(),
+              paymentMethodCollected: profile.paymentMethodCollected,
+            }),
+          })
+        }
+        
         // Update previous verification status
         prevEmailVerifiedRef.current = user.emailVerified;
       } else {
         // User is signed out
         setUserProfile(null);
         prevEmailVerifiedRef.current = null;
+        
+        // Reset PostHog identification on logout
+        posthogAnalytics.reset();
       }
       
       setLoading(false);

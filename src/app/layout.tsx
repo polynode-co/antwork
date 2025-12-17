@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { Suspense } from 'react'
 import type { Metadata } from 'next'
 import { Inter } from 'next/font/google'
 import '@/styles/globals.css'
@@ -11,6 +11,7 @@ import { ErrorBoundary } from '@/components/common/error-boundary'
 import { ErrorSuppression } from '@/components/common/error-suppression'
 import { Toaster } from '@/components/ui/sonner'
 import { GoogleAnalytics } from '@/components/analytics/google-analytics'
+import { PostHog, PostHogPageView } from '@/components/analytics/posthog-provider'
 import { generatePageMetadata } from '@/lib/seo'
 
 const inter = Inter({ subsets: ['latin'] })
@@ -44,7 +45,11 @@ export default function RootLayout({
         <ErrorSuppression />
         <ErrorBoundary>
           <GoogleAnalytics />
+          <PostHog />
           <AuthProvider>
+            <Suspense fallback={null}>
+              <PostHogPageView />
+            </Suspense>
             <OnboardingGuard>
               <PaymentGuard>
                 <WorkspaceProvider>

@@ -16,6 +16,10 @@ export interface AppConfig {
   };
   analytics: {
     ga4MeasurementId: string | null;
+    posthog: {
+      apiKey: string | null;
+      host: string; // Default: 'https://us.i.posthog.com' or 'https://eu.i.posthog.com'
+    };
   };
 }
 
@@ -53,7 +57,11 @@ export function getConfig(): AppConfig {
         appId: '1:560462232595:web:a6cfb89cadfe0ac30453e6'
       },
       analytics: {
-        ga4MeasurementId: null // No GA4 tracking in dev environment
+        ga4MeasurementId: null, // No GA4 tracking in dev environment
+        posthog: {
+          apiKey: process.env.NEXT_PUBLIC_POSTHOG_KEY || null,
+          host: process.env.NEXT_PUBLIC_POSTHOG_HOST || 'https://us.i.posthog.com'
+        }
       }
     };
   }
@@ -83,7 +91,11 @@ export function getConfig(): AppConfig {
         appId: '1:000000000000:web:0000000000000000000000'
       },
       analytics: {
-        ga4MeasurementId: null // No GA4 tracking in staging environment
+        ga4MeasurementId: null, // No GA4 tracking in staging environment
+        posthog: {
+          apiKey: process.env.NEXT_PUBLIC_POSTHOG_KEY || null,
+          host: process.env.NEXT_PUBLIC_POSTHOG_HOST || 'https://us.i.posthog.com'
+        }
       }
     };
   }
@@ -112,7 +124,11 @@ export function getConfig(): AppConfig {
       appId: '1:1001472968321:web:b171ea948302941f626f80'
     },
     analytics: {
-      ga4MeasurementId: 'G-B2213CVP3E' // GA4 tracking for production
+      ga4MeasurementId: 'G-B2213CVP3E', // GA4 tracking for production
+      posthog: {
+        apiKey: process.env.NEXT_PUBLIC_POSTHOG_KEY || null,
+        host: process.env.NEXT_PUBLIC_POSTHOG_HOST || 'https://us.i.posthog.com'
+      }
     }
   };
 } 

@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/components/auth/auth-context';
 import { useWorkspace } from '@/contexts/workspace-context';
@@ -11,7 +11,7 @@ import { toast } from 'sonner';
  * /home is a redirect-only route that always navigates users to their workspace.
  * This ensures users always have a specific context and improves deep linking, bookmarking, and performance.
  */
-export default function HomeRedirect() {
+function HomeRedirectContent() {
   const [mounted, setMounted] = useState(false);
   const [hasRedirected, setHasRedirected] = useState(false);
   const { loading: authLoading, userProfile, user } = useAuth();
@@ -172,5 +172,13 @@ export default function HomeRedirect() {
 
   // Show loading state while redirecting
   return <BrandedLoading message="Loading your dashboard..." />;
+}
+
+export default function HomeRedirect() {
+  return (
+    <Suspense fallback={<BrandedLoading message="Loading your dashboard..." />}>
+      <HomeRedirectContent />
+    </Suspense>
+  );
 }
 
